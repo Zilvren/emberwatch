@@ -1,4 +1,5 @@
 import { BLOOD_EROSION_PERCENT, type CardDefinition } from '../content/CardCatalog';
+import type { BattleEnemy } from '../content/LabyrinthEnemies';
 import type { Battle, CalmBattle } from '../RulesTypes';
 
 export const CALM_LIMIT = 4;
@@ -6,8 +7,8 @@ export const CALM_PER_TURN = 3;
 export const MAX_CALM_LIMIT = 12;
 export const MAX_BONUS_STAMINA = 99;
 
-export function bloodErosionDamage(battle: Pick<Battle, 'hp' | 'bloodErosionTurns'>, hp = battle.hp): number {
-    return battle.bloodErosionTurns && hp > 0 ? Math.ceil(hp * BLOOD_EROSION_PERCENT / 100) : 0;
+export function bloodErosionDamage(target: Pick<BattleEnemy, 'hp' | 'bloodErosionTurns'>, hp = target.hp): number {
+    return target.bloodErosionTurns && hp > 0 ? Math.ceil(hp * BLOOD_EROSION_PERCENT / 100) : 0;
 }
 
 export function initialCalm(): CalmBattle {
@@ -58,14 +59,15 @@ export function consumeCalibration(battle: Battle): void {
 export function applyLabyrinthEffect(
     battle: Battle,
     card: CardDefinition,
-    draw: (count: number) => void
+    draw: (count: number) => void,
+    target: BattleEnemy = battle
 ): void {
     const calm = battle.calm, effect = card.effect.labyrinth;
     if (!calm || !effect) return;
     const { rule, amount } = effect;
     switch (rule) {
         case 'blood-erosion':
-            battle.bloodErosionTurns = (battle.bloodErosionTurns ?? 0) + amount;
+            if (target.hp > 0) target.bloodErosionTurns = (target.bloodErosionTurns ?? 0) + amount;
             break;
         case 'calm':
         case 'temporary-calm': {

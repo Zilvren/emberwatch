@@ -1,5 +1,6 @@
 import { _decorator, Component, instantiate, Node, Prefab, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
+import { battleEnemies } from '../../core/content/LabyrinthEnemies';
 import { bloodErosionDamage } from '../../core/systems/LabyrinthCombat';
 import { CardInteraction } from './CardInteraction';
 import { CardPresentation } from './CardPresentation';
@@ -33,6 +34,7 @@ export class HandPresentation extends Component {
         this.locked = locked;
         this.reduced = reduced;
         const hand = game.battle?.hand ?? [];
+        const firstTarget = game.battle && battleEnemies(game.battle).find(member => member.hp > 0);
         const ids = hand.map((c) => c.id),
             key = ids.join('|');
         const shieldSpearEquipped = !!game.battle &&
@@ -72,7 +74,7 @@ export class HandPresentation extends Component {
                     runDeck: game.scenario.runDeck,
                     labyrinth: game.scenario.labyrinth,
                     labyrinthCatalog: game.content.catalog.labyrinth,
-                    bloodErosionDamage: game.battle ? bloodErosionDamage(game.battle) : 0,
+                    bloodErosionDamage: firstTarget ? bloodErosionDamage(firstTarget) : 0,
                     damage: game.content.cards[entry.kind].effect.type === 'damage' &&
                         !(game.battle?.rage !== undefined &&
                             !!game.content.cards[entry.kind].effect.rage &&

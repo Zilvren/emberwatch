@@ -92,20 +92,20 @@ test('changing rarity and same-grade weights preserves an already displayed offe
     for (const command of [
         { type: 'start', tier: 'standard' },
         { type: 'enter-node', id: 'threshold' },
-        { type: 'enter-node', id: 'serviceDuct' },
-        { type: 'discover', kind: null },
-        { type: 'enter-node', id: 'stampedDrawer' },
     ]) {
         const result = session.execute(command);
         assert.ok(result.ok, result.message);
     }
     const pending = session.game.exportState();
-    assert.ok(pending.rewards.cards.includes('dragon_slayer'));
+    const offered = pending.rewards.cards[0];
+    assert.equal(session.view.content.cards[offered].role, 'supply');
+    const rarity = session.view.content.cards[offered].rarity === 'rare' ? 'epic' : 'rare';
     const draft = structuredClone(source);
-    Object.assign(draft.cards.find(card => card.id === 'dragon_slayer'), { rarity: 'rare', rewardWeight: 2.5 });
+    Object.assign(draft.cards.find(card => card.id === offered), { rarity, rewardWeight: 2.5 });
     installCatalog(draft);
     const resumed = new GameSession(1, new SaveRepository(storage));
     assert.ok(resumed.restored, resumed.startupMessage);
     assert.deepEqual(resumed.game.exportState(), pending);
-    assert.equal(resumed.view.content.cards.dragon_slayer.rarity, 'rare');
+    assert.equal(resumed.view.content.cards[offered].rarity, rarity);
+    assert.equal(resumed.view.content.cards[offered].rewardWeight, 2.5);
 });

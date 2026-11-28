@@ -81,6 +81,7 @@ test('camp actions learn only the inspected skill and sell only the inspected wa
 function battle(session) {
     ok(session.execute({ type: 'start', tier: 'emergency' }));
     ok(session.execute({ type: 'enter-node', id: 'threshold' }));
+    ok(session.execute({ type: 'discover', kind: null }));
     ok(session.execute({ type: 'enter-node', id: 'lampPassage' }));
 }
 
@@ -188,14 +189,20 @@ test('survey chart reveals only the next connected caches and the magnet pays on
     for (const s of [equipped,plain]) ok(s.execute({type:'start',tier:'emergency'}));
     assert.equal(point(plain,'threshold').title, '未知地点');
     assert.equal(point(equipped,'threshold').title, equipped.view.scenario.nodes.threshold.title);
-    assert.equal(point(equipped,'threshold').decisionHint, '物资点');
-    assert.equal(point(equipped,'serviceDuct').title, '未知地点');
+    assert.equal(point(equipped,'threshold').decisionHint, '物资卡');
+    const map = equipped.view.expeditionMap;
+    const cache = map.points.find(p => p.layer > 1 && equipped.view.scenario.nodes[p.room ?? p.id].type === 'scavenge');
+    const parent = map.points.find(p => p.next.includes(cache.id));
+    assert.equal(point(equipped,cache.id).title, '未知地点');
     ok(equipped.execute({type:'enter-node',id:'threshold'}));
     assert.equal(equipped.view.supplies, 3);
     assert.equal(equipped.execute({type:'enter-node',id:'threshold'}).ok, false);
     assert.equal(equipped.view.supplies, 3);
-    assert.equal(point(equipped,'serviceDuct').decisionHint, '物资卡');
-    assert.equal(point(equipped,'serviceDuct').title, equipped.view.scenario.nodes.serviceDuct.title);
+    const fromParent = routeMapModel({ scenario: equipped.view.scenario, phase: 'map', visited: [parent.id],
+        permanentRelics: equipped.view.permanentRelics, expeditionMap: { ...map, activeNode: null } });
+    const revealed = fromParent.points.find(p => p.id === cache.id);
+    assert.equal(revealed.decisionHint, '物资卡');
+    assert.equal(revealed.title, equipped.view.scenario.nodes[cache.room ?? cache.id].title);
 });
 
 test('a completed map returns with its relic and begins the next trip with only starter cards', () => {

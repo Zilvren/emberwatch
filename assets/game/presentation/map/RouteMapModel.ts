@@ -1,7 +1,9 @@
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
 import { ownsRelic } from '../../core/content/GateCamp';
-import { nextMapNodes, type ExpeditionMap } from '../../core/content/ExpeditionMap';
+import { nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
+
+type ExpeditionMapView = NonNullable<GameReadModel['expeditionMap']>;
 
 export type RoutePointState = 'available' | 'current' | 'visited' | 'locked' | 'excluded';
 export interface RoutePointModel {
@@ -15,6 +17,7 @@ export interface RoutePointModel {
     state: RoutePointState;
     action: string;
     decisionHint?: string;
+    resumeRewards?: boolean;
     fieldSymbol?: 'buoy' | 'rotor';
 }
 export interface RouteEdgeModel {
@@ -31,7 +34,8 @@ export interface RouteMapModel {
     focusY: number;
 }
 
-function surveyHint(site?: GameReadModel['scenario']['nodes'][string]): string | undefined {
+function surveyHint(site?: GameReadModel['scenario']['nodes'][string], version?: number): string | undefined {
+    if (site?.type === 'scavenge' && version === 2) return '物资卡';
     if (site?.type === 'scavenge') return site.supplyCard ? '物资卡' : site.discover ? '发现战斗牌' : '物资点';
 }
 
@@ -41,9 +45,9 @@ function labyrinthPointTitle(title: string, icon: MapIcon | 'home', state: Route
     return title;
 }
 
-function hearthBattleHints(game: GameReadModel, map: Readonly<ExpeditionMap>, from?: NodeKind): Map<NodeKind, string> {
+function hearthBattleHints(game: GameReadModel, map: ExpeditionMapView, from?: NodeKind): Map<NodeKind, string> {
     const hints = new Map<NodeKind, string>();
-    if (!from) return hints;
+    if (!from || map.version === 2) return hints;
     const rooms = new Map(map.points.map(point => [point.id, point]));
     const here = rooms.get(from), hearth = rooms.get('warmAlcove'), nextRest = rooms.get('leeAlcove');
     if (!here || !hearth || !nextRest || here.layer < hearth.layer || here.layer >= nextRest.layer ||
@@ -61,7 +65,8 @@ function hearthBattleHints(game: GameReadModel, map: Readonly<ExpeditionMap>, fr
             outcomes.push([]); // A route that bypasses the rest cannot promise this forecast.
             return;
         }
-        const floors = game.scenario.nodes[id].type === 'battle' ? [...battles, point.layer + 1] : battles;
+        const floors = game.scenario.nodes[pointRoomId(point)].type === 'battle'
+            ? [...battles, point.layer + 1] : battles;
         for (const exit of point.next) collectBattles(exit, floors, outcomes);
     }
     for (const id of here.next) {
@@ -207,10 +212,11 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
     return { points, edges, height, focusY: focus.y };
 }
 
-function expeditionMapModel(game: GameReadModel, map: Readonly<ExpeditionMap>): RouteMapModel {
+function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteMapModel {
     const last = game.visited[game.visited.length - 1];
     const available = game.phase === 'map' ? nextMapNodes(map, last) : [];
-    const current = map.activeNode ?? (game.phase === 'map' && available.length ? last : undefined);
+    const resumeRewards = map.deferredRewards?.source;
+    const current = map.activeNode ?? (game.phase === 'map' && (available.length || resumeRewards) ? last : undefined);
     const surveyed = ownsRelic(game, 'survey_map') ? nextMapNodes(map, map.activeNode ?? last) : [];
     const hints = hearthBattleHints(game, map, current);
     const visited = new Set(game.visited);
@@ -225,19 +231,22 @@ function expeditionMapModel(game: GameReadModel, map: Readonly<ExpeditionMap>): 
     for (const point of ordered)
         if (remaining.has(point.id)) for (const next of point.next) remaining.add(next);
 
-    const points: RoutePointModel[] = ordered.map(({ id, layer, lane }) => {
-        const site = game.scenario.nodes[id];
+    const points: RoutePointModel[] = ordered.map((point) => {
+        const { id, layer, lane } = point;
+        const room = pointRoomId(point);
+        const site = game.scenario.nodes[room];
         let state: RoutePointState = 'excluded';
         if (id === current) state = 'current';
         else if (visited.has(id)) state = 'visited';
         else if (available.indexOf(id) >= 0) state = 'available';
         else if (remaining.has(id)) state = 'locked';
-        const survey = surveyed.indexOf(id) >= 0 ? surveyHint(site) : undefined;
+        const survey = surveyed.indexOf(id) >= 0 ? surveyHint(site, map.version) : undefined;
         return {
-            id, kind: id, title: labyrinthPointTitle(site.title, site.icon, state, survey), icon: site.icon, layer,
+            id, kind: room, title: labyrinthPointTitle(site.title, site.icon, state, survey), icon: site.icon, layer,
             x: lane * 196 + (layer > 0 && layer < top ? Math.sin(layer * 5 + lane) * 9 : 0),
             y: -(topMargin + (top - layer) * rowHeight),
             state, action: 'enter-' + id, decisionHint: hints.get(id) ?? survey,
+            ...(id === resumeRewards ? { resumeRewards: true } : {}),
         };
     });
     const edges: RouteEdgeModel[] = [];

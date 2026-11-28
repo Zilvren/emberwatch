@@ -1,4 +1,5 @@
 import type { CardDefinition } from '../content/CardCatalog';
+import { hasLivingEnemy, type BattleEnemy } from '../content/LabyrinthEnemies';
 import type { CardSet } from '../content/ContentRegistry';
 import {
     FIST_HOOKS, FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches,
@@ -108,14 +109,14 @@ export class FistCombat {
         progress.blockBonus += finisher.blockPerCard ?? 0;
     }
 
-    counterDamage(battle: Battle, incoming: number, fullyBlocked: boolean): number {
+    counterDamage(battle: Battle, incoming: number, fullyBlocked: boolean, attacker: BattleEnemy = battle): number {
         return (battle.fist?.counters ?? []).reduce((total, source) => {
             const kind = typeof source === 'string' ? source : source.copied;
             const finisher = this.content.cards[kind].fist;
             const counter = finisher?.type === 'finisher' ? finisher.counter : undefined;
             if (!counter) return total;
             const damage = (fullyBlocked ? incoming : counter.partial) + counter.extra;
-            const erosion = damage > 0 && typeof source === 'string' ? bloodErosionDamage(battle, battle.hp - total) : 0;
+            const erosion = damage > 0 && typeof source === 'string' ? bloodErosionDamage(attacker, attacker.hp - total) : 0;
             return total + damage + erosion;
         }, 0);
     }
@@ -126,7 +127,7 @@ export class FistCombat {
         this.applyFinisher(battle, definition);
         const move = fistMove(definition);
         const combo = this.advanceCombo(battle, move, handLimit);
-        if (move && !card.temporary && progress.lastPlayed && battle.hp > 0) {
+        if (move && !card.temporary && progress.lastPlayed && hasLivingEnemy(battle)) {
             if (this.content.cards[progress.lastPlayed.kind].fist) {
                 const options = this.random.shuffle(FIST_MOVES).slice(0, 3)
                     .map((item) => fistTemporaryKind(this.content.fist!.moves[item]));
