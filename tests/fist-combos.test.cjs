@@ -63,6 +63,12 @@ const choose = (session, id = null) => {
 const skip = (session) => {
     if (session.view.battle.cardChoice) choose(session);
 };
+function announceAttack(battle, damage) {
+    battle.attack = damage;
+    battle.intent = 'attack';
+    battle.boosted = false;
+    battle.enemySequence = { actions: ['attack'], index: 0, loopStart: 0 };
+}
 const endTurn = (session) => ok(session.execute({ type: 'end-turn' }));
 
 test('authoring shares one finisher and generates variants with their own costs and keywords', () => {
@@ -177,7 +183,7 @@ test('parry finisher reflects full incoming damage or uses fixed damage, and onl
     for (const [incoming, received, counter] of [[7, 0, 9], [8, 1, 4]]) {
         const { session } = encounter();
         const b = deal(session, [temporary('left_hook'), temporary('parry'), temporary('right_hook')]);
-        b.attack = incoming;
+        announceAttack(b, incoming);
         for (const name of ['left_hook', 'parry', 'right_hook', 'chain_counter']) play(session, temporary(name));
         assert.equal(b.block, 7);
         assert.deepEqual(b.fist.counters, [temporary('chain_counter')]);
@@ -260,7 +266,7 @@ test('the highest finisher unlock is guaranteed on a counter win and the reward 
     const { session, disk } = encounter();
     const b = deal(session, ['left_hook', 'right_hook', 'uppercut', 'parry'].map(temporary));
     b.hp = 14;
-    b.attack = 7;
+    announceAttack(b, 7);
     for (const name of ['left_hook', 'right_hook', 'uppercut', 'parry']) play(session, temporary(name));
     assert.deepEqual(session.game.fistUnlocks, [fist('one_two'), fist('triple'), fist('parry_four')]);
     play(session, temporary('parry_four'));

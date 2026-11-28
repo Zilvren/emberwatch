@@ -388,8 +388,7 @@ async function visitCamp(page, native) {
     await native.click('modal-close');
     assert.deepEqual(await native.save(), initial);
     await page.setViewportSize({ width: 1021, height: 452 });
-    await page.waitForTimeout(180);
-    const framing = await page.evaluate(() => {
+    await page.waitForFunction((stationCount) => {
         const d = cc.director.getScene().getComponentInChildren('GameDirector');
         const camp = d.scene.screens.camp, painting = camp.getChildByName('CampPainting');
         const rect = document.querySelector('#GameCanvas').getBoundingClientRect();
@@ -407,9 +406,8 @@ async function visitCamp(page, native) {
         const ink = d.bounds(painting.getChildByName('Inscriptions').getChildByName('camp-gate-sign'));
         const centered = [ink, hit].every(b => Math.abs(b.x + b.width / 2 - 720) < 1 &&
             Math.abs(b.y + b.height / 2 - 450) < 1);
-        return { visible, centered: centered && Math.abs(seam - 720) < 1 };
-    });
-    assert.deepEqual(framing, { visible: stations.length, centered: true });
+        return visible === stationCount && centered && Math.abs(seam - 720) < 1;
+    }, stations.length, { timeout: 10000 });
     await page.setViewportSize({ width: 1440, height: 900 });
 }
 async function campPurchases(browser, url) {
@@ -1123,6 +1121,7 @@ async function defeat(browser, url, reviewCamp = false) {
         const firstMap = (await native.save()).expeditionMap;
         await native.click('enter-threshold');
         assert.equal((await native.save()).supplies, 3);
+        await native.click('rewards-done');
         const firstBattle = (await native.state()).routeMap.points.find(p => p.state === 'available' && p.icon === 'battle');
         await native.click('enter-' + firstBattle.id);
         if (reviewCamp) {
@@ -1142,7 +1141,8 @@ async function defeat(browser, url, reviewCamp = false) {
         assert.deepEqual(dead.permanentRelics, ['salvage_magnet']);
         assert.equal(dead.health, 0);
         assert.equal(dead.day, 2);
-        assert.ok(previous.health > 0 && previous.battle.intent === 'attack');
+        assert.ok(previous.health > 0 && [previous.battle, ...(previous.battle.companions ?? [])]
+            .some(enemy => enemy.hp > 0 && enemy.intent === 'attack'));
         const fallen = (await native.state()).heroRig;
         assert.equal(fallen.actor, 'ashen-lantern-keeper');
         assert.equal(fallen.motion, 'death');

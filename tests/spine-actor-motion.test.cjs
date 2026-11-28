@@ -7,6 +7,27 @@ const geometry=load(path.join(root,'assets/game/presentation/actors/SpineRigGeom
 const {poseMatrices,point}=require('../tools/spine/rig-authoring.cjs');
 const read=f=>JSON.parse(fs.readFileSync(path.join(root,f),'utf8'));
 const ids=['survivor','wanderer','brute'];
+
+test('labyrinth enemies have no projectile and the idol keeps its original stationary attack', () => {
+ const {LABYRINTH_ENEMIES}=load(path.join(root,'assets/game/core/content/LabyrinthEnemies.ts'));
+ for(const actor of new Set(Object.values(LABYRINTH_ENEMIES).map(enemy=>enemy.actorId))){
+  const prefix='assets/ashen-labyrinth/'+actor+'/'+actor;
+  const rig=read(prefix+'.json'),contract=read(prefix+'.contract.json'),attack=rig.animations.attack;
+  assert.deepEqual(attack.events,[{time:contract.motions.attack.contact,name:'impact'}],actor);
+  assert.ok(!contract.flight,actor);
+  if(['veil-idol','charybdis','symplegades'].includes(actor)){
+   assert.equal(contract.stationaryAttack,true,actor);
+   assert.equal(attack.bones[contract.approachBone],undefined,actor);
+  }
+  if(actor==='veil-idol'){
+   const original=read('art-source/ashen-labyrinth/battle-bestiary/veil-idol/runtime/veil-idol.json');
+   assert.deepEqual(attack,original.animations.attack);
+   assert.ok(attack.bones['left-sleeve'].rotate.length>1);
+   assert.equal(contract.motions.attack.contact,.68);
+   assert.equal(contract.motions.attack.duration,1.24);
+  }
+ }
+});
 const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,f))).digest('hex');
 function mesh(d){return d.skins.find(s=>s.name==='default').attachments.Artwork['master08-thin'];}
 function decode(data,attachment=mesh(data)){
