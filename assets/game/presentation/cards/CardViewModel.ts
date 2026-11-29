@@ -69,12 +69,16 @@ function displayModel(input: DisplayInput) {
 }
 export type CardDisplayModel = ReturnType<typeof displayModel>;
 
+export const CARD_RULES_START = .60;
+export const CARD_READING_START = .19;
+
 /** Measurements on the 224 × 340 supply face, shared with the editor preview. */
 export function supplyPictureLayout(description: string, artRatio: number, blocked = false) {
-    if (description) return { height: description.length > 42 ? 133 : 158, headingShift: 0 };
     const available = blocked ? 205 : 225;
-    const height = Math.min(available, 200 / artRatio);
-    return { height, headingShift: (available - height) / 2 };
+    const height = description ? (description.length > 42 ? 133 : 158) : Math.min(available, 200 / artRatio);
+    const headingShift = description ? 0 : (available - height) / 2;
+    const rulesStart = description || blocked ? (80 + headingShift + height + 4) / 340 : 1;
+    return { height, headingShift, rulesStart };
 }
 
 export interface CardViewOptions {

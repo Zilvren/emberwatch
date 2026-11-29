@@ -1,5 +1,5 @@
 import { validateCatalog, cardReferences, SYSTEM_ROLES, EFFECT_NAMES, ART_IDS, CARD_RARITIES, isBattleCard, isLabyrinthRewardCard } from '/shared/catalog.js';
-import { cardViewModel, supplyPictureLayout } from '/shared/card-view.js';
+import { CARD_READING_START, CARD_RULES_START, cardViewModel, supplyPictureLayout } from '/shared/card-view.js';
 import { bindRecipeEditor } from '/recipes.js';
 import { LABYRINTH_ENEMIES, DEFAULT_ENEMY_ACTIONS, DEFAULT_ENEMY_LOOP_START, ENEMY_ACTION_LABELS } from '/shared/labyrinth-enemies.js';
 
@@ -67,7 +67,12 @@ async function loadVisualAssets() {
             $('#preview-card').style.setProperty(property, value);
             rewardWorkspace.style.setProperty(property, value);
         }
-        $('#preview-card').style.setProperty('--card-type-text', theme.card.typeText);
+        document.documentElement.style.setProperty('--card-type-text', theme.card.typeText);
+        document.documentElement.style.setProperty('--card-stock', theme.card.stock ?? theme.colors.paper);
+        document.documentElement.style.setProperty('--card-front-rules-start', `${CARD_RULES_START * 100}%`);
+        document.documentElement.style.setProperty('--card-reading-start', `${CARD_READING_START * 100}%`);
+        for (const [name, color] of Object.entries(theme.card.rules ?? {}))
+            document.documentElement.style.setProperty(`--card-rules-${name}`, color);
     }
     $('#preview-asset-note').hidden = !!hasTheme && !!uiArt;
 }
@@ -95,7 +100,8 @@ function artMarkup(art, cardId) {
     const position = `${100 * x / (atlas.width - w)}% ${100 * y / (atlas.height - h)}%`;
     const size = `${100 * atlas.width / w}% ${100 * atlas.height / h}%`;
     const image = useMaterial ? "background-image:url('/art/materials.png');" : '';
-    return `<span class="painted-tile" role="img" aria-label="${escape(artNames[art] ?? '卡牌插画')}" style="${image}--art-ratio:${w / h};background-position:${position};background-size:${size}"></span>`;
+    const cutout = useMaterial ? ' item-cutout' : '';
+    return `<span class="painted-tile${cutout}" role="img" aria-label="${escape(artNames[art] ?? '卡牌插画')}" style="${image}--art-ratio:${w / h};background-position:${position};background-size:${size}"></span>`;
 }
 function setPreviewExpanded(value) {
     previewExpanded = value;
@@ -221,10 +227,11 @@ function renderRewardCount(cards) {
     $('#reward-pool-count').textContent = `已加入 ${included} / ${cards.length} 张`;
 }
 function rewardCardMarkup(card, cardDefinitions) {
-    const face = cardViewModel(card, cardDefinitions, '体力', { field: true, labyrinth: true });
+    const face = cardViewModel(card, cardDefinitions, '体力', { field: true, labyrinth: true, labyrinthCatalog: draft.labyrinth });
     const name = face.title || '未命名卡牌';
+    const rank = face.rarity ? ` data-rarity="${face.rarity}"` : '';
     return `<label class="reward-card">
-      <span class="reward-face" aria-hidden="true">
+      <span class="reward-face" data-paper="${face.rarity ?? 'neutral'}"${rank} aria-hidden="true">
         <span class="reward-face-header">
           <span class="reward-face-title">
             <strong title="${escape(name)}">${escape(name)}</strong>
@@ -370,10 +377,9 @@ function renderVisual() {
     const model = cardViewModel(card, definitions(), '体力', { field: mazeCard, labyrinth: mazeCard, labyrinthCatalog: draft.labyrinth, runDeck: !mazeCard });
     const supply = model.supplyWeight !== undefined;
     const face = $('#preview-card');
-    if (model.rarity) {
-        face.dataset.rarity = model.rarity;
-        face.style.setProperty('--rarity-column', `${CARD_RARITIES.indexOf(model.rarity) * 100 / 3}%`);
-    } else delete face.dataset.rarity;
+    face.dataset.paper = model.rarity ?? 'neutral';
+    if (model.rarity) face.dataset.rarity = model.rarity;
+    else delete face.dataset.rarity;
     if (previewedCard !== card) { previewedCard = card; previewExpanded = false; }
     setPreviewExpanded(!supply && previewExpanded);
     face.dataset.face = supply ? 'supply' : 'standard';
@@ -407,9 +413,10 @@ function renderVisual() {
     $('#preview-art').innerHTML = artMarkup(card.art, card.id);
     if (supply) {
         const artRatio = Number($('#preview-art .painted-tile')?.style.getPropertyValue('--art-ratio')) || 1;
-        const { height, headingShift } = supplyPictureLayout(model.description, artRatio);
+        const { height, headingShift, rulesStart } = supplyPictureLayout(model.description, artRatio);
         face.style.setProperty('--art-height', `${height / 340 * 100}%`);
         face.style.setProperty('--heading-shift', `${headingShift / 340 * 100}%`);
+        face.style.setProperty('--card-supply-rules-start', `${rulesStart * 100}%`);
     }
     const illustrationThumbnail = $('#illustration-thumbnail');
     illustrationThumbnail.hidden = !uiArt;

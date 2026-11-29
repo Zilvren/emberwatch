@@ -1,5 +1,17 @@
 # The end 素材生产与原生接入规格
 
+## 2026-11-29 · 共用牌底图集
+
+《The end》游戏和 Web 工坊已实装。源纸纹由 ImageGen 内置工具制作，保存在 `art-source/ashen-labyrinth/combat-ui/card-stock-source.png`，提示词同目录。用 `python tools/author-card-stock.py` 显式打包，输出 1920×600 的 `assets/ashen-labyrinth/interface/card-stock.png` 及原生图集描述 `card-stock.plist`。从左到右是中性、普通、稀有、史诗、传说，单格 384×600。四档沿用边框原图集的内沿遮罩，中性格裁切面板四角。装饰框取既有 `card-rarity.plist`，通过图集原生引用导入。
+
+五格使用同一材质、椭圆形明度渐变与内沿暗边强度，各格按对应框形裁切。牌面净空由左上 (24, 66) 起，名义尺寸 336×510 像素。原生给画布注册 256×400 设计单位，随现有卡面比例缩放并上移 14 个单位，沿用 224×340 卡面基准。`HandCard.prefab`、`RewardCard.prefab` 和 `SelectableCard.prefab` 共用同一遮罩图集和彩绘材质。悬停和选中分别提亮 2.3% 和 4.5%。`card-rarity.png` 提供四档边框，工坊奖励池缩略图使用完整图集单格比例呈现边框。
+
+彩绘源稿 `art-source/ashen-labyrinth/combat-ui/card-vellum-source.png` 为 1024×1536，使用内置 ImageGen 制作，同目录保留生成提示词。`python tools/author-card-stock.py` 配准并输出 768×600 的 `card-vellum.png`。左格为带八角回廊的综合色，右格以公共纸纹和 `card.rules.paper` 调出浅洗，再融入同一张底稿的颜色。每格均为 384×600，两个色格沿用同一套卡面坐标。
+
+`CardPresentation.ts` 通过 `card-paper.effect` 按纸底遮罩剪裁彩绘，用窄渐变混合两个色格。缺省材质取 `theme.json` 的 `card.stock` 和 `card.rules.paper`。正面分界在卡面高度 60%，展开说明时上移到 19%。物资卡按 `CardViewModel.ts` 中共享的版面规则放置分界，跟随画窗底和说明长度。
+
+矩形绘画图集通过 `card-illustration.effect` 的局部坐标做四沿渐融，侧边、顶部和底部的宽度分别为插画的 12.5%、17.5% 和 24.5%。底稿的相应色块从插画边缘透出。透明物品采用图集内原有的透明通道。体力徽章取 `stamina-seal.png`。Web 工坊通过 `card-component.css` 取同一张彩绘和浅纸，奖励池的分界贴合缩略图下缘。普通构建读取已导入素材。[通用规则与实机对照](card-rarity.md)
+
 ## 2026-11-28 · 营地陈列与迷宫技能图
 
 《The end》在 `cyb/202611` 已接入原生资源。ImageGen 原稿在 `art-source/ashen-labyrinth/interface/`。空柜台 `keeper-stall.png` 输出为 1440×900 JPEG，绒布裁出 800×190 的托盘内衬。木架边缘从现有仓库绘景裁出，保存在 `camp-shelf-lip.png`。迷宫铜版原稿 `skill-labyrinth.png` 输出为 1350×900 JPEG，以 810×540 的原生图板坐标布置印记与路径。

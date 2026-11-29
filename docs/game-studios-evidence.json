@@ -1,5 +1,121 @@
 {
   "schemaVersion": 1,
+  "cardMazeVellum20261129": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-29",
+    "branch": "cyb/202611",
+    "baseCommit": "b842df5",
+    "status": "迷宫彩绘和浅洗说明区已实装，观感待玩家评阅。",
+    "nativeBuild": "temp/builder/log/web-desktop-build-1795958405402.log",
+    "designReferences": ["https://www.megacrit.com/images/ss26.jpg", "https://hearthstone.blizzard.com/en-us/cards/84292-last-stand/", "https://hearthstone.blizzard.com/en-us/cards/42818-the-lich-king/"],
+    "implementation": ["art-source/ashen-labyrinth/combat-ui/card-vellum-source.png", "tools/author-card-stock.py", "assets/ashen-labyrinth/interface/card-vellum.png", "assets/ashen-labyrinth/interface/card-paper.effect", "tools/card-editor/card-component.css"],
+    "checks": [
+      {"claim": "两种窗口可辨认统一内页的冷暖色，边框承担稀有度识别", "status": "SUPPORTED", "evidence": "1440×900 和 1024×768 使用同一张滑步按实际手牌尺寸并排显示。内页的左侧蓝分量高于红，右侧呈铜色。相同位置换四档框，内页样点最大通道差为 1。实机代表样点标题对比度 6.58–6.69，说明区墨色对比度 6.36。"},
+      {"claim": "真实物资流程、牌堆和工坊使用同一套材质", "status": "SUPPORTED", "evidence": "核对抽牌堆展开、传说配给券领取和仓库物资完整轮廓。工坊的整卡、物资卡和奖励池小图使用同一版图。浏览器运行和控制台无错误。"},
+      {"claim": "全项目自动化", "status": "NEEDS EVIDENCE", "evidence": "类型检查、架构检查、Pink/Cocos Web 构建和定向实机复核通过。全量测试 231 项通过，16 项失败与修改前基线一致。"}
+    ],
+    "browserReports": ["output/playwright/card-maze-vellum/verification.json", "output/playwright/card-maze-vellum/flow-verification.json", "output/playwright/card-maze-vellum/pigment-verification.json"],
+    "gallery": "viking://user/default/resources/projects/the-end/designs/card-rarity-frames/maze-vellum"
+  },
+  "cardUnifiedPaper20261129": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-29",
+    "branch": "cyb/202611",
+    "baseCommit": "b842df5",
+    "status": "统一内页已实装，稀有度由边框识别，观感待玩家评阅。",
+    "nativeBuild": "temp/builder/log/web-desktop-build-1795940587596.log",
+    "implementation": ["assets/ashen-labyrinth/interface/theme.json", "assets/ashen-labyrinth/interface/card-paper.effect", "assets/game/presentation/cards/CardPresentation.ts", "tools/author-card-stock.py", "tools/card-editor/card-component.css"],
+    "checks": [
+      {"claim": "四档手牌共用内页样式", "status": "SUPPORTED", "evidence": "1440×900 和 1024×768 的实际手牌原尺寸对照。同一张滑步在相同位置换四档框，两种窗口内页裁切的最大颜色通道差为 1。文字区代表样点与主文字墨色对比度 5.27–5.32。"},
+      {"claim": "真实物资流程与工坊显示", "status": "SUPPORTED", "evidence": "核对抽牌堆展开、传说配给券领取及仓库物资。工坊预览切换稀有度取同一纸色，奖励池缩略图读取原游戏的各档框并留足尖拱空间。浏览器运行和控制台无错误。"},
+      {"claim": "全项目自动化", "status": "NEEDS EVIDENCE", "evidence": "类型检查、架构检查、Pink/Cocos Web 构建和定向实机复核通过。全量测试 231 项通过，16 项既有失败，与修改前一致。"}
+    ],
+    "browserReports": ["output/playwright/card-unified-paper/verification.json", "output/playwright/card-unified-paper/flow-verification.json", "output/playwright/card-unified-paper/paper-verification.json"],
+    "gallery": "viking://user/default/resources/projects/the-end/designs/card-rarity-frames/unified-paper"
+  },
+  "cardPress20261129": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-29",
+    "branch": "cyb/202611",
+    "baseCommit": "b842df5",
+    "status": "迷宫纸纹与插画渐融已实装，观感待玩家评阅。",
+    "nativeBuild": "temp/builder/log/web-desktop-build-1795939659832.log",
+    "implementation": ["tools/author-card-stock.py", "assets/ashen-labyrinth/interface/card-press.png", "assets/ashen-labyrinth/interface/card-paper.effect", "assets/ashen-labyrinth/interface/card-illustration.effect", "assets/game/presentation/cards/CardPresentation.ts", "tools/card-editor/card-component.css"],
+    "checks": [
+      {"claim": "实际手牌尺寸下可见压纹，插画融进本档纸色", "status": "SUPPORTED", "evidence": "两个窗口的同卡四档实机对照。对比上轮原生截图，上边界短距离平均色阶跳变从 33.37–41.12 降至 9.25–12.77，插画中央取样平均差异低于 0.9 色阶，下部说明区采样像素一致。"},
+      {"claim": "卡牌详情、物资预览和工坊的完整性", "status": "SUPPORTED", "evidence": "实点抽牌堆展开说明，纹样在标题区截止。实际领到传说物资卡，核对价值和砝码。仓库与工坊核对透明物资剪影，Web 奖励池缩略图也加载同一张压纹图。浏览器运行与控制台无错误。"},
+      {"claim": "全项目自动化", "status": "NEEDS EVIDENCE", "evidence": "类型、架构、Pink/Cocos Web 构建和定向实机通过。全量测试 231 项通过，16 项失败与修改前基线一致。"}
+    ],
+    "browserReports": ["output/playwright/card-press/verification.json", "output/playwright/card-press/flow-verification.json", "output/playwright/card-press/print-verification.json"],
+    "gallery": "viking://user/default/resources/projects/the-end/designs/card-rarity-frames/card-press"
+  },
+  "cardRulesPaper20261129": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-29",
+    "branch": "cyb/202611",
+    "baseCommit": "b842df5",
+    "status": "卡面插画与规则区已分色，观感待玩家评阅。",
+    "nativeBuild": "temp/builder/log/web-desktop-build-1795938917284.log",
+    "designReference": "https://www.megacrit.com/images/ss26.jpg",
+    "implementation": ["assets/game/presentation/cards/CardPresentation.ts", "assets/game/presentation/cards/CardViewModel.ts", "assets/ashen-labyrinth/interface/card-paper.effect", "assets/ashen-labyrinth/interface/theme.json", "tools/card-editor/card-component.css"],
+    "checks": [
+      {"claim": "正常手牌大小下四色插画区与旧纸文字区清晰分开", "status": "SUPPORTED", "evidence": "两种窗口用同一张滑步按正常手牌尺寸并排绘制。两区纸底样点在 8 位色阶的加权明度相差 60.2 到 65.8，纸面样点与效果墨色的对比度为 5.59 到 5.66。上区样点与此前截图一致。"},
+      {"claim": "展开说明、物资卡与工坊沿用同一分区规则", "status": "SUPPORTED", "evidence": "抽牌堆点击展开时整段说明在浅底上。实际搜刮传说配给券，验证价值、砝码与入袋。仓库保留透明剪影，并复核长说明、空说明与仅有状态提示的版面。Web 工坊检查两类牌和奖励池缩略图。"},
+      {"claim": "全项目自动化", "status": "NEEDS EVIDENCE", "evidence": "类型检查、架构检查、Pink/Cocos Web 构建和定向实机复核通过。全量测试 231 项通过，16 项失败与修改前一致。"}
+    ],
+    "browserReports": ["output/playwright/card-rules-paper/verification.json", "output/playwright/card-rules-paper/flow-verification.json", "output/playwright/card-rules-paper/separation-verification.json"],
+    "gallery": "viking://user/default/resources/projects/the-end/designs/card-rarity-frames/rules-paper"
+  },
+  "cardFinish20261129": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-29",
+    "branch": "cyb/202611",
+    "baseCommit": "b842df5",
+    "status": "通用卡面材质已实装，观感待玩家评阅。",
+    "nativeBuild": "temp/builder/log/web-desktop-build-1795937454842.log",
+    "implementation": ["assets/game/presentation/cards/CardPresentation.ts", "assets/ashen-labyrinth/interface/card-illustration.effect", "assets/ashen-labyrinth/interface/card-stock.plist", "assets/ashen-labyrinth/interface/card-rarity.png", "tools/card-editor/card-component.css"],
+    "checks": [
+      {"claim": "四档纸底、插画及体力徽标在实际手牌大小显示", "status": "SUPPORTED", "evidence": "1440×900 和 1024×768 的原生战斗截图，逐张核对滑步的牌名、1 体力、效果、图集和原手牌尺寸。试排前后游戏快照一致。"},
+      {"claim": "牌堆查看、物资确认入袋和仓库共用整卡表现", "status": "SUPPORTED", "evidence": "使用鼠标打开抽牌堆阅读中性卡，检查小窗口传说物资选中和确认，配给券按 1 负重入袋，显示价值 6。临时仓库样本中，绳子和电池保留完整透明剪影。"},
+      {"claim": "工坊预览和奖励池使用对应画面规则", "status": "SUPPORTED", "evidence": "对比战斗和物资页、奖励池中的纸底、内阴影、渐隐、体力徽章及砝码。通过未保存的改档预览验证配给券颜色。"},
+      {"claim": "全项目自动化", "status": "NEEDS EVIDENCE", "evidence": "类型检查、架构检查、Pink/Cocos Web 构建和定向浏览器流程通过。全量 231 项通过，16 项失败与修改前基线相同。"}
+    ],
+    "browserReports": ["output/playwright/card-finish/verification.json", "output/playwright/card-finish/flow-verification.json"],
+    "gallery": "viking://user/default/resources/projects/the-end/designs/card-rarity-frames/card-finish"
+  },
+  "cardStock20261129": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-29",
+    "branch": "cyb/202611",
+    "baseCommit": "b842df5",
+    "status": "通用牌底已实装并复核，材质观感待玩家评阅。",
+    "nativeBuild": "temp/builder/log/web-desktop-build-1795936134820.log",
+    "implementation": ["assets/game/presentation/cards/CardPresentation.ts", "assets/ashen-labyrinth/interface/card-stock.plist", "assets/ashen-labyrinth/interface/theme.json", "tools/card-editor/"],
+    "checks": [
+      {"claim": "同一张牌四档同材质并按手牌尺寸呈现", "status": "SUPPORTED", "evidence": "以两种窗口的正常手牌尺寸展示四张滑步，保持标题、体力、插画和效果一致，两张裁图均与原截图像素相同。"},
+      {"claim": "基础牌、临时牌及读详情共用牌底", "status": "SUPPORTED", "evidence": "实际起手的五张基础牌和抽牌堆的三种牌读到中性材质，点开详情并退出后存档相同。临时左勾拳在隔离预览复核为中性。"},
+      {"claim": "物资捡取、仓库和 Web 工坊同档着色", "status": "SUPPORTED", "evidence": "真实搜刮并拿取传说配给券，1 负重入袋，价值显示 6。临时仓库库存验证三种牌底与同色插画窗。工坊改档并核对奖励池色板。"},
+      {"claim": "全项目自动化", "status": "NEEDS EVIDENCE", "evidence": "类型检查、架构检查、原生 Web 构建和定向浏览器流程通过。全量 231 项通过，16 项失败与已知基线相同。"}
+    ],
+    "browserReports": ["output/playwright/card-stock/verification.json", "output/playwright/card-stock/flow-verification.json"],
+    "gallery": "viking://user/default/resources/projects/the-end/designs/card-rarity-frames/card-stock"
+  },
+  "cardRarityHandSize20261129": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-29",
+    "branch": "cyb/202611",
+    "revision": "b842df5",
+    "status": "两种窗口的原生手牌截图已复核，区分度待玩家评阅。",
+    "platform": "Pink/Cocos Web Desktop",
+    "components": ["assets/game/presentation/cards/HandPresentation.ts", "assets/game/presentation/cards/CardPresentation.ts", "assets/prefabs/cards/HandCard.prefab"],
+    "preview": {"card": "lab_step", "order": ["common", "rare", "epic", "legendary"], "faceDesignUnits": [174, 258]},
+    "checks": [
+      {"claim": "四张等尺寸手牌使用发布图集，不同档位的边框完整可见", "status": "SUPPORTED", "evidence": "1440×900 与 1024×768，实测卡面分别约 162×240 和 138×205 像素，与各自窗口原手牌的显示尺寸相同。"},
+      {"claim": "卡面内容一致且截图原尺寸裁切", "status": "SUPPORTED", "evidence": "卡名、体力、插画与效果相同，裁图与全景逐像素一致，截图前后游戏状态相等。"}
+    ],
+    "browserReport": "output/playwright/card-rarity-hand-size/verification.json",
+    "gallery": "viking://user/default/resources/projects/the-end/designs/card-rarity-frames/hand-scale-comparison"
+  },
   "campStudyAndSales20261128": {
     "project": "The end / emberwatch",
     "date": "2026-11-28",

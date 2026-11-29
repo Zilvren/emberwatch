@@ -92,7 +92,15 @@
     "hoverLift": 10,
     "hoverScale": 1.02,
     "readingLift": 113,
-    "typeText": "#d1b08a"
+    "typeText": "#f0d9b8",
+    "stockText": "#efe0d8",
+    "stock": "#75696b",
+    "rules": {
+      "paper": "#c3b19e",
+      "ink": "#231a20",
+      "muted": "#352922",
+      "danger": "#5c2527"
+    }
   },
   "panel": {
     "padding": 28,
