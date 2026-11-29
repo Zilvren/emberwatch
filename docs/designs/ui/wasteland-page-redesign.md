@@ -108,7 +108,7 @@
 
 普通牌直接加入牌组。物资卡仍按携带规则计算容量，背包、卡面和提示隐藏负重数值。玩家受到未被格挡抵消的伤害时扣血。血量归零的当次攻击结算失败，返营按钮恢复初始血量。
 
-战斗中可点两侧的牌背查看对应牌堆。抽牌堆按牌名排序，同名同类型的牌归组并标出数量。弃牌堆逐张显示，最新丢弃的在前。每页三项，可点开单张读完整说明。弹窗里的翻页、读牌与关闭只改当前界面，保留回合、牌序与随机状态。
+战斗中可点两侧的牌背查看对应牌堆。2026-11-30 更新了抽牌堆的浏览方式。抽牌堆按牌名排列，同名的普通牌与临时牌分别归组并标出数量，每行最多四组。牌多时用滚轮或上下拖动连续浏览，Home 与 End 可跳至首尾。点击卡牌展开或收起说明时保留当前位置，重新打开从首行开始。弃牌堆按弃置时间倒序逐张显示，每页三张。查看牌堆只改变界面状态。
 
 原生资源为 `assets/prefabs/ui/HUD.prefab`、`SettingsPopup.prefab`、`BattlePilePopup.prefab` 和 `assets/prefabs/screens/BattleScreen.prefab`。图标和牌堆交互分别由 `assets/game/presentation/ui/PlayerControls.ts` 与 `assets/game/presentation/cards/BattlePilePanel.ts` 接入。
 

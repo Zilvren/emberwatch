@@ -284,12 +284,14 @@ export class UiActionRouter {
             else {
                 const entries = battlePileEntries(g, active);
                 if (id === 'pile-prev' || id === 'pile-next') {
+                    if (active === 'draw-pile') return;
                     const last = Math.max(0, Math.ceil(entries.length / PILE_PAGE_SIZE) - 1);
                     this.ui.pilePage = Math.max(0, Math.min(last, this.ui.pilePage + (id === 'pile-prev' ? -1 : 1)));
                     this.ui.pileSelection = -1;
                 } else if (id.startsWith('pile-inspect-')) {
                     const index = Number(id.slice('pile-inspect-'.length));
-                    if (!Number.isInteger(index) || !entries[index] || Math.floor(index / PILE_PAGE_SIZE) !== this.ui.pilePage) return;
+                    if (!Number.isInteger(index) || !entries[index]) return;
+                    if (active !== 'draw-pile' && Math.floor(index / PILE_PAGE_SIZE) !== this.ui.pilePage) return;
                     this.ui.pileSelection = this.ui.pileSelection === index ? -1 : index;
                 } else return;
             }

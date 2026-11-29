@@ -45,6 +45,36 @@ function fixedRewards() {
     c.session.execute({ type: 'enter-node' });
     return c;
 }
+test('the draw pile can inspect any group without paging or changing the battle', () => {
+    const { enterEncounterPreview } = load(path.join(root, 'assets/game/presentation/dev/EncounterPreview.ts'));
+    const c = setup();
+    enterEncounterPreview(c.session);
+    c.game.battle.draw = ['attack', 'dodge', 'knife', 'heavy', 'repair', 'attack']
+        .map((kind, i) => ({ id: 'draw-' + i, kind, temporary: false }));
+    c.game.battle.discard = c.game.battle.draw.slice();
+    const before = c.game.exportState();
+    c.click('draw-pile');
+    c.click('pile-inspect-4');
+    assert.equal(c.ui.pileSelection, 4);
+    c.click('pile-next');
+    assert.equal(c.ui.pileSelection, 4);
+    assert.equal(c.ui.pilePage, 0);
+    c.click('pile-inspect-5');
+    assert.equal(c.ui.pileSelection, 4);
+    c.click('pile-inspect-4');
+    assert.equal(c.ui.pileSelection, -1);
+    c.click('modal-close');
+    c.click('discard-pile');
+    c.click('pile-inspect-4');
+    assert.equal(c.ui.pileSelection, -1);
+    c.click('pile-next');
+    c.click('pile-inspect-4');
+    assert.equal(c.ui.pileSelection, 4);
+    c.click('modal-close');
+    assert.deepEqual(c.game.exportState(), before);
+    assert.deepEqual(c.commands, []);
+});
+
 test('the supply backpack reads only carried supply cards and inspection leaves the checkpoint intact', () => {
     const { battlePileEntries } = load(path.join(root, 'assets/game/presentation/cards/BattlePileModel.ts'));
     const c = setup();

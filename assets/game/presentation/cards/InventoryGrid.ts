@@ -13,6 +13,7 @@ import type { UiState } from '../ui/UiState';
 import { ButtonAction } from '../ui/ButtonAction';
 import { inventoryCardView, visibleInventory } from './InventoryViewModel';
 import { SelectableCard } from './SelectableCard';
+import { cardGridHeight, placeGridCard } from './CardGridLayout';
 import { missingSynthesisMaterials } from '../../core/content/RecipeCatalog';
 const { ccclass, property } = _decorator;
 
@@ -63,8 +64,7 @@ export class InventoryGrid extends Component {
                 this.entries.set(card.id, view);
             }
             view.node.active = true;
-            view.node.setPosition(((index % 5) - 2) * 224, -174 - Math.floor(index / 5) * 328);
-            view.node.setScale(0.84, 0.84, 1);
+            placeGridCard(view.node, index, 5);
             const state = inventoryCardView(card, game);
             view.show(
                 card.kind,
@@ -78,10 +78,7 @@ export class InventoryGrid extends Component {
                 card.packedWeight
             );
         });
-        this.content.getComponent(UITransform)!.height = Math.max(
-            590,
-            Math.ceil(cards.length / 5) * 328 + 22
-        );
+        this.content.getComponent(UITransform)!.height = cardGridHeight(cards.length, 5, 590);
         const key = ui.bagFilter + ':' + ui.bagSort + ':' + ui.deckEdit;
         if (key !== this.filterKey) {
             this.scroll?.scrollToTop(0);

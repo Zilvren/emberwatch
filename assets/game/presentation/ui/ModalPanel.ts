@@ -6,6 +6,7 @@ import {
     Input,
     KeyCode,
     Node,
+    ScrollView,
     UITransform,
     Vec2,
 } from 'cc';
@@ -18,6 +19,7 @@ const { ccclass, property } = _decorator;
 @ccclass('ModalPanel')
 export class ModalPanel extends Component {
     @property(Node) backdrop: Node | null = null;
+    @property(ScrollView) keyboardScroll: ScrollView | null = null;
     @property closeAction = 'modal-close';
     @property closeOnBackdrop = true;
     @property closeOnEscape = true;
@@ -47,7 +49,7 @@ export class ModalPanel extends Component {
             return true;
         }
         const panel = this.getComponent(CommonPanel),
-            scroll = panel?.scroll;
+            scroll = this.keyboardScroll?.enabledInHierarchy ? this.keyboardScroll : panel?.scroll;
         if (
             !scroll ||
             ['PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp'].indexOf(key) < 0
@@ -55,7 +57,7 @@ export class ModalPanel extends Component {
             return false;
         const current = scroll.getScrollOffset().y,
             max = scroll.getMaxScrollOffset().y;
-        const page = panel?.viewport?.getComponent(UITransform)?.height ?? 200;
+        const page = (panel?.viewport ?? scroll.node).getComponent(UITransform)?.height ?? 200;
         const next =
             key === 'Home'
                 ? 0

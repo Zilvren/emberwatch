@@ -17,7 +17,7 @@ const {
     graphicTemplate,
     buttonTemplate,
 } = N;
-const { button, move } = require('./ui-authoring.cjs');
+const { button, move, verticalViewport } = require('./ui-authoring.cjs');
 const mode = process.argv[2],
     version = 'deck-map-03';
 const cardFile = 'assets/prefabs/cards/SelectableCard.prefab';
@@ -164,24 +164,7 @@ function cardHost(g, name, x, y, scale = 1, parent = g.root) {
     return host;
 }
 function viewport(g, name, x, y, w, h, parent = g.root) {
-    const view = g.node(name, parent, x - 720, 450 - y, w, h);
-    g.component(view, 'cc.Mask', { _type: 0, _inverted: false, _segments: 4 });
-    const content = g.node(name + 'Content', view, 0, h / 2, w, h);
-    comp(g, content, 'cc.UITransform')._anchorPoint = { __type__: 'cc.Vec2', x: 0.5, y: 1 };
-    const scroll = g.component(view, 'cc.ScrollView', {
-        _content: ref(content),
-        horizontal: false,
-        vertical: true,
-        elastic: false,
-        inertia: true,
-        brake: 0.7,
-        bounceDuration: 0,
-        cancelInnerEvents: true,
-        scrollEvents: [],
-        _horizontalScrollBar: null,
-        _verticalScrollBar: null,
-    });
-    return { view, content, scroll };
+    return verticalViewport(g, parent, name, x - 720, 450 - y, w, h);
 }
 function modal(g, backdrop, buttons) {
     g.component(backdrop, 'cc.BlockInputEvents');

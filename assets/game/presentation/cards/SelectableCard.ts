@@ -36,7 +36,7 @@ export class SelectableCard extends Component {
     }
     private selectFromDetails(event: EventTouch): void {
         // ScrollView stops an event targeted at its viewport before it reaches the parent button.
-        if (!this.detailsPreviewEnabled || event.target !== this.card?.detailsViewport) return;
+        if (!this.card?.expanded || event.target !== this.card.detailsViewport) return;
         const movement = event.getUILocation().subtract(event.getUIStartLocation());
         if (movement.lengthSqr() <= 7 * 7) this.action?.activate(event);
     }

@@ -231,24 +231,39 @@ async function visitPile(page, native, id) {
     assert.equal(hoveredSurfaceAlpha, 0);
     await native.click(id);
     assert.equal((await native.state()).overlay, id);
-    const panel = () => page.evaluate(() => {
+    const panel = () => page.evaluate(id => {
         const view = cc.director.getScene().getComponentInChildren('BattlePilePanel');
+        const draw = id === 'draw-pile';
+        const cards = draw ? view.drawScroll.content.getComponentsInChildren('SelectableCard')
+            : view.holders.filter(holder => holder.active).map(holder => holder.getComponentInChildren('SelectableCard'));
         return {
             title: view.title.string,
             hint: view.hint.string,
-            cards: view.holders.filter(holder => holder.active).map(holder => {
-                const card = holder.getComponentInChildren('SelectableCard');
-                return { kind: card.card.kind, expanded: card.card.expanded, badge: card.badge?.string };
-            }),
+            paged: view.next.node.activeInHierarchy,
+            cards: cards.filter(card => card.node.activeInHierarchy)
+                .map(card => ({ kind: card.card.kind, expanded: card.card.expanded, badge: card.badge?.string })),
         };
-    });
+    }, id);
     const expected = id === 'draw-pile' ? before.battle.draw : before.battle.discard;
     const current = await panel();
     assert.ok(current.title.endsWith(String(expected.length)));
     if (expected.length) {
         if (id === 'discard-pile')
             assert.deepEqual(current.cards.map(card => card.kind), expected.slice(-3).reverse().map(card => card.kind));
-        else assert.ok(current.cards.every(card => /×\d/.test(card.badge)));
+        else {
+            assert.equal(current.paged, false);
+            assert.equal(current.cards.length, new Set(expected.map(card => card.kind + '/' + card.temporary)).size);
+            assert.ok(current.cards.every(card => /×\d/.test(card.badge)));
+            if (current.cards.length > 4) {
+                await page.mouse.move(...await native.target('pile-inspect-0'));
+                await page.mouse.wheel(0, 480);
+                await page.waitForFunction(() => cc.director.getScene()
+                    .getComponentInChildren('BattlePilePanel').drawScroll.getScrollOffset().y > 0);
+                await page.keyboard.press('Home');
+                await page.waitForFunction(() => cc.director.getScene()
+                    .getComponentInChildren('BattlePilePanel').drawScroll.getScrollOffset().y < 1);
+            }
+        }
         await image(page, 'controls-' + id);
         await native.click('pile-inspect-0');
         assert.ok((await panel()).cards[0].expanded);

@@ -24,4 +24,19 @@ function button(g,name,caption,x,y,w,h,variant,preview=''){
  decorate(g,node,label.label,variant,preview);return node;
 }
 
-module.exports={move,decorate,button};
+function verticalViewport(g, parent, name, x, y, width, height) {
+    const view = g.node(name, parent, x, y, width, height);
+    g.component(view, 'cc.Mask', { _type: 0, _inverted: false, _segments: 4 });
+    const content = g.node(name + 'Content', view, 0, height / 2, width, height);
+    const transform = g.graph[content]._components.map(r => g.graph[r.__id__])
+        .find(c => c.__type__ === 'cc.UITransform');
+    transform._anchorPoint = { __type__: 'cc.Vec2', x: 0.5, y: 1 };
+    const scroll = g.component(view, 'cc.ScrollView', {
+        _content: ref(content), horizontal: false, vertical: true, elastic: false,
+        inertia: true, brake: 0.7, bounceDuration: 0, cancelInnerEvents: true,
+        scrollEvents: [], _horizontalScrollBar: null, _verticalScrollBar: null,
+    });
+    return { view, content, scroll };
+}
+
+module.exports={move,decorate,button,verticalViewport};

@@ -1891,6 +1891,20 @@
     "gallery": "viking://~/resources/projects/the-end/docs/painted-intents-20261128/",
     "archive": "六张截图和实机报告已从归档取回，SHA-256 校验通过。归档服务缺少本地嵌入模型，截图语义索引失败。"
   },
+  "drawPileScroll20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "已通过原生滚动和卡牌交互验证",
+    "scope": "feat/mgq/202611 的抽牌堆，在 Pink 编辑器主场景和开发分支 Web Desktop 构建验证。",
+    "implementation": "BattlePilePopup 的 DrawPileViewport 采用与行囊相同的纵向 ScrollView、遮罩和卡面排布。每行最多四组，卡面下显示数量及临时标记。抽牌堆可查看任意有效分组，页面索引仍适用于弃牌堆及物资背包。",
+    "interaction": "在关闭存档的独立战斗放入 18 张目录中的牌，共 17 组。可用滚轮与触摸拖动到最后一组，拖动不会选牌。展开、收起末行详情时保持滚动位置，重新打开回到首行。空牌堆显示「牌堆为空」。核对了普通与临时分组、总数和浏览前后的战斗快照。",
+    "evidence": [
+      "output/playwright/draw-pile-scroll/before-export.json",
+      "output/playwright/draw-pile-scroll/editor-wheel.json",
+      "output/playwright/draw-pile-scroll/editor-touch.json",
+      "output/playwright/draw-pile-scroll/export-wheel.json"
+    ]
+  },
   "compactBattlePiles20261128": {
     "project": "The end / emberwatch",
     "date": "2026-11-28",

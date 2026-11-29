@@ -145,6 +145,10 @@ function piles() {
         previous:actionRef(g,prev),next:actionRef(g,next),emptyBag:N.ref(hudArt.emptyBag(g,panel)),
         closeButton:N.ref(child(g,panel,'modal-close'))});
     hudArt.tablet(g,panel);
+    const {view, scroll} = U.verticalViewport(g, panel, 'DrawPileViewport', 0, -48, 928, 472);
+    g.graph[view]._active = false;
+    comp(g, panel, N.script('BattlePilePanel')).drawScroll = N.ref(scroll);
+    comp(g, g.root, N.script('ModalPanel')).keyboardScroll = N.ref(scroll);
     g.save();
 }
 function stacks() {
