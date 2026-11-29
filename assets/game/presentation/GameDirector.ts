@@ -7,7 +7,6 @@ import {
     Label,
     Node,
     Prefab,
-    ResolutionPolicy,
     resources,
     SpriteFrame,
     SpriteAtlas,
@@ -205,7 +204,6 @@ export class GameDirector extends Component {
                 : matchMedia('(prefers-reduced-motion: reduce)');
         this.ui.reduced = this.motionQuery?.matches ?? false;
         this.motionQuery?.addEventListener('change', this.motionChanged);
-        view.setDesignResolutionSize(1440, 900, ResolutionPolicy.SHOW_ALL);
         this.scene = bindScene(this.hud, this.screenRoots, this.popupRoots, this.game.scenario);
         if (this.controlIcons) this.controls = new PlayerControls(this.node, this.controlIcons);
         if (this.interfaceTheme)

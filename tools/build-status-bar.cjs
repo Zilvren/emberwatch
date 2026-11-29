@@ -43,7 +43,7 @@ if(!hud.some(c=>c.__type__===script('StatusBar'))){
 // The old HUD used y=410 on each child. The canonical prefab now sits at its own origin.
 const sceneFile='assets/TheEnd.scene',sceneData=read(sceneFile),director=sceneData.find(c=>c.__type__===script('GameDirector'));
 const hudInstance=sceneData[sceneData[sceneData[director.hud.__id__]._prefab.__id__].instance.__id__];
-if(!sceneData.some(c=>c.__type__===script('WebViewport'))){const main=new Graph(sceneFile,'Main');main.graph=sceneData;main.component(director.node.__id__,script('WebViewport'));}
+if(!sceneData.some(c=>c.__type__===script('WebViewport'))){const main=new Graph(sceneFile,'Main');main.graph=sceneData;main.component(director.node.__id__,script('WebViewport'),{frameGameOnDesktop:true});}
 for(const r of hudInstance.propertyOverrides){const value=sceneData[r.__id__];if(value.propertyPath.length===1&&value.propertyPath[0]==='_lpos')value.value=vec(0,410);}
 fs.writeFileSync(path.join(root,sceneFile),JSON.stringify(sceneData,null,2)+'\n');
 

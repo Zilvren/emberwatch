@@ -418,6 +418,8 @@ async function campPurchases(browser, url) {
         await page.goto(url + '/play/?cards=live&seed=17&save=on');
         await native.click('camp-keeper');
         await assertCampPage(page, 'camp-keeper');
+        assert.deepEqual(await page.locator('#GameCanvas').boundingBox(),
+            { x: 80, y: 50, width: 1280, height: 800 }, '1440×900 桌面窗口应居中显示游戏画面');
         await native.click('camp-relic-keeper_watch');
         assert.match(await pageLabels(page, 'camp-keeper'), /还差 6 物资点/);
         assert.ok(!(await native.state()).hits.some(h => h.id === 'camp-buy-relic' && h.enabled));

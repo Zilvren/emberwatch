@@ -1910,6 +1910,27 @@
     "gallery": "viking://~/resources/projects/the-end/docs/compact-piles-20261128/",
     "archive": "四张截图和实机报告已从 OpenViking 取回，SHA-256 校验通过。由于嵌入模型缺失，语义索引失败。"
   },
+  "desktopViewport20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "已通过桌面画幅与原生输入验证",
+    "scope": "feat/mgq/202611，Pink/Cocos 4.0.0-beta.1 Web Desktop，assets/TheEnd.scene。",
+    "cause": "修复前桌面游戏画布随整个窗口变形状，战斗与营地按这个尺寸重新排版。1440×900、1920×1080 和 687×772 三个窗口均从 (0, 0) 绘制到窗口边缘。",
+    "implementation": "主场景的 WebViewport 使用 Cocos 的 PROPORTION_TO_FRAME 和 SHOW_ALL。渲染缓冲、画布局部坐标和鼠标命中共用居中的 16:10 容器。设计坐标 1440×900，桌面默认最大显示尺寸 1280×800 CSS 像素。",
+    "measurements": "1440×900 与 1920×1080 窗口分别从 (80, 50)、(320, 140) 显示 1280×800。1024×768 显示 1002×626.25。687×772 显示 667×416.875。1021×452 显示 704×440。",
+    "input": "五种桌面窗口与重复缩放后的点击均能打开营地入口、按 Escape 返回，点击空白区域无操作。战斗能结束回合。双倍像素密度下原生缓冲为 2560×1600，实测通过营地、地图、首战与第 2 回合。手机模拟的 390×844 和 844×390 两种方向均可触摸进入并退出出发选项。",
+    "files": [
+      "assets/game/presentation/platform/WebViewport.ts",
+      "assets/TheEnd.scene",
+      "assets/game/presentation/GameDirector.ts"
+    ],
+    "evidence": [
+      "output/playwright/desktop-viewport/after-dev-camp.json",
+      "output/playwright/desktop-viewport/after-dev-battle.json",
+      "output/playwright/desktop-viewport/hidpi-flow.json",
+      "output/playwright/desktop-viewport/after-mobile.json"
+    ]
+  },
   "battleWindow20261128": {
     "project": "The end / emberwatch",
     "date": "2026-11-28",

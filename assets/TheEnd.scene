@@ -2628,6 +2628,7 @@
     },
     "_enabled": true,
     "__prefab": null,
+    "frameGameOnDesktop": true,
     "_id": "0e69acI0iERK4li1YYkmHs6"
   },
   {
