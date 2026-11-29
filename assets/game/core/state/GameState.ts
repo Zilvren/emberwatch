@@ -3,7 +3,7 @@ import { getScenario, hasId, nodeDefinition, NodeKind, Route, STAMINA_SCENARIO, 
 import { FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches, isFistBattleReward } from '../content/FistCards';
 import { ASHEN_MAP_LAST_LAYER, ASHEN_MAP_OUTER_LANE, nextMapNodes, pointRoomId, type ExpeditionMap } from '../content/ExpeditionMap';
 import { EntryTierId, entryTier } from '../content/EntryTiers';
-import { battleEnemies, hasLivingEnemy, labyrinthEncounterPool, validEnemyActions, type BattleEnemy } from '../content/LabyrinthEnemies';
+import { battleEnemies, currentLabyrinthEnemyId, hasLivingEnemy, labyrinthEncounterPool, validEnemyActions, type BattleEnemy } from '../content/LabyrinthEnemies';
 import { isPhase } from './GamePhase';
 import {
     getJournalCatalog,
@@ -705,11 +705,18 @@ function validateBattleEnemy(member: BattleEnemy, scenario: GameScenario, group:
         member.boosted === (action === 'heavy'), 'enemy action intent');
 }
 
-/** Decode earlier armor/weight saves without rerolling any deck or encounter. */
+/** Decode earlier saves without rerolling any deck or encounter. */
 export function migrateLegacyGameState(raw: unknown, definitions: Readonly<Record<string, CardDefinition>> = CARD): unknown {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
     const { schemaVersion } = raw as { schemaVersion?: number };
-    if (schemaVersion === 4) return raw;
+    if (schemaVersion === 4) {
+        const state = raw as GameState;
+        if (state.scenarioId === 'ashen-labyrinth' && state.battle) {
+            const enemy = currentLabyrinthEnemyId(state.battle.enemy);
+            if (enemy !== state.battle.enemy) return { ...state, battle: { ...state.battle, enemy } };
+        }
+        return raw;
+    }
     if (schemaVersion === 3) return { ...raw, schemaVersion: 4, expeditionMap: null };
     const s = upgradeJournal(raw) as any;
     if (s.schemaVersion !== 2) return s;

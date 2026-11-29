@@ -1,0 +1,23 @@
+{
+  "actor": "bronze-tripod",
+  "editor": "3.8.75",
+  "bones": 13,
+  "slots": 11,
+  "images": 11,
+  "meshes": [],
+  "ik": 0,
+  "impact": 0.61,
+  "clips": {
+    "idle": 2.72,
+    "prepare": 0.98,
+    "attack": 1.14,
+    "hurt": 0.38,
+    "death": 1.28
+  },
+  "auxiliary": {},
+  "atlasPages": [
+    "bronze-tripod-parts.png"
+  ],
+  "projectSha256": "50c5c3128dc170d0b3056a9705737fefc1f534620cd63b4c3731254001ed202d",
+  "runtimeSha256": "1b9e7f1c7ca6a5cd6179292c00e89b1fb1182b8c6f958fa8150f0ab7c1eeaba1"
+}

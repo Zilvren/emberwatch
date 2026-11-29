@@ -1,0 +1,332 @@
+{
+  "actor": "flint-boar",
+  "source": "master.png",
+  "sourceSha256": "58287592ca70821fe086785280509f1600bd5fa35dca085a454a7148e4c66f8f",
+  "jointUnderpaint": null,
+  "coordinateSystem": "UV from top left, Spine world +Y up",
+  "origin": [
+    256,
+    363.75
+  ],
+  "scale": 0.677734375,
+  "ground": 0,
+  "parts": [
+    {
+      "name": "barrel",
+      "bone": "barrel",
+      "sourceXYWH": [
+        147,
+        55,
+        362,
+        267
+      ],
+      "png": [
+        362,
+        267
+      ],
+      "sha256": "493c3bfbd0d28136c23268cff9869cd8388cf6ccd3ae47e84ce7cb94738ee867",
+      "pivotUV": [
+        0.35768,
+        0.552434
+      ],
+      "setupPivot": [
+        13.88,
+        109.284668
+      ],
+      "size": [
+        245.339844,
+        180.955078
+      ],
+      "angle": 0,
+      "visiblePixels": 24608,
+      "hiddenPixels": 7659
+    },
+    {
+      "name": "ridge",
+      "bone": "ridge",
+      "sourceXYWH": [
+        69,
+        0,
+        404,
+        171
+      ],
+      "png": [
+        404,
+        171
+      ],
+      "sha256": "d592eaa17a3b068654f10390ebe846e6d37cddd6f366de9bd046b2bf6ba881da",
+      "pivotUV": [
+        0.412178,
+        0.679825
+      ],
+      "setupPivot": [
+        -13.88,
+        167.739258
+      ],
+      "size": [
+        273.804688,
+        115.892578
+      ],
+      "angle": 0,
+      "visiblePixels": 19171,
+      "hiddenPixels": 504
+    },
+    {
+      "name": "far-fore",
+      "bone": "far-fore",
+      "sourceXYWH": [
+        61,
+        248,
+        137,
+        127
+      ],
+      "png": [
+        137,
+        127
+      ],
+      "sha256": "efeb0f1519ba62ccacaa266258aebcbc3237deedd56741be2ab4e384dce5c3cd",
+      "pivotUV": [
+        0.675912,
+        -0.003937
+      ],
+      "setupPivot": [
+        -69.4,
+        78.786621
+      ],
+      "size": [
+        92.849609,
+        86.072266
+      ],
+      "angle": 0,
+      "visiblePixels": 4179,
+      "hiddenPixels": 1022
+    },
+    {
+      "name": "far-hind",
+      "bone": "far-hind",
+      "sourceXYWH": [
+        294,
+        200,
+        113,
+        159
+      ],
+      "png": [
+        113,
+        159
+      ],
+      "sha256": "f7d205f5accc255ec8d460dfa6f5ec3b4d32f3801feb35e82771b2493c4f5767",
+      "pivotUV": [
+        0.388673,
+        0.227987
+      ],
+      "setupPivot": [
+        55.52,
+        86.411133
+      ],
+      "size": [
+        76.583984,
+        107.759766
+      ],
+      "angle": 0,
+      "visiblePixels": 5984,
+      "hiddenPixels": 1707
+    },
+    {
+      "name": "near-hind",
+      "bone": "near-hind",
+      "sourceXYWH": [
+        351,
+        151,
+        161,
+        223
+      ],
+      "png": [
+        161,
+        223
+      ],
+      "sha256": "5e65ae72e1dbae6164b5da998a7c2a01cad5c769ed860e97bd50c139f2875e43",
+      "pivotUV": [
+        0.363975,
+        0.28139
+      ],
+      "setupPivot": [
+        104.1,
+        101.660156
+      ],
+      "size": [
+        109.115234,
+        151.134766
+      ],
+      "angle": 0,
+      "visiblePixels": 12364,
+      "hiddenPixels": 554
+    },
+    {
+      "name": "near-fore",
+      "bone": "near-fore",
+      "sourceXYWH": [
+        189,
+        181,
+        136,
+        194
+      ],
+      "png": [
+        136,
+        194
+      ],
+      "sha256": "b4a0cdf0e81ceab732cc3ad7c288ef0c5ba354dc67f8634143154324510da5f7",
+      "pivotUV": [
+        0.455,
+        0.226804
+      ],
+      "setupPivot": [
+        -3.47,
+        94.035645
+      ],
+      "size": [
+        92.171875,
+        131.480469
+      ],
+      "angle": 0,
+      "visiblePixels": 10359,
+      "hiddenPixels": 544
+    },
+    {
+      "name": "head",
+      "bone": "head",
+      "sourceXYWH": [
+        0,
+        110,
+        243,
+        190
+      ],
+      "png": [
+        243,
+        190
+      ],
+      "sha256": "82737c250d05d81afba40ece18f8d5af9733d770d3708f535efb56e831e27523",
+      "pivotUV": [
+        0.674239,
+        0.388158
+      ],
+      "setupPivot": [
+        -62.46,
+        121.992188
+      ],
+      "size": [
+        164.689453,
+        128.769531
+      ],
+      "angle": 0,
+      "visiblePixels": 19109,
+      "hiddenPixels": 1803
+    },
+    {
+      "name": "ear",
+      "bone": "ear",
+      "sourceXYWH": [
+        100,
+        91,
+        107,
+        96
+      ],
+      "png": [
+        107,
+        96
+      ],
+      "sha256": "ec1dbee54130b8d87b47eb4d56f3ca926f5a8ebbf682d1e57349c424447535f3",
+      "pivotUV": [
+        0.500935,
+        0.770833
+      ],
+      "setupPivot": [
+        -69.4,
+        134.699707
+      ],
+      "size": [
+        72.517578,
+        65.0625
+      ],
+      "angle": 0,
+      "visiblePixels": 2617,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "tusk",
+      "bone": "tusk",
+      "sourceXYWH": [
+        33,
+        163,
+        92,
+        117
+      ],
+      "png": [
+        92,
+        117
+      ],
+      "sha256": "e4aeb56001086cc5b7916d2c139578e102602dc4a643f2659fc3f65f49dfb3bb",
+      "pivotUV": [
+        0.476087,
+        0.754274
+      ],
+      "setupPivot": [
+        -121.45,
+        76.245117
+      ],
+      "size": [
+        62.351563,
+        79.294922
+      ],
+      "angle": 0,
+      "visiblePixels": 2232,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "tail",
+      "bone": "tail",
+      "sourceXYWH": [
+        397,
+        82,
+        115,
+        112
+      ],
+      "png": [
+        115,
+        112
+      ],
+      "sha256": "b0a3e9869e2ee173ad31fbdf3b564300f680c107d837b5bfea99bf7420d95e04",
+      "pivotUV": [
+        0.332174,
+        0.607143
+      ],
+      "setupPivot": [
+        121.45,
+        144.865723
+      ],
+      "size": [
+        77.939453,
+        75.90625
+      ],
+      "angle": 0,
+      "visiblePixels": 3680,
+      "hiddenPixels": 1379
+    }
+  ],
+  "drawOrder": [
+    "tail",
+    "far-hind",
+    "far-fore",
+    "near-hind",
+    "barrel",
+    "near-fore",
+    "ridge",
+    "head",
+    "tusk",
+    "ear"
+  ],
+  "setupAudit": {
+    "visiblePixels": 104303,
+    "differentPixels": 0,
+    "missingPixels": 0
+  }
+}

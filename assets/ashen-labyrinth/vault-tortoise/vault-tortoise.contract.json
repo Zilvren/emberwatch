@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-vault-tortoise",
+  "sourceSha256": "b918919f4c6d49f3dcee9abfc717158544d6d1d28166383b4638c94a990f0f20",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "belly",
+    "far-front",
+    "far-back",
+    "tail",
+    "neck",
+    "head",
+    "near-front",
+    "near-back",
+    "dome",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 3.2,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 1.02,
+      "loop": false
+    },
+    "attack": {
+      "duration": 1.19,
+      "loop": false,
+      "contact": 0.65
+    },
+    "hurt": {
+      "duration": 0.43,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.43,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    -165.69295001848195,
+    50.48551483135532
+  ],
+  "approachBone": "Approach",
+  "stationaryAttack": true,
+  "parts": [
+    {
+      "name": "near-front"
+    },
+    {
+      "name": "tail"
+    },
+    {
+      "name": "belly"
+    },
+    {
+      "name": "far-back"
+    },
+    {
+      "name": "neck"
+    },
+    {
+      "name": "head"
+    },
+    {
+      "name": "dome"
+    },
+    {
+      "name": "near-back"
+    },
+    {
+      "name": "far-front"
+    }
+  ]
+}

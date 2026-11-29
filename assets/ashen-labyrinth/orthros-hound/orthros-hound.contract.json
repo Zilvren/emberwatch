@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-orthros-hound",
+  "sourceSha256": "0240b240fda4db7700d7fddbc1d19815bdc4b5abdeba2bbd825637122566751d",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "chest",
+    "tail",
+    "far-fore",
+    "far-hind",
+    "near-hind",
+    "near-fore",
+    "high-neck",
+    "high-head",
+    "low-neck",
+    "low-head",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 2.46,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 0.72,
+      "loop": false
+    },
+    "attack": {
+      "duration": 0.86,
+      "loop": false,
+      "contact": 0.43
+    },
+    "hurt": {
+      "duration": 0.33,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.12,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    -165.42383229655695,
+    108.12370430435561
+  ],
+  "approachBone": "Approach",
+  "parts": [
+    {
+      "name": "chest"
+    },
+    {
+      "name": "tail"
+    },
+    {
+      "name": "near-fore"
+    },
+    {
+      "name": "high-neck"
+    },
+    {
+      "name": "high-head"
+    },
+    {
+      "name": "far-hind"
+    },
+    {
+      "name": "far-fore"
+    },
+    {
+      "name": "low-neck"
+    },
+    {
+      "name": "low-head"
+    },
+    {
+      "name": "near-hind"
+    }
+  ]
+}

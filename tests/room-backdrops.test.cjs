@@ -34,11 +34,12 @@ function frame() {
     return { refs: 0, addRef() { this.refs++; }, decRef() { assert.ok(this.refs > 0); this.refs--; } };
 }
 
-test('each mythic room resolves to a distinct imported full-size painting, including the two bird encounters', () => {
+test('underground rooms resolve to their registered full-size paintings from the entrance to the court', () => {
     const { scene, requests } = fixture();
     const expected = {
         hornCourt: 'horn-court', quarryHall: 'broken-column-quarry', floodedVault: 'flooded-vault',
         windPerch: 'windworn-perch', galeRoost: 'twin-wind-gallery', ebbWell: 'ebb-well', clashingPass: 'clashing-pass',
+        lampPassage: 'buried-passage', lampCourt: 'sunken-lamp-court',
     };
     const ids = new Set();
     for (const [room, name] of Object.entries(expected)) {
@@ -47,7 +48,9 @@ test('each mythic room resolves to a distinct imported full-size painting, inclu
         const jpg = path.join(root, 'assets/resources/art/battle-rooms', name + '.jpg');
         const meta = JSON.parse(fs.readFileSync(jpg + '.meta'));
         const native = meta.subMetas.f9941;
-        const master = fs.readFileSync(path.join(root, 'art-source/ashen-labyrinth/battle-bestiary/backgrounds/rooms', name + '.png'));
+        const folder = name === 'sunken-lamp-court' ? '' :
+            ['ebb-well', 'flooded-vault'].includes(name) ? 'rooms' : 'underground';
+        const master = fs.readFileSync(path.join(root, 'art-source/ashen-labyrinth/battle-bestiary/backgrounds', folder, name + '.png'));
         assert.equal(meta.userData.type, 'sprite-frame');
         assert.equal(meta.userData.hasAlpha, false);
         assert.ok(meta.imported && fs.statSync(jpg).size > 0);
@@ -55,7 +58,7 @@ test('each mythic room resolves to a distinct imported full-size painting, inclu
         assert.equal(native.userData.height, master.readUInt32BE(20));
         ids.add(native.uuid);
     }
-    assert.equal(ids.size, 7);
+    assert.equal(ids.size, Object.keys(expected).length);
 });
 
 test('superseded, duplicate and post-disable loads cannot replace the current room or leak a reference', () => {
@@ -73,19 +76,23 @@ test('superseded, duplicate and post-disable loads cannot replace the current ro
     assert.equal(perch.refs, 1);
     assert.equal(gallery.refs, 0);
     scene.setRoom('lampCourt', 'court');
+    const lateCourt = requests.at(-1);
     assert.equal(sprite.spriteFrame, 'court');
     assert.equal(perch.refs, 0);
 
     scene.setRoom('galeRoost');
+    const lateGallery = requests.at(-1);
     scene.onDisable();
-    requests[3].done(null, gallery);
+    lateCourt.done(null, frame());
+    lateGallery.done(null, gallery);
     assert.equal(sprite.spriteFrame, 'passage');
     assert.equal(gallery.refs, 0);
     scene.setRoom('galeRoost');
-    requests[4].done(new Error('read failed'));
-    cached.set(requests[4].key, gallery);
+    const failed = requests.at(-1);
+    failed.done(new Error('read failed'));
+    cached.set(failed.key, gallery);
     scene.setRoom('galeRoost');
-    assert.equal(requests.length, 5);
+    assert.equal(requests.at(-1), failed);
     assert.equal(sprite.spriteFrame, gallery);
     scene.setLook('legacy');
     assert.equal(sprite.spriteFrame, 'legacy');

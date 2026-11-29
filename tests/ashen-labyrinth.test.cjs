@@ -8,6 +8,8 @@ const catalog = from('core/content/CardCatalog');
 const { ASHEN_LABYRINTH_SCENARIO, FIELD_SCENARIO, RUN_DECK_SCENARIO } = from('core/content/GameScenario');
 const { GameSession } = from('application/GameSession');
 const { SurvivalGame } = from('core/SurvivalGame');
+const { Random } = from('core/Random');
+const { LABYRINTH_ENEMIES } = from('core/content/LabyrinthEnemies');
 const { enterEncounterPreview } = from('presentation/dev/EncounterPreview');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { ASHEN_ROOM_TARGETS, generateAshenLabyrinthMap, nextMapNodes, pointRoomId } = from('core/content/ExpeditionMap');
@@ -113,7 +115,7 @@ function resolveRoom(s) {
 function enterBirdPair() {
     install();
     const disk = store();
-    const session = start(new GameSession(10, new SaveRepository(disk)));
+    const session = start(new GameSession(43, new SaveRepository(disk)));
     enter(session, 'battle');
     assert.deepEqual(session.view.battle.companions?.map(bird => bird.enemy), ['stymphalian-bird']);
     return { session, disk };
@@ -402,7 +404,7 @@ test('both lower-risk and combat-heavy routes clear all seventeen layers and a n
         scores.push(danger(path));
         assert.equal(path.length, 17);
         const model = routeMapModel(s.view);
-        assert.equal(model.points.find(point => point.id === 'threshold').title, '门槛补给');
+        assert.equal(model.points.find(point => point.id === 'threshold').title, '地井补给');
         assert.deepEqual(model.points.filter(point => point.state === 'current').map(point => point.id), ['threshold']);
         assert.ok(model.points.every(point => point.title === rooms.get(point.id).title));
         const positions = new Map(model.points.map(point => [point.id, point.y]));
@@ -481,23 +483,27 @@ test('maps place room quotas across connected routes, with public room types on 
     assert.ok(counts.size > 1);
 });
 
-test('the same ten ordinary formations can open, interrupt or end a run, while elites have a separate pool', () => {
+test('all underground formations can open, interrupt or end a run, while elites have a separate pool', () => {
     install();
-    const seeds = [1, 2, 4, 8, 10, 14, 18, 22, 24, 28];
-    const draws = seeds.map(seed => start(new GameSession(seed)).game.exportState().randomState);
     const checkpoint = start(new GameSession(1)).game.exportState();
     const map = checkpoint.expeditionMap;
     const paths = walkablePaths(map);
     const nodes = ASHEN_LABYRINTH_SCENARIO.nodes;
     const middle = map.points.find(p => p.layer >= 6 && p.layer <= 12 && nodes[pointRoomId(p)].icon === 'battle');
     const elite = map.points.find(p => nodes[pointRoomId(p)].icon === 'elite');
-    const singles = ['ash-moth', 'stone-claw', 'veil-idol', 'stymphalian-bird', 'cyclops',
-        'minotaur', 'hydra', 'charybdis', 'symplegades'];
-    const ordinary = new Set([...singles, 'stymphalian-bird,stymphalian-bird']);
+    const singles = Object.keys(LABYRINTH_ENEMIES).filter(id => id !== 'gate-warden');
+    const ordinary = new Set([...singles, 'stymphalian-bird,stymphalian-bird',
+        'bellwing-bat,bellwing-bat', 'spindle-weaver,ember-newt']);
+    const random = new Random(88731), draws = new Map();
+    for (let i = 0; i < 4096 && draws.size < ordinary.size; i++) {
+        const state = random.state;
+        draws.set(random.int(0, ordinary.size - 1), state);
+    }
+    assert.equal(draws.size, ordinary.size);
     for (const id of ['lampPassage', middle.id, 'lampCourt', elite.id]) {
         const path = paths.find(route => route.includes(id));
         const encountered = new Set();
-        for (const randomState of draws) {
+        for (const randomState of draws.values()) {
             const before = structuredClone(checkpoint);
             before.visited = path.slice(0, path.indexOf(id));
             delete before.expeditionMap.deferredRewards;
@@ -598,7 +604,7 @@ test('old editor selections migrate to the same ordered, deduplicated reward poo
     assert.deepEqual(catalog.validateCatalog(migrated).labyrinth.discoveryPool, ['knife', 'dragon_slayer']);
     for (const invalid of [['lab_bypass', 'lab_bypass'], ['slash'], ['cash'], ['missing']]) {
         migrated.labyrinth.discoveryPool = invalid;
-        assert.throws(() => catalog.validateCatalog(migrated), /焦土迷宫奖励池/);
+        assert.throws(() => catalog.validateCatalog(migrated), /地下迷宫奖励池/);
     }
 });
 
@@ -815,6 +821,44 @@ test('an open offer and the in-progress pool resume when the editor selection ch
     ok(resumed.execute({ type: 'start', tier: 'standard' }));
     assert.ok(resumed.game.discoveryPool.includes('lab_vent'));
     assert.ok(!resumed.game.discoveryPool.includes('lab_valve'));
+});
+
+test('an in-progress hippocamp fight resumes as the bag of winds at the same health and intent', () => {
+    install();
+    const disk = store(), repo = new SaveRepository(disk), session = new GameSession(26, repo);
+    enterEncounterPreview(session);
+    assert.equal(session.view.battle.enemy, 'bag-of-winds');
+    ok(session.execute({ type: 'end-turn' }));
+    const expected = session.game.exportState();
+    expected.battle.hp = 7;
+    const { checksum, ...old } = JSON.parse(disk.getItem(repo.key));
+    old.state.battle.hp = 7;
+    old.state.battle.enemy = 'spring-hippocamp';
+    disk.setItem(repo.key, JSON.stringify({ ...old, checksum: hash(old) }));
+
+    const resumed = new GameSession(999, new SaveRepository(disk));
+    assert.ok(resumed.restored, resumed.startupMessage);
+    assert.deepEqual(resumed.game.exportState(), expected);
+    const damage = resumed.view.incomingDamage;
+    assert.ok(damage > 0);
+    ok(resumed.execute({ type: 'end-turn' }));
+    assert.equal(resumed.view.health, expected.health - damage);
+    assert.equal(JSON.parse(disk.getItem(repo.key)).state.battle.enemy, 'bag-of-winds');
+});
+
+test('old workshop actions move to the bag of winds and its explicit configuration takes precedence', () => {
+    const configured = install();
+    const old = { attack: 2, strongAttack: 4, actions: ['prepare', 'heavy'], loopStart: 0 };
+    const current = { attack: 1, strongAttack: 3, actions: ['attack'], loopStart: 0 };
+    configured.labyrinth.enemyActions = { 'spring-hippocamp': old };
+    assert.deepEqual(catalog.validateCatalog(configured).labyrinth.enemyActions, { 'bag-of-winds': old });
+    for (const actions of [
+        { 'bag-of-winds': current, 'spring-hippocamp': old },
+        { 'spring-hippocamp': old, 'bag-of-winds': current },
+    ]) {
+        configured.labyrinth.enemyActions = actions;
+        assert.deepEqual(catalog.validateCatalog(configured).labyrinth.enemyActions, { 'bag-of-winds': current });
+    }
 });
 
 test('each enemy uses its configured sequence and the current step survives deferral and catalog changes', () => {

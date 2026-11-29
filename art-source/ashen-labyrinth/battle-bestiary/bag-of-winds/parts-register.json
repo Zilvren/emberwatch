@@ -1,0 +1,363 @@
+{
+  "actor": "bag-of-winds",
+  "source": "master.png",
+  "sourceSha256": "32f0f6ae11bc29a5589deb2be14255c8d7199e20e1cb88d13d6aa79da9daa9a4",
+  "jointUnderpaint": null,
+  "coordinateSystem": "UV from top left, Spine world +Y up",
+  "origin": [
+    199.68,
+    365.54
+  ],
+  "scale": 0.5859375,
+  "ground": 0,
+  "parts": [
+    {
+      "name": "belly",
+      "bone": "belly",
+      "sourceXYWH": [
+        0,
+        68,
+        371,
+        303
+      ],
+      "png": [
+        371,
+        303
+      ],
+      "sha256": "82042e7ad483c897563425cb9d9efcedf868142a941e8f21cd1fedbd55206c80",
+      "pivotUV": [
+        0.52442,
+        0.563432
+      ],
+      "setupPivot": [
+        -3,
+        74.308594
+      ],
+      "size": [
+        217.382813,
+        177.539063
+      ],
+      "angle": 0,
+      "visiblePixels": 62118,
+      "hiddenPixels": 4687
+    },
+    {
+      "name": "gusset",
+      "bone": "gusset",
+      "sourceXYWH": [
+        243,
+        104,
+        165,
+        269
+      ],
+      "png": [
+        165,
+        269
+      ],
+      "sha256": "274b1a36fec21dd1745fe77b1ad22d18698090e6076722728e4f59764150dd77",
+      "pivotUV": [
+        0.544242,
+        0.223494
+      ],
+      "setupPivot": [
+        78,
+        118.019531
+      ],
+      "size": [
+        96.679688,
+        157.617188
+      ],
+      "angle": 0,
+      "visiblePixels": 11185,
+      "hiddenPixels": 963
+    },
+    {
+      "name": "bottom-fold",
+      "bone": "bottom-fold",
+      "sourceXYWH": [
+        19,
+        309,
+        306,
+        64
+      ],
+      "png": [
+        306,
+        64
+      ],
+      "sha256": "981b5b9075e434eb843ab166fd7c678e0bedd7de29953f6318c5f10857d58301",
+      "pivotUV": [
+        0.556993,
+        0.650313
+      ],
+      "setupPivot": [
+        -6,
+        8.742188
+      ],
+      "size": [
+        179.296875,
+        37.5
+      ],
+      "angle": 0,
+      "visiblePixels": 6101,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "gather",
+      "bone": "gather",
+      "sourceXYWH": [
+        197,
+        71,
+        175,
+        126
+      ],
+      "png": [
+        175,
+        126
+      ],
+      "sha256": "e2b33cc58f6cd71e2ad38052f28b9cfae1367f6dd98f6c0adc04c249112795a7",
+      "pivotUV": [
+        0.512686,
+        0.443016
+      ],
+      "setupPivot": [
+        51,
+        139.875
+      ],
+      "size": [
+        102.539063,
+        73.828125
+      ],
+      "angle": 0,
+      "visiblePixels": 4505,
+      "hiddenPixels": 1032
+    },
+    {
+      "name": "far-lip",
+      "bone": "far-lip",
+      "sourceXYWH": [
+        289,
+        0,
+        160,
+        85
+      ],
+      "png": [
+        160,
+        85
+      ],
+      "sha256": "a195e4689c04650c627c6552c1d37d31ab71d200ee715eaeda2cd9608baffc2c",
+      "pivotUV": [
+        0.27375,
+        1.009294
+      ],
+      "setupPivot": [
+        78,
+        163.916016
+      ],
+      "size": [
+        93.75,
+        49.804688
+      ],
+      "angle": 0,
+      "visiblePixels": 2481,
+      "hiddenPixels": 1142
+    },
+    {
+      "name": "near-lip",
+      "bone": "near-lip",
+      "sourceXYWH": [
+        286,
+        5,
+        163,
+        113
+      ],
+      "png": [
+        163,
+        113
+      ],
+      "sha256": "ce0eded0f97ea0c3dd5ae116e6af08bb101e326e45ee5d0e465a0c628cfa4c9d",
+      "pivotUV": [
+        0.255706,
+        0.714956
+      ],
+      "setupPivot": [
+        75,
+        163.916016
+      ],
+      "size": [
+        95.507813,
+        66.210938
+      ],
+      "angle": 0,
+      "visiblePixels": 5250,
+      "hiddenPixels": 847
+    },
+    {
+      "name": "binding",
+      "bone": "binding",
+      "sourceXYWH": [
+        269,
+        53,
+        113,
+        92
+      ],
+      "png": [
+        113,
+        92
+      ],
+      "sha256": "a9c89058ed0ee577ef15d32a99f6d4b41725c17040183e0ff76b13cf5d057166",
+      "pivotUV": [
+        0.519292,
+        0.518587
+      ],
+      "setupPivot": [
+        75,
+        155.173828
+      ],
+      "size": [
+        66.210938,
+        53.90625
+      ],
+      "angle": 0,
+      "visiblePixels": 2367,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "long-cord",
+      "bone": "long-cord",
+      "sourceXYWH": [
+        346,
+        86,
+        166,
+        73
+      ],
+      "png": [
+        166,
+        73
+      ],
+      "sha256": "28a51d21bc32005600d067fe33d25b79f907975cc5ee8934bdbe5d164f38bd6c",
+      "pivotUV": [
+        0.043855,
+        0.354795
+      ],
+      "setupPivot": [
+        90,
+        148.617188
+      ],
+      "size": [
+        97.265625,
+        42.773438
+      ],
+      "angle": 0,
+      "visiblePixels": 1521,
+      "hiddenPixels": 669
+    },
+    {
+      "name": "long-knot",
+      "bone": "long-knot",
+      "sourceXYWH": [
+        464,
+        122,
+        48,
+        62
+      ],
+      "png": [
+        48,
+        62
+      ],
+      "sha256": "6e68b69369e5f7c5f2cc5e382e4efa2edd22a270daa2c448ee1e05121628efea",
+      "pivotUV": [
+        0.573333,
+        0.378548
+      ],
+      "setupPivot": [
+        171,
+        128.947266
+      ],
+      "size": [
+        28.125,
+        36.328125
+      ],
+      "angle": 0,
+      "visiblePixels": 491,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "short-cord",
+      "bone": "short-cord",
+      "sourceXYWH": [
+        342,
+        99,
+        122,
+        87
+      ],
+      "png": [
+        122,
+        87
+      ],
+      "sha256": "83d771bf74386ed87b049ec8629ac196de8290fe2210bac1b419a31201b57d8c",
+      "pivotUV": [
+        0.092459,
+        0.191149
+      ],
+      "setupPivot": [
+        90,
+        146.431641
+      ],
+      "size": [
+        71.484375,
+        50.976563
+      ],
+      "angle": 0,
+      "visiblePixels": 995,
+      "hiddenPixels": 486
+    },
+    {
+      "name": "short-knot",
+      "bone": "short-knot",
+      "sourceXYWH": [
+        413,
+        149,
+        62,
+        62
+      ],
+      "png": [
+        62,
+        62
+      ],
+      "sha256": "18c6b67951a861fa1dd8f71b0e2f8b3b560241067baac728f5a3f8dd12a7bb2e",
+      "pivotUV": [
+        0.473677,
+        0.364194
+      ],
+      "setupPivot": [
+        142.2,
+        113.648438
+      ],
+      "size": [
+        36.328125,
+        36.328125
+      ],
+      "angle": 0,
+      "visiblePixels": 520,
+      "hiddenPixels": 0
+    }
+  ],
+  "drawOrder": [
+    "long-cord",
+    "long-knot",
+    "short-cord",
+    "short-knot",
+    "belly",
+    "gusset",
+    "bottom-fold",
+    "gather",
+    "far-lip",
+    "near-lip",
+    "binding"
+  ],
+  "setupAudit": {
+    "visiblePixels": 97534,
+    "differentPixels": 0,
+    "missingPixels": 0
+  }
+}

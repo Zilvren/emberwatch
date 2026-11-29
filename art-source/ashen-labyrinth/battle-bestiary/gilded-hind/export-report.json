@@ -1,0 +1,23 @@
+{
+  "actor": "gilded-hind",
+  "editor": "3.8.75",
+  "bones": 11,
+  "slots": 9,
+  "images": 9,
+  "meshes": [],
+  "ik": 0,
+  "impact": 0.54,
+  "clips": {
+    "idle": 2.82,
+    "prepare": 0.85,
+    "attack": 1.02,
+    "hurt": 0.37,
+    "death": 1.24
+  },
+  "auxiliary": {},
+  "atlasPages": [
+    "gilded-hind-parts.png"
+  ],
+  "projectSha256": "44a23f20e9059ea120fdc89d13add0db5fa0ce2876e20db882a0aadc2e2f82c1",
+  "runtimeSha256": "d79e862ff53b07547c0957b8484e4ce005d016a5925d66675f5b3b1eeccfd2eb"
+}

@@ -3,7 +3,7 @@
  */
 import { RecipeDefinition, validateRecipes } from './RecipeCatalog';
 import { isFistBattleReward, validateFistCard, validateFistSet, withFistVariants, type FistCard } from './FistCards';
-import { isLabyrinthEnemy, validEnemyActions, type EnemyActionPlan, type LabyrinthEnemyId } from './LabyrinthEnemies';
+import { currentLabyrinthEnemyId, isLabyrinthEnemy, validEnemyActions, type EnemyActionPlan, type LabyrinthEnemyId } from './LabyrinthEnemies';
 
 export type CardKind = string;
 export type EffectType = 'damage' | 'block' | 'heal' | 'equip' | 'draw' | 'strength' | 'skill' | 'power' | 'none';
@@ -175,7 +175,7 @@ function legacyDiscoveryPool(
 ): string[] {
     const decks = profile?.decks;
     if (!Array.isArray(decks)) {
-        issues.push('焦土迷宫的旧奖励配置格式无效。');
+        issues.push('地下迷宫的旧奖励配置格式无效。');
         return [];
     }
     const byId = new Map<string, string[]>();
@@ -248,7 +248,7 @@ export function validateCatalog(raw: unknown): Catalog {
             issues.push(`${label}：武器槽占用数需为 1～2 的整数。`);
         if (card.chapter !== undefined && (card.chapter !== 'ashen-labyrinth' || card.initialCount !== 0 ||
             !(card.role === 'supply' || (card.role === 'normal' && !card.reward))))
-            issues.push(`${label}：焦土迷宫战斗牌通过起手和发现牌组投放，物资卡通过搜刮投放。`);
+            issues.push(`${label}：地下迷宫战斗牌通过起手和发现牌组投放，物资卡通过搜刮投放。`);
         if (ART_IDS.indexOf(card.art) < 0) issues.push(`${label}：请选择现有插画。`);
         if (typeof card.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(card.color))
             issues.push(`${label}：颜色格式无效。`);
@@ -307,7 +307,7 @@ export function validateCatalog(raw: unknown): Catalog {
             if (card.chapter !== 'ashen-labyrinth' || types.indexOf(effect.type) < 0 ||
                 !integer(addition?.amount, 1, 12) ||
                 (addition.rule === 'calm-block' ? !integer(addition.threshold, 1, 12) : addition.threshold !== undefined))
-                issues.push(`${label}：焦土迷宫的附加效果、数值或条件无效。`);
+                issues.push(`${label}：地下迷宫的附加效果、数值或条件无效。`);
         } else if ((effect.type === 'skill' || effect.type === 'power') && !fist)
             issues.push(`${label}：技能和能力需要配置可执行的效果。`);
         if (
@@ -503,23 +503,25 @@ export function validateCatalog(raw: unknown): Catalog {
             !Object.keys(starter).length ||
             Object.keys(starter).some((id) => !eligibleStarter(id) || !integer(starter[id], 1, 20)) ||
             !Object.keys(starter).some((id) => definitions[id]?.effect.type === 'damage'))
-            issues.push('焦土迷宫的基础牌组无效，至少需要一张攻击牌。');
+            issues.push('地下迷宫的基础牌组无效，至少需要一张攻击牌。');
         const discoveryPool = rawLabyrinth?.discoveryPool === undefined
             ? legacyDiscoveryPool(rawLabyrinth, id => eligibleStarter(id) ||
                 (typeof id === 'string' && !!definitions[id] && isFistBattleReward(definitions[id])), issues)
             : rawLabyrinth.discoveryPool;
         if (!Array.isArray(discoveryPool) || new Set(discoveryPool).size !== discoveryPool.length ||
             !discoveryPool.every(eligibleReward))
-            issues.push('焦土迷宫奖励池需要引用不同的普通战斗牌。');
+            issues.push('地下迷宫奖励池需要引用不同的普通战斗牌。');
         else labyrinth = { starter: { ...starter }, discoveryPool: [...discoveryPool] };
         const actions = rawLabyrinth?.enemyActions;
         if (actions !== undefined) {
             if (!actions || typeof actions !== 'object' || Array.isArray(actions)) {
-                issues.push('焦土迷宫的怪物动作配置无效。');
+                issues.push('地下迷宫的怪物动作配置无效。');
             } else {
                 const plans: NonNullable<LabyrinthCatalog['enemyActions']> = {};
-                for (const id of Object.keys(actions)) {
-                    const plan = actions[id] as EnemyActionPlan;
+                for (const storedId of Object.keys(actions)) {
+                    const id = currentLabyrinthEnemyId(storedId);
+                    if (id !== storedId && Object.prototype.hasOwnProperty.call(actions, id)) continue;
+                    const plan = actions[storedId] as EnemyActionPlan;
                     const loopStart = plan?.loopStart ?? 0;
                     if (!isLabyrinthEnemy(id) || !plan || !integer(plan.attack, 0, 100000) ||
                         !integer(plan.strongAttack, 0, 100000) || !validEnemyActions(plan.actions) ||
@@ -642,8 +644,8 @@ export function cardReferences(catalog: Catalog, id: string): string[] {
         refs.push(`探索基础牌组 ${catalog.expedition.starter[id]} 张`);
     if (catalog.expedition?.discoveryGroups.some((group) => group.indexOf(id) >= 0))
         refs.push('战斗发现池');
-    if (catalog.labyrinth?.starter[id]) refs.push(`焦土迷宫基础牌组 ${catalog.labyrinth.starter[id]} 张`);
-    if ((catalog.labyrinth?.discoveryPool.indexOf(id) ?? -1) >= 0) refs.push('焦土迷宫奖励池');
+    if (catalog.labyrinth?.starter[id]) refs.push(`地下迷宫基础牌组 ${catalog.labyrinth.starter[id]} 张`);
+    if ((catalog.labyrinth?.discoveryPool.indexOf(id) ?? -1) >= 0) refs.push('地下迷宫奖励池');
     if (catalog.fixedReward === id) refs.push('固定搜刮奖励');
     for (const source of catalog.cards)
         if (generatedCards(source.effect).indexOf(id) >= 0) refs.push(`${source.name}的生成牌`);

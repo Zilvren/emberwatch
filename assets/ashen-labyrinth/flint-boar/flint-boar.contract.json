@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-flint-boar",
+  "sourceSha256": "a164be7763798df73630e5c0e4864d304814c89d167c9d5d951bf3a998fbab55",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "barrel",
+    "ridge",
+    "far-fore",
+    "far-hind",
+    "near-hind",
+    "near-fore",
+    "head",
+    "ear",
+    "tusk",
+    "tail",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 2.1,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 0.87,
+      "loop": false
+    },
+    "attack": {
+      "duration": 0.94,
+      "loop": false,
+      "contact": 0.51
+    },
+    "hurt": {
+      "duration": 0.38,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.14,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    -137.3141814063173,
+    127.572870472853
+  ],
+  "approachBone": "Approach",
+  "parts": [
+    {
+      "name": "near-fore"
+    },
+    {
+      "name": "tail"
+    },
+    {
+      "name": "ear"
+    },
+    {
+      "name": "tusk"
+    },
+    {
+      "name": "head"
+    },
+    {
+      "name": "barrel"
+    },
+    {
+      "name": "ridge"
+    },
+    {
+      "name": "far-hind"
+    },
+    {
+      "name": "far-fore"
+    },
+    {
+      "name": "near-hind"
+    }
+  ]
+}

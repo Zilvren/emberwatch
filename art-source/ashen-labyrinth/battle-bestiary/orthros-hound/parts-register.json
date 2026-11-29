@@ -1,0 +1,332 @@
+{
+  "actor": "orthros-hound",
+  "source": "master.png",
+  "sourceSha256": "ea260bcb8422f7dc8c9fa4d8b00aea3406b6ee0675729d2df853b277dc674899",
+  "jointUnderpaint": null,
+  "coordinateSystem": "UV from top left, Spine world +Y up",
+  "origin": [
+    261.12,
+    470.4
+  ],
+  "scale": 0.5859375,
+  "ground": 0,
+  "parts": [
+    {
+      "name": "chest",
+      "bone": "chest",
+      "sourceXYWH": [
+        79,
+        130,
+        341,
+        225
+      ],
+      "png": [
+        341,
+        225
+      ],
+      "sha256": "d33d2c0af0b1b317facd8916b4b438aed0636da25cce5c26b14a7e263de2f61f",
+      "pivotUV": [
+        0.534076,
+        0.616889
+      ],
+      "setupPivot": [
+        0,
+        118.125
+      ],
+      "size": [
+        199.804688,
+        131.835938
+      ],
+      "angle": 0,
+      "visiblePixels": 9952,
+      "hiddenPixels": 7294
+    },
+    {
+      "name": "tail",
+      "bone": "tail",
+      "sourceXYWH": [
+        373,
+        208,
+        139,
+        197
+      ],
+      "png": [
+        139,
+        197
+      ],
+      "sha256": "0936fc577e7b194cd0c2f934251ff978eb4b029a95d1f373eab7f19e3e084845",
+      "pivotUV": [
+        0.152806,
+        0.113706
+      ],
+      "setupPivot": [
+        78,
+        140.625
+      ],
+      "size": [
+        81.445313,
+        115.429688
+      ],
+      "angle": 0,
+      "visiblePixels": 4469,
+      "hiddenPixels": 1090
+    },
+    {
+      "name": "far-fore",
+      "bone": "far-fore",
+      "sourceXYWH": [
+        39,
+        256,
+        153,
+        209
+      ],
+      "png": [
+        153,
+        209
+      ],
+      "sha256": "735491e30d15183f9ac8d97b06c6d843800efd3740876d0975e45be41af331eb",
+      "pivotUV": [
+        0.715556,
+        0.176077
+      ],
+      "setupPivot": [
+        -66,
+        104.0625
+      ],
+      "size": [
+        89.648438,
+        122.460938
+      ],
+      "angle": 0,
+      "visiblePixels": 7427,
+      "hiddenPixels": 1215
+    },
+    {
+      "name": "far-hind",
+      "bone": "far-hind",
+      "sourceXYWH": [
+        241,
+        256,
+        138,
+        194
+      ],
+      "png": [
+        138,
+        194
+      ],
+      "sha256": "2e104853c10ff1fac4602dabac75280e7d61424e2b2092336baefc5c7159b6b2",
+      "pivotUV": [
+        0.516812,
+        0.140206
+      ],
+      "setupPivot": [
+        30,
+        109.6875
+      ],
+      "size": [
+        80.859375,
+        113.671875
+      ],
+      "angle": 0,
+      "visiblePixels": 8174,
+      "hiddenPixels": 1792
+    },
+    {
+      "name": "near-hind",
+      "bone": "near-hind",
+      "sourceXYWH": [
+        325,
+        222,
+        138,
+        252
+      ],
+      "png": [
+        138,
+        252
+      ],
+      "sha256": "3970e749d16e4881b93f8a3d57702a60ab1fa8032becf64485b10918c8b85465",
+      "pivotUV": [
+        0.353333,
+        0.22381
+      ],
+      "setupPivot": [
+        66,
+        112.5
+      ],
+      "size": [
+        80.859375,
+        147.65625
+      ],
+      "angle": 0,
+      "visiblePixels": 12239,
+      "hiddenPixels": 536
+    },
+    {
+      "name": "near-fore",
+      "bone": "near-fore",
+      "sourceXYWH": [
+        132,
+        217,
+        155,
+        263
+      ],
+      "png": [
+        155,
+        263
+      ],
+      "sha256": "18aa8ad49426e509ce54747acec0c500400d6c87ab25602da07efde2c578df1d",
+      "pivotUV": [
+        0.601806,
+        0.178707
+      ],
+      "setupPivot": [
+        -21,
+        120.9375
+      ],
+      "size": [
+        90.820313,
+        154.101563
+      ],
+      "angle": 0,
+      "visiblePixels": 12285,
+      "hiddenPixels": 798
+    },
+    {
+      "name": "high-neck",
+      "bone": "high-neck",
+      "sourceXYWH": [
+        92,
+        52,
+        197,
+        201
+      ],
+      "png": [
+        197,
+        201
+      ],
+      "sha256": "1f690fc246cc4c73712fb44ab295e3ecfc0e83392bf85d39200cef76aedd4423",
+      "pivotUV": [
+        0.780508,
+        0.768159
+      ],
+      "setupPivot": [
+        -9,
+        154.6875
+      ],
+      "size": [
+        115.429688,
+        117.773438
+      ],
+      "angle": 0,
+      "visiblePixels": 10337,
+      "hiddenPixels": 2168
+    },
+    {
+      "name": "high-head",
+      "bone": "high-head",
+      "sourceXYWH": [
+        41,
+        0,
+        182,
+        153
+      ],
+      "png": [
+        182,
+        153
+      ],
+      "sha256": "d08994ff2a61307eed880766cb22b988e1f6b31f1dd0766d12f5e813e2aaf181",
+      "pivotUV": [
+        0.674945,
+        0.596078
+      ],
+      "setupPivot": [
+        -57,
+        222.1875
+      ],
+      "size": [
+        106.640625,
+        89.648438
+      ],
+      "angle": 0,
+      "visiblePixels": 9572,
+      "hiddenPixels": 18
+    },
+    {
+      "name": "low-neck",
+      "bone": "low-neck",
+      "sourceXYWH": [
+        82,
+        139,
+        151,
+        186
+      ],
+      "png": [
+        151,
+        186
+      ],
+      "sha256": "5efe6a57811f4342c37634e5d28af79667d44b278df369a0bf432e24b4188977",
+      "pivotUV": [
+        0.677616,
+        0.594624
+      ],
+      "setupPivot": [
+        -45,
+        129.375
+      ],
+      "size": [
+        88.476563,
+        108.984375
+      ],
+      "angle": 0,
+      "visiblePixels": 10242,
+      "hiddenPixels": 1402
+    },
+    {
+      "name": "low-head",
+      "bone": "low-head",
+      "sourceXYWH": [
+        0,
+        114,
+        166,
+        158
+      ],
+      "png": [
+        166,
+        158
+      ],
+      "sha256": "4685090015e27bc10d573cbf3a11af947f48a95376407839c3634b7a6b9a50cc",
+      "pivotUV": [
+        0.740241,
+        0.55443
+      ],
+      "setupPivot": [
+        -81,
+        157.5
+      ],
+      "size": [
+        97.265625,
+        92.578125
+      ],
+      "angle": 0,
+      "visiblePixels": 9779,
+      "hiddenPixels": 0
+    }
+  ],
+  "drawOrder": [
+    "tail",
+    "far-hind",
+    "far-fore",
+    "near-hind",
+    "chest",
+    "high-neck",
+    "high-head",
+    "near-fore",
+    "low-neck",
+    "low-head"
+  ],
+  "setupAudit": {
+    "visiblePixels": 94476,
+    "differentPixels": 0,
+    "missingPixels": 0
+  }
+}

@@ -1,0 +1,76 @@
+
+ember-newt-parts.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+body
+  rotate: false
+  xy: 2, 295
+  size: 299, 209
+  orig: 299, 209
+  offset: 0, 0
+  index: -1
+far-front
+  rotate: false
+  xy: 135, 25
+  size: 150, 101
+  orig: 150, 101
+  offset: 0, 0
+  index: -1
+far-hind
+  rotate: false
+  xy: 265, 133
+  size: 114, 89
+  orig: 114, 89
+  offset: 0, 0
+  index: -1
+fore-toes
+  rotate: false
+  xy: 289, 31
+  size: 124, 69
+  orig: 124, 69
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 305, 226
+  size: 187, 139
+  orig: 187, 139
+  offset: 0, 0
+  index: -1
+near-fore
+  rotate: false
+  xy: 383, 104
+  size: 97, 118
+  orig: 97, 118
+  offset: 0, 0
+  index: -1
+near-hind
+  rotate: false
+  xy: 135, 130
+  size: 126, 161
+  orig: 126, 161
+  offset: 0, 0
+  index: -1
+neck
+  rotate: false
+  xy: 2, 2
+  size: 129, 114
+  orig: 129, 114
+  offset: 0, 0
+  index: -1
+tail-base
+  rotate: false
+  xy: 305, 369
+  size: 199, 135
+  orig: 199, 135
+  offset: 0, 0
+  index: -1
+tail-tip
+  rotate: false
+  xy: 2, 120
+  size: 129, 171
+  orig: 129, 171
+  offset: 0, 0
+  index: -1

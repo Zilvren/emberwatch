@@ -1,0 +1,23 @@
+{
+  "actor": "bellwing-bat",
+  "editor": "3.8.75",
+  "bones": 11,
+  "slots": 9,
+  "images": 9,
+  "meshes": [],
+  "ik": 0,
+  "impact": 0.36,
+  "clips": {
+    "idle": 1.32,
+    "prepare": 0.58,
+    "attack": 0.76,
+    "hurt": 0.3,
+    "death": 1.07
+  },
+  "auxiliary": {},
+  "atlasPages": [
+    "bellwing-bat-parts.png"
+  ],
+  "projectSha256": "b06b7c7613f639366c9d926df72be44c0f7460054b0784b21cb2c82c126541bc",
+  "runtimeSha256": "66ae8a943b70609e4e6ef0e796e2822d2f761f2ca8615918481a84986b9bfa13"
+}

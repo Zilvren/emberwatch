@@ -1,0 +1,69 @@
+
+vault-tortoise-parts.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+belly
+  rotate: false
+  xy: 129, 6
+  size: 314, 102
+  orig: 314, 102
+  offset: 0, 0
+  index: -1
+dome
+  rotate: false
+  xy: 2, 259
+  size: 458, 238
+  orig: 458, 238
+  offset: 0, 0
+  index: -1
+far-back
+  rotate: false
+  xy: 447, 58
+  size: 114, 94
+  orig: 114, 94
+  offset: 0, 0
+  index: -1
+far-front
+  rotate: false
+  xy: 2, 2
+  size: 123, 104
+  orig: 123, 104
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 261, 156
+  size: 136, 99
+  orig: 136, 99
+  offset: 0, 0
+  index: -1
+near-back
+  rotate: false
+  xy: 128, 112
+  size: 129, 143
+  orig: 129, 143
+  offset: 0, 0
+  index: -1
+near-front
+  rotate: false
+  xy: 2, 110
+  size: 122, 145
+  orig: 122, 145
+  offset: 0, 0
+  index: -1
+neck
+  rotate: false
+  xy: 401, 156
+  size: 134, 99
+  orig: 134, 99
+  offset: 0, 0
+  index: -1
+tail
+  rotate: false
+  xy: 464, 431
+  size: 64, 66
+  orig: 64, 66
+  offset: 0, 0
+  index: -1

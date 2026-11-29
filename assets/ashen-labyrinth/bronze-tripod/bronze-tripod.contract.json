@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-bronze-tripod",
+  "sourceSha256": "1b9e7f1c7ca6a5cd6179292c00e89b1fb1182b8c6f958fa8150f0ab7c1eeaba1",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "bowl",
+    "far-thigh",
+    "far-shin",
+    "rear-thigh",
+    "rear-shin",
+    "front-thigh",
+    "front-shin",
+    "front-shoe",
+    "left-handle",
+    "right-handle",
+    "rim",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 2.72,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 0.98,
+      "loop": false
+    },
+    "attack": {
+      "duration": 1.14,
+      "loop": false,
+      "contact": 0.61
+    },
+    "hurt": {
+      "duration": 0.38,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.28,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    -79.51916930187534,
+    2.5447255379581932
+  ],
+  "approachBone": "Approach",
+  "stationaryAttack": true,
+  "parts": [
+    {
+      "name": "rear-shin"
+    },
+    {
+      "name": "front-shoe"
+    },
+    {
+      "name": "rim"
+    },
+    {
+      "name": "front-shin"
+    },
+    {
+      "name": "far-thigh"
+    },
+    {
+      "name": "bowl"
+    },
+    {
+      "name": "rear-thigh"
+    },
+    {
+      "name": "left-handle"
+    },
+    {
+      "name": "far-shin"
+    },
+    {
+      "name": "front-thigh"
+    },
+    {
+      "name": "right-handle"
+    }
+  ]
+}

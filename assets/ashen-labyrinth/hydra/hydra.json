@@ -1,6 +1,6 @@
 {
   "skeleton": {
-    "hash": "MQGtzZ+jJh2vDtbdEAwhI10/RHY",
+    "hash": "uCOiFGNd2AGUF6AT0IxMCZDJm4s",
     "spine": "3.8.75",
     "images": "./parts/"
   },
@@ -561,68 +561,6 @@
             },
             {
               "time": 1.14
-            }
-          ]
-        },
-        "coils": {
-          "translate": [
-            {
-              "curve": 0.33,
-              "c3": 0.67
-            },
-            {
-              "time": 0.3072,
-              "x": 5,
-              "curve": 0.33,
-              "c3": 0.67
-            },
-            {
-              "time": 0.4736,
-              "x": 8,
-              "curve": 0.33,
-              "c3": 0.67
-            },
-            {
-              "time": 0.64,
-              "x": -2,
-              "curve": 0.33,
-              "c3": 0.67
-            },
-            {
-              "time": 0.71,
-              "x": -1.64,
-              "curve": 0.33,
-              "c3": 0.67
-            },
-            {
-              "time": 1.14
-            }
-          ]
-        },
-        "Approach": {
-          "translate": [
-            {
-              "x": 0
-            },
-            {
-              "time": 0.1856,
-              "x": 0
-            },
-            {
-              "time": 0.4288,
-              "x": 0.48
-            },
-            {
-              "time": 0.64,
-              "x": 1
-            },
-            {
-              "time": 0.72,
-              "x": 0.96
-            },
-            {
-              "time": 1.14,
-              "x": 0
             }
           ]
         }

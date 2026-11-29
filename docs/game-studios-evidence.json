@@ -1,5 +1,695 @@
 {
   "schemaVersion": 1,
+  "undergroundEnemyPacing20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "scope": "标准档 3 体力、10 生命、12 张起始牌组的地下迷宫单场数值设计",
+    "status": "SUPPORTED for offline pacing; main-game mechanics and human difficulty pending",
+    "design": "docs/designs/underground-enemy-balance.md",
+    "evidence": "docs/underground-enemy-balance-verification-20261129.json",
+    "ordinary": "22 个普通编组各 1024 次，21278/22528 场在第 4–5 回合清房，均值 4.43。",
+    "elite": "拆闩 949/1024 场在第 8–10 回合清房，均值 8.87。直接强攻 866/1024 场达标，胜场均值 9.80。",
+    "ruleControl": "128 场真实 GameSession 基础战斗，共对照 1881 次命令和 46 次暂缓。离线模型另过 20 项机制和可见信息断言。",
+    "relatedRegression": "现有地下怪物与迷宫测试 34 项通过 33 项。历史 stamina-expedition@2 卡表签名读档用例在当前工作区及原始提交 77e3817 均失败。"
+  },
+  "stationaryEnemyAttacks20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "地下迷宫按演员设置原地出手或近身攻击。风神皮囊改为袋内风压从后侧传向前侧，在前侧袋壁绷紧时结算。",
+    "base": "feat/mgq/202611 @ 77e3817 加当前工作区",
+    "scene": "assets/TheEnd.scene",
+    "engine": "Pink/Cocos 4.0.0-beta.1 Web Desktop",
+    "buildLog": "temp/builder/log/web-desktop-build-1795927586782.log",
+    "mainBundleSHA256": "5468e8ab48845fce49d29ead028adbac2fbd382d8e109bdf5ccefc9e4f29f9a7",
+    "stationarySpecies": [
+      "风神皮囊",
+      "炉心三足鼎",
+      "卡律布狄斯",
+      "独眼石巨人",
+      "余烬火蜥",
+      "许德拉",
+      "梭腹织蛛",
+      "相撞双岩",
+      "穹壳岩龟",
+      "垂幡守像",
+      "冥井巨蝎"
+    ],
+    "approachingSpecies": [
+      "灰灯蛾",
+      "钟翼洞蝠",
+      "燧牙山猪",
+      "金角穴鹿",
+      "弥诺陶洛斯",
+      "双首冥犬",
+      "叩石螯",
+      "斯廷法洛斯鸟"
+    ],
+    "changedActorActions": {
+      "cyclops": "站定落拳",
+      "hydra": "盘躯固定，中首探出",
+      "well-scorpion": "原地屈尾甩刺",
+      "spindle-weaver": "后足支撑，原地前钩",
+      "vault-tortoise": "原地缩颈后探头",
+      "bronze-tripod": "两足支撑，前足原地踏地",
+      "ember-newt": "四足停驻，两节尾巴错拍甩动",
+      "bag-of-winds": "袋底与扎口固定，后壁先鼓，前壁绷紧"
+    },
+    "normalFormations": 22,
+    "eliteFormations": 1,
+    "restoredEncounters": 23,
+    "native": {
+      "source": "output/playwright/attack-movement-20261129/case-*.json",
+      "stationaryActorTravel": 0,
+      "stationaryTargetSurfaceQueries": 0,
+      "resolvedActions": 42,
+      "duplicateResolutions": 0,
+      "unexpectedDamage": 0,
+      "enemyProjectiles": 0,
+      "viewport": [
+        [
+          1440,
+          900
+        ],
+        [
+          1024,
+          768
+        ]
+      ],
+      "groupPositions": [
+        {
+          "x": 112,
+          "y": -174,
+          "dx": 0,
+          "dy": 0,
+          "frames": 22
+        },
+        {
+          "x": 407,
+          "y": -146,
+          "dx": 0,
+          "dy": 0,
+          "frames": 24
+        }
+      ],
+      "realGroupVictory": {
+        "phase": "rewards",
+        "feedback": [
+          "0:idle",
+          "1:idle",
+          "0:attack",
+          "1:attack",
+          "1:death",
+          "0:hurt",
+          "0:prepare",
+          "0:death"
+        ],
+        "source": "room-10-3",
+        "targets": [
+          1,
+          0,
+          0
+        ]
+      },
+      "originalMothAndIdol": "在原版 clip 播放结束后检查停止姿势。部分老动作会演到最后一帧。"
+    },
+    "windbag": {
+      "actor": "bag-of-winds",
+      "slots": 11,
+      "bones": 15,
+      "panels": [
+        "belly",
+        "gusset"
+      ],
+      "seconds": 0.84,
+      "cueSeconds": 0.42,
+      "fixedAnchors": [
+        "bottom-fold",
+        "binding"
+      ],
+      "realSurfaceDisplacement": {
+        "frontAtLoad": 7.999999999999986,
+        "backAtLoad": 27.694436729873956,
+        "frontAtImpact": -37.999997488749955,
+        "backAtImpact": -6.462033519370749,
+        "settle": 0,
+        "baseAndKnotDrift": 0
+      },
+      "hit": {
+        "slot": 0,
+        "turn": 2,
+        "kind": "attack",
+        "expected": 1,
+        "hp": [
+          10,
+          9
+        ],
+        "time": 0.4333333373069763,
+        "travel": 0,
+        "error": null
+      },
+      "savedGameCases": [
+        {
+          "reduced": false,
+          "guard": false,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 1
+          },
+          "healthAfter": 9,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0.4554000198841095,
+              "hp": 9,
+              "error": null
+            }
+          ],
+          "effects": [
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        },
+        {
+          "reduced": true,
+          "guard": false,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 1
+          },
+          "healthAfter": 9,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0,
+              "hp": 9,
+              "error": null
+            }
+          ],
+          "effects": [
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        },
+        {
+          "reduced": false,
+          "guard": true,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 0
+          },
+          "healthAfter": 10,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0.4241999685764313,
+              "hp": 10,
+              "error": null
+            }
+          ],
+          "effects": [
+            "BlockBurst",
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        }
+      ],
+      "victory": {
+        "phase": "rewards",
+        "feedback": [
+          "0:idle",
+          "0:hurt",
+          "0:death"
+        ],
+        "source": "room-5-3",
+        "targets": [
+          0,
+          0,
+          0
+        ]
+      },
+      "source": "art-source/ashen-labyrinth/battle-bestiary/bag-of-winds/bag-of-winds.spine",
+      "projectSHA256": "b2ff1a4e8ffd1c40c0f4997ed1eb138c9745096a9353f63c70af6652c4285f61",
+      "runtimeSHA256": "96a9894a7545b9e8c855cc09c1fa5d4f0f63a5ebe3d93c74ea17519aba423073"
+    },
+    "tripodFootHeights": {
+      "frontAtRest": 36.79374999999999,
+      "frontRaised": 69.45968782147817,
+      "frontAtImpact": 0.15734801291112138,
+      "supportDrift": 0
+    },
+    "preservedNonAttackTimelines": 32,
+    "tests": {
+      "targetedPassed": 12,
+      "typecheck": "通过",
+      "architecture": "通过",
+      "webBuild": "通过",
+      "full": {
+        "total": 243,
+        "passed": 227,
+        "failed": 16,
+        "baseline": "本次变更前 242 项中有 16 项失败，失败项目逐一相同。"
+      }
+    },
+    "media": {
+      "bag": "art-source/ashen-labyrinth/battle-bestiary/preview/bag-of-winds-attack.gif",
+      "bagSeconds": 1.36,
+      "bagSHA256": "6e7befc0b147d9e937bdc0057bc0be8e182677a42663a1cc2d1b62058775462a",
+      "reel": "art-source/ashen-labyrinth/battle-bestiary/preview/underground-attacks.gif",
+      "reelSeconds": 8.4,
+      "reelSHA256": "ba134345be0dfde65e3d6d1015d8e7a99bfc3fd5909960e7fd45af63fbb030b8",
+      "sourcePack": "output/playwright/underground-bestiary/地下迷宫-十只怪物-Spine源文件.zip",
+      "sourcePackBytes": 24944934,
+      "sourcePackSHA256": "4649aca0fee29878ac1336d750dc3326ad43554b1637ec9e11835f7d2b08ef3b"
+    },
+    "review": "已查看正式场景、皮囊两个袋壁的实际绘制帧、踏击和混合群怪。风神皮囊的发力与后续玩法感受可在正式试玩入口查看。"
+  },
+  "windbagReplacement20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "actor": "风神皮囊",
+    "actorId": "bag-of-winds",
+    "scope": "风神皮囊接替原有普通遭遇，并以原地袋壁传压出手。",
+    "literarySource": "Homer, Odyssey, Book X: https://classics.mit.edu/Homer/odyssey.10.x.html",
+    "worktreeBase": "feat/mgq/202611 @ 77e3817",
+    "engine": "Pink/Cocos 4.0.0-beta.1 Web Desktop",
+    "launchScene": "assets/TheEnd.scene",
+    "buildLog": "temp/builder/log/web-desktop-build-1795927586782.log",
+    "mainBundleSHA256": "5468e8ab48845fce49d29ead028adbac2fbd382d8e109bdf5ccefc9e4f29f9a7",
+    "art": {
+      "source": "art-source/ashen-labyrinth/battle-bestiary/bag-of-winds/painting.png",
+      "editable": "art-source/ashen-labyrinth/battle-bestiary/bag-of-winds/bag-of-winds.spine",
+      "projectSHA256": "b2ff1a4e8ffd1c40c0f4997ed1eb138c9745096a9353f63c70af6652c4285f61",
+      "runtimeSHA256": "96a9894a7545b9e8c855cc09c1fa5d4f0f63a5ebe3d93c74ea17519aba423073",
+      "spine": "3.8.75",
+      "parts": 11,
+      "bones": 15,
+      "clips": {
+        "idle": 2.64,
+        "prepare": 0.88,
+        "attack": 0.84,
+        "hurt": 0.4,
+        "death": 1.26
+      },
+      "reassembly": {
+        "visiblePixels": 97534,
+        "differentPixels": 0,
+        "missingPixels": 0
+      },
+      "meshParts": [
+        "belly",
+        "gusset"
+      ]
+    },
+    "combat": {
+      "mode": "原地",
+      "authoredImpactSeconds": 0.42,
+      "attackSeconds": 0.84,
+      "stationaryActorTravel": 0,
+      "closedBinding": "binding",
+      "realSurfaceDisplacement": {
+        "frontAtLoad": 7.999999999999986,
+        "backAtLoad": 27.694436729873956,
+        "frontAtImpact": -37.999997488749955,
+        "backAtImpact": -6.462033519370749,
+        "settle": 0,
+        "baseAndKnotDrift": 0
+      },
+      "observedHit": {
+        "slot": 0,
+        "turn": 2,
+        "kind": "attack",
+        "expected": 1,
+        "hp": [
+          10,
+          9
+        ],
+        "time": 0.4333333373069763,
+        "travel": 0,
+        "error": null
+      },
+      "attackEvents": 1,
+      "rangedEffects": 0,
+      "room": "floodedVault",
+      "backdrop": "flooded-vault",
+      "completion": {
+        "phase": "rewards",
+        "feedback": [
+          "0:idle",
+          "0:hurt",
+          "0:death"
+        ],
+        "source": "room-5-3",
+        "targets": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "compatibility": {
+      "replacedId": "spring-hippocamp",
+      "encounterSeed": 26,
+      "startingHp": 10,
+      "ordinaryFormations": 22,
+      "workshop": "旧怪物的自定义行动序列迁移到新 ID。若同时存在两个配置，使用风神皮囊的显式配置。",
+      "nativeSaveChecks": [
+        {
+          "reduced": false,
+          "guard": false,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 1
+          },
+          "healthAfter": 9,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0.4554000198841095,
+              "hp": 9,
+              "error": null
+            }
+          ],
+          "effects": [
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        },
+        {
+          "reduced": true,
+          "guard": false,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 1
+          },
+          "healthAfter": 9,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0,
+              "hp": 9,
+              "error": null
+            }
+          ],
+          "effects": [
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        },
+        {
+          "reduced": false,
+          "guard": true,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 0
+          },
+          "healthAfter": 10,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0.4241999685764313,
+              "hp": 10,
+              "error": null
+            }
+          ],
+          "effects": [
+            "BlockBurst",
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        }
+      ],
+      "restoredMapDeckAndBattle": "使用改动前写出的真实存档，逐字段比对恢复状态，保留随机状态、手牌、生命、意图与行动序号。"
+    },
+    "tests": {
+      "targetedPassed": 12,
+      "typecheck": "通过",
+      "architecture": "通过",
+      "webBuild": "通过",
+      "full": {
+        "total": 243,
+        "passed": 227,
+        "failed": 16,
+        "baseline": "本次变更前 242 项中有 16 项失败，失败项目逐一相同。"
+      }
+    },
+    "review": {
+      "movie": "art-source/ashen-labyrinth/battle-bestiary/preview/bag-of-winds-attack.gif",
+      "frames": 25,
+      "seconds": 1.36,
+      "lineup": "art-source/ashen-labyrinth/battle-bestiary/preview/underground-bestiary.jpg",
+      "sourceZip": "output/playwright/underground-bestiary/地下迷宫-十只怪物-Spine源文件.zip",
+      "sourceZipSHA256": "4649aca0fee29878ac1336d750dc3326ad43554b1637ec9e11835f7d2b08ef3b",
+      "preview": "http://127.0.0.1:7489/?seed=26&save=off&preview=encounter",
+      "visual": "已核对原地后壁蓄压、前壁出手、扎口和袋底固定、绳尾回摆、伤害、完全格挡及旧档续接。"
+    }
+  },
+  "undergroundBestiary20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "revision": "feat/mgq/202611 @ 77e3817 加当前工作区",
+    "engine": "Pink/Cocos 4.0.0-beta.1 Web Desktop",
+    "scene": "assets/TheEnd.scene",
+    "buildLog": "temp/builder/log/web-desktop-build-1795927586782.log",
+    "mainBundleSHA256": "5468e8ab48845fce49d29ead028adbac2fbd382d8e109bdf5ccefc9e4f29f9a7",
+    "scope": "地下迷宫地图、十种新普通怪、两种新增双怪编组、原地与近身两类攻击及独立风袋压力动作。",
+    "artists": [
+      {
+        "name": "双首冥犬",
+        "id": "orthros-hound",
+        "attack": "低首前咬，高首错拍虚探",
+        "slots": 10,
+        "bones": 12,
+        "impactSeconds": 0.43,
+        "attackMovement": "近身"
+      },
+      {
+        "name": "金角穴鹿",
+        "id": "gilded-hind",
+        "attack": "折颈压角，向前顶撞",
+        "slots": 9,
+        "bones": 11,
+        "impactSeconds": 0.54,
+        "attackMovement": "近身"
+      },
+      {
+        "name": "燧牙山猪",
+        "id": "flint-boar",
+        "attack": "压低背脊，用獠牙上挑",
+        "slots": 10,
+        "bones": 12,
+        "impactSeconds": 0.51,
+        "attackMovement": "近身"
+      },
+      {
+        "name": "冥井巨蝎",
+        "id": "well-scorpion",
+        "attack": "原地屈尾甩刺",
+        "slots": 11,
+        "bones": 13,
+        "impactSeconds": 0.47,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "风神皮囊",
+        "id": "bag-of-winds",
+        "attack": "袋底与扎口固定，后壁先鼓，前壁绷紧",
+        "slots": 11,
+        "bones": 15,
+        "impactSeconds": 0.42,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "梭腹织蛛",
+        "id": "spindle-weaver",
+        "attack": "后足支撑，原地前钩",
+        "slots": 11,
+        "bones": 13,
+        "impactSeconds": 0.35,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "钟翼洞蝠",
+        "id": "bellwing-bat",
+        "attack": "双翼收拢后俯冲",
+        "slots": 9,
+        "bones": 11,
+        "impactSeconds": 0.36,
+        "attackMovement": "近身"
+      },
+      {
+        "name": "穹壳岩龟",
+        "id": "vault-tortoise",
+        "attack": "原地缩颈后探头",
+        "slots": 9,
+        "bones": 11,
+        "impactSeconds": 0.65,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "炉心三足鼎",
+        "id": "bronze-tripod",
+        "attack": "两足支撑，前足原地踏地",
+        "slots": 11,
+        "bones": 13,
+        "impactSeconds": 0.61,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "余烬火蜥",
+        "id": "ember-newt",
+        "attack": "四足停驻，两节尾巴错拍甩动",
+        "slots": 10,
+        "bones": 12,
+        "impactSeconds": 0.39,
+        "attackMovement": "原地"
+      }
+    ],
+    "art": {
+      "spine": "3.8.75",
+      "actors": 10,
+      "parts": 101,
+      "authorBones": 123,
+      "atlasPages": 10,
+      "clips": 50,
+      "neutralDifferentPixels": 0,
+      "neutralMissingPixels": 0,
+      "source": "ImageGen 原始透明绘画，逐只手工登记部件轮廓、层级、轴点和出手时间。"
+    },
+    "map": {
+      "layers": 17,
+      "sceneTitle": "地下迷宫",
+      "newPaintings": 6,
+      "retainedInteriors": [
+        "沉水窟",
+        "沉潮井",
+        "沉灯庭"
+      ],
+      "uniqueBattleBackgrounds": 9,
+      "routeTexture": [
+        768,
+        2048
+      ],
+      "ordinarySingleSpecies": 19,
+      "ordinaryPairs": [
+        [
+          "stymphalian-bird",
+          "stymphalian-bird"
+        ],
+        [
+          "bellwing-bat",
+          "bellwing-bat"
+        ],
+        [
+          "spindle-weaver",
+          "ember-newt"
+        ]
+      ],
+      "ordinaryFormations": 22,
+      "elite": [
+        "gate-warden"
+      ]
+    },
+    "native": {
+      "cases": 23,
+      "resumedCases": 23,
+      "mediumViewport": [
+        1440,
+        900
+      ],
+      "compactViewport": [
+        1024,
+        768
+      ],
+      "stationaryOrdinarySpecies": 11,
+      "approachingOrdinarySpecies": 8,
+      "stationaryActorTravel": 0,
+      "enemyProjectiles": 0,
+      "evidence": "22 个普通编组与独立精英遭遇均经过原生路线图、敌方行动与读档。风袋、三足鼎与两种双怪还经过实际出牌和战后奖励。",
+      "windbag": "output/playwright/attack-movement-20261129/verification.json"
+    },
+    "verification": {
+      "targetedPassed": 12,
+      "typecheck": "通过",
+      "architecture": "通过",
+      "webBuild": "通过",
+      "unit": {
+        "total": 243,
+        "passed": 227,
+        "failed": 16,
+        "baseline": "本次变更前 242 项中有 16 项失败，失败项目逐一相同。"
+      }
+    },
+    "review": {
+      "lineup": "art-source/ashen-labyrinth/battle-bestiary/preview/underground-bestiary.jpg",
+      "movie": "art-source/ashen-labyrinth/battle-bestiary/preview/underground-attacks.gif",
+      "movieSeconds": 8.4,
+      "movieFrames": 82,
+      "nativeCases": "output/playwright/attack-movement-20261129/case-*.json",
+      "sources": "output/playwright/underground-bestiary/地下迷宫-十只怪物-Spine源文件.zip",
+      "sourceZipBytes": 24944934,
+      "sourceZipSHA256": "4649aca0fee29878ac1336d750dc3326ad43554b1637ec9e11835f7d2b08ef3b",
+      "visualStatus": "已检查正式场景、命中姿势、两种目标布局和地图可读性。玩家对造型、手感和数值的最终评价待试玩。",
+      "windbag": "output/playwright/underground-bestiary/windbag-replacement.json",
+      "attackMovement": "output/playwright/attack-movement-20261129/verification.json"
+    }
+  },
   "keeperSkeletalFall20261128": {
     "project": "The end · 焦土迷宫",
     "date": "2026-11-28",

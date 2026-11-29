@@ -1,0 +1,76 @@
+
+orthros-hound-parts.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+chest
+  rotate: false
+  xy: 303, 230
+  size: 341, 225
+  orig: 341, 225
+  offset: 0, 0
+  index: -1
+far-fore
+  rotate: false
+  xy: 648, 41
+  size: 153, 209
+  orig: 153, 209
+  offset: 0, 0
+  index: -1
+far-hind
+  rotate: false
+  xy: 303, 32
+  size: 138, 194
+  orig: 138, 194
+  offset: 0, 0
+  index: -1
+high-head
+  rotate: false
+  xy: 805, 97
+  size: 182, 153
+  orig: 182, 153
+  offset: 0, 0
+  index: -1
+high-neck
+  rotate: false
+  xy: 648, 254
+  size: 197, 201
+  orig: 197, 201
+  offset: 0, 0
+  index: -1
+low-head
+  rotate: false
+  xy: 445, 68
+  size: 166, 158
+  orig: 166, 158
+  offset: 0, 0
+  index: -1
+low-neck
+  rotate: false
+  xy: 2, 2
+  size: 151, 186
+  orig: 151, 186
+  offset: 0, 0
+  index: -1
+near-fore
+  rotate: false
+  xy: 2, 192
+  size: 155, 263
+  orig: 155, 263
+  offset: 0, 0
+  index: -1
+near-hind
+  rotate: false
+  xy: 161, 203
+  size: 138, 252
+  orig: 138, 252
+  offset: 0, 0
+  index: -1
+tail
+  rotate: false
+  xy: 849, 258
+  size: 139, 197
+  orig: 139, 197
+  offset: 0, 0
+  index: -1

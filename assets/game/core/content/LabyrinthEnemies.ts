@@ -9,6 +9,16 @@ export const LABYRINTH_ENEMIES = {
     hydra: { title: '许德拉', actorId: 'hydra', hp: 12, attack: 1, strongAttack: 3, rewardSupplies: 2, rewardChoices: 3 },
     charybdis: { title: '卡律布狄斯', actorId: 'charybdis', hp: 10, attack: 1, strongAttack: 3, rewardSupplies: 2, rewardChoices: 3 },
     symplegades: { title: '相撞双岩', actorId: 'symplegades', hp: 13, attack: 2, strongAttack: 4, rewardSupplies: 2, rewardChoices: 3 },
+    'orthros-hound': { title: '双首冥犬', actorId: 'orthros-hound', hp: 11, attack: 1, strongAttack: 3, rewardSupplies: 2, rewardChoices: 3 },
+    'gilded-hind': { title: '金角穴鹿', actorId: 'gilded-hind', hp: 9, attack: 1, strongAttack: 3, rewardSupplies: 2, rewardChoices: 3 },
+    'flint-boar': { title: '燧牙山猪', actorId: 'flint-boar', hp: 13, attack: 2, strongAttack: 4, rewardSupplies: 3, rewardChoices: 3 },
+    'well-scorpion': { title: '冥井巨蝎', actorId: 'well-scorpion', hp: 11, attack: 2, strongAttack: 3, rewardSupplies: 2, rewardChoices: 3 },
+    'bag-of-winds': { title: '风神皮囊', actorId: 'bag-of-winds', hp: 10, attack: 1, strongAttack: 3, rewardSupplies: 2, rewardChoices: 3 },
+    'spindle-weaver': { title: '梭腹织蛛', actorId: 'spindle-weaver', hp: 6, attack: 1, strongAttack: 2, rewardSupplies: 2, rewardChoices: 3 },
+    'bellwing-bat': { title: '钟翼洞蝠', actorId: 'bellwing-bat', hp: 5, attack: 1, strongAttack: 2, rewardSupplies: 2, rewardChoices: 3 },
+    'vault-tortoise': { title: '穹壳岩龟', actorId: 'vault-tortoise', hp: 14, attack: 1, strongAttack: 4, rewardSupplies: 3, rewardChoices: 3 },
+    'bronze-tripod': { title: '炉心三足鼎', actorId: 'bronze-tripod', hp: 12, attack: 2, strongAttack: 3, rewardSupplies: 2, rewardChoices: 3 },
+    'ember-newt': { title: '余烬火蜥', actorId: 'ember-newt', hp: 7, attack: 1, strongAttack: 2, rewardSupplies: 2, rewardChoices: 3 },
 };
 
 export type LabyrinthEnemyId = keyof typeof LABYRINTH_ENEMIES;
@@ -17,6 +27,9 @@ type Encounter = readonly [LabyrinthEnemyId, ...LabyrinthEnemyId[]];
 const regularEncounters: readonly Encounter[] = [
     ['ash-moth'], ['stone-claw'], ['veil-idol'], ['stymphalian-bird'], ['cyclops'],
     ['minotaur'], ['hydra'], ['charybdis'], ['symplegades'], ['stymphalian-bird', 'stymphalian-bird'],
+    ['orthros-hound'], ['gilded-hind'], ['flint-boar'], ['well-scorpion'], ['bag-of-winds'],
+    ['spindle-weaver'], ['bellwing-bat'], ['vault-tortoise'], ['bronze-tripod'], ['ember-newt'],
+    ['bellwing-bat', 'bellwing-bat'], ['spindle-weaver', 'ember-newt'],
 ];
 const eliteEncounters: readonly Encounter[] = [['gate-warden']];
 
@@ -37,6 +50,16 @@ const patterns: Partial<Record<LabyrinthEnemyId, readonly EnemyAction[]>> = {
     hydra: ['attack', 'attack', 'prepare', 'heavy'],
     charybdis: ['prepare', 'heavy', 'attack'],
     symplegades: ['prepare', 'prepare', 'heavy'],
+    'orthros-hound': ['attack', 'attack', 'prepare', 'heavy'],
+    'gilded-hind': ['prepare', 'heavy', 'attack', 'prepare'],
+    'flint-boar': ['prepare', 'heavy', 'attack'],
+    'well-scorpion': ['attack', 'prepare', 'heavy', 'prepare'],
+    'bag-of-winds': ['prepare', 'attack', 'prepare', 'heavy'],
+    'spindle-weaver': ['prepare', 'attack', 'attack'],
+    'bellwing-bat': ['attack', 'prepare', 'heavy'],
+    'vault-tortoise': ['prepare', 'prepare', 'heavy'],
+    'bronze-tripod': ['attack', 'prepare', 'heavy'],
+    'ember-newt': ['attack', 'attack', 'prepare', 'heavy'],
 };
 
 export function defaultEnemyPlan(id: LabyrinthEnemyId): EnemyActionPlan {
@@ -60,6 +83,11 @@ export interface EnemySequence {
 
 export function isLabyrinthEnemy(id: string): id is LabyrinthEnemyId {
     return Object.prototype.hasOwnProperty.call(LABYRINTH_ENEMIES, id);
+}
+
+/** Both active battles and workshop plans persisted the previous species name. */
+export function currentLabyrinthEnemyId(id: string): string {
+    return id === 'spring-hippocamp' ? 'bag-of-winds' : id;
 }
 
 export function validEnemyActions(actions: unknown): actions is EnemyAction[] {

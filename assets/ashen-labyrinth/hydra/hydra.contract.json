@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "actor": "ashen-hydra",
-  "sourceSha256": "1ab3d43c6e7b09b85ed2477571e373fbebd6bf49748f28c8c4b781246bea9999",
+  "sourceSha256": "e6b02bfd66eb0260770586684a1797e039249ea3ef8ee05bdf28b3d8f4cb7647",
   "baseline": 0,
   "boneNames": [
     "root",
@@ -49,10 +49,11 @@
   },
   "contactBone": "ContactTip",
   "contactTip": [
-    -174.89591528165647,
+    -172.89591528165647,
     235.50460629162717
   ],
   "approachBone": "Approach",
+  "stationaryAttack": true,
   "parts": [
     {
       "name": "coils"

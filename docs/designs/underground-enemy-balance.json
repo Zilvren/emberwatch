@@ -1,0 +1,41 @@
+{
+  "project": "The end",
+  "status": "design-draft",
+  "date": "2026-11-29",
+  "benchmark": { "tier": "standard", "profile": "starter", "health": 10 },
+  "roundTarget": { "ordinary": [4, 5], "elite": [8, 10] },
+  "enemies": {
+    "ash-moth":         { "hp": 38, "attack": 1, "heavy": 2 },
+    "stone-claw":       { "hp": 36, "attack": 2, "heavy": 5 },
+    "veil-idol":        { "hp": 32, "attack": 2, "heavy": 5 },
+    "stymphalian-bird": { "hp": 36, "attack": 1, "heavy": 3 },
+    "cyclops":          { "hp": 40, "attack": 2, "heavy": 5 },
+    "minotaur":         { "hp": 38, "attack": 2, "heavy": 5 },
+    "hydra":            { "hp": 36, "attack": 1, "heavy": 3, "actions": ["heavy", "attack", "prepare"], "loopStart": 0 },
+    "charybdis":        { "hp": 38, "attack": 2, "heavy": 3 },
+    "symplegades":      { "hp": 40, "attack": 2, "heavy": 4 },
+    "orthros-hound":    { "hp": 34, "attack": 2, "heavy": 3 },
+    "gilded-hind":      { "hp": 38, "attack": 2, "heavy": 3, "actions": ["prepare", "attack", "prepare", "heavy"], "loopStart": 0 },
+    "flint-boar":       { "hp": 36, "attack": 2, "heavy": 4 },
+    "well-scorpion":    { "hp": 34, "attack": 2, "heavy": 3 },
+    "bag-of-winds":     { "hp": 40, "attack": 2, "heavy": 3 },
+    "spindle-weaver":   { "hp": 34, "attack": 1, "heavy": 2 },
+    "bellwing-bat":     { "hp": 38, "attack": 1, "heavy": 2 },
+    "vault-tortoise":   { "hp": 24, "attack": 1, "heavy": 5 },
+    "bronze-tripod":    { "hp": 42, "attack": 2, "heavy": 4 },
+    "ember-newt":       { "hp": 34, "attack": 1, "heavy": 2 },
+    "gate-warden":      { "hp": 76, "attack": 3, "heavy": 6, "actions": ["attack", "prepare", "heavy"], "loopStart": 0 }
+  },
+  "groupHp": {
+    "stymphalian-bird+stymphalian-bird": [19, 19],
+    "bellwing-bat+bellwing-bat": [18, 18],
+    "spindle-weaver+ember-newt": [15, 16]
+  },
+  "effects": {
+    "mothDiscount": 1, "mothAnger": 1, "idolSafePlays": 2, "featherDamage": 2, "blindSideBonus": 2,
+    "minotaurSidestepCost": 1, "wallDamage": 2, "hydraHeads": 3, "wedgePerCost": 2, "wedgeCap": 4,
+    "hindTrials": 2, "boarCap": 2, "boarPerStack": 1, "hookDamage": 2, "hookPullCost": 1,
+    "echoCost": 1, "echoWallDamage": 1, "tortoiseArmor": 2, "tortoiseWeakness": 2,
+    "tripodArmor": 2, "tripodRecoil": 2, "tailOverkill": 2, "gateSlam": 6, "gateRecoil": 8
+  }
+}

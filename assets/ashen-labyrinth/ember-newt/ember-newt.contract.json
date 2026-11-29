@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-ember-newt",
+  "sourceSha256": "b6ce8e24b2e507948a4157c155c3fc8a003965198d2566ba5198d407c130a8e8",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "body",
+    "tail-base",
+    "tail-tip",
+    "far-front",
+    "far-hind",
+    "near-hind",
+    "near-fore",
+    "fore-toes",
+    "neck",
+    "head",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 2.58,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 0.68,
+      "loop": false
+    },
+    "attack": {
+      "duration": 0.79,
+      "loop": false,
+      "contact": 0.39
+    },
+    "hurt": {
+      "duration": 0.31,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.05,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    124.30204705077188,
+    133.04931143366608
+  ],
+  "approachBone": "Approach",
+  "stationaryAttack": true,
+  "parts": [
+    {
+      "name": "near-fore"
+    },
+    {
+      "name": "fore-toes"
+    },
+    {
+      "name": "tail-tip"
+    },
+    {
+      "name": "neck"
+    },
+    {
+      "name": "head"
+    },
+    {
+      "name": "body"
+    },
+    {
+      "name": "far-hind"
+    },
+    {
+      "name": "tail-base"
+    },
+    {
+      "name": "far-front"
+    },
+    {
+      "name": "near-hind"
+    }
+  ]
+}

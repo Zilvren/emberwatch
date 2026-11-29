@@ -1,5 +1,26 @@
 # 焦土迷宫战斗怪物与场景
 
+## 2026-11-29 · 地下迷宫怪物
+
+《The end》十种新普通怪已接入地下迷宫。每个工程旁均有原画、部件图、轴点登记与运行导出。图鉴展示中立姿势，战斗动图展示正式场景里的实际出手。原地与近身攻击均在动作发力帧结算一次。[十怪图鉴](preview/underground-bestiary.jpg) · [战斗动作](preview/underground-attacks.gif)
+
+| 怪物与 Spine 工程 | 站位与动作 | 插槽 | 作者骨骼 | 发力秒数 |
+| --- | --- | ---: | ---: | ---: |
+| [双首冥犬](orthros-hound/orthros-hound.spine) | 近身扑咬，高首错拍虚探 | 10 | 12 | 0.43 |
+| [金角穴鹿](gilded-hind/gilded-hind.spine) | 折颈压角，向前顶撞 | 9 | 11 | 0.54 |
+| [燧牙山猪](flint-boar/flint-boar.spine) | 压低背脊，用獠牙上挑 | 10 | 12 | 0.51 |
+| [冥井巨蝎](well-scorpion/well-scorpion.spine) | 原地屈尾甩刺，步足撑地 | 11 | 13 | 0.47 |
+| [风神皮囊](bag-of-winds/bag-of-winds.spine) | 原地从后侧向前侧鼓起袋壁，扎口和下摆固定 | 11 | 15 | 0.42 |
+| [梭腹织蛛](spindle-weaver/spindle-weaver.spine) | 后足撑地，原地挥动前钩 | 11 | 13 | 0.35 |
+| [钟翼洞蝠](bellwing-bat/bellwing-bat.spine) | 双翼收拢后俯冲 | 9 | 11 | 0.36 |
+| [穹壳岩龟](vault-tortoise/vault-tortoise.spine) | 四足撑地，原地缩颈后探头 | 9 | 11 | 0.65 |
+| [炉心三足鼎](bronze-tripod/bronze-tripod.spine) | 原地抬起前足踏地，另两足支撑 | 11 | 13 | 0.61 |
+| [余烬火蜥](ember-newt/ember-newt.spine) | 四足停在原处，两节尾巴先蓄后甩 | 10 | 12 | 0.39 |
+
+风神皮囊取意于埃俄罗斯赠给奥德修斯的牛皮风袋。银绳封住袋口，皮囊原地将风从后侧顶向前侧。前壁猛然绷紧时主角受击，随后绳尾摆回。已有暗泉马鱼战斗会按原血量和行动步骤续接到皮囊。[《奥德赛》第十卷](https://classics.mit.edu/Homer/odyssey.10.x.html) · [皮囊实机攻击](preview/bag-of-winds-attack.gif)
+
+双洞蝠，以及织蛛与火蜥组合，均为独立的双目标普通遭遇。怪物强度与组合权重为本轮试玩值。原画基线可用 `python tools/spine/underground-sheets.py --masters` 重建。以冥井巨蝎为例，使用 `node tools/spine/bestiary-author.cjs prepare --actor well-scorpion` 重建作者数据，设置 `SPINE_EXE` 后执行相同入口的 `export --actor well-scorpion`，再运行 `node tools/spine/install-labyrinth-actors.cjs --mythic-bestiary --actor well-scorpion` 安装。图鉴与拆件图使用 `python tools/spine/underground-sheets.py` 生成。
+
 The end · 2026 年 11 月 19 日 · Spine 3.8.75 制作评审包
 
 以本轮用户最后上传的三怪图为造型基准。灰灯蛾的月纹、叩石螯的背甲和守像的面具都直接从这张图提取。[选定原图](monster-concepts.png) · [三档画风对照](styles/comparison.png)
@@ -13,9 +34,9 @@ The end · 2026 年 11 月 19 日 · Spine 3.8.75 制作评审包
 | 场景参考 | 可编辑工程 | 动作读法 |
 | --- | --- | --- |
 | 风蚀栖台／双翼风廊 | [斯廷法洛斯鸟](stymphalian-bird/stymphalian-bird.spine) | 收起飞羽后俯冲，双鸟各自轮换普攻、蓄势和重击。 |
-| 断柱石场 | [独眼石巨人](cyclops/cyclops.spine) | 肩与前臂抬起蓄力，前拳落下。 |
+| 断柱石场 | [独眼石巨人](cyclops/cyclops.spine) | 双腿站定，肩与前臂蓄力后原地落拳。 |
 | 岔角庭 | [弥诺陶洛斯](minotaur/minotaur.spine) | 压低牛角、蹬蹄前冲。 |
-| 沉水窟 | [许德拉](hydra/hydra.spine) | 低首、高首先后虚探，中首出击。 |
+| 沉水窟 | [许德拉](hydra/hydra.spine) | 盘躯固定，低首、高首先后虚探，中首出击。 |
 | 沉潮井 | [卡律布狄斯](charybdis/charybdis.spine) | 涡喉收紧吸石，潮唇向外涌出。 |
 | 合岩隘口 | [相撞双岩](symplegades/symplegades.spine) | 石壁先分开，再向中线闭合，碎石随冲击弹起。 |
 

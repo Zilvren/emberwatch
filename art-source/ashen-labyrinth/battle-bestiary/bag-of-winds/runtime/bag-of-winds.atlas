@@ -1,0 +1,83 @@
+
+bag-of-winds-parts.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+belly
+  rotate: false
+  xy: 2, 200
+  size: 371, 303
+  orig: 371, 303
+  offset: 0, 0
+  index: -1
+binding
+  rotate: false
+  xy: 348, 104
+  size: 113, 92
+  orig: 113, 92
+  offset: 0, 0
+  index: -1
+bottom-fold
+  rotate: false
+  xy: 2, 2
+  size: 306, 64
+  orig: 306, 64
+  offset: 0, 0
+  index: -1
+far-lip
+  rotate: false
+  xy: 482, 54
+  size: 160, 85
+  orig: 160, 85
+  offset: 0, 0
+  index: -1
+gather
+  rotate: false
+  xy: 2, 70
+  size: 175, 126
+  orig: 175, 126
+  offset: 0, 0
+  index: -1
+gusset
+  rotate: false
+  xy: 377, 234
+  size: 165, 269
+  orig: 165, 269
+  offset: 0, 0
+  index: -1
+long-cord
+  rotate: false
+  xy: 312, 6
+  size: 166, 73
+  orig: 166, 73
+  offset: 0, 0
+  index: -1
+long-knot
+  rotate: false
+  xy: 546, 375
+  size: 48, 62
+  orig: 48, 62
+  offset: 0, 0
+  index: -1
+near-lip
+  rotate: false
+  xy: 181, 83
+  size: 163, 113
+  orig: 163, 113
+  offset: 0, 0
+  index: -1
+short-cord
+  rotate: false
+  xy: 465, 143
+  size: 122, 87
+  orig: 122, 87
+  offset: 0, 0
+  index: -1
+short-knot
+  rotate: false
+  xy: 546, 441
+  size: 62, 62
+  orig: 62, 62
+  offset: 0, 0
+  index: -1

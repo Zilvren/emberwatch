@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-bellwing-bat",
+  "sourceSha256": "66ae8a943b70609e4e6ef0e796e2822d2f761f2ca8615918481a84986b9bfa13",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "body",
+    "far-wing",
+    "far-membrane",
+    "near-wing",
+    "wing-fingers",
+    "muzzle",
+    "far-ear",
+    "near-ear",
+    "feet",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 1.32,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 0.58,
+      "loop": false
+    },
+    "attack": {
+      "duration": 0.76,
+      "loop": false,
+      "contact": 0.36
+    },
+    "hurt": {
+      "duration": 0.3,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.07,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    -80.76318312131158,
+    131.62367712772306
+  ],
+  "approachBone": "Approach",
+  "parts": [
+    {
+      "name": "far-wing"
+    },
+    {
+      "name": "far-membrane"
+    },
+    {
+      "name": "near-wing"
+    },
+    {
+      "name": "far-ear"
+    },
+    {
+      "name": "muzzle"
+    },
+    {
+      "name": "body"
+    },
+    {
+      "name": "wing-fingers"
+    },
+    {
+      "name": "feet"
+    },
+    {
+      "name": "near-ear"
+    }
+  ]
+}

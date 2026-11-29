@@ -1,0 +1,83 @@
+
+spindle-weaver-parts.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+carapace
+  rotate: false
+  xy: 274, 295
+  size: 187, 213
+  orig: 187, 213
+  offset: 0, 0
+  index: -1
+fangs
+  rotate: false
+  xy: 623, 396
+  size: 103, 112
+  orig: 103, 112
+  offset: 0, 0
+  index: -1
+far-back
+  rotate: false
+  xy: 722, 281
+  size: 76, 111
+  orig: 76, 111
+  offset: 0, 0
+  index: -1
+far-front
+  rotate: false
+  xy: 465, 343
+  size: 154, 165
+  orig: 154, 165
+  offset: 0, 0
+  index: -1
+far-middle
+  rotate: false
+  xy: 592, 17
+  size: 169, 127
+  orig: 169, 127
+  offset: 0, 0
+  index: -1
+near-back
+  rotate: false
+  xy: 2, 2
+  size: 227, 238
+  orig: 227, 238
+  offset: 0, 0
+  index: -1
+near-front
+  rotate: false
+  xy: 592, 148
+  size: 126, 191
+  orig: 126, 191
+  offset: 0, 0
+  index: -1
+near-hook
+  rotate: false
+  xy: 730, 430
+  size: 65, 78
+  orig: 65, 78
+  offset: 0, 0
+  index: -1
+near-middle
+  rotate: false
+  xy: 434, 51
+  size: 154, 240
+  orig: 154, 240
+  offset: 0, 0
+  index: -1
+outer-front
+  rotate: false
+  xy: 233, 3
+  size: 197, 237
+  orig: 197, 237
+  offset: 0, 0
+  index: -1
+spindle
+  rotate: false
+  xy: 2, 244
+  size: 268, 264
+  orig: 268, 264
+  offset: 0, 0
+  index: -1

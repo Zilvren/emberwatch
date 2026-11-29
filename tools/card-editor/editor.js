@@ -14,7 +14,7 @@ const cardTypes = [
     ['all', '全部类型'],
     ...Object.entries(EFFECT_NAMES).map(([id, name]) => [id, name, effectSearchTerms[id] ?? '']),
     ['supply', '物资卡', roleNames.supply],
-    ['labyrinth', '焦土迷宫'],
+    ['labyrinth', '地下迷宫'],
     ['basic', roleNames.basic],
     ['normal', roleNames.normal],
     ['temporary', roleNames.temporary],
@@ -197,7 +197,7 @@ function rewardSettings(card) {
     if (!canJoinRewardPool(card)) return '';
     const starterCount = draft.labyrinth.starter[card.id];
     return `<div class="reward-settings">
-      ${starterCount ? `<p class="field-note">焦土迷宫基础牌组 ×${starterCount}</p>` : ''}
+      ${starterCount ? `<p class="field-note">地下迷宫基础牌组 ×${starterCount}</p>` : ''}
       <label class="reward-option">
         <input type="checkbox" aria-label="加入随机奖励池" data-field="reward" ${inRewardPool(card) ? 'checked' : ''}>
         <strong>加入随机奖励池</strong>
@@ -248,7 +248,7 @@ function renderRewardGrid(resetScroll = false) {
     const empty = $('#reward-empty');
     empty.hidden = visible.length > 0;
     empty.textContent = filter === 'included' ? '当前奖励池为空。' :
-        filter === 'excluded' ? '可选卡牌已全部加入。' : '焦土迷宫暂无可加入的卡牌。';
+        filter === 'excluded' ? '可选卡牌已全部加入。' : '地下迷宫暂无可加入的卡牌。';
     if (resetScroll) $('#reward-scroll').scrollTop = 0;
 }
 function currentEnemyPlan() {
@@ -259,7 +259,7 @@ function renderEnemyEditor() {
     if (!draft) return;
     enemySelector.disabled = !draft.labyrinth;
     if (!draft.labyrinth) {
-        enemyEditor.innerHTML = '<p class="field-note">当前牌库没有焦土迷宫配置。</p>';
+        enemyEditor.innerHTML = '<p class="field-note">当前牌库没有地下迷宫配置。</p>';
         return;
     }
     const plan = currentEnemyPlan();
@@ -344,7 +344,7 @@ function renderInspector() {
             ${field('奖励权重', 'rewardWeight', card.rewardWeight ?? 1, { type: 'number', min: 0.01, max: 100, step: 'any', hint: '数值越大，越容易搜到' })}</div></fieldset>` : fistFinisher ? '<p class="field-note">首次在战斗中生成临时版后，解锁本局的奖励版。</p>' : chapter || fist ? '' : `<fieldset class="property-group"><legend>旧版配置</legend><div>
         ${field('初始携带数量', 'initialCount', card.initialCount, { type: 'number', min: card.role === 'basic' ? 1 : 0, max: 8, readonly: !isBattleCard(card) || card.synthesisOnly })}
         ${select('固定搜刮奖励', 'fixedReward', draft.fixedReward, draft.cards.filter(fixedRewardCard).map(card => [card.id, card.name]))}
-        <p class="field-note">供兼容存档使用。焦土迷宫的掉落在「奖励池」页管理。</p>
+        <p class="field-note">供兼容存档使用。地下迷宫的掉落在「奖励池」页管理。</p>
       </div></fieldset>`}
       <div id="references" class="references"></div><div id="validation" class="validation" role="status"></div>`;
     $('#duplicate').disabled = !!fist;
@@ -406,9 +406,9 @@ function renderVisual() {
     const profile = draft.labyrinth;
     const rewardCheckbox = $('[data-field="reward"]');
     if (rewardCheckbox) rewardCheckbox.checked = supply ? card.reward : inRewardPool(card);
-    $('#starter-label').textContent = profile ? '焦土迷宫起手' : '基础牌组';
+    $('#starter-label').textContent = profile ? '地下迷宫起手' : '基础牌组';
     $('#middle-label').textContent = profile ? '可选奖励牌' : '配方';
-    $('#pool-label').textContent = profile ? '焦土迷宫奖励池' : '奖励池';
+    $('#pool-label').textContent = profile ? '地下迷宫奖励池' : '奖励池';
     $('#deck-count').textContent = `${profile ? Object.values(profile.starter).reduce((sum, n) => sum + n, 0) : count} 张`;
     $('#deck-weight').textContent = profile ? `${rewardCards().length} 张` : `${draft.recipes.length} 条`;
     $('#reward-count').textContent = `${profile?.discoveryPool.length ?? 0} 种`;
@@ -577,7 +577,7 @@ async function remove() {
     const card = current();
     if (!card || saving || (!newCards.has(card) && Object.prototype.hasOwnProperty.call(SYSTEM_ROLES, card.id))) return;
     if (draft.fixedReward === card.id) return notify('此卡是固定搜刮奖励，请先在投放设置中更换固定奖励。', true);
-    if (draft.labyrinth?.starter[card.id]) return notify('此卡属于焦土迷宫基础牌组。', true);
+    if (draft.labyrinth?.starter[card.id]) return notify('此卡属于地下迷宫基础牌组。', true);
     const weapons = draft.cards.filter(source => source.effect.generatedCard === card.id || source.effect.generatedCards?.includes(card.id));
     if (weapons.length) return notify(`请先修改${weapons.map(card => card.name).join('、')}的生成牌。`, true);
     if (draft.recipes.some(recipe => [...recipe.materials, ...recipe.products].some(row => row.card === card.id)))

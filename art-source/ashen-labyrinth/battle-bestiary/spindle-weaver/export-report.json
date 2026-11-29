@@ -1,0 +1,23 @@
+{
+  "actor": "spindle-weaver",
+  "editor": "3.8.75",
+  "bones": 13,
+  "slots": 11,
+  "images": 11,
+  "meshes": [],
+  "ik": 0,
+  "impact": 0.35,
+  "clips": {
+    "idle": 2.34,
+    "prepare": 0.66,
+    "attack": 0.74,
+    "hurt": 0.29,
+    "death": 1.04
+  },
+  "auxiliary": {},
+  "atlasPages": [
+    "spindle-weaver-parts.png"
+  ],
+  "projectSha256": "d66f9bea42b4f0bd59a055b104dc72a47a92cd7c46fb724b8e09b4c98bdd9295",
+  "runtimeSha256": "f7fa31518d34b9058e59df9076599e855c24644dacb16e6d21ef4f372a5a7178"
+}

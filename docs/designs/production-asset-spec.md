@@ -1,5 +1,15 @@
 # The end 素材生产与原生接入规格
 
+## 2026-11-29 · 地下迷宫的十套战斗演员与环境
+
+《The end》怪物制作分支已接入十套原生 Spine 3.8.75 演员。每个演员都有 ImageGen 原始透明画 `painting.png`、规范化的 `master.png`、独立拆件和轴点登记、可编辑 `.spine`、实际导出的图集、Cocos Prefab 及战斗绑定。画面保留原始宽高比，可见部分长边规范为 500 像素，四边各留 6 像素。每只采用 9 至 11 个独立图像插槽，固定落脚基线与游戏显示宽度。部件按中立站姿重组后逐像素核对透明度和颜色。
+
+作者轨道包括待机、蓄势、攻击、受击和死亡。玩家确认原地发力也可算作攻击。每次出手在唯一的 `impact` 帧结算，主角在同一帧受击或显示格挡。原地演员设置 `stationaryAttack`，整段攻击保持战斗站位。扑咬、冲锋和俯冲的演员使用 `Approach` 轨道，根据主角轮廓确定接近距离。本批近身动作的接触姿势停留 0.09 秒。登记见 `tools/spine/underground-bestiary.cjs` 与 `tools/spine/underground-motion.cjs`。
+
+风神皮囊的 11 个插槽由 15 根骨骼控制。袋腹和侧片共用按原画坐标登记的两块加权网格。待机时袋身呼吸，攻击时后侧袋壁先鼓起，风压随即传到朝向主角的前侧袋壁。前壁在 0.42 秒绷紧时结算一次伤害，0.84 秒收势。下摆和扎口固定，两根绳尾错拍回摆。倒下时袋腹逐渐瘪下，绳结落稳。对应工程为 `art-source/ashen-labyrinth/battle-bestiary/bag-of-winds/bag-of-winds.spine`。
+
+六张地下房间原画位于 `backgrounds/underground/`，配合沉水窟、沉潮井和沉灯庭组成九张战斗背景。地图使用 768 × 2048 的地下测绘羊皮纸。显式运行 `python tools/author-battle-room-backgrounds.py` 生成运行图，已发布房间的资源 UUID 继续复用。新演员与已有演员共用 `tools/spine/bestiary-author.cjs` 和 `tools/spine/install-labyrinth-actors.cjs`。
+
 ## 2026-11-28 · 神话房间背景的导入与取景
 
 《The end》七张房间原画使用 ImageGen 参照已有的 `light-cut-passage.png` 和 `sunken-lamp-court.png` 绘制。源文件在 `art-source/ashen-labyrinth/battle-bestiary/backgrounds/rooms/`，尺寸为 1585 或 1586 × 992。显式运行 `python tools/author-battle-room-backgrounds.py` 以质量 92、4:4:4 色度采样输出等尺寸 JPEG。Pink 将 `assets/resources/art/battle-rooms/` 的七张运行图导入为 SpriteFrame，图像文件共 1,549,514 字节。

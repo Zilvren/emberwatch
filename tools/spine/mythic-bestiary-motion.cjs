@@ -1,5 +1,6 @@
 // Angles are local offsets. Stage translations use the original bestiary's Spine authoring helpers.
 const gestures = {
+    ...require('./underground-motion.cjs'),
     'stymphalian-bird': {
         cycle: 1.72, breath: 6, idle: {'near-wing':[8,.02],'far-wing':[-8,-.07],primaries:[-5,-.16],head:[-1.5,-.12],tail:[4,-.14],'near-talon':[3,-.22]},
         ready: .55, readyRot: {'near-wing':15,'far-wing':-13,primaries:-11,breast:-3,'near-talon':-14,tail:9},
@@ -12,8 +13,8 @@ const gestures = {
     cyclops: {
         cycle: 2.58, breath: 1.6, idle: {head:[1.4,-.08],'near-shoulder':[.8,.05],'far-arm':[1.1,-.1],apron:[1.6,-.21]},
         ready: .88, readyRot: {torso:-3,head:4,'near-shoulder':-13,'near-arm':-28,'pounding-fist':9,'far-fist':8},
-        attack: 1.03, contact: .60, recoil: .41, drop: 4, travel: [-15,-6],
-        strike: {torso:5,head:5,'near-shoulder':9,'near-arm':16,'pounding-fist':-10,'far-shoulder':-9,apron:6},
+        attack: 1.03, contact: .60, recoil: .41, drop: 4,
+        strike: {head:5,'near-shoulder':12,'near-arm':18,'pounding-fist':-10,'far-shoulder':-7,apron:3},
         hurt: {torso:-4,head:-10,'near-shoulder':9,'pounding-fist':-6,apron:4},
         fall: {torso:7,head:24,'near-shoulder':-13,'near-arm':12,'pounding-fist':8,'far-arm':8,'near-leg':21,'near-foot':-23,'far-leg':-13,apron:12},
         sink: 43, rest: 1.24, weight: 'torso',
@@ -30,7 +31,7 @@ const gestures = {
     hydra: {
         cycle: 2.65, breath: .35, idle: {'low-neck':[3.2,.02],'low-head':[-3,-.08],'mid-neck':[-2.8,.32],'mid-throat':[2.6,.20],'mid-head':[2,.13],'high-neck':[2.3,.55],'high-throat':[-3,.44],'high-head':[2,.36]},
         ready: .76, readyRot: {'low-neck':-8,'mid-neck':-7,'high-neck':-5,'low-head':8,'mid-throat':7,'high-throat':5},
-        attack: 1.14, contact: .64, recoil: .40, drop: 0, travel: [-2,0],
+        attack: 1.14, contact: .64, recoil: .40, drop: 0,
         strike: {'low-neck':13,'low-head':-9,'mid-neck':15,'mid-throat':-9,'mid-head':-6,'high-neck':-4,'high-throat':6,'high-head':-7},
         // Two heads feint in succession. The middle throat extends on the single damage cue.
         attackAngles: {'low-neck':[0,14,5,0,-3,0],'low-head':[0,-9,0,-3,2,0],
@@ -91,14 +92,29 @@ function rockClips({ idle, gesture, movement }) {
 function mythicClips(rig, tracks) {
     if(rig.id==='charybdis')return tideClips(tracks);
     if(rig.id==='symplegades')return rockClips(tracks);
+    const g = gestures[rig.id];
+    if (typeof g === 'function') return g(tracks);
     const {idle, gesture, movement}=tracks;
-    const g = gestures[rig.id], w = g.weight, times = [0, g.contact * .48, g.contact * .74, g.contact, g.contact + .07, g.attack];
-    const strength = [0,-.53,-.69,1,.84,0];
+    const w = g.weight;
+    const hold = require('./underground-bestiary.cjs')[rig.id]?.stage.contactHold;
+    const times = [0, g.contact * .48, g.contact * .74, g.contact, g.contact + (hold ?? .07), g.attack];
+    const strength = [0,-.53,-.69,1,hold ? 1 : .84,0];
     const angles = Object.fromEntries(Object.entries(g.strike).map(([part, angle]) =>
         [part, strength.map(amount => angle * amount)]));
-    const stride = [[0,0],[5,-g.drop],[8,-g.drop],g.travel,[g.travel[0] * .82, g.travel[1] * .62],[0,0]];
+    const translations = { ...g.attackTranslations };
+    if (g.travel) {
+        const follow = hold ? g.travel : [g.travel[0] * .82, g.travel[1] * .62];
+        translations[w] = [[0,0],[5,-g.drop],[8,-g.drop],g.travel,follow,[0,0]];
+    }
     const fall = gesture(g.rest,[0,.12,.56,.80,1],[0,-.08,.83,1,1],g.fall,{[w]:[4,-g.sink]});
-    const attack = movement(times, { ...angles, ...g.attackAngles }, { [w]: stride });
+    const strike = { ...angles, ...g.attackAngles };
+    // Keep the same contact pose across a rendered frame even when the impact event falls between frames.
+    if (hold) for (const part of Object.keys(strike)) {
+        const keys = [...strike[part]];
+        keys[4] = keys[3];
+        strike[part] = keys;
+    }
+    const attack = movement(times, strike, translations);
     attack.events = [{time:g.contact,name:'impact'}];
     return {contact:g.contact,animations:{
         idle:idle(g.cycle,1,g.idle,{[w]:[[0],[g.breath]]}),
