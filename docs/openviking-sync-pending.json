@@ -612,6 +612,12 @@
   ],
   "pendingUpdates": [
     {
+      "file": "docs/game-studios-evidence.json",
+      "target": "viking://~/resources/projects/the-end/docs/game-studios-evidence.json",
+      "status": "blocked-resource-busy",
+      "changes": "2026-11-29 格挡浮字的实机验证，归档条目为 blockGainFloat20261129。"
+    },
+    {
       "file": "docs/card-editor-usage.md",
       "target": "viking://~/resources/projects/the-end/docs/card-editor-usage.md",
       "status": "blocked-service-unreachable",

@@ -5,49 +5,82 @@ const cardTimings = {
     attack: { duration: .66, contact: .42 },
     prepare: { duration: .58, contact: .28 },
 };
+const defeatDuration = .78;
+// Adjacent pieces share the same cut in card UV space.
+const middle = [.48,.51], topCut = [.64,0], rightCut = [1,.35], bottomCut = [.32,1], leftCut = [0,.67];
+const topTear = [.51,.26], rightTear = [.73,.47], bottomTear = [.44,.77], leftTear = [.24,.53];
 const paperFragments = [
-    { name: 'paper-chip-left', position: [-6, 2], size: [7, 5], drift: [-17, -4], turn: -90 },
-    { name: 'paper-chip-high', position: [-1, 5], size: [5, 7], drift: [-5, 14], turn: 75 },
-    { name: 'paper-chip-right', position: [5, 0], size: [8, 6], drift: [18, 5], turn: 110 },
-    { name: 'paper-chip-low', position: [1, -5], size: [6, 5], drift: [8, -17], turn: -75 },
+    { name: 'paper-chip-left', uv: [[0,0],topCut,topTear,middle,leftTear,leftCut], drift: [-6,4], turn: -19 },
+    { name: 'paper-chip-high', uv: [topCut,[1,0],rightCut,rightTear,middle,topTear], drift: [4,7], turn: 24 },
+    { name: 'paper-chip-right', uv: [middle,rightTear,rightCut,[1,1],bottomCut,bottomTear], drift: [7,-3], turn: -22 },
+    { name: 'paper-chip-low', uv: [leftCut,leftTear,middle,bottomTear,bottomCut,[0,1]], drift: [-4,-6], turn: 18 },
 ];
 
 function phrase(times, angles) {
     return { rotate: turn(...angles.map((angle, index) => [times[index], angle])) };
 }
 
-function crushCard({ contact, duration }) {
-    const caught = contact * .53;
-    const crush = contact - .035;
-    const bones = {
-        CastOrigin: {
-            translate: move([0,0,0],[caught,-5,-53],[crush,-9,-64],[contact,-9,-64],[duration,0,0]),
-            rotate: turn([0,0],[caught,13],[crush,39],[contact,39],[duration,0]),
-            scale: move([0,1,1],[caught,.94,.94],[crush,.54,.48],[contact,.54,.48],[duration,1,1]),
+// Each part relaxes once. Hold the silhouette after the last cloth movement.
+function standingDefeat() {
+    const ease = { curve: .30, c2: 0, c3: .58, c4: 1 };
+    const lower = (start, end, angle) => ({ rotate: [
+        { time: start, angle: 0, ...ease }, { time: end, angle },
+    ] });
+    const sink = (start, end, x, y) => [
+        { time: start, x: 0, y: 0, ...ease }, { time: end, x, y },
+    ];
+    return {
+        bones: {
+            Hips: { translate: sink(.05, .43, -1.8, -7) },
+            Chest: { ...lower(.06, .46, -6.5), translate: sink(.07, .45, .6, -3.2) },
+            Head: lower(.13, .59, -13.5),
+            // The near right arm hangs under the shoulder as the torso bows.
+            RestArm: lower(.09, .46, 6),
+            RestElbow: lower(.19, .51, 1.5),
+            // The elbow lowers the casting arm along the far thigh. The
+            // wrist stays nearly neutral while the palm mesh uncurls.
+            CastArm: lower(.06, .47, -23),
+            CastElbow: lower(.11, .60, -94),
+            Wrist: lower(.17, .62, -5),
+            CardHover: { translate: sink(.03, .22, 0, -6) },
+            CloakFront: lower(.11, .51, 2.6),
+            CloakFold: lower(.16, .57, 2),
+            CloakBackMid: lower(.24, .63, -.9),
+            CoatHem: lower(.17, .47, -.6),
+            CloakHem: { rotate: [
+                { time: .26, angle: 0, ...ease }, { time: .54, angle: -1.9, ...ease },
+                { time: .69, angle: -.9 }, { time: defeatDuration, angle: -.9 },
+            ] },
         },
-        PaperFoldLeft: {
-            translate: move([0,0,0],[caught,0,0],[crush,5,4],[contact,5,4],[duration,0,0]),
-            rotate: turn([0,0],[caught,0],[crush,28],[contact,28],[duration,0]),
-        },
-        PaperFoldRight: {
-            translate: move([0,0,0],[caught,0,0],[crush,-6,-5],[contact,-6,-5],[duration,0,0]),
-            rotate: turn([0,0],[caught,0],[crush,-34],[contact,-34],[duration,0]),
+        slots: {
+            card: {
+                color: [{ time: .03, color: 'ffffffff', ...ease }, { time: .22, color: 'ffffff00' }],
+                attachment: [{ time: .22, name: null }],
+            },
         },
     };
+}
+
+function crushCard({ contact }) {
+    const bones = {};
+    const separate = contact + .065, fade = contact + .18;
     const slots = { card: { attachment: [{ time: 0, name: 'card' }, { time: contact, name: null }] } };
     for (const { name, drift: [x,y], turn: spin } of paperFragments) {
-        const fade = contact + .18;
         bones[name] = {
-            translate: move([contact,0,0],[contact + .075,x * .7,y * .8],[fade,x,y - 7]),
+            translate: move([contact,0,0],[separate,x*.75,y*.75],[fade,x,y-2]),
             rotate: turn([contact,0],[fade,spin]),
-            scale: move([contact,1,1],[fade,.55,.55]),
+            scale: move([contact,1,1],[separate,.80,.80],[fade,.23,.23]),
         };
         slots[name] = {
             attachment: [{ time: contact, name }, { time: fade, name: null }],
-            color: [{ time: contact, color: 'ffffffff' }, { time: contact + .055, color: 'ffffffee' }, { time: fade, color: 'ffffff00' }],
+            color: [{ time: contact, color: 'ffffffff' }, { time: separate, color: 'fffffff4' }, { time: fade, color: 'ffffff00' }],
         };
     }
-    return { bones, slots, events: [{ time: contact, name: 'impact' }] };
+    return {
+        bones, slots,
+        transform: { CardFollowsPalm: [{ time:0, rotateMix:0, translateMix:0, scaleMix:0, shearMix:0 }] },
+        events: [{ time: contact, name: 'impact' }],
+    };
 }
 
 function motions() {
@@ -78,7 +111,7 @@ function motions() {
                 CastArm: phrase(breath, [0,1.2,-1.4,-.35,0]),
                 CastElbow: phrase(breath, [0,-1.8,2,1.2,0]),
                 Wrist: phrase(breath, [0,2.8,-2.4,-1.2,0]),
-                CastOrigin: {
+                CardHover: {
                     ...phrase(breath, [0,3,5,-2,0]),
                     translate: move([0,0,0],[.55,-.8,2.8],[1.25,.4,4],[1.85,.8,-1],[2.5,0,0]),
                     scale: move([0,1,1]),
@@ -119,7 +152,7 @@ function motions() {
         hurt: {
             bones: {
                 ...openPalm,
-                CastOrigin: { ...relaxed, scale: move([0,1,1]) },
+                CardHover: { ...relaxed, scale: move([0,1,1]) },
                 Hips: { translate: move([0,0,0],[.055,-14,-9],[.145,-9,-8],[.245,1,-2],[.38,0,0]) },
                 Chest: phrase(recoil,[0,8,5,-1.5,0]), Head: phrase(recoil,[0,5,-3,1,0]),
                 RestArm: phrase(recoil,[0,-4,-2.5,.7,0]),
@@ -130,4 +163,4 @@ function motions() {
         },
     };
 }
-module.exports = { motions, cardTimings, paperFragments };
+module.exports = { motions, cardTimings, paperFragments, standingDefeat, defeatDuration };

@@ -1,5 +1,346 @@
 {
   "schemaVersion": 1,
+  "labyrinthAudio20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "platform": "Pink/Cocos Web Desktop",
+    "scope": "焦土迷宫探索与战斗配乐、回合抽牌声、灰灯蛾入场扑翼声",
+    "implementation": "docs/designs/labyrinth-audio.md",
+    "checks": [
+      {
+        "claim": "原生资源与构建",
+        "status": "SUPPORTED",
+        "evidence": "npm run typecheck 和 npm run build:web 均退出 0。四个音频的试玩 HTTP 响应逐字节匹配工程素材，合计 1148426 字节。两首配乐解码后均为 38.4 秒。"
+      },
+      {
+        "claim": "营地与已有音效",
+        "status": "SUPPORTED",
+        "evidence": "原生营地和出发面板只播放原炉火。返营后恢复炉火。campfire.wav、其 .meta、CampfireLoop.ts 以及六种既有合成提示音的波形代码均与修改前一致。"
+      },
+      {
+        "claim": "阶段配乐与玩家设置",
+        "status": "SUPPORTED",
+        "evidence": "实际鼠标出发后探索配乐只启动一次。进入灰灯蛾战斗和胜利返回都沿用原乐句位置。播放满一个循环仍有可测输出。设置静音及延迟下载期间静音均停止新音乐输出。 实测战胜后进入奖励页，播放探索曲。"
+      },
+      {
+        "claim": "短音效与读档",
+        "status": "SUPPORTED",
+        "evidence": "灰灯蛾入场和起手纸声分别触发一次，下一回合只新增一次纸声，开关面板和读回已开始战斗均未重播这两种反馈。 试玩记录中的运行和控制台错误均为零。"
+      },
+      {
+        "claim": "全量测试",
+        "status": "FAILED",
+        "evidence": "npm test 共 250 项，234 项通过。16 个失败的用例名和具体报错均在移除本次音频改动的隔离对照副本中复现。"
+      },
+      {
+        "claim": "音色与相对音量",
+        "status": "NEEDS EVIDENCE",
+        "evidence": "玩家已确认接入范围，最终听感待本人试玩。独立编排试听长 25.6 秒，综合响度 -19.5 LUFS，真峰值 -3.2 dBTP。"
+      }
+    ],
+    "browserReport": "output/playwright/core-loop/browser-labyrinth-audio/browser-report.json",
+    "audition": "output/audio/labyrinth/00-labyrinth-audition.wav"
+  },
+  "blockGainFloat20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "焦土迷宫获得格挡时的浮字",
+    "platform": "Pink/Cocos Web Desktop",
+    "paths": [
+      "assets/game/presentation/GameDirector.ts"
+    ],
+    "checks": [
+      {
+        "claim": "防御牌获得格挡",
+        "status": "SUPPORTED",
+        "evidence": "种子 17 的实机打出「护住要害」。动画从待机进入 prepare 并回到待机，格挡 0→3，体力 3→2。角色血条旁的格挡计数显示 3。出牌过程中未创建任何战斗浮字或旧盾形特效。"
+      },
+      {
+        "claim": "挡住敌方攻击",
+        "status": "SUPPORTED",
+        "evidence": "结束回合抵消灰灯蛾的 1 点攻击，显示一次「完全格挡」，血量为 10/10。浏览器错误为零，Web 构建和 TypeScript 检查通过。"
+      }
+    ],
+    "report": "output/playwright/block-gain-float-20261129/without-gain-float.json",
+    "screenshots": [
+      "output/playwright/block-gain-float-20261129/without-gain-float-impact.png",
+      "output/playwright/block-gain-float-20261129/without-gain-float-settled.png"
+    ]
+  },
+  "legacyBlockShield20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "焦土迷宫主角格挡时的旧盾形特效",
+    "platform": "Pink/Cocos 4.0.0-beta.1，Web Desktop",
+    "paths": [
+      "assets/TheEnd.scene",
+      "assets/game/presentation/GameDirector.ts"
+    ],
+    "checks": [
+      {
+        "claim": "旧盾形预制体退役",
+        "status": "SUPPORTED",
+        "evidence": "原生主场景与构建资源清单均已删除 BlockBurst 引用。修改前获得格挡和完全挡伤各出现一次蓝盾。新版这两个时刻只生成对应浮字。"
+      },
+      {
+        "claim": "格挡动作和数值结算",
+        "status": "SUPPORTED",
+        "evidence": "种子 17 的实机战斗中，鼠标打出护住要害。主角从待机进入 prepare 并回到待机，画面露出收掌和碎牌。体力 3→2，格挡 0→3。结束回合抵消灰灯蛾的 1 点攻击，血量为 10，出现一次「完全格挡」。浏览器运行错误为零。"
+      },
+      {
+        "claim": "引擎构建与绑定",
+        "status": "SUPPORTED",
+        "evidence": "npm run build:web 和 npm run typecheck 均正常退出。native-bindings.test.cjs 的 3 项通过。"
+      }
+    ],
+    "reports": [
+      "output/playwright/legacy-block-shield-20261129/before.json",
+      "output/playwright/legacy-block-shield-20261129/after.json"
+    ],
+    "screenshots": [
+      "output/playwright/legacy-block-shield-20261129/before-impact.png",
+      "output/playwright/legacy-block-shield-20261129/after-impact.png"
+    ]
+  },
+  "keeperCardShatterInPlace20261129": {
+    "project": "The end · 焦土迷宫",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "攻击和格挡的卡牌在出牌时的悬浮位置原地粉碎",
+    "scene": "assets/TheEnd.scene",
+    "skeletonUuid": "0d6fad44-f837-4439-a3ea-45bdc9373a0d",
+    "implementation": [
+      "tools/spine/lantern-keeper-motion.cjs",
+      "tools/spine/build-lantern-keeper.cjs",
+      "assets/game/presentation/actors/SpineActorRig.ts",
+      "assets/game/presentation/actors/SpineRigGeometry.ts",
+      "assets/ashen-labyrinth/lantern-keeper/lantern-keeper.json"
+    ],
+    "checks": [
+      {
+        "claim": "位置与外观",
+        "status": "SUPPORTED",
+        "observed": "在主游戏检查了攻击的 34 个姿势和格挡的 30 个姿势。碎裂前卡面四角的最大位移均为 0。换成四片纸时，碎片顶点与原牌对应纹理坐标的最大偏差小于 0.00004 个 Spine 单位。"
+      },
+      {
+        "claim": "切入、结束与中断",
+        "status": "SUPPORTED",
+        "observed": "分别从三个不同的待机时刻开始攻击和格挡，锁定了出牌时的位置和倾角。碎片在 0.18 秒内消散，受击中断清空残片，回到待机重新显示悬牌。"
+      },
+      {
+        "claim": "真实出牌",
+        "status": "SUPPORTED",
+        "observed": "种子 17 的临时战斗中用鼠标选攻击牌和目标，敌方生命从 8 到 5。在另一场战斗打出格挡牌，格挡从 0 到 3。两次牌效各推进一次规则版本，攻击和格挡分别在 0.42 秒和 0.28 秒碎裂。"
+      },
+      {
+        "claim": "构建与作者工程",
+        "status": "SUPPORTED",
+        "observed": "Web Desktop 游戏、类型检查、架构检查和 16 项角色动作测试通过。Spine 3.8.75 在新工程导入、回导核对了静止约束和四块碎片的几何。全量 250 项中 234 项通过，16 项既有失败与改动前相同。"
+      },
+      {
+        "claim": "玩家对动作观感的认可",
+        "status": "NEEDS EVIDENCE",
+        "observed": "已接入主游戏，供试玩。"
+      }
+    ],
+    "artifacts": {
+      "attack": "output/playwright/lantern-keeper-card-shatter-20261129/attack.webp",
+      "guard": "output/playwright/lantern-keeper-card-shatter-20261129/prepare.webp",
+      "native": "output/playwright/lantern-keeper-card-shatter-20261129/verification.json",
+      "editable": "art-source/ashen-labyrinth/lantern-keeper/lantern-keeper-spine-3.8.75.zip"
+    },
+    "sourceSha256": "f42dba6501ad1d09b8a68bbd4ee04e52f72f0bb4c034707fb2c9370501417562"
+  },
+  "keeperStandingDefeat20261129": {
+    "project": "The end · 焦土迷宫",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "执灯人小幅站姿战败，修正左手下垂时的腕部折角和手指轮廓",
+    "scene": "assets/TheEnd.scene",
+    "prefab": "assets/prefabs/actors/PlayerActor.prefab",
+    "skeletonUuid": "0d6fad44-f837-4439-a3ea-45bdc9373a0d",
+    "implementation": [
+      "tools/spine/lantern-keeper-motion.cjs",
+      "tools/spine/build-lantern-keeper.cjs",
+      "tools/spine/lantern-keeper-landing.cjs",
+      "assets/ashen-labyrinth/lantern-keeper/lantern-keeper.json",
+      "tools/spine/lantern-keeper-hand.cjs",
+      "tools/spine/lantern-keeper-reference.py",
+      "art-source/ashen-labyrinth/lantern-keeper/left-hand-registration.json"
+    ],
+    "art": "左肘带着前臂下落，腕口顺着绑带朝下，拇指靠在食指旁。两个掌面在同一组骨骼和网格上逐渐过渡。",
+    "measurements": {
+      "units": "Spine",
+      "durationSeconds": 0.78,
+      "samples": 33,
+      "battleFrames": 13,
+      "oldExtraWristRotationDegrees": 37,
+      "newExtraWristRotationDegrees": 5,
+      "sharedVertices": 59,
+      "triangles": 57,
+      "footDrift": 0,
+      "hipDrop": 7,
+      "rightWristTravel": 7.2991,
+      "leftWristDrop": 102.2864,
+      "leftWristHeight": 204.1886,
+      "leftFingerHeight": 152.5814,
+      "headAngle": -20.0,
+      "kneeTravel": 16.0688,
+      "rightWristHeight": 197.905,
+      "handToForearmAngle": -2.1986,
+      "minTriangleArea": 0.0287,
+      "maxMaterialDrift": 0
+    },
+    "checks": [
+      {
+        "claim": "视觉与轮廓",
+        "status": "SUPPORTED",
+        "observed": "放大检查 33 个姿势，并复看自然战败的带时标画面。视图交替期间对应顶点的实机最大间距为 0；全程手部三角面的有向面积均为正。停姿时从腕口到中指尖的方向与前臂相差 2.2°。"
+      },
+      {
+        "claim": "正式场景与读档",
+        "status": "SUPPORTED",
+        "observed": "1440×900 普通战斗和 1024×768 减少动态效果模式均经鼠标操作触发失败。小窗口重新载入后，腕、手部插槽和终姿与读档前一致，两次均能返回避难所。"
+      },
+      {
+        "claim": "可编辑工程",
+        "status": "SUPPORTED",
+        "observed": "Spine Professional 3.8.75 导入并回导同一副骨架，复核两种左手掌面的权重、形变轨道、23 个插槽和 22 张贴图。归档校验通过。"
+      },
+      {
+        "claim": "回归",
+        "status": "SUPPORTED",
+        "observed": "角色动作测试 16/16。类型检查、架构检查和正式 Web Desktop 构建通过。全量 250 个用例中 234 个通过，16 个失败用例与本次改动前相同。待机、出牌、准备、受击及原单膝动画数据与上一轮一致。"
+      },
+      {
+        "claim": "玩家观感",
+        "status": "NEEDS EVIDENCE",
+        "observed": "修订版已接入，供试玩。"
+      }
+    ],
+    "artifacts": {
+      "clip": "output/playwright/lantern-keeper-left-hand-20261129/left-hand.webp",
+      "frameViewer": "output/playwright/lantern-keeper-left-hand-20261129/wrist-review.html",
+      "naturalBattle": "output/playwright/lantern-keeper-left-hand-20261129/battle-defeat.webm",
+      "failureSmall": "output/playwright/lantern-keeper-left-hand-20261129/defeat-1024.png",
+      "failureLarge": "output/playwright/lantern-keeper-left-hand-20261129/defeat-1440.png",
+      "nativeRecord": "output/playwright/lantern-keeper-left-hand-20261129/verification.json",
+      "leftPalm": "art-source/ashen-labyrinth/lantern-keeper/left-hand-relaxed.png",
+      "imagePrompt": "art-source/ashen-labyrinth/lantern-keeper/left-hand-relaxed.prompt.txt",
+      "spine": "art-source/ashen-labyrinth/lantern-keeper/lantern-keeper-spine-3.8.75.zip"
+    },
+    "sourceSha256": "8c0d5c7aba9e5af0994aa89f147dc303d15593e4e007082cdefc98ed12ff96e0",
+    "oldKneelRecord": "keeperFallFrameReview20261129",
+    "previousStandingReview": "output/playwright/lantern-keeper-quiet-defeat-20261129/verification.json"
+  },
+  "keeperFallFrameReview20261129": {
+    "project": "The end · 焦土迷宫",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "主角力竭的逐帧诊断、真实支点次序、后靴屈折与衣摆遮挡",
+    "revision": "main b842df5 加本次主角改动",
+    "scene": "assets/TheEnd.scene",
+    "implementation": [
+      "tools/spine/lantern-keeper-landing.cjs",
+      "tools/spine/build-lantern-keeper.cjs",
+      "tools/spine/lantern-keeper-reference.py",
+      "art-source/ashen-labyrinth/lantern-keeper/kneel-registration.json"
+    ],
+    "sources": [
+      "https://brx.artstation.com/projects/VAVxX",
+      "https://megacrit.com/news/2026-7-17-neowsletter-issue-24/",
+      "https://www.animationmentor.com/blog/animation-tips-tricks-what-makes-or-breaks-a-good-body-mechanics-shot/",
+      "https://mocap.cs.cmu.edu/search.php?subjectnumber=23&trinum=3"
+    ],
+    "referenceObservation": "分析 CMU 23_03 的 120 Hz 真人记录。在第 0.9 到 2.0 秒，后脚尖标记高度约为 65 至 64 毫米，后膝标记约从 327 降到 90 毫米。游戏据此安排下肢的承重顺序，右拳动作取自角色参考。",
+    "findings": [
+      "原版 0.36 秒换前腿与衣摆层级",
+      "后靴受裤腿压缩，右拳的轮廓与后膝在下沉途中重叠",
+      "起步到接地的支点先后不清"
+    ],
+    "review": {
+      "posesPerVersion": 42,
+      "naturalFrames": 22,
+      "shoeMeasurement": "同一对靴面材质采样点在终姿与站姿的二维间距比",
+      "oldShoeFraction": 0.2955,
+      "newShoeFraction": 0.8041,
+      "tunic": {
+        "times": [
+          0.35995,
+          0.36005
+        ],
+        "cropXYWH": [
+          230,
+          252,
+          197,
+          156
+        ],
+        "maxRGBDifferenceThreshold": 32,
+        "oldChangedPixels": 454,
+        "newChangedPixels": 1
+      },
+      "contactsSeconds": {
+        "toe": 0.425,
+        "rearKnee": 0.555,
+        "rightFist": 0.65
+      },
+      "holdDriftSpineUnits": {
+        "toeMaterial": 0,
+        "rearKnee": 0.0512,
+        "rightWrist": 0
+      }
+    },
+    "engine": {
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          1024,
+          768
+        ]
+      ],
+      "savedDefeatRestored": true,
+      "normalInputs": [
+        6,
+        6
+      ],
+      "errors": [],
+      "editor": {
+        "version": "3.8.75",
+        "bones": 56,
+        "slots": 22,
+        "images": 20,
+        "ik": [
+          "FrontLegIK",
+          "RearLegIK",
+          "RightArmIK"
+        ],
+        "projectZip": "art-source/ashen-labyrinth/lantern-keeper/lantern-keeper-spine-3.8.75.zip",
+        "sha256": "e8c646daabe8551dc6c77d11fad0a0a653b5c0fc6c796938837c0ce8685a1647"
+      }
+    },
+    "artifacts": {
+      "detail": "output/playwright/lantern-keeper-fall-review-20261129/frame-audit.json",
+      "compare": "output/playwright/lantern-keeper-fall-review-20261129/frame-review.html",
+      "live": "output/playwright/lantern-keeper-fall-review-20261129/battle-defeat.webm"
+    },
+    "verification": {
+      "actorSuite": "14/14",
+      "typecheck": "通过",
+      "architecture": "通过",
+      "fullSuite": {
+        "tests": 248,
+        "passed": 232,
+        "failed": 16,
+        "baseline": "修改前相同 16 个失败项"
+      }
+    },
+    "visual": "已逐张复核旧版与新版相同机位的姿势和自然战败录像，动作观感供玩家试玩。"
+  },
   "campStudyAndSales20261128": {
     "project": "The end / emberwatch",
     "date": "2026-11-28",

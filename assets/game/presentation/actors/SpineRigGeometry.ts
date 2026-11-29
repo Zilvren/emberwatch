@@ -9,7 +9,13 @@ export interface SpineRigContract {
     influences: readonly (readonly BoneInfluence[])[];
     triangles: readonly number[];
     neutralVertices: readonly (readonly [number, number])[];
-    motions: Record<SpineMotion, { duration: number; loop: boolean; contact?: number }>;
+    motions: Record<SpineMotion, {
+        duration: number;
+        loop: boolean;
+        contact?: number;
+        /** Carry this bone's displayed position and angle into a clip that releases its follow constraint. */
+        holdBone?: string;
+    }>;
     contactTip: readonly [number, number];
     contactBone: string;
     approachBone: string;

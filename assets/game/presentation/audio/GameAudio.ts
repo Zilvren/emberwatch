@@ -1,4 +1,5 @@
 import { loadCampfireLoop } from './CampfireLoop';
+import { LabyrinthAudio } from './LabyrinthAudio';
 
 export class GameAudio {
     private silent = false;
@@ -10,6 +11,9 @@ export class GameAudio {
     private fire: AudioBufferSourceNode | null = null;
     private fireGain: GainNode | null = null;
     private readonly activationEvents = ['pointerdown', 'pointerup', 'keydown', 'click'];
+    readonly labyrinth = new LabyrinthAudio(() =>
+        this.silent || (typeof document !== 'undefined' && document.hidden) ? null : this.audioContext()
+    );
 
     listenForActivation(): void {
         if (typeof window === 'undefined') return;
@@ -35,7 +39,10 @@ export class GameAudio {
         if (!this.context && typeof AudioContext !== 'undefined') {
             try {
                 this.context = new AudioContext();
-                this.context.onstatechange = this.syncFire;
+                this.context.onstatechange = () => {
+                    this.syncFire();
+                    this.labyrinth.sync();
+                };
             } catch { /* A device without audio can still play the game. */ }
         }
         return this.context;
@@ -46,11 +53,15 @@ export class GameAudio {
         const ctx = this.audioContext();
         if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
         if (this.atCamp) this.syncFire();
+        this.labyrinth.sync();
     };
 
     private syncCamp = (): void => {
-        if (this.atCamp && !this.silent && (typeof document === 'undefined' || !document.hidden)) this.unlock();
-        else this.syncFire();
+        if ((this.atCamp || this.labyrinth.active) && !this.silent && (typeof document === 'undefined' || !document.hidden)) this.unlock();
+        else {
+            this.syncFire();
+            this.labyrinth.sync();
+        }
     };
 
     private async prepareFire(ctx: AudioContext): Promise<void> {
@@ -134,6 +145,7 @@ export class GameAudio {
         }
     }
     dispose(): void {
+        this.labyrinth.dispose();
         this.setCampAmbience(false);
         if (typeof window !== 'undefined') {
             for (const event of this.activationEvents) window.removeEventListener(event, this.unlock, true);

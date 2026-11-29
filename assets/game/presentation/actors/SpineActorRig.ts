@@ -152,7 +152,7 @@ export class SpineActorRig extends Component {
         this.pendingComplete = false;
         skeleton.paused = false;
         if (this.look === 'labyrinth') skeleton.clearTrack(1);
-        skeleton.setToSetupPose();
+        this.resetForMotion(request);
         const entry = skeleton.setAnimation(0, request.kind, this.data.motions[request.kind].loop);
         if (!entry) throw new Error('Spine 动作缺失：' + request.kind);
         skeleton.setTrackEventListener(entry, (_track, event) => {
@@ -173,6 +173,27 @@ export class SpineActorRig extends Component {
         } else {
             skeleton.updateAnimation(0);
         }
+    }
+    private resetForMotion(request: MotionRequest): void {
+        const skeleton = this.skeleton!;
+        const name = this.data.motions[request.kind].holdBone;
+        const anchor = name && request.sample === undefined ? skeleton.findBone(name) : null;
+        if (!anchor?.parent) {
+            skeleton.setToSetupPose();
+            return;
+        }
+        // Keep the last displayed position and tilt as the clip releases the
+        // follow constraint. An editor-style time sample uses the setup pose.
+        this.syncWorldPose();
+        const { a, b, c, d, worldX, worldY } = anchor.parent;
+        const determinant = a * d - b * c;
+        const dx = anchor.worldX - worldX, dy = anchor.worldY - worldY;
+        const axisX = d * anchor.a - b * anchor.c, axisY = a * anchor.c - c * anchor.a;
+        skeleton.setToSetupPose();
+        if (Math.abs(determinant) < 1e-8) return;
+        anchor.x = (d * dx - b * dy) / determinant;
+        anchor.y = (a * dy - c * dx) / determinant;
+        anchor.rotation = Math.atan2(axisY / determinant, axisX / determinant) * 180 / Math.PI;
     }
     /** Runtime events arrive while Spine is applying timelines. Read contacts after its world transforms. */
     private afterPoseUpdate(): void {

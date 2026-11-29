@@ -2513,10 +2513,6 @@
       "__uuid__": "2b16b1d2-48db-475f-9864-f917f97a664d",
       "__expectedType__": "cc.Prefab"
     },
-    "blockTemplate": {
-      "__uuid__": "926c8181-7208-4fa5-881d-5125236f708b",
-      "__expectedType__": "cc.Prefab"
-    },
     "healTemplate": {
       "__uuid__": "bc5775cb-1f25-4324-bd0e-79bb24e7117e",
       "__expectedType__": "cc.Prefab"

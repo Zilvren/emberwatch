@@ -173,10 +173,13 @@ test('the Lantern Keeper places the shoulder under the cape and the forearm over
             const vAt = u => upper.uvs[2*seam.find(i => upper.uvs[2*i] === u)+1];
             assert.ok(vAt(0) > vAt(1), 'The sleeve opening follows the diagonal cape edge');
         }
-        assert.deepEqual(rig.animations.death.slots[separated].attachment, [{ time: 0, name: null }]);
+        if (separated==='rest-upper') {
+            const fall=rig.animations.death.slots[separated];
+            if (fall?.attachment) assert.ok(fall.attachment.every(key=>key.name));
+        }
     }
 });
-test('the Lantern Keeper catches and crushes the paper in the left hand at the single impact event', () => {
+test('the Lantern Keeper holds the hovering card in place and breaks its own face at impact', () => {
     const rig = read(keeperFile + '.json');
     const contract = read(keeperFile + '.contract.json');
     const prefab = read('assets/prefabs/actors/PlayerActor.prefab');
@@ -188,180 +191,292 @@ test('the Lantern Keeper catches and crushes the paper in the left hand at the s
     assert.ok(rig.bones.some(b => b.name === 'GripFingers' && b.parent === 'Wrist'));
     const setup = poseMatrices(rig);
     const cardMesh = rig.skins[0].attachments.card.card;
-    const cardBottom = Math.min(...decode(rig, cardMesh).map(weights => weights.reduce(
-        (y, [bone, x, localY, weight]) => y + point(setup[rig.bones[bone].name], x, localY)[1] * weight, 0
-    )));
+    const face = decode(rig,cardMesh).map(weights => weights.reduce((sum,[bone,x,y,w]) => {
+        const [px,py]=point(setup[rig.bones[bone].name],x,y);
+        return [sum[0]+w*px,sum[1]+w*py];
+    },[0,0]));
+    const cardBottom = Math.min(...face.map(p=>p[1]));
     const hand = contract.parts.find(part => part.name === 'cast-hand');
     const handTop = Math.max(...contract.neutralVertices.slice(hand.vertexStart, hand.vertexStart + hand.vertexCount).map(p => p[1]));
     assert.ok(cardBottom - handTop > 8, 'The paper should have a visible gap above the fingers');
-    const drift = rig.animations.idle.bones[card.bone].translate.map(key => key.y);
+    const follow=rig.transform.find(c=>c.name==='CardFollowsPalm');
+    assert.deepEqual(follow.bones,[card.bone]);
+    assert.equal(follow.translateMix,1);
+    assert.equal(follow.rotateMix,1);
+    assert.equal(rig.bones.find(b=>b.name===card.bone).parent,'PoseRoot');
+    const drift = rig.animations.idle.bones[follow.target].translate.map(key => key.y);
     assert.ok(Math.max(...drift) - Math.min(...drift) > 2 && drift[0] === drift.at(-1));
+    const corner=(u,v)=>face.find((_p,i)=>cardMesh.uvs[2*i]===u && cardMesh.uvs[2*i+1]===v);
+    const tl=corner(0,0), tr=corner(1,0), bl=corner(0,1);
+    const fragments=rig.slots.filter(slot=>slot.name.startsWith('paper-chip-'));
+    assert.equal(fragments.length,4);
+    let area=0;
+    for (const {name,bone,attachment} of fragments) {
+        assert.equal(attachment,undefined);
+        assert.equal(rig.bones.find(b=>b.name===bone).parent,card.bone);
+        const piece=rig.skins[0].attachments[name][name], uv=piece.uvs;
+        assert.equal(piece.path,cardMesh.path);
+        for (let k=0;k<uv.length;k+=2) {
+            const p=point(setup[bone],piece.vertices[k],piece.vertices[k+1]);
+            const onFace=tl.map((n,axis)=>n+(tr[axis]-n)*uv[k]+(bl[axis]-n)*uv[k+1]);
+            assert.ok(Math.hypot(p[0]-onFace[0],p[1]-onFace[1])<.001,'The shard starts on its own piece of paper');
+        }
+        for (let k=0;k<piece.triangles.length;k+=3) {
+            const [a,b,c]=piece.triangles.slice(k,k+3).map(i=>uv.slice(2*i,2*i+2));
+            const triangleArea=((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2;
+            assert.ok(triangleArea>0,'Each paper face must retain its winding');
+            area+=triangleArea;
+        }
+    }
+    assert.ok(Math.abs(area-1)<1e-8,'The four shards cover one complete card');
     for (const kind of ['attack', 'prepare']) {
         const clip = rig.animations[kind];
         const time = contract.motions[kind].contact;
         assert.deepEqual(clip.events, [{ time, name: 'impact' }]);
-        assert.ok(clip.bones.CastOrigin.translate.find(key => key.time === time).y < -50);
-        assert.ok(clip.bones.CastOrigin.scale.find(key => key.time === time).x < .6);
-        assert.equal(clip.bones.CastOrigin.scale.at(-1).x, 1);
+        assert.equal(contract.motions[kind].holdBone,card.bone);
+        assert.deepEqual(clip.transform[follow.name],[{time:0,rotateMix:0,translateMix:0,scaleMix:0,shearMix:0}]);
+        for(const n of [card.bone,'PaperFoldLeft','PaperFoldRight']) assert.equal(clip.bones[n],undefined);
         for (const joint of ['GripThumb', 'GripFingers']) {
-            assert.equal(clip.bones[joint], undefined, 'The left fingers keep their open shape while the paper crumples');
+            assert.equal(clip.bones[joint], undefined, 'The casting hand keeps its illustrated open shape');
         }
         assert.deepEqual(clip.slots.card.attachment.at(-1), { time, name: null });
-        const fragments = rig.slots.filter(slot => slot.name.startsWith('paper-chip-'));
-        assert.ok(fragments.length >= 3);
-        for (const { name, attachment } of fragments) {
-            assert.equal(attachment, undefined);
+        for (const { name } of fragments) {
             assert.deepEqual(clip.slots[name].attachment[0], { time, name });
-            assert.ok(clip.bones[name].translate.every(key => Math.hypot(key.x, key.y) < 28));
+            assert.deepEqual(clip.bones[name].translate[0],{time,x:0,y:0});
+            assert.ok(clip.bones[name].translate.every(key => Math.hypot(key.x, key.y) < 10));
             assert.equal(clip.slots[name].attachment.at(-1).name, null);
         }
     }
     for (const kind of ['idle','hurt']) {
         const { bones } = rig.animations[kind];
-        assert.deepEqual(bones.CastOrigin.scale[0], { time: 0, x: 1, y: 1 });
+        assert.deepEqual(bones[follow.target].scale[0], { time: 0, x: 1, y: 1 });
         for (const name of ['PaperFoldLeft','PaperFoldRight']) assert.equal(bones[name].rotate[0].angle, 0);
     }
 });
-test('the painted fall source keeps corrections on the named arms and preserves the supporting fist', () => {
-    const { PNG } = require('../tools/spine/bestiary-assets.cjs');
-    const { applyFarArmCover, applyRightArmApproach } = require('../tools/spine/lantern-keeper-landing.cjs');
-    const source = 'art-source/ashen-labyrinth/lantern-keeper/';
-    const png = file => PNG.sync.read(fs.readFileSync(path.join(root,file)));
-    const approved = fs.readFileSync(path.join(root,source,'landing-poses.png'));
-    const contract = read(keeperFile+'.contract.json');
-    assert.equal(crypto.createHash('sha256').update(approved).digest('hex'),contract.landingSourceSha256);
-    const sheet = PNG.sync.read(approved), base = Buffer.from(sheet.data);
-    const pixelDiff = (a,b,k) => a[k]!==b[k] || a[k+1]!==b[k+1] || a[k+2]!==b[k+2] || a[k+3]!==b[k+3];
-    applyFarArmCover(sheet,png(source+'landing-far-arm-cover.png'));
-    const coverRegions=[[167,769],[640,773],[1146,771]], coverCount=[0,0,0];
-    const freeGloves = [[216,877,262,954],[705,893,757,964],[1203,881,1253,956]];
-    const supportingFists = [[303,920,355,996],[763,920,817,996],[1267,920,1333,996]];
-    for(let k=0;k<sheet.data.length;k+=4){
-        if(!pixelDiff(base,sheet.data,k))continue;
-        const i=k/4,x=i%sheet.width,y=Math.floor(i/sheet.width);
-        const at=coverRegions.findIndex(([l,t])=>x>=l&&x<l+144&&y>=t&&y<t+210);
-        assert.ok(at>=0);
-        const inside=([l,t,r,b])=>x>=l&&x<r&&y>=t&&y<b;
-        assert.ok(!inside(supportingFists[at]),'The grounded fist changed');
-        if(base[k+3]!==sheet.data[k+3])assert.ok(inside(freeGloves[at]));
-        coverCount[at]++;
+test('the keeper stays standing on both planted feet and lets the paper fade on defeat', () => {
+    const rig = read(keeperFile + '.json'), contract = read(keeperFile + '.contract.json');
+    const clip = rig.animations.death, skin = rig.skins[0].attachments;
+    const setup = poseMatrices(rig), last = poseMatrices(rig,poseAtEnd(clip));
+    const drop = joint => setup[joint][5] - last[joint][5];
+    assert.ok(drop('Hips') > 3 && drop('Hips') < 13);
+    assert.ok(drop('Wrist') > 90 && drop('Wrist') < 115);
+    assert.ok(Math.abs(last.Wrist[5]-last.RightWrist[5]) < 12, 'Both relaxed wrists finish at hip height');
+    assert.ok(drop('RightWrist') > 0 && drop('RightWrist') < 19);
+    assert.ok(last.RightWrist[5] > last.Hips[5], 'The resting arm stays at the hip');
+    const headAngle = Math.atan2(last.Head[1],last.Head[0]) * 180 / Math.PI;
+    assert.ok(headAngle < -12 && headAngle > -30);
+    const fabric = ['cloak-back','cloak-front','cloak-lining','coat'];
+    assert.deepEqual(Object.keys(clip.slots).sort(), ['card','cast-fingers','cast-hand','cast-upper',...fabric,'front-leg','left-glove-rest','rear-leg']);
+    for (const slot of fabric) {
+        const mesh = skin[slot][clip.slots[slot].attachment[0].name];
+        assert.equal(mesh.path,skin[slot][slot].path);
     }
-    assert.ok(coverCount.every(n=>n>0));
-    const beforeApproach=Buffer.from(sheet.data);
-    applyRightArmApproach(sheet,png(source+'landing-right-arm-approach.png'));
-    const edits=[[601,154],[1127,207]], counts=[0,0];
-    for(let k=0;k<sheet.data.length;k+=4){
-        if(!pixelDiff(beforeApproach,sheet.data,k))continue;
-        const i=k/4,x=i%sheet.width,y=Math.floor(i/sheet.width);
-        const at=edits.findIndex(([l,t])=>x>=l&&x<l+348&&y>=t&&y<t+270);
-        assert.ok(at>=0,'The approach correction escaped the two arm regions');
-        counts[at]++;
+    assert.deepEqual(clip.drawOrder.map(k=>k.time),[0]);
+    const slots = rig.slots.map(s=>s.name);
+    for (const [i,key] of clip.drawOrder[0].offsets.entries()) {
+        assert.equal(key.slot,['cast-hand','cast-fingers','left-glove-rest'][i]);
+        assert.equal(slots.indexOf(key.slot)+key.offset,slots.indexOf('coat')+i);
     }
-    assert.ok(counts.every(n=>n>0));
+    assert.equal(clip.events,undefined);
+    const card = clip.slots.card;
+    assert.equal(card.color[0].color,'ffffffff');
+    assert.equal(card.color.at(-1).color,'ffffff00');
+    assert.deepEqual(card.attachment,[{time:card.color.at(-1).time,name:null}]);
+    assert.deepEqual(Object.keys(clip.ik).sort(),['FrontLegIK','RearLegIK']);
+    for (const [slot,prefix] of [['front-leg','Front'],['rear-leg','Rear']]) {
+        const key = clip.slots[slot].attachment;
+        assert.equal(key.length,1);
+        assert.equal(key[0].time,0);
+        const leg = skin[slot][key[0].name];
+        assert.equal(leg.path,skin[slot][slot].path);
+        const joints = new Set(decode(rig,leg).flat().map(([i])=>rig.bones[i].name));
+        for (const part of ['Thigh','Kneecap','Shin','Foot']) assert.ok(joints.has(prefix+part));
+        assert.equal(clip.ik[prefix+'LegIK'][0].mix,1);
+    }
+    for (const joint of ['PoseRoot','FrontFoot','RearToePlant','RearRoll','RearFoot'])
+        assert.equal(clip.bones[joint],undefined,joint+' holds its setup transform');
+    const hem = clip.bones.CloakHem.rotate;
+    assert.equal(hem.at(-1).angle,hem.at(-2).angle);
+    assert.ok(hem.at(-2).time > clip.bones.Head.rotate.at(-1).time);
+    assert.deepEqual(contract.motions.death,{ duration:hem.at(-1).time,loop:false });
 });
 
-test('the fall plays registered painted frames and holds the same three ground contacts', () => {
-    const {PNG}=require('../tools/spine/bestiary-assets.cjs');
-    const data=read(keeperFile+'.json'), contract=read(keeperFile+'.contract.json');
-    const {frames,contact}=contract.landing, clip=data.animations.death;
-    const exposure=clip.slots['landing-body'].attachment;
-    const regions=data.skins[0].attachments['landing-body'];
+test('the far palm uncurls on a shared mesh and finishes in line with the left forearm', () => {
+    const rig=read(keeperFile+'.json'), clip=rig.animations.death, skin=rig.skins[0].attachments;
+    const open=skin['cast-fingers']['left-palm-open'], rest=skin['left-glove-rest']['left-palm-relaxed'];
+    const turns=clip.deform.default['cast-fingers']['left-palm-open'];
+    assert.deepEqual(rest.vertices,open.vertices);
+    assert.deepEqual(rest.triangles,open.triangles);
+    assert.deepEqual(clip.deform.default['left-glove-rest']['left-palm-relaxed'],turns);
+    assert.ok(clip.slots['left-glove-rest'].color.at(-1).time<=clip.slots['cast-fingers'].attachment.at(-1).time);
+    assert.equal(clip.slots['left-glove-rest'].color.at(-1).color,'ffffffff');
+    assert.equal(clip.slots['cast-fingers'].attachment.at(-1).name,null);
+    assert.ok(clip.bones.Wrist.rotate.every(key=>Math.abs(key.angle)<9));
+
+    const weights=decode(rig,rest);
+    function positions(matrices,offsets=[]) {
+        let cursor=0;
+        return weights.map(vertex=>{
+            let x=0,y=0;
+            for(const [bone,bx,by,w] of vertex) {
+                const p=point(matrices[rig.bones[bone].name],bx+(offsets[cursor++]??0),by+(offsets[cursor++]??0));
+                x+=p[0]*w; y+=p[1]*w;
+            }
+            return [x,y];
+        });
+    }
+    const setup=poseMatrices(rig);
+    const shapes=turns.map(key=>positions(setup,key.vertices));
+    for(let step=1;step<shapes.length;step++) for(let i=0;i<=16;i++) {
+        const pose=shapes[step-1].map((p,j)=>p.map((n,k)=>n+(shapes[step][j][k]-n)*i/16));
+        for(let tri=0;tri<rest.triangles.length;tri+=3) {
+            const [a,b,c]=rest.triangles.slice(tri,tri+3).map(j=>pose[j]);
+            assert.ok((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>.001,'finger triangle folded');
+        }
+    }
+    const held=poseMatrices(rig,poseAtEnd(clip)), at=positions(held,turns.at(-1).vertices);
+    const {landmarks}=read('art-source/ashen-labyrinth/lantern-keeper/left-hand-registration.json');
+    const cuff=at[landmarks.radialCuff].map((n,i)=>(n+at[landmarks.ulnarCuff][i])/2);
+    const tip=at[landmarks.middleTip], elbow=point(held.CastElbow,0,0);
+    const angle=(p,q)=>Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
+    assert.ok(tip[1]<cuff[1]-35);
+    assert.ok(Math.abs(angle(cuff,tip)-angle(elbow,cuff))<12,'the wrist should continue the forearm line');
+});
+
+test('the alternate kneel keeps an articulated skin with the same head, mask, cloak and right hand', () => {
+    const doc=read(keeperFile+'.json'), clip=doc.animations.kneel, skin=doc.skins[0].attachments;
     const atlas=fs.readFileSync(path.join(root,keeperFile+'.atlas'),'utf8');
-    const texture=PNG.sync.read(fs.readFileSync(path.join(root,keeperFile+'.png')));
-    const packed=new Map(Array.from(atlas.matchAll(/^([\w-]+)\s+rotate: false\s+xy: (\d+), (\d+)\s+size: (\d+), (\d+)/gm),
-        ([,name,...rect])=>[name,rect.map(Number)]));
-    assert.ok(texture.width<=2048 && texture.height<=2048);
-    assert.equal(clip.bones,undefined);
-    assert.deepEqual(exposure.slice(0,-1),frames.map(({name,time})=>({time,name})));
-    assert.deepEqual(exposure.at(-1),{time:contract.motions.death.duration,name:'settle'});
-    assert.equal(frames[0].time,0);
-    assert.ok(frames.length>=16 && new Set(frames.map(f=>f.name)).size===frames.length);
-    assert.deepEqual(clip.slots.card.attachment.at(-1),{time:.07,name:null});
-    const held=frames.filter(f=>f.time>=contact), settled=frames.at(-1);
-    assert.equal(held[0].name,'contact');
-    assert.deepEqual(settled.fist,[-42.4,4.4]);
-    assert.deepEqual(settled.toe,[96,2]);
-    function groundY(frame,center) {
-        const part=regions[frame.name];
-        const [ox,oy,w,h]=packed.get(part.path);
-        let low=Infinity;
-        for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
-            const worldX=part.x+((x+.5)/w-.5)*part.width;
-            if(Math.abs(worldX-center)>5 || texture.data[4*((oy+y)*texture.width+ox+x)+3]<150) continue;
-            low=Math.min(low,part.y+(.5-(y+.5)/h)*part.height);
+    assert.ok(!atlas.split(/\r?\n/).some(line=>line.startsWith('landing-')));
+    assert.ok(!doc.slots.some(slot=>slot.name==='landing-body'));
+    for (const slot of doc.slots) {
+        if (slot.name==='card' || slot.name.startsWith('paper-chip-')) continue;
+        if (slot.name==='left-glove-rest') {
+            assert.equal(slot.attachment,undefined);
+            assert.equal(clip.slots[slot.name],undefined);
+            continue;
         }
-        return low;
+        const track=clip.slots?.[slot.name]?.attachment;
+        if (track) assert.equal(track.length,1,slot.name+' should hold one mesh');
+        if (track) assert.equal(track[0].time,0);
+        const attachment=skin[slot.name][track?.[0].name??slot.attachment];
+        assert.equal(attachment.type,'mesh');
+        if (slot.name==='head' || slot.name==='cloak-front' || slot.name==='cloak-lining')
+            assert.equal(attachment.path,skin[slot.name][slot.attachment].path);
     }
-    function rgbaAt(frame,x,y) {
-        const [ox,oy,w,h]=packed.get(regions[frame.name].path);
-        const col=Math.floor((.5+(x-frame.x)/frame.width)*w);
-        const row=Math.floor((.5-(y-frame.y)/frame.height)*h);
-        const start=4*((oy+row)*texture.width+ox+col);
-        return texture.data.subarray(start,start+4);
+    const influences = name => {
+        const key=clip.slots[name].attachment[0].name;
+        const attachment=skin[name][key], vertices=decode(doc,attachment);
+        return [...new Set(attachment.triangles)].flatMap(i=>vertices[i].map(([index])=>doc.bones[index].name));
+    };
+    for (const joint of ['RestArm','RestElbow','RightWrist','RightFingers','RightThumb'])
+        assert.ok([...influences('rest-arm'),...influences('rest-upper')].includes(joint),joint);
+    for (const [name,prefix] of [['front-leg','Front'],['rear-leg','Rear']])
+        for (const joint of ['Thigh','Kneecap','Shin','Foot'])
+            assert.ok([...influences(name),...influences(name==='front-leg'?'raised-trousers':'folded-leg')].includes(prefix+joint),prefix+joint);
+    assert.equal(clip.bones.Head.scale,undefined);
+    assert.equal(clip.slots?.head,undefined);
+    assert.equal(clip.events,undefined);
+    assert.equal(clip.slots.card.attachment.at(-1).name,null);
+    const order=new Array(doc.slots.length), moved=new Set();
+    for (const {slot,offset} of clip.drawOrder.at(-1).offsets) {
+        const index=doc.slots.findIndex(s=>s.name===slot);
+        order[index+offset]=slot;
+        moved.add(slot);
     }
-    function lampShape(frame, sampleReference) {
-        const [ox,oy,w,h]=packed.get(regions[frame.name].path);
-        let energy=0, moment=0;
-        for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
-            const dx=frame.x+((x+.5)/w-.5)*frame.width-frame.lamp[0];
-            const dy=frame.y+(.5-(y+.5)/h)*frame.height-frame.lamp[1];
-            const dist2=dx*dx+dy*dy;
-            if(dist2>9.5**2) continue;
-            const offset=4*((oy+y)*texture.width+ox+x);
-            const [r,g,b,a]=sampleReference
-                ? sampleReference(dx+frame.lamp[0],dy+frame.lamp[1],frame.width/w,frame.height/h)
-                : texture.data.subarray(offset,offset+4);
-            const amber=Math.min(1,Math.max(0,(r-b-42)/80));
-            const light=amber*Math.min(1,Math.max(0,(g-95)/112))*a/255;
-            energy+=light;moment+=dist2*light;
-        }
-        return {energy,radius:Math.sqrt(moment/energy)};
+    const rest=doc.slots.map(s=>s.name).filter(name=>!moved.has(name));
+    for(let i=0;i<order.length;i++) if(!order[i]) order[i]=rest.shift();
+    for(const far of ['cast-upper','cast-hand','cast-fingers'])
+        assert.ok(order.indexOf(far)<order.indexOf('coat'),far+' stays behind the torso');
+    assert.ok(order.indexOf('rest-arm')>order.indexOf('cloak-front'));
+});
+
+test('the alternate kneel locks its ground controls while the cape settles', () => {
+    const doc=read(keeperFile+'.json'), contract=read(keeperFile+'.contract.json'), clip=doc.animations.kneel;
+    function interpolate(track,t,field) {
+        if (!track) return 0;
+        let i=0;
+        while (i+1<track.length && track[i+1].time<=t) i++;
+        const a=track[i], b=track[i+1];
+        if (!b) return a[field];
+        let delta=b[field]-a[field];
+        if(field==='angle') delta=((delta+540)%360)-180;
+        return a[field]+Math.max(0,(t-a.time)/(b.time-a.time))*delta;
     }
-    const idleLamp=lampShape(frames[0]);
-    // This lamp is painted on the supplied master. Compare at the sampling
-    // density of the landing exposure, including its fractional registration.
-    const art='art-source/ashen-labyrinth/lantern-keeper/';
-    const spec=read(art+'standing-registration.json');
-    const reference=PNG.sync.read(fs.readFileSync(path.join(root,art,spec.reference)));
-    const sourceLamp=lampShape(frames[0],(x,y,dx,dy)=>{
-        const sum=[0,0,0,0], samples=6;
-        for(let j=0;j<samples;j++) for(let i=0;i<samples;i++){
-            const sx=Math.floor(spec.origin[0]+(x+((i+.5)/samples-.5)*dx)/spec.unitsPerPixel);
-            const sy=Math.floor(spec.origin[1]-(y+((j+.5)/samples-.5)*dy)/spec.unitsPerPixel);
-            const index=4*(sy*reference.width+sx), a=reference.data[index+3];
-            for(let c=0;c<3;c++) sum[c]+=reference.data[index+c]*a;
-            sum[3]+=a;
-        }
-        return [...sum.slice(0,3).map(c=>c/Math.max(1,sum[3])),sum[3]/(samples*samples)];
-    });
-    assert.ok(sourceLamp.energy>0 && Math.abs(idleLamp.energy/sourceLamp.energy-1)<.05);
-    assert.ok(Math.abs(idleLamp.radius-sourceLamp.radius)<.35);
-    // Compare painted pixels as well as the registration markers. A moving
-    // mesh or an incorrectly trimmed region can otherwise pass a marker test.
-    for(const [i,f] of frames.entries()) {
-        assert.equal(regions[f.name].type,'region');
-        assert.ok(packed.has(regions[f.name].path));
-        if(i) assert.ok(f.time>frames[i-1].time && f.time-frames[i-1].time<=.071);
-        if(f.time>.07 && f.time<=contact) assert.ok(f.fist[1]<frames[i-1].fist[1]);
-        if(f.time<=.07) assert.ok(Math.abs(f.fist[1]-frames[0].fist[1])<9);
-        const lamp=lampShape(f);
-        assert.ok(Math.abs(lamp.energy/idleLamp.energy-1)<.05,f.name+' changed the painted lamp intensity');
-        assert.ok(Math.abs(lamp.radius-idleLamp.radius)<.35,f.name+' changed the lamp halo');
+    function sample(t) {
+        const pose=Object.fromEntries(Object.entries(clip.bones).map(([name,track])=>[name,{
+            rotate:interpolate(track.rotate,t,'angle'),
+            x:interpolate(track.translate,t,'x'),y:interpolate(track.translate,t,'y'),
+        }]));
+        return poseMatrices(doc,pose);
     }
-    assert.ok(frames.find(f=>f.name==='drop').fist[1]<80);
-    for(const f of held) {
-        for(let y=4;y<=12;y+=2) for(let x=-4;x<=4;x+=2) {
-            const pixel=rgbaAt(f,f.fist[0]+x,f.fist[1]+y);
-            assert.equal(pixel[3],255);
-            assert.deepEqual(pixel,rgbaAt(settled,settled.fist[0]+x,settled.fist[1]+y),'Changing planted glove in '+f.name);
-        }
-        for(const key of ['fist','rearKnee','toe']) {
-            assert.deepEqual(f[key],settled[key]);
-            const end=groundY(settled,settled[key][0]-2);
-            const at=groundY(f,f[key][0]-2);
-            assert.ok(Math.abs(at-end)<2 && Math.abs(at)<9,f.name+' '+key+' floor '+at);
-        }
+    const {contact,plantedFoot}=contract.landing;
+    const rightHand='RightHandTarget', rearAnkle='RearAnkleTarget';
+    for(const [name,control] of [['FrontLegIK','FrontAnkleTarget'],['RearLegIK',rearAnkle],['RightArmIK',rightHand]]) {
+        const ik=doc.ik.find(constraint=>constraint.name===name);
+        assert.equal(ik.target,control);
+        assert.equal(ik.bones.length,2);
+        const [upper,lower]=ik.bones.map(name=>doc.bones.find(b=>b.name===name));
+        assert.ok(upper.length>25&&lower.length>25&&lower.parent===upper.name);
+        assert.equal(ik.mix,0);
+        assert.equal(clip.ik[name][0].mix,1);
+        assert.ok(clip.bones[upper.name]===undefined && clip.bones[lower.name]===undefined);
+        let bone=doc.bones.find(b=>b.name===control);
+        while(bone?.parent){assert.notEqual(bone.parent,'Hips');bone=doc.bones.find(b=>b.name===bone.parent);}
     }
+    assert.equal(clip.bones.RestArm,undefined);
+    assert.equal(clip.bones.FrontShin,undefined);
+    assert.ok(clip.bones.RightHandTarget.translate.length<=9);
+    const end=contract.landing.duration;
+    const start=sample(0), impact=sample(contact), held=sample(end);
+    for(const joint of [plantedFoot,rearAnkle,rightHand,'Head']) {
+        const bind=poseMatrices(doc)[joint];
+        assert.ok(Math.hypot(start[joint][4]-bind[4],start[joint][5]-bind[5])<.01,joint);
+    }
+    let last=start[rightHand][5];
+    for(let i=1;i<=Math.ceil(end*120);i++) {
+        const t=Math.min(i/120,end), m=sample(t);
+        assert.ok(Math.hypot(m[plantedFoot][4]-start[plantedFoot][4],m[plantedFoot][5]-start[plantedFoot][5])<.1);
+        assert.ok(m[rightHand][5]<=last+.1);
+        last=m[rightHand][5];
+        if(t>=contact) for(const joint of [rearAnkle,rightHand])
+            assert.ok(Math.hypot(m[joint][4]-impact[joint][4],m[joint][5]-impact[joint][5])<.18,joint);
+    }
+    assert.ok(impact[rightHand][5]<32 && impact[rearAnkle][5]<50);
+    assert.ok(impact[rearAnkle][4]<impact[rightHand][4] && impact[rightHand][4]<impact[plantedFoot][4]);
+    assert.ok(impact.CloakHem[5]>held.CloakHem[5]+9);
+});
+
+test('the alternate kneel rolls the back shoe on a planted toe and keeps the tunic in one draw order', () => {
+    const rig=read(keeperFile+'.json'), landing=read(keeperFile+'.contract.json').landing;
+    const clip=rig.animations.kneel, byName=new Map(rig.bones.map(b=>[b.name,b]));
+    assert.ok(0<landing.toeContact && landing.toeContact<landing.kneeContact && landing.kneeContact<landing.contact);
+    assert.deepEqual(clip.drawOrder.map(k=>k.time),[0]);
+    assert.equal(byName.get('RearFoot').parent,'RearRoll');
+    assert.equal(byName.get('RearRoll').parent,landing.toePad);
+    assert.equal(byName.get('RearToe').parent,landing.toePad);
+    const step=clip.bones[landing.toePad].translate;
+    assert.equal(step.at(-1).time,landing.toeContact);
+    assert.equal(step.at(-1).y,0);
+    assert.ok(step.some(key=>key.y>8));
+    const wrist=clip.bones.RightHandTarget.translate;
+    assert.ok(wrist.find(key=>key.time===landing.kneeContact).y>wrist.find(key=>key.time===landing.contact).y+20);
+    assert.ok(clip.bones.Hips.translate.some(key=>key.time<=.18 && key.x>6));
+
+    const attachment=clip.slots['rear-leg'].attachment[0].name;
+    const shoe=rig.skins[0].attachments['rear-leg'][attachment];
+    assert.equal(shoe.path,'rear-leg-backed');
+    assert.equal(clip.deform.default['rear-leg'],undefined);
+    const vertices=decode(rig,shoe), indices=new Set(shoe.triangles);
+    const [left,top,width,height]=landing.rearBootRect;
+    let heel=0,toe=0;
+    for (const i of indices) {
+        const x=left+shoe.uvs[i*2]*width, y=top+shoe.uvs[i*2+1]*height;
+        if (y<1470 || x>341&&x<395) continue;
+        const expected=x<=341?'RearFoot':'RearToe';
+        assert.deepEqual(vertices[i].map(([bone])=>rig.bones[bone].name),[expected]);
+        if (expected==='RearFoot') heel++; else toe++;
+    }
+    assert.ok(heel>1&&toe>1);
 });
 
 test('silhouette contact chooses the visible edge at the requested height',()=>{

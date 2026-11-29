@@ -68,11 +68,12 @@ export class GameDirector extends Component {
     private get enemy(): ActorPresentation | null {
         return this.renderer?.enemy ?? null;
     }
-    private refresh(): void {
+    private refresh(restoring = false): void {
         const previousScreen = this.renderer.activeScreen;
         this.renderer.render();
         const camp = atGateCamp(this.game);
         this.audio.setCampAmbience(camp);
+        this.audio.labyrinth.update(this.game, restoring);
         if (camp && !this.ui.overlay && !this.ui.campPage) this.message(this.session.saveWarning);
         if (previousScreen && previousScreen !== this.renderer.activeScreen) {
             for (const effect of this.effectsRoot?.children ?? []) {
@@ -120,7 +121,6 @@ export class GameDirector extends Component {
     popupRoots: Node[] = [];
     @property(Prefab) floatTemplate: Prefab | null = null;
     @property(Prefab) attackTemplate: Prefab | null = null;
-    @property(Prefab) blockTemplate: Prefab | null = null;
     @property(Prefab) healTemplate: Prefab | null = null;
     @property(SpriteFrame) labyrinthPaper: SpriteFrame | null = null;
     @property(JsonAsset) interfaceTheme: JsonAsset | null = null;
@@ -240,7 +240,7 @@ export class GameDirector extends Component {
         });
         this.node.on(ACTION_EVENT, this.onActionInput, this);
         this.node.on(CARD_DROP_EVENT, this.onDropInput, this);
-        this.refresh();
+        this.refresh(this.session.restored);
         this.fitHudToWindow();
         view.on('canvas-resize', this.fitHudToWindow, this);
         if (!this.scene.screens.camp.active) this.message(this.session.startupMessage);
@@ -372,7 +372,6 @@ export class GameDirector extends Component {
         this.refreshBattle(this.scene.screens.battle);
         const oldHp = b.hp,
             oldHealth = g.health,
-            oldBlock = b.block,
             run = g.run;
         let pending = 1;
         const complete = () => {
@@ -405,16 +404,12 @@ export class GameDirector extends Component {
             } else if (this.game.content.cards[card.kind].effect.type === 'heal')
                 this.effect('heal', this.hero, `+${g.health - oldHealth} 血量`);
             else if (this.game.content.cards[card.kind].effect.type === 'draw')
-                this.effect('block', this.hero, '抽牌');
-            else if ((g.battle?.block ?? oldBlock) !== oldBlock || this.game.content.cards[card.kind].effect.type === 'equip')
+                this.effect('text', this.hero, '抽牌');
+            else if (this.game.content.cards[card.kind].effect.type === 'equip')
                 this.effect(
-                    'block',
+                    'text',
                     this.hero,
-                    this.game.content.cards[card.kind].effect.type === 'equip'
-                        ? g.scenario.fieldDeck && !g.scenario.labyrinth
-                            ? '仪器就绪'
-                            : '武器就绪'
-                        : `+${(g.battle?.block ?? oldBlock) - oldBlock} 格挡`
+                    g.scenario.fieldDeck && !g.scenario.labyrinth ? '仪器就绪' : '武器就绪'
                 );
             this.message(result.message);
         };
@@ -491,11 +486,11 @@ export class GameDirector extends Component {
                     );
                 }
                 this.effect(
-                    damage ? 'attack' : 'block',
+                    damage ? 'attack' : 'text',
                     this.hero,
                     damage ? `−${damage}` : '完全格挡'
                 );
-            } else this.effect('block', this.enemy, '正在蓄势');
+            } else this.effect('text', this.enemy, '正在蓄势');
             const counterDamage = oldHp - b.hp;
             counterKill = counterDamage > 0 && !g.battle && g.phase !== 'failure';
             if (counterDamage > 0)
@@ -527,7 +522,7 @@ export class GameDirector extends Component {
         launchPulse(layer, start, end, rig.flight, from === this.hero);
     }
     private effect(
-        kind: 'attack' | 'block' | 'heal',
+        kind: 'attack' | 'heal' | 'text',
         actor: ActorPresentation | null,
         text: string
     ): void {
@@ -539,17 +534,17 @@ export class GameDirector extends Component {
         const template =
             kind === 'attack'
                 ? this.attackTemplate
-                : kind === 'block'
-                  ? this.blockTemplate
-                  : this.healTemplate;
-        if (!actor || !this.effectsRoot || !template || !this.floatTemplate) return;
+                : kind === 'heal'
+                  ? this.healTemplate
+                  : null;
+        if (!actor || !this.effectsRoot || !this.floatTemplate || (kind !== 'text' && !template)) return;
         const anchor = actor.impactAnchor ?? actor.node;
         const position = this.effectsRoot
             .getComponent(UITransform)!
             .convertToNodeSpaceAR(anchor.worldPosition);
         if (kind === 'attack' && this.game.scenario.fieldDeck) {
             ringImpact(this.effectsRoot, position, actor !== this.hero, this.ui.reduced);
-        } else {
+        } else if (template) {
             const effect = instantiate(template);
             effect.setPosition(position);
             this.effectsRoot.addChild(effect);

@@ -1,5 +1,9 @@
 # The end 素材生产与原生接入规格
 
+## 2026-11-29 · 执灯人格挡反馈
+
+《The end》已实装。焦土迷宫里，执灯人通过收掌出牌触发格挡牌效，血条旁的盾形计数显示当前格挡。完全抵消敌方伤害时显示「完全格挡」浮字。旧盾形预制体 `BlockBurst`、主场景引用和获得格挡时的数值浮字已移除，露出角色动作和碎牌。原先共用盾形特效的抽牌、装备与敌方蓄势提示直接显示浮字。实现在 `assets/TheEnd.scene` 和 `assets/game/presentation/GameDirector.ts`。
+
 ## 2026-11-28 · 营地陈列与迷宫技能图
 
 《The end》在 `cyb/202611` 已接入原生资源。ImageGen 原稿在 `art-source/ashen-labyrinth/interface/`。空柜台 `keeper-stall.png` 输出为 1440×900 JPEG，绒布裁出 800×190 的托盘内衬。木架边缘从现有仓库绘景裁出，保存在 `camp-shelf-lip.png`。迷宫铜版原稿 `skill-labyrinth.png` 输出为 1350×900 JPEG，以 810×540 的原生图板坐标布置印记与路径。
@@ -95,23 +99,25 @@
 
 本版已接入 Pink/Cocos 主场景。11 月 28 日用户提供的 `standing-reference.png` 是战斗站姿的逐像素依据。原始画稿和早期九件拆件保存在 `art-source/ashen-labyrinth/lantern-keeper/`。本版按 `standing-registration.json` 的可见边界从参考图切出独立纹理。1024×1536 画布以像素 (512, 1520) 对准游戏根节点，每个原图像素对应 0.2875 个 Spine 单位。
 
-运行资源位于 `assets/ashen-labyrinth/lantern-keeper/`，使用 Spine 3.8.75、31 根骨骼和 19 个绘制插槽。站姿拆件及纸牌使用一页原尺寸图集，力竭曝光帧使用另一页，两页边长均在 2048 像素以内。`cloak-front` 与 `cloak-lining` 共用原画布料、网格顶点和骨骼权重，沿画稿中的弧形褶边分置于近袖前后。`cloak-back` 绘制身后的衣料。手和衣摆遮住的布纹由相邻同类材质补足，重叠处按原画透明度计算。左手的 `GripThumb` 与 `GripFingers` 在出牌时维持绑定姿势，纸面由 `CastOrigin` 和两侧折痕骨骼变形。
+运行资源位于 `assets/ashen-labyrinth/lantern-keeper/`。2026-11-29 的主游戏使用 Spine 3.8.75、57 根骨骼、23 个插槽和两页部件图集。战败时双腿的双骨 IK 把脚踝留在站姿位置，右手随肩肘自然下垂。两条裤腿与贴膝的内衬、衣摆共用相邻的骨骼权重。远侧左袖沿用站姿原画，手掌共用同一个腕口与形变网格。放松掌面的画稿由内置 ImageGen 根据原左手套生成，源图和生成提示词与角色拆件一并保存。[左手掌面原稿](../../art-source/ashen-labyrinth/lantern-keeper/left-hand-relaxed.png) · [原画提示词](../../art-source/ashen-labyrinth/lantern-keeper/left-hand-relaxed.prompt.txt)
 
 使用 `node tools/spine/build-lantern-keeper.cjs` 生成资源，`npm run build:web` 导出游戏。`tools/spine/capture-lantern-keeper-pixels.cjs` 在主场景读取实际玩家骨架，固定待机零时刻，将游戏额外显示的悬牌移出比对。黑白两次同姿势读回得到颜色和覆盖率，再由 `tools/spine/compare-lantern-keeper-pixels.py` 逐像素计算全图、可见披风、铜扣、袖口和翻边的差异。
 
 | 动作 | 时长 | 表演与事件 |
 | --- | --- | --- |
 | 待机 | 2.50 秒循环 | 双脚固定，胸口、手腕与披风后摆错开呼吸 |
-| 攻击出牌 | 0.66 秒 | 左手保持张开，纸在掌中折起，0.42 秒碎裂并结算攻击 |
-| 格挡准备 | 0.58 秒 | 左手收回身前，0.28 秒捏碎并结算牌效 |
+| 攻击出牌 | 0.66 秒 | 悬牌停在出牌时的位置，0.42 秒原地碎开并结算攻击 |
+| 格挡准备 | 0.58 秒 | 左手收回身前，悬牌保持原位，0.28 秒碎开并结算牌效 |
 | 受击 | 0.38 秒 | 髋、胸、头依次后撤，再随披肩回稳 |
-| 力竭 | 1.02 秒 | 腰侧右手收拳下击，0.60 秒右拳接地，后膝与前脚落稳。失败页定格在第 21 张画面 |
+| 力竭 | 0.78 秒，播放一次 | 双脚贴地，悬牌于 0.22 秒淡尽，髋、肩、头依次下沉。左肘带动前臂下落，左手指在 0.445 秒完成舒展，手腕在 0.62 秒随前臂垂至腿旁。衣摆在 0.69 秒落稳，失败页和失败读档保持终姿 |
 
-力竭动作使用 21 张注册在同一地面上的透明画面。起始衣料来自站姿拆件，弯身与跪姿使用对应原画中的披肩、袖根、内衬和下摆。关节、铜扣与衣摆落点配准中间画面。头部绕耳侧转动，灯光直接取自站姿参考像素。近侧右手从自然垂下收指，0.40 秒起沿用同一张闭合拳面，0.60 秒触地。前脚掌、后膝和拳峰在余下七张画面各自保持接触位置。
+站姿力竭由 `tools/spine/lantern-keeper-motion.cjs` 的 `standingDefeat()` 编排。左腕的额外旋转由 37° 收到 5°。手套的两个视图按腕口、指腹、指尖与指缝配准，使用同一张 59 顶点网格。0.25 秒的中间手形沿指节转动，形变轨迹见 `tools/spine/lantern-keeper-hand.cjs` 和 `art-source/ashen-labyrinth/lantern-keeper/left-hand-registration.json`。实机采样的 33 个时刻里，两个视图的对应顶点重合，所有手部三角面都保持原朝向。终姿时，从腕口到中指尖的方向与前臂相差约 2.2°，髋部下沉 7 个 Spine 单位，双靴鞋底采样点保持原位。1440×900 正常战斗触发力竭，1024×768 减少动态效果模式下读档恢复同一终姿。当前状态为已接入、待玩家试玩。[左手改前与改后逐帧对照](../../output/playwright/lantern-keeper-left-hand-20261129/wrist-review.html)
 
-运行时由 `death` 时间线在 `landing-body` 插槽逐张切换普通 Spine 区域附件。待机、出牌和受击使用现有骨骼。`tools/spine/lantern-keeper-frames.py` 编排画面，`lantern_keeper_layers.py` 负责持续可见部位的配准、收指和头部采样。显式重制素材需要 Python、Pillow、NumPy、SciPy 和 OpenCV。Pink 构建直接导入已生成的 PNG、atlas 和 JSON。
+此前的单膝动作保存在 `kneel`。该动作保留后脚跨步、后膝着地和右手撑地的时序，以及屈膝时裤料的形状修正。动作参考来自玩家提供的终姿与 CMU 真人记录 23_03。[CMU 单膝下跪动作](http://mocap.cs.cmu.edu/search.php?subjectnumber=23&trinum=3) · [Wayne Gilbert 对承重和过渡姿势的讲解](https://www.animationmentor.com/blog/animation-tips-tricks-what-makes-or-breaks-a-good-body-mechanics-shot/)
 
-`tools/spine/lantern-keeper-motion.cjs` 编排掌中纸面折皱和纸屑。碎裂帧隐藏整张牌、露出四片碎纸并发出一次 `impact`。碎纸在约 0.18 秒内淡出。待机与受击显式还原纸面展开的姿势。`SpineActorRig.ts` 转发动画事件，`GameDirector.ts` 提交现有 `play-card` 命令。
+`tools/spine/lantern-keeper-landing.cjs` 定义足部控制点与单膝动作。`tools/spine/lantern-keeper-reference.py` 登记原画皮面，`art-source/ashen-labyrinth/lantern-keeper/kneel-registration.json` 保存单膝裤腿参考坐标。`art-source/ashen-labyrinth/lantern-keeper/lantern-keeper-spine-3.8.75.zip` 包含可在 Spine Professional 3.8.75 中继续编辑的工程和配套 PNG。此前的单膝修改另存有实机对照。制作参考包括 Brooks Gordon 展示的 PSD 拆件、蒙皮和动画实例，以及 Mega Crit 动画师 Chris 对 Aeonglass 攻击草图和轮廓测试的讲解。[单膝动作历史对照](../../output/playwright/lantern-keeper-fall-review-20261129/frame-review.html) · [《暗黑地牢》角色拆件](https://brx.artstation.com/projects/VAVxX) · [Mega Crit 制作记录](https://megacrit.com/news/2026-7-17-neowsletter-issue-24/)
+
+`CardHover` 随掌上悬牌浮动。攻击和格挡开始时，`SpineActorRig.ts` 将当前实际显示的位置和角度留在 `CastOrigin`。动作期间，整牌和碎片都由这根骨骼承载。碎裂关键帧沿纸面纹理换成四块相接的碎片，发出一次 `impact`。碎片短距离散开，并在 0.18 秒内消散。回到待机后悬牌重新浮动。牌效仍由 `GameDirector.ts` 提交 `play-card` 命令。状态为已接入主游戏，供试玩。[攻击实机预览](../../output/playwright/lantern-keeper-card-shatter-20261129/attack.webp) · [格挡实机预览](../../output/playwright/lantern-keeper-card-shatter-20261129/prepare.webp)
 
 ## 2026-11-26 · 焦土迷宫羊皮纸底图
 
