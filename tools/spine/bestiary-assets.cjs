@@ -4,7 +4,9 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const originals = require('./bestiary-layout.cjs');
 const mythic = require('./mythic-bestiary.cjs');
-const layouts = { ...originals, ...Object.fromEntries(Object.entries(mythic).map(([id, spec]) => [id, spec.layout])) };
+const underground = require('./underground-bestiary.cjs');
+const traced = { ...mythic, ...underground };
+const layouts = { ...originals, ...Object.fromEntries(Object.entries(traced).map(([id, spec]) => [id, spec.layout])) };
 const cutlines = require('./bestiary-cutlines.cjs');
 const {backdrop, partition, cutSourcePart, makeSupport} = require('./bestiary-source-art.cjs');
 const underpaint = require('./bestiary-underpaint.cjs');
@@ -80,8 +82,15 @@ function extractPart(sheet, labels, cell) {
 }
 
 function buildSetup(id) {
-  if (mythic[id]) return buildSourceRig({id,dir:path.join(base,id),layout:mythic[id].layout,zones:mythic[id].zones,
-    under:{boxes:{},supports:[]},underpainting:null,master:path.join(base,mythic[id].master??'mythic-creatures.png'),sourceSize:[1536,1024]});
+  const spec = traced[id];
+  if (spec) {
+    const rig=buildSourceRig({id,dir:path.join(base,id),layout:spec.layout,zones:spec.zones,
+      under:{boxes:{},supports:[]},underpainting:null,
+      master:path.join(base,underground[id] ? id+'/master.png' : spec.master??'mythic-creatures.png'),
+      sourceSize:spec.size??[1536,1024]});
+    if (id==='bag-of-winds') bindWindbagWalls(rig,spec);
+    return rig;
+  }
   return buildSourceRig({id,dir:path.join(base,id),layout:layouts[id],under:underpaint[id],zones:cutlines[id],
     master:path.join(base,'monster-concepts.png'),sourceSize:[1585,992]});
 }
@@ -199,6 +208,62 @@ function makeClothMesh(part,frames){
   for(let i=0;i<levels.length-1;i++)triangles.push(at(0,i),at(1,i),at(1,i+1),at(1,i+1),at(0,i+1),at(0,i));
   return {type:'mesh',path:part.name,uvs:uv,triangles,vertices,hull:outline.length,width:part.iw,height:part.ih};
 }
+
+// Both pieces of hide use the same pressure field in painting space. At the tied neck and
+// the bottom seam the original bones keep full weight, including during the existing death pose.
+function bindWindbagWalls(rig, spec) {
+  const [width,height]=spec.size, {origin,scale}=spec.zones;
+  const body=rig.frames.get('belly');
+  function wall(name,u,v) {
+    const x=(u*width-origin[0])*scale, y=(origin[1]-v*height)*scale;
+    const [lx,ly]=local(body,[x,y]);
+    const frame={x,y,angle:body.angle,index:rig.skeleton.bones.length};
+    rig.skeleton.bones.push({name,parent:'belly',x:round(lx),y:round(ly),length:10});
+    rig.frames.set(name,frame);
+    return frame;
+  }
+  const front=wall('front-wall',.10,.63), rear=wall('rear-wall',.70,.62);
+  function steps(start,length,size,fractions) {
+    return [start,...fractions.map(v=>v*size).filter(v=>v>start && v<start+length),start+length];
+  }
+  function smooth(low,high,value) {
+    const t=bounded((value-low)/(high-low),0,1);
+    return t*t*(3-2*t);
+  }
+  for (const name of ['belly','gusset']) {
+    const part=rig.byName.get(name), home=rig.frames.get(name);
+    const [left,top,w,h]=rig.parts.find(p=>p.name===name).sourceXYWH;
+    const xs=steps(left,w,width,[.1,.2,.3,.4,.5,.6,.7,.8]);
+    const ys=steps(top,h,height,[.28,.36,.44,.50,.57,.65,.74,.80,.87,.94]);
+    const cols=xs.length, rows=ys.length, order=[];
+    // Spine 3.8 expects the perimeter vertices first, ordered around the attachment.
+    for (let c=0;c<cols;c++) order.push([c,0]);
+    for (let r=1;r<rows;r++) order.push([cols-1,r]);
+    for (let c=cols-2;c>=0;c--) order.push([c,rows-1]);
+    for (let r=rows-2;r>0;r--) order.push([0,r]);
+    const hull=order.length;
+    for (let r=1;r<rows-1;r++) for (let c=1;c<cols-1;c++) order.push([c,r]);
+    const index=[],uvs=[],vertices=[],triangles=[];
+    for (const [c,r] of order) {
+      index[r*cols+c]=uvs.length/2;
+      const uv=[(xs[c]-left)/w,(ys[r]-top)/h], point=imagePoint(part,uv);
+      uvs.push(...uv.map(round));
+      const side=smooth(.18,.68,xs[c]/width), v=ys[r]/height;
+      const shoulder=.29+.20*side;
+      const moving=smooth(shoulder,shoulder+.13,v)*(1-smooth(.74,.87,v));
+      const fw=round(moving*(1-side)), rw=round(moving*side);
+      const links=[[home,round(1-fw-rw)],[front,fw],[rear,rw]].filter(([,weight])=>weight>0);
+      vertices.push(links.length);
+      for (const [bone,weight] of links) vertices.push(bone.index,...local(bone,point).map(round),weight);
+    }
+    for (let r=0;r<rows-1;r++) for (let c=0;c<cols-1;c++) {
+      const i=r*cols+c;
+      triangles.push(index[i],index[i+1],index[i+cols+1],index[i+cols+1],index[i+cols],index[i]);
+    }
+    rig.skeleton.skins[0].attachments[name][name]={type:'mesh',path:name,uvs,triangles,vertices,hull,width:w,height:h};
+  }
+}
+
 function renderSetup(rig) {
   const bounds=[Infinity,Infinity,-Infinity,-Infinity];
   for(const p of rig.byName.values())for(const uv of [[0,0],[1,0],[1,1],[0,1]]){

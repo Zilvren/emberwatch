@@ -1,0 +1,301 @@
+{
+  "actor": "bellwing-bat",
+  "source": "master.png",
+  "sourceSha256": "b6c55a7bd3d829cbeafc9b0cd87dcbc96b137f027c071df352d259bb2953fbad",
+  "jointUnderpaint": null,
+  "coordinateSystem": "UV from top left, Spine world +Y up",
+  "origin": [
+    256,
+    555.96
+  ],
+  "scale": 0.5390625,
+  "ground": 0,
+  "parts": [
+    {
+      "name": "body",
+      "bone": "body",
+      "sourceXYWH": [
+        184,
+        177,
+        165,
+        208
+      ],
+      "png": [
+        165,
+        208
+      ],
+      "sha256": "fc7fe929ae18e2b6a4a193ae77632aae6117cae963c733305bfd2bd6e56c5032",
+      "pivotUV": [
+        0.436364,
+        0.518077
+      ],
+      "setupPivot": [
+        0,
+        146.19375
+      ],
+      "size": [
+        88.945313,
+        112.125
+      ],
+      "angle": 0,
+      "visiblePixels": 5402,
+      "hiddenPixels": 4321
+    },
+    {
+      "name": "far-wing",
+      "bone": "far-wing",
+      "sourceXYWH": [
+        13,
+        243,
+        246,
+        209
+      ],
+      "png": [
+        246,
+        209
+      ],
+      "sha256": "f87bdab0f7a064855a77e0b1946742f6c1115fd135f0311bae72624c3857ec0e",
+      "pivotUV": [
+        0.758862,
+        0.178182
+      ],
+      "setupPivot": [
+        -30.36,
+        148.630313
+      ],
+      "size": [
+        132.609375,
+        112.664063
+      ],
+      "angle": 0,
+      "visiblePixels": 17198,
+      "hiddenPixels": 3177
+    },
+    {
+      "name": "far-membrane",
+      "bone": "far-membrane",
+      "sourceXYWH": [
+        0,
+        249,
+        120,
+        180
+      ],
+      "png": [
+        120,
+        180
+      ],
+      "sha256": "1b795ba97fea4c2ffc88b75b5e8d51ac73bfd343bacbe68d1cb79f0b4b5a14db",
+      "pivotUV": [
+        0.725333,
+        0.148444
+      ],
+      "setupPivot": [
+        -91.08,
+        151.066875
+      ],
+      "size": [
+        64.6875,
+        97.03125
+      ],
+      "angle": 0,
+      "visiblePixels": 5951,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "near-wing",
+      "bone": "near-wing",
+      "sourceXYWH": [
+        240,
+        32,
+        180,
+        325
+      ],
+      "png": [
+        180,
+        325
+      ],
+      "sha256": "0878f1f23d4c1d05cfde850defccde38540a45f1a51d515fceed7ac76b898e7c",
+      "pivotUV": [
+        0.288,
+        0.708185
+      ],
+      "setupPivot": [
+        19.32,
+        158.376563
+      ],
+      "size": [
+        97.03125,
+        175.195313
+      ],
+      "angle": 0,
+      "visiblePixels": 15387,
+      "hiddenPixels": 2218
+    },
+    {
+      "name": "wing-fingers",
+      "bone": "wing-fingers",
+      "sourceXYWH": [
+        279,
+        0,
+        233,
+        261
+      ],
+      "png": [
+        233,
+        261
+      ],
+      "sha256": "fc73eb58b8dd0e87852335c9b8294ce58e3880e9aaccaf4ebcb2f56bb63806ea",
+      "pivotUV": [
+        0.186953,
+        0.502222
+      ],
+      "setupPivot": [
+        35.88,
+        229.036875
+      ],
+      "size": [
+        125.601563,
+        140.695313
+      ],
+      "angle": 0,
+      "visiblePixels": 25346,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "muzzle",
+      "bone": "muzzle",
+      "sourceXYWH": [
+        124,
+        201,
+        165,
+        102
+      ],
+      "png": [
+        165,
+        102
+      ],
+      "sha256": "a8954b85548e1dfa010a1a5d64b18f3d4f884342a94ca1b1569ae526c6c1e537",
+      "pivotUV": [
+        0.520727,
+        0.422353
+      ],
+      "setupPivot": [
+        -24.84,
+        168.122813
+      ],
+      "size": [
+        88.945313,
+        54.984375
+      ],
+      "angle": 0,
+      "visiblePixels": 5219,
+      "hiddenPixels": 1083
+    },
+    {
+      "name": "far-ear",
+      "bone": "far-ear",
+      "sourceXYWH": [
+        123,
+        86,
+        95,
+        162
+      ],
+      "png": [
+        95,
+        162
+      ],
+      "sha256": "0d0f2dd8c19d06482db54b69b0404f1fc01daaecacd1d42b2ac7c77607de9b9a",
+      "pivotUV": [
+        0.645474,
+        0.864198
+      ],
+      "setupPivot": [
+        -38.64,
+        177.869063
+      ],
+      "size": [
+        51.210938,
+        87.328125
+      ],
+      "angle": 0,
+      "visiblePixels": 4123,
+      "hiddenPixels": 936
+    },
+    {
+      "name": "near-ear",
+      "bone": "near-ear",
+      "sourceXYWH": [
+        161,
+        67,
+        140,
+        190
+      ],
+      "png": [
+        140,
+        190
+      ],
+      "sha256": "31382e7bcea314eeaebb082e1b2d464911beec6d126a164e802b7cbb53be12bf",
+      "pivotUV": [
+        0.422571,
+        0.813053
+      ],
+      "setupPivot": [
+        -19.32,
+        180.305625
+      ],
+      "size": [
+        75.46875,
+        102.421875
+      ],
+      "angle": 0,
+      "visiblePixels": 10052,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "feet",
+      "bone": "feet",
+      "sourceXYWH": [
+        233,
+        298,
+        116,
+        95
+      ],
+      "png": [
+        116,
+        95
+      ],
+      "sha256": "9a6fc6ddc2a70cb882015ac6d21b64d5d17be64815268b04ad1e9368643d9f0c",
+      "pivotUV": [
+        0.595517,
+        0.431579
+      ],
+      "setupPivot": [
+        24.84,
+        116.955
+      ],
+      "size": [
+        62.53125,
+        51.210938
+      ],
+      "angle": 0,
+      "visiblePixels": 2798,
+      "hiddenPixels": 1292
+    }
+  ],
+  "drawOrder": [
+    "far-wing",
+    "far-membrane",
+    "feet",
+    "body",
+    "near-wing",
+    "wing-fingers",
+    "muzzle",
+    "far-ear",
+    "near-ear"
+  ],
+  "setupAudit": {
+    "visiblePixels": 91476,
+    "differentPixels": 0,
+    "missingPixels": 0
+  }
+}

@@ -1,7 +1,7 @@
 import { CardSet } from '../content/ContentRegistry';
-import { GameScenario, MAX_HEALTH, supportsFistCombos, supportsWeaponSlots } from '../content/GameScenario';
+import { GameScenario, playerMaxHealth, supportsFistCombos, supportsWeaponSlots } from '../content/GameScenario';
 import { fistTargetMatches } from '../content/FistCards';
-import { battleEnemies, defaultEnemyPlan, hasLivingEnemy, intentDamage, isLabyrinthEnemy, nextEnemyAction, nextEnemyStep, type BattleEnemy } from '../content/LabyrinthEnemies';
+import { LABYRINTH_GROUP_HEALTH, battleEnemies, defaultEnemyPlan, hasLivingEnemy, intentDamage, isLabyrinthEnemy, nextEnemyAction, nextEnemyStep, type BattleEnemy } from '../content/LabyrinthEnemies';
 import { Random } from '../Random';
 import { ActionResult, CardKind, CombatCard, OwnedCard } from '../RulesTypes';
 import {
@@ -153,7 +153,7 @@ export class CombatRules {
         const block = blockAmount(effect);
         if (block > 0) this.applyBlock(block, b);
         if (effect.type === 'heal')
-            this.state.health = Math.min(MAX_HEALTH, this.state.health + effect.amount);
+            this.state.health = Math.min(playerMaxHealth(this.scenario), this.state.health + effect.amount);
         if (hasLivingEnemy(b) && (effect.type === 'draw' || effect.extraDraw))
             this.drawCards(effect.type === 'draw' ? effect.amount : effect.extraDraw!);
         if (hasLivingEnemy(b)) applyLabyrinthEffect(b, definition, (count) => this.drawCards(count), target);
@@ -166,7 +166,7 @@ export class CombatRules {
     combatCard(card: OwnedCard): CombatCard {
         return { id: card.id, kind: card.kind, origin: card.id, temporary: false };
     }
-    private spawnEnemy(enemy: string, offset = 0): BattleEnemy {
+    private spawnEnemy(enemy: string, offset = 0, groupHealth?: number): BattleEnemy {
         const definition = this.scenario.enemies[enemy];
         if (!definition) throw new Error('缺少敌人定义：' + enemy);
         const plan = this.scenario.labyrinth && isLabyrinthEnemy(enemy)
@@ -174,8 +174,9 @@ export class CombatRules {
             : undefined;
         const index = plan ? offset % plan.actions.length : 0;
         const firstAction = plan?.actions[index] ?? 'attack';
+        const hp = groupHealth ?? definition.hp;
         return {
-            enemy, hp: definition.hp, maxHp: definition.hp,
+            enemy, hp, maxHp: hp,
             attack: plan?.attack ?? definition.attack,
             strongAttack: plan?.strongAttack ?? definition.strongAttack,
             intent: firstAction === 'prepare' ? 'prepare' : 'attack', boosted: firstAction === 'heavy',
@@ -184,10 +185,12 @@ export class CombatRules {
     }
     startBattle(enemy: string, companions?: readonly string[]): void {
         const definition = this.scenario.enemies[enemy];
+        const groupHealth = this.scenario.labyrinth && companions?.length
+            ? LABYRINTH_GROUP_HEALTH[[enemy, ...companions].join('+')] : undefined;
         this.state.phase = 'battle';
         this.state.battle = {
-            ...this.spawnEnemy(enemy),
-            ...(companions?.length ? { companions: companions.map((id, i) => this.spawnEnemy(id, i + 1)) } : {}),
+            ...this.spawnEnemy(enemy, 0, groupHealth?.[0]),
+            ...(companions?.length ? { companions: companions.map((id, i) => this.spawnEnemy(id, i + 1, groupHealth?.[i + 1])) } : {}),
             stamina: 0,
             maxStamina:
                 this.scenario.battleResource === 'stamina'
@@ -386,7 +389,7 @@ export class CombatRules {
                 return '这件武器已经装备。';
             if (slots > 2 || (slots === 2 && used > 2)) return '武器槽不足';
         } else if (effect.type === 'equip' && this.state.battle?.weapon) return '武器槽已占用';
-        if (effect.type === 'heal' && this.state.health === MAX_HEALTH) return '血量已满';
+        if (effect.type === 'heal' && this.state.health >= playerMaxHealth(this.scenario)) return '血量已满';
         if (definition.fist) {
             if (!this.fistEnabled || !battle) return '当前章节没有拳流派规则';
             return this.fist.blocked(battle, definition);
@@ -467,7 +470,7 @@ export class CombatRules {
                 }
             } else if (effect.type === 'block') this.applyBlock(effect.amount, b);
             if (effect.type === 'heal')
-                this.state.health = Math.min(MAX_HEALTH, this.state.health + effect.amount);
+                this.state.health = Math.min(playerMaxHealth(this.scenario), this.state.health + effect.amount);
             if (effect.type === 'strength')
                 b.gainedStrength = (b.gainedStrength ?? 0) + effect.amount;
             if (hasLivingEnemy(b) && (effect.type === 'draw' || effect.extraDraw))

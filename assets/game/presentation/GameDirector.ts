@@ -614,6 +614,7 @@ export class GameDirector extends Component {
             day: g.day,
             supplies: g.supplies,
             health: g.health,
+            maxHealth: g.maxHealth,
             lowHealth: g.lowHealth,
             baseWeight: g.baseWeight,
             overflowWeight: g.overflowWeight,

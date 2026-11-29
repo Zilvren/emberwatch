@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-well-scorpion",
+  "sourceSha256": "0e3ed15a7399783cf43d9d3194f3ea929f396003f72668f8f88c8d1bfaf88c56",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "thorax",
+    "tail-base",
+    "tail-bend",
+    "tail-crown",
+    "sting",
+    "back-legs",
+    "front-legs",
+    "far-arm",
+    "far-claw",
+    "near-arm",
+    "near-claw",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 2.78,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 0.92,
+      "loop": false
+    },
+    "attack": {
+      "duration": 0.92,
+      "loop": false,
+      "contact": 0.47
+    },
+    "hurt": {
+      "duration": 0.33,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.21,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    -6.939642160360595,
+    145.1333049810472
+  ],
+  "approachBone": "Approach",
+  "stationaryAttack": true,
+  "parts": [
+    {
+      "name": "front-legs"
+    },
+    {
+      "name": "back-legs"
+    },
+    {
+      "name": "thorax"
+    },
+    {
+      "name": "far-claw"
+    },
+    {
+      "name": "tail-bend"
+    },
+    {
+      "name": "sting"
+    },
+    {
+      "name": "near-claw"
+    },
+    {
+      "name": "far-arm"
+    },
+    {
+      "name": "tail-base"
+    },
+    {
+      "name": "near-arm"
+    },
+    {
+      "name": "tail-crown"
+    }
+  ]
+}

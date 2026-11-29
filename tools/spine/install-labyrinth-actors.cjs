@@ -15,10 +15,11 @@ const legacy = read('assets/prefabs/actors/PlayerActor.prefab');
 const sharedSkeleton = cleanComponent(legacy.find((item) => item.__type__ === 'sp.Skeleton'));
 const motionNames = ['idle', 'prepare', 'attack', 'hurt', 'death'];
 const gallery = {
+    ...Object.fromEntries(Object.entries(require('./underground-bestiary.cjs')).map(([id, spec]) => [id, spec.stage])),
     'stymphalian-bird': { aim:'breast', contact:'near-talon', x:302, y:-169, scale:1, intentAnchor:[5,369], vitalsAnchor:[218,65], shadowWidth:142 },
-    cyclops: { aim:'torso', contact:'pounding-fist', x:318, y:-178, scale:1, intentAnchor:[-5,328], vitalsAnchor:[222,75], shadowWidth:238 },
+    cyclops: { aim:'torso', contact:'pounding-fist', stationaryAttack:true, x:318, y:-178, scale:1, intentAnchor:[-5,328], vitalsAnchor:[222,75], shadowWidth:238 },
     minotaur: { aim:'chest', contact:'near-horn', x:324, y:-182, scale:1, intentAnchor:[-13,394], vitalsAnchor:[230,82], shadowWidth:252 },
-    hydra: { aim:'mid-neck', contact:'mid-head', x:327, y:-180, scale:1, intentAnchor:[-12,387], vitalsAnchor:[236,76], shadowWidth:269 },
+    hydra: { aim:'mid-neck', contact:'mid-head', stationaryAttack:true, x:327, y:-180, scale:1, intentAnchor:[-12,387], vitalsAnchor:[236,76], shadowWidth:269 },
     charybdis: { aim:'hollow', contact:'near-lip', stationaryAttack:true, x:325, y:-178, scale:1, intentAnchor:[33,373], vitalsAnchor:[211,74], shadowWidth:180 },
     symplegades: { aim:'left-facet', contact:'left-rock', stationaryAttack:true, x:325, y:-180, scale:1, intentAnchor:[20,381], vitalsAnchor:[228,76], shadowWidth:287 },
 };
@@ -153,7 +154,8 @@ function enemy(id, spec, runtimeOnly = false) {
     if (!spec.stationaryAttack) {
         attack.bones.Approach = { translate: [
             { x: 0 }, { time: hit * .29, x: 0 }, { time: hit * .67, x: .48 },
-            { time: hit, x: 1 }, { time: hit + .08, x: .96 }, { time: duration(attack), x: 0 },
+            { time: hit, x: 1 }, { time: hit + (spec.contactHold ?? .08), x: spec.contactHold ? 1 : .96 },
+            { time: duration(attack), x: 0 },
         ] };
     }
     const folder = output + '/' + id;
@@ -260,7 +262,7 @@ for (const name of fs.readdirSync(absolute('assets/prefabs/cards')).filter((n) =
     if (changed) save(file, data);
 }
 battle(prefabs, {
-    passage: asset(uuid('assets/ashen-survivor/light-cut-passage.png') + '@f9941', 'cc.SpriteFrame'),
+    passage: asset(uuid('assets/resources/art/battle-rooms/buried-passage.jpg') + '@f9941', 'cc.SpriteFrame'),
     court: image(art + '/backgrounds/sunken-lamp-court.png', 'sunken-lamp-court.png'),
 });
 const scene = read('assets/TheEnd.scene');

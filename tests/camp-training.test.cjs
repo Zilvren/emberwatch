@@ -105,7 +105,7 @@ test('old gate saves start a fresh healthy expedition and keep only purchases fo
     assert.equal(restored.health, 2);
     assert.equal(restored.healAtShelter().ok, false);
     ok(restored.start('emergency'));
-    assert.equal(restored.health, 10);
+    assert.equal(restored.health, 50);
     assert.equal(restored.cards.length, run.view.cards.length + 1);
     assert.deepEqual(restored.cards.filter(c => c.found), [reserved]);
 });

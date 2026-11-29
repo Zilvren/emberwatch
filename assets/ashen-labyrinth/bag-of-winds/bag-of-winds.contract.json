@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-bag-of-winds",
+  "sourceSha256": "96a9894a7545b9e8c855cc09c1fa5d4f0f63a5ebe3d93c74ea17519aba423073",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "belly",
+    "gusset",
+    "bottom-fold",
+    "gather",
+    "far-lip",
+    "near-lip",
+    "binding",
+    "long-cord",
+    "long-knot",
+    "short-cord",
+    "short-knot",
+    "front-wall",
+    "rear-wall",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 2.64,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 0.88,
+      "loop": false
+    },
+    "attack": {
+      "duration": 0.84,
+      "loop": false,
+      "contact": 0.42
+    },
+    "hurt": {
+      "duration": 0.4,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.26,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    -125,
+    81.5
+  ],
+  "approachBone": "Approach",
+  "stationaryAttack": true,
+  "parts": [
+    {
+      "name": "binding"
+    },
+    {
+      "name": "long-cord"
+    },
+    {
+      "name": "belly"
+    },
+    {
+      "name": "far-lip"
+    },
+    {
+      "name": "bottom-fold"
+    },
+    {
+      "name": "short-knot"
+    },
+    {
+      "name": "near-lip"
+    },
+    {
+      "name": "short-cord"
+    },
+    {
+      "name": "long-knot"
+    },
+    {
+      "name": "gather"
+    },
+    {
+      "name": "gusset"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-gilded-hind",
+  "sourceSha256": "d79e862ff53b07547c0957b8484e4ce005d016a5925d66675f5b3b1eeccfd2eb",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "flank",
+    "far-fore",
+    "far-hind",
+    "near-hind",
+    "near-fore",
+    "neck",
+    "head",
+    "antlers",
+    "tail",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 2.82,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 0.85,
+      "loop": false
+    },
+    "attack": {
+      "duration": 1.02,
+      "loop": false,
+      "contact": 0.54
+    },
+    "hurt": {
+      "duration": 0.37,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.24,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    -107.5109376959671,
+    308.31474647667454
+  ],
+  "approachBone": "Approach",
+  "parts": [
+    {
+      "name": "near-fore"
+    },
+    {
+      "name": "tail"
+    },
+    {
+      "name": "flank"
+    },
+    {
+      "name": "neck"
+    },
+    {
+      "name": "head"
+    },
+    {
+      "name": "antlers"
+    },
+    {
+      "name": "far-hind"
+    },
+    {
+      "name": "far-fore"
+    },
+    {
+      "name": "near-hind"
+    }
+  ]
+}

@@ -21,6 +21,7 @@ export type GameReadModel = ReadonlyValue<
         | 'permanentRelics'
         | 'entryTier'
         | 'health'
+        | 'maxHealth'
         | 'lowHealth'
         | 'cards'
         | 'carriedCards'

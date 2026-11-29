@@ -1,0 +1,23 @@
+{
+  "actor": "vault-tortoise",
+  "editor": "3.8.75",
+  "bones": 11,
+  "slots": 9,
+  "images": 9,
+  "meshes": [],
+  "ik": 0,
+  "impact": 0.65,
+  "clips": {
+    "idle": 3.2,
+    "prepare": 1.02,
+    "attack": 1.19,
+    "hurt": 0.43,
+    "death": 1.43
+  },
+  "auxiliary": {},
+  "atlasPages": [
+    "vault-tortoise-parts.png"
+  ],
+  "projectSha256": "185b3d02d7fe4a6ff71d42298879bd529178c08118c249869c45eeea3fb1c631",
+  "runtimeSha256": "b918919f4c6d49f3dcee9abfc717158544d6d1d28166383b4638c94a990f0f20"
+}

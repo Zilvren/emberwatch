@@ -1,0 +1,23 @@
+{
+  "actor": "orthros-hound",
+  "editor": "3.8.75",
+  "bones": 12,
+  "slots": 10,
+  "images": 10,
+  "meshes": [],
+  "ik": 0,
+  "impact": 0.43,
+  "clips": {
+    "idle": 2.46,
+    "prepare": 0.72,
+    "attack": 0.86,
+    "hurt": 0.33,
+    "death": 1.12
+  },
+  "auxiliary": {},
+  "atlasPages": [
+    "orthros-hound-parts.png"
+  ],
+  "projectSha256": "487e8498a874e089379a7cb50e47dbdf7c053ab50e3ede501fceebfd8e07a897",
+  "runtimeSha256": "0240b240fda4db7700d7fddbc1d19815bdc4b5abdeba2bbd825637122566751d"
+}

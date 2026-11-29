@@ -1,0 +1,76 @@
+
+flint-boar-parts.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+barrel
+  rotate: false
+  xy: 2, 239
+  size: 362, 267
+  orig: 362, 267
+  offset: 0, 0
+  index: -1
+ear
+  rotate: false
+  xy: 694, 18
+  size: 107, 96
+  orig: 107, 96
+  offset: 0, 0
+  index: -1
+far-fore
+  rotate: false
+  xy: 715, 216
+  size: 137, 127
+  orig: 137, 127
+  offset: 0, 0
+  index: -1
+far-hind
+  rotate: false
+  xy: 615, 347
+  size: 113, 159
+  orig: 113, 159
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 368, 316
+  size: 243, 190
+  orig: 243, 190
+  offset: 0, 0
+  index: -1
+near-fore
+  rotate: false
+  xy: 575, 118
+  size: 136, 194
+  orig: 136, 194
+  offset: 0, 0
+  index: -1
+near-hind
+  rotate: false
+  xy: 410, 89
+  size: 161, 223
+  orig: 161, 223
+  offset: 0, 0
+  index: -1
+ridge
+  rotate: false
+  xy: 2, 64
+  size: 404, 171
+  orig: 404, 171
+  offset: 0, 0
+  index: -1
+tail
+  rotate: false
+  xy: 575, 2
+  size: 115, 112
+  orig: 115, 112
+  offset: 0, 0
+  index: -1
+tusk
+  rotate: false
+  xy: 732, 389
+  size: 92, 117
+  orig: 92, 117
+  offset: 0, 0
+  index: -1

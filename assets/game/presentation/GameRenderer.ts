@@ -146,7 +146,7 @@ export class GameRenderer extends NativeViewWriter {
                 'journal/text0': 'SURVIVAL JOURNAL / 关键记录',
                 'journal/text1': `第 ${entry.day} 天 · ${entry.title}`,
                 'journal/text2': entry.body,
-                'journal/text3': `物资 ${g.supplies} · 血量 ${g.health}/10 · 战斗牌 ${g.usableCards.length} 张`,
+                'journal/text3': `物资 ${g.supplies} · 血量 ${g.health}/${g.maxHealth} · 战斗牌 ${g.usableCards.length} 张`,
                 'journal/text4': g.scenario.fieldDeck
                     ? '目的地 · ' + g.scenario.title
                     : '余烬之中，仍有人守夜。',
@@ -226,7 +226,7 @@ export class GameRenderer extends NativeViewWriter {
                 'rest/text3': g.scenario.runDeck
                     ? `${g.usableCards.length} 张战斗牌 · 本局使用\n搜刮的物资卡放在行囊里。`
                     : `${g.usableCards.length} 张可用牌`,
-                'rest/text5': `血量 ${g.health}/10  ·  物资 ${g.supplies}`,
+                'rest/text5': `血量 ${g.health}/${g.maxHealth}  ·  物资 ${g.supplies}`,
             });
             this.button(
                 screen,
@@ -259,7 +259,7 @@ export class GameRenderer extends NativeViewWriter {
                     'banner/text2': g.scenario.labyrinth ? '岩壁挡住了风。可以在这里恢复血量。'
                         : '舱壳隔开了盐风。通往潮闸的最后一段路就在窗外。',
                     'rest/text0': '血量状况',
-                    'rest/text1': `休息后血量 ${g.health} / 10`,
+                    'rest/text1': `休息后血量 ${g.health} / ${g.maxHealth}`,
                     'rest/text2': '本局战斗牌',
                     'rest/text3': `${g.usableCards.length} 张战斗牌 · 其中 ${g.usableCards.filter((c) => c.found).length} 张为本次发现\n` +
                         (g.scenario.labyrinth ? `随身物资卡 ${g.carriedCards.length} 张` : '下一场战斗会重新洗牌。'),
@@ -312,7 +312,7 @@ export class GameRenderer extends NativeViewWriter {
             day: g.day,
             supplies: g.supplies,
             health: g.health,
-            healthMax: 10,
+            healthMax: g.maxHealth,
             healthVisible: g.phase !== 'battle',
             round: g.phase === 'battle' && !g.battle?.discovery && !g.battle?.cardChoice ? g.battle?.turn : undefined,
             deckCount: g.usableCards.length,
@@ -393,7 +393,7 @@ export class GameRenderer extends NativeViewWriter {
             'banner/text0': `ENCOUNTER / ROUND ${b.turn}`,
             'banner/text2': status,
             'battle/text2': '点击敌人 · 打出攻击',
-            'battle/text3': `${g.health}/10`,
+            'battle/text3': `${g.health}/${g.maxHealth}`,
             'battle/text4': String(b.block),
             'battle/text6': '血量偏低',
             'battle/text8': b.turn === b.equippedTurn ? '下回合生成挥砍' : '每回合生成挥砍',
@@ -418,7 +418,7 @@ export class GameRenderer extends NativeViewWriter {
         }
         screen.getChildByName('TargetGuide')!.active = !!this.ui.selectedCard;
         for (const progress of screen.getComponentsInChildren(UIProgress))
-            if (progress.key === 'health') progress.setRatio(g.health / 10);
+            if (progress.key === 'health') progress.setRatio(g.health / g.maxHealth);
         this.hand?.refresh(
             g,
             this.ui.selectedCard,

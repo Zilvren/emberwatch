@@ -1,0 +1,23 @@
+{
+  "actor": "ember-newt",
+  "editor": "3.8.75",
+  "bones": 12,
+  "slots": 10,
+  "images": 10,
+  "meshes": [],
+  "ik": 0,
+  "impact": 0.39,
+  "clips": {
+    "idle": 2.58,
+    "prepare": 0.68,
+    "attack": 0.79,
+    "hurt": 0.31,
+    "death": 1.05
+  },
+  "auxiliary": {},
+  "atlasPages": [
+    "ember-newt-parts.png"
+  ],
+  "projectSha256": "5bb34616f5499108ef585aef5f5474040d2c3b962a8ed642503ee66671331555",
+  "runtimeSha256": "b6ce8e24b2e507948a4157c155c3fc8a003965198d2566ba5198d407c130a8e8"
+}

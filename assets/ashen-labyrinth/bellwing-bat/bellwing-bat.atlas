@@ -1,0 +1,69 @@
+
+bellwing-bat-parts.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+body
+  rotate: false
+  xy: 239, 302
+  size: 165, 208
+  orig: 165, 208
+  offset: 0, 0
+  index: -1
+far-ear
+  rotate: false
+  xy: 408, 348
+  size: 95, 162
+  orig: 95, 162
+  offset: 0, 0
+  index: -1
+far-membrane
+  rotate: false
+  xy: 396, 118
+  size: 120, 180
+  orig: 120, 180
+  offset: 0, 0
+  index: -1
+far-wing
+  rotate: false
+  xy: 2, 36
+  size: 246, 209
+  orig: 246, 209
+  offset: 0, 0
+  index: -1
+feet
+  rotate: false
+  xy: 421, 19
+  size: 116, 95
+  orig: 116, 95
+  offset: 0, 0
+  index: -1
+muzzle
+  rotate: false
+  xy: 252, 2
+  size: 165, 102
+  orig: 165, 102
+  offset: 0, 0
+  index: -1
+near-ear
+  rotate: false
+  xy: 252, 108
+  size: 140, 190
+  orig: 140, 190
+  offset: 0, 0
+  index: -1
+near-wing
+  rotate: false
+  xy: 520, 185
+  size: 180, 325
+  orig: 180, 325
+  offset: 0, 0
+  index: -1
+wing-fingers
+  rotate: false
+  xy: 2, 249
+  size: 233, 261
+  orig: 233, 261
+  offset: 0, 0
+  index: -1

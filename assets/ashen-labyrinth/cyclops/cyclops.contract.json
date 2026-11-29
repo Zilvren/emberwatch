@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "actor": "ashen-cyclops",
-  "sourceSha256": "cddf0c2f9e86881c646ba8b286af1d3d0a73f9b2efc8ab86353059198f4b4c7b",
+  "sourceSha256": "0b77fdfe0e746f3f146f6392344b706d4933319edd60046e02c431d6f32a08c2",
   "baseline": 0,
   "boneNames": [
     "root",
@@ -51,10 +51,11 @@
   },
   "contactBone": "ContactTip",
   "contactTip": [
-    -132.08002589181424,
-    -14.16403669558726
+    -117.024592490396,
+    0.4235137911760489
   ],
   "approachBone": "Approach",
+  "stationaryAttack": true,
   "parts": [
     {
       "name": "torso"

@@ -1937,8 +1937,8 @@
     ],
     "enemyActions": {
       "ash-moth": {
-        "attack": 1,
-        "strongAttack": 2,
+        "attack": 2,
+        "strongAttack": 4,
         "actions": [
           "attack",
           "heavy"
@@ -1946,8 +1946,8 @@
         "loopStart": 1
       },
       "veil-idol": {
-        "attack": 2,
-        "strongAttack": 4,
+        "attack": 4,
+        "strongAttack": 8,
         "actions": [
           "attack",
           "heavy",

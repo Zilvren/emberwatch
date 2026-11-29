@@ -1,6 +1,6 @@
 import { CardSet } from '../content/ContentRegistry';
 import { generatedCards } from '../content/CardCatalog';
-import { ASHEN_LABYRINTH_SCENARIO, GameScenario, currentNodeId, hasId, nodeTitle } from '../content/GameScenario';
+import { ASHEN_LABYRINTH_SCENARIO, GameScenario, currentNodeId, hasId, nodeTitle, playerMaxHealth } from '../content/GameScenario';
 import { expeditionRoomId, generateAshenLabyrinthMap, nextMapNodes } from '../content/ExpeditionMap';
 import { labyrinthEncounterPool } from '../content/LabyrinthEnemies';
 import { Random } from '../Random';
@@ -155,7 +155,7 @@ export class ExplorationRules {
             };
         } else if (definition.type === 'rest') {
             this.state.phase = 'rest';
-            const restored = Math.min(definition.restoreHealth, 10 - this.state.health);
+            const restored = Math.min(definition.restoreHealth, playerMaxHealth(this.scenario) - this.state.health);
             this.state.health += restored;
         } else if (map && this.scenario.labyrinth) {
             const pool = labyrinthEncounterPool(definition.icon === 'elite');

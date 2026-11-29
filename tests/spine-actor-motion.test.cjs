@@ -15,9 +15,13 @@ test('labyrinth enemies have no projectile and the idol keeps its original stati
   const rig=read(prefix+'.json'),contract=read(prefix+'.contract.json'),attack=rig.animations.attack;
   assert.deepEqual(attack.events,[{time:contract.motions.attack.contact,name:'impact'}],actor);
   assert.ok(!contract.flight,actor);
-  if(['veil-idol','charybdis','symplegades'].includes(actor)){
+  if(['veil-idol','charybdis','symplegades','cyclops','hydra','well-scorpion','bag-of-winds',
+      'spindle-weaver','vault-tortoise','bronze-tripod','ember-newt'].includes(actor)){
    assert.equal(contract.stationaryAttack,true,actor);
    assert.equal(attack.bones[contract.approachBone],undefined,actor);
+  }else{
+   assert.ok(!contract.stationaryAttack,actor);
+   assert.ok(attack.bones[contract.approachBone].translate.some(key=>key.x===1),actor);
   }
   if(actor==='veil-idol'){
    const original=read('art-source/ashen-labyrinth/battle-bestiary/veil-idol/runtime/veil-idol.json');

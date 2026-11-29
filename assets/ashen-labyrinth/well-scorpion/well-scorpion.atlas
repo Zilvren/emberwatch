@@ -1,0 +1,83 @@
+
+well-scorpion-parts.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+back-legs
+  rotate: false
+  xy: 2, 83
+  size: 192, 193
+  orig: 192, 193
+  offset: 0, 0
+  index: -1
+far-arm
+  rotate: false
+  xy: 545, 50
+  size: 179, 133
+  orig: 179, 133
+  offset: 0, 0
+  index: -1
+far-claw
+  rotate: false
+  xy: 314, 346
+  size: 153, 164
+  orig: 153, 164
+  offset: 0, 0
+  index: -1
+front-legs
+  rotate: false
+  xy: 134, 322
+  size: 176, 188
+  orig: 176, 188
+  offset: 0, 0
+  index: -1
+near-arm
+  rotate: false
+  xy: 198, 2
+  size: 138, 129
+  orig: 138, 129
+  offset: 0, 0
+  index: -1
+near-claw
+  rotate: false
+  xy: 475, 187
+  size: 225, 157
+  orig: 225, 157
+  offset: 0, 0
+  index: -1
+sting
+  rotate: false
+  xy: 471, 348
+  size: 121, 162
+  orig: 121, 162
+  offset: 0, 0
+  index: -1
+tail-base
+  rotate: false
+  xy: 596, 364
+  size: 194, 146
+  orig: 194, 146
+  offset: 0, 0
+  index: -1
+tail-bend
+  rotate: false
+  xy: 2, 280
+  size: 128, 230
+  orig: 128, 230
+  offset: 0, 0
+  index: -1
+tail-crown
+  rotate: false
+  xy: 340, 19
+  size: 201, 112
+  orig: 201, 112
+  offset: 0, 0
+  index: -1
+thorax
+  rotate: false
+  xy: 198, 135
+  size: 273, 183
+  orig: 273, 183
+  offset: 0, 0
+  index: -1

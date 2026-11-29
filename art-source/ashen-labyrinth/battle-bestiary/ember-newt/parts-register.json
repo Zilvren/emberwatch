@@ -1,0 +1,332 @@
+{
+  "actor": "ember-newt",
+  "source": "master.png",
+  "sourceSha256": "4d9158a9142c09bbc4ec9f2459e657c324fc88ef2d9e9306a8933b7d7b933e4a",
+  "jointUnderpaint": null,
+  "coordinateSystem": "UV from top left, Spine world +Y up",
+  "origin": [
+    250.88,
+    249.29
+  ],
+  "scale": 0.5859375,
+  "ground": 0,
+  "parts": [
+    {
+      "name": "body",
+      "bone": "body",
+      "sourceXYWH": [
+        102,
+        26,
+        299,
+        209
+      ],
+      "png": [
+        299,
+        209
+      ],
+      "sha256": "5dce14a6dc8bd1c188bc1b25c43c81ab6d200f109324b9e3d876afda10e06d26",
+      "pivotUV": [
+        0.463679,
+        0.527321
+      ],
+      "setupPivot": [
+        -6,
+        66.257812
+      ],
+      "size": [
+        175.195313,
+        122.460938
+      ],
+      "angle": 0,
+      "visiblePixels": 13749,
+      "hiddenPixels": 5315
+    },
+    {
+      "name": "tail-base",
+      "bone": "tail-base",
+      "sourceXYWH": [
+        300,
+        47,
+        199,
+        135
+      ],
+      "png": [
+        199,
+        135
+      ],
+      "sha256": "160542449bc9b0c577562e8182050eaae59bd38f8a773cfe4b3523c8a6ca1658",
+      "pivotUV": [
+        0.293467,
+        0.527556
+      ],
+      "setupPivot": [
+        63,
+        76.798828
+      ],
+      "size": [
+        116.601563,
+        79.101563
+      ],
+      "angle": 0,
+      "visiblePixels": 8979,
+      "hiddenPixels": 1502
+    },
+    {
+      "name": "tail-tip",
+      "bone": "tail-tip",
+      "sourceXYWH": [
+        383,
+        0,
+        129,
+        171
+      ],
+      "png": [
+        129,
+        171
+      ],
+      "sha256": "8aba415d99a58f060610ba85ae43e63535656265f2461c838e9a6b92b7a47828",
+      "pivotUV": [
+        0.484031,
+        0.721404
+      ],
+      "setupPivot": [
+        114,
+        73.787109
+      ],
+      "size": [
+        75.585938,
+        100.195313
+      ],
+      "angle": 0,
+      "visiblePixels": 4712,
+      "hiddenPixels": 1284
+    },
+    {
+      "name": "far-front",
+      "bone": "far-front",
+      "sourceXYWH": [
+        0,
+        140,
+        150,
+        101
+      ],
+      "png": [
+        150,
+        101
+      ],
+      "sha256": "1881c2222edc44caaf348d68c8622ce83189b06aba38d06bf4e7773e35d48e5c",
+      "pivotUV": [
+        0.785067,
+        0.16604
+      ],
+      "setupPivot": [
+        -78,
+        54.210937
+      ],
+      "size": [
+        87.890625,
+        59.179688
+      ],
+      "angle": 0,
+      "visiblePixels": 3419,
+      "hiddenPixels": 1247
+    },
+    {
+      "name": "far-hind",
+      "bone": "far-hind",
+      "sourceXYWH": [
+        229,
+        123,
+        114,
+        89
+      ],
+      "png": [
+        114,
+        89
+      ],
+      "sha256": "691ff415222ff010715fa8b626e9636d721bbf0658765beab172e010204b7eea",
+      "pivotUV": [
+        0.59614,
+        0.350562
+      ],
+      "setupPivot": [
+        27,
+        55.716797
+      ],
+      "size": [
+        66.796875,
+        52.148438
+      ],
+      "angle": 0,
+      "visiblePixels": 2509,
+      "hiddenPixels": 1652
+    },
+    {
+      "name": "near-hind",
+      "bone": "near-hind",
+      "sourceXYWH": [
+        291,
+        85,
+        126,
+        161
+      ],
+      "png": [
+        126,
+        161
+      ],
+      "sha256": "177f79981d5f3a06ecc2b1d2dfb79a0589ec37ca919b237e96f7b38ae77b21fd",
+      "pivotUV": [
+        0.331746,
+        0.286149
+      ],
+      "setupPivot": [
+        48,
+        69.269531
+      ],
+      "size": [
+        73.828125,
+        94.335938
+      ],
+      "angle": 0,
+      "visiblePixels": 6134,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "near-fore",
+      "bone": "near-fore",
+      "sourceXYWH": [
+        141,
+        113,
+        97,
+        118
+      ],
+      "png": [
+        97,
+        118
+      ],
+      "sha256": "95eab41537e985b5173e25223f9a89c537267d60b9ee7fc612b95230fdf5e7ba",
+      "pivotUV": [
+        0.499381,
+        0.327373
+      ],
+      "setupPivot": [
+        -36,
+        57.222656
+      ],
+      "size": [
+        56.835938,
+        69.140625
+      ],
+      "angle": 0,
+      "visiblePixels": 3727,
+      "hiddenPixels": 691
+    },
+    {
+      "name": "fore-toes",
+      "bone": "fore-toes",
+      "sourceXYWH": [
+        107,
+        188,
+        124,
+        69
+      ],
+      "png": [
+        124,
+        69
+      ],
+      "sha256": "76a04db5882581870806f023014c7dc744419aa54602667d1529439787ed9570",
+      "pivotUV": [
+        0.499677,
+        0.404058
+      ],
+      "setupPivot": [
+        -48,
+        19.576172
+      ],
+      "size": [
+        72.65625,
+        40.429688
+      ],
+      "angle": 0,
+      "visiblePixels": 2423,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "neck",
+      "bone": "neck",
+      "sourceXYWH": [
+        94,
+        74,
+        129,
+        114
+      ],
+      "png": [
+        129,
+        114
+      ],
+      "sha256": "f6a78518b63c15824efe8cf940e9f783736dfba78f87328008d52487f05f19e8",
+      "pivotUV": [
+        0.620775,
+        0.613333
+      ],
+      "setupPivot": [
+        -45,
+        61.740234
+      ],
+      "size": [
+        75.585938,
+        66.796875
+      ],
+      "angle": 0,
+      "visiblePixels": 2324,
+      "hiddenPixels": 2101
+    },
+    {
+      "name": "head",
+      "bone": "head",
+      "sourceXYWH": [
+        0,
+        50,
+        187,
+        139
+      ],
+      "png": [
+        187,
+        139
+      ],
+      "sha256": "eaaa6fcce211a14456053c1988f77d818ef6611a00c718ba9f00cef52a86d47b",
+      "pivotUV": [
+        0.657112,
+        0.52777
+      ],
+      "setupPivot": [
+        -75,
+        73.787109
+      ],
+      "size": [
+        109.570313,
+        81.445313
+      ],
+      "angle": 0,
+      "visiblePixels": 11165,
+      "hiddenPixels": 0
+    }
+  ],
+  "drawOrder": [
+    "far-front",
+    "far-hind",
+    "tail-tip",
+    "tail-base",
+    "body",
+    "near-hind",
+    "neck",
+    "near-fore",
+    "fore-toes",
+    "head"
+  ],
+  "setupAudit": {
+    "visiblePixels": 59141,
+    "differentPixels": 0,
+    "missingPixels": 0
+  }
+}

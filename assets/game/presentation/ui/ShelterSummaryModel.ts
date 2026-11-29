@@ -5,7 +5,7 @@ import { mapClearMilestone } from '../../core/content/JournalCatalog';
 export function shelterSummary(game: GameReadModel) {
     const settlement = game.settlement;
     const cost = settlement?.treatmentCost ?? 1;
-    const needsRepair = game.health < 10;
+    const needsRepair = game.health < game.maxHealth;
     const canRepair = needsRepair && game.supplies >= cost;
     const lost = settlement?.lostOverflow ?? [];
     const clears = game.milestones[mapClearMilestone(game.scenario.id)] ?? 0;
@@ -67,7 +67,7 @@ export function shelterSummary(game: GameReadModel) {
                 : lost.length
                   ? `暂存损失 ${lost.length} 件：${lost.slice(0, 3).join('、')}${lost.length > 3 ? '等' : ''}`
                   : '携带物品已清点 · 暂存无损失',
-            'shelter/health': `${game.health} / 10`,
+            'shelter/health': `${game.health} / ${game.maxHealth}`,
             'shelter/repair-hint': settlement?.treated
                 ? `已花费 ${settlement.treatmentSpent} 物资，血量恢复完整。`
                 : !needsRepair

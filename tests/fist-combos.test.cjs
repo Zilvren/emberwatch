@@ -188,7 +188,7 @@ test('parry finisher reflects full incoming damage or uses fixed damage, and onl
         assert.equal(b.block, 7);
         assert.deepEqual(b.fist.counters, [temporary('chain_counter')]);
         endTurn(session);
-        assert.equal(session.view.health, 10 - received);
+        assert.equal(session.view.health, session.view.maxHealth - received);
         assert.equal(b.hp, 100 - 4 - counter);
         assert.deepEqual(b.fist.counters, []);
         assert.equal(b.block, 0);
@@ -266,6 +266,7 @@ test('the highest finisher unlock is guaranteed on a counter win and the reward 
     const { session, disk } = encounter();
     const b = deal(session, ['left_hook', 'right_hook', 'uppercut', 'parry'].map(temporary));
     b.hp = 14;
+    for (const companion of b.companions ?? []) companion.hp = 0;
     announceAttack(b, 7);
     for (const name of ['left_hook', 'right_hook', 'uppercut', 'parry']) play(session, temporary(name));
     assert.deepEqual(session.game.fistUnlocks, [fist('one_two'), fist('triple'), fist('parry_four')]);

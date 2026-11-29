@@ -448,7 +448,7 @@ async function campPurchases(browser, url) {
         assert.deepEqual(await native.save(), save);
         await native.depart('emergency');
         const threshold = (await native.state()).routeMap.points.find(p => p.id === 'threshold');
-        assert.equal(threshold.title, '门槛补给');
+        assert.equal(threshold.title, '地井补给');
         assert.equal(threshold.decisionHint, '物资卡');
         await native.click('enter-threshold');
         await native.click('rewards-done');
@@ -854,14 +854,14 @@ async function oneRoute(browser, url, lane) {
             await native.depart('standard');
             const fresh = await native.save();
             assert.equal(fresh.day, 2);
-            assert.equal(fresh.health, 10);
+            assert.equal(fresh.health, departure.health);
             assert.ok(fresh.cards.length && !fresh.cards.some(card => card.found));
             assert.notEqual(fresh.expeditionMap.seed, graph.seed);
             assert.notDeepEqual(fresh.expeditionMap.points, graph.points);
             assert.deepEqual(fresh.visited, []);
             nextDeparture = { day: fresh.day, seed: fresh.expeditionMap.seed };
         }
-        return { lane, enemies, options, initialHealth: 10, finalHealth: returned.health,
+        return { lane, enemies, options, initialHealth: departure.health, finalHealth: returned.health,
             visited: returned.visited.length, crushed, nextHand, choiceReload, restoredReturn: true, normalEnemyTurns,
             map: { seed: graph.seed, availablePaths: paths.length, laterFork, forkReload, battleReload, nextDeparture } };
     } catch (error) {
@@ -1118,7 +1118,9 @@ async function defeat(browser, url, reviewCamp = false) {
         await native.depart('emergency');
         assert.equal(await page.evaluate(() => cc.director.getScene().getComponentInChildren('GameDirector').audio.fire), null);
         assert.ok(!(await native.state()).hits.some(hit => hit.id === 'settings'));
-        const firstMap = (await native.save()).expeditionMap;
+        const departure = await native.save();
+        assert.equal(departure.health, 50);
+        const firstMap = departure.expeditionMap;
         await native.click('enter-threshold');
         assert.equal((await native.save()).supplies, 3);
         await native.click('rewards-done');
@@ -1129,7 +1131,7 @@ async function defeat(browser, url, reviewCamp = false) {
             await image(page, 'battle-navigation');
         }
         let previous;
-        for (let turn = 0; turn < 20; turn++) {
+        for (let turn = 0; turn < departure.health * 4; turn++) {
             const state = await native.save();
             if (state.phase === 'failure') break;
             assert.equal(state.phase, 'battle');
@@ -1154,7 +1156,8 @@ async function defeat(browser, url, reviewCamp = false) {
         assert.equal(effectsCleared, true);
         await image(page, 'controls-zero-health');
         await native.click('journal-start');
-        assert.equal((await native.save()).health, 10);
+        const recoveredHealth = (await native.save()).health;
+        assert.equal(recoveredHealth, departure.health);
         assert.ok(!(await native.state()).hits.some(hit => hit.id === 'settings'));
         await page.waitForFunction(() => !!cc.director.getScene().getComponentInChildren('GameDirector').audio.fire);
         await native.depart('standard');
@@ -1162,7 +1165,7 @@ async function defeat(browser, url, reviewCamp = false) {
         assert.deepEqual(retry.permanentRelics, ['salvage_magnet']);
         assert.notEqual(retry.expeditionMap.seed, firstMap.seed);
         assert.deepEqual(retry.visited, []);
-        return { immediate: true, finalHealth: 0, nextDay: dead.day, recoveredHealth: 10, effectsCleared, newMap: true };
+        return { immediate: true, finalHealth: 0, nextDay: dead.day, recoveredHealth, effectsCleared, newMap: true };
     } finally {
         await page.close();
     }

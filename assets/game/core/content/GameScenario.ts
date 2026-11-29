@@ -5,7 +5,9 @@ import { LABYRINTH_ENEMIES } from './LabyrinthEnemies';
 export type Route = string;
 export type NodeKind = string;
 export type EnemyId = string;
+/** Default ceiling for chapter definitions authored before they could set their own. */
 export const MAX_HEALTH = 10;
+const LABYRINTH_PLAYER_HEALTH = 50;
 export type MapIcon = 'scavenge' | 'supply' | 'battle' | 'elite' | 'rest';
 export interface EnemyDefinition {
     title: string;
@@ -50,6 +52,7 @@ export interface GameScenario {
     initialDay: number;
     initialSupplies: number;
     initialHealth: number;
+    maxHealth?: number;
     fixedNodeId: NodeKind;
     nodes: Record<NodeKind, NodeDefinition>;
     routes: Record<Route, NodeKind[]>;
@@ -65,6 +68,10 @@ export function supportsWeaponSlots(scenario: Pick<GameScenario, 'runDeck' | 'la
     return !!(scenario.runDeck || scenario.labyrinth);
 }
 
+export function playerMaxHealth(scenario: Pick<GameScenario, 'maxHealth'>): number {
+    return scenario.maxHealth === undefined ? MAX_HEALTH : scenario.maxHealth;
+}
+
 // Existing teaching content is the first authored scenario, not a global game limit.
 export const TUTORIAL_SCENARIO: GameScenario = {
     kind: 'tutorial',
@@ -77,7 +84,8 @@ export const TUTORIAL_SCENARIO: GameScenario = {
     title: '第一次探索',
     initialDay: 1,
     initialSupplies: 10,
-    initialHealth: 10,
+    initialHealth: MAX_HEALTH,
+    maxHealth: MAX_HEALTH,
     fixedNodeId: 'fixed',
     nodes: {
         fixed: {
@@ -231,16 +239,17 @@ export const ASHEN_LABYRINTH_SCENARIO: GameScenario = {
     labyrinth: true,
     id: 'ashen-labyrinth',
     version: 1,
-    title: '焦土迷宫',
+    title: '地下迷宫',
     initialDay: 1,
     initialSupplies: 10,
-    initialHealth: 10,
+    initialHealth: LABYRINTH_PLAYER_HEALTH,
+    maxHealth: LABYRINTH_PLAYER_HEALTH,
     fixedNodeId: 'threshold',
     nodes: {
-        threshold: { type: 'scavenge', title: '门槛补给', icon: 'scavenge', cost: 0, supplies: [2, 2], cardReward: 'random' },
-        lampPassage: { type: 'battle', title: '悬灯窄道', icon: 'battle', enemyId: 'ash-moth' },
+        threshold: { type: 'scavenge', title: '地井补给', icon: 'scavenge', cost: 0, supplies: [2, 2], cardReward: 'random' },
+        lampPassage: { type: 'battle', title: '下潜石廊', icon: 'battle', enemyId: 'ash-moth' },
         fallenShelves: { type: 'scavenge', title: '倒架储室', icon: 'scavenge', cost: 0, supplies: [2, 3], cardReward: 'random', discover: true },
-        ashGallery: { type: 'battle', title: '灰烬长廊', icon: 'battle', enemyId: 'stone-claw' },
+        ashGallery: { type: 'battle', title: '地脉长廊', icon: 'battle', enemyId: 'stone-claw' },
         serviceDuct: { type: 'scavenge', title: '检修暗槽', icon: 'scavenge', cost: 0, supplies: [1, 2], cardReward: 'random', supplyCard: true },
         abandonedStall: { type: 'scavenge', title: '空置货摊', icon: 'supply', cost: 0, supplies: [2, 2], cardReward: 'random', discover: true },
         edgeCache: { type: 'scavenge', title: '门缝暗格', icon: 'scavenge', cost: 0, supplies: [0, 1], cardReward: 'random', discover: true },
@@ -249,19 +258,19 @@ export const ASHEN_LABYRINTH_SCENARIO: GameScenario = {
         cinderBench: { type: 'scavenge', title: '积灰工台', icon: 'scavenge', cost: 0, supplies: [1, 2], cardReward: 'random', discover: true },
         scatteredCrates: { type: 'scavenge', title: '散落货箱', icon: 'supply', cost: 0, supplies: [1, 2], cardReward: 'random', discover: true },
         sealedShaft: { type: 'scavenge', title: '封阀井口', icon: 'scavenge', cost: 0, supplies: [1, 1], cardReward: 'random', discover: true },
-        lightCut: { type: 'battle', title: '折光回廊', icon: 'battle', enemyId: 'ash-moth' },
+        lightCut: { type: 'battle', title: '凿岩回廊', icon: 'battle', enemyId: 'ash-moth' },
         hoistBridge: { type: 'battle', title: '悬轮桥', icon: 'battle', enemyId: 'stone-claw' },
         shutterGap: { type: 'battle', title: '碎闸狭口', icon: 'battle', enemyId: 'ash-moth' },
-        returnBridge: { type: 'battle', title: '回风窄桥', icon: 'battle', enemyId: 'stone-claw' },
+        returnBridge: { type: 'battle', title: '回声窄桥', icon: 'battle', enemyId: 'stone-claw' },
         sealedGuard: { type: 'battle', title: '封闸守卫', icon: 'elite', enemyId: 'gate-warden' },
-        windPerch: { type: 'battle', title: '风蚀栖台', icon: 'battle', enemyId: 'stymphalian-bird' },
-        quarryHall: { type: 'battle', title: '断柱石场', icon: 'battle', enemyId: 'cyclops' },
-        hornCourt: { type: 'battle', title: '岔角庭', icon: 'battle', enemyId: 'minotaur' },
+        windPerch: { type: 'battle', title: '钟乳栖洞', icon: 'battle', enemyId: 'stymphalian-bird' },
+        quarryHall: { type: 'battle', title: '地底采石场', icon: 'battle', enemyId: 'cyclops' },
+        hornCourt: { type: 'battle', title: '分岔拱厅', icon: 'battle', enemyId: 'minotaur' },
         floodedVault: { type: 'battle', title: '沉水窟', icon: 'battle', enemyId: 'hydra' },
-        galeRoost: { type: 'battle', title: '双翼风廊', icon: 'battle', enemyId: 'stymphalian-bird', companions: ['stymphalian-bird'] },
+        galeRoost: { type: 'battle', title: '双孔风道', icon: 'battle', enemyId: 'stymphalian-bird', companions: ['stymphalian-bird'] },
         ebbWell: { type: 'battle', title: '沉潮井', icon: 'battle', enemyId: 'charybdis' },
-        clashingPass: { type: 'battle', title: '合岩隘口', icon: 'battle', enemyId: 'symplegades' },
-        warmAlcove: { type: 'rest', title: '余温壁炉', icon: 'rest', restoreHealth: 2 },
+        clashingPass: { type: 'battle', title: '断层隘口', icon: 'battle', enemyId: 'symplegades' },
+        warmAlcove: { type: 'rest', title: '矿道壁炉', icon: 'rest', restoreHealth: 2 },
         leeAlcove: { type: 'rest', title: '背风壁龛', icon: 'rest', restoreHealth: 2 },
         innerAlcove: { type: 'rest', title: '沉灯前室', icon: 'rest', restoreHealth: 2 },
         copperChest: { type: 'scavenge', title: '旧铜匣', icon: 'scavenge', cost: 0, supplies: [1, 2], cardReward: 'random', discover: true },
@@ -345,7 +354,8 @@ export function validateScenario(s: GameScenario): void {
     assertContent(['tutorial-v1', 'stamina-v1'].indexOf(s.ruleset) >= 0, 'ruleset');
     assertContent(number(s.initialDay, 1), 'initial day');
     assertContent(s.kind === 'tutorial' || s.kind === 'expedition', 'scenario kind');
-    assertContent(number(s.initialSupplies) && number(s.initialHealth, 1, MAX_HEALTH), 'initial resources');
+    const healthLimit = playerMaxHealth(s);
+    assertContent(number(healthLimit, 1) && number(s.initialSupplies) && number(s.initialHealth, 1, healthLimit), 'initial resources');
     assertContent(
         !!s.nodes && !!s.routes && !!s.enemies && hasId(s.nodes, s.fixedNodeId),
         'definitions'
@@ -399,7 +409,7 @@ export function validateScenario(s: GameScenario): void {
             }
         }
         else if (node.type === 'rest')
-            assertContent(number(node.restoreHealth, 0, 10), 'rest ' + key);
+            assertContent(number(node.restoreHealth, 0, healthLimit), 'rest ' + key);
         else if (node.type === 'scavenge') {
             assertContent(
                 number(node.cost) &&

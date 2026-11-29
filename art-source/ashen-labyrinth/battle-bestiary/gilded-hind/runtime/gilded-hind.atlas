@@ -1,0 +1,69 @@
+
+gilded-hind-parts.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+antlers
+  rotate: false
+  xy: 2, 334
+  size: 298, 150
+  orig: 298, 150
+  offset: 0, 0
+  index: -1
+far-fore
+  rotate: false
+  xy: 518, 20
+  size: 95, 206
+  orig: 95, 206
+  offset: 0, 0
+  index: -1
+far-hind
+  rotate: false
+  xy: 500, 230
+  size: 110, 254
+  orig: 110, 254
+  offset: 0, 0
+  index: -1
+flank
+  rotate: false
+  xy: 2, 152
+  size: 250, 178
+  orig: 250, 178
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 2, 20
+  size: 162, 128
+  orig: 162, 128
+  offset: 0, 0
+  index: -1
+near-fore
+  rotate: false
+  xy: 390, 190
+  size: 106, 294
+  orig: 106, 294
+  offset: 0, 0
+  index: -1
+near-hind
+  rotate: false
+  xy: 256, 14
+  size: 130, 316
+  orig: 130, 316
+  offset: 0, 0
+  index: -1
+neck
+  rotate: false
+  xy: 390, 2
+  size: 124, 184
+  orig: 124, 184
+  offset: 0, 0
+  index: -1
+tail
+  rotate: false
+  xy: 168, 75
+  size: 46, 73
+  orig: 46, 73
+  offset: 0, 0
+  index: -1

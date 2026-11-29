@@ -41,7 +41,7 @@ test('recipes reject ineligible cards, dangling references, duplicates, invalid 
     assert.throws(edit((raw) => { delete raw.cards.find(({ id }) => id === 'knife').canSynthesize; }), /未勾选/);
     assert.throws(edit((raw) => { raw.recipes[0].materials[0].card = 'missing'; }), /不存在/);
     assert.throws(edit((raw) => { raw.recipes[0].products[0].card = 'cloth_supplies'; }), /须为战斗卡/);
-    assert.throws(edit((raw) => { raw.recipes[0].products[0].card = 'lab_press'; }), /仅用于焦土迷宫/);
+    assert.throws(edit((raw) => { raw.recipes[0].products[0].card = 'lab_press'; }), /仅用于地下迷宫/);
     assert.throws(edit((raw) => { raw.recipes[0].products.pop(); }), /至少需要/);
     assert.throws(edit((raw) => { raw.recipes[0].materials[0].count = 1.5; }), /整数/);
     assert.throws(edit((raw) => { raw.recipes[0].materials.push(raw.recipes[0].materials[0]); }), /合并数量/);

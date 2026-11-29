@@ -16,6 +16,7 @@ import {
 const { ccclass, property } = _decorator;
 
 const roomPaintings = new Map([
+    ['lampCourt', 'sunken-lamp-court'],
     ['hornCourt', 'horn-court'],
     ['quarryHall', 'broken-column-quarry'],
     ['floodedVault', 'flooded-vault'],
@@ -54,11 +55,11 @@ export class SceneAtmosphere extends Component {
     }
 
     setRoom(room: string, fallback: MazeLook = 'labyrinth'): void {
-        const name = roomPaintings.get(room);
-        if (name && name === this.roomPainting?.name) return;
+        const name = roomPaintings.get(room) ?? 'buried-passage';
+        if (name === this.roomPainting?.name) return;
         this.setLook(fallback);
         const sprite = this.backdrop?.getComponent(Sprite);
-        if (!name || !sprite) return;
+        if (!sprite) return;
         const request: RoomPainting = { name, fallback, frame: null };
         this.roomPainting = request;
         const path = `art/battle-rooms/${name}/spriteFrame`;

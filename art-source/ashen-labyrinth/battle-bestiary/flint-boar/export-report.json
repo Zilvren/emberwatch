@@ -1,0 +1,23 @@
+{
+  "actor": "flint-boar",
+  "editor": "3.8.75",
+  "bones": 12,
+  "slots": 10,
+  "images": 10,
+  "meshes": [],
+  "ik": 0,
+  "impact": 0.51,
+  "clips": {
+    "idle": 2.1,
+    "prepare": 0.87,
+    "attack": 0.94,
+    "hurt": 0.38,
+    "death": 1.14
+  },
+  "auxiliary": {},
+  "atlasPages": [
+    "flint-boar-parts.png"
+  ],
+  "projectSha256": "c5514f338982aee70c2fbe5a90669d8f678118cfbff744d431b3f647d5315be3",
+  "runtimeSha256": "a164be7763798df73630e5c0e4864d304814c89d167c9d5d951bf3a998fbab55"
+}

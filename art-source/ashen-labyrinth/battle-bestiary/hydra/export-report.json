@@ -18,6 +18,6 @@
   "atlasPages": [
     "hydra-parts.png"
   ],
-  "projectSha256": "0456c778f4083e5d37bfebf795b9aa43949baf50b55d166b667a434a8d20eacf",
-  "runtimeSha256": "1ab3d43c6e7b09b85ed2477571e373fbebd6bf49748f28c8c4b781246bea9999"
+  "projectSha256": "2fe63defbdf287fe25dc181bcac523e6fe1dd6791cc5b6165aa863ca84552f23",
+  "runtimeSha256": "e6b02bfd66eb0260770586684a1797e039249ea3ef8ee05bdf28b3d8f4cb7647"
 }

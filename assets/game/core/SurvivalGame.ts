@@ -17,6 +17,7 @@ import {
     STAMINA_SCENARIO,
     TUTORIAL_SCENARIO,
     getScenario,
+    playerMaxHealth,
 } from './content/GameScenario';
 import { GameState, validateGameState } from './state/GameState';
 import type { ExpeditionMap } from './content/ExpeditionMap';
@@ -59,7 +60,8 @@ export class SurvivalGame {
     campSkills?: string[];
     permanentRelics?: CampRelicId[];
     entryTier: EntryTierId | null = null;
-    health = 10;
+    health!: number; // Initialized by reset() when selecting the chapter.
+    get maxHealth(): number { return playerMaxHealth(this.scenario); }
     get lowHealth(): boolean { return this.health <= 2; }
     cards: OwnedCard[] = [];
     storedSupplies?: Record<CardKind, number>;
@@ -222,6 +224,7 @@ export class SurvivalGame {
     }
     reset(scenario?: GameScenario): void {
         if (scenario) {
+            delete this.scenario.maxHealth;
             delete this.scenario.runDeck;
             delete this.scenario.fieldDeck;
             delete this.scenario.labyrinth;

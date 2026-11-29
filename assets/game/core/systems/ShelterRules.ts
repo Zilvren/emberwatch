@@ -1,5 +1,5 @@
 import { CardSet } from '../content/ContentRegistry';
-import { GameScenario, currentNodeId } from '../content/GameScenario';
+import { GameScenario, currentNodeId, playerMaxHealth } from '../content/GameScenario';
 import { ActionResult, MAX_SUPPLY_POINTS } from '../RulesTypes';
 import { RuleFeedback, ShelterState } from './RuleContext';
 import { mapClearMilestone } from '../content/JournalCatalog';
@@ -46,7 +46,7 @@ export class ShelterRules {
             returnedCards,
             ...(this.scenario.fieldDeck ? { discoveredCards: discoveries } : {}),
             lostOverflow: lost,
-            treatmentCost: this.scenario.runDeck || this.scenario.labyrinth || this.state.health === 10 ? 0 : 1,
+            treatmentCost: this.scenario.runDeck || this.scenario.labyrinth || this.state.health >= playerMaxHealth(this.scenario) ? 0 : 1,
             treated: false,
             treatmentSpent: 0,
         };
@@ -65,7 +65,8 @@ export class ShelterRules {
         if (this.state.phase !== 'shelter') return this.feedback.result(false, '当前不在避难所。');
         if (this.scenario.runDeck || this.scenario.labyrinth)
             return this.feedback.result(false, '下一局出发时会恢复初始血量。');
-        if (this.state.health === 10)
+        const healthLimit = playerMaxHealth(this.scenario);
+        if (this.state.health >= healthLimit)
             return this.feedback.result(false, '血量已满，无需支付治疗费用。');
         const cost = s?.treatmentCost ?? 1;
         if (this.state.supplies < cost)
@@ -75,8 +76,8 @@ export class ShelterRules {
             s.treatmentSpent = cost;
             s.treated = true;
         }
-        this.state.health = 10;
-        return this.feedback.result(true, '血量已恢复至 10。');
+        this.state.health = healthLimit;
+        return this.feedback.result(true, `血量已恢复至 ${healthLimit}。`);
     }
     redeemSupplies(kind?: string): ActionResult {
         if (!(this.scenario.runDeck || this.scenario.labyrinth) ||

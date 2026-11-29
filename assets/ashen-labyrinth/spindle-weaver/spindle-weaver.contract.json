@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "actor": "ashen-spindle-weaver",
+  "sourceSha256": "f7fa31518d34b9058e59df9076599e855c24644dacb16e6d21ef4f372a5a7178",
+  "baseline": 0,
+  "boneNames": [
+    "root",
+    "stance",
+    "carapace",
+    "spindle",
+    "far-front",
+    "far-middle",
+    "far-back",
+    "near-back",
+    "near-middle",
+    "near-front",
+    "near-hook",
+    "outer-front",
+    "fangs",
+    "PoseRoot",
+    "Aim",
+    "ContactTip",
+    "Approach"
+  ],
+  "influences": [],
+  "triangles": [],
+  "neutralVertices": [],
+  "motions": {
+    "idle": {
+      "duration": 2.34,
+      "loop": true
+    },
+    "prepare": {
+      "duration": 0.66,
+      "loop": false
+    },
+    "attack": {
+      "duration": 0.74,
+      "loop": false,
+      "contact": 0.35
+    },
+    "hurt": {
+      "duration": 0.29,
+      "loop": false
+    },
+    "death": {
+      "duration": 1.04,
+      "loop": false
+    }
+  },
+  "contactBone": "ContactTip",
+  "contactTip": [
+    -61.0423348539493,
+    56.44526376678196
+  ],
+  "approachBone": "Approach",
+  "stationaryAttack": true,
+  "parts": [
+    {
+      "name": "near-front"
+    },
+    {
+      "name": "far-middle"
+    },
+    {
+      "name": "outer-front"
+    },
+    {
+      "name": "near-middle"
+    },
+    {
+      "name": "spindle"
+    },
+    {
+      "name": "far-back"
+    },
+    {
+      "name": "carapace"
+    },
+    {
+      "name": "near-hook"
+    },
+    {
+      "name": "near-back"
+    },
+    {
+      "name": "far-front"
+    },
+    {
+      "name": "fangs"
+    }
+  ]
+}

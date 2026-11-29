@@ -1,0 +1,26 @@
+{
+  "actor": "bag-of-winds",
+  "editor": "3.8.75",
+  "bones": 15,
+  "slots": 11,
+  "images": 11,
+  "meshes": [
+    "belly",
+    "gusset"
+  ],
+  "ik": 0,
+  "impact": 0.42,
+  "clips": {
+    "idle": 2.64,
+    "prepare": 0.88,
+    "attack": 0.84,
+    "hurt": 0.4,
+    "death": 1.26
+  },
+  "auxiliary": {},
+  "atlasPages": [
+    "bag-of-winds-parts.png"
+  ],
+  "projectSha256": "b2ff1a4e8ffd1c40c0f4997ed1eb138c9745096a9353f63c70af6652c4285f61",
+  "runtimeSha256": "96a9894a7545b9e8c855cc09c1fa5d4f0f63a5ebe3d93c74ea17519aba423073"
+}

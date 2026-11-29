@@ -1,0 +1,363 @@
+{
+  "actor": "spindle-weaver",
+  "source": "master.png",
+  "sourceSha256": "3d877c2b9b7209d575bffcd8029efba936c6a02c8e67bccec58a9f02b1b2d2bd",
+  "jointUnderpaint": null,
+  "coordinateSystem": "UV from top left, Spine world +Y up",
+  "origin": [
+    250.88,
+    342.54
+  ],
+  "scale": 0.556640625,
+  "ground": 0,
+  "parts": [
+    {
+      "name": "carapace",
+      "bone": "carapace",
+      "sourceXYWH": [
+        135,
+        87,
+        187,
+        213
+      ],
+      "png": [
+        187,
+        213
+      ],
+      "sha256": "691e6fa709b4851536bb0c14996d56e1f74dc096cf35e04edb048c14bc7f4a57",
+      "pivotUV": [
+        0.56492,
+        0.42
+      ],
+      "setupPivot": [
+        -5.7,
+        92.446875
+      ],
+      "size": [
+        104.091797,
+        118.564453
+      ],
+      "angle": 0,
+      "visiblePixels": 3034,
+      "hiddenPixels": 5474
+    },
+    {
+      "name": "spindle",
+      "bone": "spindle",
+      "sourceXYWH": [
+        218,
+        0,
+        268,
+        264
+      ],
+      "png": [
+        268,
+        264
+      ],
+      "sha256": "24c4f76e652baf4e2794252601c20455fe7b9fe6265d9ea01911a3c6efa1dddc",
+      "pivotUV": [
+        0.275522,
+        0.589773
+      ],
+      "setupPivot": [
+        22.8,
+        104.002734
+      ],
+      "size": [
+        149.179688,
+        146.953125
+      ],
+      "angle": 0,
+      "visiblePixels": 28302,
+      "hiddenPixels": 4372
+    },
+    {
+      "name": "far-front",
+      "bone": "far-front",
+      "sourceXYWH": [
+        48,
+        136,
+        154,
+        165
+      ],
+      "png": [
+        154,
+        165
+      ],
+      "sha256": "0dbec07fcb74ac95d2f2bdc38454a08a4026c4b719d97799f3300fe60fc09ac2",
+      "pivotUV": [
+        1.018182,
+        0.266182
+      ],
+      "setupPivot": [
+        -25.65,
+        90.520898
+      ],
+      "size": [
+        85.722656,
+        91.845703
+      ],
+      "angle": 0,
+      "visiblePixels": 2584,
+      "hiddenPixels": 1023
+    },
+    {
+      "name": "far-middle",
+      "bone": "far-middle",
+      "sourceXYWH": [
+        92,
+        53,
+        169,
+        127
+      ],
+      "png": [
+        169,
+        127
+      ],
+      "sha256": "eee4a72efa0dcd190afb6317318596eb0e701702d80d300cb142e6fd17400a2d",
+      "pivotUV": [
+        0.940118,
+        0.944882
+      ],
+      "setupPivot": [
+        0,
+        94.372852
+      ],
+      "size": [
+        94.072266,
+        70.693359
+      ],
+      "angle": 0,
+      "visiblePixels": 3023,
+      "hiddenPixels": 1739
+    },
+    {
+      "name": "far-back",
+      "bone": "far-back",
+      "sourceXYWH": [
+        362,
+        179,
+        76,
+        111
+      ],
+      "png": [
+        76,
+        111
+      ],
+      "sha256": "3d0e4ecdb790c292c67f1f0b308865d78c31a860351e337fbdd6264e36b76bd5",
+      "pivotUV": [
+        -0.047368,
+        -0.022883
+      ],
+      "setupPivot": [
+        59.85,
+        92.446875
+      ],
+      "size": [
+        42.304688,
+        61.787109
+      ],
+      "angle": 0,
+      "visiblePixels": 938,
+      "hiddenPixels": 338
+    },
+    {
+      "name": "near-back",
+      "bone": "near-back",
+      "sourceXYWH": [
+        285,
+        83,
+        227,
+        238
+      ],
+      "png": [
+        227,
+        238
+      ],
+      "sha256": "487217bf25f2c1958693caa968a1549ddd1eeeaf0b6872ff58785a26ab736f4e",
+      "pivotUV": [
+        0.165463,
+        0.392689
+      ],
+      "setupPivot": [
+        39.9,
+        92.446875
+      ],
+      "size": [
+        126.357422,
+        132.480469
+      ],
+      "angle": 0,
+      "visiblePixels": 6796,
+      "hiddenPixels": 1236
+    },
+    {
+      "name": "near-middle",
+      "bone": "near-middle",
+      "sourceXYWH": [
+        234,
+        104,
+        154,
+        240
+      ],
+      "png": [
+        154,
+        240
+      ],
+      "sha256": "8a2c495071d5cfa69bcb42183ef3d83dfec600d6167868e98480e96f146f7daa",
+      "pivotUV": [
+        0.209351,
+        0.359583
+      ],
+      "setupPivot": [
+        8.55,
+        84.742969
+      ],
+      "size": [
+        85.722656,
+        133.59375
+      ],
+      "angle": 0,
+      "visiblePixels": 5577,
+      "hiddenPixels": 421
+    },
+    {
+      "name": "near-front",
+      "bone": "near-front",
+      "sourceXYWH": [
+        153,
+        131,
+        126,
+        191
+      ],
+      "png": [
+        126,
+        191
+      ],
+      "sha256": "9966d81631b212191d09715267110c68b26bc863dc57e480d20bd12310361f03",
+      "pivotUV": [
+        0.614286,
+        0.346702
+      ],
+      "setupPivot": [
+        -11.4,
+        80.891016
+      ],
+      "size": [
+        70.136719,
+        106.318359
+      ],
+      "angle": 0,
+      "visiblePixels": 4017,
+      "hiddenPixels": 289
+    },
+    {
+      "name": "near-hook",
+      "bone": "near-hook",
+      "sourceXYWH": [
+        142,
+        268,
+        65,
+        78
+      ],
+      "png": [
+        65,
+        78
+      ],
+      "sha256": "fd4c8a083352ac0f0936c5df4071b05c0af7989c124c462db3bfd1874919647c",
+      "pivotUV": [
+        0.414769,
+        0.378974
+      ],
+      "setupPivot": [
+        -45.6,
+        25.037695
+      ],
+      "size": [
+        36.181641,
+        43.417969
+      ],
+      "angle": 0,
+      "visiblePixels": 662,
+      "hiddenPixels": 0
+    },
+    {
+      "name": "outer-front",
+      "bone": "outer-front",
+      "sourceXYWH": [
+        0,
+        88,
+        197,
+        237
+      ],
+      "png": [
+        197,
+        237
+      ],
+      "sha256": "02461a96b6c4e34af023ea220c0c0dfbd824d64ff96129f64a21aff7f0a1691d",
+      "pivotUV": [
+        0.883655,
+        0.344051
+      ],
+      "setupPivot": [
+        -42.75,
+        96.298828
+      ],
+      "size": [
+        109.658203,
+        131.923828
+      ],
+      "angle": 0,
+      "visiblePixels": 4911,
+      "hiddenPixels": 5
+    },
+    {
+      "name": "fangs",
+      "bone": "fangs",
+      "sourceXYWH": [
+        110,
+        148,
+        103,
+        112
+      ],
+      "png": [
+        103,
+        112
+      ],
+      "sha256": "bbb72078d2b6f3e87eed16ddf9a06906a2af562e4159438289ce62d4c1f178f6",
+      "pivotUV": [
+        0.622136,
+        0.439464
+      ],
+      "setupPivot": [
+        -42.75,
+        80.891016
+      ],
+      "size": [
+        57.333984,
+        62.34375
+      ],
+      "angle": 0,
+      "visiblePixels": 3056,
+      "hiddenPixels": 0
+    }
+  ],
+  "drawOrder": [
+    "far-front",
+    "far-middle",
+    "far-back",
+    "spindle",
+    "near-back",
+    "carapace",
+    "outer-front",
+    "near-middle",
+    "near-front",
+    "near-hook",
+    "fangs"
+  ],
+  "setupAudit": {
+    "visiblePixels": 62900,
+    "differentPixels": 0,
+    "missingPixels": 0
+  }
+}
