@@ -13,6 +13,7 @@ import {
     Vec3,
     warn,
 } from 'cc';
+import type { LabyrinthRegion } from '../../core/content/ExpeditionMap';
 const { ccclass, property } = _decorator;
 
 const roomPaintings = new Map([
@@ -25,7 +26,8 @@ const roomPaintings = new Map([
     ['ebbWell', 'ebb-well'],
     ['clashingPass', 'clashing-pass'],
 ]);
-type MazeLook = 'labyrinth' | 'court';
+const surfaceRoomPaintings = new Set(['hornCourt', 'quarryHall', 'windPerch', 'galeRoost', 'clashingPass']);
+type MazeLook = 'labyrinth' | 'court' | 'surface';
 interface RoomPainting {
     name: string;
     fallback: MazeLook;
@@ -38,6 +40,7 @@ export class SceneAtmosphere extends Component {
     @property(Node) backdrop: Node | null = null;
     @property(Graphics) dust: Graphics | null = null;
     @property(SpriteFrame) labyrinthBackdrop: SpriteFrame | null = null;
+    @property(SpriteFrame) surfaceBackdrop: SpriteFrame | null = null;
     @property(SpriteFrame) labyrinthCourt: SpriteFrame | null = null;
     private previousBackdrop: SpriteFrame | null = null;
     private roomPainting: RoomPainting | null = null;
@@ -46,7 +49,7 @@ export class SceneAtmosphere extends Component {
         const sprite = this.backdrop?.getComponent(Sprite);
         if (sprite) {
             this.previousBackdrop ??= sprite.spriteFrame;
-            const frame = (look === 'court' ? this.labyrinthCourt
+            const frame = (look === 'surface' ? this.surfaceBackdrop : look === 'court' ? this.labyrinthCourt
                 : look === 'labyrinth' ? this.labyrinthBackdrop : null) ?? this.previousBackdrop;
             this.showFrame(sprite, frame);
         }
@@ -54,8 +57,14 @@ export class SceneAtmosphere extends Component {
         this.roomPainting = null;
     }
 
-    setRoom(room: string, fallback: MazeLook = 'labyrinth'): void {
-        const name = roomPaintings.get(room) ?? 'buried-passage';
+    setRoom(room: string, fallback: MazeLook = 'labyrinth', region: LabyrinthRegion = 'underground'): void {
+        const painting = roomPaintings.get(room);
+        if (region === 'surface' && !painting) {
+            this.setLook('surface');
+            return;
+        }
+        const name = region === 'surface' && surfaceRoomPaintings.has(room) ? 'surface-' + painting : painting ?? 'buried-passage';
+        if (region === 'surface' && fallback !== 'court') fallback = 'surface';
         if (name === this.roomPainting?.name) return;
         this.setLook(fallback);
         const sprite = this.backdrop?.getComponent(Sprite);

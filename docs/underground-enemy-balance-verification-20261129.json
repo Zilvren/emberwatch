@@ -30,8 +30,8 @@
     "assets/resources/data/cards.json": "5a45618aca6704911263594a2a8997d57c4e0fa294cc4a0e3fd76e556cb551ae",
     "assets/game/core/Random.ts": "0b8896fb655029670aea20296390e5201980f12c75e4c918a1eabdfde79a8b21",
     "assets/game/core/content/EntryTiers.ts": "aa502b312089e736946cab23293a1a0af46f805b015c7cfe0e0f6321bc5ac784",
-    "assets/game/core/content/GameScenario.ts": "3997665414e008ef8e57c5054fd7fec426c2a87c8c85e08cc98f7369c8ff1b70",
-    "assets/game/core/content/LabyrinthEnemies.ts": "9179b5c1508dac975f95771b2f9fe8ca54224cd210ab4592323102d0f8ec4cba",
+    "assets/game/core/content/GameScenario.ts": "6ee876b9fcf6e8e024acedaa1bc2c0888bc5d323cd320f40ff4bf5acef098ecc",
+    "assets/game/core/content/LabyrinthEnemies.ts": "719bcf72e969e973b230b26680732ed251d11f14c15d741f96cc2747f293559c",
     "assets/game/core/systems/LabyrinthCombat.ts": "a8508d6cad73d10bf8c127958176142e6137838b9c5d74076537832fb81abdf1",
     "tools/balance/underground-combat.cjs": "3df7b528c3e0f095d3d312e83ee8312ce79621386bdb63433252fdb3a42b3b4a",
     "tools/balance/underground-pacing.cjs": "e5fec694211151790e4266c8a3f764cfdc3874d34b6a779e713a2b969a8b93c4"

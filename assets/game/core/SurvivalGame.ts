@@ -335,6 +335,12 @@ export class SurvivalGame {
     chooseRoute(route: Route): ActionResult {
         return this.explorationRules.chooseRoute(route);
     }
+    get canChooseMapExit(): boolean {
+        return this.explorationRules.canChooseMapExit;
+    }
+    chooseMapExit(destination: 'continue' | 'camp'): ActionResult {
+        return this.explorationRules.chooseMapExit(destination);
+    }
     enterNode(target?: NodeKind): ActionResult {
         return this.explorationRules.enterNode(target);
     }

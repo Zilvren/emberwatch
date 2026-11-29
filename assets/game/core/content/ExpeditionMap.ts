@@ -16,6 +16,8 @@ export interface ExpeditionMap {
     readonly points: readonly ExpeditionMapPoint[];
     /** Existing maps keep the room rewards they were generated with. */
     readonly version?: 2;
+    /** One-based map number within one paid departure. Pre-progression saves omit it. */
+    readonly stage?: number;
     activeNode: NodeKind | null;
     deferredRewards?: Rewards;
 }
@@ -28,6 +30,13 @@ export const ASHEN_MAP_LAST_LAYER = 16;
 export const ASHEN_MAP_OUTER_LANE = 2;
 export const ASHEN_SALVAGE_ROOM = 'labyrinthSalvage';
 export const ASHEN_ROOM_TARGETS = { rest: 3, elite: 3, salvage: 10 } as const;
+
+export type LabyrinthRegion = 'surface' | 'underground';
+export function labyrinthRegion(map: Pick<ExpeditionMap, 'stage'> | null): LabyrinthRegion {
+    // Untagged maps already on disk keep the underground presentation they were playing.
+    return map?.stage === 1 ? 'surface' : 'underground';
+}
+export const LABYRINTH_REGION_TITLES = { surface: '焦土迷宫', underground: '地下迷宫' } as const;
 
 export function pointRoomId(point: ExpeditionMapPoint): NodeKind {
     return point.room ?? point.id;
@@ -136,9 +145,10 @@ function placeSpecialRooms(
 export function generateAshenLabyrinthMap(
     campaignSeed: number,
     day: number,
-    definitions: Readonly<Record<NodeKind, NodeDefinition>>
+    definitions: Readonly<Record<NodeKind, NodeDefinition>>,
+    stage = 1
 ): ExpeditionMap {
-    const seed = (campaignSeed ^ Math.imul(day, 0x9e3779b9)) >>> 0;
+    const seed = (campaignSeed ^ Math.imul(day, 0x9e3779b9) ^ Math.imul(stage - 1, 0x85ebca6b)) >>> 0;
     const random = new Random(seed);
     const entrance = cell(0, 0);
     const cells = [entrance];
@@ -182,5 +192,5 @@ export function generateAshenLabyrinthMap(
         const room = placement?.room ?? battleRooms[random.int(0, battleRooms.length - 1)];
         return room === id ? position : { ...position, room };
     });
-    return { seed, points, activeNode: null, version: 2 };
+    return { seed, points, activeNode: null, version: 2, stage };
 }

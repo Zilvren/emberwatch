@@ -1,5 +1,22 @@
 {
   "schemaVersion": 1,
+  "labyrinthBossMapExit20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "scope": "地上焦土迷宫、第 17 层独立首领、继续地下探索或返营。",
+    "status": "SUPPORTED for rules, persistence and native button flow; player visual signoff pending.",
+    "boss": "沉灯庭守门者使用垂幡守像外观，68 血、普攻 6、重击 14，预告为蓄势、普攻、蓄势、重击、蓄势。普通与精英池保持独立。",
+    "continue": "1440×900 Web 实机。通过独立测试存档复现首领最后一击，以原生投石击败首领并领取奖励。等待和刷新后选择仍在。点击继续由焦土第 17 层进入地下第 1 层，第 1 天、37 血、24 物资和 13 张牌原样承接；新地图种子和路线改变。再次读档及首间地下战斗背景通过。",
+    "return": "1024×768 Web 实机。略过奖励后地图同时提供补领及两种去向，从等候选择处刷新后点击返营。天数 1 → 2，沿用入库结算，余下奖励过期，重载不重复结算。",
+    "compatibility": "无地图序号的旧 v2 存档继续使用原地下画面。已生成的旧终点普通敌人及待领奖状态仍可读回。已有 v1 路线保留原返营流程。",
+    "checks": "原生命令验证地图一至三的序号、重复点击、存档、血量、牌组、遗物及营地技能。类型、架构及 Web 构建通过。全量 269 项中 253 项通过，16 个失败用例与本次修改前逐名一致。",
+    "screenshots": [
+      "output/playwright/boss-map-exit/boss-exit.png",
+      "output/playwright/boss-map-exit/boss-exit-small.png",
+      "output/playwright/boss-map-exit/underground-after-boss.png",
+      "output/playwright/boss-map-exit/underground-first-battle.png"
+    ]
+  },
   "undergroundEnemyPacing20261129": {
     "project": "The end",
     "date": "2026-11-29",

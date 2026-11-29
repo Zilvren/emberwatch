@@ -1,9 +1,9 @@
 import { CARD, CardDefinition, carriedWeight, isBattleCard, isLabyrinthRewardCard, type CardKind } from '../content/CardCatalog';
 import { getScenario, hasId, nodeDefinition, NodeKind, playerMaxHealth, Route, STAMINA_SCENARIO, supportsFistCombos, supportsWeaponSlots, type GameScenario } from '../content/GameScenario';
 import { FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches, isFistBattleReward } from '../content/FistCards';
-import { ASHEN_MAP_LAST_LAYER, ASHEN_MAP_OUTER_LANE, nextMapNodes, pointRoomId, type ExpeditionMap } from '../content/ExpeditionMap';
+import { ASHEN_MAP_LAST_LAYER, ASHEN_MAP_OUTER_LANE, expeditionRoomId, nextMapNodes, pointRoomId, type ExpeditionMap } from '../content/ExpeditionMap';
 import { EntryTierId, entryTier } from '../content/EntryTiers';
-import { battleEnemies, currentLabyrinthEnemyId, hasLivingEnemy, labyrinthEncounterPool, validEnemyActions, type BattleEnemy } from '../content/LabyrinthEnemies';
+import { battleEnemies, currentLabyrinthEnemyId, hasLivingEnemy, labyrinthEncounterPool, labyrinthRoomEncounters, validEnemyActions, type BattleEnemy } from '../content/LabyrinthEnemies';
 import { CAMP_RELICS, CAMP_SKILLS, type CampRelicId } from '../content/GateCamp';
 import { isPhase } from './GamePhase';
 import {
@@ -148,6 +148,10 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
     list(map.points, (ASHEN_MAP_LAST_LAYER + 1) * (ASHEN_MAP_OUTER_LANE * 2 + 1), 'map points');
     const ids = new Set<NodeKind>(), positions = new Set<string>();
     requireValue(map.version, map.version === undefined || map.version === 2, 'map version');
+    if (map.stage !== undefined) {
+        requireValue(map.stage, map.version === 2, 'map stage version');
+        integer(map.stage, 1, Number.MAX_SAFE_INTEGER, 'map stage');
+    }
     for (const point of map.points) {
         object(point, 'map point');
         integer(point.layer, 0, ASHEN_MAP_LAST_LAYER, 'map layer');
@@ -206,9 +210,14 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
         const room = nodeDefinition(scenario, map.activeNode, map);
         if (phase === 'battle') {
             const battle = state.battle;
+            const roomId = expeditionRoomId(map, map.activeNode);
+            const pool = labyrinthRoomEncounters(roomId, room?.icon === 'elite', map.version);
+            // A v2 save made before bosses may already contain a normal fight in the final room.
+            const validFormations = map.stage === undefined && map.version === 2 && roomId === 'lampCourt'
+                ? [...pool, ...labyrinthEncounterPool(false)] : pool;
             requireValue(room, room?.type === 'battle' && !!battle &&
                 (battle.companions === undefined || Array.isArray(battle.companions)) &&
-                labyrinthEncounterPool(room.icon === 'elite').some(formation =>
+                validFormations.some(formation =>
                     formation[0] === battle.enemy && formation.length === 1 + (battle.companions?.length ?? 0) &&
                     formation.slice(1).every((id, i) => battle.companions?.[i]?.enemy === id)), 'active map battle');
         }
@@ -222,6 +231,7 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
             ...(room === undefined ? {} : { room }),
         })),
         activeNode: map.activeNode,
+        ...(map.stage === undefined ? {} : { stage: map.stage }),
         ...(map.version === undefined ? {} : { version: map.version }),
         ...(map.deferredRewards === undefined ? {} : { deferredRewards: map.deferredRewards }),
     };

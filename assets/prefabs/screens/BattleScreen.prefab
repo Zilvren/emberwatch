@@ -1737,6 +1737,10 @@
     "labyrinthCourt": {
       "__uuid__": "919b3752-9b68-4380-9733-993e1a189aee@f9941",
       "__expectedType__": "cc.SpriteFrame"
+    },
+    "surfaceBackdrop": {
+      "__uuid__": "5a9a0925-babf-43b1-b5a8-98ccf1479ce5@f9941",
+      "__expectedType__": "cc.SpriteFrame"
     }
   },
   {

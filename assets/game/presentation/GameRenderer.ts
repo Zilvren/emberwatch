@@ -4,7 +4,7 @@ import { RewardScreenPresenter } from './cards/RewardScreenPresenter';
 import { instantiate, Node, Vec2 } from 'cc';
 import type { GameReadModel } from '../core/GameReadModel';
 import { nodeDefinition, nodeTitle } from '../core/content/GameScenario';
-import { expeditionRoomId, nextMapNodes } from '../core/content/ExpeditionMap';
+import { expeditionRoomId, labyrinthRegion, nextMapNodes } from '../core/content/ExpeditionMap';
 import { battleEnemies, isLabyrinthEnemy } from '../core/content/LabyrinthEnemies';
 import type { SceneBindings } from './ui/GameView';
 import { ActorPresentation } from './actors/ActorPresentation';
@@ -180,7 +180,8 @@ export class GameRenderer extends NativeViewWriter {
                     : '';
             this.text(screen, {
                 'banner/text2':
-                    g.currentNode === 'return'
+                    g.canChooseMapExit ? '关底已清。可以继续探索，或携带战利品返回营地。'
+                    : g.currentNode === 'return'
                         ? g.expeditionMap?.deferredRewards
                             ? '可以回到当前地点领取奖励，也可以返回营地。'
                             : '路已走完。正在自动返回避难所……'
@@ -339,7 +340,7 @@ export class GameRenderer extends NativeViewWriter {
         if (gauge) gauge.active = g.scenario.battleResource === 'stamina';
         if (g.scenario.labyrinth) {
             const room = expeditionRoomId(g.expeditionMap, g.currentNode);
-            world.getComponent(SceneAtmosphere)?.setRoom(room, room === 'lampCourt' ? 'court' : 'labyrinth');
+            world.getComponent(SceneAtmosphere)?.setRoom(room, room === 'lampCourt' ? 'court' : 'labyrinth', labyrinthRegion(g.expeditionMap));
         }
         const actors = world.getComponentsInChildren(ActorPresentation);
         const members = battleEnemies(b);

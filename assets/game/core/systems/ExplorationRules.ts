@@ -2,7 +2,7 @@ import { CardSet } from '../content/ContentRegistry';
 import { generatedCards } from '../content/CardCatalog';
 import { ASHEN_LABYRINTH_SCENARIO, GameScenario, currentNodeId, hasId, nodeTitle, playerMaxHealth } from '../content/GameScenario';
 import { expeditionRoomId, generateAshenLabyrinthMap, nextMapNodes } from '../content/ExpeditionMap';
-import { labyrinthEncounterPool } from '../content/LabyrinthEnemies';
+import { labyrinthRoomEncounters } from '../content/LabyrinthEnemies';
 import { Random } from '../Random';
 import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route } from '../RulesTypes';
 import { ownsRelic } from '../content/GateCamp';
@@ -34,6 +34,28 @@ export class ExplorationRules {
     }
     get currentNode(): NodeKind | 'choice' | 'return' {
         return currentNodeId(this.state, this.scenario);
+    }
+    get canChooseMapExit(): boolean {
+        const map = this.state.expeditionMap;
+        return this.state.phase === 'map' && map?.version === 2 && map.activeNode === null &&
+            this.state.visited[this.state.visited.length - 1] === 'lampCourt';
+    }
+    chooseMapExit(destination: 'continue' | 'camp'): ActionResult {
+        const map = this.state.expeditionMap;
+        if (!map || !this.canChooseMapExit) return this.feedback.result(false, '先完成当前地图的终点战斗。');
+        if (destination === 'camp') {
+            delete map.deferredRewards;
+            this.shelter.returnToShelter();
+            return { ok: true, message: '已返回营地。' };
+        }
+        if (destination !== 'continue') return this.feedback.result(false, '未知的探索去向。');
+        const stage = (map.stage ?? 1) + 1;
+        if (!Number.isSafeInteger(stage)) return this.feedback.result(false, '已到达可保存的最大探索深度。');
+        this.state.expeditionMap = generateAshenLabyrinthMap(this.state.seed, this.state.day, this.scenario.nodes, stage);
+        this.state.visited = [];
+        this.state.fixedDone = false;
+        this.state.returnElapsed = 0;
+        return this.feedback.result(true, '进入地下迷宫，继续本次探索。');
     }
     start(tierId?: EntryTierId): ActionResult {
         if (this.state.phase !== 'journal' && this.state.phase !== 'shelter')
@@ -100,6 +122,7 @@ export class ExplorationRules {
         }
         if (node === 'choice') return this.feedback.result(false, '选择一条路线。');
         if (node === 'return') {
+            if (this.canChooseMapExit) return this.chooseMapExit('camp');
             if (map?.deferredRewards && this.currentNode === 'return') {
                 delete map.deferredRewards;
                 return this.feedback.result(true, '正在返回避难所。');
@@ -136,7 +159,7 @@ export class ExplorationRules {
                 MAX_SUPPLY_POINTS - this.state.supplies);
             if (this.scenario.fieldDeck) {
                 this.collectSupplies(node, supplies, definition.discover ? 3 : 0);
-                return this.feedback.result(true, `${definition.title} · 找到 ${supplies} 物资`);
+                return this.feedback.result(true, `${nodeTitle(this.scenario, node, map)} · 找到 ${supplies} 物资`);
             }
             this.state.phase = 'rewards';
             const pool = this.scenario.runDeck
@@ -158,11 +181,11 @@ export class ExplorationRules {
             const restored = Math.min(definition.restoreHealth, playerMaxHealth(this.scenario) - this.state.health);
             this.state.health += restored;
         } else if (map && this.scenario.labyrinth) {
-            const pool = labyrinthEncounterPool(definition.icon === 'elite');
+            const pool = labyrinthRoomEncounters(room, definition.icon === 'elite', map.version);
             const [enemy, ...companions] = pool[this.random.int(0, pool.length - 1)];
             this.combat.startBattle(enemy, companions);
         } else this.combat.startBattle(definition.enemyId, definition.companions);
-        return this.feedback.result(true, `进入${definition.title}。`);
+        return this.feedback.result(true, `进入${nodeTitle(this.scenario, node, map)}。`);
     }
     finishRest(): ActionResult {
         if (this.state.phase !== 'rest') return this.feedback.result(false, '当前不在营地。');
@@ -184,7 +207,7 @@ export class ExplorationRules {
         return this.feedback.result(true, '休整结束。');
     }
     advanceTime(seconds: number): void {
-        if (this.state.phase !== 'map' || this.currentNode !== 'return' ||
+        if (this.state.phase !== 'map' || this.canChooseMapExit || this.currentNode !== 'return' ||
             this.state.expeditionMap?.deferredRewards) return;
         this.state.returnElapsed += seconds;
         if (this.state.returnElapsed >= 0.8) this.shelter.returnToShelter();

@@ -1,8 +1,10 @@
+export const LABYRINTH_BOSS_ID = 'lamp-court-warden';
 export const LABYRINTH_ENEMIES = {
     'ash-moth': { title: '灰灯蛾', actorId: 'ash-moth', hp: 20, attack: 2, strongAttack: 4, rewardSupplies: 1, rewardChoices: 3 },
     'stone-claw': { title: '叩石螯', actorId: 'stone-claw', hp: 24, attack: 4, strongAttack: 7, rewardSupplies: 2, rewardChoices: 3 },
     'veil-idol': { title: '垂幡守像', actorId: 'veil-idol', hp: 17, attack: 4, strongAttack: 8, rewardSupplies: 3, rewardChoices: 3 },
     'gate-warden': { title: '镇闸石螯', actorId: 'stone-claw', hp: 58, attack: 6, strongAttack: 12, rewardSupplies: 4, rewardChoices: 3 },
+    [LABYRINTH_BOSS_ID]: { title: '沉灯庭守门者', actorId: 'veil-idol', hp: 68, attack: 6, strongAttack: 14, rewardSupplies: 5, rewardChoices: 3 },
     'stymphalian-bird': { title: '斯廷法洛斯鸟', actorId: 'stymphalian-bird', hp: 27, attack: 2, strongAttack: 5, rewardSupplies: 2, rewardChoices: 3 },
     cyclops: { title: '独眼石巨人', actorId: 'cyclops', hp: 26, attack: 4, strongAttack: 9, rewardSupplies: 2, rewardChoices: 3 },
     minotaur: { title: '弥诺陶洛斯', actorId: 'minotaur', hp: 24, attack: 4, strongAttack: 9, rewardSupplies: 3, rewardChoices: 3 },
@@ -32,6 +34,7 @@ const regularEncounters: readonly Encounter[] = [
     ['bellwing-bat', 'bellwing-bat'], ['spindle-weaver', 'ember-newt'],
 ];
 const eliteEncounters: readonly Encounter[] = [['gate-warden']];
+const bossEncounter: readonly Encounter[] = [[LABYRINTH_BOSS_ID]];
 
 /** Starting HP by slot in a paired encounter. In-progress battles retain the values they saved. */
 export const LABYRINTH_GROUP_HEALTH: Readonly<Record<string, readonly [number, number]>> = {
@@ -45,12 +48,17 @@ export function labyrinthEncounterPool(elite: boolean): readonly Encounter[] {
     return elite ? eliteEncounters : regularEncounters;
 }
 
+export function labyrinthRoomEncounters(room: string, elite: boolean, mapVersion?: 2): readonly Encounter[] {
+    return mapVersion === 2 && room === 'lampCourt' ? bossEncounter : labyrinthEncounterPool(elite);
+}
+
 export const ENEMY_ACTION_LABELS = { attack: '普攻', prepare: '蓄势', heavy: '重击' };
 export type EnemyAction = keyof typeof ENEMY_ACTION_LABELS;
 export const DEFAULT_ENEMY_ACTIONS: readonly EnemyAction[] = ['attack', 'prepare', 'heavy'];
 export const DEFAULT_ENEMY_LOOP_START = 1;
 
 const patterns: Partial<Record<LabyrinthEnemyId, readonly EnemyAction[]>> = {
+    [LABYRINTH_BOSS_ID]: ['prepare', 'attack', 'prepare', 'heavy', 'prepare'],
     'gate-warden': ['attack', 'prepare', 'heavy', 'prepare'],
     'stymphalian-bird': ['attack', 'prepare', 'heavy'],
     cyclops: ['prepare', 'heavy', 'prepare', 'attack'],

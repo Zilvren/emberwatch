@@ -5,11 +5,11 @@ const root = path.resolve(__dirname, '..');
 const load = require('../tools/load-ts.cjs').createLoader();
 const from = (file) => load(path.join(root, 'assets/game', file + '.ts'));
 const catalog = from('core/content/CardCatalog');
-const { ASHEN_LABYRINTH_SCENARIO, FIELD_SCENARIO, RUN_DECK_SCENARIO } = from('core/content/GameScenario');
+const { ASHEN_LABYRINTH_SCENARIO, FIELD_SCENARIO, RUN_DECK_SCENARIO, nodeTitle } = from('core/content/GameScenario');
 const { GameSession } = from('application/GameSession');
 const { SurvivalGame } = from('core/SurvivalGame');
 const { Random } = from('core/Random');
-const { LABYRINTH_ENEMIES, LABYRINTH_GROUP_HEALTH } = from('core/content/LabyrinthEnemies');
+const { LABYRINTH_BOSS_ID, LABYRINTH_ENEMIES, LABYRINTH_GROUP_HEALTH } = from('core/content/LabyrinthEnemies');
 const { enterEncounterPreview } = from('presentation/dev/EncounterPreview');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { ASHEN_ROOM_TARGETS, generateAshenLabyrinthMap, nextMapNodes, pointRoomId } = from('core/content/ExpeditionMap');
@@ -583,13 +583,14 @@ test('both lower-risk and combat-heavy routes clear all seventeen layers and a n
         scores.push(danger(path));
         assert.equal(path.length, 17);
         const model = routeMapModel(s.view);
-        assert.equal(model.points.find(point => point.id === 'threshold').title, '地井补给');
+        assert.equal(model.points.find(point => point.id === 'threshold').title, '门槛补给');
         assert.deepEqual(model.points.filter(point => point.state === 'current').map(point => point.id), ['threshold']);
         for (const point of model.points) {
             const room = rooms.get(point.id);
             assert.equal(point.icon, room.icon);
             const hiddenCache = room.type === 'scavenge' && !['current', 'visited'].includes(point.state);
-            assert.equal(point.title, hiddenCache ? '未知地点' : room.title);
+            const title = nodeTitle(s.view.scenario, point.id, graph);
+            assert.equal(point.title, hiddenCache ? '未知地点' : point.id === 'lampCourt' ? title + ' · 首领' : title);
         }
         const positions = new Map(model.points.map(point => [point.id, point.y]));
         assert.ok(model.edges.every(edge => positions.get(edge.to) > positions.get(edge.from)));
@@ -650,7 +651,8 @@ test('maps place room quotas across connected routes, with public room types on 
             const site = room(point.id);
             assert.equal(point.icon, site.icon);
             const hiddenCache = site.type === 'scavenge' && !['current', 'visited'].includes(point.state);
-            assert.equal(point.title, hiddenCache ? '未知地点' : site.title);
+            const title = nodeTitle(ASHEN_LABYRINTH_SCENARIO, point.id, map);
+            assert.equal(point.title, hiddenCache ? '未知地点' : point.id === 'lampCourt' ? title + ' · 首领' : title);
         }
         assert.deepEqual(new Set(model.points.map(point => point.icon)), new Set(['scavenge', 'battle', 'elite', 'rest']));
         assert.equal(model.points.filter(p => p.icon === 'rest').length, ASHEN_ROOM_TARGETS.rest + 2);
@@ -676,7 +678,82 @@ test('maps place room quotas across connected routes, with public room types on 
     assert.ok(counts.size > 1);
 });
 
-test('all underground formations can open, interrupt or end a run, while elites have a separate pool', () => {
+test('the cleared map waits across reload and either carries the expedition onward or settles once', () => {
+    install();
+    const disk = store(), repo = new SaveRepository(disk);
+    const trip = new GameSession(23, repo);
+    trip.game.supplies = 24;
+    ok(trip.execute({type:'buy-camp-relic', id:'survey_map'}));
+    ok(trip.execute({type:'learn-camp-skill', id:'footing'}));
+    start(trip);
+    const before = trip.game.exportState();
+    assert.equal(trip.execute({type:'choose-map-exit', destination:'continue'}).ok, false);
+    assert.deepEqual(trip.game.exportState(), before);
+    before.visited = walkablePaths(before.expeditionMap)[0].slice(0, -1);
+    delete before.expeditionMap.deferredRewards;
+    repo.save(before);
+    const final = new GameSession(1, repo);
+    ok(final.execute({type:'enter-node', id:'lampCourt'}));
+    assert.equal(final.view.battle.enemy, LABYRINTH_BOSS_ID);
+    const oldFinal = final.game.exportState();
+    oldFinal.battle.enemy = 'veil-idol';
+    assert.throws(() => SurvivalGame.fromState(oldFinal), /active map battle/);
+    delete oldFinal.expeditionMap.stage;
+    assert.equal(SurvivalGame.fromState(oldFinal).battle.enemy, 'veil-idol');
+    assert.equal(final.execute({type:'choose-map-exit', destination:'camp'}).ok, false);
+    finishBattle(final);
+    assert.equal(final.view.phase, 'rewards');
+    assert.equal(final.execute({type:'choose-map-exit', destination:'continue'}).ok, false);
+    const offer = structuredClone(final.view.rewards);
+    ok(final.execute({type:'discover', kind:null}));
+    const pending = final.game.exportState();
+    final.advanceTime(90);
+    assert.deepEqual(final.game.exportState(), pending);
+    const onward = new GameSession(55, repo);
+    assert.ok(onward.restored && onward.view.canChooseMapExit);
+    ok(onward.execute({type:'enter-node', id:'lampCourt'}));
+    assert.deepEqual(onward.view.rewards, offer);
+    while (onward.view.rewards) ok(onward.execute({type:'discover', kind:onward.view.rewards.cards[0]}));
+    assert.ok(onward.view.canChooseMapExit);
+    const withLoot = onward.game.exportState();
+    ok(onward.execute({type:'choose-map-exit', destination:'continue'}));
+    const next = onward.game.exportState();
+    assert.equal(next.expeditionMap.stage, 2);
+    assert.equal(nodeTitle(onward.view.scenario, 'threshold', next.expeditionMap), '地井补给');
+    assert.notEqual(next.expeditionMap.seed, pending.expeditionMap.seed);
+    assert.notDeepEqual(next.expeditionMap.points, pending.expeditionMap.points);
+    assert.deepEqual(next.visited, []);
+    assert.equal(next.fixedDone, false);
+    for (const field of ['day','run','health','supplies','cards','entryTier','discoveryPool','fistUnlocks',
+        'campSkills','permanentRelics','storedSupplies','synthesisRewardBoosts','randomState'])
+        assert.deepEqual(next[field], withLoot[field], field);
+    assert.equal(next.expeditionMap.deferredRewards, undefined);
+    assert.equal(onward.execute({type:'choose-map-exit', destination:'continue'}).ok, false);
+    assert.deepEqual(new GameSession(99, repo).game.exportState(), next);
+    const clearedSecond = structuredClone(next);
+    clearedSecond.visited = walkablePaths(clearedSecond.expeditionMap)[0];
+    clearedSecond.fixedDone = true;
+    const third = SurvivalGame.fromState(clearedSecond);
+    ok(third.chooseMapExit('continue'));
+    assert.equal(third.expeditionMap.stage, 3);
+    assert.notEqual(third.expeditionMap.seed, next.expeditionMap.seed);
+    assert.equal(third.day, next.day);
+    for (const checkpoint of [pending, withLoot]) {
+        const homeDisk = store(), homeRepo = new SaveRepository(homeDisk);
+        homeRepo.save(checkpoint);
+        const home = new GameSession(99, homeRepo);
+        ok(home.execute({type:'choose-map-exit', destination:'camp'}));
+        const returned = home.game.exportState();
+        assert.equal(returned.day, checkpoint.day + 1);
+        assert.ok(returned.settlement);
+        assert.equal(returned.expeditionMap.deferredRewards, undefined);
+        assert.equal(home.execute({type:'choose-map-exit', destination:'camp'}).ok, false);
+        home.advanceTime(10);
+        assert.deepEqual(new GameSession(99, homeRepo).game.exportState(), returned);
+    }
+});
+
+test('ordinary rooms draw every formation, elite rooms and the finale have their own encounter pools', () => {
     install();
     const checkpoint = start(new GameSession(1)).game.exportState();
     const map = checkpoint.expeditionMap;
@@ -684,7 +761,7 @@ test('all underground formations can open, interrupt or end a run, while elites 
     const nodes = ASHEN_LABYRINTH_SCENARIO.nodes;
     const middle = map.points.find(p => p.layer >= 6 && p.layer <= 12 && nodes[pointRoomId(p)].icon === 'battle');
     const elite = map.points.find(p => nodes[pointRoomId(p)].icon === 'elite');
-    const singles = Object.keys(LABYRINTH_ENEMIES).filter(id => id !== 'gate-warden');
+    const singles = Object.keys(LABYRINTH_ENEMIES).filter(id => id !== 'gate-warden' && id !== LABYRINTH_BOSS_ID);
     const ordinary = new Set([...singles, 'stymphalian-bird,stymphalian-bird',
         'bellwing-bat,bellwing-bat', 'spindle-weaver,ember-newt']);
     const random = new Random(88731), draws = new Map();
@@ -720,7 +797,8 @@ test('all underground formations can open, interrupt or end a run, while elites 
             invalid.battle.enemy = id === elite.id ? 'stone-claw' : 'gate-warden';
             assert.throws(() => SurvivalGame.fromState(invalid), /active map battle/);
         }
-        assert.deepEqual(encountered, id === elite.id ? new Set(['gate-warden']) : ordinary);
+        const expected = id === 'lampCourt' ? new Set([LABYRINTH_BOSS_ID]) : id === elite.id ? new Set(['gate-warden']) : ordinary;
+        assert.deepEqual(encountered, expected);
     }
 });
 

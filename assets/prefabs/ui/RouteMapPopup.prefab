@@ -2891,6 +2891,10 @@
     },
     "key": {
       "__id__": 143
+    },
+    "surfaceParchment": {
+      "__uuid__": "db608a7f-8c1e-5322-adef-cd4aea87bd06@f9941",
+      "__expectedType__": "cc.SpriteFrame"
     }
   },
   {

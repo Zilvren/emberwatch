@@ -1,4 +1,4 @@
-import { ASHEN_SALVAGE_ROOM, expeditionRoomId, nextMapNodes, type ExpeditionMap } from './ExpeditionMap';
+import { ASHEN_SALVAGE_ROOM, expeditionRoomId, labyrinthRegion, nextMapNodes, type ExpeditionMap } from './ExpeditionMap';
 import { LABYRINTH_ENEMIES } from './LabyrinthEnemies';
 
 /** Stable authored IDs also appear in saves. Display names and behavior belong to definitions. */
@@ -239,7 +239,7 @@ export const ASHEN_LABYRINTH_SCENARIO: GameScenario = {
     labyrinth: true,
     id: 'ashen-labyrinth',
     version: 1,
-    title: '地下迷宫',
+    title: '焦土迷宫',
     initialDay: 1,
     initialSupplies: 10,
     initialHealth: LABYRINTH_PLAYER_HEALTH,
@@ -315,10 +315,17 @@ export function nodeDefinition<T extends { readonly title: string }>(
 export function nodeTitle(
     scenario: { readonly nodes: Readonly<Record<NodeKind, { readonly title: string }>> },
     id: NodeKind,
-    map: Pick<ExpeditionMap, 'points'> | null = null
+    map: Pick<ExpeditionMap, 'points' | 'stage'> | null = null
 ): string {
-    return nodeDefinition(scenario, id, map)?.title ?? id;
+    const room = expeditionRoomId(map, id);
+    if (map && labyrinthRegion(map) === 'surface' && SURFACE_ROOM_TITLES[room]) return SURFACE_ROOM_TITLES[room];
+    return scenario.nodes[room]?.title ?? id;
 }
+const SURFACE_ROOM_TITLES: Readonly<Record<string, string>> = {
+    threshold: '门槛补给', lampPassage: '悬灯窄道', ashGallery: '灰烬长廊', lightCut: '折光回廊',
+    returnBridge: '回风窄桥', windPerch: '风蚀栖台', quarryHall: '断柱石场', hornCourt: '岔角庭',
+    galeRoost: '双翼风廊', clashingPass: '合岩隘口', warmAlcove: '余温壁炉',
+};
 export interface RouteProgress {
     readonly fixedDone: boolean;
     readonly route: Route | null;

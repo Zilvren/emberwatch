@@ -29,6 +29,7 @@ export type GameCommand =
     | { type: 'start'; tier?: EntryTierId }
     | { type: 'enter-node'; id?: string }
     | { type: 'choose-route'; route: Route }
+    | { type: 'choose-map-exit'; destination: 'continue' | 'camp' }
     | { type: 'play-card'; id: string; target?: number }
     | { type: 'enemy-action'; slot: number; turn: number }
     | { type: 'discard-card' | 'toggle-card'; id: string }
@@ -129,6 +130,9 @@ export class GameSession {
                 break;
             case 'choose-route':
                 result = g.chooseRoute(command.route);
+                break;
+            case 'choose-map-exit':
+                result = g.chooseMapExit(command.destination);
                 break;
             case 'enter-node':
                 result = g.enterNode(command.id);

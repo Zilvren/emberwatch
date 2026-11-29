@@ -299,6 +299,15 @@ function configureRoutePage(g) {
     setBox('modal-close', 585, 325, 54, 44);
     const controller = comp(g, g.root, script('RouteMap'));
     controller.parchmentMap = asset(uuid('assets/ashen-labyrinth/interface/route-parchment.png') + '@f9941', 'cc.SpriteFrame');
+    controller.surfaceParchment = asset(uuid('assets/ashen-labyrinth/interface/surface-route-parchment.png') + '@f9941', 'cc.SpriteFrame');
+    if (g.file === mapFile && node('map-continue') < 0) {
+        const onward = action(g, 'map-continue', '继续探索', 891, 806, 210, 48, 'primary');
+        const caption = label(g, 'MapExitSummary', '', 420, 805, 564, 36, 18, 'e2cfb0');
+        g.graph[caption.label]._horizontalAlign = 0;
+        g.graph[onward.node]._active = g.graph[caption.node]._active = false;
+        controller.continueExploration = ref(onward.action);
+        controller.exitSummary = ref(caption.label);
+    }
     if (node('RouteKey') >= 0) return;
 
     const depth = label(g, 'RouteDepth', '', 1165, 125, 176, 32, 19, 'dfc49b');
@@ -326,6 +335,13 @@ if (mode === '--route-folio') {
         g.graph = read(file);
         configureRoutePage(g);
         fs.writeFileSync(path.join(root, file), JSON.stringify(g.graph, null, 2) + '\n');
+    }
+    for (const name of ['BattleScreen', 'RewardScreen']) {
+        const file = 'assets/prefabs/screens/' + name + '.prefab';
+        const graph = read(file);
+        const atmosphere = graph.find(row => row.__type__ === script('SceneAtmosphere'));
+        atmosphere.surfaceBackdrop = asset(uuid('assets/ashen-survivor/light-cut-passage.png') + '@f9941', 'cc.SpriteFrame');
+        fs.writeFileSync(path.join(root, file), JSON.stringify(graph, null, 2) + '\n');
     }
     process.exit(0);
 }

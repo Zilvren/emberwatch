@@ -188,7 +188,7 @@ test('survey chart reveals only the next connected caches and the magnet pays on
     const point = (s,id) => routeMapModel(s.view).points.find(p=>p.id===id);
     for (const s of [equipped,plain]) ok(s.execute({type:'start',tier:'emergency'}));
     assert.equal(point(plain,'threshold').title, '未知地点');
-    assert.equal(point(equipped,'threshold').title, equipped.view.scenario.nodes.threshold.title);
+    assert.equal(point(equipped,'threshold').title, '门槛补给');
     assert.equal(point(equipped,'threshold').decisionHint, '物资卡');
     const map = equipped.view.expeditionMap;
     const cache = map.points.find(p => p.layer > 1 && equipped.view.scenario.nodes[p.room ?? p.id].type === 'scavenge');
@@ -215,6 +215,8 @@ test('a completed map returns with its relic and begins the next trip with only 
     const returned = SurvivalGame.fromState(atExit);
     assert.equal(returned.currentNode, 'return');
     returned.advanceTime(1);
+    assert.equal(returned.canChooseMapExit, true);
+    ok(returned.chooseMapExit('camp'));
     assert.deepEqual(returned.cards, []);
     assert.equal(returned.day, 2);
     const camp = SurvivalGame.fromState(returned.exportState());

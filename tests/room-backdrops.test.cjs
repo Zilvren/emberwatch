@@ -27,12 +27,35 @@ function fixture() {
     scene.backdrop = { getComponent: () => sprite, setPosition: noop };
     scene.labyrinthBackdrop = 'passage';
     scene.labyrinthCourt = 'court';
+    scene.surfaceBackdrop = 'surface-passage';
     return { scene, sprite, requests, cached };
 }
 
 function frame() {
     return { refs: 0, addRef() { this.refs++; }, decRef() { assert.ok(this.refs > 0); this.refs--; } };
 }
+
+test('the same room coordinate uses the local region painting after descending', () => {
+    const {scene, sprite, requests} = fixture();
+    scene.setRoom('lampPassage', 'labyrinth', 'surface');
+    assert.equal(sprite.spriteFrame, 'surface-passage');
+    assert.equal(requests.length, 0);
+    scene.setRoom('hornCourt', 'labyrinth', 'surface');
+    assert.equal(requests[0].key, 'art/battle-rooms/surface-horn-court/spriteFrame');
+    scene.setRoom('hornCourt', 'labyrinth', 'underground');
+    assert.equal(requests[1].key, 'art/battle-rooms/horn-court/spriteFrame');
+    const surface = frame(), underground = frame();
+    requests[1].done(null, underground);
+    requests[0].done(null, surface);
+    assert.equal(sprite.spriteFrame, underground);
+    assert.equal(surface.refs, 0);
+    for (const name of ['RouteMapPanel','RouteMapPopup']) {
+        const prefab = JSON.parse(fs.readFileSync(path.join(root,'assets/prefabs/ui',name+'.prefab')));
+        const map = prefab.find(item => item.parchmentMap);
+        assert.notEqual(map.surfaceParchment.__uuid__, map.parchmentMap.__uuid__);
+        assert.equal(!!map.continueExploration, name === 'RouteMapPanel');
+    }
+});
 
 test('underground rooms resolve to their registered full-size paintings from the entrance to the court', () => {
     const { scene, requests } = fixture();

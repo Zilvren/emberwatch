@@ -1,5 +1,6 @@
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
+import { nodeTitle } from '../../core/content/GameScenario';
 import { ownsRelic } from '../../core/content/GateCamp';
 import { nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
 
@@ -235,6 +236,7 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
         const { id, layer, lane } = point;
         const room = pointRoomId(point);
         const site = game.scenario.nodes[room];
+        const boss = map.version === 2 && room === 'lampCourt';
         let state: RoutePointState = 'excluded';
         if (id === current) state = 'current';
         else if (visited.has(id)) state = 'visited';
@@ -242,10 +244,12 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
         else if (remaining.has(id)) state = 'locked';
         const survey = surveyed.indexOf(id) >= 0 ? surveyHint(site, map.version) : undefined;
         return {
-            id, kind: room, title: labyrinthPointTitle(site.title, site.icon, state, survey), icon: site.icon, layer,
+            id, kind: room, title: boss ? nodeTitle(game.scenario, id, map) + ' · 首领'
+                : labyrinthPointTitle(nodeTitle(game.scenario, id, map), site.icon, state, survey), icon: site.icon, layer,
             x: lane * 196 + (layer > 0 && layer < top ? Math.sin(layer * 5 + lane) * 9 : 0),
             y: -(topMargin + (top - layer) * rowHeight),
-            state, action: 'enter-' + id, decisionHint: hints.get(id) ?? survey,
+            state, action: 'enter-' + id,
+            decisionHint: boss ? '沉灯庭守门者' : hints.get(id) ?? survey,
             ...(id === resumeRewards ? { resumeRewards: true } : {}),
         };
     });

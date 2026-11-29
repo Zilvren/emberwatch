@@ -448,7 +448,7 @@ async function campPurchases(browser, url) {
         assert.deepEqual(await native.save(), save);
         await native.depart('emergency');
         const threshold = (await native.state()).routeMap.points.find(p => p.id === 'threshold');
-        assert.equal(threshold.title, '地井补给');
+        assert.equal(threshold.title, '门槛补给');
         assert.equal(threshold.decisionHint, '物资卡');
         await native.click('enter-threshold');
         await native.click('rewards-done');
@@ -561,6 +561,7 @@ async function oneRoute(browser, url, lane) {
             if (snap.phase === 'journal' && save.day === 2) break;
             if (snap.phase === 'failure') throw new Error(`Route ${lane} failed at ${snap.currentNode}`);
             if (snap.phase === 'map' && snap.currentNode === 'return') {
+                if (snap.hits.some(hit => hit.id === 'map-continue' && hit.enabled)) await native.click('map-enter');
                 await page.waitForFunction(() => globalThis.__emberUI.snapshot().phase === 'journal');
                 continue;
             }

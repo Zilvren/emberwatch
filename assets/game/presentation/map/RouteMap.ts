@@ -14,6 +14,7 @@ import {
     Vec2,
 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
+import { LABYRINTH_REGION_TITLES, labyrinthRegion } from '../../core/content/ExpeditionMap';
 import { ButtonAction } from '../ui/ButtonAction';
 import { routeMapModel, RouteMapModel, RouteEdgeModel, RoutePointModel } from './RouteMapModel';
 import { RoutePoint } from './RoutePoint';
@@ -29,7 +30,10 @@ export class RouteMap extends Component {
     @property(Label) hint: Label | null = null;
     @property(ButtonAction) close: ButtonAction | null = null;
     @property(ButtonAction) enter: ButtonAction | null = null;
+    @property(ButtonAction) continueExploration: ButtonAction | null = null;
+    @property(Label) exitSummary: Label | null = null;
     @property(SpriteFrame) parchmentMap: SpriteFrame | null = null;
+    @property(SpriteFrame) surfaceParchment: SpriteFrame | null = null;
     @property(Label) depth: Label | null = null;
     @property(Graphics) progress: Graphics | null = null;
     @property(Node) key: Node | null = null;
@@ -48,7 +52,10 @@ export class RouteMap extends Component {
         const contentSize = this.content.getComponent(UITransform)!;
         contentSize.height = this.model.height;
         this.paths?.node.getComponent(UITransform)?.setContentSize(contentSize.width, this.model.height);
-        this.refreshParchment(this.content, !!game.scenario.labyrinth);
+        const region = labyrinthRegion(game.expeditionMap);
+        const mapTitle = game.scenario.labyrinth && game.expeditionMap ? LABYRINTH_REGION_TITLES[region] : game.scenario.title;
+        const parchment = region === 'surface' ? this.surfaceParchment : this.parchmentMap;
+        this.refreshParchment(this.content, game.scenario.labyrinth ? parchment : null);
         const onParchment = this.parchmentLayer?.enabled === true;
         const used = new Set(this.model.points.map((point) => point.id));
         for (const [id, view] of this.points)
@@ -72,9 +79,10 @@ export class RouteMap extends Component {
             this.model.points.find(point => point.state === 'available') ??
             this.model.points[this.model.points.length - 1];
         this.drawPaths(!!game.scenario.labyrinth, !!game.scenario.fieldDeck && !game.scenario.labyrinth, folio, here.layer);
-        if (this.title) this.title.string = folio ? game.scenario.title :
-            `第 ${game.day} 天 · ${game.scenario.title}${readonly ? ' · 路线图' : ''}`;
-        if (this.key) this.key.active = folio;
+        if (this.title) this.title.string = folio ? mapTitle :
+            `第 ${game.day} 天 · ${mapTitle}${readonly ? ' · 路线图' : ''}`;
+        const chooseExit = !readonly && game.canChooseMapExit;
+        if (this.key) this.key.active = folio && !chooseExit;
         if (this.depth) {
             this.depth.node.active = folio;
             this.depth.string = `第 ${here.layer + 1} 层  /  ${layers}`;
@@ -87,7 +95,14 @@ export class RouteMap extends Component {
         if (legend) legend.enabled = !folio;
         const next = this.model.points.find((point) => point.state === 'available');
         const canResume = !!game.expeditionMap?.deferredRewards;
-        const canReturn = canResume && game.currentNode === 'return';
+        const canReturn = chooseExit || (canResume && game.currentNode === 'return');
+        if (this.continueExploration) this.continueExploration.node.active = chooseExit;
+        if (this.exitSummary) {
+            this.exitSummary.node.active = chooseExit;
+            this.exitSummary.string = canResume
+                ? '奖励待领 · 点击当前地点可领取，离开本图会放弃余下奖励。'
+                : '下一张 · 地下迷宫，携带现有血量、牌组与物资。';
+        }
         if (this.hint) {
             this.hint.node.active = readonly || (!!game.scenario.labyrinth && !canReturn);
             this.hint.string = readonly
@@ -104,6 +119,7 @@ export class RouteMap extends Component {
         if (this.close) this.close.node.active = readonly;
         if (this.enter) {
             this.enter.node.active = !readonly && (!game.scenario.labyrinth || canReturn);
+            this.enter.setVariant(chooseExit ? 'secondary' : 'primary');
             this.enter.setText(
                 canReturn ? '返回营地' : game.currentNode === 'choice'
                     ? '先选择一条路径'
@@ -126,8 +142,8 @@ export class RouteMap extends Component {
             this.focusKey = key;
         }
     }
-    private refreshParchment(content: Node, visible: boolean): void {
-        if (!visible || !this.parchmentMap) {
+    private refreshParchment(content: Node, frame: SpriteFrame | null): void {
+        if (!frame) {
             if (this.parchmentLayer) this.parchmentLayer.enabled = false;
             return;
         }
@@ -137,8 +153,8 @@ export class RouteMap extends Component {
             this.parchmentLayer.trim = false;
             this.parchmentLayer.color = new Color(240, 235, 231);
         }
-        if (this.parchmentLayer.spriteFrame !== this.parchmentMap)
-            this.parchmentLayer.spriteFrame = this.parchmentMap;
+        if (this.parchmentLayer.spriteFrame !== frame)
+            this.parchmentLayer.spriteFrame = frame;
         this.parchmentLayer.enabled = true;
     }
     private drawProgress(g: Graphics, count: number, current: number): void {
@@ -303,6 +319,8 @@ export class RouteMap extends Component {
     }
     inspect(): object {
         return {
+            title: this.title?.string,
+            parchment: this.parchmentLayer?.spriteFrame?.name,
             points: this.model?.points,
             edges: this.model?.edges,
             scrollOffset: this.scroll?.getScrollOffset(),

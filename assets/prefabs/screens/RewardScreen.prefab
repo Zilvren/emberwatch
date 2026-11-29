@@ -771,7 +771,11 @@
     "dust": {
       "__id__": 30
     },
-    "_id": "f4b00HurMmdIDSE0Vjsf+gP"
+    "_id": "f4b00HurMmdIDSE0Vjsf+gP",
+    "surfaceBackdrop": {
+      "__uuid__": "5a9a0925-babf-43b1-b5a8-98ccf1479ce5@f9941",
+      "__expectedType__": "cc.SpriteFrame"
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",
@@ -5424,7 +5428,9 @@
     "__prefab": {
       "__id__": 253
     },
-    "heading": { "__id__": 57 },
+    "heading": {
+      "__id__": 57
+    },
     "cardHolders": [
       {
         "__id__": 68

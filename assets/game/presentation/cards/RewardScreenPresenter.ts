@@ -1,7 +1,7 @@
 import { Node, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { nodeDefinition, nodeTitle } from '../../core/content/GameScenario';
-import { expeditionRoomId } from '../../core/content/ExpeditionMap';
+import { expeditionRoomId, labyrinthRegion } from '../../core/content/ExpeditionMap';
 import { SceneAtmosphere } from '../effects/SceneAtmosphere';
 import type { UiState } from '../ui/UiState';
 import type { NativeViewWriter } from '../ui/NativeViewWriter';
@@ -33,7 +33,7 @@ export class RewardScreenPresenter {
         const world = screen.getChildByName('World')!;
         world.active = !openingDiscovery && !choice;
         if (world.active && g.scenario.labyrinth && g.rewards)
-            world.getComponent(SceneAtmosphere)?.setRoom(expeditionRoomId(g.expeditionMap, g.rewards.source));
+            world.getComponent(SceneAtmosphere)?.setRoom(expeditionRoomId(g.expeditionMap, g.rewards.source), 'labyrinth', labyrinthRegion(g.expeditionMap));
         if (discovery) {
             const b = g.battle;
             const reward = g.rewards;

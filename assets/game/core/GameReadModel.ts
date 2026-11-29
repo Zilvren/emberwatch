@@ -41,6 +41,7 @@ export type GameReadModel = ReadonlyValue<
         | 'overflowWeight'
         | 'usableCards'
         | 'currentNode'
+        | 'canChooseMapExit'
         | 'incomingDamage'
         | 'strength'
         | 'scenario'

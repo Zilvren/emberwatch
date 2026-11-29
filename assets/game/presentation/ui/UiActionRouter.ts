@@ -215,6 +215,9 @@ export class UiActionRouter {
             if (!Object.prototype.hasOwnProperty.call(g.scenario.routes, route)) return;
             this.actions.act({ type: 'choose-route', route });
             return;
+        } else if (id === 'map-continue' || (id === 'map-enter' && g.canChooseMapExit)) {
+            this.actions.act({ type: 'choose-map-exit', destination: id === 'map-continue' ? 'continue' : 'camp' });
+            return;
         } else if (id.startsWith('enter-') || id === 'map-enter') {
             this.actions.act(g.expeditionMap && id.startsWith('enter-')
                 ? { type: 'enter-node', id: id.slice(6) }

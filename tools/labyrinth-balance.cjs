@@ -27,7 +27,8 @@ function run(seed, route, tier, strategy) {
     let turns = 0, encounters = 0;
     for (let step = 0; step < 240 && g.phase !== 'failure'; step++) {
         if (g.phase === 'map' && g.currentNode === 'return') {
-            session.advanceTime(1);
+            if (g.canChooseMapExit) doIt({ type: 'choose-map-exit', destination: 'camp' });
+            else session.advanceTime(1);
             return { success: g.day === 2, health: g.health, turns, encounters };
         }
         if (g.phase === 'map') {

@@ -216,6 +216,7 @@ function battle(prefabs, backgrounds, placements = enemies) {
     if (backgrounds) {
         const atmosphere = world._components.map((link) => graph.graph[link.__id__]).find((c) => c.__type__ === script('SceneAtmosphere'));
         atmosphere.labyrinthBackdrop = backgrounds.passage;
+        atmosphere.surfaceBackdrop = asset(uuid('assets/ashen-survivor/light-cut-passage.png') + '@f9941', 'cc.SpriteFrame');
         atmosphere.labyrinthCourt = backgrounds.court;
     }
     save(file, graph.graph);
