@@ -108,7 +108,7 @@
 
 普通牌直接加入牌组。物资卡仍按携带规则计算容量，背包、卡面和提示隐藏负重数值。玩家受到未被格挡抵消的伤害时扣血。血量归零的当次攻击结算失败，返营按钮恢复初始血量。
 
-战斗中可点两侧的牌背查看对应牌堆。抽牌堆按牌名排列，同名的普通牌与临时牌分别归组并标出数量。弃牌堆按弃置时间倒序逐张陈列，最近弃置的在前。两个牌堆共用四列纵向网格，牌多时可滚动或拖动，Home 与 End 可跳至首尾。点牌打开行囊原有的大卡，可切换「完整说明」与「查看卡面」。返回按钮和 Escape 都会回到刚才的牌堆及滚动位置。行囊、抽牌堆和弃牌堆的列表与大卡共用灰紫石板和浅色切角边框。行囊列表按五列排布，大卡详情使用与两个牌堆相同尺寸的石板。
+战斗中可点两侧的牌背查看对应牌堆。背包、抽牌堆和弃牌堆共用同一个原生 InventoryPopup、五列 InventoryGrid、滚动区域及大卡详情。列表与详情均沿用背包的石板尺寸。每张牌独占一格，同名牌也能按实例独立查看。抽牌堆按牌名排列，弃牌堆最近弃置的在前，临时牌在自己的卡面下方标注「临时」。牌多时可纵向滚动或拖动，Home 与 End 可跳至首尾。返回按钮和 Escape 都会回到刚才的牌堆及滚动位置。
 
 原生资源为 `assets/prefabs/ui/HUD.prefab`、`SettingsPopup.prefab`、`BattlePilePopup.prefab` 和 `assets/prefabs/screens/BattleScreen.prefab`。图标和牌堆交互分别由 `assets/game/presentation/ui/PlayerControls.ts` 与 `assets/game/presentation/cards/BattlePilePanel.ts` 接入。
 

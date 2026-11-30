@@ -4,7 +4,7 @@
 
 2026-11-29 地下迷宫主角的出发血量与上限提高到 50。旧探索读档保留当前血量，下次出发或战败重试恢复到 50。战斗回血和休息均受所在章节上限约束，教学、盐原等既有章节上限为 10。实际伤害扣到 0 即进入失败。失败返营恢复初始补给、牌组与血量。正式探索结束仍推进一天并保留关键日志，教学失败仍在第 1 天。版本 3 存档将旧护甲读为血量，保留既有进度。已经结算、尚未整备的旧返营存档若为 0，转换为 1 点血量以保留返营结果。
 
-普通牌和物资点均计零重量。物资卡计算原有行囊与暂存容量，数值在玩家侧隐藏。战斗牌堆支持只读查看，抽牌堆归组并按牌名排序，弃牌堆最新在前。血量与容量规则见 `assets/game/core/systems/CombatRules.ts`、`InventoryRules.ts` 和 `assets/game/core/state/GameState.ts`。界面见 `designs/ui/wasteland-page-redesign.md`。
+普通牌和物资点均计零重量。物资卡计算原有行囊与暂存容量，数值在玩家侧隐藏。战斗牌堆复用背包五列列表，每张牌独占一格。抽牌堆按牌名排序，弃牌堆最新在前。血量与容量规则见 `assets/game/core/systems/CombatRules.ts`、`InventoryRules.ts` 和 `assets/game/core/state/GameState.ts`。界面见 `designs/ui/wasteland-page-redesign.md`。
 
 ## 2026-11-28 · 焦土迷宫随机遭遇与怪物动作
 

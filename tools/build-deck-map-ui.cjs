@@ -615,6 +615,7 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
             edit.node,
             supply.node,
         ]);
+        comp(g, g.root, script('ModalPanel')).keyboardScroll = ref(v.scroll);
         inventoryTablets(g);
         save(g);
     }

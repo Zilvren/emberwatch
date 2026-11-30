@@ -19,6 +19,8 @@ test('screen and popup order can change; missing, duplicate and unknown identiti
   assert.throws(()=>namedBindings(keys,[...entries,{key:'typo',value:{}}],'测试'),/未知/);
  }
  assert.equal(popupKey('bag'),'inventory');assert.equal(popupKey('repair'),'confirmation');assert.equal(popupKey(null),null);
+ assert.equal(popupKey('draw-pile'),popupKey('bag'));assert.equal(popupKey('discard-pile'),popupKey('bag'));
+ assert.equal(popupKey('supply-bag'),'battle-pile');
 });
 test('domain context and read-model permissions are enforced by TypeScript',()=>{
  const {ts}=require('../tools/load-ts.cjs');

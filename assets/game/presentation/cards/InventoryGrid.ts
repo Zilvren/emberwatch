@@ -9,14 +9,23 @@ import {
     UITransform,
 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
+import type { OwnedCard } from '../../core/SurvivalGame';
 import type { UiState } from '../ui/UiState';
 import { ButtonAction } from '../ui/ButtonAction';
 import { inventoryCardView, visibleInventory } from './InventoryViewModel';
 import { SelectableCard } from './SelectableCard';
 import { CardReader } from './CardReader';
+import { combatPileCards, isCombatPile, PILE_TITLES } from './BattlePileModel';
 import { cardGridHeight, placeGridCard } from './CardGridLayout';
 import { missingSynthesisMaterials } from '../../core/content/RecipeCatalog';
 const { ccclass, property } = _decorator;
+const COLUMNS = 5;
+interface GridEntry {
+    card: Readonly<Pick<OwnedCard, 'id' | 'kind' | 'packedWeight'>>;
+    status: string;
+    selected: boolean;
+    neededForSynthesis?: boolean;
+}
 
 @ccclass('InventoryGrid')
 export class InventoryGrid extends Component {
@@ -33,17 +42,14 @@ export class InventoryGrid extends Component {
     @property({ type: [ButtonAction] }) filters: ButtonAction[] = [];
     private readonly entries = new Map<string, SelectableCard>();
     private filterKey = '';
-    refresh(game: GameReadModel, ui: Readonly<UiState>): void {
-        if (!this.content || !this.cardPrefab) return;
-        const field = !!game.scenario.fieldDeck;
-        const runBattleDeck = !!game.scenario.runDeck && ui.bagFilter === 'deck';
-        const supplyBag = ui.bagFilter === 'supplies';
-        const cards = visibleInventory(game, ui.bagFilter, ui.bagSort);
-        const missing = runBattleDeck
-            ? missingSynthesisMaterials(game.content.catalog.recipes, game.usableCards)
-            : new Set<string>();
-        const alive = new Set(game.cards.map((card) => card.id));
-        const shown = new Set(cards.map((card) => card.id));
+
+    onDisable(): void {
+        if (isCombatPile(this.filterKey)) this.filterKey = '';
+    }
+
+    private renderGrid(game: GameReadModel, cards: GridEntry[], collection: readonly { id: string }[], key: string): void {
+        const alive = new Set(collection.map(card => card.id));
+        const shown = new Set(cards.map(entry => entry.card.id));
         for (const [id, view] of this.entries) {
             view.node.active = shown.has(id);
             if (!alive.has(id)) {
@@ -51,35 +57,65 @@ export class InventoryGrid extends Component {
                 this.entries.delete(id);
             }
         }
-        cards.forEach((card, index) => {
+        cards.forEach(({card, status, selected, neededForSynthesis}, index) => {
             let view = this.entries.get(card.id);
             if (!view) {
                 const node = instantiate(this.cardPrefab!);
-                node.parent = this.content;
+                node.parent = this.content!;
                 view = node.getComponent(SelectableCard)!;
                 this.entries.set(card.id, view);
             }
             view.node.active = true;
-            placeGridCard(view.node, index, 5);
-            const state = inventoryCardView(card, game);
-            view.show(
-                card.kind,
-                game,
-                'inspect-' + card.id,
-                ui.deckEdit ? card.selected : ui.inspectedCard === card.id,
-                state.status,
-                true,
-                '',
-                missing.has(card.kind),
-                card.packedWeight
-            );
+            placeGridCard(view.node, index, COLUMNS);
+            view.show(card.kind, game, 'inspect-' + card.id, selected, status, true, '', neededForSynthesis, card.packedWeight);
         });
-        this.content.getComponent(UITransform)!.height = cardGridHeight(cards.length, 5, 590);
-        const key = ui.bagFilter + ':' + ui.bagSort + ':' + ui.deckEdit;
+        const height = this.scroll!.getComponent(UITransform)!.height;
+        this.content!.getComponent(UITransform)!.height = cardGridHeight(cards.length, COLUMNS, height);
         if (key !== this.filterKey) {
-            this.scroll?.scrollToTop(0);
+            this.scroll!.stopAutoScroll();
+            this.scroll!.scrollToTop(0);
             this.filterKey = key;
         }
+    }
+
+    refresh(game: GameReadModel, ui: Readonly<UiState>): void {
+        if (!this.content || !this.scroll || !this.cardPrefab) return;
+        const title = this.listContent.getChildByName('InventoryTitle')?.getComponent(Label);
+        const reader = this.reader?.getComponent(CardReader);
+        const pile = isCombatPile(ui.overlay) ? ui.overlay : null;
+        for (const button of this.filters) button.node.active = !pile;
+        if (this.sortButton) this.sortButton.node.active = !pile;
+        if (pile) {
+            const cards = combatPileCards(game, pile);
+            this.renderGrid(game, cards.map(card => ({
+                card, status: card.temporary ? '临时' : '', selected: card.id === ui.inspectedCard,
+            })), cards, pile);
+            if (title) title.string = PILE_TITLES[pile] + '　' + cards.length;
+            if (this.summary) this.summary.string = pile === 'draw-pile' ? '按牌名排列' : '按弃置顺序排列 · 最近的在前';
+            if (this.hint) this.hint.string = cards.length ? '点击卡牌查看详情' : '';
+            if (this.modeButton) this.modeButton.node.active = false;
+            if (this.emptyLabel) {
+                this.emptyLabel.string = '牌堆为空';
+                this.emptyLabel.node.active = cards.length === 0;
+            }
+            const selected = ui.cardReaderOpen ? cards.find(card => card.id === ui.inspectedCard) : undefined;
+            this.listContent.active = !selected;
+            reader?.show(game, selected ? { from: pile, card: selected } : null, ui.cardReaderDetails);
+            return;
+        }
+
+        const field = !!game.scenario.fieldDeck;
+        const runBattleDeck = !!game.scenario.runDeck && ui.bagFilter === 'deck';
+        const supplyBag = ui.bagFilter === 'supplies';
+        const cards = visibleInventory(game, ui.bagFilter, ui.bagSort);
+        const missing = runBattleDeck
+            ? missingSynthesisMaterials(game.content.catalog.recipes, game.usableCards)
+            : new Set<string>();
+        this.renderGrid(game, cards.map(card => ({
+            card, status: inventoryCardView(card, game).status,
+            selected: ui.deckEdit ? card.selected : ui.inspectedCard === card.id,
+            neededForSynthesis: missing.has(card.kind),
+        })), game.cards, ui.bagFilter + ':' + ui.bagSort + ':' + ui.deckEdit);
         if (this.summary) {
             if (supplyBag) {
                 const packed = cards.filter((card) => card.zone === 'base').length;
@@ -117,7 +153,6 @@ export class InventoryGrid extends Component {
             this.modeButton.setEnabled(!!game.scenario.labyrinth || game.phase === 'rest');
             if (game.scenario.labyrinth) this.modeButton.setVariant(supplyBag ? 'primary' : 'quiet');
         }
-        const title = this.listContent.getChildByName('InventoryTitle')?.getComponent(Label);
         if (title)
             title.string = supplyBag ? '物资行囊' : field ? '本局战斗牌' : runBattleDeck ? '本局卡组' : '行囊 / 本次探索';
         this.sortButton?.setText(
@@ -142,7 +177,7 @@ export class InventoryGrid extends Component {
         });
         const selected = ui.cardReaderOpen ? game.cards.find(card => card.id === ui.inspectedCard) : undefined;
         this.listContent.active = !selected;
-        this.reader?.getComponent(CardReader)?.show(game, selected ? {
+        reader?.show(game, selected ? {
             from: 'bag', card: selected, runBattleDeck, neededForSynthesis: missing.has(selected.kind),
         } : null, ui.cardReaderDetails);
     }

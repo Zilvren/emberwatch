@@ -45,22 +45,27 @@ function fixedRewards() {
     c.session.execute({ type: 'enter-node' });
     return c;
 }
-test('both combat piles open the inventory reader at any index and return to the same pile', () => {
+test('both combat piles give every card its own entry and open the inventory reader at any index', () => {
     const { enterEncounterPreview } = load(path.join(root, 'assets/game/presentation/dev/EncounterPreview.ts'));
+    const { combatPileCards } = load(path.join(root, 'assets/game/presentation/cards/BattlePileModel.ts'));
     const c = setup();
     enterEncounterPreview(c.session);
-    c.game.battle.draw = ['attack', 'dodge', 'knife', 'heavy', 'repair', 'attack']
-        .map((kind, i) => ({ id: 'draw-' + i, kind, temporary: false }));
-    c.game.battle.discard = c.game.battle.draw.slice();
-    const before = c.game.exportState();
-    for (const [pile, last] of [['draw-pile', 4], ['discard-pile', 5]]) {
+    const cards = ['attack', 'dodge', 'dodge', 'attack', 'dodge', 'attack']
+        .map((kind, i) => ({ id: 'draw-' + i, kind, temporary: i === 1 || i === 3 }));
+    c.game.battle.draw = cards.slice();
+    c.game.battle.discard = cards.slice();
+    const before = structuredClone(c.game.exportState());
+    for (const pile of ['draw-pile', 'discard-pile']) {
+        const order = pile === 'draw-pile' ? [2, 4, 1, 0, 5, 3] : [5, 4, 3, 2, 1, 0];
+        assert.deepEqual(combatPileCards(c.session.view, pile), order.map(i => cards[i]));
+        const last = cards.length - 1;
         c.click(pile);
         c.click('pile-next');
         assert.equal(c.ui.pilePage, 0);
-        c.click('pile-inspect-' + (last + 1));
+        c.click('inspect-missing-copy');
         assert.equal(c.ui.cardReaderOpen, false);
-        c.click('pile-inspect-' + last);
-        assert.equal(c.ui.pileSelection, last);
+        c.click('inspect-' + cards[order[last]].id);
+        assert.equal(c.ui.inspectedCard, cards[order[last]].id);
         assert.equal(c.ui.cardReaderOpen, true);
         c.click('bag-details');
         assert.equal(c.ui.cardReaderDetails, true);
@@ -70,7 +75,8 @@ test('both combat piles open the inventory reader at any index and return to the
         c.click('bag-reader-close');
         assert.equal(c.ui.cardReaderOpen, false);
         assert.equal(c.ui.overlay, pile);
-        c.click('pile-inspect-0');
+        c.click('inspect-' + cards[order[0]].id);
+        assert.equal(c.ui.inspectedCard, cards[order[0]].id);
         assert.equal(c.ui.cardReaderDetails, false);
         c.click('modal-cancel');
         assert.equal(c.ui.overlay, pile);
@@ -82,20 +88,20 @@ test('both combat piles open the inventory reader at any index and return to the
 });
 
 test('the supply backpack reads only carried supply cards and inspection leaves the checkpoint intact', () => {
-    const { battlePileEntries } = load(path.join(root, 'assets/game/presentation/cards/BattlePileModel.ts'));
+    const { supplyBagEntries } = load(path.join(root, 'assets/game/presentation/cards/BattlePileModel.ts'));
     const c = setup();
     c.game.cards = c.game.cards.filter(card => c.game.content.cards[card.kind].role !== 'supply');
     c.game.storedSupplies = {salvage_rope: 7};
     c.click('supply-bag');
     assert.equal(c.ui.overlay, 'supply-bag');
-    assert.deepEqual(battlePileEntries(c.session.view,'supply-bag'), []);
+    assert.deepEqual(supplyBagEntries(c.session.view), []);
     c.click('modal-close');
     for (const id of ['first','second'])
         c.game.cards.push({id,kind:'salvage_rope',found:true,selected:false,zone:'base'});
     const before = c.game.exportState();
     c.click('supply-bag');
-    assert.deepEqual(battlePileEntries(c.session.view,'supply-bag'),
-        [{kind:'salvage_rope',count:2,temporary:false,packedWeight:c.game.content.cards.salvage_rope.weight}]);
+    assert.deepEqual(supplyBagEntries(c.session.view),
+        [{kind:'salvage_rope',count:2,packedWeight:c.game.content.cards.salvage_rope.weight}]);
     c.click('pile-inspect-0');
     assert.equal(c.ui.pileSelection,0);
     c.click('modal-cancel');
@@ -104,7 +110,7 @@ test('the supply backpack reads only carried supply cards and inspection leaves 
     const current = c.game.content.cards.salvage_rope.weight;
     const original = current === 1 ? 2 : 1;
     c.game.cards.push({id:'earlier',kind:'salvage_rope',found:true,selected:false,zone:'base',packedWeight:original});
-    const groups = battlePileEntries(c.session.view,'supply-bag');
+    const groups = supplyBagEntries(c.session.view);
     assert.equal(groups.find(group => group.packedWeight === original).count, 1);
     assert.equal(groups.find(group => group.packedWeight === current).count, 2);
 });

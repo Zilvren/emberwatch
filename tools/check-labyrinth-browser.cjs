@@ -222,6 +222,19 @@ async function visitSettings(page, native) {
 
 async function visitPile(page, native, id) {
     const before = await native.save();
+    const frame = () => page.evaluate(() => {
+        const grid = cc.director.getScene().getComponentInChildren('InventoryGrid');
+        const art = grid.listContent.getChildByName('InventoryScrim').getChildByName('InventoryTablet');
+        const size = art.getComponent('cc.UITransform').contentSize;
+        const viewport = grid.scroll.node.getComponent('cc.UITransform').contentSize;
+        return { active: grid.node.activeInHierarchy, grid: grid.uuid, list: grid.listContent.uuid,
+            scroll: grid.scroll.node.uuid, content: grid.content.uuid, tablet: art.uuid, reader: grid.reader.uuid,
+            width: size.width, height: size.height, scrollWidth: viewport.width, scrollHeight: viewport.height };
+    });
+    await native.click('bag');
+    const bagFrame = await frame();
+    assert.equal(bagFrame.active, true);
+    await native.click('modal-close');
     await page.mouse.move(...await native.target(id));
     const hoveredSurfaceAlpha = await page.evaluate(id => {
         const action = cc.director.getScene().getComponentsInChildren('ButtonAction')
@@ -231,39 +244,41 @@ async function visitPile(page, native, id) {
     assert.equal(hoveredSurfaceAlpha, 0);
     await native.click(id);
     assert.equal((await native.state()).overlay, id);
+    assert.deepEqual(await frame(), bagFrame);
     const panel = () => page.evaluate(() => {
-        const view = cc.director.getScene().getComponentInChildren('BattlePilePanel');
-        const cards = view.pileScroll.content.getComponentsInChildren('SelectableCard');
+        const grid = cc.director.getScene().getComponentInChildren('InventoryGrid');
+        const cards = grid.content.getComponentsInChildren('SelectableCard').filter(c => c.node.activeInHierarchy)
+            .sort((a, b) => b.node.position.y - a.node.position.y || a.node.position.x - b.node.position.x);
         return {
-            title: view.title.string,
-            hint: view.hint.string,
-            paged: view.next.node.activeInHierarchy,
-            cards: cards.filter(card => card.node.activeInHierarchy)
-                .map(card => ({ kind: card.card.kind, expanded: card.card.expanded, badge: card.badge?.string })),
+            title: grid.listContent.getChildByName('InventoryTitle').getComponent('cc.Label').string,
+            empty: grid.emptyLabel.string,
+            cards: cards.map(card => ({ id: card.action.actionId, kind: card.card.kind, y: card.node.position.y, badge: card.badge.string })),
         };
     });
     const expected = id === 'draw-pile' ? before.battle.draw : before.battle.discard;
     const current = await panel();
-    assert.ok(current.title.endsWith(String(expected.length)));
+    assert.equal(current.title, (id === 'draw-pile' ? '抽牌堆' : '弃牌堆') + '　' + expected.length);
     if (expected.length) {
-        assert.equal(current.paged, false);
-        if (id === 'discard-pile')
-            assert.deepEqual(current.cards.map(card => card.kind), expected.slice().reverse().map(card => card.kind));
-        else {
-            assert.equal(current.cards.length, new Set(expected.map(card => card.kind + '/' + card.temporary)).size);
-            assert.ok(current.cards.every(card => /×\d/.test(card.badge)));
+        const shown = current.cards.map(({ id, kind, badge }) => ({ id, kind, badge }));
+        const copies = expected.map(card => ({ id: 'inspect-' + card.id, kind: card.kind, badge: card.temporary ? '临时' : '' }));
+        if (id === 'draw-pile') {
+            const byId = (a, b) => a.id.localeCompare(b.id);
+            assert.deepEqual(shown.sort(byId), copies.sort(byId));
+        } else {
+            assert.deepEqual(shown, copies.reverse());
         }
-        if (current.cards.length > 4) {
-            await page.mouse.move(...await native.target('pile-inspect-0'));
+        assert.equal(new Set(current.cards.slice(0, 5).map(card => card.y)).size, 1);
+        if (current.cards.length > 5) {
+            await page.mouse.move(...await native.target(current.cards[0].id));
             await page.mouse.wheel(0, 480);
             await page.waitForFunction(() => cc.director.getScene()
-                .getComponentInChildren('BattlePilePanel').pileScroll.getScrollOffset().y > 0);
+                .getComponentInChildren('InventoryGrid').scroll.getScrollOffset().y > 0);
             await page.keyboard.press('Home');
             await page.waitForFunction(() => cc.director.getScene()
-                .getComponentInChildren('BattlePilePanel').pileScroll.getScrollOffset().y < 1);
+                .getComponentInChildren('InventoryGrid').scroll.getScrollOffset().y < 1);
         }
         await image(page, 'controls-' + id);
-        await native.click('pile-inspect-0');
+        await native.click(current.cards[0].id);
         const readerState = () => page.evaluate(() => {
             const reader = cc.director.getScene().getComponentInChildren('InventoryGrid').reader;
             const face = reader.getComponentInChildren('SelectableCard').card;
@@ -276,7 +291,7 @@ async function visitPile(page, native, id) {
         assert.equal((await readerState()).open, false);
         assert.equal((await native.state()).overlay, id);
     } else {
-        assert.equal(current.hint, '牌堆为空');
+        assert.equal(current.empty, '牌堆为空');
         assert.deepEqual(current.cards, []);
         await image(page, 'controls-empty-pile');
     }

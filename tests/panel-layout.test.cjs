@@ -45,7 +45,10 @@ test('the backpack list and card reader use the sliced battle-pile tablet and ma
     const grid = inventory.find(c => c.__type__ === script('InventoryGrid'));
     const reader = inventory.find(c => c.__type__ === script('CardReader'));
     const listShade = child(inventory, inventory[grid.listContent.__id__], 'InventoryScrim');
-    const readerShade = inventory[inventory[reader.bagBackdrop.__id__].node.__id__];
+    const readerShade = child(inventory, inventory[reader.node.__id__], 'ReaderScrim');
+    assert.deepEqual(inventory.find(c => c.__type__ === script('ModalPanel') &&
+        c.node.__id__ === inventory[0].data.__id__).keyboardScroll, grid.scroll);
+    assert.equal(pile.some(c => c.__type__ === 'cc.ScrollView'), false);
     const pileRoot = pile[pile[0].data.__id__];
     const pileShade = child(pile, pileRoot, 'DismissBackdrop');
     const pileTablet = child(pile, child(pile, pileRoot, 'Panel'), 'InsetTablet');

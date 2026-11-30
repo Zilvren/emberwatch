@@ -1891,6 +1891,22 @@
     "gallery": "viking://~/resources/projects/the-end/docs/painted-intents-20261128/",
     "archive": "六张截图和实机报告已从归档取回，SHA-256 校验通过。归档服务缺少本地嵌入模型，截图语义索引失败。"
   },
+  "individualPileCards20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "已验证同一原生组件、完整五列宽度、独立卡位与读牌返回",
+    "scope": "feat/mgq/202611，主游戏背包与两个战斗牌堆。",
+    "behavior": "抽牌堆按牌名排列，弃牌堆按最近弃置在前排列。两者都按战斗卡的实例 ID 使用背包原有的 inspect 操作，每张牌各占一格，临时牌单独标记。",
+    "native": "三个入口共同指向 InventoryPopup 的同一 InventoryGrid、InventoryList、卡牌容器、ScrollView、列表石板和 CardReader。列表石板 1320×840，滚动区域 1240×570，卡牌缩放 0.84，首行横坐标为 −448、−224、0、224 和 448。",
+    "verification": "在 Pink 编辑器、模拟触摸和 Web Desktop 分别比对三个入口的运行时实例标识、尺寸与卡位。种子 1 的三张护住要害和两张投石完整占满第一行，可分别点开。核对五张真实弃牌的逆序、15 张重复及临时牌的滚动和返回、背包筛选与物资背包，浏览前后的战斗快照一致。",
+    "checks": "类型、架构和 Web Desktop 构建通过。全量 271 项通过 255 项，16 项既有失败与改动前一致。",
+    "evidence": [
+      "output/playwright/single-pile-cards/before.json",
+      "output/playwright/single-pile-cards/shared-editor.json",
+      "output/playwright/single-pile-cards/shared-touch.json",
+      "output/playwright/single-pile-cards/shared-export.json"
+    ]
+  },
   "inventoryTablet20261130": {
     "project": "The end",
     "date": "2026-11-30",

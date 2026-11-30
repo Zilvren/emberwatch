@@ -111,9 +111,6 @@ function inventoryTablets(g) {
     g.graph[listScrim]._lpos = N.vec(0, -offsetY);
     tabletArt(g, listScrim, 'InventoryTablet', width, height);
     tabletArt(g, readerScrim, 'InventoryReaderTablet', 1008, 650);
-    const opacity = component(g, readerScrim, 'cc.UIOpacity') ??
-        g.graph[g.component(readerScrim, 'cc.UIOpacity', { _opacity: 255 })];
-    component(g, reader, N.script('CardReader')).bagBackdrop = N.ref(g.graph.indexOf(opacity));
 }
 function roundLabel(g, bar) {
     let id = child(g,g.root,'BattleRound');

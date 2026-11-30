@@ -134,7 +134,7 @@ function settings() {
 }
 function piles() {
     const {g,panel}=modal(pilesFile,'BattlePilePopup','battle-pile',1008,650);
-    const title=label(g,panel,'PileTitle','抽牌堆',0,264,650,52,34,'f4e6d4',true);
+    const title=label(g,panel,'PileTitle','物资背包',0,264,650,52,34,'f4e6d4',true);
     const hint=label(g,panel,'PileHint','',0,218,800,35,18,'cdbcc9');
     const holders=[-295,0,295].map((x,i)=>g.node('PileCard'+i,panel,x,4,224,340));
     const page=label(g,panel,'PilePage','',0,-256,134,42,18,'e0c6a3');
@@ -145,10 +145,6 @@ function piles() {
         previous:actionRef(g,prev),next:actionRef(g,next),emptyBag:N.ref(hudArt.emptyBag(g,panel)),
         closeButton:N.ref(child(g,panel,'modal-close'))});
     hudArt.tablet(g,panel);
-    const {view, scroll} = U.verticalViewport(g, panel, 'PileViewport', 0, -48, 928, 472);
-    g.graph[view]._active = false;
-    comp(g, panel, N.script('BattlePilePanel')).pileScroll = N.ref(scroll);
-    comp(g, g.root, N.script('ModalPanel')).keyboardScroll = N.ref(scroll);
     g.save();
 }
 function stacks() {

@@ -6,7 +6,7 @@ import { entryTier, affordableEntryTier } from '../../core/content/EntryTiers';
 import { initialRecipeBrowse, recipeBrowse } from './RecipePanelModel';
 import { atGateCamp, CAMP_SHELF_PAGE_SIZE, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
 import { CAMP_RELICS, CAMP_SKILLS } from '../../core/content/GateCamp';
-import { battlePileEntries, isCardPile, isCombatPile, PILE_PAGE_SIZE } from '../cards/BattlePileModel';
+import { type CombatPile, isCardPile, isCombatPile, PILE_PAGE_SIZE, supplyBagEntries } from '../cards/BattlePileModel';
 export type UiSound = 'tap' | 'loot' | 'heal';
 export interface UiActions {
     act(command: GameCommand, sound?: UiSound): void;
@@ -34,7 +34,7 @@ export class UiActionRouter {
             else if (id.startsWith('camp-')) this.campPageAction(id, event.payload);
             return;
         }
-        const combatPile = isCombatPile(this.ui.overlay);
+        const combatPile = isCombatPile(this.ui.overlay) ? this.ui.overlay : null;
         if (this.ui.cardReaderOpen && (this.ui.overlay === 'bag' || combatPile)) {
             const back = id === 'bag-reader-close' || id === 'modal-close' || id === 'modal-cancel';
             if (id === 'bag-details' || back) {
@@ -45,6 +45,10 @@ export class UiActionRouter {
                 return;
             }
             if (combatPile) return;
+        }
+        if (id.startsWith('inspect-') && (this.ui.overlay === 'bag' || combatPile)) {
+            this.inspectCard(id.slice(8), combatPile);
+            return;
         }
         if (isCardPile(this.ui.overlay) || isCardPile(id)) {
             this.pileAction(id);
@@ -135,19 +139,6 @@ export class UiActionRouter {
             this.ui.deckEdit = !this.ui.deckEdit;
             if (this.ui.deckEdit) this.ui.bagFilter = 'all';
             this.ui.cardReaderOpen = false;
-        } else if (id.startsWith('inspect-') && this.ui.overlay === 'bag') {
-            const card = g.cards.find((card) => card.id === id.slice(8));
-            if (!card) return;
-            this.ui.inspectedCard = card.id;
-            this.ui.cardReaderDetails = false;
-            if (this.ui.deckEdit && g.phase === 'rest') {
-                if (card.zone !== 'base' || card.kind === 'cash')
-                    this.actions.message('此卡不能编入出战牌组');
-                else {
-                    this.actions.act({ type: 'toggle-card', id: card.id });
-                    return;
-                }
-            } else this.ui.cardReaderOpen = true;
         } else if (
             id.startsWith('reward-select-') &&
             !this.ui.overlay &&
@@ -274,6 +265,25 @@ export class UiActionRouter {
         this.actions.sound('tap');
         this.actions.refresh();
     }
+
+    private inspectCard(id: string, pile: CombatPile | null): void {
+        const game = this.session.view;
+        const cards = pile === 'draw-pile' ? game.battle?.draw : pile === 'discard-pile' ? game.battle?.discard : game.cards;
+        const card = cards?.find(candidate => candidate.id === id);
+        if (!card) return;
+        this.ui.inspectedCard = card.id;
+        this.ui.cardReaderDetails = false;
+        if (!pile && this.ui.deckEdit && game.phase === 'rest' && 'zone' in card) {
+            if (card.zone === 'base' && card.kind !== 'cash') {
+                this.actions.act({ type: 'toggle-card', id: card.id });
+                return;
+            }
+            this.actions.message('此卡不能编入出战牌组');
+        } else this.ui.cardReaderOpen = true;
+        this.actions.sound('tap');
+        this.actions.refresh();
+    }
+
     private pileAction(id: string): void {
         const g = this.session.view, active = this.ui.overlay;
         if (isCardPile(id)) {
@@ -282,30 +292,24 @@ export class UiActionRouter {
             this.ui.overlay = id;
             this.ui.pilePage = 0;
             this.ui.pileSelection = -1;
+            this.ui.inspectedCard = '';
             this.ui.cardReaderOpen = false;
             this.ui.cardReaderDetails = false;
         } else if (isCardPile(active)) {
             if (id === 'modal-close' || id === 'modal-cancel') this.ui.overlay = null;
-            else {
-                const entries = battlePileEntries(g, active);
+            else if (active === 'supply-bag') {
+                const entries = supplyBagEntries(g);
                 if (id === 'pile-prev' || id === 'pile-next') {
-                    if (active !== 'supply-bag') return;
                     const last = Math.max(0, Math.ceil(entries.length / PILE_PAGE_SIZE) - 1);
                     this.ui.pilePage = Math.max(0, Math.min(last, this.ui.pilePage + (id === 'pile-prev' ? -1 : 1)));
                     this.ui.pileSelection = -1;
                 } else if (id.startsWith('pile-inspect-')) {
                     const index = Number(id.slice('pile-inspect-'.length));
                     if (!Number.isInteger(index) || !entries[index]) return;
-                    if (active === 'supply-bag') {
-                        if (Math.floor(index / PILE_PAGE_SIZE) !== this.ui.pilePage) return;
-                        this.ui.pileSelection = this.ui.pileSelection === index ? -1 : index;
-                    } else {
-                        this.ui.pileSelection = index;
-                        this.ui.cardReaderOpen = true;
-                        this.ui.cardReaderDetails = false;
-                    }
+                    if (Math.floor(index / PILE_PAGE_SIZE) !== this.ui.pilePage) return;
+                    this.ui.pileSelection = this.ui.pileSelection === index ? -1 : index;
                 } else return;
-            }
+            } else return;
         } else return;
         this.actions.sound('tap');
         this.actions.refresh();

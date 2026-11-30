@@ -1,5 +1,11 @@
 # The end UX 与画面复核
 
+## 2026-11-30 · 背包五列列表共用于两个战斗牌堆
+
+《The end》开发分支 `feat/mgq/202611`。在 `TheEnd.scene` 中依次打开背包、抽牌堆和弃牌堆，三次访问取得同一个 `InventoryGrid` 实例、`ScrollView`、内容节点、石板和大卡。列表石板均为 1320×840，滚动区域均为 1240×570 设计单位，首行五个卡位的位置及缩放完全一致。
+
+用种子 1 开局，三张「护住要害」和两张「投石」在同一行依次展开，每一张都能按自己的卡牌 ID 打开详情。结束回合后，弃牌堆按最近弃置在前的顺序逐张占用同一排五格。15 张牌的临时测试覆盖同名普通牌和临时牌、滚动到末行、读牌和原位返回。查看前后的战斗快照一致。[背包](../../../output/playwright/single-pile-cards/shared-editor-bag.png) · [抽牌堆](../../../output/playwright/single-pile-cards/shared-editor-draw-five.png) · [弃牌堆](../../../output/playwright/single-pile-cards/shared-editor-discard-five.png)
+
 ## 2026-11-30 · 背包列表与详情的石板背景
 
 《The end》开发分支 `feat/mgq/202611` 使用同一张 `field-tablet` 九宫格贴图绘制背包、抽牌堆和弃牌堆。背包列表的石板为 1320×840 设计单位，容纳原有五列卡牌、筛选、排序和底部操作区。背包详情的石板居中显示，尺寸与牌堆详情同为 1008×650。

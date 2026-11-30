@@ -7,7 +7,6 @@ import { popupKey } from './ViewBindings';
 import type { NativeViewWriter } from './NativeViewWriter';
 import type { ButtonVariant } from './ButtonStyle';
 import { InventoryGrid } from '../cards/InventoryGrid';
-import { CardReader } from '../cards/CardReader';
 import { InventoryRowPresentation } from '../cards/InventoryRowPresentation';
 import { RouteMap } from '../map/RouteMap';
 import { EntrySelection } from './EntrySelection';
@@ -15,7 +14,6 @@ import { RecipePanel } from './RecipePanel';
 import { rulesNotice } from './RulesNoticeModel';
 import { CampStationPanel } from './CampStationPanel';
 import { BattlePilePanel } from '../cards/BattlePilePanel';
-import { isCardPile, isCombatPile } from '../cards/BattlePileModel';
 /** Overlay projection only; input decisions are owned by UiActionRouter. */
 export class PopupPresenter {
     constructor(
@@ -32,37 +30,34 @@ export class PopupPresenter {
     render(): void {
         const g = this.game;
         const key = popupKey(this.ui.overlay);
-        const grid = this.popups.inventory.getComponent(InventoryGrid);
-        const reader = grid?.reader?.getComponent(CardReader) ?? null;
-        reader?.mount(isCombatPile(this.ui.overlay) ? this.popups['battle-pile'] : this.popups.inventory);
         for (const id of Object.keys(this.popups)) this.popups[id].active = id === key;
         if (key === 'settings') this.view.button(this.popups.settings, 'audio', this.isMuted() ? '声音关' : '声音开');
-        if (key === 'battle-pile' && isCardPile(this.ui.overlay))
-            this.popups[key].getComponentInChildren(BattlePilePanel)?.render(g, this.ui.overlay, this.ui, reader);
+        if (key === 'battle-pile')
+            this.popups[key].getComponentInChildren(BattlePilePanel)?.render(g, this.ui);
         if (key === 'camp-station' && this.ui.overlay === 'camp-talk') {
             const sheet = this.popups[key].getComponentInChildren(CampStationPanel)!;
             sheet.render(this.ui.campTopic);
         }
         if (key === 'inventory') {
-            const popup = this.popups.inventory,
-                max = Math.max(0, Math.ceil(g.cards.length / 6) - 1);
-            this.ui.page = Math.max(0, Math.min(this.ui.page, max));
-            this.view.text(popup, {
-                'bag/text1': `本次探索 · ${g.usableCards.length} 张战斗牌`,
-                'bag/text20': `${this.ui.page + 1} / ${max + 1}`,
-                'bag/text21': g.scenario.runDeck || g.scenario.labyrinth ? '物资卡带回仓库，战斗牌进入本局卡组。'
-                    : g.scenario.fieldDeck ? '发现的牌在本次探索内使用。' : '点击卡牌查看详情。',
-            });
-            if (grid) grid.refresh(g, this.ui);
-            else
-                popup
-                    .getComponentsInChildren(InventoryRowPresentation)
+            const popup = this.popups.inventory;
+            const grid = popup.getComponent(InventoryGrid);
+            if (this.ui.overlay === 'bag') {
+                const max = Math.max(0, Math.ceil(g.cards.length / 6) - 1);
+                this.ui.page = Math.max(0, Math.min(this.ui.page, max));
+                this.view.text(popup, {
+                    'bag/text1': `本次探索 · ${g.usableCards.length} 张战斗牌`,
+                    'bag/text20': `${this.ui.page + 1} / ${max + 1}`,
+                    'bag/text21': g.scenario.runDeck || g.scenario.labyrinth ? '物资卡带回仓库，战斗牌进入本局卡组。'
+                        : g.scenario.fieldDeck ? '发现的牌在本次探索内使用。' : '点击卡牌查看详情。',
+                });
+                if (!grid) popup.getComponentsInChildren(InventoryRowPresentation)
                     .forEach((row, i) => row.refresh(g.cards[this.ui.page * 6 + i], g));
-            this.view.button(popup, 'bag-prev', undefined, this.ui.page > 0);
-            this.view.button(popup, 'bag-next', undefined, this.ui.page < max);
+                this.view.button(popup, 'bag-prev', undefined, this.ui.page > 0);
+                this.view.button(popup, 'bag-next', undefined, this.ui.page < max);
+            }
+            if (grid) grid.refresh(g, this.ui);
             for (const action of popup.getComponentsInChildren(ButtonAction))
-                if (action.actionId === 'discard-supply')
-                    action.node.active = false;
+                if (action.actionId === 'discard-supply') action.node.active = false;
         }
         if (key === 'map') this.popups.map?.getComponentInChildren(RouteMap)?.refresh(g, true);
         if (key === 'recipes') {

@@ -1,4 +1,5 @@
 import type { GameReadModel } from '../../core/GameReadModel';
+import type { CombatCard } from '../../core/SurvivalGame';
 
 export type CombatPile = 'draw-pile' | 'discard-pile';
 export type BattlePile = CombatPile | 'supply-bag';
@@ -11,26 +12,30 @@ export function isCombatPile(value: string | null): value is CombatPile {
 export function isCardPile(value: string | null): value is BattlePile {
     return isCombatPile(value) || value === 'supply-bag';
 }
-export interface PileEntry { kind: string; count: number; temporary: boolean; packedWeight?: number }
+export interface SupplyStack { kind: string; count: number; packedWeight: number }
 export const PILE_PAGE_SIZE = 3;
-export function battlePileEntries(game: GameReadModel, pile: BattlePile): PileEntry[] {
+
+export function combatPileCards(game: GameReadModel, pile: CombatPile): Readonly<CombatCard>[] {
     const battle = game.battle;
-    if (pile === 'discard-pile') return (battle?.discard ?? []).slice().reverse().map(card => ({
-        kind: card.kind, count: 1, temporary: card.temporary,
-    }));
-    const cards: ReadonlyArray<Omit<PileEntry, 'count'>> = pile === 'supply-bag'
-        ? game.cards.filter(card => game.content.cards[card.kind].role === 'supply')
-              .map(card => ({ kind: card.kind, temporary: false, packedWeight: card.packedWeight ?? game.content.cards[card.kind].weight }))
-        : battle?.draw ?? [];
-    const groups = new Map<string, PileEntry>();
-    for (const card of cards) {
-        const key = card.kind + (card.packedWeight !== undefined ? '/' + card.packedWeight : card.temporary ? '/temporary' : '');
+    if (!battle) return [];
+    if (pile === 'discard-pile') return battle.discard.slice().reverse();
+    return battle.draw.slice().sort((a, b) =>
+        game.content.cards[a.kind].name.localeCompare(game.content.cards[b.kind].name, 'zh-CN') ||
+        a.kind.localeCompare(b.kind) || Number(a.temporary) - Number(b.temporary));
+}
+
+export function supplyBagEntries(game: GameReadModel): SupplyStack[] {
+    const groups = new Map<string, SupplyStack>();
+    for (const card of game.cards) {
+        const definition = game.content.cards[card.kind];
+        if (definition.role !== 'supply') continue;
+        const packedWeight = card.packedWeight ?? definition.weight;
+        const key = card.kind + '/' + packedWeight;
         const existing = groups.get(key);
         if (existing) existing.count++;
-        else groups.set(key, {kind: card.kind, count: 1, temporary: card.temporary,
-            ...(card.packedWeight !== undefined ? { packedWeight: card.packedWeight } : {})});
+        else groups.set(key, { kind: card.kind, count: 1, packedWeight });
     }
     return Array.from(groups.values()).sort((a, b) =>
         game.content.cards[a.kind].name.localeCompare(game.content.cards[b.kind].name, 'zh-CN') ||
-        a.kind.localeCompare(b.kind) || (a.packedWeight ?? 0) - (b.packedWeight ?? 0) || Number(a.temporary) - Number(b.temporary));
+        a.kind.localeCompare(b.kind) || a.packedWeight - b.packedWeight);
 }
