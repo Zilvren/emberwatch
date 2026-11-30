@@ -17,6 +17,32 @@
 
 《The end》已实装。焦土迷宫里，执灯人通过收掌出牌触发格挡牌效，血条旁的盾形计数显示当前格挡。完全抵消敌方伤害时显示「完全格挡」浮字。旧盾形预制体 `BlockBurst`、主场景引用和获得格挡时的数值浮字已移除，露出角色动作和碎牌。原先共用盾形特效的抽牌、装备与敌方蓄势提示直接显示浮字。实现在 `assets/TheEnd.scene` 和 `assets/game/presentation/GameDirector.ts`。
 
+## 2026-11-30 · 折光石廊地图与四类节点（已接入）
+
+《The end》的纵向石廊原画为 1024×1536，放大镜与营地火盆排在一张 1774×887 的透明原画上。两张都用 ImageGen 参照项目原画重绘，源稿分别为 `art-source/ashen-labyrinth/interface/trail-court.png` 和同目录下的 `trail-waymarks.png`。战斗标记直接取 `art-source/ashen-labyrinth/combat-ui/intent-attack.png`，首领取垂幡守像的 `art-source/ashen-labyrinth/battle-bestiary/veil-idol/parts/mask.png`。
+
+显式执行 `node tools/prepare-trail-art.cjs` 将石廊编码为 JPEG（质量 93，4:4:4），再按各自剪影裁取四个节点、等比缩放并透明补齐到 240×240。导入位置为 `assets/ashen-labyrinth/interface/trail-*`，场景与只读地图通过原有的 SpriteFrame UUID 引用素材。预制件的显式组装入口为 `node tools/build-deck-map-ui.cjs --route-folio`。
+
+每个候选有 144×144 的原生按钮，94×94 的绘画图标从上方受光。当前地点和地标使用 56×56 的绘画，普通历史节点为 40×40。主图与只读图共用素材，石庭原画由视口遮罩裁切并保持宽高比。节点定位和脚印由 `assets/game/presentation/map/RouteMap.ts`、`RoutePoint.ts` 与 `TrailEngraving.ts` 负责。主图的选择从 78% 放大至原尺寸，历时 0.18 秒，系统要求减少动态效果时直接出现。
+
+### 此前的线稿方案
+
+《The end》使用同系列的 Tabler `search` 替换搜刮和补给原先共用的问号。源 PNG 为 240×240，透明轮廓保留，导入时将 RGB 置为白色，由原生 Sprite 指定墨色。新资源为 `assets/resources/ui/map-icons/search.png`，SpriteFrame 为 `bfc05bf4-adf6-417e-9cd3-fe5ab11b5b2c@f9941`，许可证沿用同目录的 MIT 文本。[Tabler 3.53.0 源文件](https://cdn.jsdelivr.net/npm/@tabler/icons-png@3.53.0/icons/outline/search.png)
+
+旧版地图使用这组 62×62 的线稿与右栏图例。非迷宫场景仍可通过 `assets/prefabs/ui/RoutePoint.prefab` 读取原有线稿。
+
+## 2026-11-29 · 共用牌底图集
+
+《The end》游戏和 Web 工坊已实装。源纸纹由 ImageGen 内置工具制作，保存在 `art-source/ashen-labyrinth/combat-ui/card-stock-source.png`，提示词同目录。用 `python tools/author-card-stock.py` 显式打包，输出 1920×600 的 `assets/ashen-labyrinth/interface/card-stock.png` 及原生图集描述 `card-stock.plist`。从左到右是中性、普通、稀有、史诗、传说，单格 384×600。四档沿用边框原图集的内沿遮罩，中性格裁切面板四角。装饰框取既有 `card-rarity.plist`，通过图集原生引用导入。
+
+五格使用同一材质、椭圆形明度渐变与内沿暗边强度，各格按对应框形裁切。牌面净空由左上 (24, 66) 起，名义尺寸 336×510 像素。原生给画布注册 256×400 设计单位，随现有卡面比例缩放并上移 14 个单位，沿用 224×340 卡面基准。`HandCard.prefab`、`RewardCard.prefab` 和 `SelectableCard.prefab` 共用同一遮罩图集和彩绘材质。悬停和选中分别提亮 2.3% 和 4.5%。`card-rarity.png` 提供四档边框，工坊奖励池缩略图使用完整图集单格比例呈现边框。
+
+彩绘源稿 `art-source/ashen-labyrinth/combat-ui/card-vellum-source.png` 为 1024×1536，使用内置 ImageGen 制作，同目录保留生成提示词。`python tools/author-card-stock.py` 配准并输出 768×600 的 `card-vellum.png`。左格为带八角回廊的综合色，右格以公共纸纹和 `card.rules.paper` 调出浅洗，再融入同一张底稿的颜色。每格均为 384×600，两个色格沿用同一套卡面坐标。
+
+`CardPresentation.ts` 通过 `card-paper.effect` 按纸底遮罩剪裁彩绘，用窄渐变混合两个色格。缺省材质取 `theme.json` 的 `card.stock` 和 `card.rules.paper`。正面分界在卡面高度 60%，展开说明时上移到 19%。物资卡按 `CardViewModel.ts` 中共享的版面规则放置分界，跟随画窗底和说明长度。
+
+矩形绘画图集通过 `card-illustration.effect` 的局部坐标做四沿渐融，侧边、顶部和底部的宽度分别为插画的 12.5%、17.5% 和 24.5%。底稿的相应色块从插画边缘透出。透明物品采用图集内原有的透明通道。体力徽章取 `stamina-seal.png`。Web 工坊通过 `card-component.css` 取同一张彩绘和浅纸，奖励池的分界贴合缩略图下缘。普通构建读取已导入素材。[通用规则与实机对照](card-rarity.md)
+
 ## 2026-11-28 · 营地陈列与迷宫技能图
 
 《The end》在 `cyb/202611` 已接入原生资源。ImageGen 原稿在 `art-source/ashen-labyrinth/interface/`。空柜台 `keeper-stall.png` 输出为 1440×900 JPEG，绒布裁出 800×190 的托盘内衬。木架边缘从现有仓库绘景裁出，保存在 `camp-shelf-lip.png`。迷宫铜版原稿 `skill-labyrinth.png` 输出为 1350×900 JPEG，以 810×540 的原生图板坐标布置印记与路径。

@@ -90,6 +90,10 @@ function createEditorServer(options = {}) {
             if (address.pathname === '/art/materials.png') return sendFile(response, path.join(itemArt, 'materials.png'));
             if (address.pathname === '/art/weight-mark.png') return sendFile(response, path.join(interfaceArt, 'weight-mark.png'));
             if (address.pathname === '/art/card-rarity.png') return sendFile(response, path.join(interfaceArt, 'card-rarity.png'));
+            if (address.pathname === '/art/card-stock.png') return sendFile(response, path.join(interfaceArt, 'card-stock.png'));
+            if (address.pathname === '/art/card-press.png') return sendFile(response, path.join(interfaceArt, 'card-press.png'));
+            if (address.pathname === '/art/card-vellum.png') return sendFile(response, path.join(interfaceArt, 'card-vellum.png'));
+            if (address.pathname === '/art/stamina-seal.png') return sendFile(response, path.join(interfaceArt, 'stamina-seal.png'));
             if (address.pathname === '/art/labyrinth-shelter.jpg') return sendFile(response, path.join(interfaceArt, 'shelter.jpg'));
             if (address.pathname === '/play') { response.writeHead(302, { Location: '/play/?cards=live' }); return response.end(); }
             if (address.pathname.startsWith('/play/')) {

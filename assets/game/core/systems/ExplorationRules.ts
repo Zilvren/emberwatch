@@ -78,7 +78,8 @@ export class ExplorationRules {
     }
     chooseRoute(route: Route): ActionResult {
         if (this.state.expeditionMap)
-            return this.feedback.result(false, '请选择地图上相连的下一个地点。');
+            return this.feedback.result(false, this.state.expeditionMap.mode === 'trail-v1'
+                ? '请从下一步的候选地点中选择。' : '请选择地图上相连的下一个地点。');
         if (this.state.phase !== 'map' || this.currentNode !== 'choice')
             return this.feedback.result(false, '请先完成固定搜刮。');
         if (!hasId(this.scenario.routes, route)) return this.feedback.result(false, '路线不存在。');

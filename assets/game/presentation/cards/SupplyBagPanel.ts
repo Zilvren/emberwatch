@@ -95,7 +95,7 @@ export class SupplyBagPanel extends Component {
         if (this.game && this.ui && this.node.activeInHierarchy) this.render(this.game, this.ui);
     }
     private art(card: CardDefinition): SpriteFrame {
-        return cardIllustration(this.illustrations, this.cardArt, card.id, card.art, ART_IDS.indexOf(card.art)) ?? this.satchel;
+        return cardIllustration(this.illustrations, this.cardArt, card.id, card.art, ART_IDS.indexOf(card.art)).frame ?? this.satchel;
     }
     render(game: GameReadModel, ui: UiState): void {
         if (!this.cells.length) this.fitWindow(1440, 900);

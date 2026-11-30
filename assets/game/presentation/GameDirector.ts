@@ -243,7 +243,8 @@ export class GameDirector extends Component {
         this.fitHudToWindow();
         if (this.game.battle?.pendingEnemy !== undefined) this.enemyTurn();
         view.on('canvas-resize', this.fitHudToWindow, this);
-        if (!this.scene.screens.camp.active) this.message(this.session.startupMessage, true);
+        if (!this.scene.screens.camp.active)
+            this.message(this.session.startupMessage, this.session.restored && !this.session.saveWarning);
         Object.assign(globalThis, {
             __survivalGame: this.session.game,
             __emberUI: { snapshot: () => this.snapshot() },
@@ -298,6 +299,8 @@ export class GameDirector extends Component {
         const y = this.ui.overlay ? 388 : this.game.phase === 'map' ? -416 :
             this.game.phase === 'battle' ? belowHud : 345;
         this.toastRoot?.setPosition(0, y);
+        if (this.ui.overlay === 'map' && this.game.scenario.labyrinth && this.toastRoot && !this.session.saveWarning)
+            this.toastRoot.active = false;
     }
     update(dt: number): void {
         if (!this.renderer) return;

@@ -196,7 +196,8 @@ test('survey chart reveals only the next connected caches and the magnet pays on
     }
     assert.equal(equipped.view.supplies, 6);
     assert.deepEqual(choices(equipped).map(c => c.action), choices(plain).map(c => c.action));
-    assert.ok(choices(equipped).every(c => c.supplyRange));
+    assert.deepEqual(choices(equipped).map(c => [c.icon, c.emblem]), choices(plain).map(c => [c.icon, c.emblem]));
+    assert.ok(choices(equipped).every(c => c.supplyRange && c.supplyRange[0] <= c.supplyRange[1]));
     assert.ok(choices(plain).every(c => c.supplyRange === undefined));
     ok(equipped.execute({ type: 'enter-node', id: 'threshold' }));
     assert.equal(equipped.view.supplies, 6);

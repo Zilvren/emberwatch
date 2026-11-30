@@ -28,7 +28,7 @@ export function trainingBlocked(skill: CampSkill, learned: readonly string[], su
 }
 
 export const CAMP_RELICS = [
-    { id: 'survey_map', name: '勘测底图', price: 6, effect: '提前辨认下一步的未知地点，看清那里能找到哪类物资或牌。' },
+    { id: 'survey_map', name: '勘测底图', price: 6, effect: '勘明下一步的搜刮地点，显示可获得的物资点范围。' },
     { id: 'salvage_magnet', name: '拾荒磁石', price: 10, effect: '每次搜刮地点，额外获得 1 物资点。' },
     { id: 'keeper_watch', name: '止动怀表', price: 16, effect: '每场战斗的首回合，打出的第一张技能牌消耗 0 体力。' },
 ] as const;

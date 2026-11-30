@@ -47,14 +47,24 @@ function input(page, view = page) {
     return { state, save, idle, click, depart, target };
 }
 
-function mapPaths({ points }, id = 'threshold') {
-    const { next } = points.find(point => point.id === id);
-    return next.length ? next.flatMap(child => mapPaths({ points }, child).map(rest => [id, ...rest])) : [[id]];
+async function chooseOffer(native, match) {
+    const options = (await native.state()).routeMap.choices;
+    const pick = options.find(match);
+    assert.ok(pick, 'Expected one of the current candidates: ' + JSON.stringify(options));
+    await native.click(pick.action);
+}
+
+async function enterNextFight(native) {
+    while ((await native.state()).phase === 'map') {
+        const options = (await native.state()).routeMap.choices;
+        await native.click((options.find(p => p.icon === 'battle') ?? options[0]).action);
+        if ((await native.state()).phase === 'rewards') await native.click('rewards-done');
+    }
 }
 
 function assertVerticalMap({ points, edges }) {
     const position = new Map(points.map(point => [point.id, point.y]));
-    assert.ok(edges.length > 0 && edges.every(edge => position.get(edge.to) > position.get(edge.from)));
+    assert.ok(edges.every(edge => position.get(edge.to) > position.get(edge.from)));
 }
 
 async function visitScrollableMap(page, native, name) {
@@ -78,38 +88,34 @@ async function visitScrollableMap(page, native, name) {
             verticalScrollRange: Math.abs(map.scroll.getMaxScrollOffset().y),
             mask: !!map.scroll.node.getComponent('cc.Mask')?.enabledInHierarchy,
             cancelsDraggedClick: map.scroll.cancelInnerEvents,
-            shownFloors: map.floorLabels.filter(label => label.node.activeInHierarchy).length,
-            progressText: map.depth?.string,
-            legendIcons: map.key?.children.filter(node => node.name.startsWith('Key-')).length,
+            atlas: map.atlas.spriteFrame.name,
+            choiceCount: map.choices.filter(choice => choice.node.activeInHierarchy).length,
+            closeButton: map.close.node.activeInHierarchy ? director.bounds(map.close.node) : null,
             readOnlyTarget: marker?.glyph ? director.bounds(marker.glyph.node) : null,
             glyphs: markers.map(point => ({
-                id: point.action.actionId.slice(6),
-                slot: point.iconFrames.indexOf(point.glyph?.spriteFrame),
-                frameCount: point.iconFrames.length,
+                id: point.data.id,
+                correctFrame: point.glyph?.spriteFrame === point.frameFor(point.data.icon),
                 width: point.glyph ? director.bounds(point.glyph.node).width : 0,
             })),
         };
     });
-    assert.ok(overview && overview.verticalScrollRange > 1500);
-    assert.equal(overview.points.length, before.expeditionMap.points.length);
+    assert.ok(overview && overview.verticalScrollRange > 900);
+    assert.equal(overview.edges.length, before.expeditionMap.points.length - 1);
     assert.ok(overview.points.some(point => point.id === 'threshold') &&
         overview.points.some(point => point.id === 'lampCourt'));
     assertVerticalMap(overview);
-    assert.equal(new Set(overview.points.map(point => point.layer)).size, 17);
+    assert.equal(new Set(overview.points.map(point => point.layer)).size, overview.points.length);
     assert.ok(overview.mask && overview.cancelsDraggedClick);
-    assert.equal(overview.shownFloors, 17);
-    assert.match(overview.progressText, /\/\s*17/);
-    assert.equal(overview.legendIcons, 4);
-    const iconSlots = { battle: 0, elite: 1, rest: 2, scavenge: 3, supply: 3, home: 4 };
+    assert.equal(overview.atlas, 'trail-court');
+    if (fromBattle) {
+        assert.equal(overview.choiceCount, 0);
+        assert.ok(overview.closeButton.x + overview.closeButton.width < 240);
+    }
     const points = new Map(overview.points.map(point => [point.id, point]));
     assert.equal(overview.glyphs.length, points.size);
-    for (const { id, slot, frameCount, width } of overview.glyphs) {
-        const point = points.get(id);
-        assert.equal(frameCount, 5);
-        assert.equal(slot, iconSlots[point.icon]);
-        if (slot === 3 && point.state !== 'visited' && point.state !== 'current')
-            assert.equal(point.title, '未知地点');
-        assert.ok(Math.abs(width - 62) < 1);
+    for (const { correctFrame, width } of overview.glyphs) {
+        assert.ok(correctFrame);
+        assert.ok(width >= 39 && width <= 57);
     }
     await image(page, name);
     const rect = await page.locator('#GameCanvas').boundingBox();
@@ -122,7 +128,7 @@ async function visitScrollableMap(page, native, name) {
         assert.equal((await native.state()).overlay, 'map');
     }
     assert.deepEqual(await native.save(), before);
-    await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    await page.mouse.move(rect.x + rect.width * .36, rect.y + rect.height / 2);
     const offset = overview.scrollOffset.y;
     await page.mouse.wheel(0, Math.abs(offset) > overview.verticalScrollRange / 2 ? -520 : 520);
     await page.waitForFunction(initial => {
@@ -130,8 +136,10 @@ async function visitScrollableMap(page, native, name) {
             .find(view => view.node.activeInHierarchy);
         return Math.abs(map.inspect().scrollOffset.y - initial) > 5;
     }, offset, { timeout: 5000 });
-    if (fromBattle) await page.keyboard.press('Escape');
-    else {
+    if (fromBattle) {
+        if (name === 'mixed-trail') await native.click('modal-close');
+        else await page.keyboard.press('Escape');
+    } else {
         // Continue the route at the same place on the playable map.
         await page.evaluate(y => {
             const map = cc.director.getScene().getComponentsInChildren('RouteMap').find(m => m.node.activeInHierarchy);
@@ -143,6 +151,7 @@ async function visitScrollableMap(page, native, name) {
     }
     await native.idle();
     assert.deepEqual(await native.save(), before);
+    return overview;
 }
 const image = (page, name) => page.screenshot({ path: path.join(output, name + '.png') });
 function observe(page) {
@@ -450,10 +459,10 @@ async function campPurchases(browser, url) {
         await native.depart('emergency');
         const threshold = (await native.state()).routeMap.points.find(p => p.id === 'threshold');
         assert.equal(threshold.title, '门槛补给');
-        assert.equal(threshold.decisionHint, '物资卡');
+        assert.deepEqual((await native.state()).routeMap.choices[0].supplyRange, [2, 2]);
         await native.click('enter-threshold');
         await native.click('rewards-done');
-        await native.click('enter-lampPassage');
+        await enterNextFight(native);
         const fight = (await native.save()).battle;
         assert.equal(fight.block, 1);
         return { bought: 'survey_map', balanceAfterShop: 4, balanceAfterTraining: save.supplies,
@@ -526,12 +535,9 @@ async function oneRoute(browser, url, lane) {
         let snap = await native.state();
         const departure = await native.save(), graph = departure.expeditionMap;
         assert.equal(departure.cards.length, 10);
-        const paths = mapPaths(graph);
-        const plan = paths.find(route => lane === 'A'
-            ? route[1] === 'lampPassage' && route.includes('ashGallery') && route.includes('returnBridge')
-            : route[1] === 'serviceDuct' && !route.includes('ashGallery') && !route.includes('returnBridge'));
-        assert.equal(plan?.length, 17);
-        assert.ok(paths.length > 6 && graph.points.length >= 26);
+        const plan = [];
+        assert.equal(graph.mode, 'trail-v1');
+        assert.equal(graph.points.length, 1);
         assertVerticalMap(snap.routeMap);
         assert.ok(!snap.hits.some(hit => hit.id === 'map-enter'));
         assert.deepEqual(snap.routeMap.points.filter(p => p.state === 'available').map(p => p.id), ['threshold']);
@@ -539,7 +545,7 @@ async function oneRoute(browser, url, lane) {
             await image(page, '01-map-entrance');
             const rect = await page.locator('#GameCanvas').boundingBox();
             const offset = snap.routeMap.scrollOffset.y;
-            await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+            await page.mouse.move(rect.x + rect.width * .36, rect.y + rect.height / 2);
             await page.mouse.wheel(0, -1400);
             await page.waitForFunction(initial => globalThis.__emberUI.snapshot().routeMap.scrollOffset.y !== initial, offset);
             await image(page, '02-map-scrolled');
@@ -562,13 +568,18 @@ async function oneRoute(browser, url, lane) {
             if (snap.phase === 'shelter' && save.day === 2) break;
             if (snap.phase === 'failure') throw new Error(`Route ${lane} failed at ${snap.currentNode}`);
             if (snap.phase === 'map' && snap.currentNode === 'return') {
+                if (save.expeditionMap.deferredRewards) await native.click('enter-return');
                 await page.waitForFunction(() => globalThis.__emberUI.snapshot().phase === 'shelter');
                 continue;
             }
             if (snap.phase === 'map') {
-                const next = plan[save.visited.length];
+                const offered = snap.routeMap.choices;
+                const pick = lane === 'A' ? offered.find(p => p.icon === 'battle')
+                    : offered.find(p => p.detail.includes('物资卡')) ?? offered.find(p => p.icon === 'scavenge' || p.icon === 'supply');
+                const next = (pick ?? offered[0]).action.slice(6);
+                plan.push(next);
                 if (save.visited.length > 1 && snap.currentNode === 'choice') {
-                    const choices = snap.routeMap.points.filter(point => point.state === 'available').map(point => point.id);
+                    const choices = offered.map(point => point.action.slice(6));
                     assert.ok(choices.length >= 2 && choices.includes(next));
                     laterFork = { from: save.visited.at(-1), choices, selected: next };
                     if (lane === 'A' && !forkReload) {
@@ -595,6 +606,7 @@ async function oneRoute(browser, url, lane) {
             }
             if (snap.phase === 'rest') {
                 if (lane === 'A') await image(page, '07-rest');
+                while ((await native.save()).health < 10) await native.click('rest-heal');
                 await native.click('rest-done');
                 continue;
             }
@@ -603,7 +615,10 @@ async function oneRoute(browser, url, lane) {
                 const loot = supplies.get(save.rewards.cards[0]);
                 if (loot) {
                     assert.deepEqual(save.rewards.cards, [loot.id]);
-                    if (lane === 'A') { await native.click('rewards-done'); continue; }
+                    if (lane === 'A') {
+                        await native.click(!chosen && save.rewards.nextCards?.length ? 'claim-supplies' : 'rewards-done');
+                        continue;
+                    }
                     if (!collected.length) {
                         await page.reload();
                         await native.idle();
@@ -672,7 +687,8 @@ async function oneRoute(browser, url, lane) {
             if (enemies.at(-1)?.node !== snap.currentNode) {
                 enemies.push({ node: snap.currentNode, actor: b.enemy, health: save.health, hp: b.maxHp });
                 if (chosen && [...b.draw, ...b.hand].some((c) => c.kind === chosen)) nextHand = true;
-                if (lane === 'A' && !enemies.slice(0, -1).some((e) => e.actor === b.enemy)) {
+                if (lane === 'A' && ['ash-moth', 'stone-claw', 'veil-idol'].includes(b.enemy) &&
+                    !enemies.slice(0, -1).some((e) => e.actor === b.enemy)) {
                     await page.waitForTimeout(180);
                     const hud = await page.evaluate(() => {
                         const d = cc.director.getScene().getComponentInChildren('GameDirector');
@@ -729,12 +745,14 @@ async function oneRoute(browser, url, lane) {
                 const def = (c) => g.content.cards[c.kind].effect;
                 const hits = available.filter((c) => def(c).type === 'damage')
                     .sort((a, b) => g.attackDamage(b.kind) - g.attackDamage(a.kind));
+                const foes = [b, ...(b.companions ?? [])];
+                const target = foes.findIndex(enemy => enemy.hp > 0);
                 const card = available.find((c) => def(c).labyrinth?.rule === 'gain-stamina')
-                    ?? hits.find((c) => g.attackDamage(c.kind) >= b.hp)
+                    ?? hits.find((c) => g.attackDamage(c.kind) >= foes[target].hp)
                     ?? (g.incomingDamage > b.block && !b.calm.deferred
                         ? available.find((c) => def(c).type === 'block') : undefined)
                     ?? hits[0] ?? available.find((c) => def(c).type === 'draw');
-                return card ? { id: card.id, attack: def(card).type === 'damage' } : null;
+                return card ? { id: card.id, attack: def(card).type === 'damage', target } : null;
             });
             if (!move) {
                 await native.click('end-turn');
@@ -767,16 +785,17 @@ async function oneRoute(browser, url, lane) {
                 await image(page, '05-smaller-viewport');
                 await page.setViewportSize({ width: 1440, height: 900 });
                 await page.emulateMedia({ reducedMotion: 'reduce' });
-            } else await native.click('enemy-target');
+            } else await native.click(move.target === 0 ? 'enemy-target' : 'enemy-target-' + move.target);
         }
         const beforeReturn = await native.save();
         assert.equal(beforeReturn.day, 2);
         assert.equal(beforeReturn.cards.length, 0);
         assert.deepEqual(beforeReturn.visited, plan);
+        assert.equal(plan.length, 17);
         assert.equal(beforeReturn.settlement.discoveredCards, lane === 'A' ? 1 : 0);
         if (lane === 'A') {
             assert.ok(crushed && choiceReload && nextHand && battleReload && forkReload);
-            assert.deepEqual(normalEnemyTurns, ['ash-moth', 'stone-claw', 'veil-idol']);
+            assert.deepEqual([...new Set(normalEnemyTurns)].sort(), ['ash-moth', 'stone-claw', 'veil-idol']);
         }
         assert.equal(beforeReturn.phase, 'shelter');
         if (lane === 'A') await image(page, '08-shelter');
@@ -830,8 +849,8 @@ async function oneRoute(browser, url, lane) {
                 await native.click('camp-back');
                 await native.depart('emergency');
                 await native.click('enter-threshold');
-                const fight = (await native.state()).routeMap.points.find(p => p.state === 'available' && p.icon === 'battle');
-                await native.click('enter-' + fight.id);
+                await native.click('rewards-done');
+                await enterNextFight(native);
                 assert.equal((await native.save()).battle.calm.freeSkill, true);
                 assert.equal(await page.evaluate(() => __survivalGame.cardCost('lab_screen')), 0);
                 report.watch = { boughtAfterReturn:true, balance:equipped.supplies, firstSkillCost:0 };
@@ -865,7 +884,7 @@ async function oneRoute(browser, url, lane) {
         }
         return { lane, enemies, options, initialHealth: 10, finalHealth: returned.health,
             visited: returned.visited.length, crushed, nextHand, choiceReload, restoredReturn: true, normalEnemyTurns,
-            map: { seed: graph.seed, availablePaths: paths.length, laterFork, forkReload, battleReload, nextDeparture } };
+            map: { seed: graph.seed, traveled: plan, laterFork, forkReload, battleReload, nextDeparture } };
     } catch (error) {
         await image(page, 'failure-' + lane).catch(() => {});
         throw error;
@@ -883,7 +902,6 @@ async function fullSupplyBag(browser, url) {
         await native.idle();
         await native.depart();
         await native.click('enter-threshold');
-        await native.click('enter-serviceDuct');
         const checkpoint = await native.save(), kind = checkpoint.rewards?.cards[0];
         if (!kind) return { dropsEnabled: false };
         const { catalog } = await (await page.request.get(url + '/api/cards')).json();
@@ -1021,7 +1039,6 @@ async function editor(browser, url) {
         const supplyTrial = input(page, page.frames().find(frame => frame.url().includes('/play/')));
         await supplyTrial.depart();
         await supplyTrial.click('enter-threshold');
-        await supplyTrial.click('enter-serviceDuct');
         assert.deepEqual((await supplyTrial.save()).rewards.cards, [probeId]);
         await supplyTrial.click('reward-select-0');
         await supplyTrial.click('discover-confirm');
@@ -1053,11 +1070,8 @@ async function editor(browser, url) {
         const visitDiscoverySite = async (view) => {
             await view.depart();
             await view.click('enter-threshold');
-            await view.click('enter-serviceDuct');
-            if ((await view.state()).phase === 'rewards') await view.click('rewards-done');
-            const { expeditionMap } = await view.save();
-            const [site] = expeditionMap.points.find(point => point.id === 'serviceDuct').next;
-            await view.click('enter-' + site);
+            await view.click('rewards-done');
+            await chooseOffer(view, choice => choice.emblem === 'cards');
         };
         await visitDiscoverySite(native);
         const offered = (await native.save()).rewards.cards;
@@ -1072,10 +1086,10 @@ async function editor(browser, url) {
         await page.waitForFunction(() => document.querySelector('#game-frame').contentWindow?.__emberUI?.snapshot().ready);
         const empty = input(page, page.frames().find((f) => f.url().includes('/play/')));
         await visitDiscoverySite(empty);
-        assert.equal((await empty.state()).phase, 'map');
-        assert.equal((await empty.save()).rewards, null);
+        assert.equal((await empty.state()).phase, 'rewards');
+        assert.deepEqual((await empty.save()).rewards.cards, [live.catalog.fixedReward]);
         return { mismatchedAtlasKeptControls: true, correctAtlasRecoveredOnReload: true,
-            selectionPersistedAfterReload: true, selectedCards: offered, deselectAllSkippedOffer: true };
+            selectionPersistedAfterReload: true, selectedCards: offered, emptyPoolFallback: live.catalog.fixedReward };
     } catch (error) {
         await image(page, 'failure-editor').catch(() => {});
         throw error;
@@ -1124,8 +1138,7 @@ async function defeat(browser, url, reviewCamp = false) {
         await native.click('enter-threshold');
         assert.equal((await native.save()).supplies, 6);
         await native.click('rewards-done');
-        const firstBattle = (await native.state()).routeMap.points.find(p => p.state === 'available' && p.icon === 'battle');
-        await native.click('enter-' + firstBattle.id);
+        await enterNextFight(native);
         if (reviewCamp) {
             await visitSettings(page, native);
             await image(page, 'battle-navigation');
@@ -1170,6 +1183,183 @@ async function defeat(browser, url, reviewCamp = false) {
     }
 }
 
+async function followTrailToCamp(page, native) {
+    const rests = [];
+    for (let i = 0; i < 280; i++) {
+        const state = await native.save();
+        if (state.day === 2) {
+            assert.equal(state.visited.at(-1), 'lampCourt');
+            assert.equal(state.visited.length, 17);
+            assert.deepEqual(rests, [6, 11, 16]);
+            return { day: state.day, path: state.visited, rests };
+        }
+        if (state.phase === 'map') {
+            const ui = await native.state();
+            if (ui.currentNode === 'return') {
+                if (state.expeditionMap.deferredRewards) await native.click('enter-return');
+                await page.waitForFunction(() => __survivalGame.day === 2);
+                continue;
+            }
+            const options = ui.routeMap.choices;
+            const layer = state.expeditionMap.points.at(-1).layer;
+            const nextFire = [5, 10, 15].find(floor => floor > layer);
+            const remaining = nextFire === undefined ? undefined : nextFire - layer - 1;
+            assert.equal(ui.routeMap.campfireSteps, remaining);
+            const distance = await page.evaluate(() => {
+                const map = cc.director.getScene().getComponentsInChildren('RouteMap').find(m => m.node.activeInHierarchy);
+                return map.distance.node.activeInHierarchy ? map.distance.string : null;
+            });
+            assert.equal(distance, remaining === undefined ? null : remaining === 0 ? '下一步到篝火' : '距篝火 ' + remaining + ' 步');
+            if (state.visited.length === 5) await image(page, 'first-rest-ahead');
+            if (state.visited.length === 16) await image(page, 'guardian');
+            if (state.visited.length === 14) {
+                assert.ok(options.some(p => p.icon === 'scavenge' || p.icon === 'supply'));
+                await image(page, 'last-ordinary-offer');
+            }
+            const pick = options.find(p => p.icon === 'scavenge' || p.icon === 'supply') ?? options[0];
+            await native.click(pick.action);
+        } else if (state.phase === 'rewards') await native.click('rewards-done');
+        else if (state.phase === 'rest') {
+            rests.push(state.visited.length + 1);
+            while ((await native.save()).health < 10) await native.click('rest-heal');
+            await native.click('rest-done');
+        } else {
+            assert.equal(state.phase, 'battle');
+            const next = await page.evaluate(() => {
+                const g = __survivalGame;
+                const hand = g.battle.hand.filter(c => !g.cardBlocked(c));
+                const foes = [g.battle, ...(g.battle.companions ?? [])];
+                const target = foes.findIndex(foe => foe.hp > 0);
+                const card = hand.find(c => g.content.cards[c.kind].effect.type === 'damage' && g.attackDamage(c.kind) >= foes[target].hp)
+                    ?? (g.incomingDamage > g.battle.block ? hand.find(c => g.content.cards[c.kind].effect.type === 'block') : null)
+                    ?? hand.find(c => g.content.cards[c.kind].effect.type === 'damage');
+                return card ? { id: card.id, attack: g.content.cards[card.kind].effect.type === 'damage', target } : null;
+            });
+            if (!next) await native.click('end-turn');
+            else {
+                await native.click('card-' + next.id);
+                if (next.attack) await native.click(next.target === 0 ? 'enemy-target' : 'enemy-target-' + next.target);
+            }
+        }
+    }
+    throw new Error('Trail did not reach camp');
+}
+
+async function checkTrail(browser, url) {
+    const runs = [];
+    for (const [seed, width, height, name] of [[17, 1440, 900, 'double-search'], [18, 1024, 768, 'double-battle'], [4, 1440, 900, 'mixed']]) {
+        const page = await browser.newPage({ viewport: { width, height }, reducedMotion: name === 'mixed' ? 'no-preference' : 'reduce' });
+        observe(page);
+        const native = input(page);
+        try {
+            await page.goto(url + '/play/?seed=' + seed + '&save=on');
+            await native.idle();
+            await native.depart('standard');
+            const initial = (await native.state()).routeMap;
+            assert.deepEqual(initial.points.map(p => p.id), ['threshold', 'warmAlcove', 'leeAlcove', 'innerAlcove', 'lampCourt']);
+            assert.equal(initial.edges.length, 0);
+            const entryHits = (await native.state()).hits.filter(hit => hit.id === 'enter-threshold' && hit.enabled);
+            assert.equal(entryHits.length, 1);
+            assert.ok(Math.abs(entryHits[0].x + entryHits[0].width / 2 - 720) <= 2);
+            if (name === 'double-search') {
+                const placement = () => page.evaluate(() => {
+                    const m = cc.director.getScene().getComponentsInChildren('RouteMap').find(v => v.node.activeInHierarchy);
+                    const stone = m.points.get('threshold').node;
+                    const at = m.node.getComponent('cc.UITransform').convertToNodeSpaceAR(stone.worldPosition);
+                    return { x: at.x, y: at.y, stoneVisible: stone.activeInHierarchy, chooserY: m.chooser.position.y };
+                });
+                const beforePan = await native.save(), center = await placement();
+                assert.ok(!center.stoneVisible && Math.hypot(center.x, center.y) <= 2);
+                await page.mouse.move(520, 480);
+                await page.mouse.wheel(0, -480);
+                await page.waitForFunction(() => cc.director.getScene().getComponentsInChildren('RouteMap')
+                    .find(v => v.node.activeInHierarchy)?.points.get('threshold').node.activeInHierarchy);
+                const panned = await placement();
+                assert.ok(Math.abs(panned.y) > 90 && panned.chooserY === 0);
+                assert.deepEqual(await native.save(), beforePan);
+            }
+            await native.click('enter-threshold');
+            await native.click('rewards-done');
+            const before = await native.save();
+            const choices = (await native.state()).routeMap.choices;
+            assert.equal(choices.length, 2);
+            assert.notEqual(choices[0].detail, choices[1].detail);
+            await page.reload();
+            await native.idle();
+            assert.deepEqual(await native.save(), before);
+            assert.deepEqual((await native.state()).routeMap.choices, choices);
+            await page.waitForFunction(() => {
+                const map = cc.director.getScene().getComponentsInChildren('RouteMap').find(m => m.node.activeInHierarchy);
+                return map?.chooser.scale.x === 1;
+            });
+            const layout = await page.evaluate(() => {
+                const scene = cc.director.getScene(), director = scene.getComponentInChildren('GameDirector');
+                const map = scene.getComponentsInChildren('RouteMap').find(m => m.node.activeInHierarchy);
+                const points = map.node.getComponentsInChildren('RoutePoint');
+                const viewport = map.scroll.node.getComponent('cc.UITransform').contentSize;
+                const painted = map.atlas.node.getComponent('cc.UITransform').contentSize;
+                const search = points[0].frameFor('scavenge');
+                return { viewport: { width: viewport.width, height: viewport.height }, atlas: map.atlas.spriteFrame.name,
+                    fullBleed: painted.width >= viewport.width && painted.height >= map.model.height,
+                    distanceBounds: director.bounds(map.distance.node),
+                    texts: map.node.getComponentsInChildren('cc.Label').filter(l => l.enabledInHierarchy).map(l => l.string),
+                    chooserLabels: map.chooser.getComponentsInChildren('cc.Label').length,
+                    nodeLabels: points.reduce((sum, p) => sum + p.node.getComponentsInChildren('cc.Label').length, 0),
+                    interactivePoints: points.filter(p => p.action.enabled).map(p => p.data.id),
+                    marks: map.inspect().choices.map((c, i) => ({ main: map.choiceIcons[i].spriteFrame.name,
+                        emblem: c.emblem, drawn: map.imprints[i].enabledInHierarchy })),
+                    searchShared: points.every(p => p.frameFor('supply') === search && p.frameFor('scavenge') === search),
+                    choices: map.choices.filter(b => b.node.activeInHierarchy).map(b => director.bounds(b.node)),
+                    distance: map.distance.string };
+            });
+            assert.ok(layout.fullBleed && layout.atlas === 'trail-court');
+            assert.ok(layout.distanceBounds.x > 1050);
+            assert.equal(layout.nodeLabels + layout.chooserLabels, 0);
+            assert.deepEqual(layout.interactivePoints, ['threshold']);
+            assert.deepEqual(layout.texts, ['距篝火 4 步']);
+            assert.notEqual(layout.marks[0].emblem, layout.marks[1].emblem);
+            assert.ok(layout.marks.every(m => m.drawn && ['trail-lens','trail-blades'].includes(m.main)));
+            assert.ok(layout.searchShared && layout.choices.length === 2);
+            const centers = layout.choices.map(c => ({ x: c.x + c.width / 2, y: c.y + c.height / 2 }));
+            assert.ok(Math.abs((centers[0].x + centers[1].x) / 2 - 720) <= 2);
+            assert.ok(centers.every(c => Math.abs(c.y - 450) <= 2));
+            assert.ok(layout.choices[0].x + layout.choices[0].width < layout.choices[1].x);
+            await image(page, name);
+            const selected = choices.find(c => c.icon === 'battle') ?? choices[0];
+            if (name === 'double-search') {
+                // Focus a real choice via native keyboard traversal and activate it.
+                const row = choices.indexOf(selected);
+                for (let i = 0; i < 32; i++) {
+                    await page.keyboard.press('Tab');
+                    const focus = await page.evaluate(row => cc.director.getScene().getComponentsInChildren('ButtonFocusGroup')
+                        .some(g => g.enabledInHierarchy && g.inspect().focused === 'MapChoice' + row), row);
+                    if (focus) break;
+                }
+                await page.keyboard.press('Enter');
+                await native.idle();
+            } else await native.click(selected.action);
+            const entered = await native.save(), id = selected.action.slice(6);
+            assert.equal(entered.expeditionMap.activeNode ?? entered.visited.at(-1), id);
+            assert.deepEqual(entered.expeditionMap.points.map(p => p.id), ['threshold', id]);
+            if (entered.phase === 'battle') {
+                const overlay = await visitScrollableMap(page, native, name + '-trail');
+                assert.deepEqual(overlay.edges.map(e => [e.from, e.to]), [['threshold', id]]);
+                assert.equal((await native.state()).overlay, null);
+            } else {
+                if (entered.phase === 'rewards') await native.click('rewards-done');
+                const model = (await native.state()).routeMap;
+                assert.equal(model.edges.length, 1);
+                assert.ok(model.points.some(p => p.id === id));
+                assert.ok(!model.points.some(p => p.id === choices[1].action.slice(6)));
+                await image(page, name + '-trail');
+            }
+            const completed = name === 'double-search' ? await followTrailToCamp(page, native) : undefined;
+            runs.push({ name, width, height, choices, selected: id, layout, completed });
+        } finally { await page.close(); }
+    }
+    return runs;
+}
+
 async function main() {
     const temporary = fs.mkdtempSync(path.join(root, 'temp/labyrinth-browser-'));
     const working = path.join(temporary, 'cards.json');
@@ -1187,6 +1377,13 @@ async function main() {
     try {
         browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? undefined,
             args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+        if (process.argv.includes('--trail')) {
+            report.trail = await checkTrail(browser, url);
+            assert.deepEqual(report.runtimeErrors, []);
+            assert.deepEqual(report.consoleErrors, []);
+            report.passed = true;
+            return;
+        }
         const campOnly = process.argv.includes('--camp');
         report.campPurchases = await campPurchases(browser, url);
         if (!campOnly) {

@@ -6,12 +6,8 @@ const load = createLoader();
 const game = (file) => load(path.join(root, 'assets/game', file + '.ts'));
 const { installCatalog } = game('core/content/CardCatalog');
 const { GameSession } = game('application/GameSession');
+const { nextMapNodes } = game('core/content/ExpeditionMap');
 installCatalog(require('../assets/resources/data/cards.json'));
-
-function mapPaths(map, id = 'threshold') {
-    const { next } = map.points.find(point => point.id === id);
-    return next.length ? next.flatMap(child => mapPaths(map, child).map(path => [id, ...path])) : [[id]];
-}
 
 function run(seed, route, tier, strategy) {
     const session = new GameSession(seed);
@@ -21,20 +17,22 @@ function run(seed, route, tier, strategy) {
         assert.ok(result.ok, result.message);
     };
     doIt({ type: 'start', tier });
-    const fights = (path) => path.filter(id => g.scenario.nodes[id].type === 'battle').length;
-    const paths = mapPaths(g.expeditionMap).sort((a, b) => fights(a) - fights(b) || a.length - b.length);
-    const path = route === 'fewer-fights' ? paths[0] : paths.at(-1);
+    const preferred = route === 'fewer-fights' ? 'scavenge' : 'battle';
     let turns = 0, encounters = 0;
     for (let step = 0; step < 240 && g.phase !== 'failure'; step++) {
         if (g.phase === 'map' && g.currentNode === 'return') {
+            if (g.expeditionMap.deferredRewards) doIt({ type: 'enter-node', id: 'return' });
             session.advanceTime(1);
             return { success: g.day === 2, health: g.health, turns, encounters };
         }
         if (g.phase === 'map') {
-            doIt({ type: 'enter-node', id: path[g.visited.length] });
+            const offer = nextMapNodes(g.expeditionMap, g.visited.at(-1));
+            doIt({ type: 'enter-node', id: offer.find(id => g.scenario.nodes[id].type === preferred) ?? offer[0] });
             if (g.battle) encounters++;
-        } else if (g.phase === 'rest') doIt({ type: 'finish-rest' });
-        else if (g.phase === 'rewards') doIt({ type: 'discover', kind: null });
+        } else if (g.phase === 'rest') {
+            doIt({ type: 'rest' });
+            doIt({ type: 'finish-rest' });
+        } else if (g.phase === 'rewards') doIt({ type: 'discover', kind: null });
         else if (g.battle.cardChoice) doIt({ type: 'resolve-combat-choice', id: null });
         else {
             const b = g.battle;

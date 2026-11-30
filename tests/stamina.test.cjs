@@ -49,7 +49,7 @@ function paidUtility(session) {
 
 test('new sessions use stamina and charge the selected tier once before exploration', () => {
     for (const id of ['emergency', 'low', 'standard', 'high']) {
-        const session = new GameSession(17);
+        const session = new GameSession(127);
         session.game.supplies = 20;
         const tier = ENTRY_TIERS[id];
         ok(session.execute({ type: 'start', tier: id }));

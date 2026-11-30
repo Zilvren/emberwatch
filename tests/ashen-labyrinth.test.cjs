@@ -5,12 +5,13 @@ const root = path.resolve(__dirname, '..');
 const load = require('../tools/load-ts.cjs').createLoader();
 const from = (file) => load(path.join(root, 'assets/game', file + '.ts'));
 const catalog = from('core/content/CardCatalog');
-const { ASHEN_LABYRINTH_SCENARIO, FIELD_SCENARIO, RUN_DECK_SCENARIO } = from('core/content/GameScenario');
+const { ASHEN_LABYRINTH_SCENARIO, FIELD_SCENARIO, RUN_DECK_SCENARIO, MAX_HEALTH } = from('core/content/GameScenario');
 const { GameSession } = from('application/GameSession');
 const { SurvivalGame } = from('core/SurvivalGame');
 const { enterEncounterPreview } = from('presentation/dev/EncounterPreview');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { ASHEN_ROOM_TARGETS, generateAshenLabyrinthMap, nextMapNodes, pointRoomId } = from('core/content/ExpeditionMap');
+const { createExplorationTrail, enterMapRoom, siteProfile } = from('core/content/ExplorationTrail');
 const { routeMapModel } = from('presentation/map/RouteMapModel');
 const source = require('../assets/resources/data/cards.json');
 const legacyMap = require('./fixtures/ashen-map-v1.cjs');
@@ -59,7 +60,7 @@ function encounter(discoveryPool) {
 
 test('the temporary encounter preview reaches the generated map opening through normal commands', () => {
     install();
-    for (const seed of [1, 19, 127]) {
+    for (const seed of [1, 17, 19, 127]) {
         const session = new GameSession(seed);
         enterEncounterPreview(session);
         assert.equal(session.view.phase, 'battle');
@@ -220,6 +221,114 @@ test('a deferred flock keeps both intents and spends the player guard only once 
     ok(session.execute({type:'end-turn'}));
     assert.equal(session.view.health,health-1);
     assert.deepEqual([b.intent,b.companions[0].intent],['prepare','prepare']);
+});
+
+test('ordinary offers obey the chosen pace across rests, keep distinct profiles and use the weighted distribution', () => {
+    const sites = ASHEN_LABYRINTH_SCENARIO.nodes;
+    const pairs = [0, 0, 0], afterFight = [0, 0, 0];
+    let bossException = 0;
+    for (let seed = 0; seed < 2048; seed++) {
+        let map = createExplorationTrail(seed, 1, sites);
+        let streak = 0, fought = false;
+        for (let layer = 1; layer <= 16; layer++) {
+            const options = map.points.at(-1).next;
+            const landmark = { 5: 'warmAlcove', 10: 'leeAlcove', 15: 'innerAlcove', 16: 'lampCourt' }[layer];
+            const battles = options.filter(id => sites[id].type === 'battle');
+            const scavenges = options.filter(id => sites[id].type === 'scavenge');
+            let selected = options[0];
+            if (landmark) assert.deepEqual(options, [landmark]);
+            else {
+                assert.equal(options.length, 2);
+                assert.notEqual(siteProfile(sites[options[0]]), siteProfile(sites[options[1]]));
+                assert.ok(options.every(id => !map.points.some(p => p.id === id)));
+                if (layer === 1) pairs[battles.length]++;
+                if (fought || layer === 14) {
+                    assert.ok(scavenges.length >= 1);
+                    if (fought && layer !== 14) afterFight[battles.length]++;
+                    if (layer === 14 && streak === 3) bossException++;
+                } else if (streak === 3) assert.equal(battles.length, 2);
+                selected = (seed % 3 === 0 ? battles[0] : seed % 3 === 1 ? scavenges[0] : options[layer % 2]) ?? options[0];
+                fought = sites[selected].type === 'battle';
+                streak = fought ? 0 : streak + 1;
+                assert.ok(streak <= (layer === 14 ? 4 : 3));
+            }
+            map = enterMapRoom(map, selected, sites);
+            assert.equal(map.points.at(-1).layer, layer);
+            assert.deepEqual(map.points.at(-2).next, [selected]);
+        }
+        assert.deepEqual(map.points.at(-1).next, []);
+        assert.equal(new Set(map.points.map(p => p.id)).size, 17);
+    }
+    for (const [i, expected] of [0.2, 0.6, 0.2].entries()) assert.ok(Math.abs(pairs[i] / 2048 - expected) < .04);
+    assert.ok(Math.abs(afterFight[1] / (afterFight[0] + afterFight[1]) - .75) < .04);
+    assert.ok(bossException > 0);
+});
+
+test('new expeditions ink only the selected route, preserve pending offers and finish through normal commands', () => {
+    install(['lab_probe', 'lab_bypass', 'lab_bracelet']);
+    for (const preferred of ['battle', 'scavenge']) {
+        const disk = store();
+        let session = new GameSession(17, new SaveRepository(disk));
+        ok(session.execute({ type: 'start', tier: 'standard' }));
+        const initial = routeMapModel(session.view);
+        assert.deepEqual(initial.points.map(p => p.id), ['threshold', 'warmAlcove', 'leeAlcove', 'innerAlcove', 'lampCourt']);
+        assert.equal(initial.campfireSteps, 4);
+        assert.equal(initial.edges.length, 0);
+        const path = [];
+        while (session.view.currentNode !== 'return') {
+            const map = routeMapModel(session.view), saved = session.game.exportState();
+            const options = map.choices;
+            session = new GameSession(99, new SaveRepository(disk));
+            assert.ok(session.restored, session.startupMessage);
+            assert.deepEqual(session.game.exportState(), saved);
+            assert.deepEqual(routeMapModel(session.view), map);
+            const pick = options.find(p => session.view.scenario.nodes[p.action.slice(6)].type === preferred) ?? options[0];
+            const id = pick.action.slice(6);
+            if (options.length === 2) assert.ok(options.every(p => !map.points.some(point => point.id === p.action.slice(6))));
+            assert.equal(session.execute({ type: 'enter-node', id: 'unoffered-room' }).ok, false);
+            ok(session.execute({ type: 'enter-node', id }));
+            path.push(id);
+            const ink = routeMapModel(session.view);
+            assert.deepEqual(ink.edges.map(e => [e.from, e.to]), path.slice(1).map((id, i) => [path[i], id]));
+            assert.ok(!ink.edges.some(e => !e.visited));
+            assert.equal(session.execute({ type: 'enter-node', id }).ok, false);
+            assert.deepEqual(new GameSession(7, new SaveRepository(disk)).game.exportState(), session.game.exportState());
+            if (session.view.phase === 'rest') {
+                while (session.view.health < MAX_HEALTH) ok(session.execute({ type: 'rest' }));
+            }
+            resolveRoom(session);
+        }
+        assert.equal(path.length, 17);
+        if (session.view.expeditionMap.deferredRewards) ok(session.execute({ type: 'enter-node', id: 'return' }));
+        session.advanceTime(1);
+        assert.equal(session.view.day, 2);
+        assert.equal(session.view.phase, 'shelter');
+        assert.equal(session.view.mapClears['ashen-labyrinth'], 1);
+        assert.deepEqual(session.view.taskRewards, { 'enter-labyrinth': 3 });
+    }
+});
+
+test('corrupt trail checkpoints cannot add unchosen branches, invalid pairs or early landmarks', () => {
+    install();
+    const session = new GameSession(17);
+    ok(session.execute({ type: 'start' }));
+    ok(session.execute({ type: 'enter-node' }));
+    ok(session.execute({ type: 'finish-rewards' }));
+    const offered = routeMapModel(session.view).choices;
+    ok(session.execute({ type: 'enter-node', id: offered[0].action.slice(6) }));
+    const saved = session.game.exportState();
+    for (const tamper of [
+        map => map.points[0].next.push(offered[1].action.slice(6)),
+        map => { map.points[1].next = ['lampPassage', 'lightCut']; },
+        map => { map.points[1].next = ['leeAlcove']; },
+        map => { map.points[1].lane = 20; },
+        map => { map.mode = 'unknown'; },
+    ]) {
+        const copy = structuredClone(saved);
+        tamper(copy.expeditionMap);
+        assert.throws(() => SurvivalGame.fromState(copy));
+    }
+    assert.deepEqual(SurvivalGame.fromState(saved).exportState(), saved);
 });
 
 function supplyFixture() {
