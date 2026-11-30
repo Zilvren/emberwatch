@@ -1,5 +1,11 @@
 # The end UX 与画面复核
 
+## 2026-11-30 · 弃牌堆滚动与背包大卡
+
+《The end》开发分支 `feat/mgq/202611` 的两个战斗牌堆都已接入行囊预制体内的 `CardReader`。在 Pink 的 `TheEnd.scene` 中，从背包、抽牌堆和弃牌堆打开卡牌，核对了同一个大卡节点、牌面、详情按钮和返回按钮。新的弃牌堆按弃置逆序保留每张牌。正常结束首回合后可以看到本回合的五张弃牌，重复的投石逐张陈列。
+
+用独立临时战斗验证了 17 组抽牌和 19 张弃牌。鼠标滚轮和触摸拖动均可到达末行，切换完整说明后可通过返回按钮或 Escape 回到原位置。只读查看期间战斗快照一致。牌堆详情继续显示列表的原生 `field-tablet` 九宫格，数量、临时状态和费用在大卡右侧显示。[弃牌堆列表](../../../output/playwright/pile-reader/editor-actual-discard.png) · [石板大卡](../../../output/playwright/pile-reader/editor-discard-pile-reader.png)
+
 ## 2026-11-30 · 抽牌堆滚动浏览
 
 《The end》开发分支 `feat/mgq/202611`，Pink/Cocos 编辑器主场景 `TheEnd.scene`。修复前，含 18 张牌的抽牌堆同屏仅有三组，底部显示 1 / 6。现在 17 组进入连续的四列网格，标题显示总张数 18。每行给数量和临时标记留出了位置。在独立的临时战斗中，鼠标滚轮与触摸拖动都可到达末行。点最后一张牌可以就地展开、收起，再次打开抽牌堆回到首行。查看前后的战斗快照一致。[首行与数量标记](../../../output/playwright/draw-pile-scroll/editor-wheel-first-row.png) · [触摸到达末行](../../../output/playwright/draw-pile-scroll/editor-touch-last-row.png)

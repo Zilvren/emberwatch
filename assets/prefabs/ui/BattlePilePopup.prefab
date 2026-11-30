@@ -4152,7 +4152,7 @@
       "__id__": 13
     },
     "_id": "78dbePf1V20Ixhdn5pRrAME",
-    "drawScroll": {
+    "pileScroll": {
       "__id__": 204
     }
   },
@@ -4416,7 +4416,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "DrawPileViewport",
+    "_name": "PileViewport",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -4532,7 +4532,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "DrawPileViewportContent",
+    "_name": "PileViewportContent",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {

@@ -11,6 +11,7 @@ const scripts={"GameView":"assets/game/presentation/ui/GameView.ts","PaperDollRi
   "EntrySelection": "assets/game/presentation/ui/EntrySelection.ts",
   "SelectableCard": "assets/game/presentation/cards/SelectableCard.ts",
   "InventoryGrid": "assets/game/presentation/cards/InventoryGrid.ts",
+  "CardReader": "assets/game/presentation/cards/CardReader.ts",
   "RewardSelection": "assets/game/presentation/cards/RewardSelection.ts",
   "RecipePanel": "assets/game/presentation/ui/RecipePanel.ts",
   "RouteMap": "assets/game/presentation/map/RouteMap.ts",

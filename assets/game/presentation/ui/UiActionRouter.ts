@@ -6,7 +6,7 @@ import { entryTier, affordableEntryTier } from '../../core/content/EntryTiers';
 import { initialRecipeBrowse, recipeBrowse } from './RecipePanelModel';
 import { atGateCamp, CAMP_SHELF_PAGE_SIZE, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
 import { CAMP_RELICS, CAMP_SKILLS } from '../../core/content/GateCamp';
-import { battlePileEntries, isCardPile, PILE_PAGE_SIZE } from '../cards/BattlePileModel';
+import { battlePileEntries, isCardPile, isCombatPile, PILE_PAGE_SIZE } from '../cards/BattlePileModel';
 export type UiSound = 'tap' | 'loot' | 'heal';
 export interface UiActions {
     act(command: GameCommand, sound?: UiSound): void;
@@ -33,6 +33,18 @@ export class UiActionRouter {
             if (this.ui.campPage === 'camp-keeper' && id !== 'camp-back') this.keeperAction(id, event.payload);
             else if (id.startsWith('camp-')) this.campPageAction(id, event.payload);
             return;
+        }
+        const combatPile = isCombatPile(this.ui.overlay);
+        if (this.ui.cardReaderOpen && (this.ui.overlay === 'bag' || combatPile)) {
+            const back = id === 'bag-reader-close' || id === 'modal-close' || id === 'modal-cancel';
+            if (id === 'bag-details' || back) {
+                if (back) this.ui.cardReaderOpen = false;
+                else this.ui.cardReaderDetails = !this.ui.cardReaderDetails;
+                this.actions.sound('tap');
+                this.actions.refresh();
+                return;
+            }
+            if (combatPile) return;
         }
         if (isCardPile(this.ui.overlay) || isCardPile(id)) {
             this.pileAction(id);
@@ -94,8 +106,8 @@ export class UiActionRouter {
             if (g.scenario.runDeck) this.ui.bagFilter = id === 'reward-bag' ? 'all' : 'deck';
             if (id === 'reward-bag' && g.scenario.labyrinth && g.rewards?.discovery) this.ui.bagFilter = 'supplies';
             if (this.ui.deckEdit) this.ui.bagFilter = 'all';
-            this.ui.bagReader = false;
-            this.ui.bagDetails = false;
+            this.ui.cardReaderOpen = false;
+            this.ui.cardReaderDetails = false;
         } else if (id === 'map') {
             if (this.ui.overlay === 'map') this.ui.overlay = null;
             else if (!this.ui.overlay) this.ui.overlay = 'map';
@@ -122,15 +134,12 @@ export class UiActionRouter {
         ) {
             this.ui.deckEdit = !this.ui.deckEdit;
             if (this.ui.deckEdit) this.ui.bagFilter = 'all';
-            this.ui.bagReader = false;
-        } else if (id === 'bag-details' && this.ui.overlay === 'bag')
-            this.ui.bagDetails = !this.ui.bagDetails;
-        else if (id === 'bag-reader-close' && this.ui.overlay === 'bag') this.ui.bagReader = false;
-        else if (id.startsWith('inspect-') && this.ui.overlay === 'bag') {
+            this.ui.cardReaderOpen = false;
+        } else if (id.startsWith('inspect-') && this.ui.overlay === 'bag') {
             const card = g.cards.find((card) => card.id === id.slice(8));
             if (!card) return;
             this.ui.inspectedCard = card.id;
-            this.ui.bagDetails = false;
+            this.ui.cardReaderDetails = false;
             if (this.ui.deckEdit && g.phase === 'rest') {
                 if (card.zone !== 'base' || card.kind === 'cash')
                     this.actions.message('此卡不能编入出战牌组');
@@ -138,7 +147,7 @@ export class UiActionRouter {
                     this.actions.act({ type: 'toggle-card', id: card.id });
                     return;
                 }
-            } else this.ui.bagReader = true;
+            } else this.ui.cardReaderOpen = true;
         } else if (
             id.startsWith('reward-select-') &&
             !this.ui.overlay &&
@@ -178,12 +187,6 @@ export class UiActionRouter {
         } else if (id === 'rules-help') this.ui.overlay = 'help';
         else if (id === 'help' || id === 'restart') this.ui.overlay = id;
         else if (id === 'audio') this.actions.toggleAudio();
-        else if (
-            (id === 'modal-close' || id === 'modal-cancel') &&
-            this.ui.overlay === 'bag' &&
-            this.ui.bagReader
-        )
-            this.ui.bagReader = false;
         else if (id === 'modal-close' || id === 'modal-cancel')
             this.ui.overlay =
                 this.ui.overlay === 'discard' && this.ui.discardFromBag ? 'bag' : null;
@@ -279,20 +282,28 @@ export class UiActionRouter {
             this.ui.overlay = id;
             this.ui.pilePage = 0;
             this.ui.pileSelection = -1;
+            this.ui.cardReaderOpen = false;
+            this.ui.cardReaderDetails = false;
         } else if (isCardPile(active)) {
             if (id === 'modal-close' || id === 'modal-cancel') this.ui.overlay = null;
             else {
                 const entries = battlePileEntries(g, active);
                 if (id === 'pile-prev' || id === 'pile-next') {
-                    if (active === 'draw-pile') return;
+                    if (active !== 'supply-bag') return;
                     const last = Math.max(0, Math.ceil(entries.length / PILE_PAGE_SIZE) - 1);
                     this.ui.pilePage = Math.max(0, Math.min(last, this.ui.pilePage + (id === 'pile-prev' ? -1 : 1)));
                     this.ui.pileSelection = -1;
                 } else if (id.startsWith('pile-inspect-')) {
                     const index = Number(id.slice('pile-inspect-'.length));
                     if (!Number.isInteger(index) || !entries[index]) return;
-                    if (active !== 'draw-pile' && Math.floor(index / PILE_PAGE_SIZE) !== this.ui.pilePage) return;
-                    this.ui.pileSelection = this.ui.pileSelection === index ? -1 : index;
+                    if (active === 'supply-bag') {
+                        if (Math.floor(index / PILE_PAGE_SIZE) !== this.ui.pilePage) return;
+                        this.ui.pileSelection = this.ui.pileSelection === index ? -1 : index;
+                    } else {
+                        this.ui.pileSelection = index;
+                        this.ui.cardReaderOpen = true;
+                        this.ui.cardReaderDetails = false;
+                    }
                 } else return;
             }
         } else return;
@@ -430,7 +441,7 @@ export class UiActionRouter {
             this.actions.refresh();
         } else if (this.ui.overlay === 'discard') {
             this.ui.overlay = this.ui.discardFromBag ? 'bag' : null;
-            this.ui.bagReader = false;
+            this.ui.cardReaderOpen = false;
             this.actions.act({ type: 'discard-card', id: this.ui.discardId });
         } else if (this.ui.overlay === 'reward-leave') {
             this.ui.overlay = null;

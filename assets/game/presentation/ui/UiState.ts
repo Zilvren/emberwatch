@@ -27,8 +27,8 @@ export interface UiState {
     bagSort: 'original' | 'name' | 'cost';
     deckEdit: boolean;
     inspectedCard: string;
-    bagReader: boolean;
-    bagDetails: boolean;
+    cardReaderOpen: boolean;
+    cardReaderDetails: boolean;
     rewardSelection: number;
     rewardContext: string;
     rewardPage: number;
@@ -57,8 +57,8 @@ export function initialUiState(): UiState {
         bagSort: 'original',
         deckEdit: false,
         inspectedCard: '',
-        bagReader: false,
-        bagDetails: false,
+        cardReaderOpen: false,
+        cardReaderDetails: false,
         rewardSelection: -1,
         rewardContext: '',
         rewardPage: 0,

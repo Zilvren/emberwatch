@@ -231,11 +231,9 @@ async function visitPile(page, native, id) {
     assert.equal(hoveredSurfaceAlpha, 0);
     await native.click(id);
     assert.equal((await native.state()).overlay, id);
-    const panel = () => page.evaluate(id => {
+    const panel = () => page.evaluate(() => {
         const view = cc.director.getScene().getComponentInChildren('BattlePilePanel');
-        const draw = id === 'draw-pile';
-        const cards = draw ? view.drawScroll.content.getComponentsInChildren('SelectableCard')
-            : view.holders.filter(holder => holder.active).map(holder => holder.getComponentInChildren('SelectableCard'));
+        const cards = view.pileScroll.content.getComponentsInChildren('SelectableCard');
         return {
             title: view.title.string,
             hint: view.hint.string,
@@ -243,35 +241,40 @@ async function visitPile(page, native, id) {
             cards: cards.filter(card => card.node.activeInHierarchy)
                 .map(card => ({ kind: card.card.kind, expanded: card.card.expanded, badge: card.badge?.string })),
         };
-    }, id);
+    });
     const expected = id === 'draw-pile' ? before.battle.draw : before.battle.discard;
     const current = await panel();
     assert.ok(current.title.endsWith(String(expected.length)));
     if (expected.length) {
+        assert.equal(current.paged, false);
         if (id === 'discard-pile')
-            assert.deepEqual(current.cards.map(card => card.kind), expected.slice(-3).reverse().map(card => card.kind));
+            assert.deepEqual(current.cards.map(card => card.kind), expected.slice().reverse().map(card => card.kind));
         else {
-            assert.equal(current.paged, false);
             assert.equal(current.cards.length, new Set(expected.map(card => card.kind + '/' + card.temporary)).size);
             assert.ok(current.cards.every(card => /×\d/.test(card.badge)));
-            if (current.cards.length > 4) {
-                await page.mouse.move(...await native.target('pile-inspect-0'));
-                await page.mouse.wheel(0, 480);
-                await page.waitForFunction(() => cc.director.getScene()
-                    .getComponentInChildren('BattlePilePanel').drawScroll.getScrollOffset().y > 0);
-                await page.keyboard.press('Home');
-                await page.waitForFunction(() => cc.director.getScene()
-                    .getComponentInChildren('BattlePilePanel').drawScroll.getScrollOffset().y < 1);
-            }
+        }
+        if (current.cards.length > 4) {
+            await page.mouse.move(...await native.target('pile-inspect-0'));
+            await page.mouse.wheel(0, 480);
+            await page.waitForFunction(() => cc.director.getScene()
+                .getComponentInChildren('BattlePilePanel').pileScroll.getScrollOffset().y > 0);
+            await page.keyboard.press('Home');
+            await page.waitForFunction(() => cc.director.getScene()
+                .getComponentInChildren('BattlePilePanel').pileScroll.getScrollOffset().y < 1);
         }
         await image(page, 'controls-' + id);
         await native.click('pile-inspect-0');
-        assert.ok((await panel()).cards[0].expanded);
-        if ((await native.state()).hits.some(hit => hit.id === 'pile-next' && hit.enabled)) {
-            await native.click('pile-next');
-            assert.ok((await panel()).cards.every(card => !card.expanded));
-            await native.click('pile-prev');
-        }
+        const readerState = () => page.evaluate(() => {
+            const reader = cc.director.getScene().getComponentInChildren('InventoryGrid').reader;
+            const face = reader.getComponentInChildren('SelectableCard').card;
+            return { open: reader.activeInHierarchy, kind: face.kind, details: face.expanded };
+        });
+        assert.deepEqual(await readerState(), { open: true, kind: current.cards[0].kind, details: false });
+        await native.click('bag-details');
+        assert.equal((await readerState()).details, true);
+        await native.click('bag-reader-close');
+        assert.equal((await readerState()).open, false);
+        assert.equal((await native.state()).overlay, id);
     } else {
         assert.equal(current.hint, '牌堆为空');
         assert.deepEqual(current.cards, []);

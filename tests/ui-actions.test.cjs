@@ -45,7 +45,7 @@ function fixedRewards() {
     c.session.execute({ type: 'enter-node' });
     return c;
 }
-test('the draw pile can inspect any group without paging or changing the battle', () => {
+test('both combat piles open the inventory reader at any index and return to the same pile', () => {
     const { enterEncounterPreview } = load(path.join(root, 'assets/game/presentation/dev/EncounterPreview.ts'));
     const c = setup();
     enterEncounterPreview(c.session);
@@ -53,24 +53,30 @@ test('the draw pile can inspect any group without paging or changing the battle'
         .map((kind, i) => ({ id: 'draw-' + i, kind, temporary: false }));
     c.game.battle.discard = c.game.battle.draw.slice();
     const before = c.game.exportState();
-    c.click('draw-pile');
-    c.click('pile-inspect-4');
-    assert.equal(c.ui.pileSelection, 4);
-    c.click('pile-next');
-    assert.equal(c.ui.pileSelection, 4);
-    assert.equal(c.ui.pilePage, 0);
-    c.click('pile-inspect-5');
-    assert.equal(c.ui.pileSelection, 4);
-    c.click('pile-inspect-4');
-    assert.equal(c.ui.pileSelection, -1);
-    c.click('modal-close');
-    c.click('discard-pile');
-    c.click('pile-inspect-4');
-    assert.equal(c.ui.pileSelection, -1);
-    c.click('pile-next');
-    c.click('pile-inspect-4');
-    assert.equal(c.ui.pileSelection, 4);
-    c.click('modal-close');
+    for (const [pile, last] of [['draw-pile', 4], ['discard-pile', 5]]) {
+        c.click(pile);
+        c.click('pile-next');
+        assert.equal(c.ui.pilePage, 0);
+        c.click('pile-inspect-' + (last + 1));
+        assert.equal(c.ui.cardReaderOpen, false);
+        c.click('pile-inspect-' + last);
+        assert.equal(c.ui.pileSelection, last);
+        assert.equal(c.ui.cardReaderOpen, true);
+        c.click('bag-details');
+        assert.equal(c.ui.cardReaderDetails, true);
+        c.click('end-turn');
+        c.click('discard-draw-0');
+        assert.equal(c.ui.overlay, pile);
+        c.click('bag-reader-close');
+        assert.equal(c.ui.cardReaderOpen, false);
+        assert.equal(c.ui.overlay, pile);
+        c.click('pile-inspect-0');
+        assert.equal(c.ui.cardReaderDetails, false);
+        c.click('modal-cancel');
+        assert.equal(c.ui.overlay, pile);
+        c.click('modal-close');
+        assert.equal(c.ui.overlay, null);
+    }
     assert.deepEqual(c.game.exportState(), before);
     assert.deepEqual(c.commands, []);
 });
@@ -221,10 +227,10 @@ test('inventory filters, sorting and card reader never execute game commands', (
     c.click('bag-filter-deck');
     c.click('bag-sort');
     c.click('inspect-' + c.game.cards[0].id);
-    assert.equal(c.ui.bagReader, true);
+    assert.equal(c.ui.cardReaderOpen, true);
     c.click('modal-close');
     assert.equal(c.ui.overlay, 'bag');
-    assert.equal(c.ui.bagReader, false);
+    assert.equal(c.ui.cardReaderOpen, false);
     c.click('modal-close');
     assert.equal(c.ui.overlay, null);
     assert.deepEqual(c.game.exportState(), before);
@@ -240,7 +246,7 @@ test('camp card selection goes through the existing toggle command', () => {
     c.click('inspect-' + card.id);
     assert.equal(card.selected, !selected);
     assert.deepEqual(c.commands, [{ type: 'toggle-card', id: card.id }]);
-    assert.equal(c.ui.bagReader, false);
+    assert.equal(c.ui.cardReaderOpen, false);
 });
 test('map browsing is read-only and cannot replace another open modal', () => {
     const c = setup(),

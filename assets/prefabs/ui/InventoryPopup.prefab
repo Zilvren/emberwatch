@@ -7056,6 +7056,9 @@
       },
       {
         "__id__": 477
+      },
+      {
+        "__id__": 497
       }
     ],
     "_prefab": {
@@ -10076,7 +10079,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 255,
-      "y": -294,
+      "y": -270,
       "z": 0
     },
     "_lrot": {
@@ -11096,35 +11099,17 @@
     "reader": {
       "__id__": 306
     },
-    "readerCardHost": {
-      "__id__": 317
-    },
     "summary": {
       "__id__": 21
     },
-    "readerTitle": {
-      "__id__": 332
-    },
-    "readerBody": {
-      "__id__": 338
-    },
     "hint": {
       "__id__": 204
-    },
-    "toggle": {
-      "__id__": 369
-    },
-    "discard": {
-      "__id__": 402
     },
     "modeButton": {
       "__id__": 235
     },
     "sortButton": {
       "__id__": 151
-    },
-    "detailsButton": {
-      "__id__": 435
     },
     "filters": [
       {
@@ -11248,5 +11233,47 @@
         "__id__": 318
       }
     ]
+  },
+  {
+    "__type__": "b2dcb1hZs5HrLebC+PDpIDS",
+    "_name": "",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "node": {
+      "__id__": 306
+    },
+    "_enabled": true,
+    "__prefab": {
+      "__id__": 498
+    },
+    "cardHost": {
+      "__id__": 317
+    },
+    "title": {
+      "__id__": 332
+    },
+    "body": {
+      "__id__": 338
+    },
+    "toggle": {
+      "__id__": 369
+    },
+    "discard": {
+      "__id__": 402
+    },
+    "details": {
+      "__id__": 435
+    },
+    "backdropArt": {
+      "__id__": 310
+    },
+    "back": {
+      "__id__": 468
+    },
+    "_id": "b8b05RSussKEbv/24fCXpbp"
+  },
+  {
+    "__type__": "cc.CompPrefabInfo",
+    "fileId": "4c637m3kNb+cAhPhNk6hXAZ"
   }
 ]

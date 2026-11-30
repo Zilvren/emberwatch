@@ -1,8 +1,15 @@
 import type { GameReadModel } from '../../core/GameReadModel';
 
-export type BattlePile = 'draw-pile' | 'discard-pile' | 'supply-bag';
+export type CombatPile = 'draw-pile' | 'discard-pile';
+export type BattlePile = CombatPile | 'supply-bag';
+export const PILE_TITLES: Record<BattlePile, string> = {
+    'draw-pile': '抽牌堆', 'discard-pile': '弃牌堆', 'supply-bag': '物资背包',
+};
+export function isCombatPile(value: string | null): value is CombatPile {
+    return value === 'draw-pile' || value === 'discard-pile';
+}
 export function isCardPile(value: string | null): value is BattlePile {
-    return value === 'draw-pile' || value === 'discard-pile' || value === 'supply-bag';
+    return isCombatPile(value) || value === 'supply-bag';
 }
 export interface PileEntry { kind: string; count: number; temporary: boolean; packedWeight?: number }
 export const PILE_PAGE_SIZE = 3;

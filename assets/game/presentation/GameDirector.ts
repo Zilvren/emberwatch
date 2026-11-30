@@ -599,7 +599,7 @@ export class GameDirector extends Component {
             synthesisBlocked: this.session.synthesisBlocked,
             canUndoSynthesis: this.session.canUndoSynthesis,
             inventoryMode: this.ui.deckEdit ? 'deck' : 'inspect',
-            inventoryReader: this.ui.bagReader,
+            inventoryReader: this.ui.overlay === 'bag' && this.ui.cardReaderOpen,
             inspectedCard: this.ui.inspectedCard,
             inventoryFilter: this.ui.bagFilter,
             rewardSelection: this.ui.rewardSelection,

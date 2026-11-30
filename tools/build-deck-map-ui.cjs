@@ -572,7 +572,7 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
             'bag-reader-close',
             '返回行囊',
             975,
-            744,
+            720,
             320,
             44,
             'secondary',
@@ -591,21 +591,21 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
             initialButton: ref(readerClose.node),
         });
         g.graph[reader]._active = false;
+        g.component(reader, script('CardReader'), {
+            cardHost: ref(readerCard), title: ref(readerTitle.label), body: ref(readerBody.label),
+            backdropArt: ref(g.graph.indexOf(comp(g, readerShade, 'cc.Graphics'))),
+            toggle: ref(toggle.action), discard: ref(discard.action),
+            details: ref(detail.action), back: ref(readerClose.action),
+        });
         g.component(g.root, script('InventoryGrid'), {
             cardPrefab: asset(uuid(cardFile), 'cc.Prefab'),
             content: ref(v.content),
             scroll: ref(v.scroll),
             reader: ref(reader),
-            readerCardHost: ref(readerCard),
             summary: ref(summary.label),
-            readerTitle: ref(readerTitle.label),
-            readerBody: ref(readerBody.label),
             hint: ref(hint.label),
-            toggle: ref(toggle.action),
-            discard: ref(discard.action),
             modeButton: ref(edit.action),
             sortButton: ref(sort.action),
-            detailsButton: ref(detail.action),
             filters: filters.map((value) => ref(value.action)),
         });
         modal(g, shade, [

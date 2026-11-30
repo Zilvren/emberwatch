@@ -13,6 +13,7 @@ import type { UiState } from '../ui/UiState';
 import { ButtonAction } from '../ui/ButtonAction';
 import { inventoryCardView, visibleInventory } from './InventoryViewModel';
 import { SelectableCard } from './SelectableCard';
+import { CardReader } from './CardReader';
 import { cardGridHeight, placeGridCard } from './CardGridLayout';
 import { missingSynthesisMaterials } from '../../core/content/RecipeCatalog';
 const { ccclass, property } = _decorator;
@@ -23,17 +24,11 @@ export class InventoryGrid extends Component {
     @property(Node) content: Node | null = null;
     @property(ScrollView) scroll: ScrollView | null = null;
     @property(Node) reader: Node | null = null;
-    @property(Node) readerCardHost: Node | null = null;
     @property(Label) summary: Label | null = null;
-    @property(Label) readerTitle: Label | null = null;
-    @property(Label) readerBody: Label | null = null;
     @property(Label) hint: Label | null = null;
     @property(Label) emptyLabel: Label | null = null;
-    @property(ButtonAction) toggle: ButtonAction | null = null;
-    @property(ButtonAction) discard: ButtonAction | null = null;
     @property(ButtonAction) modeButton: ButtonAction | null = null;
     @property(ButtonAction) sortButton: ButtonAction | null = null;
-    @property(ButtonAction) detailsButton: ButtonAction | null = null;
     @property({ type: [ButtonAction] }) filters: ButtonAction[] = [];
     private readonly entries = new Map<string, SelectableCard>();
     private filterKey = '';
@@ -104,7 +99,7 @@ export class InventoryGrid extends Component {
                     ? '点击查看牌面 · 本次发现保留至返家'
                     : '滚动浏览 · 点击卡牌查看大图与操作';
         if (this.emptyLabel) {
-            this.emptyLabel.node.active = cards.length === 0 && !ui.bagReader;
+            this.emptyLabel.node.active = cards.length === 0 && !ui.cardReaderOpen;
             this.emptyLabel.string =
                 supplyBag ? '行囊里还没有物资卡' : ui.bagFilter === 'found'
                     ? '这次探索还没有拿取发现牌'
@@ -144,45 +139,9 @@ export class InventoryGrid extends Component {
                 button.actionId === 'bag-filter-' + ui.bagFilter ? 'primary' : 'quiet'
             );
         });
-        const selected = game.cards.find((card) => card.id === ui.inspectedCard);
-        if (this.reader) this.reader.active = ui.bagReader && !!selected;
-        if (!ui.bagReader || !selected) return;
-        const state = inventoryCardView(selected, game);
-        const readerView = this.readerCardHost?.getComponentInChildren(SelectableCard);
-        if (!readerView)
-            throw new Error('Inventory reader is missing its SelectableCard prefab binding.');
-        readerView?.show(
-            selected.kind,
-            game,
-            'reader-card',
-            false,
-            state.status,
-            false,
-            '',
-            missing.has(selected.kind),
-            selected.packedWeight
-        );
-        readerView?.card?.setExpanded(ui.bagDetails);
-        if (this.readerTitle) this.readerTitle.string = state.name;
-        if (this.readerBody)
-            this.readerBody.string = field && game.content.cards[selected.kind].role !== 'supply'
-                ? `${state.status} · ${game.content.cards[selected.kind].cost} 体力\n\n${state.effect}\n${game.content.cards[selected.kind].text}`
-                : `${state.status}\n\n${state.effect}\n\n${state.toggleHint}`;
-        if (this.toggle) {
-            this.toggle.actionId = 'toggle-' + selected.id;
-            this.toggle.setText(state.toggleLabel);
-            this.toggle.node.active = !field && !game.scenario.runDeck && game.phase === 'rest';
-            this.toggle.setEnabled(state.canToggle);
-        }
-        if (this.discard) {
-            this.discard.node.active = (!field && !runBattleDeck) || (game.content.cards[selected.kind].role === 'supply' && state.canDiscard);
-            this.discard.actionId = 'discard-' + selected.id;
-            this.discard.setText(state.discardLabel);
-            this.discard.setEnabled(state.canDiscard);
-        }
-        if (this.detailsButton) {
-            this.detailsButton.node.active = game.content.cards[selected.kind].role !== 'supply';
-            this.detailsButton.setText(ui.bagDetails ? '查看卡面' : '完整说明');
-        }
+        const selected = ui.cardReaderOpen ? game.cards.find(card => card.id === ui.inspectedCard) : undefined;
+        this.reader?.getComponent(CardReader)?.show(game, selected ? {
+            from: 'bag', card: selected, runBattleDeck, neededForSynthesis: missing.has(selected.kind),
+        } : null, ui.cardReaderDetails);
     }
 }
