@@ -2522,7 +2522,7 @@
       "b": 55,
       "a": 255
     },
-    "_string": "暂存",
+    "_string": "安全箱",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -11140,6 +11140,9 @@
     "_id": "b0a67VPw5xu/fJXmlX8s2Bz",
     "emptyLabel": {
       "__id__": 483
+    },
+    "footerClose": {
+      "__id__": 273
     }
   },
   {

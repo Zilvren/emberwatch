@@ -1,16 +1,13 @@
 import { CardSet } from '../content/ContentRegistry';
-import { GameScenario, currentNodeId } from '../content/GameScenario';
-import { ActionResult, MAX_SUPPLY_POINTS } from '../RulesTypes';
+import { GameScenario, STAMINA_SCENARIO, currentNodeId, hasId } from '../content/GameScenario';
+import { ActionResult, MAX_SUPPLY_POINTS, OwnedCard } from '../RulesTypes';
 import { RuleFeedback, ShelterState } from './RuleContext';
-import { mapClearMilestone } from '../content/JournalCatalog';
-import { JournalRules } from './JournalRules';
 export class ShelterRules {
     constructor(
         private readonly state: ShelterState,
         private readonly feedback: RuleFeedback,
         private readonly content: CardSet,
         private readonly scenario: GameScenario,
-        private readonly journal: JournalRules,
         private readonly restoreStarter: () => void
     ) {}
     returnToShelter(): void {
@@ -19,23 +16,29 @@ export class ShelterRules {
             currentNodeId(this.state, this.scenario) !== 'return'
         )
             return;
-        const lost = this.state.cards
-            .filter((c) => c.zone === 'overflow')
-            .map((c) => this.content.cards[c.kind].name);
-        this.state.cards = this.state.cards.filter((c) => c.zone === 'base');
+        this.finishReturn('clear');
+    }
+    extractAtRest(): ActionResult {
+        if (this.state.phase !== 'rest') return this.feedback.result(false, '请在休息点撤离。');
+        return this.finishReturn('extract');
+    }
+    storeSupplyCards(cards: readonly OwnedCard[]): number {
+        let count = 0;
+        for (const { kind } of cards) {
+            if (this.content.cards[kind].role !== 'supply') continue;
+            const stored = this.state.storedSupplies ?? (this.state.storedSupplies = {});
+            stored[kind] = (stored[kind] ?? 0) + 1;
+            count++;
+        }
+        return count;
+    }
+    private finishReturn(reason: 'clear' | 'extract'): ActionResult {
+        const extracting = reason === 'extract';
         const discoveries = this.state.cards.filter((card) => card.found && this.content.cards[card.kind].role !== 'supply').length;
         let returnedCards = this.state.cards.length;
-        if (this.scenario.runDeck || this.scenario.labyrinth) {
-            const supplies = this.state.cards.filter(
-                (card) => this.content.cards[card.kind].role === 'supply'
-            );
-            if (supplies.length) {
-                const stored = this.state.storedSupplies ?? (this.state.storedSupplies = {});
-                for (const { kind } of supplies) stored[kind] = (stored[kind] ?? 0) + 1;
-            }
-            returnedCards = supplies.length;
-        }
-        if (this.scenario.fieldDeck && !this.scenario.labyrinth) {
+        if (extracting || this.scenario.runDeck || this.scenario.labyrinth)
+            returnedCards = this.storeSupplyCards(this.state.cards);
+        if (this.scenario.fieldDeck && !this.scenario.labyrinth && !extracting) {
             this.restoreStarter();
             returnedCards = this.state.cards.length;
         }
@@ -45,20 +48,34 @@ export class ShelterRules {
             returnedSupplies: this.state.supplies,
             returnedCards,
             ...(this.scenario.fieldDeck ? { discoveredCards: discoveries } : {}),
-            lostOverflow: lost,
+            lostOverflow: [],
             treatmentCost: this.scenario.runDeck || this.scenario.labyrinth || this.state.health === 10 ? 0 : 1,
             treated: false,
             treatmentSpent: 0,
         };
         if (this.scenario.runDeck || this.scenario.labyrinth) this.state.cards = [];
+        else if (extracting) this.restoreStarter();
         this.state.synthesisRewardBoosts = {};
         this.state.synthesisBoostedRecipes = [];
         this.state.synthesisMaterialBoostedRecipes = [];
         this.state.phase = 'shelter';
         this.state.day++;
-        this.journal.record(mapClearMilestone(this.scenario.id));
-        if (this.journal.current) this.state.phase = 'journal';
-        this.state.revision++;
+        if (extracting) {
+            this.state.expeditionMap = null;
+            this.state.visited = [];
+            this.state.route = null;
+            this.state.fixedDone = false;
+            this.state.pathIndex = 0;
+            this.state.entryTier = null;
+            this.state.discoveryPool = undefined;
+        } else {
+            const id = this.scenario.id;
+            this.state.mapClears[id] = (hasId(this.state.mapClears, id) ? this.state.mapClears[id] : 0) + 1;
+            if (this.scenario.kind === 'tutorial')
+                Object.assign(this.scenario, JSON.parse(JSON.stringify(STAMINA_SCENARIO)));
+        }
+        return this.feedback.result(true, extracting
+            ? `已撤离，${returnedCards} 张物资卡已带回营地。` : '已返回营地。');
     }
     healAtShelter(): ActionResult {
         const s = this.state.settlement;
@@ -80,7 +97,7 @@ export class ShelterRules {
     }
     redeemSupplies(kind?: string): ActionResult {
         if (!(this.scenario.runDeck || this.scenario.labyrinth) ||
-            (this.state.phase !== 'shelter' && this.state.phase !== 'journal'))
+            this.state.phase !== 'shelter')
             return this.feedback.result(false, '请回避难所兑换物资卡。');
         const stored = this.state.storedSupplies ?? {};
         let cards = 0;

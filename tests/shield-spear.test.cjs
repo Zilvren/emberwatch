@@ -148,7 +148,6 @@ test('a third one-slot weapon asks which equipped weapon to replace', () => {
     assert.deepEqual(game.battle.cardChoice.ids, ['card-1', 'card-2']);
     assert.equal(game.battle.stamina, 3);
     assert.equal(game.battle.hand.some(({ id }) => id === 'card-3'), true);
-    game.journalEntries = [{ id: 'departure', day: 1, read: true }];
     assert.doesNotThrow(() => SurvivalGame.fromState(game.exportState()));
     assert.equal(game.resolveCombatChoice('card-1').ok, true);
     assert.deepEqual(game.battle.weapons.map(({ kind }) => kind), ['long_wood_stick', 'scrap_blade']);

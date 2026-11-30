@@ -1,8 +1,9 @@
 import { CardKind, carriedWeight, isBattleCard } from '../content/CardCatalog';
 import { CardSet } from '../content/ContentRegistry';
-import { ActionResult, OwnedCard } from '../RulesTypes';
+import { ActionResult, BAG_CAPACITY, OwnedCard, SAFE_BOX_CAPACITY, SAFE_BOX_ZONE } from '../RulesTypes';
 import { RuleFeedback, InventoryState } from './RuleContext';
 import { GameScenario, TUTORIAL_SCENARIO } from '../content/GameScenario';
+import { BAG_ZONES, SLOT_COUNT, supplySlots, type BagZone, type SupplySort } from './SupplySlots';
 export class InventoryRules {
     constructor(
         private readonly state: InventoryState,
@@ -11,7 +12,7 @@ export class InventoryRules {
         private readonly newId: (prefix: string) => string,
         private readonly scenario: GameScenario = TUTORIAL_SCENARIO
     ) {}
-    owned(kind: CardKind, found = false, zone: 'base' | 'overflow' = 'base'): OwnedCard {
+    owned(kind: CardKind, found = false, zone: OwnedCard['zone'] = 'base'): OwnedCard {
         const definition = this.content.cards[kind];
         return {
             id: this.newId('card'),
@@ -72,8 +73,8 @@ export class InventoryRules {
         return this.state.cards.filter(c => c.zone === 'base')
             .reduce((sum, c) => sum + carriedWeight(this.content.cards[c.kind], c.packedWeight), 0);
     }
-    get overflowWeight(): number {
-        return this.state.cards.filter(c => c.zone === 'overflow')
+    get safeBoxWeight(): number {
+        return this.state.cards.filter(c => c.zone === SAFE_BOX_ZONE)
             .reduce((sum, c) => sum + carriedWeight(this.content.cards[c.kind], c.packedWeight), 0);
     }
     get usableCards(): OwnedCard[] {
@@ -85,31 +86,85 @@ export class InventoryRules {
     }
     spend(amount: number): void {
         this.state.supplies -= amount;
-        this.promoteOverflow();
     }
-    promoteOverflow(): void {
-        for (const card of this.state.cards.filter((c) => c.zone === 'overflow')) {
-            if (this.baseWeight + carriedWeight(this.content.cards[card.kind], card.packedWeight) > 30) break;
-            card.zone = 'base';
-            if (this.state.battle && card.selected)
-                this.state.battle.discard.push({
-                    id: card.id,
-                    kind: card.kind,
-                    origin: card.id,
-                    temporary: false,
-                });
-        }
+    private fits(zone: OwnedCard['zone'], weight: number): boolean {
+        return zone === 'base' ? this.baseWeight + weight <= BAG_CAPACITY
+            : this.safeBoxWeight + weight <= SAFE_BOX_CAPACITY;
+    }
+    get supplySlots() { return supplySlots(this.state.cards, this.content.cards); }
+    private pinSlots(slots: ReturnType<typeof supplySlots<OwnedCard>>): void {
+        for (const zone of BAG_ZONES) slots[zone].forEach((card, index) => {
+            if (card) card.bagSlot = index;
+        });
+    }
+    private weight(card: Readonly<OwnedCard>): number {
+        return carriedWeight(this.content.cards[card.kind], card.packedWeight);
     }
     rewardZone(kind: CardKind): OwnedCard['zone'] {
-        return this.baseWeight + carriedWeight(this.content.cards[kind]) <= 30
-            ? 'base'
-            : 'overflow';
+        return this.fits('base', carriedWeight(this.content.cards[kind])) ? 'base' : SAFE_BOX_ZONE;
     }
     rewardCardBlocked(kind: CardKind): string {
         if (this.rewardZone(kind) === 'base') return '';
-        return this.overflowWeight + carriedWeight(this.content.cards[kind]) <= 10
-            ? ''
-            : '行囊和暂存区已满';
+        return this.fits(SAFE_BOX_ZONE, carriedWeight(this.content.cards[kind])) ? '' : '背包和安全箱空间不足';
+    }
+    supplyMoveBlocked(card: Readonly<OwnedCard>, to: OwnedCard['zone']): string {
+        if (this.state.phase === 'shelter' || this.state.phase === 'failure') return '探索途中可以整理安全箱';
+        if (this.content.cards[card.kind].role !== 'supply') return '只有物资卡可以放入安全箱';
+        if (to !== 'base' && to !== SAFE_BOX_ZONE) return '没有这个存放位置';
+        if (card.zone === to) return '物资卡已在这里';
+        if (this.fits(to, carriedWeight(this.content.cards[card.kind], card.packedWeight))) return '';
+        return to === SAFE_BOX_ZONE ? '安全箱剩余负重不足' : '常规背包剩余负重不足';
+    }
+    moveSupply(id: string, to: OwnedCard['zone']): ActionResult {
+        const card = this.state.cards.find(item => item.id === id);
+        if (!card) return this.feedback.result(false, '物资卡不存在。');
+        const blocked = this.supplyMoveBlocked(card, to);
+        if (blocked) return this.feedback.result(false, blocked);
+        const slots = this.supplySlots;
+        this.pinSlots(slots);
+        card.bagSlot = slots[to].indexOf(undefined);
+        card.zone = to;
+        return this.feedback.result(true, to === SAFE_BOX_ZONE ? '已放入安全箱，失败也能带回。' : '已移回背包。');
+    }
+    supplyDropBlocked(id: string, to: BagZone, slot: number): string {
+        if (this.state.phase !== 'rest') return '在休息节点可以拖动整理物资。';
+        if (BAG_ZONES.indexOf(to) < 0 || !Number.isInteger(slot) || slot < 0 || slot >= SLOT_COUNT[to])
+            return '请选择收纳区内的格子。';
+        const card = this.state.cards.find(item => item.id === id);
+        if (!card || this.content.cards[card.kind].role !== 'supply') return '请选择行囊中的物资卡。';
+        if (card.zone === to) return '';
+        const other = this.supplySlots[to][slot];
+        const delta = this.weight(card) - (other ? this.weight(other) : 0);
+        if (!this.fits(to, delta)) return to === SAFE_BOX_ZONE ? '安全箱负重不足' : '常规背包负重不足';
+        if (!this.fits(card.zone, -delta)) return card.zone === SAFE_BOX_ZONE ? '安全箱负重不足' : '常规背包负重不足';
+        return '';
+    }
+    placeSupply(id: string, to: BagZone, slot: number): ActionResult {
+        const blocked = this.supplyDropBlocked(id, to, slot);
+        if (blocked) return this.feedback.result(false, blocked);
+        const slots = this.supplySlots;
+        const card = this.state.cards.find(item => item.id === id)!;
+        const other = slots[to][slot];
+        if (other === card) return this.feedback.result(false, '');
+        this.pinSlots(slots);
+        if (other) {
+            other.bagSlot = card.bagSlot;
+            other.zone = card.zone;
+        }
+        card.bagSlot = slot;
+        card.zone = to;
+        return this.feedback.result(true, other ? '已交换位置。' : '已移动物资。');
+    }
+    sortSupplies(order: SupplySort): ActionResult {
+        if (this.state.phase !== 'rest' || ['original', 'name', 'weight'].indexOf(order) < 0)
+            return this.feedback.result(false, '在休息节点可以整理物资。');
+        for (const zone of BAG_ZONES) {
+            const items = this.state.cards.filter(c => c.zone === zone && this.content.cards[c.kind].role === 'supply');
+            if (order === 'name') items.sort((a, b) => this.content.cards[a.kind].name.localeCompare(this.content.cards[b.kind].name, 'zh-CN'));
+            if (order === 'weight') items.sort((a, b) => this.weight(b) - this.weight(a));
+            items.forEach((item, index) => { item.bagSlot = index; });
+        }
+        return this.feedback.result(true, '已整理两处物资。');
     }
     discardCard(id: string): ActionResult {
         const index = this.state.cards.findIndex((c) => c.id === id);
@@ -125,8 +180,8 @@ export class InventoryRules {
             return this.feedback.result(false, '本次教学可在休整时调整基础牌的出场状态。');
         if (card.kind === 'cash' && this.state.phase !== 'rest')
             return this.feedback.result(false, '现金只能在休整节点删除。');
+        if (this.content.cards[card.kind].role === 'supply') this.pinSlots(this.supplySlots);
         this.state.cards.splice(index, 1);
-        this.promoteOverflow();
         return this.feedback.result(true, '卡牌已从本次探索中永久移除。');
     }
     discardSupplies(_amount: number): ActionResult {
@@ -140,8 +195,6 @@ export class InventoryRules {
         const card = this.state.cards.find((c) => c.id === id);
         if (!card || !isBattleCard(this.content.cards[card.kind]))
             return this.feedback.result(false, '这张卡无法编入战斗牌组。');
-        if (!card.selected && card.zone === 'overflow')
-            return this.feedback.result(false, '临时溢出卡尚不能用于战斗。');
         card.selected = !card.selected;
         return this.feedback.result(
             true,

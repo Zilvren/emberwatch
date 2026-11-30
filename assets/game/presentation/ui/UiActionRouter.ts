@@ -1,5 +1,6 @@
 import { GameCommand, GameSession } from '../../application/GameSession';
 import type { CardKind, Route } from '../../core/SurvivalGame';
+import { SAFE_BOX_ZONE } from '../../core/RulesTypes';
 import type { ButtonActionEvent } from './UIEvents';
 import type { UiState } from './UiState';
 import { entryTier, affordableEntryTier } from '../../core/content/EntryTiers';
@@ -13,7 +14,7 @@ export interface UiActions {
     refresh(): void;
     playCard(id: string, target?: number): void;
     enemyTurn(): void;
-    message(text: string): void;
+    message(text: string, routine?: boolean): void;
     sound(name: UiSound): void;
     toggleAudio(): void;
     healEffect(): void;
@@ -29,9 +30,24 @@ export class UiActionRouter {
         if (this.ui.busy || !this.session.view) return;
         const id = event.id,
             g = this.session.view;
+        if (id.startsWith('rest-') && (g.phase !== 'rest' || this.ui.overlay)) return;
         if (this.ui.campPage) {
             if (this.ui.campPage === 'camp-keeper' && id !== 'camp-back') this.keeperAction(id, event.payload);
             else if (id.startsWith('camp-')) this.campPageAction(id, event.payload);
+            return;
+        }
+        if (id === 'secure-supply' || id === 'unsecure-supply') {
+            if (this.ui.overlay !== 'supply-bag' && !(this.ui.overlay === 'bag' && this.ui.bagReader)) return;
+            const selected = g.cards.find(c => c.id === this.ui.inspectedCard && c.id === event.payload);
+            const to = id === 'secure-supply' ? SAFE_BOX_ZONE : 'base';
+            if (!selected || g.supplyMoveBlocked(selected, to)) return;
+            this.ui.bagReader = false;
+            this.actions.act({ type: 'move-supply', id: selected.id, to });
+            return;
+        }
+        if (id === 'supply-bag' || this.ui.overlay === 'supply-bag' ||
+            (id === 'bag-filter-supplies' && this.ui.overlay === 'bag' && g.scenario.labyrinth)) {
+            this.supplyBagAction(event);
             return;
         }
         if (isCardPile(this.ui.overlay) || isCardPile(id)) {
@@ -88,10 +104,18 @@ export class UiActionRouter {
         }
         if (id === 'bag' || id === 'rest-bag' || id === 'reward-bag') {
             if (atGateCamp(g)) return;
+            if (id === 'rest-bag' && (g.scenario.labyrinth || g.scenario.runDeck) ||
+                id === 'reward-bag' && g.scenario.labyrinth && g.rewards?.discovery) {
+                this.supplyBagAction({ id: 'supply-bag', payload: '' });
+                return;
+            }
             this.ui.overlay = 'bag';
             this.ui.page = 0;
             this.ui.deckEdit = id === 'rest-bag' && !g.scenario.runDeck && !g.scenario.fieldDeck;
             if (g.scenario.runDeck) this.ui.bagFilter = id === 'reward-bag' ? 'all' : 'deck';
+            if (id === 'rest-bag') this.ui.bagFilter = g.scenario.labyrinth || g.scenario.runDeck ? 'supplies' : 'all';
+            if (id === 'rest-bag' && this.ui.bagSort === 'cost') this.ui.bagSort = 'original';
+            if (id !== 'rest-bag' && this.ui.bagSort === 'weight') this.ui.bagSort = 'original';
             if (id === 'reward-bag' && g.scenario.labyrinth && g.rewards?.discovery) this.ui.bagFilter = 'supplies';
             if (this.ui.deckEdit) this.ui.bagFilter = 'all';
             this.ui.bagReader = false;
@@ -111,7 +135,8 @@ export class UiActionRouter {
             )
                 this.ui.bagFilter = filter;
         } else if (id === 'bag-sort' && this.ui.overlay === 'bag') {
-            const sorts: UiState['bagSort'][] = ['original', 'name', 'cost'];
+            const packing = g.phase === 'rest' && this.ui.bagFilter === 'supplies';
+            const sorts: UiState['bagSort'][] = ['original', 'name', packing ? 'weight' : 'cost'];
             this.ui.bagSort = sorts[(sorts.indexOf(this.ui.bagSort) + 1) % sorts.length];
         } else if (
             id === 'bag-mode' &&
@@ -131,7 +156,7 @@ export class UiActionRouter {
             if (!card) return;
             this.ui.inspectedCard = card.id;
             this.ui.bagDetails = false;
-            if (this.ui.deckEdit && g.phase === 'rest') {
+            if (this.ui.deckEdit && g.phase === 'rest' && g.content.cards[card.kind].role !== 'supply') {
                 if (card.zone !== 'base' || card.kind === 'cash')
                     this.actions.message('此卡不能编入出战牌组');
                 else {
@@ -172,7 +197,7 @@ export class UiActionRouter {
         } else if (id === 'entry-confirm' && this.ui.overlay === 'entry') {
             const result = this.session.execute({ type: 'start', tier: this.ui.entryTier });
             if (result.ok) this.ui.overlay = null;
-            this.actions.message(result.message);
+            this.actions.message(result.message, result.ok);
             this.actions.refresh();
             return;
         } else if (id === 'rules-help') this.ui.overlay = 'help';
@@ -186,7 +211,7 @@ export class UiActionRouter {
             this.ui.bagReader = false;
         else if (id === 'modal-close' || id === 'modal-cancel')
             this.ui.overlay =
-                this.ui.overlay === 'discard' && this.ui.discardFromBag ? 'bag' : null;
+                this.ui.overlay === 'discard' ? this.ui.discardReturn : null;
         else if (id === 'bag-prev') this.ui.page--;
         else if (id === 'bag-next') this.ui.page++;
         else if (id === 'modal-confirm') {
@@ -194,21 +219,15 @@ export class UiActionRouter {
             return;
         } else if (id.startsWith('discard-') && id !== 'discard-supply') {
             this.ui.discardId = id.slice(8);
-            this.ui.discardFromBag = this.ui.overlay === 'bag';
+            this.ui.discardReturn = this.ui.overlay === 'bag' ? 'bag' : null;
             this.ui.overlay = 'discard';
         } else if (id.startsWith('toggle-')) {
             this.actions.act({ type: 'toggle-card', id: id.slice(7) });
             return;
         } else if (this.ui.overlay) return;
         else if (g.battle?.discovery || choice || g.rewards?.discovery) return;
-        else if (id === 'journal-start') {
-            if (g.phase === 'journal') {
-                if (g.currentJournal?.id === 'departure' && g.pendingJournalCount === 1)
-                    this.openEntry();
-                else this.actions.act({ type: 'continue-journal' });
-            } else if (g.phase === 'failure') {
-                this.actions.act({ type: 'retry' });
-            }
+        else if (id === 'failure-return') {
+            if (g.phase === 'failure') this.actions.act({ type: 'retry' });
             return;
         } else if (id.startsWith('route-')) {
             const route = id.slice(6);
@@ -243,9 +262,15 @@ export class UiActionRouter {
             }
             this.actions.act({ type: 'finish-rewards' });
             return;
+        } else if (id === 'rest-heal') {
+            this.actions.act({ type: 'rest' }, 'heal');
+            return;
+        } else if (id === 'rest-extract') {
+            this.actions.act({ type: 'extract-at-rest' });
+            return;
         } else if (id === 'rest-cash') {
             this.ui.discardId = g.cards.find((c) => c.kind === 'cash')?.id ?? '';
-            this.ui.discardFromBag = false;
+            this.ui.discardReturn = null;
             this.ui.overlay = 'discard';
         } else if (id === 'rest-done') {
             this.actions.act({ type: 'finish-rest' });
@@ -268,11 +293,42 @@ export class UiActionRouter {
         this.actions.sound('tap');
         this.actions.refresh();
     }
+    private supplyBagAction({ id, payload, drop }: ButtonActionEvent): void {
+        const g = this.session.view;
+        if ((id === 'supply-bag' && !this.ui.overlay) || (id === 'bag-filter-supplies' && this.ui.overlay === 'bag')) {
+            this.ui.overlay = 'supply-bag';
+            this.ui.inspectedCard = '';
+            this.ui.bagSort = 'original';
+        } else if (this.ui.overlay !== 'supply-bag') return;
+        else if (id === 'modal-close' || id === 'modal-cancel') this.ui.overlay = null;
+        else if (id === 'bag-sort' && g.phase === 'rest') {
+            const order = this.ui.bagSort === 'original' ? 'name' : this.ui.bagSort === 'name' ? 'weight' : 'original';
+            this.ui.bagSort = order;
+            this.actions.act({ type: 'sort-supplies', order });
+            return;
+        } else {
+            const card = g.cards.find(c => c.id === payload && g.content.cards[c.kind].role === 'supply');
+            if (!card) return;
+            if (id === 'supply-inspect') this.ui.inspectedCard = card.id;
+            else if (id === 'supply-drop' && drop && g.phase === 'rest') {
+                this.ui.inspectedCard = card.id;
+                this.actions.act({ type: 'place-supply', id: card.id, to: drop.zone, slot: drop.slot });
+                return;
+            } else if (id === 'supply-discard' && card.id === this.ui.inspectedCard &&
+                (g.phase === 'rest' || g.phase === 'rewards')) {
+                this.ui.discardId = card.id;
+                this.ui.discardReturn = 'supply-bag';
+                this.ui.overlay = 'discard';
+            } else return;
+        }
+        this.actions.sound('tap');
+        this.actions.refresh();
+    }
     private pileAction(id: string): void {
         const g = this.session.view, active = this.ui.overlay;
         if (isCardPile(id)) {
             if (active) return;
-            if (id !== 'supply-bag' && (!g.battle || g.phase !== 'battle' || g.battle.cardChoice || g.battle.discovery)) return;
+            if (!g.battle || g.phase !== 'battle' || g.battle.cardChoice || g.battle.discovery) return;
             this.ui.overlay = id;
             this.ui.pilePage = 0;
             this.ui.pileSelection = -1;
@@ -367,6 +423,7 @@ export class UiActionRouter {
             if (this.ui.overlay || !this.session.execute({ type: 'open-recipes' }).ok) return;
             this.ui.recipes = initialRecipeBrowse();
             this.ui.overlay = 'recipes';
+            this.actions.message('');
             this.actions.refresh();
             return;
         }
@@ -406,6 +463,7 @@ export class UiActionRouter {
             browse.recipeId = payload;
             browse.card = '';
         } else if (id === 'recipe-card') browse.card = payload;
+        else if (id === 'recipe-detail') browse.card = '';
         else if (id === 'recipe-craft' && model.selected) {
             browse.recipeId = model.selected.recipe.id;
             this.actions.act({ type: 'synthesize', recipeId: model.selected.recipe.id }, 'loot');
@@ -424,7 +482,7 @@ export class UiActionRouter {
             this.ui.selectedCard = '';
             this.actions.refresh();
         } else if (this.ui.overlay === 'discard') {
-            this.ui.overlay = this.ui.discardFromBag ? 'bag' : null;
+            this.ui.overlay = this.ui.discardReturn;
             this.ui.bagReader = false;
             this.actions.act({ type: 'discard-card', id: this.ui.discardId });
         } else if (this.ui.overlay === 'reward-leave') {

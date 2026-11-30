@@ -12,6 +12,7 @@ export interface ExpeditionMapPoint {
 }
 
 export interface ExpeditionMap {
+    readonly mode?: 'trail-v1';
     readonly seed: number;
     readonly points: readonly ExpeditionMapPoint[];
     /** Existing maps keep the room rewards they were generated with. */

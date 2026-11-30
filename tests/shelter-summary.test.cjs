@@ -39,8 +39,7 @@ function returned({ supplies, health = 6, storedSupplies, scenario = RUN_DECK_SC
         storedSupplies,
     });
     session.advanceTime(1);
-    assert.equal(game.phase, 'journal');
-    assert.equal(session.execute({ type: 'continue-journal' }).ok, true);
+    assert.equal(game.phase, 'shelter');
     assert.equal(game.phase, 'shelter');
     return session;
 }

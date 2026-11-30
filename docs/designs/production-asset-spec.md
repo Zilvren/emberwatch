@@ -1,5 +1,18 @@
 # The end 素材生产与原生接入规格
 
+## 2026-11-30 · 休息石龛与合成工作台
+
+《The end》已在 Pink/Cocos 主场景实装，最终美术认可待玩家试玩。四张 ImageGen 源稿保存在 `art-source/ashen-labyrinth/interface/`。石龛参照本作门前营地；装备、铺盖与锤砧参照本作背包的灰紫暗部、旧金属与皮革笔触。
+
+| 用途 | 源稿与游戏资源 | 原生接入与验收 |
+| --- | --- | --- |
+| 休息点背景 | `rest-alcove.png` 1586×992，游戏用 `rest-alcove.jpg` 1440×900，中央火光和地面留作视觉中心 | `RestScreen.prefab` 全屏裁切，横竖屏都保留火堆 |
+| 休息选项 | `rest-bedroll.png` 1254×1254 透明源稿，导出贴图 256×164 | 中央锚点，画面尺寸 130×83，整个选项接收点击 |
+| 工作台卡图 | `craft-items.png` 1263×1245 透明源稿，按物件裁切后输出 1024×1024 图集 | `craft-items.plist` 的 16 个帧名对应卡牌 ID。每格 256×256，内图最多 244×244，四边各留至少 6 像素。中心锚点，等比装入对应卡面 |
+| 制作锤砧 | `craft-anvil.png` 1254×1254 透明源稿，游戏用 224×224 PNG | 桌面绘制为 97×97，整个 136×112 的锤砧按钮接收点击。材料足够时外边亮起 |
+
+运行资源目录为 `assets/ashen-labyrinth/interface/`。Pink 先导入位图与图集，保留同名 `.meta`；合成图集 UUID 为 `5d16e616-8668-4566-912d-6af7470b288b`。用 `node tools/author-rest-site.cjs` 和 `node tools/build-recipe-ui.cjs --popup-only` 单独装配预制体。工作台同时使用原有 `skill-workbench.jpg`、`journal-leaf.png`、`card-rarity.plist`、`control-icons.plist`。桌面、窄屏、多产物及缺件状态已用主场景实际输入核对，截图见 `output/playwright/rest-site/`。
+
 ## 2026-11-29 · 执灯人格挡反馈
 
 《The end》已实装。焦土迷宫里，执灯人通过收掌出牌触发格挡牌效，血条旁的盾形计数显示当前格挡。完全抵消敌方伤害时显示「完全格挡」浮字。旧盾形预制体 `BlockBurst`、主场景引用和获得格挡时的数值浮字已移除，露出角色动作和碎牌。原先共用盾形特效的抽牌、装备与敌方蓄势提示直接显示浮字。实现在 `assets/TheEnd.scene` 和 `assets/game/presentation/GameDirector.ts`。

@@ -145,14 +145,13 @@ test('gameplay locks under the battle overlay and settled supply cards survive a
     command(session, 'finish-rest');
     game.pathIndex = game.scenario.routes.B.length;
     session.advanceTime(1);
-    assert.equal(game.phase, 'journal');
-    assert.equal(game.currentJournal.id, 'street-cleared');
-    assert.equal(game.currentJournal.day, 2);
+    assert.equal(game.phase, 'shelter');
+    assert.equal(game.mapClears[game.scenario.id], 1);
+    assert.equal(game.day, 2);
     assert.deepEqual(game.cards, []);
     assert.deepEqual(game.storedSupplies, { cloth_supplies: 1 });
     assert.equal(game.settlement.returnedCards, 1);
     assert.deepEqual(new GameSession(42, saves).game.exportState(), game.exportState());
-    command(session, 'continue-journal');
     const suppliesBeforeExchange = game.supplies;
     assert.match(command(session, 'redeem-supplies').message, /获得 3 点物资/);
     assert.equal(game.supplies, suppliesBeforeExchange + 3);
@@ -162,7 +161,7 @@ test('gameplay locks under the battle overlay and settled supply cards survive a
     assert.equal(game.day, 2);
     assert.equal(game.phase, 'map');
     assert.equal(game.supplies, suppliesBeforeExchange + 3);
-    assert.equal(game.journalEntries.find(({ id }) => id === 'street-cleared').read, true);
+    assert.equal(game.mapClears[game.scenario.id], 1);
     assert.equal(counts(session.view.usableCards, 'attack'), 2);
     assert.equal(counts(session.view.usableCards, 'wood_stick'), 0);
     assert.equal(counts(session.view.usableCards, 'long_spear'), 0);

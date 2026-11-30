@@ -1,5 +1,35 @@
 # The end UX 与画面复核
 
+## 2026-11-30 · 日常工程的地图入口（已实机复核）
+
+《The end》日常工程在 `D:\qsrizhi\emberwatch`。旧导出在 7457 端口显示羊皮纸，同期重绘版位于另一个工作区。正式入口现通过 `assets/TheEnd.scene` 装配中央选点地图。已在 Pink 编辑器的 TheEnd 场景和 7457 默认游戏网址分别从营地实测。新探索只显示行迹和已知地标，下一步用屏幕中央的图标选择，右侧显示篝火距离。
+
+用旧导出实际写出的 34 节点探险存档在两处入口续玩，原路线及待领的奖励完整保留。点击当前位置可以继续领取，战斗内打开和关闭地图保留原战斗状态。三个地图回归检查覆盖主图与查图的原生引用、两类存档的合法入口和 64 个地图种子的选择节奏。渲染见 `assets/game/presentation/map/RouteMap.ts` 及 `RouteMapModel.ts`。[Pink 编辑器主场景](http://localhost:9527/?scene=86d36187-47fe-4fe2-8e38-2e48b58dcf9e) · [实际入口前后对照](viking://~/resources/projects/the-end/docs/exploration-trail-20261129/stone-court/painted-passage/normal-entry)
+
+## 2026-11-30 · 双区物资背包与休息节点拖放
+
+《The end》Pink/Cocos Web Desktop 主场景已实机复核。1440×900 和 1024×768 下，常规背包在左，带锁的黄铜色安全箱在右，物资详情与操作位于安全箱下方。390×844 竖屏依次显示常规背包、安全箱和详情。空行囊也可看见两个区域各自的负重上限与带回条件。格子和详情使用同一套物品原画，鼠标与触屏均能逐张移动同名物资。[桌面](../../../output/playwright/zoned-bag/zoned-inventory.png) · [竖屏](../../../output/playwright/zoned-bag/safe-box-portrait.png)
+
+88 次原生输入覆盖休息点、牌组内的物资入口、战斗顶栏、搜刮时满包腾位、丢弃确认和撤离。用鼠标将一张旧麻绳放到背包最后一格，再与安全箱内的另一张交换。超重和格外释放后，存档与操作前逐项一致。竖屏触摸取消保留原位，随后拖到安全箱最后一格，刷新后仍在该格。浏览器无游戏运行错误。模拟系统取消触摸时，Chromium 记录了一条引擎试图阻止不可取消事件的提示。构建、类型与架构检查通过。全量 268 项通过 252 项，16 个失败与既有基线逐名一致。玩家对视觉风格的最终评价待试玩。
+
+原生资源见 `assets/prefabs/ui/SupplyBagPopup.prefab` 与 `assets/game/presentation/cards/SupplyBagPanel.ts`。归档包含横竖屏、失败返营和操作记录。[实机证据](viking://~/resources/projects/the-end/docs/rest-site-20261130/safe-box/zoned-layout/)
+
+## 2026-11-30 · 休息节点与无文字工作台
+
+《The end》Pink/Cocos Web Desktop 主场景已实机复核，美术观感待玩家最终确认。1440×900 和 1024×768 的休息点横排四件物品，390×844 竖屏改为两行。满血后仍能点击休息，空背包仍能打开背包、工作台或撤离。休息点的双区背包可以按重量排列，也可以直接拖放。丢弃常规背包里的一张物资后，安全箱里的两张仍在原位。[主界面](../../../output/playwright/rest-site/rest-1440.png) · [背包](../../../output/playwright/zoned-bag/zoned-inventory.png)
+
+工作台实机显示六张产物小卡。菜刀和木棍各有两张时，各材料牌印着 2/1，点锤砧可连续制作两张粗制长矛并撤销最后一张。盾矛路线同时显示盾矛、两张冲阵和一张护阵。手机上缺三种材料时，三张卡各显示 0/1 和叉印，仍可点卡查看配方关系。屏内可见标签已逐项检查，只有材料和产物数量。[桌面配方](../../../output/playwright/rest-site/synthesis.png) · [盾矛产物](../../../output/playwright/rest-site/synthesis-shield.png) · [触屏缺件](../../../output/playwright/rest-site/synthesis-portrait.png)
+
+本次实机撤离将常规背包的 6 张和安全箱的 2 张旧麻绳加到原仓库的 2 张，共得到 10 张。战败用例只带回箱内的 2 张，原仓库从 2 张变成 4 张。两次都核对了返营读档和隔日结果。空包可继续探索。实现与证据见 `assets/prefabs/screens/RestScreen.prefab`、`tests/rest-site.test.cjs` 和 `tools/check-rest-site-browser.cjs`。[交互记录](../../../output/playwright/zoned-bag/checks.json)
+
+旧版四站路线的存档也已从地图实机续玩。锁定地图和战斗只能查看配方，在休息点可制作、沿配方关系继续合成或撤销，退出后恢复原战局。另验证已解锁的地图及空配方目录。全量测试 262 项通过 246 项，16 个失败用例与本次工作开始前逐名一致。
+
+## 2026-11-30 · 任务日志与书页操作
+
+《The end》Pink/Cocos Web Desktop 主场景已实机复核。1440×900 和 1024×768 的新局画面均可同时读到“进入迷宫”、出发方式和 3 物资点奖励。左页铃印落在插画旁的空白处，书边“合上”布签与右页任务区分开。声音切换后，铃上出现斜线，旁注同步改为“静音”。鼠标、Tab 焦点和 Esc 返营已验证。[大窗口](../../../output/playwright/core-loop/browser-camp-tasks/task-available.png) · [小窗口](../../../output/playwright/core-loop/browser-camp-tasks/task-available-small.png)
+
+实机从 10 物资点选择 4 点入场费，抵达地图时余额为 9。读档后继续原地图，战败返营后翻书显示“已完成”和实发 3 点，再次零费出发余额持平。最初走查完成 25 次原生操作，更新迷宫路线后的最终导出完成 27 次，四张书页截图与首次走查相同。布签与铃印的美术效果供玩家复看。实现见 `assets/game/presentation/ui/CampTaskJournal.ts` 和 `tools/browser-camp-tasks.js.txt`。[完成状态](../../../output/playwright/core-loop/browser-camp-tasks/task-complete-small.png)
+
 ## 2026-11-28 · 技能按需查看与仓库出售
 
 《The end》在 `cyb/202611` 的 Pink/Cocos Web 构建中完成复核。687 × 772、1024 × 768 和 1440 × 900 用鼠标与键盘检查，390 × 844 和 1021 × 452 用触摸检查。打开技能页时可以看见三个具名印记，悬停与 Tab 移动焦点都保持地图视图。点印记或按 Enter 后，右侧显示相应费用与效果。截图尺寸下说明与迷宫并排，窄长竖屏把说明放在右上，最长的分支说明仍避开其他印记。已学习、前置未学、再次打开与键盘收起均经过实测。

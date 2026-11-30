@@ -14,6 +14,7 @@ import { RecipePanel } from './RecipePanel';
 import { rulesNotice } from './RulesNoticeModel';
 import { CampStationPanel } from './CampStationPanel';
 import { BattlePilePanel } from '../cards/BattlePilePanel';
+import { SupplyBagPanel } from '../cards/SupplyBagPanel';
 import { isCardPile } from '../cards/BattlePileModel';
 /** Overlay projection only; input decisions are owned by UiActionRouter. */
 export class PopupPresenter {
@@ -35,6 +36,7 @@ export class PopupPresenter {
         if (key === 'settings') this.view.button(this.popups.settings, 'audio', this.isMuted() ? '声音关' : '声音开');
         if (key === 'battle-pile' && isCardPile(this.ui.overlay))
             this.popups[key].getComponentInChildren(BattlePilePanel)?.render(g, this.ui.overlay, this.ui.pilePage, this.ui.pileSelection);
+        if (key === 'supply-bag') this.popups[key].getComponentInChildren(SupplyBagPanel)!.render(g, this.ui);
         if (key === 'camp-station' && this.ui.overlay === 'camp-talk') {
             const sheet = this.popups[key].getComponentInChildren(CampStationPanel)!;
             sheet.render(this.ui.campTopic);
@@ -73,7 +75,7 @@ export class PopupPresenter {
         if (key === 'help' && g.scenario.battleResource === 'stamina')
             this.view.text(this.popups.help, {
                 'modal/text1': g.scenario.labyrinth
-                    ? '发现的战斗牌从下一场开始抽取，返营恢复基础牌组。补给点搜到的物资卡占行囊空间，成功返营后可在仓库留存或兑换。失败会失去随身物资卡。\n\n普通镇静跨回合保留，临时镇静在回合结束时清除。叠至门槛会暂缓敌人动作，你先获得一个额外回合，那次动作会在额外回合结束时结算。\n\n攻击牌选敌或拖向敌人，其余牌点击使用。点牌堆可以查看其中的卡牌。体力每回合刷新，格挡清空。血量归零立即探索失败。'
+                    ? '发现的战斗牌从下一场开始抽取，返营恢复基础牌组。点背包里的物资卡可以放入安全箱。撤离或通关时，全部物资卡入库。探索失败时，只有安全箱里的物资卡入库。\n\n普通镇静跨回合保留，临时镇静在回合结束时清除。叠至门槛会暂缓敌人动作，你先获得一个额外回合，那次动作会在额外回合结束时结算。\n\n攻击牌选敌或拖向敌人，其余牌点击使用。点牌堆可以查看其中的卡牌。体力每回合刷新，格挡清空。血量归零立即探索失败。'
                     : g.scenario.fieldDeck
                     ? '每场遭遇可选一张发现牌，也可略过。闸轮生命降至一半时还可发现一次。\n拿取免费，打出才支付体力。满手时新牌放到抽牌堆顶。\n发现牌本次探索有效，返家后恢复基础牌组。\n\n攻击牌点击后选择敌人，或直接拖向敌人。其余牌点击使用。\n体力每回合刷新，格挡在敌方行动后清空。\n格挡抵消伤害，血量归零立即探索失败。'
                     : rulesNotice(
@@ -82,12 +84,12 @@ export class PopupPresenter {
                           this.fieldUpdateAvailable(),
                           this.newGameDestination()
                       ).help +
-                      '攻击牌：点击后选择敌人，或拖向敌人。\n防御、治疗、武器牌：点击即可使用。\n\n卡牌消耗战斗体力，不扣避难所物资。\n进入档位决定每回合体力；回合结束余量清零，新回合重置。\n普通牌直接进入牌组，物资卡放入行囊。\n格挡抵消伤害，血量归零立即探索失败。\n正式探索成功或失败都会过去一天；日志在关键进度达成时出现。',
+                      '攻击牌：点击后选择敌人，或拖向敌人。\n防御、治疗、武器牌：点击即可使用。\n\n卡牌消耗战斗体力，不扣避难所物资。\n进入档位决定每回合体力；回合结束余量清零，新回合重置。\n普通牌直接进入牌组，安全箱里的物资卡失败也能带回。\n格挡抵消伤害，血量归零立即探索失败。\n正式探索结束后过去一天。可在营地日志查看任务和奖励。',
             });
         if (key === 'help' && g.scenario.battleResource !== 'stamina')
             this.view.text(this.popups.help, {
                 'modal/text1': rulesNotice(g.scenario.ruleset, this.newGameRuleset(),
-                    this.fieldUpdateAvailable(), this.newGameDestination()).help,
+                    this.fieldUpdateAvailable(), this.newGameDestination()).help + '\n安全箱内的物资卡探索失败也能带回。',
             });
         if (key === 'confirmation') {
             const c = g.cards.find((c) => c.id === this.ui.discardId);
@@ -99,7 +101,7 @@ export class PopupPresenter {
             if (this.ui.overlay === 'restart') {
                 title = '重新开始第 1 天？';
                 body =
-                    '累计天数、关键日志和当前探索进度将重置。\n初始物资、血量和卡牌恢复，随机内容重新生成。' +
+                    '累计天数、任务记录和当前探索进度将重置。\n初始物资、血量和卡牌恢复，随机内容重新生成。' +
                     (g.scenario.runDeck || g.scenario.labyrinth ? '\n仓库里的物资卡也会清空。' : '') +
                     (g.campSkills?.length ? '\n已学会的营地技能也会清空。' : '') +
                     rulesNotice(

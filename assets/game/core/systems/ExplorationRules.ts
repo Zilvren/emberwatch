@@ -1,8 +1,9 @@
 import { CardSet } from '../content/ContentRegistry';
 import { generatedCards } from '../content/CardCatalog';
-import { ASHEN_LABYRINTH_SCENARIO, GameScenario, currentNodeId, hasId, nodeTitle } from '../content/GameScenario';
-import { expeditionRoomId, generateAshenLabyrinthMap, nextMapNodes } from '../content/ExpeditionMap';
+import { ASHEN_LABYRINTH_SCENARIO, GameScenario, currentNodeId, hasId, nodeDefinition } from '../content/GameScenario';
+import { expeditionRoomId, nextMapNodes } from '../content/ExpeditionMap';
 import { labyrinthEncounterPool } from '../content/LabyrinthEnemies';
+import { createExplorationTrail, enterMapRoom } from '../content/ExplorationTrail';
 import { Random } from '../Random';
 import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route } from '../RulesTypes';
 import { ownsRelic } from '../content/GateCamp';
@@ -36,7 +37,7 @@ export class ExplorationRules {
         return currentNodeId(this.state, this.scenario);
     }
     start(tierId?: EntryTierId): ActionResult {
-        if (this.state.phase !== 'journal' && this.state.phase !== 'shelter')
+        if (this.state.phase !== 'shelter')
             return this.feedback.result(false, '当前不能出发。');
         const usesStamina = this.scenario.battleResource === 'stamina';
         const tier = usesStamina ? entryTier(tierId ?? affordableEntryTier(this.state.supplies)) : null;
@@ -44,7 +45,7 @@ export class ExplorationRules {
         if (tier && this.state.supplies < tier.cost)
             return this.feedback.result(false, '物资不足以支付该档位入场费。');
         const map = this.scenario.id === ASHEN_LABYRINTH_SCENARIO.id
-            ? generateAshenLabyrinthMap(this.state.seed, this.state.day, this.scenario.nodes)
+            ? createExplorationTrail(this.state.seed, this.state.day, this.scenario.nodes)
             : null;
         if (tier) {
             this.inventory.spend(tier.cost);
@@ -123,8 +124,9 @@ export class ExplorationRules {
                     (map ? '' : '可以重新开始教学。')
             );
         if (map) {
-            delete map.deferredRewards;
-            map.activeNode = node;
+            const entered = enterMapRoom(map, node, this.scenario.nodes);
+            delete entered.deferredRewards;
+            this.state.expeditionMap = entered;
         }
         if (definition.type === 'scavenge') {
             this.inventory.spend(fee);
@@ -155,14 +157,21 @@ export class ExplorationRules {
             };
         } else if (definition.type === 'rest') {
             this.state.phase = 'rest';
-            const restored = Math.min(definition.restoreHealth, 10 - this.state.health);
-            this.state.health += restored;
-        } else if (map && this.scenario.labyrinth) {
+        } else if (map && !map.mode && this.scenario.labyrinth) {
             const pool = labyrinthEncounterPool(definition.icon === 'elite');
             const [enemy, ...companions] = pool[this.random.int(0, pool.length - 1)];
             this.combat.startBattle(enemy, companions);
         } else this.combat.startBattle(definition.enemyId, definition.companions);
         return this.feedback.result(true, `进入${definition.title}。`);
+    }
+    rest(): ActionResult {
+        const room = nodeDefinition(this.scenario, this.currentNode, this.state.expeditionMap);
+        if (this.state.phase !== 'rest' || room?.type !== 'rest')
+            return this.feedback.result(false, '请在休息点歇脚。');
+        if (this.state.health === 10) return { ok: true, message: '血量已满，可以继续整备。' };
+        const restored = Math.min(room.restoreHealth, 10 - this.state.health);
+        this.state.health += restored;
+        return this.feedback.result(true, `休息恢复了 ${restored} 点血量。`);
     }
     finishRest(): ActionResult {
         if (this.state.phase !== 'rest') return this.feedback.result(false, '当前不在营地。');

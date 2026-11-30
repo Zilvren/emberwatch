@@ -934,7 +934,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "journal-text0",
+    "_name": "failure-eyebrow",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -1093,7 +1093,7 @@
     "__prefab": {
       "__id__": 52
     },
-    "key": "journal/text0",
+    "key": "failure/eyebrow",
     "format": "{value}",
     "_id": "",
     "normalColor": {
@@ -1128,7 +1128,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "journal-text1",
+    "_name": "failure-title",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -1287,7 +1287,7 @@
     "__prefab": {
       "__id__": 60
     },
-    "key": "journal/text1",
+    "key": "failure/title",
     "format": "{value}",
     "_id": "",
     "normalColor": {
@@ -1322,7 +1322,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "journal-text2",
+    "_name": "failure-reason",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -1481,7 +1481,7 @@
     "__prefab": {
       "__id__": 68
     },
-    "key": "journal/text2",
+    "key": "failure/reason",
     "format": "{value}",
     "_id": "",
     "normalColor": {
@@ -1516,7 +1516,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "journal-text3",
+    "_name": "failure-supplies",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -1675,7 +1675,7 @@
     "__prefab": {
       "__id__": 76
     },
-    "key": "journal/text3",
+    "key": "failure/supplies",
     "format": "{value}",
     "_id": "",
     "normalColor": {
@@ -1710,7 +1710,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "journal-start",
+    "_name": "failure-return",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -2489,7 +2489,7 @@
     "__prefab": {
       "__id__": 111
     },
-    "actionId": "journal-start",
+    "actionId": "failure-return",
     "payload": "",
     "caption": {
       "__id__": 91
@@ -2550,7 +2550,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "journal-text4",
+    "_name": "failure-motto",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -2709,7 +2709,7 @@
     "__prefab": {
       "__id__": 121
     },
-    "key": "journal/text4",
+    "key": "failure/motto",
     "format": "{value}",
     "_id": "",
     "normalColor": {
@@ -2744,7 +2744,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "journal-text5",
+    "_name": "failure-footer",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -2903,7 +2903,7 @@
     "__prefab": {
       "__id__": 129
     },
-    "key": "journal/text5",
+    "key": "failure/footer",
     "format": "{value}",
     "_id": "",
     "normalColor": {

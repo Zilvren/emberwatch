@@ -1,22 +1,12 @@
 import {
-    _decorator,
-    Color,
-    Component,
-    Graphics,
-    instantiate,
-    Label,
-    Node,
-    Prefab,
-    ScrollView,
-    Sprite,
-    SpriteFrame,
-    UITransform,
-    Vec2,
+    _decorator, Color, Component, Graphics, instantiate, Label, Node, Prefab,
+    ScrollView, Sprite, tween, Tween, UITransform, Vec2, Vec3, view,
 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from '../ui/ButtonAction';
-import { routeMapModel, RouteMapModel, RouteEdgeModel, RoutePointModel } from './RouteMapModel';
+import { visibleRouteMap, type RouteChoice, type RouteMapModel } from './RouteMapModel';
 import { RoutePoint } from './RoutePoint';
+import { drawChoiceFocus, drawChoiceImprint, drawChoiceShadow, drawFootsteps } from './TrailEngraving';
 const { ccclass, property } = _decorator;
 
 @ccclass('RouteMap')
@@ -29,253 +19,193 @@ export class RouteMap extends Component {
     @property(Label) hint: Label | null = null;
     @property(ButtonAction) close: ButtonAction | null = null;
     @property(ButtonAction) enter: ButtonAction | null = null;
-    @property(SpriteFrame) parchmentMap: SpriteFrame | null = null;
-    @property(Label) depth: Label | null = null;
-    @property(Graphics) progress: Graphics | null = null;
-    @property(Node) key: Node | null = null;
+    @property(Sprite) atlas: Sprite | null = null;
+    @property(Label) distance: Label | null = null;
+    @property(Node) chooser: Node | null = null;
+    @property({ type: [ButtonAction] }) choices: ButtonAction[] = [];
+    @property({ type: [Sprite] }) choiceIcons: Sprite[] = [];
+    @property({ type: [Graphics] }) imprints: Graphics[] = [];
     private readonly points = new Map<string, RoutePoint>();
-    private readonly floorLabels: Label[] = [];
-    private focusKey = '';
     private model: RouteMapModel | null = null;
-    private parchmentLayer: Sprite | null = null;
+    private labyrinth = false;
+    private reading = false;
+    private focusKey = '';
+    private offerKey = '';
+    private landmark: RoutePoint | null = null;
+
+    onLoad(): void {
+        for (const [i, button] of this.choices.entries()) {
+            const shadow = button.node.getChildByPath('ButtonSurface/Seal' + i)?.getComponent(Graphics);
+            const focus = button.node.getChildByPath('KeyboardFocus/FocusEtching' + i)?.getComponent(Graphics);
+            if (shadow) drawChoiceShadow(shadow);
+            if (focus) drawChoiceFocus(focus);
+        }
+    }
     onEnable(): void {
-        this.focusKey = '';
+        this.focusKey = this.offerKey = '';
+        view.on('canvas-resize', this.resize, this);
+        this.scroll?.node.on(ScrollView.EventType.SCROLLING, this.placeLandmark, this);
+    }
+    onDisable(): void {
+        view.off('canvas-resize', this.resize, this);
+        this.scroll?.node.off(ScrollView.EventType.SCROLLING, this.placeLandmark, this);
+        if (this.chooser) Tween.stopAllByTarget(this.chooser);
     }
     refresh(game: GameReadModel, readonly = false): void {
         if (!this.content || !this.pointPrefab) return;
-        this.model = routeMapModel(game);
-        const layers = Math.max(...this.model.points.map((point) => point.layer)) + 1;
-        const contentSize = this.content.getComponent(UITransform)!;
-        contentSize.height = this.model.height;
-        this.paths?.node.getComponent(UITransform)?.setContentSize(contentSize.width, this.model.height);
-        this.refreshParchment(this.content, !!game.scenario.labyrinth);
-        const onParchment = this.parchmentLayer?.enabled === true;
-        const used = new Set(this.model.points.map((point) => point.id));
-        for (const [id, view] of this.points)
-            if (!used.has(id)) {
-                view.node.destroy();
-                this.points.delete(id);
-            }
-        for (const data of this.model.points) {
-            let view = this.points.get(data.id);
-            if (!view) {
+        const model = this.model = visibleRouteMap(game);
+        this.labyrinth = !!game.scenario.labyrinth;
+        this.reading = readonly;
+        this.layout();
+        const used = new Set(model.points.map(point => point.id));
+        for (const [id, point] of this.points) {
+            if (used.has(id)) continue;
+            point.node.destroy();
+            this.points.delete(id);
+        }
+        for (const data of model.points) {
+            let point = this.points.get(data.id);
+            if (!point) {
                 const node = instantiate(this.pointPrefab);
-                node.parent = this.content;
-                view = node.getComponent(RoutePoint)!;
-                this.points.set(data.id, view);
+                node.parent = this.paths?.node ?? this.content;
+                point = node.getComponent(RoutePoint)!;
+                this.points.set(data.id, point);
             }
-            view.node.setPosition(data.x, data.y);
-            view.show(data, readonly, !!game.scenario.labyrinth, onParchment);
+            point.node.setPosition(data.x, data.y);
+            point.show(data, readonly || (this.labyrinth && !data.resumeRewards), this.labyrinth);
         }
-        const folio = onParchment && !!game.expeditionMap;
-        const here = this.model.points.find(point => point.state === 'current') ??
-            this.model.points.find(point => point.state === 'available') ??
-            this.model.points[this.model.points.length - 1];
-        this.drawPaths(!!game.scenario.labyrinth, !!game.scenario.fieldDeck && !game.scenario.labyrinth, folio, here.layer);
-        if (this.title) this.title.string = folio ? game.scenario.title :
-            `第 ${game.day} 天 · ${game.scenario.title}${readonly ? ' · 路线图' : ''}`;
-        if (this.key) this.key.active = folio;
-        if (this.depth) {
-            this.depth.node.active = folio;
-            this.depth.string = `第 ${here.layer + 1} 层  /  ${layers}`;
+        this.drawPaths(!!game.scenario.fieldDeck);
+        const next = model.points.find(point => point.state === 'available');
+        if (this.title) {
+            this.title.node.active = !this.labyrinth;
+            this.title.string = '第 ' + game.day + ' 天 · ' + game.scenario.title;
         }
-        if (this.progress) {
-            this.progress.node.active = folio;
-            if (folio) this.drawProgress(this.progress, layers, here.layer);
-        }
-        const legend = this.node.getChildByName('RouteLegend')?.getComponent(Label);
-        if (legend) legend.enabled = !folio;
-        const next = this.model.points.find((point) => point.state === 'available');
-        const canResume = !!game.expeditionMap?.deferredRewards;
-        const canReturn = canResume && game.currentNode === 'return';
         if (this.hint) {
-            this.hint.node.active = readonly || (!!game.scenario.labyrinth && !canReturn);
-            this.hint.string = readonly
-                ? '滚动查看路线 · 关闭后继续探索'
-                : canResume ? '点击当前地点继续选奖励'
-                : game.expeditionMap && next
-                  ? '点击双圈地点前往 · 滚动查看路线'
-                  : game.currentNode === 'choice'
-                    ? game.scenario.labyrinth ? '选一条路。两条路在折光回廊汇合。' : game.scenario.fieldDeck
-                      ? '选择行进路线 · 两条路都通往营地'
-                      : '选择一条路径，然后前往高亮地点'
-                    : (game.scenario.labyrinth ? '下一站 · ' : '滚动查看路线 · ') + (next?.title ?? '正在返回避难所');
+            this.hint.node.active = !this.labyrinth && readonly;
+            this.hint.string = '滚动查看路线 · 关闭后继续探索';
         }
         if (this.close) this.close.node.active = readonly;
         if (this.enter) {
-            this.enter.node.active = !readonly && (!game.scenario.labyrinth || canReturn);
-            this.enter.setText(
-                canReturn ? '返回营地' : game.currentNode === 'choice'
-                    ? '先选择一条路径'
-                    : '前往 · ' + (next?.title ?? '避难所')
-            );
-            this.enter.setEnabled(
-                canReturn || (!!next && game.currentNode !== 'choice' && game.currentNode !== 'return')
-            );
+            this.enter.node.active = !readonly && !this.labyrinth;
+            this.enter.setText(game.currentNode === 'choice' ? '先选择一条路径' : '前往 · ' + (next?.title ?? '避难所'));
+            this.enter.setEnabled(!!next && game.currentNode !== 'choice' && game.currentNode !== 'return');
         }
-        const key = game.expeditionMap
-            ? `${game.expeditionMap.seed}:${game.visited.length}:${game.currentNode}:${readonly}`
-            : `${game.currentNode}:${game.route}:${game.pathIndex}:${readonly}`;
+        for (const name of ['RoutePaper', 'RouteLegend']) {
+            const node = this.node.getChildByName(name);
+            if (node) node.active = !this.labyrinth;
+        }
+        if (this.distance) {
+            this.distance.node.active = model.campfireSteps !== undefined;
+            if (model.campfireSteps !== undefined) this.distance.string = model.campfireSteps === 0
+                ? '下一步到篝火' : '距篝火 ' + model.campfireSteps + ' 步';
+        }
+        const options: RouteChoice[] = model.choices ?? model.points.filter(p => p.state === 'available' && p.action)
+            .map(p => ({ action: p.action, icon: p.icon, title: p.title, detail: p.decisionHint ?? '' }));
+        this.showChoices(this.labyrinth && !readonly && game.phase === 'map' ? options : []);
+        const key = [game.expeditionMap?.seed, game.currentNode, game.visited.length, game.route, readonly].join('/');
         if (key !== this.focusKey) {
-            const height = this.scroll?.node.getComponent(UITransform)?.height ?? 600;
-            const offset = Math.max(
-                0,
-                Math.min(this.model.height - height, -this.model.focusY - height * 0.5)
-            );
-            this.scroll?.scrollToOffset(new Vec2(0, offset), 0);
+            this.focus();
             this.focusKey = key;
         }
+        this.placeLandmark();
     }
-    private refreshParchment(content: Node, visible: boolean): void {
-        if (!visible || !this.parchmentMap) {
-            if (this.parchmentLayer) this.parchmentLayer.enabled = false;
-            return;
-        }
-        if (!this.parchmentLayer) {
-            this.parchmentLayer = content.addComponent(Sprite);
-            this.parchmentLayer.sizeMode = Sprite.SizeMode.CUSTOM;
-            this.parchmentLayer.trim = false;
-            this.parchmentLayer.color = new Color(240, 235, 231);
-        }
-        if (this.parchmentLayer.spriteFrame !== this.parchmentMap)
-            this.parchmentLayer.spriteFrame = this.parchmentMap;
-        this.parchmentLayer.enabled = true;
+    private resize(): void {
+        if (!this.model) return;
+        this.layout();
+        this.focus();
+        this.placeLandmark();
     }
-    private drawProgress(g: Graphics, count: number, current: number): void {
-        g.clear();
-        const pitch = Math.min(10, 176 / count);
-        for (let i = 0; i < count; i++) {
-            g.fillColor = new Color().fromHEX(i <= current ? '#d5aa76' : '#60525c');
-            const h = i === current ? 13 : 5;
-            g.rect((i - (count - 1) / 2) * pitch - 3, -h / 2, Math.min(6, pitch - 1), h);
-            g.fill();
+    private layout(): void {
+        if (!this.model || !this.scroll || !this.content) return;
+        const rect = view.getViewportRect(), design = view.getVisibleSize();
+        const width = this.labyrinth ? design.width + 2 * rect.x / view.getScaleX() : 1100;
+        const height = this.labyrinth ? design.height + 2 * rect.y / view.getScaleY() : 580;
+        if (!(width > 0 && height > 0)) return;
+        const viewport = this.scroll.node.getComponent(UITransform)!;
+        const content = this.content.getComponent(UITransform)!;
+        viewport.setContentSize(width, height);
+        this.scroll.node.setPosition(0, this.labyrinth ? 0 : -21);
+        const levels = this.model.points.map(point => point.y);
+        const above = this.labyrinth ? Math.max(0, height / 2 + Math.max(...levels)) : 0;
+        const below = this.labyrinth ? Math.max(0, height / 2 - this.model.height - Math.min(...levels)) : 0;
+        content.setContentSize(width, Math.max(this.model.height + above + below, height));
+        this.paths?.node.getComponent(UITransform)?.setContentSize(width, content.height);
+        this.paths?.node.setPosition(0, -above);
+        if (this.atlas?.spriteFrame) {
+            this.atlas.node.active = this.labyrinth;
+            const original = this.atlas.spriteFrame.originalSize;
+            const cover = Math.max(width / original.width, content.height / original.height);
+            this.atlas.node.getComponent(UITransform)!.setContentSize(original.width * cover, original.height * cover);
+            this.atlas.node.setPosition(0, -content.height / 2);
         }
+        if (this.distance) this.distance.node.setPosition(width / 2 - 143, height / 2 - 77);
+        this.close?.node.setPosition(this.labyrinth ? 55 - width / 2 : 573, this.labyrinth ? height / 2 - 47 : 325);
     }
-
-    private drawDepthScale(g: Graphics, model: RouteMapModel, current: number): void {
-        const left = -this.content!.getComponent(UITransform)!.width / 2;
-        const x = left + 55;
-        const rows = new Map(model.points.map(point => [point.layer, point.y]));
-        g.strokeColor = new Color(111, 79, 45, 95);
-        g.lineWidth = 1;
-        g.moveTo(x + 23, -18);
-        g.lineTo(x + 23, 18 - model.height);
-        g.stroke();
-        for (const [layer, y] of rows) {
-            let label = this.floorLabels[layer];
-            if (!label) {
-                const marker = new Node('Floor-' + (layer + 1));
-                marker.layer = g.node.layer;
-                marker.parent = g.node;
-                marker.addComponent(UITransform).setContentSize(40, 26);
-                label = marker.addComponent(Label);
-                label.fontFamily = 'Georgia, serif';
-                label.fontSize = 18;
-                label.lineHeight = 23;
-                label.overflow = Label.Overflow.SHRINK;
-                label.string = String(layer + 1);
-                this.floorLabels[layer] = label;
-            }
-            label.node.active = true;
-            label.node.setPosition(x - 8, y);
-            label.isBold = layer === current;
-            label.color = new Color().fromHEX(layer === current ? '#65401f' : '#80694c');
-            g.strokeColor = new Color().fromHEX(layer === current ? '#89562c' : '#9f8059');
-            g.lineWidth = layer === current ? 3 : 1;
-            g.moveTo(x + 17, y);
-            g.lineTo(x + (layer === current ? 43 : 32), y);
-            g.stroke();
+    private focus(): void {
+        if (!this.model || !this.scroll) return;
+        const height = this.scroll.node.getComponent(UITransform)!.height;
+        const position = this.landmark ? .5 : this.labyrinth && !this.reading ? .78 : .55;
+        const y = (this.landmark?.node.position.y ?? this.model.focusY) + (this.paths?.node.position.y ?? 0);
+        const max = this.content!.getComponent(UITransform)!.height - height;
+        const offset = Math.max(0, Math.min(max, -y - height * position));
+        this.scroll.stopAutoScroll();
+        this.scroll.scrollToOffset(new Vec2(0, offset), 0);
+    }
+    private showChoices(options: RouteChoice[]): void {
+        if (!this.chooser) return;
+        if (this.landmark?.isValid) this.landmark.node.active = true;
+        this.landmark = options.length === 1 && options[0].action.startsWith('enter-')
+            ? this.points.get(options[0].action.slice(6)) ?? null : null;
+        this.chooser.active = options.length > 0;
+        const frames = this.points.values().next().value as RoutePoint | undefined;
+        for (let i = 0; i < this.choices.length; i++) {
+            const button = this.choices[i], option = options[i];
+            button.node.active = !!option;
+            if (!option) continue;
+            button.node.setPosition((i - (options.length - 1) / 2) * 176, 0);
+            button.actionId = option.action;
+            button.setEnabled(true);
+            this.choiceIcons[i].spriteFrame = frames?.frameFor(option.icon) ?? null;
+            drawChoiceImprint(this.imprints[i], option);
         }
-        for (let i = rows.size; i < this.floorLabels.length; i++) this.floorLabels[i].node.active = false;
+        const key = options.map(p => p.action).join('/');
+        if (key === this.offerKey) return;
+        this.offerKey = key;
+        Tween.stopAllByTarget(this.chooser);
+        this.chooser.setScale(1, 1, 1);
+        if (!key || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        this.chooser.setScale(.78, .78, 1);
+        tween(this.chooser).to(.18, { scale: new Vec3(1, 1, 1) }, { easing: 'cubicOut' }).start();
     }
-
-    private drawPaths(labyrinth: boolean, field: boolean, folio: boolean, current: number): void {
-        const g = this.paths,
-            model = this.model;
+    private placeLandmark(): void {
+        if (!this.landmark?.isValid) return;
+        const at = this.node.getComponent(UITransform)!.convertToNodeSpaceAR(this.landmark.node.worldPosition);
+        this.landmark.node.active = Math.hypot(at.x, at.y) > 90;
+    }
+    private drawPaths(field: boolean): void {
+        const g = this.paths, model = this.model;
         if (!g || !model) return;
         g.clear();
-        if (folio) this.drawDepthScale(g, model, current);
-        else for (const label of this.floorLabels) label.node.active = false;
-        const onParchment = this.parchmentLayer?.enabled === true;
-        if (labyrinth && !onParchment) {
-            // Slate survey markings behind the native clickable route graph.
-            g.strokeColor = new Color(195, 166, 145, 34);
-            g.lineWidth = .7;
-            const bottom = -model.height + 55;
-            for (let x = -522; x <= 522; x += 58) {
-                g.moveTo(x, -66);
-                g.lineTo(x, bottom);
-            }
-            for (let y = -66; y >= bottom; y -= 56) {
-                g.moveTo(-522, y);
-                g.lineTo(522, y);
-            }
-            g.stroke();
-        } else if (field) this.drawTideLines(g, model.height);
-        const points = new Map(model.points.map((point) => [point.id, point]));
+        if (!this.labyrinth && field) this.drawTideLines(g, model.height);
+        const points = new Map(model.points.map(point => [point.id, point]));
         for (const edge of model.edges) {
-            const a = points.get(edge.from)!,
-                b = points.get(edge.to)!;
-            if (folio) {
-                this.drawTrail(g, a, b, edge);
+            const a = points.get(edge.from)!, b = points.get(edge.to)!;
+            if (this.labyrinth && edge.visited) {
+                drawFootsteps(g, a, b);
                 continue;
             }
+            g.fillColor = new Color().fromHEX(this.labyrinth ?
+                edge.available ? '#e8c99d' : edge.excluded ? '#776a72' : '#b8a593' :
+                edge.visited ? '#586e4b' : edge.excluded ? '#bab8a1' : field ? '#816e4c' : '#8b9177');
             const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 12);
-            const ink = onParchment
-                ? edge.visited ? '#78521d' : edge.excluded ? '#aa896a' : edge.available ? '#874816' : '#796047'
-                : labyrinth ? edge.visited ? '#e0bd86' : edge.excluded ? '#65536c' : edge.available ? '#e2b286' : '#ad8890'
-                    : edge.visited ? '#586e4b' : edge.excluded ? '#bab8a1' : field ? '#816e4c' : '#8b9177';
-            const color = new Color().fromHEX(ink);
-            g.fillColor = color;
             for (let i = 1; i < steps; i++) {
-                const t = i / steps,
-                    x = a.x + (b.x - a.x) * t + Math.sin(Math.PI * t) * Math.sin(a.x * 0.1) * 7,
-                    y = a.y + (b.y - a.y) * t;
-                if (Math.abs(y - b.y + 60) < 11 && Math.abs(x - b.x) < 48) continue;
-                g.circle(x, y, edge.visited || edge.available ? 2.1 : 1.5);
+                const t = i / steps;
+                const x = a.x + (b.x - a.x) * t + Math.sin(Math.PI * t) * Math.sin(a.x * .1) * 7;
+                g.circle(x, a.y + (b.y - a.y) * t, edge.visited || edge.available ? 2.1 : 1.5);
                 g.fill();
             }
         }
-        if (labyrinth) return;
-        g.strokeColor = new Color(120, 126, 102, 25);
-        g.lineWidth = 1;
-        for (let band = 0; band < 7; band++) {
-            const x = -470 + band * 156;
-            g.moveTo(x, -70);
-            for (let y = 100; y < model.height; y += 50)
-                g.lineTo(x + Math.sin(y * 0.009 + band) * 38, -y);
-            g.stroke();
-        }
     }
-    private drawTrail(g: Graphics, a: RoutePointModel, b: RoutePointModel, edge: RouteEdgeModel): void {
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const length = Math.hypot(dx, dy);
-        const bow = Math.sin((a.x + b.x) * .013) * 7;
-        const afterChoice = !!a.decisionHint && !edge.excluded;
-        const stroke = edge.visited ? '#76502c' : edge.available ? '#9b5629' : edge.excluded ? '#ac926f' : afterChoice ? '#795436' : '#806849';
-        g.strokeColor = new Color().fromHEX(stroke);
-        g.lineWidth = edge.visited ? 3.7 : edge.available ? 3 : edge.excluded ? 1.1 : afterChoice ? 2.4 : 1.8;
-        const dashSpacing = edge.available ? 19 : afterChoice ? 15 : 12;
-        const dashLength = edge.available ? 13 : afterChoice ? 9 : 5;
-        let drawing = false;
-        for (let distance = 47; distance < length - 42; distance += 2) {
-            const t = distance / length;
-            const x = a.x + dx * t + Math.sin(Math.PI * t) * bow, y = a.y + dy * t;
-            const inCaption = Math.abs(x - b.x) < 58 && Math.abs(y - b.y + 60) < 13;
-            const inStatus = (b.state === 'available' || b.state === 'current' || !!b.decisionHint) &&
-                Math.abs(x - b.x) < (b.decisionHint ? 86 : 44) && Math.abs(y - b.y + 85) < 11;
-            const mark = edge.visited || distance % dashSpacing < dashLength;
-            if (!mark || inCaption || inStatus) {
-                drawing = false;
-                continue;
-            }
-            if (drawing) g.lineTo(x, y);
-            else g.moveTo(x, y);
-            drawing = true;
-        }
-        g.stroke();
-    }
-
     private drawTideLines(g: Graphics, height: number): void {
         // Former shorelines and gauge ticks stay outside the playable routes.
         for (const side of [-1, 1]) {
@@ -302,11 +232,7 @@ export class RouteMap extends Component {
         }
     }
     inspect(): object {
-        return {
-            points: this.model?.points,
-            edges: this.model?.edges,
-            scrollOffset: this.scroll?.getScrollOffset(),
-            focus: this.focusKey,
-        };
+        return { points: this.model?.points, edges: this.model?.edges, choices: this.model?.choices,
+            campfireSteps: this.model?.campfireSteps, scrollOffset: this.scroll?.getScrollOffset(), focus: this.focusKey };
     }
 }

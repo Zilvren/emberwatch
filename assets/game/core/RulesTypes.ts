@@ -7,6 +7,10 @@ export type { NodeKind, Route } from './content/GameScenario';
 export type { Phase } from './state/GamePhase';
 export const ROUTES = TUTORIAL_SCENARIO.routes;
 export const MAX_SUPPLY_POINTS = 1_000_000_000;
+// The safe box occupies the original inventory zone, including in existing saves.
+export const SAFE_BOX_ZONE = 'overflow' as const;
+export const BAG_CAPACITY = 30;
+export const SAFE_BOX_CAPACITY = 10;
 /** Compatibility export for tools that inspect the first chapter. Runtime views use scenario.nodes. */
 export const NODE_NAMES: Record<NodeKind, string> = {};
 for (const id of Object.keys(TUTORIAL_SCENARIO.nodes))
@@ -14,8 +18,9 @@ for (const id of Object.keys(TUTORIAL_SCENARIO.nodes))
 export interface OwnedCard {
     id: string;
     kind: CardKind;
-    zone: 'base' | 'overflow';
+    zone: 'base' | typeof SAFE_BOX_ZONE;
     packedWeight?: number;
+    bagSlot?: number;
     selected: boolean;
     found: boolean;
 }

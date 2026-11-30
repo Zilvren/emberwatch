@@ -22,6 +22,10 @@ import { SupplyCardFace } from './SupplyCardFace';
 import { CardDisplayModel, type CardViewOptions, cardReferenceViewModel, cardViewModel } from './CardViewModel';
 import type { CardDesignReference } from './CardDesignReference';
 const { ccclass, property } = _decorator;
+export function cardIllustration(atlas: SpriteAtlas | null, frames: readonly SpriteFrame[],
+    kind: string, art: string, artIndex: number): SpriteFrame | null {
+    return atlas?.getSpriteFrame(kind) ?? atlas?.getSpriteFrame(art) ?? frames[artIndex] ?? frames[2] ?? null;
+}
 @ccclass('CardPresentation')
 export class CardPresentation extends Component {
     @property(Label) costLabel: Label | null = null;
@@ -180,12 +184,8 @@ export class CardPresentation extends Component {
         }
         if (this.statusLabel) this.statusLabel.color = blocked ? this.blockedText : this.normalText;
         if (this.weightLabel) this.weightLabel.string = model.weight;
-        if (this.artwork)
-            this.artwork.spriteFrame =
-                this.labyrinthArt?.getSpriteFrame(model.artKey ?? model.id) ??
-                this.labyrinthArt?.getSpriteFrame(model.art) ??
-                this.illustrations[model.artIndex] ??
-                this.illustrations[2];
+        if (this.artwork) this.artwork.spriteFrame = cardIllustration(this.labyrinthArt, this.illustrations,
+            model.artKey ?? model.id, model.art, model.artIndex);
         const keywords = model.keywords.filter((word) => {
             if (word === '本场临时') return this.compact;
             if (word === '拳流派' || word === '连击') return this.compact || model.tag.indexOf(word) < 0;

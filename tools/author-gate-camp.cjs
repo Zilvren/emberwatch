@@ -46,7 +46,9 @@ function saveCampPrefab(g) {
     const taken = new Set();
     for (const [key, info] of fileIds(g.graph)) {
         const formerSignPath = key.replace(/\/CampPainting\/Inscriptions\/(camp-[a-z]+)-sign/, '/CampControls/$1/$1-sign');
-        const old = previous.get(key) ?? previous.get(formerSignPath) ?? previous.get(key.replace('/camp-skills', '/camp-bench'));
+        const formerBookButton = key.replace(/\/BookSpread\/Writing\/(camp-audio|camp-back)(?=\/|$)/, '/$1');
+        const old = previous.get(key) ?? previous.get(formerSignPath) ?? previous.get(formerBookButton) ??
+            previous.get(key.replace('/camp-skills', '/camp-bench'));
         info.fileId = old && !taken.has(old.fileId) ? old.fileId : N.identifier(g.file + ':' + key);
         taken.add(info.fileId);
     }
@@ -96,9 +98,7 @@ function paintedProp(g, parent, name, image, x, y, w, h, tint) {
     return node;
 }
 
-// Ink and props are children of the painting. The separate, larger input areas follow the same coordinates.
-function station(g, controls, markings, id, [x, y, w, h], caption, [inkX, inkY, width, font, color, angle]) {
-    const node = g.node(id, controls, x - 720, 450 - y, w, h);
+function nativeCampButton(g, node, id) {
     const actionType = N.script('ButtonAction');
     const handler = g.add({ __type__: 'cc.ClickEvent', target: N.ref(node), component: 'ButtonAction',
         _componentId: actionType, handler: 'activate', customEventData: '' });
@@ -106,6 +106,13 @@ function station(g, controls, markings, id, [x, y, w, h], caption, [inkX, inkY, 
         _interactable: true, _transition: 0, _target: N.ref(node), clickEvents: [N.ref(handler)] });
     const action = g.component(node, actionType, { actionId: id });
     const presentation = g.component(node, N.script('ButtonPresentation'));
+    return {action, presentation};
+}
+
+// Ink and props are children of the painting. The separate, larger input areas follow the same coordinates.
+function station(g, controls, markings, id, [x, y, w, h], caption, [inkX, inkY, width, font, color, angle]) {
+    const node = g.node(id, controls, x - 720, 450 - y, w, h);
+    const {action, presentation} = nativeCampButton(g, node, id);
     const tag = g.node(id + '-sign', markings, inkX - 720, 450 - inkY, width, font + 9);
     if (angle) {
         const half = angle * Math.PI / 360;
@@ -174,12 +181,6 @@ function campPage(key, roomImage) {
     paintedProp(g, room, 'Setting', roomImage, 720, 450, 1440, 900, 'ffffff');
     const content = g.node('PageContent', g.root);
     return { g, room, content };
-}
-
-function pageBack(g, content, initialButton) {
-    const back = button(g, content, 'camp-back', '返回营地', 511, 324, 156, 55, 'quiet');
-    g.component(g.root, N.script('ButtonFocusGroup'), { backAction: 'camp-back', initialButton: N.ref(initialButton ?? back.node) });
-    return back;
 }
 
 function roomButton(g, parent, id, caption, w, h, variant = 'quiet') {
@@ -345,14 +346,33 @@ function taskJournal() {
     const text = g.node('Writing', spread);
     const opacity = g.component(text, 'cc.UIOpacity', {_opacity:255});
     pageInk(g, text, 'Day', '', -285, 178, 345, 50, 26, '775541', {align:1, key:'camp-journal/day'});
-    pageInk(g, text, 'BookTitle', '篝火日志', -280, 86, 425, 96, 68, '50382d', {align:1});
+    pageInk(g, text, 'BookTitle', '任务日志', -280, 86, 425, 96, 68, '50382d', {align:1});
     shape(g, text, 'TitleRule', -283, 13, 170, 2, 'aa8254', 180);
-    pageInk(g, text, 'Heading', '当前任务', 281, 164, 350, 76, 43, '50382d');
+    pageInk(g, text, 'Heading', '', 281, 164, 350, 76, 43, '50382d', {key:'camp-journal/heading'});
     shape(g, text, 'WritingRule', 285, 112, 354, 2, '94744e', 180);
-    pageInk(g, text, 'EmptyTasks', '暂无进行中的任务。', 292, 43, 369, 75, 30, '69503d');
-    g.component(content, N.script('CampTaskJournal'), {spread:N.ref(spread), hinge:N.ref(hinge), turningLeaf:leafSprite, writing:N.ref(opacity)});
-    button(g, content, 'camp-audio', '声音开启', -554, 324, 64, 55, 'quiet');
-    pageBack(g, content);
+    pageInk(g, text, 'TaskTitle', '', 281, 60, 350, 58, 36, '50382d', {key:'camp-journal/title'});
+    pageInk(g, text, 'Instruction', '', 281, -19, 350, 86, 25, '69503d', {key:'camp-journal/instruction', wrap:true, lineHeight:36});
+    pageInk(g, text, 'Reward', '', 281, -128, 350, 54, 28, '684629', {key:'camp-journal/reward'});
+    const sound = g.node('camp-audio', text, -101, -221, 112, 64);
+    const soundButton = nativeCampButton(g, sound, 'camp-audio');
+    const seal = g.node('BellSeal', sound, -26, 0, 44, 44);
+    const ink = g.component(seal, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
+    const soundCaption = pageInk(g, sound, 'SoundCaption', '有声', 20, 0, 55, 40, 23, '80503a', {align:1});
+    g.graph[soundButton.action].caption = g.graph[soundButton.presentation].caption = N.ref(soundCaption);
+
+    const close = g.node('camp-back', text, 509, -221, 145, 64);
+    const closeButton = nativeCampButton(g, close, 'camp-back');
+    const tab = g.node('ClothBookmark', close, 0, 0, 134, 47);
+    const fabric = paintedProp(g, tab, 'Fabric', 'camp-countercloth', 720, 450, 134, 47, 'ffffff');
+    const ribbon = g.graph[fabric]._components.find(r => g.graph[r.__id__].__type__ === 'cc.Sprite');
+    const closeCaption = pageInk(g, tab, 'CloseCaption', '合上', 0, 1, 104, 40, 25, 'f5d7a4', {align:1});
+    g.graph[closeButton.action].caption = g.graph[closeButton.presentation].caption = N.ref(closeCaption);
+    g.graph[closeButton.presentation].surface = N.ref(tab);
+    g.component(content, N.script('CampTaskJournal'), {
+        spread:N.ref(spread), hinge:N.ref(hinge), turningLeaf:leafSprite, writing:N.ref(opacity),
+        sound:N.ref(soundButton.presentation), seal:N.ref(ink), closeTab:N.ref(closeButton.presentation), ribbon,
+    });
+    focusRoom(g, close);
     saveCampPrefab(g);
 }
 

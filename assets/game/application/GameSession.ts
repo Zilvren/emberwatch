@@ -1,5 +1,6 @@
 import type { GameReadModel } from '../core/GameReadModel';
-import { ActionResult, SurvivalGame } from '../core/SurvivalGame';
+import type { SupplySort } from '../core/systems/SupplySlots';
+import { ActionResult, type OwnedCard, SurvivalGame } from '../core/SurvivalGame';
 import {
     Route,
     GameScenario,
@@ -18,7 +19,8 @@ export type GameCommand =
               | 'finish-rewards'
               | 'switch-room-reward'
               | 'finish-rest'
-              | 'continue-journal'
+              | 'rest'
+              | 'extract-at-rest'
               | 'retry'
               | 'redeem-supplies'
               | 'open-recipes'
@@ -32,6 +34,9 @@ export type GameCommand =
     | { type: 'play-card'; id: string; target?: number }
     | { type: 'enemy-action'; slot: number; turn: number }
     | { type: 'discard-card' | 'toggle-card'; id: string }
+    | { type: 'move-supply'; id: string; to: OwnedCard['zone'] }
+    | { type: 'place-supply'; id: string; to: OwnedCard['zone']; slot: number }
+    | { type: 'sort-supplies'; order: SupplySort }
     | { type: 'claim-card'; index: number }
     | { type: 'redeem-supply'; kind: string }
     | { type: 'buy-camp-relic'; id: string }
@@ -163,6 +168,15 @@ export class GameSession {
             case 'discard-card':
                 result = g.discardCard(command.id);
                 break;
+            case 'move-supply':
+                result = g.moveSupply(command.id, command.to);
+                break;
+            case 'place-supply':
+                result = g.placeSupply(command.id, command.to, command.slot);
+                break;
+            case 'sort-supplies':
+                result = g.sortSupplies(command.order);
+                break;
             case 'discard-supplies':
                 result = g.discardSupplies(command.amount);
                 break;
@@ -172,12 +186,15 @@ export class GameSession {
             case 'finish-rest':
                 result = g.finishRest();
                 break;
+            case 'rest':
+                result = g.rest();
+                break;
+            case 'extract-at-rest':
+                result = g.extractAtRest();
+                break;
             case 'repair':
             case 'heal-at-shelter':
                 result = g.healAtShelter();
-                break;
-            case 'continue-journal':
-                result = g.continueJournal();
                 break;
             case 'retry':
                 result = g.retry();

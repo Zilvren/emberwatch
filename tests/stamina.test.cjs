@@ -1,3 +1,4 @@
+const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');
 const { test } = require('node:test'),
     assert = require('node:assert/strict'),
     path = require('node:path'),
@@ -53,14 +54,13 @@ test('new sessions use stamina and charge the selected tier once before explorat
         const tier = ENTRY_TIERS[id];
         ok(session.execute({ type: 'start', tier: id }));
         assert.equal(session.game.entryTier, id);
-        assert.equal(session.game.supplies, 20 - tier.cost);
+        assert.equal(session.game.supplies, 20 - tier.cost + 3);
         const before = session.game.exportState();
         assert.equal(session.execute({ type: 'start', tier: id }).ok, false);
         assert.deepEqual(session.game.exportState(), before);
         ok(session.execute({ type: 'enter-node' }));
         ok(session.execute({ type: 'discover', kind: null }));
-        const firstBattle = session.view.expeditionMap.points[0].next[0];
-        ok(session.execute({ type: 'enter-node', id: firstBattle }));
+        enterOfferedBattle(session);
         assert.equal(session.game.battle.stamina, tier.stamina);
         assert.equal(session.game.battle.maxStamina, tier.stamina);
     }
@@ -179,9 +179,8 @@ test('stamina return advances time once and repair can spend the last supply wit
     game.supplies = 1;
     game.health = 3;
     session.advanceTime(1);
-    assert.equal(game.phase, 'journal');
+    assert.equal(game.phase, 'shelter');
     assert.equal(game.day, 2);
-    ok(session.execute({ type: 'continue-journal' }));
     ok(session.execute({ type: 'repair' }));
     assert.equal(game.health, 10);
     assert.equal(game.supplies, 0);

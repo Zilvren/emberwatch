@@ -2,7 +2,7 @@ import { initialRecipeBrowse, RecipeBrowseState } from './RecipePanelModel';
 import type { CampPage } from './CampViewModel';
 import { CAMP_RELICS, type CampRelicId } from '../../core/content/GateCamp';
 import type { BattlePile } from '../cards/BattlePileModel';
-import type { BagFilter } from '../cards/InventoryViewModel';
+import type { BagFilter, BagSort } from '../cards/InventoryViewModel';
 
 export type Overlay =
     | 'bag'
@@ -14,6 +14,7 @@ export type Overlay =
     | 'entry'
     | 'recipes'
     | 'settings'
+    | 'supply-bag'
     | BattlePile
     | 'camp-talk'
     | null;
@@ -21,10 +22,10 @@ export interface UiState {
     overlay: Overlay;
     selectedCard: string;
     discardId: string;
-    discardFromBag: boolean;
+    discardReturn: 'bag' | 'supply-bag' | null;
     page: number;
     bagFilter: BagFilter;
-    bagSort: 'original' | 'name' | 'cost';
+    bagSort: BagSort;
     deckEdit: boolean;
     inspectedCard: string;
     bagReader: boolean;
@@ -51,7 +52,7 @@ export function initialUiState(): UiState {
         overlay: null,
         selectedCard: '',
         discardId: '',
-        discardFromBag: false,
+        discardReturn: null,
         page: 0,
         bagFilter: 'all',
         bagSort: 'original',

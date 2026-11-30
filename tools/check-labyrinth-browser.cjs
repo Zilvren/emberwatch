@@ -18,8 +18,9 @@ function input(page, view = page) {
     const idle = () => view.waitForFunction(
         () => globalThis.__emberUI?.snapshot().ready && !globalThis.__emberUI.snapshot().busy,
         null, { timeout: 16000 });
-    async function target(id) {
-        const current = await state(), match = current.hits.find((v) => v.id === id && v.enabled);
+    async function target(id, payload) {
+        const current = await state(), match = current.hits.find((v) => v.id === id && v.enabled &&
+            (payload === undefined || v.payload === payload));
         assert.ok(match, `${current.phase} · 缺少可用按钮 ${id}`);
         const rect = await view.locator('#GameCanvas').boundingBox();
         const scale = Math.min(rect.width / 1440, rect.height / 900);
@@ -28,10 +29,10 @@ function input(page, view = page) {
             rect.y + (rect.height - 900 * scale) / 2 + (match.y + match.height / 2) * scale,
         ];
     }
-    async function click(id, wait = true) {
+    async function click(id, wait = true, payload) {
         await idle();
         const before = await state();
-        await page.mouse.click(...await target(id));
+        await page.mouse.click(...await target(id, payload));
         if (wait) {
             await idle();
             const next = await state();
@@ -189,10 +190,10 @@ async function visitSettings(page, native) {
     await native.click('supply-bag');
     assert.equal((await native.state()).overlay, 'supply-bag');
     const bag = await page.evaluate(() => {
-        const panel = cc.director.getScene().getComponentInChildren('BattlePilePanel');
-        return [panel.title.string,panel.hint.string,panel.emptyBag.activeInHierarchy];
+        const panel = cc.director.getScene().getComponentInChildren('SupplyBagPanel');
+        return [panel.title.string, ...panel.zones.map(zone => zone.getChildByName('Load').getComponent('cc.Label').string)];
     });
-    assert.deepEqual(bag, ['物资背包','暂无物资卡',true]);
+    assert.deepEqual(bag, ['物资背包','负重 0 / 30','负重 0 / 10']);
     await native.click('modal-close');
     await native.click('settings');
     assert.equal((await native.state()).overlay, 'settings');
@@ -354,7 +355,7 @@ async function visitCamp(page, native) {
     assert.equal((await native.state()).campPage, null);
     await clickCampArt(page, 527, 681);
     await assertCampPage(page, 'camp-journal');
-    assert.match(await pageLabels(page, 'camp-journal'), /暂无进行中的任务/);
+    assert.match(await pageLabels(page, 'camp-journal'), /进入迷宫/);
     await page.waitForTimeout(850);
     await image(page, 'camp-task-journal');
     const continuous = await page.evaluate(source => source.loop &&
@@ -362,7 +363,7 @@ async function visitCamp(page, native) {
     await ambience.dispose();
     assert.ok(continuous, 'Camp panels should share one continuous fireplace recording');
     await native.click('camp-audio');
-    assert.deepEqual(await controlGlyph(page, 'camp-audio'), { textShown: false, symbol: 'ic-muted' });
+    assert.match(await pageLabels(page, 'camp-journal'), /静音/);
     assert.equal(await page.evaluate(() => cc.director.getScene().getComponentInChildren('GameDirector').audio.fire), null);
     await native.click('camp-audio');
     await page.waitForFunction(() => !!cc.director.getScene().getComponentInChildren('GameDirector').audio.fire);
@@ -558,10 +559,10 @@ async function oneRoute(browser, url, lane) {
         for (let i = 0; i < 300; i++) {
             snap = await native.state();
             const save = await native.save();
-            if (snap.phase === 'journal' && save.day === 2) break;
+            if (snap.phase === 'shelter' && save.day === 2) break;
             if (snap.phase === 'failure') throw new Error(`Route ${lane} failed at ${snap.currentNode}`);
             if (snap.phase === 'map' && snap.currentNode === 'return') {
-                await page.waitForFunction(() => globalThis.__emberUI.snapshot().phase === 'journal');
+                await page.waitForFunction(() => globalThis.__emberUI.snapshot().phase === 'shelter');
                 continue;
             }
             if (snap.phase === 'map') {
@@ -618,7 +619,7 @@ async function oneRoute(browser, url, lane) {
                     const packed = await native.save();
                     assert.equal(packed.supplies, save.supplies);
                     assert.equal(packed.cards.at(-1).kind, loot.id);
-                    if (packed.cards.at(-1).zone === 'base') collected.push(loot.id);
+                    collected.push(loot.id);
                     continue;
                 }
                 assert.equal(save.rewards.cards.length, 3);
@@ -648,7 +649,7 @@ async function oneRoute(browser, url, lane) {
             if (collected.length && !inspectedSupplies) {
                 await native.click('bag');
                 await native.click('bag-filter-supplies');
-                assert.equal((await native.state()).inventoryFilter, 'supplies');
+                assert.equal((await native.state()).overlay, 'supply-bag');
                 await image(page, 'supply-bag');
                 await native.click('modal-close');
                 inspectedSupplies = true;
@@ -777,7 +778,7 @@ async function oneRoute(browser, url, lane) {
             assert.ok(crushed && choiceReload && nextHand && battleReload && forkReload);
             assert.deepEqual(normalEnemyTurns, ['ash-moth', 'stone-claw', 'veil-idol']);
         }
-        await native.click('journal-start');
+        assert.equal(beforeReturn.phase, 'shelter');
         if (lane === 'A') await image(page, '08-shelter');
         const returned = await native.save();
         await page.reload();
@@ -840,6 +841,7 @@ async function oneRoute(browser, url, lane) {
             await native.click('camp-journal');
             await assertCampPage(page, 'camp-journal');
             assert.match(await pageLabels(page, 'camp-journal'), /第 2 天/);
+            assert.match(await pageLabels(page, 'camp-journal'), /已完成/);
             await native.click('camp-back');
             await native.click('camp-skills');
             assert.ok(!(await native.state()).hits.some(hit => ['camp-deck','camp-equipment','camp-repair'].includes(hit.id)));
@@ -909,19 +911,19 @@ async function fullSupplyBag(browser, url) {
         assert.ok(!(await native.state()).hits.some(hit => hit.id === 'discover-confirm' && hit.enabled));
         await image(page, 'supply-full-bag');
         await native.click('reward-bag');
-        assert.equal((await native.state()).inventoryFilter, 'supplies');
-        await native.click('inspect-' + packed[0].id);
-        await native.click('discard-' + packed[0].id);
+        assert.equal((await native.state()).overlay, 'supply-bag');
+        await native.click('supply-inspect', true, packed[0].id);
+        await native.click('supply-discard', true, packed[0].id);
         await native.click('modal-confirm');
         const freed = await native.save();
         assert.ok(!freed.cards.some(card => card.id === packed[0].id));
-        if (overflow) assert.equal(freed.cards.find(card => card.id === packed[base].id).zone, 'base');
+        if (overflow) assert.equal(freed.cards.find(card => card.id === packed[base].id).zone, 'overflow');
         await native.click('modal-close');
         await native.click('reward-select-0');
         await native.click('discover-confirm');
         const picked = (await native.save()).cards.at(-1);
         assert.equal(picked.kind, kind);
-        assert.equal(picked.zone, overflow ? 'overflow' : 'base');
+        assert.equal(picked.zone, 'base');
         return { kind, weight: item.weight, base, overflow, discarded: 1, pickedZone: picked.zone };
     } finally {
         await page.close();
@@ -1089,7 +1091,7 @@ async function legacy(browser, url) {
     try {
         await page.goto(url + '/play/?cards=live&seed=18&scenario=tide&save=on');
         await native.idle();
-        await native.click('journal-start');
+        await native.click('shelter-done');
         await native.click('entry-confirm');
         const saved = await native.save();
         await page.goto(url + '/play/?cards=live&seed=18&save=on');
@@ -1120,7 +1122,7 @@ async function defeat(browser, url, reviewCamp = false) {
         assert.ok(!(await native.state()).hits.some(hit => hit.id === 'settings'));
         const firstMap = (await native.save()).expeditionMap;
         await native.click('enter-threshold');
-        assert.equal((await native.save()).supplies, 3);
+        assert.equal((await native.save()).supplies, 6);
         await native.click('rewards-done');
         const firstBattle = (await native.state()).routeMap.points.find(p => p.state === 'available' && p.icon === 'battle');
         await native.click('enter-' + firstBattle.id);
@@ -1153,7 +1155,7 @@ async function defeat(browser, url, reviewCamp = false) {
         });
         assert.equal(effectsCleared, true);
         await image(page, 'controls-zero-health');
-        await native.click('journal-start');
+        await native.click('failure-return');
         assert.equal((await native.save()).health, 10);
         assert.ok(!(await native.state()).hits.some(hit => hit.id === 'settings'));
         await page.waitForFunction(() => !!cc.director.getScene().getComponentInChildren('GameDirector').audio.fire);

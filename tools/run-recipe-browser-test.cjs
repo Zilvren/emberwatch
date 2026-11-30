@@ -45,9 +45,8 @@ async function editor(page, origin) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.screenshot({ path: path.join(output, 'editor-narrow.png'), fullPage: true });
     await page.setViewportSize({ width, height });
-    await page.getByLabel('试玩时解锁地图合成').check();
     await page.getByRole('button', { name: '▷ 试玩游戏', exact: true }).click();
-    assert.match(await page.locator('#game-frame').getAttribute('src'), /mapCraft=1/);
+    assert.match(await page.locator('#game-frame').getAttribute('src'), /cards=live/);
     await page.getByRole('button', { name: '关闭试玩 ×', exact: true }).click();
 }
 
@@ -77,12 +76,26 @@ function gameControls(page) {
     return { snapshot, state, phase, idle, clickHit, click };
 }
 
-async function game(page, origin) {
+function legacyMapSave(catalogFile) {
+    const load = require('./load-ts.cjs').createLoader();
+    const from = name => load(path.resolve(__dirname, '../assets/game', name + '.ts'));
+    from('core/content/CardCatalog').installCatalog(JSON.parse(fs.readFileSync(catalogFile, 'utf8')));
+    const { GameSession } = from('application/GameSession');
+    const { SaveRepository } = from('infrastructure/SaveRepository');
+    const { RUN_DECK_SCENARIO } = from('core/content/GameScenario');
+    const disk = new Map();
+    const repo = new SaveRepository({ getItem: key => disk.get(key) ?? null, setItem: (key, value) => disk.set(key, value) });
+    const session = new GameSession(17, repo, RUN_DECK_SCENARIO);
+    assert.ok(session.execute({ type: 'start', tier: 'low' }).ok);
+    return [repo.key, disk.get(repo.key)];
+}
+
+async function game(page, origin, catalogFile) {
     const lockedURL = `${origin}play/?cards=live&seed=17&save=off&scenario=synthesis`;
     const { snapshot, state, phase, idle, clickHit, click } = gameControls(page);
     const start = async () => {
         await idle();
-        await click('journal-start');
+        await click('shelter-done');
         await click('entry-tier-low');
         await click('entry-confirm');
         await phase('map');
@@ -111,8 +124,15 @@ async function game(page, origin) {
     };
 
     await page.setViewportSize({ width: 1024, height: 640 });
-    await page.goto(lockedURL);
-    await start();
+    // Resume an actual v2 save so the four-stop route below stays the shipped historical route.
+    await page.addInitScript(([key, value]) => {
+        if (new URLSearchParams(location.search).has('legacyFixture')) localStorage.setItem(key, value);
+    }, legacyMapSave(catalogFile));
+    await page.goto(lockedURL.replace('save=off', 'save=on') + '&legacyFixture=1');
+    await idle();
+    assert.equal((await snapshot()).phase, 'map', await page.evaluate(() =>
+        cc.director.getScene().getComponentInChildren('GameDirector').session.startupMessage));
+    await phase('map');
     await click('recipe-open');
     assert.match((await snapshot()).synthesisBlocked, /局外遗物/);
     await click('recipe-filter', 'partial');
@@ -157,6 +177,7 @@ async function game(page, origin) {
     await click('recipe-pick', 'make_spear');
     await click('recipe-craft');
     assert.equal((await state()).cards.some(({ kind }) => kind === 'simple_spear'), true);
+    await click('recipe-card', 'simple_spear');
     await click('recipe-link', 'reinforce_spear');
     assert.ok((await snapshot()).hits.some(({ id, caption }) => id === 'recipe-card' && caption.includes('拆解零件 ×2')));
     await page.screenshot({ path: path.join(output, 'camp-chain.png') });
@@ -190,14 +211,12 @@ async function game(page, origin) {
     await click('claim-supplies');
     await click('rewards-done');
     await click('modal-confirm');
-    await phase('journal');
+    await phase('shelter');
     const returned = await state();
     assert.equal(returned.day, 2);
-    assert.ok(returned.journalEntries.some(({ id, read }) => id === 'street-cleared' && !read));
+    assert.equal(returned.mapClears[returned.scenarioId], 1);
     assert.deepEqual(returned.storedSupplies, { cloth_supplies: 1 });
     assert.deepEqual(returned.cards, []);
-    await click('journal-start');
-    await phase('shelter');
     await page.screenshot({ path: path.join(output, 'shelter-exchange.png') });
     await click('shelter-repair');
     assert.equal((await state()).supplies, returned.supplies + 3);
@@ -222,7 +241,13 @@ async function game(page, origin) {
     assert.ok((await state()).cards.some(({ kind }) => kind === 'simple_spear'));
     await page.screenshot({ path: path.join(output, 'map-unlocked.png') });
 
-    await page.goto(`${origin}play/?seed=17&save=off&scenario=synthesis&preview=encounter`);
+    await page.route('**/api/cards', async route => {
+        const response = await route.fetch();
+        const data = await response.json();
+        data.catalog.recipes = [];
+        await route.fulfill({ response, json: data });
+    });
+    await page.goto(`${origin}play/?cards=live&seed=17&save=off&scenario=synthesis&preview=encounter`);
     await phase('battle');
     await click('recipe-open');
     assert.equal((await snapshot()).hits.some(({ id }) => id === 'recipe-pick'), false);
@@ -233,7 +258,13 @@ async function run() {
     fs.mkdirSync(output, { recursive: true });
     const scratch = fs.mkdtempSync(path.join(output, 'fixture-'));
     const catalogFile = path.join(scratch, 'cards.json');
-    fs.writeFileSync(catalogFile, JSON.stringify(synthesisCatalog()), 'utf8');
+    const catalog = synthesisCatalog();
+    catalog.cards.find(card => card.id === 'knife').initialCount = 1;
+    // Keep this legacy scenario's salvage result independent of the live content pool.
+    for (const card of catalog.cards) {
+        if (!card.fist) card.reward = card.id === 'cloth_supplies';
+    }
+    fs.writeFileSync(catalogFile, JSON.stringify(catalog), 'utf8');
     const server = createEditorServer({ catalogFile, backupDirectory: path.join(scratch, 'backups') });
     let browser;
     try {
@@ -251,9 +282,9 @@ async function run() {
         page.on('pageerror', (error) => errors.push(String(error)));
         await editor(page, origin);
         console.log('Editor: recipe form, tree, validation, persistence, narrow layout and map test entry passed.');
-        await game(page, origin);
+        await game(page, origin, catalogFile);
         assert.deepEqual(errors, []);
-        console.log('Game: locked and unlocked map, camp synthesis, one undo, return journal, supply exchange and fresh departure passed.');
+        console.log('Game: locked and unlocked map, camp synthesis, one undo, return to shelter, supply exchange and fresh departure passed.');
     } finally {
         await browser?.close();
         if (server.listening) await new Promise((resolve) => server.close(resolve));

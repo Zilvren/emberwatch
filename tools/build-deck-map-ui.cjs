@@ -253,16 +253,13 @@ if (mode === '--templates') {
     }
     if (!current(pointFile)) {
         const g = blank(pointFile, 'RoutePoint');
-        size(g, g.root, 148, 170);
+        size(g, g.root, 96, 96);
         g.component(g.root, 'cc.Graphics', cleanComponent(graphicTemplate));
-        const title = label(g, 'PointTitle', '地点', 720, 510, 180, 26, 18, '434b3c', true),
-            status = label(g, 'PointStatus', '', 720, 535, 180, 22, 14, '59614f');
         const input = rawButton(g, g.root, 'map-node');
         g.component(g.root, script('RoutePoint'), {
             action: ref(input),
-            title: ref(title.label),
-            status: ref(status.label),
-            iconFrames: ['battle', 'elite', 'rest', 'salvage', 'home'].map(mapGlyph),
+            iconFrames: ['battle', 'elite', 'rest', 'search', 'home'].map(mapGlyph),
+            labyrinthFrames: trailFrames(),
         });
         save(g);
     }
@@ -271,61 +268,116 @@ if (mode === '--templates') {
 }
 
 function mapGlyph(kind) {
-    if (kind === 'salvage') {
-        const atlas = read('assets/ashen-labyrinth/interface/control-icons.plist.meta');
-        return asset(Object.values(atlas.subMetas).find((frame) => frame.name === 'ic-supplies').uuid, 'cc.SpriteFrame');
-    }
     return asset(uuid(`assets/resources/ui/map-icons/${kind}.png`) + '@f9941', 'cc.SpriteFrame');
 }
 
+function trailFrame(file) {
+    return asset(uuid('assets/ashen-labyrinth/interface/trail-' + file) + '@f9941', 'cc.SpriteFrame');
+}
+function trailFrames() {
+    return ['blades.png', 'guardian.png', 'fire.png', 'lens.png'].map(trailFrame);
+}
+
 function configureRoutePage(g) {
-    const node = name => g.graph.findIndex(row => row.__type__ === 'cc.Node' && row._name === name);
-    const setBox = (name, x, y, w, h) => {
-        const index = node(name);
+    const find = name => g.graph.findIndex(row => row.__type__ === 'cc.Node' && row._name === name);
+    if (find('TrailAtlas') >= 0) return;
+    const controller = comp(g, g.root, script('RouteMap'));
+    const detach = index => {
+        const parent = g.graph[index]._parent.__id__;
+        g.graph[parent]._children = g.graph[parent]._children.filter(child => child.__id__ !== index);
+    };
+    const box = (index, x, y, w, h) => {
         g.graph[index]._lpos = vec(x, y);
         size(g, index, w, h);
     };
-    setBox('RoutePaper', 0, -13, 1272, 748);
-    setBox('RouteViewport', 0, -15, 1224, 628);
-    setBox('RouteViewportContent', 0, 314, 1224, 628);
-    setBox('RoutePaths', 0, 0, 1224, 1540);
-    setBox('RouteTitle', -365, 326, 452, 51);
-    const heading = comp(g, node('RouteTitle'), 'cc.Label');
-    Object.assign(heading, { _fontSize: 35, _lineHeight: 43, _horizontalAlign: 0 });
-    setBox('RouteHint', 323, -355, 536, 29);
-    comp(g, node('RouteHint'), 'cc.Label')._horizontalAlign = 2;
-    setBox('RouteLegend', -322, -355, 530, 25);
-    comp(g, node('RouteLegend'), 'cc.Label')._horizontalAlign = 0;
-    setBox('modal-close', 585, 325, 54, 44);
-    const controller = comp(g, g.root, script('RouteMap'));
-    controller.parchmentMap = asset(uuid('assets/ashen-labyrinth/interface/route-parchment.png') + '@f9941', 'cc.SpriteFrame');
-    if (node('RouteKey') >= 0) return;
-
-    const depth = label(g, 'RouteDepth', '', 1165, 125, 176, 32, 19, 'dfc49b');
-    g.graph[depth.label]._horizontalAlign = 2;
-    controller.depth = ref(depth.label);
-    const progress = g.node('RouteProgress', g.root, 257, 325, 177, 20);
-    controller.progress = ref(g.component(progress, 'cc.Graphics', cleanComponent(graphicTemplate)));
-    const key = g.node('RouteKey', g.root, -575, -355, 1, 1);
-    controller.key = ref(key);
+    for (const name of ['RouteDepth', 'RouteProgress', 'RouteKey', 'RouteHealth', 'ChoiceHeading', 'ExplorationPace']) {
+        const index = find(name);
+        if (index >= 0) detach(index);
+    }
+    for (const key of ['parchmentMap', 'key', 'depth', 'progress', 'health', 'choiceHeading', 'pace']) delete controller[key];
+    const view = find('RouteViewport'), content = find('RouteViewportContent');
+    box(view, 0, 0, 1440, 900);
+    box(content, 0, 450, 1440, 2276);
+    box(find('RoutePaths'), 0, 0, 1440, 2276);
+    box(find('RoutePaper'), 0, -22, 1240, 740);
+    box(find('RouteTitle'), 0, 322, 800, 50);
+    box(find('RouteLegend'), -130, -362, 700, 28);
+    box(find('modal-close'), 665, 403, 54, 48);
     const sprite = read('assets/prefabs/ui/HUD.prefab').find(row => row.__type__ === 'cc.Sprite');
-    const places = [['battle', '普通怪'], ['elite', '精英怪'], ['rest', '休息处'], ['salvage', '搜刮房']];
-    places.forEach(([kind, name], i) => {
-        const x = i * 108;
-        const icon = g.node('Key-' + kind, key, x, 0, 23, 23);
-        g.component(icon, 'cc.Sprite', { ...cleanComponent(sprite), _spriteFrame: mapGlyph(kind),
-            _color: color('e6c99c'), _sizeMode: 0, _trim: false });
-        const item = label(g, 'KeyLabel-' + kind, name, 720 + x + 55, 450, 75, 24, 16, 'ddccad', false, key);
-        g.graph[item.label]._horizontalAlign = 0;
+    const paint = (owner, frame) => g.component(owner, 'cc.Sprite', {
+        ...cleanComponent(sprite), _spriteFrame: frame, _color: color('ffffff'), _sizeMode: 0, _trim: false,
     });
+    const atlas = g.node('TrailAtlas', content, 0, -1138, 1518, 2276);
+    controller.atlas = ref(paint(atlas, trailFrame('court.jpg')));
+    const children = g.graph[content]._children;
+    children.unshift(children.pop());
+    let distance = find('LandmarkDistance');
+    if (distance < 0) distance = label(g, 'LandmarkDistance', '', 1297, 77, 220, 42, 25).node;
+    box(distance, 577, 373, 220, 42);
+    const count = comp(g, distance, 'cc.Label');
+    Object.assign(count, { _string: '', _horizontalAlign: 1, _enableOutline: true, _outlineWidth: 3,
+        _outlineColor: color('302430'), _fontSize: 25, _lineHeight: 34, _enableWrapText: false });
+    controller.distance = ref(g.graph.indexOf(count));
+    const picker = g.node('TrailChoices', g.root, 0, 0, 480, 148);
+    controller.chooser = ref(picker);
+    controller.choices = [];
+    controller.choiceIcons = [];
+    controller.imprints = [];
+    const drawing = (name, parent, x, y, w) => {
+        const node = g.node(name, parent, x, y, w, w);
+        return g.component(node, 'cc.Graphics', cleanComponent(graphicTemplate));
+    };
+    for (let i = 0; i < 3; i++) {
+        const name = 'MapChoice' + i;
+        let row = find(name);
+        if (row < 0) row = action(g, name, '', 720, 450, 144, 144, 'quiet', true).node;
+        move(g, row, picker);
+        box(row, (i - .5) * 176, 0, 144, 144);
+        const input = comp(g, row, script('ButtonAction'));
+        const presenter = comp(g, row, script('ButtonPresentation'));
+        const surface = presenter.surface.__id__, focus = g.graph[presenter.focusRing.__id__].node.__id__;
+        box(surface, 0, 0, 144, 144);
+        box(focus, 0, 0, 144, 144);
+        // Native keyboard focus still controls this node. Its visible outline follows the engraving.
+        comp(g, focus, 'cc.Graphics')._enabled = false;
+        drawing('FocusEtching' + i, focus, 0, 0, 144);
+        if (input.caption) detach(g.graph[input.caption.__id__].node.__id__);
+        input.caption = presenter.caption = null;
+        presenter.transparentSurface = true;
+        drawing('Seal' + i, surface, 0, 0, 160);
+        let icon = find('ChoiceGlyph' + i);
+        if (icon < 0) icon = g.node('ChoiceGlyph' + i, surface);
+        else move(g, icon, surface); // Above the stone impression.
+        box(icon, 0, 2, 94, 94);
+        const glyph = comp(g, icon, 'cc.Sprite');
+        const glyphId = glyph ? g.graph.indexOf(glyph) : paint(icon, trailFrame('lens.png'));
+        Object.assign(g.graph[glyphId], { _spriteFrame: trailFrame('lens.png'), _color: color('ffffff'), _trim: false });
+        presenter.paintedIcon = ref(glyphId);
+        controller.choices.push(ref(g.graph.indexOf(input)));
+        controller.choiceIcons.push(ref(glyphId));
+        controller.imprints.push(ref(drawing('RoomImprint' + i, surface, 35, -37, 64)));
+    }
 }
 
 if (mode === '--route-folio') {
+    const point = new Graph(pointFile);
+    point.graph = read(pointFile);
+    point.root = point.graph[0].data.__id__;
+    const marker = comp(point, point.root, script('RoutePoint'));
+    point.graph[point.root]._children = point.graph[point.root]._children.filter(child =>
+        !['PointTitle', 'PointStatus'].includes(point.graph[child.__id__]._name));
+    delete marker.title;
+    delete marker.status;
+    marker.iconFrames = ['battle', 'elite', 'rest', 'search', 'home'].map(mapGlyph);
+    marker.labyrinthFrames = trailFrames();
+    size(point, point.root, 96, 96);
+    save(point);
     for (const file of [mapFile, mapPopupFile]) {
         const g = new Graph(file);
         g.graph = read(file);
+        g.root = g.graph[0].data.__id__;
         configureRoutePage(g);
-        fs.writeFileSync(path.join(root, file), JSON.stringify(g.graph, null, 2) + '\n');
+        save(g);
     }
     process.exit(0);
 }
@@ -491,7 +543,7 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
         const filters = [
             ['all', '全部卡牌'],
             ['deck', '出战牌组'],
-            ['overflow', '暂存'],
+            ['overflow', '安全箱'],
         ].map(([key, text], i) =>
             action(g, 'bag-filter-' + key, text, 300 + i * 176, 184, 164, 38, 'quiet', true)
         );
@@ -501,7 +553,7 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
         const hint = label(g, 'GridHint', '', 720, 802, 1100, 26, 16, 'd0cdbf');
         const edit = action(g, 'bag-mode', '整理出战牌', 1035, 852, 210, 44, 'primary');
         const supply = action(g, 'discard-supply', '丢弃 1 物资', 420, 852, 200, 44, 'secondary');
-        action(g, 'modal-close', '返回游戏', 1260, 852, 180, 44, 'secondary');
+        const footerClose = action(g, 'modal-close', '返回游戏', 1260, 852, 180, 44, 'secondary');
         const reader = g.node('CardReader', g.root, 0, 0, 1440, 900);
         const readerShade = background(g, 'ReaderScrim', '151d17', 245, reader);
         g.component(readerShade, 'cc.BlockInputEvents');
@@ -598,6 +650,7 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
             scroll: ref(v.scroll),
             reader: ref(reader),
             readerCardHost: ref(readerCard),
+            footerClose: ref(footerClose.node),
             summary: ref(summary.label),
             readerTitle: ref(readerTitle.label),
             readerBody: ref(readerBody.label),

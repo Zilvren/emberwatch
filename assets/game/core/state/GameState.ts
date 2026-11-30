@@ -1,23 +1,19 @@
 import { CARD, CardDefinition, carriedWeight, isBattleCard, isLabyrinthRewardCard, type CardKind } from '../content/CardCatalog';
-import { getScenario, hasId, nodeDefinition, NodeKind, Route, STAMINA_SCENARIO, supportsFistCombos, supportsWeaponSlots, type GameScenario } from '../content/GameScenario';
+import { FIELD_SCENARIO, getScenario, hasId, nodeDefinition, NodeKind, Route, STAMINA_SCENARIO, supportsFistCombos, supportsWeaponSlots, type GameScenario } from '../content/GameScenario';
 import { FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches, isFistBattleReward } from '../content/FistCards';
 import { ASHEN_MAP_LAST_LAYER, ASHEN_MAP_OUTER_LANE, nextMapNodes, pointRoomId, type ExpeditionMap } from '../content/ExpeditionMap';
+import { TRAIL_LANDMARKS, siteProfile, trailOfferRule, trailPace } from '../content/ExplorationTrail';
 import { EntryTierId, entryTier } from '../content/EntryTiers';
 import { battleEnemies, hasLivingEnemy, labyrinthEncounterPool, validEnemyActions, type BattleEnemy } from '../content/LabyrinthEnemies';
 import { CAMP_RELICS, CAMP_SKILLS, type CampRelicId } from '../content/GateCamp';
 import { isPhase } from './GamePhase';
-import {
-    getJournalCatalog,
-    JournalCatalog,
-    JournalRecord,
-    mapClearMilestone,
-    validMilestoneId,
-} from '../content/JournalCatalog';
+import { CAMP_TASKS, ENTER_LABYRINTH, type TaskRewards } from '../content/CampTasks';
+import { completeTask } from '../systems/TaskRules';
 import type { Battle, CombatCard, OwnedCard, Phase, Rewards, Settlement } from '../RulesTypes';
-import { MAX_SUPPLY_POINTS } from '../RulesTypes';
+import { BAG_CAPACITY, MAX_SUPPLY_POINTS, SAFE_BOX_CAPACITY, SAFE_BOX_ZONE } from '../RulesTypes';
 import { CALM_LIMIT, CALM_PER_TURN, MAX_CALM_LIMIT, MAX_BONUS_STAMINA } from '../systems/LabyrinthCombat';
 export interface GameState {
-    schemaVersion: 4;
+    schemaVersion: 5;
     scenarioId: string;
     scenarioVersion: number;
     seed: number;
@@ -25,8 +21,8 @@ export interface GameState {
     nextId: number;
     phase: Phase;
     day: number;
-    milestones: Record<string, number>;
-    journalEntries: JournalRecord[];
+    mapClears: Record<string, number>;
+    taskRewards: TaskRewards;
     supplies: number;
     campSkills?: string[];
     permanentRelics?: CampRelicId[];
@@ -139,6 +135,57 @@ function isFistChoiceValid(battle: Battle, definitions: Readonly<Record<string, 
     return false;
 }
 
+function validateTrail(map: ExpeditionMap, state: GameState, scenario: GameScenario): void {
+    const path = state.visited.slice();
+    if (map.activeNode !== null) path.push(map.activeNode);
+    if (!path.length) path.push(scenario.fixedNodeId);
+    requireValue(path, path.length === map.points.length && path.length <= ASHEN_MAP_LAST_LAYER + 1, 'trail length');
+    for (let i = 0; i < path.length; i++) {
+        const point = map.points[i];
+        const landmark = TRAIL_LANDMARKS.find(p => p.layer === i);
+        const fixedSite = TRAIL_LANDMARKS.some(p => p.id === point.id);
+        requireValue(point, point.layer === i && point.id === path[i] &&
+            (landmark ? point.id === landmark.id && point.lane === 0 : !fixedSite), 'trail location');
+        if (!landmark) {
+            const rule = trailOfferRule(i, trailPace(path.slice(0, i), scenario.nodes));
+            requireValue(point, rule !== 'two-battles' || scenario.nodes[point.id].type === 'battle', 'trail scavenge streak');
+        }
+        if (i < path.length - 1)
+            requireValue(point.next, point.next.length === 1 && point.next[0] === path[i + 1], 'inked trail');
+    }
+    const offer = map.points[path.length - 1].next;
+    const nextLandmark = TRAIL_LANDMARKS.find(point => point.layer === path.length);
+    if (path.length > ASHEN_MAP_LAST_LAYER) requireValue(offer, !offer.length, 'completed trail');
+    else if (nextLandmark) requireValue(offer, offer.length === 1 && offer[0] === nextLandmark.id, 'next landmark');
+    else {
+        requireValue(offer, offer.length === 2 && offer.every(id => hasId(scenario.nodes, id) &&
+            path.indexOf(id) < 0 && !TRAIL_LANDMARKS.some(p => p.id === id)), 'trail offer');
+        const sites = offer.map(id => scenario.nodes[id]);
+        const rule = trailOfferRule(path.length, trailPace(path, scenario.nodes));
+        requireValue(offer, siteProfile(sites[0]) !== siteProfile(sites[1]) &&
+            (rule !== 'two-battles' || sites.every(site => site.type === 'battle')) &&
+            (rule !== 'with-scavenge' || sites.some(site => site.type === 'scavenge')), 'trail offer types');
+    }
+}
+
+function validateLegacyConnections(map: ExpeditionMap): void {
+    const points = new Map(map.points.map((point) => [point.id, point]));
+    const lastLayer = points.get('lampCourt')?.layer;
+    requireValue(points, lastLayer === 7 || lastLayer === ASHEN_MAP_LAST_LAYER, 'map destination');
+    for (const point of map.points) {
+        requireValue(point.next, (point.next.length === 0) === (point.id === 'lampCourt') &&
+            new Set(point.next).size === point.next.length && point.next.every((id) => {
+                const next = points.get(id);
+                return !!next && next.layer > point.layer &&
+                    (lastLayer === 7 || next.layer === point.layer + 1);
+            }), 'map connections');
+    }
+    const reachable = new Set<NodeKind>([map.points[0].id]);
+    for (const point of [...map.points].sort((a, b) => a.layer - b.layer))
+        if (reachable.has(point.id)) for (const next of point.next) reachable.add(next);
+    requireValue(reachable, reachable.size === points.size, 'map reachability');
+}
+
 function validateExpeditionMap(state: GameState, scenario: GameScenario): ExpeditionMap | null {
     const map = state.expeditionMap;
     if (map === null) return null;
@@ -147,6 +194,7 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
     integer(map.seed, 0, 0xffffffff, 'map seed');
     list(map.points, (ASHEN_MAP_LAST_LAYER + 1) * (ASHEN_MAP_OUTER_LANE * 2 + 1), 'map points');
     const ids = new Set<NodeKind>(), positions = new Set<string>();
+    requireValue(map.mode, map.mode === undefined || map.mode === 'trail-v1', 'map mode');
     requireValue(map.version, map.version === undefined || map.version === 2, 'map version');
     for (const point of map.points) {
         object(point, 'map point');
@@ -157,32 +205,37 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
         requireValue(point.id, (point.id === coordinateId || hasId(scenario.nodes, point.id)) &&
             !ids.has(point.id) && !positions.has(position), 'map point identity');
         requireValue(point, hasId(scenario.nodes, pointRoomId(point)) &&
-            (map.version === 2 || point.room === undefined), 'map room');
+            ((map.version === 2 && !map.mode) || point.room === undefined), 'map room');
         ids.add(point.id);
         positions.add(position);
         list(point.next, 3, 'map connections');
+        requireValue(point.next, new Set(point.next).size === point.next.length, 'distinct map connections');
     }
     const points = new Map(map.points.map((point) => [point.id, point]));
     const entrance = map.points[0];
     requireValue(entrance, entrance?.id === scenario.fixedNodeId && entrance.layer === 0 &&
         pointRoomId(entrance) === scenario.fixedNodeId, 'map entrance');
-    const destination = points.get('lampCourt');
-    const lastLayer = destination?.layer;
-    requireValue(points, !!destination && pointRoomId(destination) === 'lampCourt' &&
-        (lastLayer === ASHEN_MAP_LAST_LAYER || (lastLayer === 7 && map.version === undefined)),
-        'map destination');
-    for (const point of map.points) {
-        requireValue(point.next, (point.next.length === 0) === (point.id === 'lampCourt') &&
-            new Set(point.next).size === point.next.length && point.next.every((id) => {
-                const next = points.get(id);
-                return !!next && next.layer > point.layer &&
-                    (lastLayer === 7 || next.layer === point.layer + 1);
-            }), 'map connections');
+    if (map.mode === 'trail-v1') {
+        validateTrail(map, state, scenario);
+    } else {
+        const destination = points.get('lampCourt');
+        const lastLayer = destination?.layer;
+        requireValue(points, !!destination && pointRoomId(destination) === 'lampCourt' &&
+            (lastLayer === ASHEN_MAP_LAST_LAYER || (lastLayer === 7 && map.version === undefined)),
+            'map destination');
+        for (const point of map.points) {
+            requireValue(point.next, (point.next.length === 0) === (point.id === 'lampCourt') &&
+                new Set(point.next).size === point.next.length && point.next.every((id) => {
+                    const next = points.get(id);
+                    return !!next && next.layer > point.layer &&
+                        (lastLayer === 7 || next.layer === point.layer + 1);
+                }), 'map connections');
+        }
+        const reachable = new Set<NodeKind>([entrance.id]);
+        for (const point of [...map.points].sort((a, b) => a.layer - b.layer))
+            if (reachable.has(point.id)) for (const next of point.next) reachable.add(next);
+        requireValue(reachable, reachable.size === points.size, 'map reachability');
     }
-    const reachable = new Set<NodeKind>([entrance.id]);
-    for (const point of [...map.points].sort((a, b) => a.layer - b.layer))
-        if (reachable.has(point.id)) for (const next of point.next) reachable.add(next);
-    requireValue(reachable, reachable.size === points.size, 'map reachability');
 
     let last: NodeKind | undefined;
     for (const id of state.visited) {
@@ -195,7 +248,7 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
     const next = nextMapNodes(map, last);
     requireValue(map.activeNode, inRoom ? map.activeNode !== null && next.indexOf(map.activeNode) >= 0 :
         map.activeNode === null, 'active map point');
-    requireValue(phase, inRoom || phase === 'map' || ((phase === 'shelter' || phase === 'journal') &&
+    requireValue(phase, inRoom || phase === 'map' || (phase === 'shelter' &&
         last === 'lampCourt'), 'expedition map phase');
     if (map.deferredRewards !== undefined) {
         object(map.deferredRewards, 'deferred room rewards');
@@ -216,6 +269,7 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
         if (phase === 'rest') requireValue(room, room?.type === 'rest', 'active map rest');
     }
     return {
+        ...(map.mode ? { mode: map.mode } : {}),
         seed: map.seed,
         points: map.points.map(({ id, layer, lane, next, room }) => ({
             id, layer, lane, next,
@@ -230,12 +284,11 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
 /** Validate before touching a live model; never hydrate arbitrary object properties. */
 export function validateGameState(
     raw: unknown,
-    definitions: Readonly<Record<string, CardDefinition>> = CARD,
-    journals: JournalCatalog = getJournalCatalog()
+    definitions: Readonly<Record<string, CardDefinition>> = CARD
 ): GameState {
     object(raw, 'state');
     const s = migrateLegacyGameState(raw, definitions) as GameState;
-    integer(s.schemaVersion, 4, 4, 'schemaVersion');
+    integer(s.schemaVersion, 5, 5, 'schemaVersion');
     text(s.scenarioId, 'scenarioId', 80);
     integer(s.scenarioVersion, 1, 100000, 'scenarioVersion');
     const scenario = getScenario(s.scenarioId, s.scenarioVersion);
@@ -258,31 +311,18 @@ export function validateGameState(
     integer(s.revision, 0, 1000000000, 'revision');
     integer(s.run, 1, 1000000000, 'run');
     integer(s.day, 1, 100000, 'day');
-    object(s.milestones, 'milestones');
-    requireValue(s.milestones, Object.keys(s.milestones).length <= 1000, 'milestones');
-    for (const id of Object.keys(s.milestones)) {
-        requireValue(id, validMilestoneId(id), 'milestone id');
-        integer(s.milestones[id], 1, 1000000000, 'milestone count');
+    object(s.mapClears, 'map clears');
+    for (const id of Object.keys(s.mapClears)) {
+        requireValue(id, /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(id) &&
+            id !== 'constructor' && id !== 'prototype', 'cleared map id');
+        integer(s.mapClears[id], 1, 1000000000, 'map clear count');
     }
-    list(s.journalEntries, 500, 'journalEntries');
-    const recorded = new Set<string>();
-    for (const entry of s.journalEntries) {
-        object(entry, 'journal entry');
-        requireValue(
-            entry.id,
-            !recorded.has(entry.id) &&
-                journals.entries.some((definition) => definition.id === entry.id),
-            'journal id'
-        );
-        recorded.add(entry.id);
-        integer(entry.day, 1, s.day, 'journal day');
-        flag(entry.read, 'journal read');
+    object(s.taskRewards, 'task rewards');
+    for (const id of Object.keys(s.taskRewards)) {
+        const task = CAMP_TASKS.find(item => item.id === id);
+        requireValue(id, !!scenario.labyrinth && !!task, 'task id');
+        integer(s.taskRewards[task!.id], 0, MAX_SUPPLY_POINTS, 'task payment');
     }
-    requireValue(
-        s.phase,
-        (s.phase === 'journal') === s.journalEntries.some((entry) => !entry.read),
-        'journal phase'
-    );
     integer(s.supplies, 0, MAX_SUPPLY_POINTS, 'supplies');
     const savedTier = s.entryTier ?? null;
     if (scenario.battleResource === 'stamina') {
@@ -389,6 +429,7 @@ export function validateGameState(
             }
         }
     };
+    const occupiedSlots = new Set<string>();
     s.cards.forEach((card) => {
         identity(card, owned, false);
         ownedKinds.set(card.id, card.kind);
@@ -402,7 +443,13 @@ export function validateGameState(
             requireValue(card.kind, definitions[card.kind].role === 'supply', 'packed item');
             integer(card.packedWeight, 1, 30, 'packed weight');
         }
-        requireValue(card.zone, card.zone === 'base' || card.zone === 'overflow', 'zone');
+        requireValue(card.zone, card.zone === 'base' || card.zone === SAFE_BOX_ZONE, 'zone');
+        if (card.bagSlot !== undefined) {
+            integer(card.bagSlot, 0, (card.zone === 'base' ? BAG_CAPACITY : SAFE_BOX_CAPACITY) - 1, 'bag slot');
+            const cell = card.zone + '/' + card.bagSlot;
+            requireValue(card, definition.role === 'supply' && !occupiedSlots.has(cell), 'occupied bag slot');
+            occupiedSlots.add(cell);
+        }
         if (definitions[card.kind].role !== 'supply') requireValue(card.zone, card.zone === 'base', 'weightless card zone');
         else requireValue(card, !card.selected, 'supply item');
         if (scenario.runDeck) {
@@ -415,12 +462,13 @@ export function validateGameState(
             );
         }
     });
-    if (scenario.runDeck && (s.settlement || s.phase === 'shelter' || s.phase === 'failure'))
+    if (scenario.runDeck && (s.settlement || s.phase === 'failure' ||
+        (s.phase === 'shelter' && s.day > scenario.initialDay)))
         requireValue(s.cards, s.cards.length === 0, 'closed run cards');
     const baseWeight = s.cards.filter(c => c.zone === 'base')
         .reduce((n, c) => n + carriedWeight(definitions[c.kind], c.packedWeight), 0);
-    const overflowWeight = s.cards
-        .filter((c) => c.zone === 'overflow')
+    const safeBoxWeight = s.cards
+        .filter((c) => c.zone === SAFE_BOX_ZONE)
         .reduce((n, c) => n + carriedWeight(definitions[c.kind], c.packedWeight), 0);
     if (scenario.fieldDeck) {
         requireValue(
@@ -433,7 +481,7 @@ export function validateGameState(
             'field deck'
         );
     }
-    requireValue(baseWeight, baseWeight <= 30 && overflowWeight <= 10, 'inventory weight');
+    requireValue(baseWeight, baseWeight <= BAG_CAPACITY && safeBoxWeight <= SAFE_BOX_CAPACITY, 'inventory weight');
     requireValue(s.battle, (s.phase === 'battle') === (s.battle !== null), 'battle phase');
     if (s.battle) {
         const b = s.battle;
@@ -637,7 +685,7 @@ export function validateGameState(
     requireValue(s.nextId, s.nextId >= highestId, 'nextId');
     // An explicit field list prevents prototype keys and future fields from entering the model.
     const result: GameState = {
-        schemaVersion: 4,
+        schemaVersion: 5,
         scenarioId: s.scenarioId,
         scenarioVersion: s.scenarioVersion,
         seed: s.seed,
@@ -645,8 +693,8 @@ export function validateGameState(
         nextId: s.nextId,
         phase: s.phase,
         day: s.day,
-        milestones: { ...s.milestones },
-        journalEntries: s.journalEntries.map(({ id, day, read }) => ({ id, day, read })),
+        mapClears: { ...s.mapClears },
+        taskRewards: { ...s.taskRewards },
         supplies: s.supplies,
         ...(s.campSkills === undefined ? {} : { campSkills: [...s.campSkills] }),
         ...(s.permanentRelics === undefined ? {} : { permanentRelics: [...s.permanentRelics] }),
@@ -728,16 +776,55 @@ function validateBattleEnemy(member: BattleEnemy, scenario: GameScenario, group:
         member.boosted === (action === 'heavy'), 'enemy action intent');
 }
 
-/** Decode earlier armor/weight saves without rerolling any deck or encounter. */
+/** Convert old returns, exploration counters and task eligibility without replaying a departure. */
 export function migrateLegacyGameState(raw: unknown, definitions: Readonly<Record<string, CardDefinition>> = CARD): unknown {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
     const { schemaVersion } = raw as { schemaVersion?: number };
-    if (schemaVersion === 4) return raw;
-    if (schemaVersion === 3) return { ...raw, schemaVersion: 4, expeditionMap: null };
-    const s = upgradeJournal(raw) as any;
-    if (s.schemaVersion !== 2) return s;
-    s.schemaVersion = 4;
-    s.expeditionMap = null;
+    if (schemaVersion !== undefined && [2, 3, 4].indexOf(schemaVersion) < 0) return raw;
+    const s = JSON.parse(JSON.stringify(raw));
+    const scenario = getScenario(s.scenarioId, s.scenarioVersion);
+    const clears: Record<string, number> = Object.create(null);
+    if (schemaVersion === undefined) {
+        requireValue(s, s.milestones === undefined && s.journalEntries === undefined &&
+            s.taskRewards === undefined && s.mapClears === undefined, 'legacy schema');
+        if (s.phase === 'shelter' || s.phase === 'day2') {
+            if (s.phase === 'shelter') s.day++;
+            clears[scenario.id] = 1;
+            s.phase = 'shelter';
+        } else if (s.phase === 'failure' && scenario.kind === 'expedition') s.day++;
+    } else {
+        object(s.milestones, 'legacy milestones');
+        list(s.journalEntries, 500, 'legacy journals');
+        for (const key of Object.keys(s.milestones)) {
+            if (!key.startsWith('map-cleared:')) continue;
+            const id = key.slice('map-cleared:'.length);
+            // The salt field used the street's counter before it received its own scenario ID.
+            const map = scenario.id === FIELD_SCENARIO.id && id === STAMINA_SCENARIO.id ? scenario.id : id;
+            integer(s.milestones[key], 1, 1000000000, 'legacy map clear count');
+            clears[map] = s.milestones[key];
+        }
+    }
+    if (s.phase === 'journal') s.phase = 'shelter';
+    if (scenario.kind === 'tutorial' && s.phase === 'shelter' && clears[scenario.id]) {
+        s.scenarioId = STAMINA_SCENARIO.id;
+        s.scenarioVersion = STAMINA_SCENARIO.version;
+        s.entryTier = null;
+    }
+    if (schemaVersion !== 4) s.expeditionMap = null;
+    if (schemaVersion === undefined || schemaVersion === 2) upgradeLegacyInventory(s, definitions);
+    s.schemaVersion = 5;
+    s.mapClears = clears;
+    s.taskRewards = {};
+    if (scenario.labyrinth && (s.phase !== 'shelter' || s.settlement || s.day > scenario.initialDay)) {
+        integer(s.supplies, 0, MAX_SUPPLY_POINTS, 'legacy supplies');
+        completeTask(s, ENTER_LABYRINTH);
+    }
+    delete s.milestones;
+    delete s.journalEntries;
+    return s;
+}
+
+function upgradeLegacyInventory(s: any, definitions: Readonly<Record<string, CardDefinition>>): void {
     s.health = s.health ?? s.armor;
     delete s.armor;
     delete s.critical;
@@ -766,35 +853,4 @@ export function migrateLegacyGameState(raw: unknown, definitions: Readonly<Recor
             }
         }
     }
-    return s;
-}
-
-/** Upgrade the old terminal teaching loop without replaying paid costs or deleting progress. */
-function upgradeJournal(raw: unknown): unknown {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
-    const s = JSON.parse(JSON.stringify(raw));
-    if (
-        s.schemaVersion !== undefined ||
-        s.milestones !== undefined ||
-        s.journalEntries !== undefined
-    )
-        return s;
-    const scenario = getScenario(s.scenarioId, s.scenarioVersion);
-    s.schemaVersion = 2;
-    s.milestones = { 'campaign-started': 1 };
-    s.journalEntries = [{ id: 'departure', day: scenario.initialDay, read: s.phase !== 'journal' }];
-    if (s.phase === 'shelter' || s.phase === 'day2') {
-        const wasTerminal = s.phase === 'day2';
-        if (!wasTerminal) s.day++;
-        s.milestones[mapClearMilestone(scenario.id)] = 1;
-        const id = scenario.kind === 'tutorial' ? 'tutorial-cleared' : 'street-cleared';
-        s.journalEntries.push({ id, day: s.day, read: wasTerminal });
-        s.phase = wasTerminal ? 'shelter' : 'journal';
-        if (wasTerminal && scenario.kind === 'tutorial') {
-            s.scenarioId = STAMINA_SCENARIO.id;
-            s.scenarioVersion = STAMINA_SCENARIO.version;
-            s.entryTier = null;
-        }
-    } else if (s.phase === 'failure' && scenario.kind === 'expedition') s.day++;
-    return s;
 }

@@ -1,0 +1,85 @@
+const save = () => page.evaluate(() => globalThis.__survivalGame.exportState());
+const { isDeepStrictEqual } = await import('node:util');
+const journal = () => page.evaluate(() => Object.fromEntries(
+    cc.director.getScene().getComponentsInChildren('UIValue')
+        .filter(value => value.node.activeInHierarchy && value.key.startsWith('camp-journal/'))
+        .map(value => [value.key.slice('camp-journal/'.length), value.node.getComponent(cc.Label).string])
+));
+await page.goto('http://127.0.0.1:7457/?seed=17&save=on&qa=camp-tasks');
+await idle();
+const initial = await save();
+assert(initial.phase === 'shelter' && initial.supplies === 10, 'Expected a new gate camp');
+await click('camp-journal');
+const active = await journal();
+assert(active.title === '进入迷宫' && active.heading === '当前任务' && /3 物资点/.test(active.reward), 'Missing opening task or reward');
+await page.waitForTimeout(850);
+await screenshot('task-available');
+const soundMark = () => page.evaluate(() => {
+    const director = cc.director.getScene().getComponentInChildren('GameDirector');
+    const book = cc.director.getScene().getComponentInChildren('CampTaskJournal');
+    return { muted: director.audio.muted, label: book.sound.caption.string,
+        onPage: book.sound.node.parent === book.writing.node && book.closeTab.node.parent === book.writing.node };
+});
+const audible = await soundMark();
+assert(audible.onPage && !audible.muted && audible.label === '有声', 'Book marks should follow the open pages');
+await click('camp-audio');
+assert((await soundMark()).muted && (await soundMark()).label === '静音', 'Bell did not mute the game');
+await screenshot('task-muted');
+await click('camp-audio');
+assert(!(await soundMark()).muted && (await soundMark()).label === '有声', 'Bell did not restore sound');
+await page.setViewportSize({ width: 1024, height: 768 });
+await screenshot('task-available-small');
+await click('camp-back');
+assert(!(await state()).campPage && isDeepStrictEqual(await save(), initial), 'Cloth tab did not close the journal safely');
+await click('camp-journal');
+await page.keyboard.press('Tab');
+const focused = await page.evaluate(() => cc.director.getScene().getComponentsInChildren('ButtonFocusGroup')
+    .find(group => group.isCurrent).inspect().focused);
+assert(['camp-back','camp-audio'].includes(focused), 'Keyboard focus did not reach a book mark');
+await page.keyboard.press('Escape');
+await page.waitForFunction(() => !globalThis.__emberUI.snapshot().campPage);
+await click('camp-gate');
+await click('modal-close');
+assert(isDeepStrictEqual(await save(), initial), 'Opening the book or cancelling departure changed progress');
+await click('camp-gate');
+await click('entry-tier-low');
+await click('entry-confirm');
+const entered = await save();
+assert(entered.phase === 'map' && entered.day === 1 && entered.supplies === 9 &&
+    entered.taskRewards['enter-labyrinth'] === 3, 'Departure did not debit four and credit three together');
+await page.reload();
+await idle();
+const restored = await save();
+const changed = Object.keys(entered).filter(key => !isDeepStrictEqual(restored[key], entered[key]));
+assert(isDeepStrictEqual(restored, entered), 'Reload changed expedition fields: ' + changed.join(', '));
+await click('enter-threshold');
+if ((await state()).phase === 'rewards') await leaveRewards();
+for (let room = 0; room < 6 && (await state()).phase === 'map'; room++) {
+    const { routeMap } = await state();
+    const exits = routeMap.choices ?? routeMap.points.filter(point => point.state === 'available');
+    const next = exits.find(exit => exit.icon === 'battle' || exit.icon === 'elite') ?? exits[0];
+    assert(next?.action, 'Expected a reachable room');
+    await click(next.action);
+    if ((await state()).phase === 'rewards') await leaveRewards();
+    if ((await state()).phase === 'rest') await click('rest-done');
+}
+assert((await state()).phase === 'battle', 'Expected to reach a battle');
+for (let turn = 0; turn < 20 && (await state()).phase === 'battle'; turn++) await click('end-turn');
+assert((await state()).phase === 'failure', 'Expected defeat after passing every turn');
+await click('failure-return');
+assert((await state()).phase === 'shelter' && !(await state()).campPage, 'An extra screen interrupted the return to camp');
+await click('camp-journal');
+const done = await journal();
+assert(done.heading === '已完成' && done.title === active.title && /已获得.*3 物资点/.test(done.reward), 'Missing completion receipt');
+await page.waitForTimeout(850);
+await screenshot('task-complete-small');
+await click('camp-back');
+const balance = (await save()).supplies;
+await click('camp-gate');
+await click('entry-tier-emergency');
+await click('entry-confirm');
+assert((await save()).supplies === balance, 'A second departure paid again');
+return { passed: true, realButtonActions: trace.length, active, done, startingSupplies: initial.supplies,
+    entryFee: 4, suppliesAfterFirstEntry: entered.supplies, repeatReward: 0,
+    restoredOnMap: true, returnDay: (await save()).day, pageBoundControls: true,
+    muteAndUnmute: true, clickAndEscapeClose: true, keyboardFocus: focused, viewports: ['1440x900', '1024x768'] };

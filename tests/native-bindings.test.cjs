@@ -36,8 +36,8 @@ test('the actual scene has exactly one native identity per required screen/popup
  assert.equal(director.screens,undefined);assert.equal(director.popups,undefined);
  const screens=director.screenRoots.map(r=>descriptors(g,r.__id__,'GameView')),popups=director.popupRoots.map(r=>descriptors(g,r.__id__,'GameView'));
  assert.ok([...screens,...popups].every(d=>d.length===1));
- assert.deepEqual(screens.flat().map(d=>d.key).sort(),['battle','camp','camp-journal','camp-keeper','camp-skills','camp-warehouse','day2','failure','journal','map','rest','rewards','shelter']);
- assert.deepEqual(popups.flat().map(d=>d.key).sort(),['battle-pile','camp-station','confirmation','entry','help','inventory','map','recipes','settings']);
+ assert.deepEqual(screens.flat().map(d=>d.key).sort(),['battle','camp','camp-journal','camp-keeper','camp-skills','camp-warehouse','failure','map','rest','rewards','shelter']);
+ assert.deepEqual(popups.flat().map(d=>d.key).sort(),['battle-pile','camp-station','confirmation','entry','help','inventory','map','recipes','settings','supply-bag']);
  const battle=director.screenRoots.find(r=>descriptors(g,r.__id__,'GameView')[0].key==='battle');
  const {LABYRINTH_ENEMIES}=require('../tools/load-ts.cjs').createLoader()(path.join(N.root,'assets/game/core/content/LabyrinthEnemies.ts'));
  const expected=new Set(['brute','player','wanderer',...Object.values(LABYRINTH_ENEMIES).map(enemy=>enemy.actorId)]);

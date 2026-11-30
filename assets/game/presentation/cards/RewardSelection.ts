@@ -118,7 +118,7 @@ export class RewardSelection extends Component {
         });
         const kind = cards[selection - page * 3],
             reason = kind && !battleChoice ? game.rewardCardBlocked(kind) : '';
-        const stock = supplyOffer ? cards[0] : undefined;
+        const stock = supplyOffer ? kind ?? cards[0] : undefined;
         const pages = battleChoice ? Math.ceil(battleChoice.ids.length / 3) : 1;
         const choiceHint = mode === 'switch-stance' ? '弃掉这张牌，获得另一种招式的临时牌。'
             : mode === 'recover-stamina' ? '从本场移出这张牌。正式招式回 1 体力，临时招式回 2 体力。'
@@ -150,10 +150,10 @@ export class RewardSelection extends Component {
         if (this.hint)
             this.hint.string = battleChoice
                 ? (pages > 1 ? `第 ${page + 1} / ${pages} 页 · ` : '') + choiceHint
-                : stock ? game.rewardCardBlocked(stock) ? '行囊和暂存区都放不下这张卡，可以先整理行囊。'
+                : stock ? game.rewardCardBlocked(stock) ? '背包和安全箱都放不下这张卡，可以先整理背包。'
                     : (game.rewardZone(stock) === 'overflow'
-                    ? '行囊空间不足，可先放入暂存区。返营前需腾出行囊空间。'
-                    : '可放入行囊。成功返营后存入仓库，兑换时才获得物资点。')
+                    ? '领取后放入安全箱，探索失败也能带回。'
+                    : '领取后放入背包。可点背包里的物资卡，将它放入安全箱。')
                 : unlockHint || selectedRules || (fieldDiscovery ? (kind ? '收下后加入本趟牌组，从下一场战斗开始可抽到。'
                     : '右键查看详细描述。左键选中后确认领取。')
                 : discovery
@@ -166,7 +166,7 @@ export class RewardSelection extends Component {
                     (!kind
                         ? '选择候选卡只作比较，确认后才领取'
                         : game.rewardZone(kind) === 'overflow'
-                          ? '确认后进入暂存，暂存卡不能参战'
+                          ? '确认后放入安全箱，探索失败也能带回'
                           : game.scenario.runDeck && game.content.cards[kind].role !== 'supply'
                             ? '确认后加入本局卡组'
                             : '确认后加入本次探索的行囊'));

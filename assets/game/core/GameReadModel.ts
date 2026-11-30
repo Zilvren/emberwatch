@@ -12,10 +12,8 @@ export type GameReadModel = ReadonlyValue<
         SurvivalGame,
         | 'phase'
         | 'day'
-        | 'milestones'
-        | 'journalEntries'
-        | 'currentJournal'
-        | 'pendingJournalCount'
+        | 'mapClears'
+        | 'taskRewards'
         | 'supplies'
         | 'campSkills'
         | 'permanentRelics'
@@ -24,12 +22,14 @@ export type GameReadModel = ReadonlyValue<
         | 'lowHealth'
         | 'cards'
         | 'carriedCards'
+        | 'supplySlots'
         | 'storedSupplies'
         | 'route'
         | 'expeditionMap'
         | 'fixedDone'
         | 'pathIndex'
         | 'visited'
+        | 'discoveryPool'
         | 'battle'
         | 'rewards'
         | 'settlement'
@@ -46,4 +46,4 @@ export type GameReadModel = ReadonlyValue<
         | 'content'
     >
 > &
-    Pick<SurvivalGame, 'cardBlocked' | 'rewardCardBlocked' | 'rewardZone' | 'attackDamage' | 'cardCost' | 'journalAt'>;
+    Pick<SurvivalGame, 'cardBlocked' | 'rewardCardBlocked' | 'rewardZone' | 'supplyMoveBlocked' | 'supplyDropBlocked' | 'attackDamage' | 'cardCost'>;

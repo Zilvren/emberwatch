@@ -90,7 +90,7 @@ test('labyrinth and synthesis saves accept the previous fist artwork and still c
         assert.equal(storage.getItem(oldRepo.key), saved);
     }
 });
-test('older battle checkpoints discard action history while retaining the deck and key journals', () => {
+test('older battle checkpoints discard action history while retaining the deck and campaign progress', () => {
     const game = battle(17);
     const original = game.exportState();
     const resumed = SurvivalGame.fromState({ ...original, logs: ['先出闪避，再出攻击。'] });
@@ -143,6 +143,10 @@ test('v2 armor saves migrate to health and preserve the existing draw and discar
     const { checksum: _checksum, ...old } = JSON.parse(storage.getItem(repo.key));
     old.version = 2;
     old.state.schemaVersion = 2;
+    old.state.milestones = { 'campaign-started': 1 };
+    old.state.journalEntries = [{ id: 'departure', day: 1, read: true }];
+    delete old.state.taskRewards;
+    delete old.state.mapClears;
     old.state.armor = old.state.health;
     old.state.critical = false;
     delete old.state.health;
@@ -163,7 +167,7 @@ test('v2 armor saves migrate to health and preserve the existing draw and discar
     assert.deepEqual(resumed.game.exportState(), baseline);
     ok(resumed.execute({ type: 'end-turn' }));
     const current = JSON.parse(storage.getItem(repo.key));
-    assert.equal(current.version, 4);
+    assert.equal(current.version, 5);
     assert.ok(!Object.hasOwn(current.state, 'logs'));
     assert.equal(storage.getItem(repo.key + '.backup'), encoded);
 
@@ -187,8 +191,8 @@ test('return and optional repair survive reload without a daily payment', () => 
     g.health = 5;
     g.advanceTime(1);
     const loaded = restore(g);
-    assert.equal(loaded.currentJournal.id, 'tutorial-cleared');
-    ok(loaded.continueJournal());
+    assert.equal(loaded.phase, 'shelter');
+    assert.equal(loaded.mapClears[TUTORIAL_SCENARIO.id], 1);
     assert.equal(loaded.supplies, 1);
     ok(loaded.healAtShelter());
     assert.equal(loaded.supplies, 0);
@@ -206,8 +210,8 @@ test('automatic return-to-shelter transition is saved by the application session
     s.game.pathIndex = 4;
     s.advanceTime(1);
     const loaded = new LegacySession(99, new SaveRepository(storage));
-    assert.equal(loaded.game.phase, 'journal');
-    assert.equal(loaded.game.currentJournal.id, 'tutorial-cleared');
+    assert.equal(loaded.game.phase, 'shelter');
+    assert.equal(loaded.game.mapClears[TUTORIAL_SCENARIO.id], 1);
     assert.deepEqual(loaded.game.exportState(), s.game.exportState());
 });
 test('a damaged primary save recovers its previous valid checkpoint and retains that backup', () => {
@@ -241,7 +245,7 @@ test('unsupported save versions are preserved until the player explicitly starts
     assert.equal(storage.getItem(repo.key), future);
     ok(loaded.execute({ type: 'new-game' }));
     assert.notEqual(storage.getItem(repo.key), future);
-    assert.equal(new LegacySession(3, new SaveRepository(storage)).game.phase, 'journal');
+    assert.equal(new LegacySession(3, new SaveRepository(storage)).game.phase, 'shelter');
 });
 test('changed card definitions block overwrite instead of silently dropping owned cards', () => {
     const storage = memory(),

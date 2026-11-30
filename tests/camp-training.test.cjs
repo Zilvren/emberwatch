@@ -1,3 +1,4 @@
+const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -82,7 +83,7 @@ function battle(session) {
     ok(session.execute({ type: 'start', tier: 'emergency' }));
     ok(session.execute({ type: 'enter-node', id: 'threshold' }));
     ok(session.execute({ type: 'discover', kind: null }));
-    ok(session.execute({ type: 'enter-node', id: 'lampPassage' }));
+    enterOfferedBattle(session);
 }
 
 test('old gate saves start a fresh healthy expedition and keep only purchases for this trip', (t) => {
@@ -185,31 +186,31 @@ test('survey chart reveals only the next connected caches and the magnet pays on
     equipped.game.supplies = 16;
     ok(buy(equipped, 'survey_map'));
     ok(buy(equipped, 'salvage_magnet'));
-    const point = (s,id) => routeMapModel(s.view).points.find(p=>p.id===id);
-    for (const s of [equipped,plain]) ok(s.execute({type:'start',tier:'emergency'}));
-    assert.equal(point(plain,'threshold').title, '未知地点');
-    assert.equal(point(equipped,'threshold').title, equipped.view.scenario.nodes.threshold.title);
-    assert.equal(point(equipped,'threshold').decisionHint, '物资卡');
-    const map = equipped.view.expeditionMap;
-    const cache = map.points.find(p => p.layer > 1 && equipped.view.scenario.nodes[p.room ?? p.id].type === 'scavenge');
-    const parent = map.points.find(p => p.next.includes(cache.id));
-    assert.equal(point(equipped,cache.id).title, '未知地点');
-    ok(equipped.execute({type:'enter-node',id:'threshold'}));
-    assert.equal(equipped.view.supplies, 3);
-    assert.equal(equipped.execute({type:'enter-node',id:'threshold'}).ok, false);
-    assert.equal(equipped.view.supplies, 3);
-    const fromParent = routeMapModel({ scenario: equipped.view.scenario, phase: 'map', visited: [parent.id],
-        permanentRelics: equipped.view.permanentRelics, expeditionMap: { ...map, activeNode: null } });
-    const revealed = fromParent.points.find(p => p.id === cache.id);
-    assert.equal(revealed.decisionHint, '物资卡');
-    assert.equal(revealed.title, equipped.view.scenario.nodes[cache.room ?? cache.id].title);
+    for (const s of [equipped, plain]) ok(s.execute({ type: 'start', tier: 'emergency' }));
+    const choices = s => routeMapModel(s.view).choices;
+    assert.equal(choices(plain)[0].supplyRange, undefined);
+    assert.deepEqual(choices(equipped)[0].supplyRange, [3, 3]);
+    for (const s of [equipped, plain]) {
+        ok(s.execute({ type: 'enter-node', id: 'threshold' }));
+        ok(s.execute({ type: 'discover', kind: null }));
+    }
+    assert.equal(equipped.view.supplies, 6);
+    assert.deepEqual(choices(equipped).map(c => c.action), choices(plain).map(c => c.action));
+    assert.ok(choices(equipped).every(c => c.supplyRange));
+    assert.ok(choices(plain).every(c => c.supplyRange === undefined));
+    ok(equipped.execute({ type: 'enter-node', id: 'threshold' }));
+    assert.equal(equipped.view.supplies, 6);
+    assert.equal(equipped.execute({ type: 'enter-node', id: 'threshold' }).ok, false);
 });
 
 test('a completed map returns with its relic and begins the next trip with only starter cards', () => {
     const session = new GameSession(17);
     ok(buy(session, 'survey_map'));
     ok(session.execute({type:'start',tier:'emergency'}));
-    const atExit = session.game.exportState(), rooms = new Map(atExit.expeditionMap.points.map(p => [p.id,p]));
+    const atExit = session.game.exportState();
+    // This saved route was fully generated before departure.
+    atExit.expeditionMap = from('core/content/ExpeditionMap').generateAshenLabyrinthMap(17, 1, session.view.scenario.nodes);
+    const rooms = new Map(atExit.expeditionMap.points.map(p => [p.id,p]));
     for (let id = session.view.scenario.fixedNodeId; id; id = rooms.get(id).next[0]) atExit.visited.push(id);
     atExit.fixedDone = true;
     const returned = SurvivalGame.fromState(atExit);
@@ -218,7 +219,7 @@ test('a completed map returns with its relic and begins the next trip with only 
     assert.deepEqual(returned.cards, []);
     assert.equal(returned.day, 2);
     const camp = SurvivalGame.fromState(returned.exportState());
-    while (camp.phase === 'journal') ok(camp.continueJournal());
+    assert.equal(camp.phase, 'shelter');
     assert.deepEqual(camp.permanentRelics, ['survey_map']);
     ok(camp.start('emergency'));
     assert.deepEqual(camp.cards.map(c => c.kind), atExit.cards.map(c => c.kind));

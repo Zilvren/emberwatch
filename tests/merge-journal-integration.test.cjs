@@ -38,16 +38,17 @@ test('current saves retain configured route IDs through commands and saved battl
     const restored = new GameSession(99, new SaveRepository(storage), scenario);
     assert.equal(restored.restored, true);
     assert.equal(restored.view.route, 'C');
-    assert.equal(restored.game.exportState().schemaVersion, 4);
+    assert.equal(restored.game.exportState().schemaVersion, 5);
     assert.deepEqual(restored.game.exportState(), before);
 });
 
-test('follow-up journal is a native view key while day2 is no longer a current gameplay phase', () => {
+test('only the manually opened camp book remains bound as a journal screen', () => {
     const { isPhase, GAME_PHASES } = source('core/state/GamePhase.ts');
     const { SCREEN_KEYS } = source('presentation/ui/ViewBindings.ts');
     assert.equal(isPhase('day2'), false);
-    assert.equal(isPhase('journal'), true);
-    assert.ok(SCREEN_KEYS.includes('day2'));
+    assert.equal(isPhase('journal'), false);
+    assert.ok(!SCREEN_KEYS.includes('day2') && !SCREEN_KEYS.includes('journal'));
+    assert.ok(SCREEN_KEYS.includes('camp-journal'));
     assert.ok(GAME_PHASES.every((phase) => SCREEN_KEYS.includes(phase)));
     assert.equal(new Set(SCREEN_KEYS).size, SCREEN_KEYS.length);
 });

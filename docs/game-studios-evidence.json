@@ -1,5 +1,118 @@
 {
   "schemaVersion": 1,
+  "normalGameMapEntry20261130": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-30",
+    "status": "日常工程的正式场景和 Web 默认入口已实机验证。",
+    "scene": "assets/TheEnd.scene",
+    "runtime": [
+      "assets/prefabs/ui/RouteMapPanel.prefab",
+      "assets/prefabs/ui/RouteMapPopup.prefab",
+      "assets/game/presentation/map/RouteMap.ts",
+      "assets/game/presentation/map/RouteMapModel.ts"
+    ],
+    "checks": [
+      {
+        "status": "SUPPORTED",
+        "claim": "编辑器主场景与日常游戏默认入口均使用重绘地图",
+        "evidence": "两个入口分别使用独立 QA 存储检查新探索、中央选点与读档。旧导出产生的 34 节点存档能领取原有房间奖励和继续战斗，战斗查图共用石廊。"
+      },
+      {
+        "status": "SUPPORTED",
+        "claim": "地图规则、原生引用和已有回归结果",
+        "evidence": "三项地图专项测试通过。工程类型、架构和 Web 构建通过。全量 263 项通过 247 项，16 项失败的名称与接入前相同。"
+      },
+      {
+        "status": "NEEDS_VERIFICATION",
+        "claim": "首次游玩的图标辨认与玩家画风评价",
+        "evidence": "已观察两种尺寸的真实引擎画面，玩家评价待试玩。"
+      }
+    ],
+    "proof": [
+      "output/playwright/labyrinth-normal-entry/entry-9527.json",
+      "output/playwright/labyrinth-normal-entry/entry-7457.json",
+      "tests/exploration-trail-entry.test.cjs"
+    ],
+    "gallery": "viking://~/resources/projects/the-end/docs/exploration-trail-20261129/stone-court/painted-passage/normal-entry",
+    "archive": "四张实机图与编辑器验证 JSON 已按 URI 回读并逐件校验 SHA-256。图库向量索引因本机缺少嵌入模型而未建立。"
+  },
+  "restSiteAndCrafting20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "规则和 Pink/Cocos 主场景已验证。美术观感待玩家试玩确认。",
+    "implementation": [
+      "assets/prefabs/screens/RestScreen.prefab",
+      "assets/prefabs/ui/RecipePopup.prefab",
+      "assets/game/presentation/ui/RecipePanel.ts",
+      "assets/game/core/systems/ExplorationRules.ts",
+      "assets/game/core/systems/ShelterRules.ts",
+      "assets/prefabs/ui/SupplyBagPopup.prefab",
+      "assets/game/presentation/cards/SupplyBagPanel.ts",
+      "assets/game/core/systems/SupplySlots.ts",
+      "assets/game/core/systems/InventoryRules.ts"
+    ],
+    "checks": [
+      "TypeScript、架构检查与 Web Desktop 主场景构建通过。",
+      "休息节点专项 5 项通过，覆盖拖动、空格保留、占位交换、双向负重、空包撤离、休息、合成和撤销、入库、隔日与读档。",
+      "88 次原生输入，覆盖鼠标与触屏，另核对 Tab 焦点、Esc 返回与刷新读档。游戏运行错误为 0。 Chromium 在主动模拟系统取消触摸时报告一次不可取消事件提示。",
+      "三种尺寸 1440×900、1024×768、390×844。合成使用原生卡牌插画，屏内常规可见标签只有数字与斜杠。",
+      "盾矛多产物、三种材料全部缺少、配方筛选和上下游卡图均已核对。"
+    ],
+    "evidence": [
+      "tests/rest-site.test.cjs",
+      "tools/check-rest-site-browser.cjs",
+      "output/playwright/rest-site/checks.json"
+    ],
+    "regression": "旧存档、战斗只读、地图权限、连锁与多产物、撤销、空配方目录的实机回归通过。全量 268 项，252 项通过，16 个失败用例的名称与既有基线逐名一致。",
+    "screenshots": [
+      "rest-1440.png",
+      "rest-portrait.png",
+      "synthesis.png",
+      "synthesis-shield.png",
+      "synthesis-1024.png",
+      "synthesis-portrait.png",
+      "backpack.png",
+      "warehouse.png"
+    ],
+    "archive": "viking://~/resources/projects/the-end/docs/rest-site-20261130/",
+    "packing": {
+      "date": "2026-11-30",
+      "status": "实机验证，画面供玩家复核。",
+      "checks": [
+        "横屏并排分区，竖屏上下分区，空包可见两区容量。",
+        "同名物资逐张换位、跨区交换、超重退回、格外释放、触摸取消与格位读档。",
+        "满包领取时整理再拾取，成功撤离 8 张，失败带回安全箱的 2 张，仓库结果读档一致。"
+      ],
+      "evidence": "output/playwright/zoned-bag/checks.json",
+      "screenshots": [
+        "zoned-inventory.png",
+        "zoned-inventory-1024.png",
+        "safe-box-portrait.png",
+        "safe-box-empty-portrait.png",
+        "safe-box-defeat.png",
+        "safe-box-warehouse.png"
+      ],
+      "archive": "viking://~/resources/projects/the-end/docs/rest-site-20261130/safe-box/zoned-layout/"
+    }
+  },
+  "campTaskJournal20261130": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-30",
+    "revision": "b9a24b1 工作区",
+    "status": "规则、读档和原生界面已验证，书页美术待玩家复看。",
+    "checks": [
+      "Pink/Cocos Web Desktop 主场景构建通过，TypeScript 通过。",
+      "任务实机首轮 25 次、最终导出 27 次原生按钮交互通过。翻书、取消入场、扣费与发奖、重新载入、战败返营、再次出发、铃印静音与恢复、布签和 Esc 合书均已验证。",
+      "1440×900 与 1024×768 书页截图已查看，目标和奖励同屏可读，铃印和布签均位于书页上。",
+      "旧探索循环实机 74 次原生按钮交互通过，包含首次通关直接返营、读档、修复、失败过天、教学接续正式地图。",
+      "8 项任务专项通过，覆盖旧档迁移和补发、物资上限、失败保留和重开。任务改动后的首次全量测试为 244/260，16 个失败用例均在 b9a24b1 复现。随后共享工作区切换了迷宫路线生成，再次运行全量为 209/260，其中包括上述 16 项。"
+    ],
+    "implementation": ["assets/game/core/content/CampTasks.ts", "assets/game/core/systems/TaskRules.ts", "assets/game/core/state/GameState.ts", "assets/prefabs/screens/CampTaskJournalScreen.prefab"],
+    "evidence": ["tests/task-progression.test.cjs", "output/playwright/core-loop/browser-camp-tasks/browser-report.json", "output/playwright/core-loop/browser-report.json"],
+    "screenshots": ["task-available.png", "task-available-small.png", "task-muted.png", "task-complete-small.png"],
+    "archive": "viking://~/resources/projects/the-end/docs/camp-task-journal-20261130/",
+    "archiveReadback": "四张实机图和三份报告均已取回，SHA-256 与本地一致。最新报告位于 current-map-browser.json/browser-report.md。服务缺少本地嵌入模型，语义索引未完成。"
+  },
   "bestiaryRebase20261129": {
     "project": "The end",
     "date": "2026-11-29",
