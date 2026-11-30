@@ -18,6 +18,7 @@ const {
     buttonTemplate,
 } = N;
 const { button, move, verticalViewport } = require('./ui-authoring.cjs');
+const { inventoryTablets, tabletScrim } = require('./battle-hud-art.cjs');
 const mode = process.argv[2],
     version = 'deck-map-03';
 const cardFile = 'assets/prefabs/cards/SelectableCard.prefab';
@@ -484,7 +485,7 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
     const file = 'assets/prefabs/ui/InventoryPopup.prefab';
     if (!current(file)) {
         const g = blank(file, 'InventoryPopup', true),
-            shade = background(g, 'InventoryScrim', '20271f', 242);
+            shade = background(g, 'InventoryScrim', tabletScrim.tint, tabletScrim.alpha);
         label(g, 'InventoryTitle', '行囊 / 本次探索', 720, 106, 900, 44, 30, 'eee7d8', true);
         const summary = label(g, 'InventorySummary', '', 720, 143, 1100, 28, 18, 'd0cdbf');
         const filters = [
@@ -502,7 +503,7 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
         const supply = action(g, 'discard-supply', '丢弃 1 物资', 420, 852, 200, 44, 'secondary');
         action(g, 'modal-close', '返回游戏', 1260, 852, 180, 44, 'secondary');
         const reader = g.node('CardReader', g.root, 0, 0, 1440, 900);
-        const readerShade = background(g, 'ReaderScrim', '151d17', 245, reader);
+        const readerShade = background(g, 'ReaderScrim', tabletScrim.tint, tabletScrim.alpha, reader);
         g.component(readerShade, 'cc.BlockInputEvents');
         const readerCard = cardHost(g, 'InspectedCard', 500, 450, 1.3, reader);
         const readerTitle = label(
@@ -593,7 +594,6 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
         g.graph[reader]._active = false;
         g.component(reader, script('CardReader'), {
             cardHost: ref(readerCard), title: ref(readerTitle.label), body: ref(readerBody.label),
-            backdropArt: ref(g.graph.indexOf(comp(g, readerShade, 'cc.Graphics'))),
             toggle: ref(toggle.action), discard: ref(discard.action),
             details: ref(detail.action), back: ref(readerClose.action),
         });
@@ -615,6 +615,7 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
             edit.node,
             supply.node,
         ]);
+        inventoryTablets(g);
         save(g);
     }
 }

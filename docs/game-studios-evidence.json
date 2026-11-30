@@ -1891,6 +1891,22 @@
     "gallery": "viking://~/resources/projects/the-end/docs/painted-intents-20261128/",
     "archive": "六张截图和实机报告已从归档取回，SHA-256 校验通过。归档服务缺少本地嵌入模型，截图语义索引失败。"
   },
+  "inventoryTablet20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "已通过原生画面和输入验证",
+    "scope": "feat/mgq/202611，背包卡牌列表、空筛选和共享 CardReader。",
+    "art": "复用抽牌堆和弃牌堆已有的 field-tablet 九宫格 SpriteFrame（73e660f3-11fe-4da7-b3a4-1b7096772029@f9941）及遮罩浓度。背包五列列表使用 1320×840 的石板。三处详情使用 1008×650 的石板，窗口中各自只显示一块。",
+    "native": "背包列表及控件归属 InventoryList。进入大卡时隐藏列表，一并切换底板。共享阅读器在背包中显示自己的底板，在牌堆中使用牌堆已显示的底板。原有 499 个序列化对象的标识均保留。",
+    "verification": "在 Pink 主场景和 Web Desktop 使用独立临时战斗，核对了筛选、排序、滚动、详情切换、Escape、触摸返回、原位恢复、空状态，以及与抽弃牌堆往返。对比详情的五处石纹和边框，RGB 差值均为零。类型检查和 Web 构建通过，271 项测试通过 255 项，16 个已知失败与改动前逐项一致。",
+    "evidence": [
+      "output/playwright/bag-tablet/before.json",
+      "output/playwright/bag-tablet/editor.json",
+      "output/playwright/bag-tablet/touch.json",
+      "output/playwright/bag-tablet/export.json",
+      "output/playwright/bag-tablet/frame-comparison.json"
+    ]
+  },
   "pileCardReader20261130": {
     "project": "The end",
     "date": "2026-11-30",

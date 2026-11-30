@@ -23,6 +23,7 @@ export class InventoryGrid extends Component {
     @property(Prefab) cardPrefab: Prefab | null = null;
     @property(Node) content: Node | null = null;
     @property(ScrollView) scroll: ScrollView | null = null;
+    @property(Node) listContent: Node = null!;
     @property(Node) reader: Node | null = null;
     @property(Label) summary: Label | null = null;
     @property(Label) hint: Label | null = null;
@@ -116,7 +117,7 @@ export class InventoryGrid extends Component {
             this.modeButton.setEnabled(!!game.scenario.labyrinth || game.phase === 'rest');
             if (game.scenario.labyrinth) this.modeButton.setVariant(supplyBag ? 'primary' : 'quiet');
         }
-        const title = this.node.getChildByName('InventoryTitle')?.getComponent(Label);
+        const title = this.listContent.getChildByName('InventoryTitle')?.getComponent(Label);
         if (title)
             title.string = supplyBag ? '物资行囊' : field ? '本局战斗牌' : runBattleDeck ? '本局卡组' : '行囊 / 本次探索';
         this.sortButton?.setText(
@@ -140,6 +141,7 @@ export class InventoryGrid extends Component {
             );
         });
         const selected = ui.cardReaderOpen ? game.cards.find(card => card.id === ui.inspectedCard) : undefined;
+        this.listContent.active = !selected;
         this.reader?.getComponent(CardReader)?.show(game, selected ? {
             from: 'bag', card: selected, runBattleDeck, neededForSynthesis: missing.has(selected.kind),
         } : null, ui.cardReaderDetails);

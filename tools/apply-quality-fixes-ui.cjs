@@ -3,7 +3,7 @@ const fs = require('node:fs'),
     path = require('node:path');
 const N = require('./native-assets.cjs');
 const { Graph, read, ref, vec, color, asset, uuid, script, root } = N;
-const { button } = require('./ui-authoring.cjs');
+const { button, move } = require('./ui-authoring.cjs');
 function load(file) {
     const backup = path.join(root, 'temp/quality-fixes-before', file);
     if (!fs.existsSync(backup)) {
@@ -86,6 +86,7 @@ function load(file) {
         const created = g.label('InventoryEmptyState', '', 0, -8, 1000, 110, 23, 'ded9c9');
         node = created.node;
         label = created.label;
+        if (grid.listContent) move(g, node, grid.listContent.__id__);
     } else
         label = g.graph[node]._components.find(
             (r) => g.graph[r.__id__].__type__ === 'cc.Label'

@@ -1,6 +1,7 @@
 // Explicit authoring for the native HUD prefabs. All artwork is bound as SpriteFrames.
 const N = require('./native-assets.cjs');
 const { move } = require('./ui-authoring.cjs');
+const tabletScrim = { tint: '201923', alpha: 149 };
 const child = (g, parent, name) => g.graph[parent]._children.find(r => g.graph[r.__id__]._name === name)?.__id__;
 const component = (g, node, type) => g.graph[node]._components.map(r => g.graph[r.__id__]).find(c => c.__type__ === type);
 const named = (g, name) => g.graph.findIndex(o => o.__type__ === 'cc.Node' && o._name === name);
@@ -80,14 +81,39 @@ function navigation(g, bar) {
         style.variant = 'quiet';
     }
 }
+function tabletArt(g, parent, name, width, height) {
+    const id = sprite(g, parent, name, 'field-tablet', 0, 0, width, height);
+    component(g, id, 'cc.Sprite')._type = 1;
+    return id;
+}
 function tablet(g, panel, settings = false) {
     const size = component(g,panel,'cc.UITransform')._contentSize;
-    const id = sprite(g,panel,'InsetTablet','field-tablet',0,0,size.width,size.height);
-    const art = component(g,id,'cc.Sprite');
-    art._type = 1;
-    component(g,panel,N.script('PaperPanel')).artwork = N.ref(g.graph.indexOf(art));
+    const id = tabletArt(g, panel, 'InsetTablet', size.width, size.height);
+    component(g,panel,N.script('PaperPanel')).artwork = N.ref(g.graph.indexOf(component(g, id, 'cc.Sprite')));
     g.graph[panel]._children = [N.ref(id), ...g.graph[panel]._children.filter(r=>r.__id__!==id)];
     if (settings) sprite(g,panel,'SettingsSeal','nav-settings',0,66,44,44);
+}
+function inventoryTablets(g) {
+    const grid = component(g, g.root, N.script('InventoryGrid'));
+    const reader = grid.reader.__id__;
+    const list = node(g, g.root, 'InventoryList');
+    const width = 1320, height = 840, offsetY = 28;
+    // Center the five-column layout and its footer together inside the larger tablet.
+    place(g, list, 0, offsetY, width, height);
+    for (const { __id__: id } of [...g.graph[g.root]._children]) {
+        if (id !== list && id !== reader) move(g, id, list);
+    }
+    g.graph[g.root]._children = [N.ref(list), N.ref(reader)];
+    grid.listContent = N.ref(list);
+
+    const listScrim = child(g, list, 'InventoryScrim');
+    const readerScrim = child(g, reader, 'ReaderScrim');
+    g.graph[listScrim]._lpos = N.vec(0, -offsetY);
+    tabletArt(g, listScrim, 'InventoryTablet', width, height);
+    tabletArt(g, readerScrim, 'InventoryReaderTablet', 1008, 650);
+    const opacity = component(g, readerScrim, 'cc.UIOpacity') ??
+        g.graph[g.component(readerScrim, 'cc.UIOpacity', { _opacity: 255 })];
+    component(g, reader, N.script('CardReader')).bagBackdrop = N.ref(g.graph.indexOf(opacity));
 }
 function roundLabel(g, bar) {
     let id = child(g,g.root,'BattleRound');
@@ -232,4 +258,4 @@ function battle(g) {
     Object.assign(caption,{_string:'结束回合', _fontSize:24,_lineHeight:30,_enableWrapText:false,
         _color:N.color('382b3b'),_isBold:true,_enableOutline:false});
 }
-module.exports = {crest,navigation,tablet,roundLabel,emptyBag,battle};
+module.exports = {crest,navigation,tablet,tabletScrim,inventoryTablets,roundLabel,emptyBag,battle};

@@ -102,7 +102,7 @@ function hud() {
 function modal(file,name,key,w,h) {
     const g=new N.Graph(file,name);g.root=g.node(name,null);
     g.component(g.root,N.script('GameView'),{key});
-    const back=g.shape('DismissBackdrop',0,0,1440,900,'201923',149);
+    const back=g.shape('DismissBackdrop',0,0,1440,900,hudArt.tabletScrim.tint,hudArt.tabletScrim.alpha);
     g.component(back,'cc.BlockInputEvents');
     const panel=g.node('Panel',g.root,0,0,w,h);
     g.component(panel,'cc.Graphics',N.cleanComponent(N.graphicTemplate));

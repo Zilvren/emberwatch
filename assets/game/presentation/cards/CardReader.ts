@@ -1,4 +1,4 @@
-import { _decorator, Component, Graphics, Label, Node } from 'cc';
+import { _decorator, Component, Label, Node, UIOpacity } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { OwnedCard } from '../../core/SurvivalGame';
 import { effectSummary } from '../../core/content/CardCatalog';
@@ -18,7 +18,7 @@ export class CardReader extends Component {
     @property(Node) cardHost: Node = null!;
     @property(Label) title: Label = null!;
     @property(Label) body: Label = null!;
-    @property(Graphics) backdropArt: Graphics = null!;
+    @property(UIOpacity) bagBackdrop: UIOpacity = null!;
     @property(ButtonAction) toggle: ButtonAction = null!;
     @property(ButtonAction) discard: ButtonAction = null!;
     @property(ButtonAction) details: ButtonAction = null!;
@@ -60,8 +60,8 @@ export class CardReader extends Component {
             this.discard.node.active = false;
             this.back.setText('返回' + name);
         }
-        // In a pile the existing stone tablet is already beneath this reader. The scrim still owns input.
-        this.backdropArt.enabled = selection.from === 'bag';
+        // Piles already supply the tablet behind the reader. Its input surface stays active in every collection.
+        this.bagBackdrop.opacity = selection.from === 'bag' ? 255 : 0;
         const face = this.cardHost.getComponentInChildren(SelectableCard)!;
         // The body already shows the source and quantity. The area below this large face holds the details button.
         face.show(card.kind, game, 'reader-card', false, '', false, '',
