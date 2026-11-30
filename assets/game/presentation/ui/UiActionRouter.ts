@@ -13,7 +13,7 @@ export interface UiActions {
     refresh(): void;
     playCard(id: string): void;
     enemyTurn(): void;
-    message(text: string): void;
+    message(text: string, routine?: boolean): void;
     sound(name: UiSound): void;
     toggleAudio(): void;
     healEffect(): void;
@@ -168,7 +168,7 @@ export class UiActionRouter {
         } else if (id === 'entry-confirm' && this.ui.overlay === 'entry') {
             const result = this.session.execute({ type: 'start', tier: this.ui.entryTier });
             if (result.ok) this.ui.overlay = null;
-            this.actions.message(result.message);
+            this.actions.message(result.message, result.ok);
             this.actions.refresh();
             return;
         } else if (id === 'rules-help') this.ui.overlay = 'help';

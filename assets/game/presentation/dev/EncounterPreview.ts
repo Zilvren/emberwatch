@@ -18,11 +18,15 @@ export function enterEncounterPreview(session: GameSession): void {
         if (!result.ok) throw new Error(`战斗预览初始化失败：${result.message}`);
     }
     for (const command of commands) execute(command);
-    const map = session.view.expeditionMap;
-    if (map) {
-        const id = map.points[0].next.find(node => session.view.scenario.nodes[node].type === 'battle');
-        if (!id) throw new Error('当前地图缺少入口战斗。');
-        execute({ type: 'enter-node', id });
+    if (session.view.expeditionMap) {
+        while (session.view.phase === 'map') {
+            const map = session.view.expeditionMap;
+            const exits = map.points[map.points.length - 1].next;
+            const id = exits.find(node => session.view.scenario.nodes[node].type === 'battle') ?? exits[0];
+            if (!id) throw new Error('当前地图缺少可前往的遭遇。');
+            execute({ type: 'enter-node', id });
+            if (session.view.rewards?.discovery) execute({ type: 'discover', kind: null });
+        }
     } else {
         execute({ type: 'choose-route', route: 'A' });
         execute({ type: 'enter-node' });

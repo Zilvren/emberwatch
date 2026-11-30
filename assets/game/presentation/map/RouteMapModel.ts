@@ -2,6 +2,8 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
 import { ownsRelic } from '../../core/content/GateCamp';
 import { nextMapNodes, type ExpeditionMap } from '../../core/content/ExpeditionMap';
+import { TRAIL_LANDMARKS } from '../../core/content/ExplorationTrail';
+import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
 
 export type RoutePointState = 'available' | 'current' | 'visited' | 'locked' | 'excluded';
 export interface RoutePointModel {
@@ -29,6 +31,67 @@ export interface RouteMapModel {
     edges: RouteEdgeModel[];
     height: number;
     focusY: number;
+    choices?: RouteChoice[];
+    campfireSteps?: number;
+}
+
+export interface RouteChoice {
+    action: string;
+    icon: RoutePointModel['icon'];
+    title: string;
+    detail: string;
+    emblem?: 'moth' | 'claw' | 'cards' | 'pack' | 'supplies';
+    supplyRange?: readonly [number, number];
+}
+
+function trailModel(game: GameReadModel, map: Readonly<ExpeditionMap>): RouteMapModel {
+    const sites = game.scenario.nodes;
+    const here = map.points[map.points.length - 1];
+    const boss = TRAIL_LANDMARKS[TRAIL_LANDMARKS.length - 1];
+    const rowHeight = 116, topMargin = 250, bottomMargin = 170;
+    const height = topMargin + boss.layer * rowHeight + bottomMargin;
+    const yAt = (layer: number) => -(topMargin + (boss.layer - layer) * rowHeight);
+    const exits = game.phase === 'map' ? nextMapNodes(map, game.visited[game.visited.length - 1]) : [];
+    const points: RoutePointModel[] = [];
+    const visible = [...map.points, ...TRAIL_LANDMARKS.filter(p => p.layer > here.layer).map(p => ({ ...p, lane: 0 }))];
+    for (const { id, layer, lane } of visible) {
+        const state = exits.indexOf(id) >= 0 ? 'available' : layer === here.layer ? 'current'
+            : layer < here.layer ? 'visited' : 'locked';
+        points.push({ id, kind: id, layer, x: lane * 112, y: yAt(layer), state,
+            title: sites[id].title, icon: sites[id].icon, action: state === 'available' ? 'enter-' + id : '' });
+    }
+    const edges = map.points.slice(1).map((p, i) => ({
+        from: map.points[i].id, to: p.id, visited: true, excluded: false,
+    }));
+    const surveyed = ownsRelic(game, 'survey_map');
+    const choices = exits.map((id): RouteChoice => {
+        const site = sites[id];
+        let detail: string;
+        let emblem: RouteChoice['emblem'];
+        let supplyRange: RouteChoice['supplyRange'];
+        if (site.type === 'battle') {
+            const enemy = game.scenario.enemies[site.enemyId];
+            detail = enemy.title + ' · 生命 ' + enemy.hp;
+            if (site.enemyId === 'ash-moth') emblem = 'moth';
+            if (site.enemyId === 'stone-claw') emblem = 'claw';
+        } else if (site.type === 'rest') detail = '恢复最多 ' + site.restoreHealth + ' 点血量';
+        else {
+            const discovery = site.discover && game.discoveryPool?.some(kind => !game.content.cards[kind].fist);
+            const supplyCard = site.supplyCard && game.content.supplyPool.length > 0;
+            emblem = discovery ? 'cards' : supplyCard ? 'pack' : 'supplies';
+            detail = discovery ? '发现战斗牌' : supplyCard ? '拾取物资卡' : '领取物资点';
+            if (surveyed || (!discovery && !supplyCard)) {
+                const extra = Number(ownsRelic(game, 'salvage_magnet'));
+                const [min, max] = site.supplies.map(n => Math.min(n + extra, MAX_SUPPLY_POINTS - game.supplies));
+                if (surveyed) supplyRange = [min, max];
+                detail += ' · 物资 +' + (min === max ? String(min) : min + '–' + max);
+            }
+        }
+        return { action: 'enter-' + id, icon: site.icon, title: site.title, detail, emblem, supplyRange };
+    });
+    const nextFire = TRAIL_LANDMARKS.find(p => p.layer > here.layer && sites[p.id].type === 'rest');
+    return { points, edges, choices, height, focusY: yAt(here.layer),
+        campfireSteps: nextFire ? nextFire.layer - here.layer - 1 : undefined };
 }
 
 function surveyHint(site?: GameReadModel['scenario']['nodes'][string]): string | undefined {
@@ -81,6 +144,7 @@ function hearthBattleHints(game: GameReadModel, map: Readonly<ExpeditionMap>, fr
 }
 
 export function routeMapModel(game: GameReadModel): RouteMapModel {
+    if (game.expeditionMap?.mode === 'trail-v1') return trailModel(game, game.expeditionMap);
     if (game.expeditionMap) return expeditionMapModel(game, game.expeditionMap);
 
     const routes = (
@@ -235,7 +299,7 @@ function expeditionMapModel(game: GameReadModel, map: Readonly<ExpeditionMap>): 
         const survey = surveyed.indexOf(id) >= 0 ? surveyHint(site) : undefined;
         return {
             id, kind: id, title: labyrinthPointTitle(site.title, site.icon, state, survey), icon: site.icon, layer,
-            x: lane * 196 + (layer > 0 && layer < top ? Math.sin(layer * 5 + lane) * 9 : 0),
+            x: lane * 157 + (layer > 0 && layer < top ? Math.sin(layer * 5 + lane) * 9 : 0),
             y: -(topMargin + (top - layer) * rowHeight),
             state, action: 'enter-' + id, decisionHint: hints.get(id) ?? survey,
         };

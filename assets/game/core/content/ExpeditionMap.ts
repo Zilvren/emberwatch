@@ -9,6 +9,7 @@ export interface ExpeditionMapPoint {
 }
 
 export interface ExpeditionMap {
+    readonly mode?: 'trail-v1';
     readonly seed: number;
     readonly points: readonly ExpeditionMapPoint[];
     activeNode: NodeKind | null;
@@ -103,7 +104,7 @@ function branchingSection(random: Random, start: number, battle: MapCell, separa
     return { rows, battleCandidates: [left, right] };
 }
 
-/** Formal explorations advance exactly one day, so each departure has its own map seed. */
+/** Historical forked layout, retained for reproducing pre-trail expeditions. */
 export function generateAshenLabyrinthMap(
     campaignSeed: number,
     day: number,
@@ -144,7 +145,8 @@ export function generateAshenLabyrinthMap(
     const used = new Set(sites.values());
     const discoverySites: NodeKind[] = [];
     const supplySites: NodeKind[] = [];
-    for (const id of random.shuffle(Object.keys(definitions))) {
+    const legacySites = Object.keys(definitions).filter(id => definitions[id].type !== 'battle' || used.has(id));
+    for (const id of random.shuffle(legacySites)) {
         const site = definitions[id];
         if (site.type !== 'scavenge' || used.has(id)) continue;
         (site.discover ? discoverySites : supplySites).push(id);

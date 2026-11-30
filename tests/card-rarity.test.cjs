@@ -7,6 +7,7 @@ const source = require('../assets/resources/data/cards.json');
 const { installCatalog, validateCatalog } = from('core/content/CardCatalog');
 const { createCardSet } = from('core/content/ContentRegistry');
 const { ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');
+const { generateAshenLabyrinthMap } = from('core/content/ExpeditionMap');
 const { Random } = from('core/Random');
 const { RuleFeedback } = from('core/systems/RuleContext');
 const { RewardRules } = from('core/systems/RewardRules');
@@ -89,8 +90,10 @@ test('changing rarity and same-grade weights preserves an already displayed offe
     const data = new Map();
     const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
     const session = new GameSession(71, new SaveRepository(storage));
+    // This saved encounter and card roll belong to the historical authored route.
+    assert.ok(session.execute({ type: 'start', tier: 'standard' }).ok);
+    session.game.expeditionMap = generateAshenLabyrinthMap(71, 1, ASHEN_LABYRINTH_SCENARIO.nodes);
     for (const command of [
-        { type: 'start', tier: 'standard' },
         { type: 'enter-node', id: 'threshold' },
         { type: 'enter-node', id: 'serviceDuct' },
         { type: 'discover', kind: null },

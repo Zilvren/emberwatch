@@ -81,7 +81,12 @@ test('camp actions learn only the inspected skill and sell only the inspected wa
 function battle(session) {
     ok(session.execute({ type: 'start', tier: 'emergency' }));
     ok(session.execute({ type: 'enter-node', id: 'threshold' }));
-    ok(session.execute({ type: 'enter-node', id: 'lampPassage' }));
+    while (session.view.phase === 'map') {
+        const exits = session.view.expeditionMap.points.at(-1).next;
+        const id = exits.find(id => session.view.scenario.nodes[id].type === 'battle') ?? exits[0];
+        ok(session.execute({ type: 'enter-node', id }));
+        if (session.view.rewards) ok(session.execute({ type: 'discover', kind: null }));
+    }
 }
 
 test('old gate saves start a fresh healthy expedition and keep only purchases for this trip', (t) => {
@@ -179,31 +184,38 @@ test('the shop charges once for a permanent relic and validates ownership across
     assert.equal(session.view.permanentRelics, undefined);
 });
 
-test('survey chart reveals only the next connected caches and the magnet pays once per scavenged site', () => {
+test('survey chart adds supply ranges to the current offers and the magnet pays once per scavenged site', () => {
     const equipped = new GameSession(17), plain = new GameSession(17);
     equipped.game.supplies = 16;
     ok(buy(equipped, 'survey_map'));
     ok(buy(equipped, 'salvage_magnet'));
-    const point = (s,id) => routeMapModel(s.view).points.find(p=>p.id===id);
     for (const s of [equipped,plain]) ok(s.execute({type:'start',tier:'emergency'}));
-    assert.equal(point(plain,'threshold').title, '未知地点');
-    assert.equal(point(equipped,'threshold').title, equipped.view.scenario.nodes.threshold.title);
-    assert.equal(point(equipped,'threshold').decisionHint, '物资点');
-    assert.equal(point(equipped,'serviceDuct').title, '未知地点');
-    ok(equipped.execute({type:'enter-node',id:'threshold'}));
+    for (const s of [equipped,plain]) ok(s.execute({type:'enter-node',id:'threshold'}));
     assert.equal(equipped.view.supplies, 3);
     assert.equal(equipped.execute({type:'enter-node',id:'threshold'}).ok, false);
     assert.equal(equipped.view.supplies, 3);
-    assert.equal(point(equipped,'serviceDuct').decisionHint, '物资卡');
-    assert.equal(point(equipped,'serviceDuct').title, equipped.view.scenario.nodes.serviceDuct.title);
+    const base = routeMapModel(plain.view), chart = routeMapModel(equipped.view);
+    assert.deepEqual(chart.points, base.points);
+    assert.deepEqual(chart.choices.map(p => p.action), base.choices.map(p => p.action));
+    assert.ok(chart.choices.every(p => p.detail.includes('物资 +')));
+    assert.ok(base.choices.every(p => !p.detail.includes('物资 +')));
+    assert.ok(chart.choices.every(p => p.supplyRange && p.supplyRange[0] <= p.supplyRange[1]));
+    assert.ok(base.choices.every(p => p.supplyRange === undefined));
+    assert.deepEqual(chart.choices.map(p => p.emblem), base.choices.map(p => p.emblem));
 });
 
 test('a completed map returns with its relic and begins the next trip with only starter cards', () => {
     const session = new GameSession(17);
     ok(buy(session, 'survey_map'));
     ok(session.execute({type:'start',tier:'emergency'}));
-    const atExit = session.game.exportState(), rooms = new Map(atExit.expeditionMap.points.map(p => [p.id,p]));
-    for (let id = session.view.scenario.fixedNodeId; id; id = rooms.get(id).next[0]) atExit.visited.push(id);
+    const atExit = session.game.exportState();
+    const { enterMapRoom } = from('core/content/ExplorationTrail');
+    while (atExit.expeditionMap.points.at(-1).next.length) {
+        const map = atExit.expeditionMap;
+        atExit.expeditionMap = enterMapRoom(map, map.points.at(-1).next[0], session.view.scenario.nodes);
+    }
+    atExit.expeditionMap.activeNode = null;
+    atExit.visited = atExit.expeditionMap.points.map(p => p.id);
     atExit.fixedDone = true;
     const returned = SurvivalGame.fromState(atExit);
     assert.equal(returned.currentNode, 'return');

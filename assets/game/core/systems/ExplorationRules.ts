@@ -1,7 +1,8 @@
 import { CardSet } from '../content/ContentRegistry';
 import { generatedCards } from '../content/CardCatalog';
 import { ASHEN_LABYRINTH_SCENARIO, GameScenario, currentNodeId, hasId, nodeTitle } from '../content/GameScenario';
-import { generateAshenLabyrinthMap, nextMapNodes } from '../content/ExpeditionMap';
+import { nextMapNodes } from '../content/ExpeditionMap';
+import { createExplorationTrail, enterMapRoom } from '../content/ExplorationTrail';
 import { Random } from '../Random';
 import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route } from '../RulesTypes';
 import { ownsRelic } from '../content/GateCamp';
@@ -43,7 +44,7 @@ export class ExplorationRules {
         if (tier && this.state.supplies < tier.cost)
             return this.feedback.result(false, '物资不足以支付该档位入场费。');
         const map = this.scenario.id === ASHEN_LABYRINTH_SCENARIO.id
-            ? generateAshenLabyrinthMap(this.state.seed, this.state.day, this.scenario.nodes)
+            ? createExplorationTrail(this.state.seed, this.state.day, this.scenario.nodes)
             : null;
         if (tier) {
             this.inventory.spend(tier.cost);
@@ -73,7 +74,7 @@ export class ExplorationRules {
     }
     chooseRoute(route: Route): ActionResult {
         if (this.state.expeditionMap)
-            return this.feedback.result(false, '请选择地图上相连的下一个地点。');
+            return this.feedback.result(false, '请从下一步的候选地点中选择。');
         if (this.state.phase !== 'map' || this.currentNode !== 'choice')
             return this.feedback.result(false, '请先完成固定搜刮。');
         if (!hasId(this.scenario.routes, route)) return this.feedback.result(false, '路线不存在。');
@@ -84,7 +85,7 @@ export class ExplorationRules {
         if (this.state.phase !== 'map') return this.feedback.result(false, '请先完成当前事件。');
         const map = this.state.expeditionMap;
         const node = target ?? this.currentNode;
-        if (node === 'choice') return this.feedback.result(false, '选择一条路线。');
+        if (node === 'choice') return this.feedback.result(false, '请选择下一处地点。');
         if (node === 'return') return this.feedback.result(false, '正在返回避难所。');
         const reachable = map
             ? nextMapNodes(map, this.state.visited[this.state.visited.length - 1])
@@ -100,7 +101,7 @@ export class ExplorationRules {
                     `进入需要 ${fee} 点物资，目前只有 ${this.state.supplies} 点。` +
                         (map ? '' : '可以重新开始教学。')
                 );
-            if (map) map.activeNode = node;
+            if (map) this.state.expeditionMap = enterMapRoom(map, node, this.scenario.nodes);
             this.inventory.spend(fee);
             const rolled =
                 definition.supplies[0] === definition.supplies[1]
@@ -128,7 +129,7 @@ export class ExplorationRules {
                 cardTaken: false,
             };
         } else {
-            if (map) map.activeNode = node;
+            if (map) this.state.expeditionMap = enterMapRoom(map, node, this.scenario.nodes);
             if (definition.type === 'rest') {
                 this.state.phase = 'rest';
                 const restored = Math.min(definition.restoreHealth, 10 - this.state.health);

@@ -5,6 +5,7 @@ import { Node } from 'cc';
 import type { GameReadModel } from '../core/GameReadModel';
 import { nodeTitle } from '../core/content/GameScenario';
 import { nextMapNodes } from '../core/content/ExpeditionMap';
+import { EXPLORATION_STEPS } from '../core/content/ExplorationTrail';
 import { isLabyrinthEnemy } from '../core/content/LabyrinthEnemies';
 import type { SceneBindings } from './ui/GameView';
 import { ActorPresentation } from './actors/ActorPresentation';
@@ -180,6 +181,8 @@ export class GameRenderer extends NativeViewWriter {
                 'banner/text2':
                     g.currentNode === 'return'
                         ? '路已走完。正在自动返回避难所……'
+                        : g.expeditionMap?.mode === 'trail-v1'
+                          ? '选择下一步行动，走过的路会记在地图上。'
                         : g.expeditionMap
                           ? '沿路线向上探索。点击亮起的地点继续。'
                           : '前往亮起的地点。全程无法主动撤离。',
@@ -259,7 +262,7 @@ export class GameRenderer extends NativeViewWriter {
                     'rest/text3': `${g.usableCards.length} 张战斗牌 · 其中 ${g.usableCards.filter((c) => c.found).length} 张为本次发现\n` +
                         (g.scenario.labyrinth ? `随身物资卡 ${g.carriedCards.length} 张` : '下一场战斗会重新洗牌。'),
                     'rest/text4': exits.length > 1
-                        ? `前方有 ${exits.length} 条路线 · 返回地图选择`
+                        ? (g.expeditionMap?.mode === 'trail-v1' ? `再探索 ${EXPLORATION_STEPS} 处后抵达休息点` : `前方有 ${exits.length} 条路线 · 返回地图选择`)
                         : enemy
                           ? `下一站 · ${enemy.title}\n生命 ${enemy.hp} · 普攻 ${enemyPlan?.attack ?? enemy.attack} · 重击 ${enemyPlan?.strongAttack ?? enemy.strongAttack}`
                           : '下一站 · ' + (next?.title ?? '避难所'),

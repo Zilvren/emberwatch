@@ -231,7 +231,7 @@ export class GameDirector extends Component {
             refresh: () => this.refresh(),
             playCard: (id) => this.playCard(id),
             enemyTurn: () => this.enemyTurn(),
-            message: (text) => this.message(text),
+            message: (text, routine) => this.message(text, routine),
             sound: (name) => this.audio.play(name),
             toggleAudio: () => {
                 this.audio.muted = !this.audio.muted;
@@ -243,7 +243,8 @@ export class GameDirector extends Component {
         this.refresh();
         this.fitHudToWindow();
         view.on('canvas-resize', this.fitHudToWindow, this);
-        if (!this.scene.screens.camp.active) this.message(this.session.startupMessage);
+        if (!this.scene.screens.camp.active)
+            this.message(this.session.startupMessage, this.session.restored && !this.session.saveWarning);
         Object.assign(globalThis, {
             __survivalGame: this.session.game,
             __emberUI: { snapshot: () => this.snapshot() },
@@ -295,6 +296,7 @@ export class GameDirector extends Component {
         const y = this.ui.overlay ? 388 : this.game.phase === 'map' ? -416 :
             this.game.phase === 'battle' ? belowHud : 345;
         this.toastRoot?.setPosition(0, y);
+        if (this.ui.overlay === 'map' && this.game.scenario.labyrinth && this.toastRoot) this.toastRoot.active = false;
     }
     update(dt: number): void {
         if (!this.renderer) return;
@@ -317,7 +319,9 @@ export class GameDirector extends Component {
             if (this.toastTime <= 0 && this.toastRoot) this.toastRoot.active = false;
         }
     }
-    private message(text: string): void {
+    private message(text: string, routine = false): void {
+        if (routine && this.game.phase === 'map' && this.game.expeditionMap?.mode === 'trail-v1')
+            text = this.session.saveWarning;
         if (this.toastLabel) this.toastLabel.string = text;
         if (this.toastRoot) this.toastRoot.active = !!text;
         this.toastTime = 2.8;
@@ -325,7 +329,7 @@ export class GameDirector extends Component {
     private act(command: GameCommand, sound: 'tap' | 'loot' | 'heal' = 'tap'): void {
         const result = this.session.execute(command);
         this.audio.play(result.ok ? sound : 'tap');
-        this.message(result.message);
+        this.message(result.message, result.ok);
         if (this.game.phase === 'failure' || (this.game.phase === 'journal' && !atGateCamp(this.game))) this.ui.overlay = null;
         this.ui.selectedCard = '';
         this.refresh();

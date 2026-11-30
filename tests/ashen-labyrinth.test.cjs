@@ -10,6 +10,7 @@ const { GameSession } = from('application/GameSession');
 const { enterEncounterPreview } = from('presentation/dev/EncounterPreview');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { generateAshenLabyrinthMap, nextMapNodes } = from('core/content/ExpeditionMap');
+const { createExplorationTrail, enterMapRoom, siteProfile } = from('core/content/ExplorationTrail');
 const { routeMapModel } = from('presentation/map/RouteMapModel');
 const source = require('../assets/resources/data/cards.json');
 const ok = (value) => assert.ok(value.ok, value.message);
@@ -19,8 +20,9 @@ function install(discoveryPool) {
     if (discoveryPool) next.labyrinth.discoveryPool = [...discoveryPool];
     return catalog.installCatalog(next);
 }
-function start(s, tier = 'standard', route = 'A') {
+function startHistoricalRoute(s, tier = 'standard', route = 'A') {
     ok(s.execute({ type: 'start', tier }));
+    if (s.view.expeditionMap) s.game.expeditionMap = generateAshenLabyrinthMap(s.game.seed, s.game.day, s.view.scenario.nodes);
     ok(s.execute({ type: 'enter-node' }));
     if (!s.view.expeditionMap) ok(s.execute({ type: 'choose-route', route }));
     return s;
@@ -33,19 +35,22 @@ function enter(s, kind) {
 }
 function encounter(discoveryPool) {
     install(discoveryPool);
-    const s = start(new GameSession(17));
+    const s = startHistoricalRoute(new GameSession(17));
     enter(s, 'battle');
     return s;
 }
 
-test('the temporary encounter preview reaches the generated map opening through normal commands', () => {
+test('the temporary encounter preview reaches a real offered fight even after a double-scavenge opening', () => {
     install();
-    for (const seed of [1, 19, 127]) {
+    for (const seed of [1, 17, 19, 127]) {
         const session = new GameSession(seed);
         enterEncounterPreview(session);
         assert.equal(session.view.phase, 'battle');
-        assert.equal(session.view.expeditionMap.activeNode, 'lampPassage');
-        assert.deepEqual(session.view.visited, ['threshold']);
+        const map = session.view.expeditionMap;
+        assert.equal(session.view.scenario.nodes[map.activeNode].enemyId, session.view.battle.enemy);
+        assert.deepEqual(map.points.map(p => p.id), [...session.view.visited, map.activeNode]);
+        assert.equal(session.view.visited[0], 'threshold');
+        assert.ok(session.view.visited.length <= 4);
     }
 });
 function finishBattle(s) {
@@ -89,6 +94,108 @@ function resolveRoom(s) {
     if (s.view.phase === 'rest') ok(s.execute({ type: 'finish-rest' }));
 }
 
+test('ordinary offers obey the chosen pace across rests, keep distinct profiles and use the weighted distribution', () => {
+    const sites = ASHEN_LABYRINTH_SCENARIO.nodes;
+    const pairs = [0, 0, 0], afterFight = [0, 0, 0];
+    let bossException = 0;
+    for (let seed = 0; seed < 2048; seed++) {
+        let map = createExplorationTrail(seed, 1, sites);
+        let streak = 0, fought = false;
+        for (let layer = 1; layer <= 16; layer++) {
+            const options = map.points.at(-1).next;
+            const landmark = { 5: 'warmAlcove', 10: 'leeAlcove', 15: 'innerAlcove', 16: 'lampCourt' }[layer];
+            const battles = options.filter(id => sites[id].type === 'battle');
+            const scavenges = options.filter(id => sites[id].type === 'scavenge');
+            let selected = options[0];
+            if (landmark) assert.deepEqual(options, [landmark]);
+            else {
+                assert.equal(options.length, 2);
+                assert.notEqual(siteProfile(sites[options[0]]), siteProfile(sites[options[1]]));
+                assert.ok(options.every(id => !map.points.some(p => p.id === id)));
+                if (layer === 1) pairs[battles.length]++;
+                if (fought || layer === 14) {
+                    assert.ok(scavenges.length >= 1);
+                    if (fought && layer !== 14) afterFight[battles.length]++;
+                    if (layer === 14 && streak === 3) bossException++;
+                } else if (streak === 3) assert.equal(battles.length, 2);
+                selected = (seed % 3 === 0 ? battles[0] : seed % 3 === 1 ? scavenges[0] : options[layer % 2]) ?? options[0];
+                fought = sites[selected].type === 'battle';
+                streak = fought ? 0 : streak + 1;
+                assert.ok(streak <= (layer === 14 ? 4 : 3));
+            }
+            map = enterMapRoom(map, selected, sites);
+            assert.equal(map.points.at(-1).layer, layer);
+            assert.deepEqual(map.points.at(-2).next, [selected]);
+        }
+        assert.deepEqual(map.points.at(-1).next, []);
+        assert.equal(new Set(map.points.map(p => p.id)).size, 17);
+    }
+    for (const [i, expected] of [0.2, 0.6, 0.2].entries()) assert.ok(Math.abs(pairs[i] / 2048 - expected) < .04);
+    assert.ok(Math.abs(afterFight[1] / (afterFight[0] + afterFight[1]) - .75) < .04);
+    assert.ok(bossException > 0);
+});
+
+test('new expeditions ink only the selected route, preserve pending offers and finish through normal commands', () => {
+    install(['lab_probe', 'lab_bypass', 'lab_bracelet']);
+    for (const preferred of ['battle', 'scavenge']) {
+        const disk = store();
+        let session = new GameSession(17, new SaveRepository(disk));
+        ok(session.execute({ type: 'start', tier: 'standard' }));
+        const initial = routeMapModel(session.view);
+        assert.deepEqual(initial.points.map(p => p.id), ['threshold', 'warmAlcove', 'leeAlcove', 'innerAlcove', 'lampCourt']);
+        assert.equal(initial.campfireSteps, 4);
+        assert.equal(initial.edges.length, 0);
+        const path = [];
+        while (session.view.currentNode !== 'return') {
+            const map = routeMapModel(session.view), saved = session.game.exportState();
+            const options = map.choices;
+            session = new GameSession(99, new SaveRepository(disk));
+            assert.ok(session.restored, session.startupMessage);
+            assert.deepEqual(session.game.exportState(), saved);
+            assert.deepEqual(routeMapModel(session.view), map);
+            const pick = options.find(p => session.view.scenario.nodes[p.action.slice(6)].type === preferred) ?? options[0];
+            const id = pick.action.slice(6);
+            if (options.length === 2) assert.ok(options.every(p => !map.points.some(point => point.id === p.action.slice(6))));
+            assert.equal(session.execute({ type: 'enter-node', id: path.at(-1) ?? 'lampCourt' }).ok, false);
+            ok(session.execute({ type: 'enter-node', id }));
+            path.push(id);
+            const ink = routeMapModel(session.view);
+            assert.deepEqual(ink.edges.map(e => [e.from, e.to]), path.slice(1).map((id, i) => [path[i], id]));
+            assert.ok(!ink.edges.some(e => !e.visited));
+            assert.equal(session.execute({ type: 'enter-node', id }).ok, false);
+            assert.deepEqual(new GameSession(7, new SaveRepository(disk)).game.exportState(), session.game.exportState());
+            resolveRoom(session);
+        }
+        assert.equal(path.length, 17);
+        session.advanceTime(1);
+        assert.equal(session.view.day, 2);
+        assert.equal(session.view.currentJournal.id, 'labyrinth-cleared');
+    }
+});
+
+test('corrupt trail checkpoints cannot add unchosen branches, invalid pairs or early landmarks', () => {
+    install();
+    const session = new GameSession(17);
+    ok(session.execute({ type: 'start' }));
+    ok(session.execute({ type: 'enter-node' }));
+    const offered = routeMapModel(session.view).choices;
+    ok(session.execute({ type: 'enter-node', id: offered[0].action.slice(6) }));
+    const saved = session.game.exportState();
+    const { SurvivalGame } = from('core/SurvivalGame');
+    for (const tamper of [
+        map => map.points[0].next.push(offered[1].action.slice(6)),
+        map => { map.points[1].next = ['lampPassage', 'lightCut']; },
+        map => { map.points[1].next = ['leeAlcove']; },
+        map => { map.points[1].lane = 20; },
+        map => { map.mode = 'unknown'; },
+    ]) {
+        const copy = structuredClone(saved);
+        tamper(copy.expeditionMap);
+        assert.throws(() => SurvivalGame.fromState(copy));
+    }
+    assert.deepEqual(SurvivalGame.fromState(saved).exportState(), saved);
+});
+
 function supplyFixture() {
     const data = structuredClone(source);
     const battery = { id: 'qa_battery', name: '测试电池', tag: '物资', role: 'supply',
@@ -117,7 +224,7 @@ test('labyrinth stock has positive carry weight and stays outside the combat dis
     beforeLoot.cards = beforeLoot.cards.filter(card => card.role !== 'supply');
     catalog.installCatalog(beforeLoot);
     const disk = store();
-    const old = start(new GameSession(17, new SaveRepository(disk)));
+    const old = startHistoricalRoute(new GameSession(17, new SaveRepository(disk)));
     const checkpoint = old.game.exportState();
     catalog.installCatalog(data);
     const upgraded = new GameSession(1, new SaveRepository(disk));
@@ -131,7 +238,7 @@ test('a real labyrinth run banks loot once, keeps it through defeat, and redeems
     catalog.installCatalog(supplyFixture());
     const disk = store();
     const resume = () => new GameSession(42, new SaveRepository(disk));
-    let s = start(new GameSession(17, new SaveRepository(disk)));
+    let s = startHistoricalRoute(new GameSession(17, new SaveRepository(disk)));
     const sites = s.view.scenario.nodes;
     const lootRooms = path => path.filter(id => sites[id].supplyCard).length;
     const plan = walkablePaths(s.view.expeditionMap).filter(path => path[1] === 'serviceDuct')
@@ -180,10 +287,9 @@ test('a real labyrinth run banks loot once, keeps it through defeat, and redeems
     assert.deepEqual(resume().game.exportState(), s.game.exportState());
     ok(s.execute({ type: 'start', tier: 'emergency' }));
     ok(s.execute({ type: 'enter-node' }));
-    ok(s.execute({ type: 'enter-node', id: 'serviceDuct' }));
-    ok(s.execute({ type: 'discover', kind: s.view.rewards.cards[0] }));
-    const path = walkablePaths(s.view.expeditionMap).find(path => path[1] === 'serviceDuct');
-    for (const id of path.slice(2)) {
+    while (s.view.currentNode !== 'return') {
+        const offered = nextMapNodes(s.view.expeditionMap, s.view.visited.at(-1));
+        const id = offered.find(id => sites[id].supplyCard) ?? offered[0];
         ok(s.execute({ type: 'enter-node', id }));
         if (s.view.phase === 'battle') break;
         resolveRoom(s);
@@ -203,7 +309,7 @@ test('a full bag blocks pickup without consuming it and discarding can promote a
     for (const card of data.cards.filter(card => card.role === 'supply')) card.reward = card.id === kind;
     catalog.installCatalog(data);
     const disk = store(), repo = new SaveRepository(disk);
-    const s = start(new GameSession(17, repo));
+    const s = startHistoricalRoute(new GameSession(17, repo));
     ok(s.execute({ type: 'enter-node', id: 'serviceDuct' }));
     const state = s.game.exportState();
     for (let n = 0; n < 6; n++) {
@@ -253,7 +359,7 @@ test('retuning or retiring loot preserves packed copies and pending offers acros
     const data = supplyFixture(), kind = 'qa_battery';
     data.cards.find(card => card.id === 'qa_voucher').reward = false;
     catalog.installCatalog(data);
-    const disk = store(), s = start(new GameSession(17, new SaveRepository(disk)));
+    const disk = store(), s = startHistoricalRoute(new GameSession(17, new SaveRepository(disk)));
     ok(s.execute({ type: 'enter-node', id: 'serviceDuct' }));
     const retired = structuredClone(data);
     retired.cards.find(card => card.id === kind).reward = false;
@@ -269,7 +375,7 @@ test('retuning or retiring loot preserves packed copies and pending offers acros
     assert.ok(carried.restored);
     assert.equal(carried.view.baseWeight, 6);
     assert.equal(carried.view.rewardZone(kind), 'overflow');
-    const empty = start(new GameSession(17));
+    const empty = startHistoricalRoute(new GameSession(17));
     ok(empty.execute({ type: 'enter-node', id: 'serviceDuct' }));
     assert.equal(empty.view.rewards, null);
     const removed = structuredClone(tuned);
@@ -291,7 +397,7 @@ function hash(data) {
 test('blood erosion applies after the hit, survives reload and expires after two player turns', () => {
     install();
     const disk = store();
-    const session = start(new GameSession(22, new SaveRepository(disk)));
+    const session = startHistoricalRoute(new GameSession(22, new SaveRepository(disk)));
     enter(session, 'battle');
     session.game.battle.hp = session.game.battle.maxHp = 14;
     const blood = session.view.battle.hand.find(card => card.kind === 'lab_blood_erosion');
@@ -340,7 +446,7 @@ test('an expedition with the former twelve-card starter resumes and draws its ow
     old.labyrinth.starter = { lab_press: 4, lab_step: 4, lab_anchor: 1, lab_screen: 1, lab_cell: 1, lab_open: 1 };
     catalog.installCatalog(old);
     const disk = store();
-    const former = start(new GameSession(22, new SaveRepository(disk)));
+    const former = startHistoricalRoute(new GameSession(22, new SaveRepository(disk)));
     enter(former, 'battle');
     const snapshot = former.game.exportState();
     assert.equal(snapshot.cards.length, 12);
@@ -377,14 +483,14 @@ test('counter cards trigger blood erosion on damage and a copied counter does no
     assert.equal(battle.hp, hp - counterDamage - Math.ceil(hp / 10));
 });
 
-test('both lower-risk and combat-heavy routes clear all seventeen layers and a new day rolls a fresh map', () => {
+test('both historical forked routes can finish all seventeen layers and the next departure uses a trail', () => {
     install(['lab_probe', 'lab_bypass', 'lab_bracelet']);
     for (const opening of ['serviceDuct', 'lampPassage']) {
         const s = new GameSession(17);
         assert.equal(s.view.scenario.id, 'ashen-labyrinth');
         assert.equal(s.view.cards.length, 0);
         assert.equal(s.view.currentJournal.title, '灰里的门槛');
-        start(s);
+        startHistoricalRoute(s);
         const graph = s.view.expeditionMap;
         const starter = s.view.cards.map(card => card.kind);
         assert.deepEqual(starter.filter(kind => kind === 'lab_throw_stone'), Array(5).fill('lab_throw_stone'));
@@ -422,6 +528,7 @@ test('both lower-risk and combat-heavy routes clear all seventeen layers and a n
         assert.deepEqual(s.view.cards.map(card => card.kind), starter);
         assert.ok(s.view.cards.every(card => !card.found));
         assert.notEqual(s.view.expeditionMap.seed, graph.seed);
+        assert.equal(s.view.expeditionMap.mode, 'trail-v1');
         assert.notDeepEqual(s.view.expeditionMap.points, graph.points);
         assert.deepEqual(s.view.visited, []);
     }
@@ -471,7 +578,7 @@ test('every generated path traverses seventeen consecutive levels with three res
 
 test('the hearth previews the saved connections in the rest and map screens without changing them', () => {
     install();
-    const session = start(new GameSession(17));
+    const session = startHistoricalRoute(new GameSession(17));
     const path = walkablePaths(session.view.expeditionMap).find(route => route[1] === 'serviceDuct');
     for (const id of path.slice(1, 5)) {
         ok(session.execute({ type: 'enter-node', id }));
@@ -502,7 +609,7 @@ test('the hearth previews the saved connections in the rest and map screens with
 test('a map saved by the first generator keeps its exact topology with the expanded map catalogue', () => {
     install();
     const disk = store(), repo = new SaveRepository(disk);
-    const session = start(new GameSession(17));
+    const session = startHistoricalRoute(new GameSession(17));
     const snapshot = session.game.exportState();
     const oldPoints = [
         ['threshold', 0, 0, 'lightCut', 'serviceDuct'],
@@ -587,7 +694,7 @@ test('migrated weapons can be discovered and resume from the Maze autosave', () 
     const pool = ['knife', 'shield_spear', 'dragon_slayer'];
     install(pool);
     const disk = store();
-    const s = start(new GameSession(44, new SaveRepository(disk)));
+    const s = startHistoricalRoute(new GameSession(44, new SaveRepository(disk)));
     ok(s.execute({ type: 'enter-node', id: 'serviceDuct' }));
     if (s.view.rewards) {
         assert.ok(s.view.rewards.cards.every(id => s.view.content.cards[id].role === 'supply'));
@@ -607,7 +714,7 @@ test('migrated weapons can be discovered and resume from the Maze autosave', () 
 test('the Maze keeps two weapon slots and resumes a paid or cancelled replacement safely', () => {
     install();
     const disk = store();
-    let s = start(new GameSession(17, new SaveRepository(disk)));
+    let s = startHistoricalRoute(new GameSession(17, new SaveRepository(disk)));
     enter(s, 'battle');
     const hand = (kind) => {
         const owned = s.game.inventoryRules.addDiscovery(kind);
@@ -679,7 +786,7 @@ test('shield-spear rage works alongside the Maze turn and defense rules', () => 
 test('an open offer and the in-progress pool resume when the editor selection changes', () => {
     install(['lab_valve', 'lab_bracelet']);
     const disk = store();
-    const s = start(new GameSession(22, new SaveRepository(disk)));
+    const s = startHistoricalRoute(new GameSession(22, new SaveRepository(disk)));
     enter(s, 'battle');
     const battle = s.game.exportState();
     const restoredBattle = new GameSession(1, new SaveRepository(disk));
@@ -706,7 +813,7 @@ test('each enemy uses its configured sequence and the current step survives defe
     configured.labyrinth.enemyActions = { 'ash-moth': plan };
     catalog.installCatalog(configured);
     const disk = store();
-    const session = start(new GameSession(17, new SaveRepository(disk)));
+    const session = startHistoricalRoute(new GameSession(17, new SaveRepository(disk)));
     enter(session, 'battle');
     assert.equal(session.view.battle.enemy, 'ash-moth');
     assert.equal(session.view.incomingDamage, 3);
@@ -735,7 +842,7 @@ test('each enemy uses its configured sequence and the current step survives defe
     assert.equal(resumed.view.incomingDamage, 0);
     assert.equal(resumed.view.battle.enemySequence.index, 1);
 
-    const fresh = start(new GameSession(17));
+    const fresh = startHistoricalRoute(new GameSession(17));
     enter(fresh, 'battle');
     assert.equal(fresh.view.incomingDamage, 2);
     assert.deepEqual(fresh.view.battle.enemySequence.actions, ['attack']);
@@ -746,7 +853,7 @@ test('each enemy uses its configured sequence and the current step survives defe
 test('a version-three labyrinth checkpoint follows its saved route, then receives a generated map', () => {
     const currentCatalog = install();
     const disk = store(), repo = new SaveRepository(disk);
-    start(new GameSession(17, repo));
+    startHistoricalRoute(new GameSession(17, repo));
     const { checksum, ...legacy } = JSON.parse(disk.getItem(repo.key));
     legacy.version = legacy.state.schemaVersion = 3;
     delete legacy.state.expeditionMap;
@@ -773,7 +880,7 @@ test('a version-three labyrinth checkpoint follows its saved route, then receive
     assert.equal(resumed.view.day, 2);
     ok(resumed.execute({ type: 'start', tier: 'standard' }));
     assert.deepEqual(resumed.view.discoveryPool, currentCatalog.labyrinth.discoveryPool);
-    assert.deepEqual(resumed.view.expeditionMap, generateAshenLabyrinthMap(17, 2, ASHEN_LABYRINTH_SCENARIO.nodes));
+    assert.deepEqual(resumed.view.expeditionMap, createExplorationTrail(17, 2, ASHEN_LABYRINTH_SCENARIO.nodes));
 });
 
 test('a packaged salt-field save predating the labyrinth keeps its exact chapter and battle', () => {
@@ -782,7 +889,7 @@ test('a packaged salt-field save predating the labyrinth keeps its exact chapter
     old.cards = old.cards.filter((card) => !card.chapter);
     catalog.installCatalog(old);
     const disk = store();
-    const s = start(new GameSession(17, new SaveRepository(disk), FIELD_SCENARIO));
+    const s = startHistoricalRoute(new GameSession(17, new SaveRepository(disk), FIELD_SCENARIO));
     ok(s.execute({ type: 'enter-node' }));
     const state = s.game.exportState();
     install();

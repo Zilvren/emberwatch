@@ -1,5 +1,36 @@
 {
   "schemaVersion": 1,
+  "stoneCourtMap20261130": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-30",
+    "status": "已在 Pink/Cocos Web 导出中验证，可读性待玩家试玩。",
+    "implementation": ["assets/game/presentation/map/RouteMap.ts", "assets/game/presentation/map/TrailEngraving.ts", "assets/prefabs/ui/RouteMapPanel.prefab", "assets/prefabs/ui/RouteMapPopup.prefab"],
+    "checks": [
+      {"claim": "中央选择与单一篝火距离", "status": "SUPPORTED", "evidence": "1440×900 与 1024×768 的真实画布分别验证了混合、双搜和双战。两个候选按钮围绕画面中心排列，按钮内及地点下面均无文字，正式主地图上仅篝火距离可见。"},
+      {"claim": "固定地标、滚动、读档与只读地图", "status": "SUPPORTED", "evidence": "单一地标居中时只有一个有效入口，滚动后原位标记重新出现。三组开局均读档并核对候选。完整路径走完 17 层，依次到达三处篝火并进入第 2 天。战斗内滚动和退出地图保留原存档。"},
+      {"claim": "构建与回归", "status": "SUPPORTED", "evidence": "TypeScript、架构检查和 Web 桌面导出通过。250 项单元测试中 234 项通过，余下 16 项的名称与改版前记录相同。"},
+      {"claim": "首次游玩能分辨同类图标中的敌人与收益", "status": "NEEDS_VERIFICATION", "evidence": "实机观察了剑格和镜片内的印记，仍需玩家试玩确认。"}
+    ],
+    "browser": "output/playwright/labyrinth-court/verification.json",
+    "gallery": "viking://~/resources/projects/the-end/docs/exploration-trail-20261129/stone-court",
+    "archive": "五份设计与复核文档已回读。七张截图及验证 JSON 已逐文件回读并核对 SHA-256。图库导入任务 7f7ee505-0b2c-4a23-bd44-0a4fab468773 的向量索引因本机缺少嵌入模型而失败，按 URI 可以直接获取原件。"
+  },
+  "explorationTrail20261129": {
+    "project": "The end / emberwatch",
+    "date": "2026-11-29",
+    "baseCommit": "2a9323d",
+    "status": "正式探索、读档与界面已验证，四处一段的节奏待玩家试玩。",
+    "implementation": ["assets/game/core/content/ExplorationTrail.ts", "assets/game/core/state/GameState.ts", "assets/game/presentation/map/RouteMapModel.ts", "assets/prefabs/ui/RouteMapPanel.prefab", "assets/prefabs/ui/RouteMapPopup.prefab"],
+    "checks": [
+      {"claim": "单向探索、候选权重和保底", "status": "SUPPORTED", "evidence": "2,048 个种子各走 17 层，检查每次呈现的两种收益或敌人、战后保底、连搜上限、首领前例外、层数和未选择的支路。两种偏好的完整游戏命令序列另检查每一步读档和返营结算。"},
+      {"claim": "地图图例、行动输入和只读视图", "status": "SUPPORTED", "evidence": "Pink/Cocos Web 桌面版在 1440×900 和 1024×768 运行。种子 17、2 和 1 覆盖双搜、双战和混合。对图标资源、右栏位置、节点文字数量、键盘和鼠标选择、地图关闭和候选续档做了断言。"},
+      {"claim": "完整游戏流程", "status": "SUPPORTED", "evidence": "标准档从门前营地出发，在第 6、11、16 层休息，完成第 17 层首领后返回第 2 天。"},
+      {"claim": "标准档和应急档的节奏", "status": "NEEDS EVIDENCE", "evidence": "采用 64 个种子，每种子比较少战或多战、攻击或优先防守，在三个档位共模拟 768 趟。所有模拟跳过卡牌发现。标准档优先防守的两种选路策略均通关 64/64，应急档两种打法都没有通关。玩家拿牌和实际难度仍需试玩。"},
+      {"claim": "工程回归", "status": "SUPPORTED", "evidence": "类型、架构和 Pink/Cocos Web 构建通过。全量测试修改前 231/247，修改后 234/250。前后失败的 16 个测试名称完全相同。"}
+    ],
+    "browserReport": "output/playwright/exploration-trail/verification.json",
+    "evidenceArchive": "viking://user/default/resources/projects/the-end/docs/exploration-trail-20261129"
+  },
   "cardMazeVellum20261129": {
     "project": "The end / emberwatch",
     "date": "2026-11-29",

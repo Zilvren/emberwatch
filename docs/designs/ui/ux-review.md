@@ -1,5 +1,17 @@
 # The end UX 与画面复核
 
+## 2026-11-30 · 石庭地图与中央选择（已实机复核）
+
+《The end》在 Pink/Cocos Web 导出中检查了 1440×900 的混合与双搜选择，以及 1024×768 的双战选择。两处候选的中点与画面中心重合。地图没有侧栏底板、图例或节点标题，右侧可见一行篝火距离。双搜的两类收益刻在镜片中，双战的两类敌人刻在剑格处。较小窗口中，双刃与篝火仍有各自的轮廓。玩家能否在第一次遭遇时读懂小印记仍待试玩。[混合选择](../../../output/playwright/labyrinth-court/mixed.png) · [双战小窗口](../../../output/playwright/labyrinth-court/double-battle.png)
+
+单个地标对准中央选择，拖动后原位图标重新出现，存档保持一致。鼠标、键盘与读档都能继续选择。第 6、11、16 层分别抵达篝火，最后面对首领时右侧步数收起。战斗中打开地图可滚动查阅原路线，关闭后回到同一场战斗。实机脚本为 `tools/check-labyrinth-browser.cjs --trail`，场景接入见 `assets/game/presentation/map/RouteMap.ts`。[抵达篝火](../../../output/playwright/labyrinth-court/first-rest-ahead.png) · [首领庭院](../../../output/playwright/labyrinth-court/guardian.png)
+
+## 2026-11-29 · 逐步探索地图（改版前的实机记录）
+
+《The end》在 1440×900 和 1024×768 的实际游戏导出中，从门前营地进入焦土迷宫。羊皮纸上能辨认已走过的实线与尚未抵达的休息标记。主图及战斗中的只读图共用放大镜，节点下方没有标题或状态文字。右侧固定显示节点说明、当前血量、休息距离、可选行动和连搜提示。小窗口开局可完整看见第一处休息标记。完整界面已观察，段长节奏仍待玩家试玩评价。
+
+种子 17 的开局为双搜，可选战斗牌发现或物资卡，使用键盘选定后新增一个节点和一条线。继续用鼠标探索，按顺序在第 6、11、16 层休息，击败第 17 层首领后进入第 2 天。种子 2 的双战显示灰灯蛾 8 血及叩石螯 11 血，种子 1 呈现战斗与搜刮。三个开局都经过刷新，候选、行迹和存档一致。战斗中可以打开地图并用 Esc 关闭，查看过程保留原战斗状态。实机验收入口为 `tools/check-labyrinth-browser.cjs --trail`，地图呈现见 `assets/game/presentation/map/RouteMap.ts`。[双战小窗口](../../../output/playwright/exploration-trail/double-battle.png) · [首领前最后一次普通选择](../../../output/playwright/exploration-trail/last-ordinary-offer.png)
+
 ## 2026-11-29 · 通用卡面实机复核
 
 《The end》在 `cyb/202611` 的 Pink/Cocos Web 构建中以 1440×900 和 1024×768 的正常手牌尺寸比较四张「滑步」。画面左冷右暖，中间为烟紫。回廊的粗刻痕在透明物资旁和绘画边缘可辨。相同位置换框后的内页样点最大通道差为 1 个色阶。抽牌堆展开时正文在浅洗底上。以临时进度复核传说配给券的说明、价值、砝码和入袋。Web 工坊复核整卡预览、详情切换与奖励池的小图。当前观感待玩家评阅。[1440×900 手牌](../card-rarity-frames/maze-vellum/1440x900-cards.png) · [物资仓库](../card-rarity-frames/maze-vellum/warehouse.png) · [工坊奖励池](../card-rarity-frames/maze-vellum/editor-rewards.png)

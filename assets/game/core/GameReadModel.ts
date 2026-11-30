@@ -30,6 +30,7 @@ export type GameReadModel = ReadonlyValue<
         | 'fixedDone'
         | 'pathIndex'
         | 'visited'
+        | 'discoveryPool'
         | 'battle'
         | 'rewards'
         | 'settlement'

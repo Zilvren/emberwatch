@@ -1,5 +1,17 @@
 # The end 素材生产与原生接入规格
 
+## 2026-11-30 · 迷宫石庭与中央节点（已接入）
+
+《The end》的环境原画为 1024×1536，透明图标源稿为 1254×1254。两幅均由 ImageGen 为本项目生成。源稿为 `art-source/ashen-labyrinth/interface/trail-court.png` 与 `trail-waymarks.png`。显式执行 `node tools/prepare-trail-art.cjs` 将石庭编码为高质量 JPEG，将四个节点分别裁切、等比缩放并透明补齐到 240×240，导入位置为 `assets/ashen-labyrinth/interface/trail-*`。预制件的显式组装入口为 `node tools/build-deck-map-ui.cjs --route-folio`。
+
+每个候选有 144×144 的原生按钮，94×94 的绘画图标从上方受光。当前地点和地标使用 56×56 的绘画，普通历史节点为 40×40。主图与只读图共用素材，石庭原画由视口遮罩裁切并保持宽高比。节点定位和脚印由 `assets/game/presentation/map/RouteMap.ts`、`RoutePoint.ts` 与 `TrailEngraving.ts` 负责。主图的选择从 78% 放大至原尺寸，历时 0.18 秒，系统要求减少动态效果时直接出现。
+
+### 此前的线稿方案
+
+《The end》使用同系列的 Tabler `search` 替换搜刮和补给原先共用的问号。源 PNG 为 240×240，透明轮廓保留，导入时将 RGB 置为白色，由原生 Sprite 指定墨色。新资源为 `assets/resources/ui/map-icons/search.png`，SpriteFrame 为 `bfc05bf4-adf6-417e-9cd3-fe5ab11b5b2c@f9941`，许可证沿用同目录的 MIT 文本。[Tabler 3.53.0 源文件](https://cdn.jsdelivr.net/npm/@tabler/icons-png@3.53.0/icons/outline/search.png)
+
+旧版地图使用这组 62×62 的线稿与右栏图例。非迷宫场景仍可通过 `assets/prefabs/ui/RoutePoint.prefab` 读取原有线稿。
+
 ## 2026-11-29 · 共用牌底图集
 
 《The end》游戏和 Web 工坊已实装。源纸纹由 ImageGen 内置工具制作，保存在 `art-source/ashen-labyrinth/combat-ui/card-stock-source.png`，提示词同目录。用 `python tools/author-card-stock.py` 显式打包，输出 1920×600 的 `assets/ashen-labyrinth/interface/card-stock.png` 及原生图集描述 `card-stock.plist`。从左到右是中性、普通、稀有、史诗、传说，单格 384×600。四档沿用边框原图集的内沿遮罩，中性格裁切面板四角。装饰框取既有 `card-rarity.plist`，通过图集原生引用导入。
