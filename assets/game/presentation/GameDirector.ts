@@ -8,6 +8,7 @@ import {
     Node,
     Prefab,
     resources,
+    screen,
     SpriteFrame,
     SpriteAtlas,
     sys,
@@ -38,6 +39,8 @@ import { ModalPanel } from './ui/ModalPanel';
 import { SceneAtmosphere } from './effects/SceneAtmosphere';
 import { CAMP_PAGES } from './ui/CampViewModel';
 import { fitCampRoom } from './ui/CampRoomLayout';
+import { CampSkillTree } from './ui/CampSkillTree';
+import { GateCampLayout } from './ui/GateCampLayout';
 import { launchPulse, ringImpact } from './effects/TideResonance';
 import { enterEncounterPreview } from './dev/EncounterPreview';
 import {
@@ -60,6 +63,7 @@ const { ccclass, property } = _decorator;
 export class GameDirector extends Component {
     private readonly ui = initialUiState();
     private renderer!: GameRenderer;
+    private campLayout!: GateCampLayout;
     private router!: UiActionRouter;
     private controls?: PlayerControls;
     private get hero(): ActorPresentation | null {
@@ -205,6 +209,7 @@ export class GameDirector extends Component {
         this.ui.reduced = this.motionQuery?.matches ?? false;
         this.motionQuery?.addEventListener('change', this.motionChanged);
         this.scene = bindScene(this.hud, this.screenRoots, this.popupRoots, this.game.scenario);
+        this.campLayout = new GateCampLayout(this.scene.screens.camp);
         if (this.controlIcons) this.controls = new PlayerControls(this.node, this.controlIcons);
         if (this.interfaceTheme)
             installLabyrinthInterface(this.scene, this.interfaceTheme, this.shelterArtwork);
@@ -263,16 +268,18 @@ export class GameDirector extends Component {
         const width = design.width + 2 * bounds.x / scaleX;
         const height = design.height + 2 * bounds.y / scaleY;
         if (width <= 0 || height <= 0) return;
-        const camp = this.scene.screens.camp;
-        // Keep the door in the middle, with enough height for the notes on the camp furniture.
-        const campScale = Math.min(width / camp.getComponent(UITransform)!.width, height / 570);
-        camp.setScale(campScale, campScale, 1);
-        camp.setPosition(0, 0);
+        const unitsPerPixel = screen.devicePixelRatio / scaleX;
+        this.campLayout.fit(width, height, unitsPerPixel);
         const cover = Math.max(width / 1440, height / 900), content = Math.min(width / 1320, height / 790);
         for (const key of CAMP_PAGES) {
             const page = this.scene.screens[key];
-            page.getChildByName('Room')!.setScale(cover, cover, 1);
+            const room = page.getChildByName('Room')!;
             const surface = page.getChildByName('PageContent')!;
+            if (key === 'camp-skills') {
+                surface.getComponent(CampSkillTree)!.fitWindow(width, height, unitsPerPixel);
+                continue;
+            }
+            room.setScale(cover, cover, 1);
             if (key === 'camp-journal') surface.setScale(content, content, 1);
             else fitCampRoom(surface, width, height);
         }

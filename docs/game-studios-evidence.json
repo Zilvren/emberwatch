@@ -1,5 +1,128 @@
 {
   "schemaVersion": 1,
+  "campReliefLettering20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "branch": "feat/mgq/202611@10a01ad 工作副本",
+    "scope": "技能印面的浅浮雕、独立等比题字与印缘接线",
+    "editorUrl": "http://localhost:9527/?scene=86d36187-47fe-4fe2-8e38-2e48b58dcf9e",
+    "checks": [
+      {
+        "claim": "实机阅读与体积",
+        "status": "SUPPORTED",
+        "evidence": "同一 9527 场景。1280×800 游戏画布中的远印从宽度的 0.581 高改为 0.811，前排约 0.83。名字在两个轴上等比显示。390 像素宽模拟手机的根技能名由 12.2 增至 18.5 逻辑像素。"
+      },
+      {
+        "claim": "选择与学习",
+        "status": "SUPPORTED",
+        "evidence": "十种宿主窗口、62 次鼠标与模拟触摸输入。在独立桌面和手机会话购买根技能并刷新复核。游戏资源与脚本检查通过，Pink 预览器的 favicon.ico 404 单列。"
+      },
+      {
+        "claim": "构建与回归",
+        "status": "SUPPORTED",
+        "evidence": "活动分支的 Web Desktop 构建、类型检查与架构检查通过。22 项工作台投影、印缘接线、营地和原生绑定专项均通过。"
+      },
+      {
+        "claim": "全量测试",
+        "status": "FAILED",
+        "evidence": "281 项中 265 通过、16 失败。逐项与调整前 temp/workbench-plane-tests.log 对照，失败名称与错误消息相同。"
+      },
+      {
+        "claim": "最终观感",
+        "status": "NEEDS EVIDENCE",
+        "evidence": "执行者已查看同一编辑器入口的桌面与模拟手机实拍，玩家对改后倾角与字重的反馈待试玩。"
+      }
+    ],
+    "buildLog": "temp/builder/log/web-desktop-build-1796040597378.log",
+    "artifacts": [
+      "output/playwright/workbench-relief-9527/readability-comparison.png",
+      "output/playwright/workbench-relief-9527/before-desktop.png",
+      "output/playwright/workbench-relief-9527/after-desktop.png",
+      "output/playwright/workbench-relief-9527/before-phone.png",
+      "output/playwright/workbench-relief-9527/after-phone.png",
+      "output/playwright/workbench-relief-9527/before.json",
+      "output/playwright/workbench-relief-9527/after.json",
+      "output/playwright/workbench-relief-9527/windows/verification.json"
+    ],
+    "archive": "viking://~/resources/projects/the-end/docs/camp-skill-art-20261130/editor-plane/relief-readability.json"
+  },
+  "campEditorSlateProjection20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "scope": "Pink 主场景工作台技能树迁入当前工作树，并将节点贴合石板透视",
+    "branch": "feat/mgq/202611@10a01ad（工作副本）",
+    "editorUrl": "http://localhost:9527/?scene=86d36187-47fe-4fe2-8e38-2e48b58dcf9e",
+    "correction": "此前在桌面 main 的 7457 导出中验收。实际打开 9527 时复现旧铜版，在该预览所属分支合入窄屏取景、预制体和资源，并验证该分支的 16∶10 居中画布。",
+    "checks": [
+      {
+        "claim": "原生接入与投影",
+        "status": "SUPPORTED",
+        "evidence": "Pink 工作树实际编译和导入了 WorkbenchPlane、CampSkillTree 和三个 UISkew。1280×800 游戏画布中后排压缩比 0.581，前排 0.625，近排横向尺度比后排大约 7.6%。墨印、金环、标记与名字共面。"
+      },
+      {
+        "claim": "交互与学习",
+        "status": "SUPPORTED",
+        "evidence": "同一 9527 场景复核十种宿主窗口和 62 次鼠标/模拟触摸输入，包含墨印侧面、名字、旋转、学习扣费。另在原 URL 的独立存档中验证 Tab/Enter、前置、返营与刷新读档。预览器 favicon.ico 的 404 单列，游戏错误为 0。"
+      },
+      {
+        "claim": "构建与专项测试",
+        "status": "SUPPORTED",
+        "evidence": "本工作树 Web Desktop 构建、类型、架构检查通过。4 项投影单测与 12 项营地/原生绑定测试通过。"
+      },
+      {
+        "claim": "全量回归",
+        "status": "FAILED",
+        "evidence": "全套 275 项，259 通过，16 失败。与该分支调整前 temp/single-pile-cards/shared-suite.tap 对比，这 16 项的失败测试名和错误消息完全相同。"
+      },
+      {
+        "claim": "最终观感",
+        "status": "NEEDS EVIDENCE",
+        "evidence": "玩家已确认此前的分支可见性恢复正常，提出新的桌面倾斜要求。执行者已查看倾斜后的编辑器实拍。"
+      }
+    ],
+    "files": [
+      "assets/game/presentation/ui/WorkbenchPlane.ts",
+      "assets/game/presentation/ui/CampSkillTree.ts",
+      "assets/prefabs/screens/CampSkillsScreen.prefab",
+      "tools/author-gate-camp.cjs",
+      "tools/prepare-camp-window-art.cjs",
+      "tests/workbench-plane.test.cjs"
+    ],
+    "captures": [
+      "output/playwright/camp-skill-editor-9527/legacy-etching.png",
+      "output/playwright/camp-skill-editor-9527/upright-footing.png",
+      "output/playwright/camp-skill-editor-9527/tilted-footing.png",
+      "output/playwright/camp-skill-editor-9527/tilted.json",
+      "output/playwright/workbench-plane-9527/detail-390x844.png",
+      "output/playwright/workbench-plane-9527/verification.json"
+    ],
+    "buildLog": "temp/builder/log/web-desktop-build-1796037761186.log",
+    "archive": "viking://~/resources/projects/the-end/docs/camp-skill-art-20261130/editor-plane/verification.json"
+  },
+  "pinkEditorStartup20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "Pink 编辑器中 TheEnd.scene 的启动与首战交互",
+    "platform": "Pink/Cocos 4.0.0-beta.1，桌面工作副本 main@b9a24b1，1440×900。",
+    "failure": "同一个编辑器预览入口在 TideBattleLayout 构造时抛出 TypeError。缓存把 ./BattleWindowLayout 指向 ButtonAction.ts。两套编译目标各有 4 个项目脚本的 13 处相对导入指错模块。",
+    "repair": "更新下列 4 个脚本的文件修改时间，逐一校验文件内容的 SHA-256，由正在运行的 Pink 重新导入。复查编辑器和预览各自 295 处活动相对导入，均与脚本和生成模块匹配。",
+    "scripts": [
+      "assets/game/presentation/ui/TideBattleLayout.ts",
+      "assets/game/presentation/cards/HandPresentation.ts",
+      "assets/game/presentation/cards/BattlePilePanel.ts",
+      "assets/game/presentation/ui/EnemyIntent.ts"
+    ],
+    "playtest": "使用编辑器端口 9527 和 TheEnd.scene 的 UUID。在关闭存档的独立会话里用原生按钮出营、走过入口、进入许德拉战斗，结束第 1 回合后到达第 2 回合，刷新回到营地。在使用默认存档设置的另一个新会话里走过同一路径，刷新后恢复同一场独眼怪战斗的第 2 回合。两次验证都没有控制台错误或失败请求。",
+    "evidence": [
+      "temp/editor-startup/pink-theend.json",
+      "temp/editor-startup/audit-after.json",
+      "temp/editor-startup/pink-after-reimport.json",
+      "temp/editor-startup/pink-after-reimport-camp.png",
+      "temp/editor-startup/pink-after-reimport-battle.png",
+      "temp/editor-startup/pink-default-saved.json"
+    ]
+  },
   "labyrinthBossMapExit20261129": {
     "project": "The end",
     "date": "2026-11-29",
@@ -1975,6 +2098,7 @@
     "project": "The end",
     "date": "2026-11-30",
     "status": "已通过桌面画幅与原生输入验证",
+    "pinkEditor": "2026-11-30 在 Pink 内置 Simple Browser 复现并复核。原窗口连接桌面 main，本次端口为 9527，1906×962 视口中的画布同为 1906×962。另开 feat/mgq/202611 工作区并选择 TheEnd.scene，由顶部运行按钮打开本次端口 9528。相同尺寸下画布为 1280×800，左边距 313、上边距 81。视口缩到 960×600 时画布约为 931×582，恢复宽度后重新居中。在前台编辑器用鼠标点石门打开档位面板，按 Escape 已返回营地。端口由当次编辑器会话分配。",
     "scope": "feat/mgq/202611，Pink/Cocos 4.0.0-beta.1 Web Desktop，assets/TheEnd.scene。",
     "cause": "修复前桌面游戏画布随整个窗口变形状，战斗与营地按这个尺寸重新排版。1440×900、1920×1080 和 687×772 三个窗口均从 (0, 0) 绘制到窗口边缘。",
     "implementation": "主场景的 WebViewport 使用 Cocos 的 PROPORTION_TO_FRAME 和 SHOW_ALL。渲染缓冲、画布局部坐标和鼠标命中共用居中的 16:10 容器。设计坐标 1440×900，桌面默认最大显示尺寸 1280×800 CSS 像素。",
@@ -1989,7 +2113,10 @@
       "output/playwright/desktop-viewport/after-dev-camp.json",
       "output/playwright/desktop-viewport/after-dev-battle.json",
       "output/playwright/desktop-viewport/hidpi-flow.json",
-      "output/playwright/desktop-viewport/after-mobile.json"
+      "output/playwright/desktop-viewport/after-mobile.json",
+      "output/playwright/desktop-viewport/simple-main-before.json",
+      "output/playwright/desktop-viewport/after-simple-dev.json",
+      "output/playwright/desktop-viewport/pink-simple-browser-window.jpg"
     ]
   },
   "battleWindow20261128": {

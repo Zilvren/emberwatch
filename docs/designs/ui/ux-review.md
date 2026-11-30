@@ -1,5 +1,17 @@
 # The end UX 与画面复核
 
+## 2026-11-30 · Pink 9527 印面厚度与字体复核
+
+《The end》活动编辑器工作树为 `feat/mgq/202611@10a01ad` 加本次工作副本改动。从玩家使用的同一个 `localhost:9527` 主场景、营地左桌进入，分别记录旧版和本版。1280 × 800 游戏画布中，「扎稳脚步」印面高宽比从 0.58 调为 0.81，前排两枚约为 0.83。三个名字的高宽缩放比均为 1。390 × 844 模拟触屏中，根节点名的有效字号从 12.2 增至 18.5 逻辑像素，加重的横画可分辨。用同尺度实拍对比宋体常规、宋体加重、楷体和黑体，选用大字号常规宋体、小字号加重宋体。[前后对照](../../../output/playwright/workbench-relief-9527/readability-comparison.png) · [桌面实拍](../../../output/playwright/workbench-relief-9527/after-desktop.png) · [手机实拍](../../../output/playwright/workbench-relief-9527/after-phone.png)
+
+十种宿主窗口、两种设备像素比，共 62 次鼠标和模拟触摸输入。检查了本版印面与金环的方向、名字无压缩、图字间距、点印边与点名字、旋转后保留选中项，以及购买和返回。另在隔离的编辑器会话中学习后刷新，物资与已学标记均正确。已查看最终实机图片，玩家对本次观感的确认待试玩。[窗口与输入报告](../../../output/playwright/workbench-relief-9527/windows/verification.json)
+
+## 2026-11-30 · Pink 9527 工作台透视实机
+
+《The end》编辑器工作树为 `feat/mgq/202611@10a01ad` 加本次工作副本改动。直接打开玩家截图中的 `localhost:9527/?scene=86d36187-47fe-4fe2-8e38-2e48b58dcf9e`，从营地左桌进入。迁入前实拍为橙褐铜版迷宫，接入墨印后先记录正视版本，再记录沿台面倾斜的版本。在 1336 × 940 的测试窗口里，Pink 的游戏画布为 1280 × 800。最终实机中，后排靴印的局部厚宽比约 0.58，前排盾印与牌印约 0.63，前排横向尺度比后排大约 8%。[原先的铜版页](../../../output/playwright/camp-skill-editor-9527/legacy-etching.png) · [正视墨印](../../../output/playwright/camp-skill-editor-9527/upright-footing.png) · [贴合桌面后](../../../output/playwright/camp-skill-editor-9527/tilted-footing.png)
+
+十种宿主窗口分别走鼠标与模拟触摸，共 62 次实点。核对了印记、文字、金环和已学标记的局部压缩与斜切，点击盾印外侧和技能名字均能命中。另在原场景地址的独立浏览器会话里核对 Tab、Enter、前置条件和学习扣费，刷新后仍为已学。预览器缺失站点图标会记录 404，游戏资源和脚本通过检查。实机照片已复核，最终观感待玩家试玩。[手机竖屏](../../../output/playwright/workbench-plane-9527/detail-390x844.png) · [输入和画布记录](../../../output/playwright/workbench-plane-9527/verification.json)
+
 ## 2026-11-30 · 背包五列列表共用于两个战斗牌堆
 
 《The end》开发分支 `feat/mgq/202611`。在 `TheEnd.scene` 中依次打开背包、抽牌堆和弃牌堆，三次访问取得同一个 `InventoryGrid` 实例、`ScrollView`、内容节点、石板和大卡。列表石板均为 1320×840，滚动区域均为 1240×570 设计单位，首行五个卡位的位置及缩放完全一致。

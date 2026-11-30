@@ -144,11 +144,15 @@ async function visitScrollableMap(page, native, name) {
     assert.deepEqual(await native.save(), before);
 }
 const image = (page, name) => page.screenshot({ path: path.join(output, name + '.png') });
-function observe(page) {
+function observe(page, editorPreview = false) {
     page.on('pageerror', (error) => report.runtimeErrors.push(error.message));
     page.on('console', (entry) => {
         if (entry.type() !== 'error') return;
         const url = entry.location().url;
+        if (editorPreview && url?.endsWith('/favicon.ico') && entry.text().includes('404')) {
+            (report.previewWarnings ??= []).push(entry.text() + ' (' + url + ')');
+            return;
+        }
         report.consoleErrors.push(url ? `${entry.text()} (${url})` : entry.text());
     });
 }
@@ -1224,6 +1228,15 @@ async function main() {
     try {
         browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? undefined,
             args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+        if (process.argv.includes('--camp-window')) {
+            const preview = process.env.CAMP_WINDOW_URL || url + '/play/?seed=17&save=off';
+            report.campWindows = await require('./check-camp-window.cjs')(browser, preview,
+                { input, observe: page => observe(page, !!process.env.CAMP_WINDOW_URL), output, actions:report.actions });
+            assert.deepEqual(report.runtimeErrors, []);
+            assert.deepEqual(report.consoleErrors, []);
+            report.passed = true;
+            return;
+        }
         const campOnly = process.argv.includes('--camp');
         report.campPurchases = await campPurchases(browser, url);
         if (!campOnly) {
