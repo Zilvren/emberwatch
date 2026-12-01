@@ -27,7 +27,7 @@ const report = {
     platform: 'Pink/Cocos web-desktop', viewports: ['1440x900', '1024x768'],
     scenario: scenarioName,
     preparation: scenarioName === 'browser-core-loop'
-        ? 'Isolated browser context; completed-map and fatal-damage fixtures; real native buttons for departure, enemy turn, reading, repair and retry.'
+        ? 'Isolated browser context, completed-map and fatal-damage fixtures, and native buttons for departure, enemy turn, repair and retry.'
         : 'Isolated browser context; native regression scenario with real mouse input.',
     runtimeErrors: [], consoleErrors: [],
 };

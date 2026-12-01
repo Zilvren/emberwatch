@@ -14,7 +14,7 @@ export class SupplyCardFace extends Component {
     @property(Sprite) illustration: Sprite = null!;
     @property(Node) weightMark: Node = null!;
 
-    show(model: CardDisplayModel, frame: SpriteFrame | null, blocked: string): void {
+    show(model: CardDisplayModel, frame: SpriteFrame | null, blocked: string): number {
         const longName = model.title.length > 8;
         this.nameLabel.string = model.title;
         this.nameLabel.fontSize = longName ? 17 : 22;
@@ -26,7 +26,7 @@ export class SupplyCardFace extends Component {
 
         const longCopy = model.description.length > 42;
         const rect = frame?.rect;
-        const { height, headingShift } = supplyPictureLayout(model.description, rect ? rect.width / rect.height : 1, !!blocked);
+        const { height, headingShift, rulesStart } = supplyPictureLayout(model.description, rect ? rect.width / rect.height : 1, !!blocked);
         const top = 90 - headingShift, bottom = top - height;
         this.heading.setPosition(0, -headingShift);
         this.picture.height = height;
@@ -48,5 +48,6 @@ export class SupplyCardFace extends Component {
             this.description.lineHeight = longCopy ? 16 : 19;
             this.description.string = model.description;
         }
+        return rulesStart;
     }
 }

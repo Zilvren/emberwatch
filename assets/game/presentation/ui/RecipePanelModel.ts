@@ -1,5 +1,5 @@
 import type { GameReadModel } from '../../core/GameReadModel';
-import { countKinds, recipeAvailability, RecipeDefinition } from '../../core/content/RecipeCatalog';
+import { countKinds, recipeAvailability } from '../../core/content/RecipeCatalog';
 
 export type RecipeFilter = 'all' | 'ready' | 'partial';
 export interface RecipeBrowseState {
@@ -10,7 +10,7 @@ export interface RecipeBrowseState {
     recipeId: string;
     card: string;
 }
-export const recipePageSize = 5;
+export const recipePageSize = 6;
 
 export function initialRecipeBrowse(): RecipeBrowseState {
     return { filter: 'all', category: '', byName: false, page: 0, recipeId: '', card: '' };
@@ -18,7 +18,7 @@ export function initialRecipeBrowse(): RecipeBrowseState {
 
 export function recipeBrowse(game: GameReadModel, browse: Readonly<RecipeBrowseState>) {
     const definitions = game.content.cards;
-    const counts = countKinds(game.usableCards);
+    const counts = countKinds(game.cards);
     const recipes = game.content.catalog.recipes.map((recipe) => {
         const categories = recipe.products.map(
             ({ card }) => definitions[card].tag.split('·')[0].trim() || '未分类'
@@ -53,12 +53,6 @@ export function recipeBrowse(game: GameReadModel, browse: Readonly<RecipeBrowseS
             ({ card }) => card === browse.card
         )
             ? browse.card
-            : (selected?.recipe.products[0].card ?? '');
+            : '';
     return { rows, categories, selected, card, page, totalPages };
-}
-
-export function recipeProductText(recipe: RecipeDefinition, game: GameReadModel): string {
-    return recipe.products
-        .map(({ card, count }) => `${game.content.cards[card].name} ×${count}`)
-        .join(' + ');
 }

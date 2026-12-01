@@ -1,5 +1,4 @@
 export const GAME_PHASES = [
-    'journal',
     'map',
     'battle',
     'rewards',

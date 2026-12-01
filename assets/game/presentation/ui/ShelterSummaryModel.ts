@@ -1,5 +1,4 @@
 import type { GameReadModel } from '../../core/GameReadModel';
-import { mapClearMilestone } from '../../core/content/JournalCatalog';
 
 /** Display projections for the persistent shelter, return loot and optional maintenance. */
 export function shelterSummary(game: GameReadModel) {
@@ -8,7 +7,7 @@ export function shelterSummary(game: GameReadModel) {
     const needsRepair = game.health < game.maxHealth;
     const canRepair = needsRepair && game.supplies >= cost;
     const lost = settlement?.lostOverflow ?? [];
-    const clears = game.milestones[mapClearMilestone(game.scenario.id)] ?? 0;
+    const clears = game.mapClears[game.scenario.id] ?? 0;
     const progress = `${game.scenario.title} · ${clears ? `已通关 ${clears} 次` : '尚未通关'}`;
     if (game.scenario.runDeck) {
         const stored = game.storedSupplies ?? {};
@@ -28,8 +27,8 @@ export function shelterSummary(game: GameReadModel) {
                     ? `${settlement.returnedCards} 张物资卡已入库`
                     : `仓库 ${storedCards} 张物资卡`,
                 'shelter/losses': lost.length
-                    ? `暂存损失 ${lost.length} 件：${lost.slice(0, 3).join('、')}${lost.length > 3 ? '等' : ''}`
-                    : '暂存无损失',
+                    ? `上次返营遗留 ${lost.length} 件（${lost.slice(0, 3).join('、')}${lost.length > 3 ? '等' : ''}）`
+                    : '安全箱物资失败也能带回',
                 'shelter/health': `当前物资点 ${game.supplies}`,
                 'shelter/repair-title': '物资卡兑换',
                 'shelter/repair-hint': storedCards
@@ -65,8 +64,8 @@ export function shelterSummary(game: GameReadModel) {
                     ? `本次发现 ${settlement.discoveredCards} 张，返家已恢复基础牌组。`
                     : '下次从基础牌组出发。'
                 : lost.length
-                  ? `暂存损失 ${lost.length} 件：${lost.slice(0, 3).join('、')}${lost.length > 3 ? '等' : ''}`
-                  : '携带物品已清点 · 暂存无损失',
+                  ? `上次返营遗留 ${lost.length} 件（${lost.slice(0, 3).join('、')}${lost.length > 3 ? '等' : ''}）`
+                  : '携带物品已清点',
             'shelter/health': `${game.health} / ${game.maxHealth}`,
             'shelter/repair-hint': settlement?.treated
                 ? `已花费 ${settlement.treatmentSpent} 物资，血量恢复完整。`
@@ -77,7 +76,7 @@ export function shelterSummary(game: GameReadModel) {
                     : '可以先接受治疗，也可以直接出发。',
             'shelter/progress-title': '探索进度',
             'shelter/progress-summary': progress,
-            'shelter/progress-hint': '关键事件发生时，会留下新的日志。',
+            'shelter/progress-hint': '',
         },
         repairVisible: needsRepair,
         repairEnabled: canRepair,

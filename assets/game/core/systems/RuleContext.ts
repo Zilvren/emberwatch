@@ -1,10 +1,10 @@
 import { ActionResult } from '../RulesTypes';
 import { GameState } from '../state/GameState';
-import type { NodeKind, RouteProgress } from '../content/GameScenario';
+import type { NodeKind } from '../content/GameScenario';
 export type FeedbackState = Pick<GameState, 'revision'>;
 export type InventoryState = Pick<
     GameState,
-    'battle' | 'cards' | 'phase' | 'supplies' | 'synthesisRewardBoosts' | 'synthesisMaterialBoostedRecipes'
+    'cards' | 'phase' | 'supplies' | 'synthesisRewardBoosts' | 'synthesisMaterialBoostedRecipes'
 >;
 export type SynthesisState = Pick<
     GameState,
@@ -55,13 +55,16 @@ export type ShelterState = Pick<
     | 'revision'
     | 'settlement'
     | 'storedSupplies'
+    | 'mapClears'
     | 'supplies'
     | 'synthesisRewardBoosts'
     | 'synthesisBoostedRecipes'
     | 'synthesisMaterialBoostedRecipes'
     | 'fistUnlocks'
-> & RouteProgress;
-export type JournalState = Pick<GameState, 'day' | 'journalEntries' | 'milestones' | 'phase'>;
+    | 'route'
+    | 'entryTier'
+    | 'discoveryPool'
+> & NodeCompletionState;
 
 export function completeExplorationNode(state: NodeCompletionState, id: NodeKind, entrance: NodeKind): void {
     state.visited.push(id);

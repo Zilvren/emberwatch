@@ -231,6 +231,12 @@ function ashenScavengeSites(titles: Readonly<Record<string, string>>, discover: 
     return sites;
 }
 
+function ashenBattleSites(enemyId: EnemyId, titles: Record<string, string>): Record<NodeKind, NodeDefinition> {
+    const sites: Record<NodeKind, NodeDefinition> = {};
+    for (const id of Object.keys(titles)) sites[id] = { type: 'battle', icon: 'battle', title: titles[id], enemyId };
+    return sites;
+}
+
 export const ASHEN_LABYRINTH_SCENARIO: GameScenario = {
     kind: 'expedition',
     ruleset: 'stamina-v1',
@@ -289,6 +295,17 @@ export const ASHEN_LABYRINTH_SCENARIO: GameScenario = {
             pipeBend: '弯管缺口', filterPress: '废旧滤机', waterShelf: '冷凝水架', stackLocker: '叠放货柜',
             railStop: '断轨端头',
         }, false),
+        // Twelve ordinary steps can all be battles. Each enemy family has enough distinct locations for a full run.
+        ...ashenBattleSites('ash-moth', {
+            wickRoom: '灯芯房', sootArch: '熏黑拱廊', flueWalk: '烟道栈桥',
+            oilPassage: '油灯甬道', crackedLantern: '裂灯台', wickDryer: '烘芯间',
+            amberVent: '琥珀风井', chimneyStair: '烟囱旋梯', sootVault: '烟灰穹室',
+        }),
+        ...ashenBattleSites('stone-claw', {
+            slagPit: '炉渣坑', ballastHall: '压石厅', oreSteps: '矿石阶',
+            stoneSluice: '石闸渠', brokenWinch: '断索井', quarryArch: '采石拱门',
+            hammerRoom: '锻锤间', sunkenTrack: '沉轨道', rubbleLanding: '碎岩平台',
+        }),
     },
     routes: {
         A: ['lampPassage', 'fallenShelves', 'ashGallery', 'lightCut', 'leeAlcove', 'copperChest', 'lampCourt'],

@@ -1,4 +1,5 @@
 import type { GameReadModel } from '../../core/GameReadModel';
+import { CAMP_TASKS } from '../../core/content/CampTasks';
 export { atGateCamp } from '../../core/content/GateCamp';
 
 export const CAMP_PAGES = ['camp-skills', 'camp-warehouse', 'camp-journal', 'camp-keeper'] as const;
@@ -6,6 +7,19 @@ export type CampPage = typeof CAMP_PAGES[number];
 
 export function isCampPage(id: string): id is CampPage {
     return CAMP_PAGES.some(page => id === page);
+}
+
+export function campJournalPage(game: Pick<GameReadModel, 'day' | 'taskRewards'>) {
+    const task = CAMP_TASKS.find(item => game.taskRewards[item.id] === undefined) ?? CAMP_TASKS[CAMP_TASKS.length - 1];
+    const paid = game.taskRewards[task.id];
+    return {
+        'camp-journal/day': `第 ${game.day} 天`,
+        'camp-journal/heading': paid === undefined ? '当前任务' : '已完成',
+        'camp-journal/title': task.title,
+        'camp-journal/instruction': paid === undefined ? task.instruction : '',
+        'camp-journal/reward': paid === undefined ? `任务奖励　${task.rewardSupplies} 物资点` :
+            paid === 0 ? '物资点已满' : `已获得　${paid} 物资点`,
+    };
 }
 
 export const CAMP_SHELF_PAGE_SIZE = 6;

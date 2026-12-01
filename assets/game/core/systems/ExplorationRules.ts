@@ -1,8 +1,9 @@
 import { CardSet } from '../content/ContentRegistry';
 import { generatedCards } from '../content/CardCatalog';
-import { ASHEN_LABYRINTH_SCENARIO, GameScenario, currentNodeId, hasId, nodeTitle, playerMaxHealth } from '../content/GameScenario';
+import { ASHEN_LABYRINTH_SCENARIO, GameScenario, currentNodeId, hasId, nodeDefinition, nodeTitle, playerMaxHealth } from '../content/GameScenario';
 import { expeditionRoomId, generateAshenLabyrinthMap, nextMapNodes } from '../content/ExpeditionMap';
 import { labyrinthRoomEncounters } from '../content/LabyrinthEnemies';
+import { createExplorationTrail, enterMapRoom } from '../content/ExplorationTrail';
 import { Random } from '../Random';
 import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route } from '../RulesTypes';
 import { ownsRelic } from '../content/GateCamp';
@@ -58,7 +59,7 @@ export class ExplorationRules {
         return this.feedback.result(true, '进入地下迷宫，继续本次探索。');
     }
     start(tierId?: EntryTierId): ActionResult {
-        if (this.state.phase !== 'journal' && this.state.phase !== 'shelter')
+        if (this.state.phase !== 'shelter')
             return this.feedback.result(false, '当前不能出发。');
         const usesStamina = this.scenario.battleResource === 'stamina';
         const tier = usesStamina ? entryTier(tierId ?? affordableEntryTier(this.state.supplies)) : null;
@@ -66,7 +67,7 @@ export class ExplorationRules {
         if (tier && this.state.supplies < tier.cost)
             return this.feedback.result(false, '物资不足以支付该档位入场费。');
         const map = this.scenario.id === ASHEN_LABYRINTH_SCENARIO.id
-            ? generateAshenLabyrinthMap(this.state.seed, this.state.day, this.scenario.nodes)
+            ? createExplorationTrail(this.state.seed, this.state.day, this.scenario.nodes)
             : null;
         if (tier) {
             this.inventory.spend(tier.cost);
@@ -99,7 +100,8 @@ export class ExplorationRules {
     }
     chooseRoute(route: Route): ActionResult {
         if (this.state.expeditionMap)
-            return this.feedback.result(false, '请选择地图上相连的下一个地点。');
+            return this.feedback.result(false, this.state.expeditionMap.mode === 'trail-v1'
+                ? '请从下一步的候选地点中选择。' : '请选择地图上相连的下一个地点。');
         if (this.state.phase !== 'map' || this.currentNode !== 'choice')
             return this.feedback.result(false, '请先完成固定搜刮。');
         if (!hasId(this.scenario.routes, route)) return this.feedback.result(false, '路线不存在。');
@@ -146,8 +148,9 @@ export class ExplorationRules {
                     (map ? '' : '可以重新开始教学。')
             );
         if (map) {
-            delete map.deferredRewards;
-            map.activeNode = node;
+            const entered = enterMapRoom(map, node, this.scenario.nodes);
+            delete entered.deferredRewards;
+            this.state.expeditionMap = entered;
         }
         if (definition.type === 'scavenge') {
             this.inventory.spend(fee);
@@ -159,7 +162,7 @@ export class ExplorationRules {
                 MAX_SUPPLY_POINTS - this.state.supplies);
             if (this.scenario.fieldDeck) {
                 this.collectSupplies(node, supplies, definition.discover ? 3 : 0);
-                return this.feedback.result(true, `${nodeTitle(this.scenario, node, map)} · 找到 ${supplies} 物资`);
+                return this.feedback.result(true, `${definition.title} · 找到 ${supplies} 物资`);
             }
             this.state.phase = 'rewards';
             const pool = this.scenario.runDeck
@@ -178,14 +181,22 @@ export class ExplorationRules {
             };
         } else if (definition.type === 'rest') {
             this.state.phase = 'rest';
-            const restored = Math.min(definition.restoreHealth, playerMaxHealth(this.scenario) - this.state.health);
-            this.state.health += restored;
         } else if (map && this.scenario.labyrinth) {
             const pool = labyrinthRoomEncounters(room, definition.icon === 'elite', map.version);
             const [enemy, ...companions] = pool[this.random.int(0, pool.length - 1)];
             this.combat.startBattle(enemy, companions);
         } else this.combat.startBattle(definition.enemyId, definition.companions);
         return this.feedback.result(true, `进入${nodeTitle(this.scenario, node, map)}。`);
+    }
+    rest(): ActionResult {
+        const room = nodeDefinition(this.scenario, this.currentNode, this.state.expeditionMap);
+        if (this.state.phase !== 'rest' || room?.type !== 'rest')
+            return this.feedback.result(false, '请在休息点歇脚。');
+        const limit = playerMaxHealth(this.scenario);
+        if (this.state.health === limit) return { ok: true, message: '血量已满，可以继续整备。' };
+        const restored = Math.min(room.restoreHealth, limit - this.state.health);
+        this.state.health += restored;
+        return this.feedback.result(true, `休息恢复了 ${restored} 点血量。`);
     }
     finishRest(): ActionResult {
         if (this.state.phase !== 'rest') return this.feedback.result(false, '当前不在营地。');

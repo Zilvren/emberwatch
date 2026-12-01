@@ -39,7 +39,6 @@
     border-radius: 10px;
     box-shadow: inset 0 0 0 5px #231c2d, 0 22px 40px #110e17a8;
 }
-#preview-card .card-title>span { color: var(--card-type-text, #d1b08a); }
 #preview-card .card-cost { background: #211a2a; border-color: #896c77; }
 #preview-card .card-illustration { left: 5%; top: 18.6%; width: 90%; height: 41%; border: 1px solid #8a7282; }
 #preview-card .card-keywords { top: 60%; color: #e0c49f; }
@@ -98,27 +97,168 @@
 }
 #preview-card[data-face="supply"][data-copy="long"] .card-description { font-size: 14px; line-height: 1.45; }
 
-#preview-card[data-rarity] {
+[data-paper="neutral"] {
+    --card-stock-position: 0%;
+}
+[data-paper="common"] {
+    --card-stock-position: 25%;
+    --rarity-column: 0%;
+}
+[data-paper="rare"] {
+    --card-stock-position: 50%;
+    --rarity-column: calc(100% / 3);
+}
+[data-paper="epic"] {
+    --card-stock-position: 75%;
+    --rarity-column: calc(200% / 3);
+}
+[data-paper="legendary"] {
+    --card-stock-position: 100%;
+    --rarity-column: 100%;
+}
+#preview-card[data-paper],
+.reward-face[data-paper] {
+    position: relative;
     background: transparent;
+    isolation: isolate;
+    --paper-pigment: var(--card-stock, #75696b);
+    --rules-pigment: color-mix(in srgb, var(--card-rules-paper, #c3b19e) 86%, var(--paper-pigment));
+}
+#preview-card[data-paper] {
+    overflow: visible;
+    box-shadow: 0 18px 32px #110e1766;
+    --rules-start: var(--card-front-rules-start, 60%);
+    --paper-join: calc(11% + .85 * var(--rules-start));
+}
+#preview-card[data-face="supply"][data-paper] {
+    --rules-start: var(--card-supply-rules-start, 100%);
+}
+#preview-card[data-face="supply"][data-copy="empty"][data-paper] {
+    --paper-join: 100%;
+}
+#preview-card[data-expanded="true"][data-paper] {
+    --rules-start: var(--card-reading-start, 19%);
+}
+.reward-face[data-paper] {
+    container-type: inline-size;
+    aspect-ratio: 256 / 400;
+    --card-tile-insets: 0;
+    --thumb-top-padding: 8px;
+    --thumb-gap: 9px;
+    --thumb-heading: 44px;
+    --thumb-art-ratio: 1.57;
+    --paper-join: calc(11% + var(--thumb-top-padding) + var(--thumb-heading) + var(--thumb-gap) + 100cqw / var(--thumb-art-ratio));
+    padding: calc(17.1875% + var(--thumb-top-padding)) 10% 6%;
+    gap: var(--thumb-gap);
+}
+.reward-face[data-paper] .reward-face-header {
+    flex: 0 0 var(--thumb-heading);
+}
+#preview-card[data-rarity] {
     border-color: transparent;
     box-shadow: none;
-    isolation: isolate;
-    overflow: visible;
 }
-#preview-card[data-rarity]::before,
-#preview-card[data-rarity]::after {
+#preview-card[data-paper]::before,
+#preview-card[data-rarity]::after,
+.reward-face[data-paper]::before,
+.reward-face[data-rarity]::after,
+#preview-card[data-paper] .card-top::before,
+.reward-face[data-paper] .reward-face-header::before {
     content: "";
     position: absolute;
-    inset: -12.941% -7.143% -4.706%;
+    inset: var(--card-tile-insets, -12.941% -7.143% -4.706%);
     width: auto;
     height: auto;
     pointer-events: none;
     z-index: -1;
 }
-#preview-card[data-rarity]::before {
-    background: var(--card-paper);
-    mask: url("/art/card-rarity.png") var(--rarity-column) 100% / 400% 200% no-repeat;
+#preview-card[data-paper]::before,
+.reward-face[data-paper]::before {
+    background: var(--rules-pigment) url("/art/card-vellum.png") right center / 200% 100% no-repeat;
+    mask: url("/art/card-stock.png") var(--card-stock-position) 0 / 500% 100% no-repeat;
 }
-#preview-card[data-rarity]::after {
+#preview-card[data-paper] .card-top::before,
+.reward-face[data-paper] .reward-face-header::before {
+    background: url("/art/card-vellum.png") left center / 200% 100% no-repeat;
+    mask: url("/art/card-stock.png") var(--card-stock-position) 0 / 500% 100% no-repeat,
+        linear-gradient(to bottom, #000 calc(var(--paper-join) - 1.2%), transparent calc(var(--paper-join) + 1.8%));
+    mask-composite: intersect;
+}
+#preview-card[data-rarity]::after,
+.reward-face[data-rarity]::after {
     background: url("/art/card-rarity.png") var(--rarity-column) 0 / 400% 200% no-repeat;
+}
+#preview-card[data-paper] .card-cost,
+.reward-face[data-paper] .reward-face-cost {
+    isolation: isolate;
+    border: 0;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    background: none;
+    color: var(--card-ink, #f4e6d3);
+    text-shadow: 0 1px 1px #1c151bd4;
+}
+#preview-card[data-paper] .card-cost { height: auto; }
+.reward-face[data-paper] .reward-face-cost { position: relative; width: 38px; padding: 4px; }
+#preview-card[data-paper] .card-cost::before,
+.reward-face[data-paper] .reward-face-cost::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("/art/stamina-seal.png") center / contain no-repeat;
+    filter: sepia(.40) saturate(1.28) brightness(.92);
+}
+#preview-card[data-paper] .card-cost>span { font-size: 25px; }
+#preview-card[data-paper] .card-cost>small,
+.reward-face[data-paper] .reward-face-cost small { color: #fae8d2; }
+#preview-card[data-paper] .card-cost>small { font-size: 11px; }
+#preview-card[data-paper]:not([data-face="supply"]) .card-title::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + 3px);
+    left: 0;
+    width: 26px;
+    height: 1px;
+    background: linear-gradient(90deg, #ddba9294, #ddba9200);
+}
+#preview-card[data-paper] .card-illustration,
+.reward-face[data-paper] .reward-face-art {
+    border: 0;
+    outline: 0;
+    background: none;
+}
+.reward-face[data-paper] .reward-face-art { aspect-ratio: var(--thumb-art-ratio); }
+#preview-card[data-paper] .card-illustration .painted-tile:not(.item-cutout),
+.reward-face[data-paper] .reward-face-art .painted-tile:not(.item-cutout) {
+    position: relative;
+    mask-image: linear-gradient(to right, transparent, #000 12.5%, #000 87.5%, transparent),
+        linear-gradient(to bottom, transparent, #000 17.5%, #000 75.5%, transparent);
+    mask-composite: intersect;
+}
+.reward-face[data-paper] .reward-face-text { border-top: 0; padding-top: 0; }
+#preview-card[data-paper] .card-title h3,
+#preview-card[data-paper] #preview-supply-value,
+.reward-face[data-paper] .reward-face-title strong {
+    text-shadow: 0 1px 1px #1c151ba8;
+}
+#preview-card[data-paper] .card-effect,
+#preview-card[data-paper] .card-details,
+.reward-face[data-paper] .reward-face-text strong {
+    color: var(--card-rules-ink, #231a20);
+}
+#preview-card[data-paper] .card-description,
+#preview-card[data-paper] .card-keywords,
+#preview-card[data-paper] .card-bottom,
+.reward-face[data-paper] .reward-face-text small {
+    color: var(--card-rules-muted, #352922);
+}
+#preview-card[data-paper] .card-bottom { border-color: #48332f53; }
+#preview-card[data-paper][data-copy="empty"] .card-effect {
+    top: 68%;
+}
+#preview-card .card-title>span,
+.reward-face[data-paper] .reward-face-title small,
+#preview-card[data-face="supply"][data-paper] #preview-supply-value {
+    color: var(--card-type-text, #f0d9b8);
 }

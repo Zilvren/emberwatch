@@ -5,29 +5,26 @@ import { ButtonPresentation } from './ButtonPresentation';
 
 const symbols: Record<string, string> = {
     settings: 'settings', help: 'help', 'rules-help': 'info', restart: 'restart',
-    map: 'map', bag: 'cards', 'supply-bag': 'bag', 'recipe-open': 'craft', 'rest-synthesis': 'craft',
-    'entry-confirm': 'check', 'journal-start': 'go',
+    map: 'map', bag: 'cards', 'supply-bag': 'bag', 'recipe-open': 'craft',
+    'entry-confirm': 'check', 'failure-return': 'go',
     'modal-cancel': 'back', 'modal-close': 'close', 'modal-confirm': 'check',
-    'map-enter': 'go', 'rest-done': 'go', 'shelter-done': 'go',
-    'rest-cash': 'drop', 'rest-bag': 'cards', 'reward-confirm': 'check',
+    'map-enter': 'go', 'shelter-done': 'go', 'reward-confirm': 'check',
     'discover-confirm': 'check', 'resolve-choice-confirm': 'check',
     'draw-pile': 'draw', 'discard-pile': 'discard', 'pile-prev': 'prev', 'pile-next': 'next',
     'bag-prev': 'prev', 'bag-next': 'next', 'bag-reader-close': 'back', 'bag-details': 'detail',
     'bag-filter-all': 'inventory', 'bag-filter-deck': 'cards', 'bag-filter-found': 'gift',
-    'bag-filter-overflow': 'bag', 'bag-filter-supplies': 'bag', 'bag-mode': 'bookmark', 'bag-sort': 'sort',
-    'recipe-prev': 'prev', 'recipe-next': 'next', 'recipe-category': 'filter', 'recipe-sort': 'sort',
-    'recipe-craft': 'craft', 'recipe-undo': 'undo', 'discard-supply': 'drop',
+    'bag-filter-overflow': 'bag', 'bag-filter-supplies': 'bag', 'bag-mode': 'bookmark',
+    'discard-supply': 'drop',
 };
 
 function symbolFor(action: ButtonAction, caption: string): string | undefined {
     const id = action.actionId;
     if (id === 'map-enter' && caption === '返回营地') return undefined;
-    if (id === 'audio' || id === 'camp-audio') return /关闭|声音关|已静音/.test(caption) ? 'muted' : 'sound';
+    if (id === 'audio') return /关闭|声音关|已静音/.test(caption) ? 'muted' : 'sound';
     if (id === 'shelter-repair') return caption.indexOf('兑换') >= 0 ? 'coins' : 'heal';
     if (id === 'rewards-done') return caption === '取消出牌' ? 'back' : /略过|放弃/.test(caption) ? 'skip' : 'next';
     if (id === 'claim-supplies') return caption.startsWith('查看') ? undefined : caption === '上一页' ? 'prev' : 'supplies';
     if (id === 'reward-bag') return caption === '下一页' ? 'next' : 'bag';
-    if (id === 'recipe-filter') return action.payload === 'ready' ? 'check' : action.payload === 'partial' ? 'clock' : 'filter';
     if (id.startsWith('claim-card-')) return 'check';
     if (id.startsWith('toggle-')) return /移出/.test(caption) ? 'remove' : 'add';
     if (id.startsWith('discard-') && id !== 'discard-pile') return 'drop';
@@ -89,7 +86,7 @@ export class PlayerControls {
         if (this.tipOwner && !this.tipOwner.node.activeInHierarchy)
             this.hide(this.tipOwner);
         for (const action of this.root.getComponentsInChildren(ButtonAction)) {
-            if (!action.node.activeInHierarchy || !action.caption) continue;
+            if (!action.node.activeInHierarchy || !action.caption?.node.active) continue;
             const caption = action.caption.string;
             const tier = action.actionId.startsWith('entry-tier-') ? entryTier(action.actionId.slice(11)) : undefined;
             const key = tier ? 'supplies' : symbolFor(action, caption);

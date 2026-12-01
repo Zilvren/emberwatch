@@ -7,8 +7,8 @@ import {
     Label,
     Node,
     Prefab,
+    ResolutionPolicy,
     resources,
-    screen,
     SpriteFrame,
     SpriteAtlas,
     sys,
@@ -21,7 +21,6 @@ import {
 } from 'cc';
 import { GameCommand, GameSession } from '../application/GameSession';
 import { installCatalog } from '../core/content/CardCatalog';
-import { installJournalCatalog } from '../core/content/JournalCatalog';
 import type { GameReadModel } from '../core/GameReadModel';
 import { battleEnemies, intentDamage } from '../core/content/LabyrinthEnemies';
 import { CardKind } from '../core/SurvivalGame';
@@ -41,6 +40,9 @@ import { CAMP_PAGES } from './ui/CampViewModel';
 import { fitCampRoom } from './ui/CampRoomLayout';
 import { CampSkillTree } from './ui/CampSkillTree';
 import { GateCampLayout } from './ui/GateCampLayout';
+import { fitRestSite } from './ui/RestSiteLayout';
+import { SupplyBagPanel } from './cards/SupplyBagPanel';
+import { RecipePanel } from './ui/RecipePanel';
 import { launchPulse, ringImpact } from './effects/TideResonance';
 import { enterEncounterPreview } from './dev/EncounterPreview';
 import {
@@ -78,7 +80,9 @@ export class GameDirector extends Component {
         const camp = atGateCamp(this.game);
         this.audio.setCampAmbience(camp);
         this.audio.labyrinth.update(this.game, restoring);
-        if (camp && !this.ui.overlay && !this.ui.campPage) this.message(this.session.saveWarning);
+        if (camp && !this.ui.overlay && !this.ui.campPage &&
+            (previousScreen !== this.scene.screens.rest || this.session.saveWarning))
+            this.message(this.session.saveWarning);
         if (previousScreen && previousScreen !== this.renderer.activeScreen) {
             for (const effect of this.effectsRoot?.children ?? []) {
                 Tween.stopAllByTarget(effect);
@@ -170,12 +174,6 @@ export class GameDirector extends Component {
             );
             installCatalog(asset.json);
         }
-        const journalAsset = await new Promise<JsonAsset>((resolve, reject) =>
-            resources.load('data/journals', JsonAsset, (error, asset) =>
-                error ? reject(error) : resolve(asset)
-            )
-        );
-        installJournalCatalog(journalAsset.json);
         if (!this.isValid) return;
         const seed =
             typeof location === 'undefined'
@@ -208,6 +206,7 @@ export class GameDirector extends Component {
                 : matchMedia('(prefers-reduced-motion: reduce)');
         this.ui.reduced = this.motionQuery?.matches ?? false;
         this.motionQuery?.addEventListener('change', this.motionChanged);
+        view.setDesignResolutionSize(1440, 900, ResolutionPolicy.SHOW_ALL);
         this.scene = bindScene(this.hud, this.screenRoots, this.popupRoots, this.game.scenario);
         this.campLayout = new GateCampLayout(this.scene.screens.camp);
         if (this.controlIcons) this.controls = new PlayerControls(this.node, this.controlIcons);
@@ -235,7 +234,7 @@ export class GameDirector extends Component {
             refresh: () => this.refresh(),
             playCard: (id, target) => this.playCard(id, target),
             enemyTurn: () => this.enemyTurn(),
-            message: (text) => this.message(text),
+            message: (text, routine) => this.message(text, routine),
             sound: (name) => this.audio.play(name),
             toggleAudio: () => {
                 this.audio.muted = !this.audio.muted;
@@ -248,7 +247,8 @@ export class GameDirector extends Component {
         this.fitHudToWindow();
         if (this.game.battle?.pendingEnemy !== undefined) this.enemyTurn();
         view.on('canvas-resize', this.fitHudToWindow, this);
-        if (!this.scene.screens.camp.active) this.message(this.session.startupMessage);
+        if (!this.scene.screens.camp.active)
+            this.message(this.session.startupMessage, this.session.restored && !this.session.saveWarning);
         Object.assign(globalThis, {
             __survivalGame: this.session.game,
             __emberUI: { snapshot: () => this.snapshot() },
@@ -268,18 +268,20 @@ export class GameDirector extends Component {
         const width = design.width + 2 * bounds.x / scaleX;
         const height = design.height + 2 * bounds.y / scaleY;
         if (width <= 0 || height <= 0) return;
-        const unitsPerPixel = screen.devicePixelRatio / scaleX;
-        this.campLayout.fit(width, height, unitsPerPixel);
+        const unitsPerPixel = (typeof window === 'undefined' ? 1 : window.devicePixelRatio) / scaleX;
         const cover = Math.max(width / 1440, height / 900), content = Math.min(width / 1320, height / 790);
+        this.campLayout.fit(width, height, unitsPerPixel);
+        fitRestSite(this.scene.screens.rest, width, height);
+        this.scene.popups['supply-bag'].getComponentInChildren(SupplyBagPanel)!.fitWindow(width, height);
+        this.scene.popups.recipes?.getComponentInChildren(RecipePanel)?.fitWindow(width, height);
         for (const key of CAMP_PAGES) {
             const page = this.scene.screens[key];
-            const room = page.getChildByName('Room')!;
             const surface = page.getChildByName('PageContent')!;
+            page.getChildByName('Room')!.setScale(cover, cover, 1);
             if (key === 'camp-skills') {
                 surface.getComponent(CampSkillTree)!.fitWindow(width, height, unitsPerPixel);
                 continue;
             }
-            room.setScale(cover, cover, 1);
             if (key === 'camp-journal') surface.setScale(content, content, 1);
             else fitCampRoom(surface, width, height);
         }
@@ -302,19 +304,16 @@ export class GameDirector extends Component {
         const y = this.ui.overlay ? 388 : this.game.phase === 'map' ? -416 :
             this.game.phase === 'battle' ? belowHud : 345;
         this.toastRoot?.setPosition(0, y);
+        if (this.ui.overlay === 'map' && this.game.scenario.labyrinth && this.toastRoot && !this.session.saveWarning)
+            this.toastRoot.active = false;
     }
     update(dt: number): void {
         if (!this.renderer) return;
         const previousPhase = this.game.phase;
         if (!this.ui.busy) this.session.advanceTime(dt);
-        if (
-            previousPhase === 'map' &&
-            (this.game.phase === 'shelter' || this.game.phase === 'journal')
-        )
+        if (previousPhase === 'map' && this.game.phase === 'shelter')
             this.message(
-                this.game.phase === 'journal'
-                    ? '已返回避难所，有一篇新的关键日志。'
-                    : this.game.scenario.runDeck
+                this.game.scenario.runDeck
                       ? '已返回避难所，可以兑换物资卡并整备下一局。'
                       : '已返回避难所，可以整备后再次出发。'
             );
@@ -324,7 +323,8 @@ export class GameDirector extends Component {
             if (this.toastTime <= 0 && this.toastRoot) this.toastRoot.active = false;
         }
     }
-    private message(text: string): void {
+    private message(text: string, routine = false): void {
+        if (routine && this.game.phase === 'map' && this.game.scenario.labyrinth) text = this.session.saveWarning;
         if (this.toastLabel) this.toastLabel.string = text;
         if (this.toastRoot) this.toastRoot.active = !!text;
         this.toastTime = 2.8;
@@ -332,8 +332,12 @@ export class GameDirector extends Component {
     private act(command: GameCommand, sound: 'tap' | 'loot' | 'heal' = 'tap'): void {
         const result = this.session.execute(command);
         this.audio.play(result.ok ? sound : 'tap');
-        this.message(result.message);
-        if (this.game.phase === 'failure' || (this.game.phase === 'journal' && !atGateCamp(this.game))) this.ui.overlay = null;
+        if (result.ok && this.ui.overlay === 'recipes') {
+            this.scene.popups.recipes.getComponentInChildren(RecipePanel)
+                ?.showCrafted(command.type === 'synthesize' ? command.recipeId : '');
+            this.message(this.session.saveWarning);
+        } else this.message(result.message, result.ok);
+        if (this.game.phase === 'failure') this.ui.overlay = null;
         this.ui.selectedCard = '';
         this.refresh();
     }
@@ -606,7 +610,7 @@ export class GameDirector extends Component {
             synthesisBlocked: this.session.synthesisBlocked,
             canUndoSynthesis: this.session.canUndoSynthesis,
             inventoryMode: this.ui.deckEdit ? 'deck' : 'inspect',
-            inventoryReader: this.ui.overlay === 'bag' && this.ui.cardReaderOpen,
+            inventoryReader: this.ui.bagReader,
             inspectedCard: this.ui.inspectedCard,
             inventoryFilter: this.ui.bagFilter,
             rewardSelection: this.ui.rewardSelection,
@@ -619,7 +623,6 @@ export class GameDirector extends Component {
             day: g.day,
             supplies: g.supplies,
             health: g.health,
-            maxHealth: g.maxHealth,
             lowHealth: g.lowHealth,
             baseWeight: g.baseWeight,
             overflowWeight: g.overflowWeight,

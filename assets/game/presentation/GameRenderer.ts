@@ -1,11 +1,11 @@
+import { instantiate, Node, Vec2 } from 'cc';
 import { NativeViewWriter } from './ui/NativeViewWriter';
 import { PopupPresenter } from './ui/PopupPresenter';
 import { RewardScreenPresenter } from './cards/RewardScreenPresenter';
-import { instantiate, Node, Vec2 } from 'cc';
 import type { GameReadModel } from '../core/GameReadModel';
-import { nodeDefinition, nodeTitle } from '../core/content/GameScenario';
-import { expeditionRoomId, labyrinthRegion, nextMapNodes } from '../core/content/ExpeditionMap';
-import { battleEnemies, isLabyrinthEnemy } from '../core/content/LabyrinthEnemies';
+import { nodeDefinition } from '../core/content/GameScenario';
+import { expeditionRoomId } from '../core/content/ExpeditionMap';
+import { battleEnemies } from '../core/content/LabyrinthEnemies';
 import type { SceneBindings } from './ui/GameView';
 import { ActorPresentation } from './actors/ActorPresentation';
 import { HandPresentation } from './cards/HandPresentation';
@@ -22,7 +22,7 @@ import { TideBattleLayout } from './ui/TideBattleLayout';
 import type { battleWindowLayout } from './ui/BattleWindowLayout';
 import { DeckStackGraphic } from './primitives/DeckStackGraphic';
 import { generatedCards } from '../core/content/CardCatalog';
-import { atGateCamp, warehousePage } from './ui/CampViewModel';
+import { atGateCamp, campJournalPage, warehousePage } from './ui/CampViewModel';
 import { CampSkillTree } from './ui/CampSkillTree';
 import { CampRelicShop } from './ui/CampRelicShop';
 import { CampWarehouse } from './ui/CampWarehouse';
@@ -93,11 +93,7 @@ export class GameRenderer extends NativeViewWriter {
         }
         const camp = atGateCamp(g);
         if (!camp) this.ui.campPage = null;
-        const screenKey = camp ? this.ui.campPage ?? 'camp' : discovery
-            ? 'rewards'
-            : g.phase === 'journal' && g.currentJournal?.id !== 'departure'
-              ? 'day2'
-              : g.phase;
+        const screenKey = camp ? this.ui.campPage ?? 'camp' : discovery ? 'rewards' : g.phase;
         if (g.phase !== 'rewards' && !discovery) {
             this.ui.rewardSelection = -1;
             this.ui.rewardContext = '';
@@ -132,38 +128,13 @@ export class GameRenderer extends NativeViewWriter {
                     const book = this.scene.screens.camp.getComponentInChildren(CampAtmosphere)!.journalArt!;
                     journal.openFrom(book.node.worldPosition, this.ui.reduced);
                 } else if (this.ui.reduced) journal.finishOpening();
-                this.text(screen, { 'camp-journal/day': `第 ${g.day} 天` });
-                this.button(screen, 'camp-audio', this.isMuted() ? '声音关闭' : '声音开启');
+                this.text(screen, campJournalPage(g));
+                journal.setMuted(this.isMuted());
             }
             this.popups.render();
             this.hand?.setLocked(true);
             this.revision = g.revision;
             return;
-        }
-        if (g.phase === 'journal' && g.currentJournal) {
-            const entry = g.currentJournal;
-            this.text(screen, {
-                'journal/text0': 'SURVIVAL JOURNAL / 关键记录',
-                'journal/text1': `第 ${entry.day} 天 · ${entry.title}`,
-                'journal/text2': entry.body,
-                'journal/text3': `物资 ${g.supplies} · 血量 ${g.health}/${g.maxHealth} · 战斗牌 ${g.usableCards.length} 张`,
-                'journal/text4': g.scenario.fieldDeck
-                    ? '目的地 · ' + g.scenario.title
-                    : '余烬之中，仍有人守夜。',
-                'journal/text5': '',
-                'journal/text6': '',
-            });
-            this.button(
-                screen,
-                'journal-start',
-                g.pendingJournalCount > 1
-                    ? '下一篇日志'
-                    : entry.id === 'departure'
-                      ? g.scenario.fieldDeck
-                          ? '前往' + g.scenario.title
-                          : '整备出发'
-                      : '返回避难所'
-            );
         }
         if (g.phase === 'map') {
             const recipes = screen.getChildByName('recipe-open');
@@ -180,14 +151,16 @@ export class GameRenderer extends NativeViewWriter {
                     : '';
             this.text(screen, {
                 'banner/text2':
-                    g.canChooseMapExit ? '关底已清。可以继续探索，或携带战利品返回营地。'
+                    g.canChooseMapExit
+                        ? '关底已清。可以继续探索，或携带战利品返回营地。'
                     : g.currentNode === 'return'
                         ? g.expeditionMap?.deferredRewards
                             ? '可以回到当前地点领取奖励，也可以返回营地。'
                             : '路已走完。正在自动返回避难所……'
-                        : g.expeditionMap
-                          ? '沿路线向上探索。点击亮起的地点继续。'
-                          : '前往亮起的地点。全程无法主动撤离。',
+                        : g.expeditionMap?.mode === 'trail-v1'
+                          ? '选择下一步行动，走过的路会记在地图上。'
+                          : g.expeditionMap ? '沿路线向上探索。点击亮起的地点继续。'
+                          : '前往亮起的地点。休息点可以撤离返营。',
                 'map/text0': `已走过 ${g.visited.length} 处 · 本局战斗牌 ${g.usableCards.length} 张`,
                 'map/text1': g.scenario.labyrinth ? '战后或搜刮时可以发现卡牌。' : '',
                 'map/fixedReward': `${fee ? `支付 ${fee} 物资 → ` : ''}${salvage}\n完成固定搜刮后，才能选择后续路线。`,
@@ -216,65 +189,18 @@ export class GameRenderer extends NativeViewWriter {
         }
         if (g.phase === 'rewards' || discovery) this.rewards.render(screen);
         if (g.phase === 'rest') {
-            const cash = g.cards.some((c) => c.kind === 'cash');
+            const room = nodeDefinition(g.scenario, g.currentNode, g.expeditionMap);
+            const packed = g.cards.filter(card => card.zone === 'base' && g.content.cards[card.kind].role === 'supply').length;
+            const secured = g.cards.filter(card => card.zone === 'overflow').length;
             this.text(screen, {
-                'banner/text2': '进入时已恢复最多 2 点血量。',
-                'rest/text0': g.scenario.runDeck ? '合成' : '整理背包',
-                'rest/text1': g.scenario.runDeck
-                    ? '使用本局卡组里的材料。\n可以连续合成。'
-                    : '可以在这里整理带回的物品。',
-                'rest/text2': g.scenario.runDeck ? '本局卡组' : '出手卡组',
-                'rest/text3': g.scenario.runDeck
-                    ? `${g.usableCards.length} 张战斗牌 · 本局使用\n搜刮的物资卡放在行囊里。`
-                    : `${g.usableCards.length} 张可用牌`,
-                'rest/text5': `血量 ${g.health}/${g.maxHealth}  ·  物资 ${g.supplies}`,
+                'rest/title': room?.title ?? '休息点',
+                'rest/day': `第 ${g.day} 天 · 休息点`,
+                'rest/health': `血量  ${g.health} / ${g.maxHealth}`,
+                'rest/recovery': g.health === g.maxHealth ? '血量已满' : `恢复 ${Math.min(g.maxHealth - g.health, room?.type === 'rest' ? room.restoreHealth : 0)} 点血量`,
+                'rest/pack': `背包 ${packed} 张 · 安全箱 ${secured} 张`,
+                'rest/extraction': `结束本局 · 带回 ${packed + secured} 张物资卡`,
             });
-            this.button(
-                screen,
-                'rest-cash',
-                cash
-                    ? `丢弃${g.content.cards.cash.name}`
-                    : '现金已丢弃',
-                cash
-            );
-            for (const action of screen.getComponentsInChildren(ButtonAction)) {
-                if (action.actionId === 'rest-cash')
-                    action.node.active = !g.scenario.runDeck && !g.scenario.fieldDeck;
-                if (action.actionId === 'rest-synthesis') action.node.active = !!g.scenario.runDeck;
-                if (action.actionId === 'rest-bag')
-                    action.setText(g.scenario.runDeck ? '查看本局卡组' : '整理出手卡组');
-            }
-            if (g.scenario.fieldDeck) {
-                const exits = g.expeditionMap ? nextMapNodes(g.expeditionMap, g.currentNode) : [];
-                const nextId = g.expeditionMap
-                    ? exits[0]
-                    : g.scenario.routes[g.route!]?.[g.pathIndex + 1];
-                const next = nextId ? nodeDefinition(g.scenario, nextId, g.expeditionMap) : undefined;
-                const randomEncounter = next?.type === 'battle' && g.scenario.labyrinth && g.expeditionMap;
-                const enemy = next?.type === 'battle' && !randomEncounter ? g.scenario.enemies[next.enemyId] : null;
-                const enemyPlan = g.scenario.labyrinth && next?.type === 'battle' && isLabyrinthEnemy(next.enemyId)
-                    ? g.content.catalog.labyrinth?.enemyActions?.[next.enemyId]
-                    : undefined;
-                this.text(screen, {
-                    'banner/text1': nodeTitle(g.scenario, g.currentNode, g.expeditionMap),
-                    'banner/text2': g.scenario.labyrinth ? '岩壁挡住了风。可以在这里恢复血量。'
-                        : '舱壳隔开了盐风。通往潮闸的最后一段路就在窗外。',
-                    'rest/text0': '血量状况',
-                    'rest/text1': `休息后血量 ${g.health} / ${g.maxHealth}`,
-                    'rest/text2': '本局战斗牌',
-                    'rest/text3': `${g.usableCards.length} 张战斗牌 · 其中 ${g.usableCards.filter((c) => c.found).length} 张为本次发现\n` +
-                        (g.scenario.labyrinth ? `随身物资卡 ${g.carriedCards.length} 张` : '下一场战斗会重新洗牌。'),
-                    'rest/text4': exits.length > 1
-                        ? `前方有 ${exits.length} 条路线 · 返回地图选择`
-                        : randomEncounter && next
-                          ? `下一站 · ${next.title}\n${next.icon === 'elite' ? '精英遭遇' : '随机普通遭遇'}`
-                        : enemy
-                          ? `下一站 · ${enemy.title}\n生命 ${enemy.hp} · 普攻 ${enemyPlan?.attack ?? enemy.attack} · 重击 ${enemyPlan?.strongAttack ?? enemy.strongAttack}`
-                          : '下一站 · ' + (nextId ? nodeTitle(g.scenario, nextId, g.expeditionMap) : '避难所'),
-                    'rest/text5': '',
-                });
-                this.button(screen, 'rest-bag', '查看本局战斗牌');
-            }
+            screen.getChildByName('RestControls')!.active = !this.ui.overlay;
         }
         if (g.phase === 'shelter') {
             const summary = shelterSummary(g);
@@ -290,18 +216,17 @@ export class GameRenderer extends NativeViewWriter {
             if (g.scenario.labyrinth && g.health === 0 && this.hero && this.hero.motion !== 'death')
                 this.hero.playAction('death', true);
             this.text(screen, {
-                'journal/text1':
+                'failure/title':
                     g.scenario.kind === 'tutorial'
                         ? '第 1 天 · 再试一次'
                         : `第 ${g.day} 天 · 还不是终点`,
-                'journal/text2': g.scenario.runDeck
-                    ? `${g.failureReason}\n\n本局卡组和行囊已清空。下次出发使用固定初始卡组。`
-                    : `${g.failureReason}\n\n返回营地后恢复初始血量，重新出发。\n${g.scenario.kind === 'tutorial' ? '教学仍停留在第 1 天。' : '一天过去了，关键记录仍然保留。'}` +
-                        (g.scenario.labyrinth ? '\n随身物资卡已遗失，已入库的物资卡仍在仓库。' : ''),
-                'journal/text3': `物资 ${g.supplies} · 血量 ${g.health} · 战斗牌 ${g.usableCards.length} 张`,
-                'journal/text5': '',
+                'failure/reason': g.scenario.runDeck
+                    ? `${g.failureReason}\n\n下次出发使用固定初始卡组。`
+                    : `${g.failureReason}\n\n返回营地后恢复初始血量，重新出发。\n${g.scenario.kind === 'tutorial' ? '教学仍停留在第 1 天。' : '一天过去了。'}`,
+                'failure/supplies': `物资 ${g.supplies} · 血量 ${g.health} · 战斗牌 ${g.usableCards.length} 张`,
+                'failure/footer': '普通背包物资遗失，安全箱内的物资可以带回。',
             });
-            this.button(screen, 'journal-start', '返回避难所');
+            this.button(screen, 'failure-return', g.scenario.labyrinth ? '返回营地' : '返回避难所');
         }
         this.popups.render();
         this.hand?.setLocked(discovery || this.ui.busy || !!this.ui.overlay);
@@ -340,7 +265,7 @@ export class GameRenderer extends NativeViewWriter {
         if (gauge) gauge.active = g.scenario.battleResource === 'stamina';
         if (g.scenario.labyrinth) {
             const room = expeditionRoomId(g.expeditionMap, g.currentNode);
-            world.getComponent(SceneAtmosphere)?.setRoom(room, room === 'lampCourt' ? 'court' : 'labyrinth', labyrinthRegion(g.expeditionMap));
+            world.getComponent(SceneAtmosphere)?.setRoom(room, room === 'lampCourt' ? 'court' : 'labyrinth');
         }
         const actors = world.getComponentsInChildren(ActorPresentation);
         const members = battleEnemies(b);

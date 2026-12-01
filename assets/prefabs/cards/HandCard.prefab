@@ -2762,7 +2762,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "EffectRule",
+    "_name": "TitleRule",
     "_objFlags": 0,
     "__editorExtras__": {},
     "_parent": {
@@ -4332,6 +4332,26 @@
     "rarityAtlas": {
       "__uuid__": "5a4f926e-be3b-4e02-b12c-3f56ec52a077",
       "__expectedType__": "cc.SpriteAtlas"
+    },
+    "cardStock": {
+      "__uuid__": "e2155162-b44c-449b-aeb7-feab99dff2b2",
+      "__expectedType__": "cc.SpriteAtlas"
+    },
+    "vellumMap": {
+      "__uuid__": "d4127df6-1a2c-4f54-8f87-29208fc714bc@6c48a",
+      "__expectedType__": "cc.Texture2D"
+    },
+    "rulePaperEffect": {
+      "__uuid__": "f9dbe41d-a293-435b-998a-5e7ba237cbf4",
+      "__expectedType__": "cc.EffectAsset"
+    },
+    "illustrationEffect": {
+      "__uuid__": "04861e80-2079-4bab-ad25-f4402e1e208d",
+      "__expectedType__": "cc.EffectAsset"
+    },
+    "costSeal": {
+      "__uuid__": "a136f4d8-0559-4aa7-878e-933d013ea8ba@f9941",
+      "__expectedType__": "cc.SpriteFrame"
     },
     "labyrinthTheme": {
       "__uuid__": "b212e864-a51b-40a9-8c3b-e4bd22864bac",

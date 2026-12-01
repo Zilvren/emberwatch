@@ -2,7 +2,9 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
 import { nodeTitle } from '../../core/content/GameScenario';
 import { ownsRelic } from '../../core/content/GateCamp';
-import { nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
+import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
+import { TRAIL_LANDMARKS } from '../../core/content/ExplorationTrail';
+import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
 
 type ExpeditionMapView = NonNullable<GameReadModel['expeditionMap']>;
 
@@ -33,6 +35,17 @@ export interface RouteMapModel {
     edges: RouteEdgeModel[];
     height: number;
     focusY: number;
+    choices?: RouteChoice[];
+    campfireSteps?: number;
+}
+
+export interface RouteChoice {
+    action: string;
+    icon: RoutePointModel['icon'];
+    title: string;
+    detail: string;
+    emblem?: 'moth' | 'claw' | 'cards' | 'pack' | 'supplies';
+    supplyRange?: readonly [number, number];
 }
 
 function surveyHint(site?: GameReadModel['scenario']['nodes'][string], version?: number): string | undefined {
@@ -46,47 +59,14 @@ function labyrinthPointTitle(title: string, icon: MapIcon | 'home', state: Route
     return title;
 }
 
-function hearthBattleHints(game: GameReadModel, map: ExpeditionMapView, from?: NodeKind): Map<NodeKind, string> {
-    const hints = new Map<NodeKind, string>();
-    if (!from || map.version === 2) return hints;
-    const rooms = new Map(map.points.map(point => [point.id, point]));
-    const here = rooms.get(from), hearth = rooms.get('warmAlcove'), nextRest = rooms.get('leeAlcove');
-    if (!here || !hearth || !nextRest || here.layer < hearth.layer || here.layer >= nextRest.layer ||
-        here.next.length < 2) return hints;
-    const stopId = nextRest.id, stopLayer = nextRest.layer;
-
-    // Count only public battle rooms on each actual route up to the next rest, including saved routes.
-    function collectBattles(id: NodeKind, battles: number[], outcomes: number[][]): void {
-        const point = rooms.get(id)!;
-        if (id === stopId) {
-            outcomes.push(battles);
-            return;
-        }
-        if (point.layer >= stopLayer || !point.next.length) {
-            outcomes.push([]); // A route that bypasses the rest cannot promise this forecast.
-            return;
-        }
-        const floors = game.scenario.nodes[pointRoomId(point)].type === 'battle'
-            ? [...battles, point.layer + 1] : battles;
-        for (const exit of point.next) collectBattles(exit, floors, outcomes);
-    }
-    for (const id of here.next) {
-        const outcomes: number[][] = [];
-        collectBattles(id, [], outcomes);
-        const first = outcomes[0];
-        if (!first?.length) continue;
-        const last = first[first.length - 1];
-        if (!outcomes.every(floors => floors[floors.length - 1] === last &&
-            (floors.length === 1 || (floors.length === 2 && floors[0] === last - 1)))) continue;
-        const pairs = outcomes.filter(floors => floors.length === 2).length;
-        const hint = pairs === 0 ? `第 ${last} 层遇战` :
-            `第 ${last - 1}、${last} 层${pairs === outcomes.length ? '连战' : '可能连战'}`;
-        hints.set(id, hint);
-    }
-    return hints;
+/** The playable page projects historical forks into the same fog and central choices as a fresh trail. */
+export function visibleRouteMap(game: GameReadModel): RouteMapModel {
+    return game.expeditionMap ? paintedExpedition(game, game.expeditionMap) : routeMapModel(game);
 }
 
+/** Keep the saved coordinate graph available to the existing route inspection and compatibility tools. */
 export function routeMapModel(game: GameReadModel): RouteMapModel {
+    if (game.expeditionMap?.mode) return paintedExpedition(game, game.expeditionMap);
     if (game.expeditionMap) return expeditionMapModel(game, game.expeditionMap);
 
     const routes = (
@@ -123,7 +103,7 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
         const excluded = !!branch && !!game.route && game.route !== branch;
         const visited =
             kind === 'home'
-                ? game.settlement !== null && (game.phase === 'shelter' || game.phase === 'journal')
+                ? game.settlement !== null && game.phase === 'shelter'
                 : game.visited.indexOf(kind as NodeKind) >= 0 && (!branch || game.route === branch);
         const available =
             !excluded &&
@@ -211,6 +191,130 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
         [...points].reverse().find((point) => point.state === 'visited') ??
         start;
     return { points, edges, height, focusY: focus.y };
+}
+
+function mazeChoices(game: GameReadModel, map: ExpeditionMapView, exits: readonly NodeKind[]): RouteChoice[] {
+    const surveyed = ownsRelic(game, 'survey_map');
+    return exits.map((id): RouteChoice => {
+        const site = game.scenario.nodes[expeditionRoomId(map, id)];
+        const icon = id === 'lampCourt' ? 'elite' : site.icon;
+        let detail = site.title;
+        let emblem: RouteChoice['emblem'];
+        let supplyRange: RouteChoice['supplyRange'];
+        if (site.type === 'battle' && map.mode) {
+            const enemy = game.scenario.enemies[site.enemyId];
+            detail = enemy.title + ' · 生命 ' + enemy.hp;
+            if (site.enemyId === 'ash-moth') emblem = 'moth';
+            if (site.enemyId === 'stone-claw') emblem = 'claw';
+        } else if (site.type === 'rest') {
+            detail = '恢复最多 ' + site.restoreHealth + ' 点血量';
+        } else if (site.type === 'scavenge') {
+            const combatCard = site.discover && !site.supplyCard && (map.version !== 2 || !!map.mode)
+                && game.discoveryPool?.some(kind => !game.content.cards[kind].fist);
+            const stock = map.version === 2 || site.supplyCard;
+            emblem = combatCard ? 'cards' : stock ? 'pack' : 'supplies';
+            detail = combatCard ? '发现战斗牌' : stock ? '拾取物资卡' : '领取物资点';
+            if (surveyed) {
+                const extra = Number(ownsRelic(game, 'salvage_magnet'));
+                const cap = MAX_SUPPLY_POINTS - game.supplies;
+                const [min, max] = site.supplies;
+                supplyRange = [Math.min(min + extra, cap), Math.min(max + extra, cap)];
+            }
+        }
+        return { action: 'enter-' + id, icon, title: site.title, detail, emblem, supplyRange };
+    });
+}
+
+function paintedExpedition(game: GameReadModel, map: ExpeditionMapView): RouteMapModel {
+    const byId = new Map(map.points.map(point => [point.id, point]));
+    const path = [...game.visited];
+    if (map.activeNode !== null) path.push(map.activeNode);
+    if (!path.length) path.push(map.points[0].id);
+    const here = byId.get(path[path.length - 1])!;
+    const travelled = path.map(id => byId.get(id)!);
+    const exits = game.phase === 'map' ? nextMapNodes(map, game.visited[game.visited.length - 1]) : [];
+    const finalLayer = byId.get('lampCourt')?.layer ?? ASHEN_MAP_LAST_LAYER;
+    let landmarks: { id: string; layer: number; lane: number }[];
+    let campfireSteps: number | undefined;
+    if (map.mode === 'trail-v1') {
+        landmarks = TRAIL_LANDMARKS.filter(p => p.layer > here.layer).map(p => ({ ...p, lane: 0 }));
+        const nextRest = landmarks.find(p => game.scenario.nodes[p.id].type === 'rest');
+        if (nextRest) campfireSteps = nextRest.layer - here.layer - 1;
+    } else {
+        // Saved forked maps keep their exact exits, room aliases and paid rewards.
+        const distance = new Map([[here.id, 0]]);
+        const queue = [here];
+        landmarks = [];
+        for (let i = 0; i < queue.length; i++) {
+            const point = queue[i], steps = distance.get(point.id)!;
+            if (steps > 0) {
+                const isRest = game.scenario.nodes[pointRoomId(point)].type === 'rest';
+                if (isRest || point.id === 'lampCourt') landmarks.push(point);
+                if (isRest && campfireSteps === undefined) campfireSteps = steps - 1;
+            }
+            for (const id of point.next) {
+                if (distance.has(id)) continue;
+                distance.set(id, steps + 1);
+                queue.push(byId.get(id)!);
+            }
+        }
+    }
+    const yAt = (layer: number) => -(250 + (finalLayer - layer) * 116);
+    const points = [...travelled, ...landmarks].map(({ id, layer, lane }): RoutePointModel => {
+        const room = expeditionRoomId(map, id), site = game.scenario.nodes[room];
+        const state = exits.indexOf(id) >= 0 ? 'available' : id === here.id ? 'current'
+            : layer < here.layer ? 'visited' : 'locked';
+        const resume = map.deferredRewards?.source === id;
+        return { id, kind: room, layer, x: lane * 112, y: yAt(layer), state, title: site.title,
+            icon: id === 'lampCourt' ? 'elite' : site.icon, action: state === 'available' || resume ? 'enter-' + id : '',
+            ...(resume ? { resumeRewards: true } : {}) };
+    });
+    const edges = path.slice(1).map((id, i) => ({ from: path[i], to: id, visited: true, excluded: false }));
+    const choices = mazeChoices(game, map, exits);
+    if (game.phase === 'map' && game.currentNode === 'return' && map.deferredRewards)
+        choices.push({ action: 'enter-return', icon: 'home', title: '返回营地', detail: '' });
+    return { points, edges, choices, height: 420 + finalLayer * 116, focusY: yAt(here.layer), campfireSteps };
+}
+
+
+function hearthBattleHints(game: GameReadModel, map: ExpeditionMapView, from?: NodeKind): Map<NodeKind, string> {
+    const hints = new Map<NodeKind, string>();
+    if (!from || map.version === 2) return hints;
+    const rooms = new Map(map.points.map(point => [point.id, point]));
+    const here = rooms.get(from), hearth = rooms.get('warmAlcove'), nextRest = rooms.get('leeAlcove');
+    if (!here || !hearth || !nextRest || here.layer < hearth.layer || here.layer >= nextRest.layer ||
+        here.next.length < 2) return hints;
+    const stopId = nextRest.id, stopLayer = nextRest.layer;
+
+    // Count only public battle rooms on each actual route up to the next rest, including saved routes.
+    function collectBattles(id: NodeKind, battles: number[], outcomes: number[][]): void {
+        const point = rooms.get(id)!;
+        if (id === stopId) {
+            outcomes.push(battles);
+            return;
+        }
+        if (point.layer >= stopLayer || !point.next.length) {
+            outcomes.push([]); // A route that bypasses the rest cannot promise this forecast.
+            return;
+        }
+        const floors = game.scenario.nodes[pointRoomId(point)].type === 'battle'
+            ? [...battles, point.layer + 1] : battles;
+        for (const exit of point.next) collectBattles(exit, floors, outcomes);
+    }
+    for (const id of here.next) {
+        const outcomes: number[][] = [];
+        collectBattles(id, [], outcomes);
+        const first = outcomes[0];
+        if (!first?.length) continue;
+        const last = first[first.length - 1];
+        if (!outcomes.every(floors => floors[floors.length - 1] === last &&
+            (floors.length === 1 || (floors.length === 2 && floors[0] === last - 1)))) continue;
+        const pairs = outcomes.filter(floors => floors.length === 2).length;
+        const hint = pairs === 0 ? `第 ${last} 层遇战` :
+            `第 ${last - 1}、${last} 层${pairs === outcomes.length ? '连战' : '可能连战'}`;
+        hints.set(id, hint);
+    }
+    return hints;
 }
 
 function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteMapModel {

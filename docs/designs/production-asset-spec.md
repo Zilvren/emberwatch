@@ -1,89 +1,47 @@
 # The end 素材生产与原生接入规格
 
-## 2026-11-30 · 工作台技能浅浮雕
+## 2026-11-30 · 休息石龛与合成工作台
 
-《The end》在 `feat/mgq/202611` 已实装。石板与分支继续使用三张原画的木框投影。每枚技能印底部的接触点固定，印面朝正面补偿原压缩量的 55%。见光边、近端薄边和贴地阴影由原生 Graphics 绘制。原图集继续提供图案与笔触。分支的端点由可见印缘反投到石板，半透明印心内能看清原有图案。印面与金环位于 `SealFace`，题字位于按钮表面单独的 Label 上。装配后保留了原有的 222 个预制体标识。
+《The end》已在 Pink/Cocos 主场景实装，最终美术认可待玩家试玩。四张 ImageGen 源稿保存在 `art-source/ashen-labyrinth/interface/`。石龛参照本作门前营地；装备、铺盖与锤砧参照本作背包的灰紫暗部、旧金属与皮革笔触。
 
-题字按两倍字号生成字形纹理，再以一半等比尺寸显示。依据实际逻辑像素调节字号，较小窗口以 18 像素为阅读目标，低于 24 逻辑像素的题字使用较重字形。实现见 `assets/game/presentation/ui/WorkbenchPlane.ts`、`assets/game/presentation/ui/CampSkillTree.ts` 和 `tools/author-gate-camp.cjs`，专项断言见 `tests/workbench-plane.test.cjs`。
+| 用途 | 源稿与游戏资源 | 原生接入与验收 |
+| --- | --- | --- |
+| 休息点背景 | `rest-alcove.png` 1586×992，游戏用 `rest-alcove.jpg` 1440×900，中央火光和地面留作视觉中心 | `RestScreen.prefab` 全屏裁切，横竖屏都保留火堆 |
+| 休息选项 | `rest-bedroll.png` 1254×1254 透明源稿，导出贴图 256×164 | 中央锚点，画面尺寸 130×83，整个选项接收点击 |
+| 工作台卡图 | `craft-items.png` 1263×1245 透明源稿，按物件裁切后输出 1024×1024 图集 | `craft-items.plist` 的 16 个帧名对应卡牌 ID。每格 256×256，内图最多 244×244，四边各留至少 6 像素。中心锚点，等比装入对应卡面 |
+| 制作锤砧 | `craft-anvil.png` 1254×1254 透明源稿，游戏用 224×224 PNG | 桌面绘制为 97×97，整个 136×112 的锤砧按钮接收点击。材料足够时外边亮起 |
 
-## 2026-11-30 · 工作台透视与墨层
-
-《The end》当前 Pink 工程为 `feat/mgq/202611`，主场景 `assets/TheEnd.scene`。标准、竖幅、超宽幅在各自九宫格的固定角部登记后缘和前缘。运行时依据这四角与灯座的椭圆参考，得到石板的消失方向和局部压缩。每个原生技能按钮使用 `UISkew`、比例和转角承载整个印记，选中环、技能名与金点继承同一变换。分支的两侧笔边从板面曲线上投出，起笔绕过根节点名。实现见 `assets/game/presentation/ui/WorkbenchPlane.ts`、`CampSkillTree.ts` 和 `tools/author-gate-camp.cjs`。
-
-`art-source/ashen-labyrinth/interface/skill-objects.png` 继续作为三枚墨印原稿。显式运行 `node tools/prepare-camp-window-art.cjs --ink-only`，按亮度保留浅色笔触，将最暗的墨底覆盖降到原来的 38%。图集继续使用 768 × 304 的 `assets/ashen-labyrinth/interface/skill-objects.png`，旧帧名与枢轴可直接复用。验证记录见 `docs/game-studios-evidence.json`。
-
-## 2026-11-30 · 营地与工作台的窗口取景
-
-《The end》已接入主游戏，实机观感待玩家确认。营地的互动底图仍为 1440 × 900 的 `gate-camp.jpg`。内置 ImageGen 参照该底图画出纵向扩景 `gate-camp-surround.png` 和横向扩景 `gate-camp-wings.png`。天空、前景、左翼、右翼分别输出 720 × 676、720 × 676、281 × 450、339 × 450 的 JPEG，按原画半分辨率登记。与主画面的交界留 1 个输出像素的搭边。原生装配由 `GateCampScreen.prefab` 引用，门缝、灯光、摊位和五个入口共用原来的营地坐标。
-
-工作台的标准图为 1440 × 900。以它为参考另画 3∶4 的 `skill-labyrinth-portrait.png` 和 3∶1 的 `skill-labyrinth-panorama.png`，分别输出 810 × 1080 和 1800 × 600 的同名 JPEG。三张背景各自登记九宫格边距，使灯、护臂、面具和粉笔各按原有比例显示。窗口宽高比小于 1.10 选竖幅，大于 2.20 选超宽幅，其间使用标准图。三种取景共用同一个 `CampSkillsScreen.prefab` 及技能墨印。
-
-原稿位于 `art-source/ashen-labyrinth/interface/`，运行资源位于 `assets/ashen-labyrinth/interface/`。用 `node tools/prepare-camp-window-art.cjs` 显式输出六张贴图。Pink 导入后，用 `node tools/author-gate-camp.cjs camp camp-skills` 单独装配这两个页面。
-
-<details><summary>四张扩景与取景原画的生成提示</summary>
-
-营地纵向扩景使用带定位的画布与营地底图。
-
-```text
-Precise environmental OUTPAINT for a responsive video game camera. Reference 1 is the EDIT TARGET: a tall portrait canvas 1040 x 1760 containing an original small, locked rectangular painting at the centre at x=132..852, y=655..1105. All the transparent space around that rectangle needs to be painted. Reference 2 is that exact immutable original provided at full resolution for visual matching. Return ONE full-bleed OPAQUE 13:22 portrait illustration. Preserve the existing rectangle at the reference 1 position and size: do NOT zoom it out or in, do not vertically move the camp, change the scale of the tents, or reimagine the gate. In particular the central slit of the stone gate must stay at the exact center of the entire portrait, the fire basin at x=44%, y=57%, bench at x=24%, y=55%, and keeper and storeroom in the same places. Paint all of the surroundings as the natural continuation of the existing brushstrokes. Top: the towering wall already stops inside the central rectangle; immediately beyond its top margin continue the SAME muted dusky pink/mauve cloudy sky, clouds subtly curling away, open quiet vast sky up to the top. Bottom: immediately beyond the existing near flagstones continue the SAME hand-painted stone courtyard, increasingly broad irregular dark dusty mauve slabs, small dry grass and chipped stones near side margins, a few warm edge highlights, unobstructed quiet foreground path fading cooler near the viewer. Left/right: naturally continue the edges of the campsite into ambient ochre stone, sparse ruins and the tent sides already there. No new characters, duplicate tents, second gateway, additional workbenches, new furniture, additional fire, columns, banners, readable marks, text/UI or picture frames. No black bars, artificial vignette, mirrored texture or blurry filler. Full bleed. Perfectly match the supplied game's matte gouache planes, desaturated plum shadows and warmly lit edges, original eye level, perspective and sparse painterly detail. This new artwork is the quiet overscan around the playable original, NOT a new design for the centre. The result needs to appear like a single continuous much taller painting.
-```
-
-营地横向扩景使用营地底图。
-
-```text
-OUTPAINT the LEFT and RIGHT of the provided original game illustration so it also works for ultrawide displays. Return one very wide panoramic painterly game background, around 3:1. Keep the supplied 16:10 painting in the precise CENTER, same camera, horizon, tents, split gate and brazier. The existing composition in the central 55 percent of the panoramic width should remain as close to the original pixels as possible, no other persons or gameplay objects. Extend outward from the left canvas shelter into unoccupied tent exterior, a low broken wall and the violet ashen stony clearing, and from the right storage tent into its trailing canvas, a winding stone sidewall and quiet paved ground. Sky extends evenly on top. No more stations, lamps, doorways, fires, figures, copies of those in frame, text, markers, overlays or labels. Unobtrusive atmospheric scenery rather than focal objects. Identical original matte gouache game painting, blocky warm side light, restrained ash-lilac and dusk-rose shadow. Continue edges so all flagstones, perspective and awnings join seamlessly. This is a scenery border for the immutable game art. Full bleed, opaque, ultra-wide landscape output.
-```
-
-工作台两张取景均以已接入的横版工作台为参考。
-
-```text
-This is an aspect-ratio adaptation of ONE existing painted game menu background for The End. Use the supplied WORKBENCH painting as a strict reference: the exact same ash-plum charcoal slate with narrow timber edging laid on old wooden worktable, small amber-glass work lamp at the upper left, worn cut-off leather bracer at the far left and folded cloth at the far upper right, single short chalk at the bench's near bottom lip. Gate outline is an extremely faint rubbing INSIDE the slate at upper left. The quiet original masked lantern keeper with the tiny amber cheek mark is drawn in faded charcoal INSIDE the upper right of the slate. Re-compose and paint space needed for a different shaped window: the lamp, mask, chalk, and texture have their real proportions. No nonuniform stretching or streaking, seamless natural timber and chalk texture. The board should still span the shot, with its left and right wooden rims clearly visible about 5–8% in and the far ledge at 11–14% from the top, the near ledge at about 88–91% from the top. Leave a quiet dark uninterrupted area in the entire middle and lower 55% of the slate for skill emblems. Original matte gouache brushwork and dusk lighting, keep the natural human mask sketch faint, no actual person outside the slate. Absolutely NO symbols, UI, diagrams of nodes, lettering, writing, cards drawn as interactive elements, labels, circles, ink lines connecting nodes, frames for UI, or changes to the setting. Full bleed, opaque. Create a tall 3:4 (0.75 width/height) portrait painting designed for tablet and phone. The slate itself is upright, an ordinary physical portrait format drawing board, NOT a distorted stretched landscape. Allow real, softly varied ashen stone texture over the large central surface. Place the lamp and the face in the upper portion as in the reference with the face's full mask above the top 41% of the whole image. The chalk remains near the bottom right of center.
-```
-
-```text
-This is an aspect-ratio adaptation of ONE existing painted game menu background for The End. Use the supplied WORKBENCH painting as a strict reference: the exact same ash-plum charcoal slate with narrow timber edging laid on old wooden worktable, small amber-glass work lamp at the upper left, worn cut-off leather bracer at the far left and folded cloth at the far upper right, single short chalk at the bench's near bottom lip. Gate outline is an extremely faint rubbing INSIDE the slate at upper left. The quiet original masked lantern keeper with the tiny amber cheek mark is drawn in faded charcoal INSIDE the upper right of the slate. Re-compose and paint space needed for a different shaped window: the lamp, mask, chalk, and texture have their real proportions. No nonuniform stretching or streaking, seamless natural timber and chalk texture. The board should still span the shot, with its left and right wooden rims clearly visible about 5–8% in and the far ledge at 11–14% from the top, the near ledge at about 88–91% from the top. Leave a quiet dark uninterrupted area in the entire middle and lower 55% of the slate for skill emblems. Original matte gouache brushwork and dusk lighting, keep the natural human mask sketch faint, no actual person outside the slate. Absolutely NO symbols, UI, diagrams of nodes, lettering, writing, cards drawn as interactive elements, labels, circles, ink lines connecting nodes, frames for UI, or changes to the setting. Full bleed, opaque. Create an ULTRAWIDE landscape panoramic painting, three times wider than high (3:1). It is a real unusually wide wooden workbench and a long slate, viewed from the same slightly raised camera. Extend the slate, rims and wood with individual brushmarks, never a stretched or repeated texture. Keep the lamp and bracer at the visible left end and the cloth at the right end. The ghosted gate rubbing sits in the left third and the faint charcoal mask in the right third. Calm darker centre, extra wood around the outer ends.
-```
-
-</details>
-
-## 2026-11-30 · 工作台石板、技能墨印与详情插画
-
-《The end》技能工作台已接入主场景，玩家确认保留圆印造型与分支，实机桌面构图待试玩。内置 ImageGen 先参照 `gate-camp.jpg` 与 `standing-reference.png` 绘制工作台近景和执灯人修习图，再合成为 1585 × 992 的 `art-source/ashen-labyrinth/interface/skill-labyrinth.png`。运行版 `assets/ashen-labyrinth/interface/skill-labyrinth.jpg` 为 1440 × 900，沿用原有 SpriteFrame UUID。标准构图和两张补充构图共用圆印与连线，选图与分片边距见本页的窗口取景记录。
-
-`art-source/ashen-labyrinth/interface/skill-objects.png` 是 2172 × 724 的透明原画。三枚圆印按等宽格等比缩进 252 × 252 帧，四周留透明护边。运行图集 `skill-objects.png` 为 768 × 304，`skill-objects.plist` 的帧名使用技能 ID。第四帧 `ink-stroke` 取自靴底下方原画坐标 (194, 537) 的 322 × 35 笔触，以笔迹亮度提取透明度，供详情标题和学习操作复用。详情的脚步、防御和抽牌图沿用 `illustrations.plist` 内的 `lab_step`、`lab_steady` 和 `lab_open`。
-
-Pink 导入图集后显式运行 `node tools/author-gate-camp.cjs camp-skills` 装配技能页。运行时由 `assets/game/presentation/ui/CampSkillTree.ts` 绘制前置线并更新选中、学习和资源状态。
-
-<details><summary>两张原画的生成提示</summary>
-
-工作台底图由营地工作台近景与执灯人灰紫拓绘两张研究稿合成。
-
-```text
-Precise art-directed compositing edit for original hand-painted game The End. 16:10 landscape, no text or UI. REFERENCE 1 is the physical camp workbench/environment, its hand-painted gouache style and ash-mauve/ember palette. REFERENCE 2 is the existing graphic design to bring ONTO the workbench. Retain the muted dark charcoal training folio surface, a light architectural rubbing of the split gate on the left, and a quiet original masked keeper portrait on the RIGHT as a drawing actually made on the physical material. Compose a new, clearly legible, single full-bleed painting of the camp's wooden WORKBENCH, as if standing at the desk and looking down. Mostly overhead with just enough oblique angle to show the worn wooden near edge and thickness, strongly tangible tabletop. The large nearly horizontal worn dark-plum slate training board is physically laid on that table, taking about 82-88% of the width and 78% of the height (top edge about 14% of image height, bottom edge around 91%). Make its dark writing area very broad, near rectangular in low perspective so future flat circular ink seals read as ink on it. A narrow but unmistakable dark timber frame around it, scuffed side grain and perspective seams, at bottom a visible thick timber front lip. A little memo sheet/cloth under the right edge; closely grouped props confined to the outer 8% edges, not on the interactive field: partially cropped matte leather forearm guard and small plain amber-glass worklamp in upper left casting a warm pool on wood, chunky chalk stub and chalk crumbs at the front, a folded muted cloth at upper right. Physical contact shadows under the board. Almost no distant scenery; the whole screen unmistakably takes place ON THE WORKBENCH. The split gate should be a faint diagram rubbed into the left half of the slate, receding in low contrast. Add the keeper only as a faint charcoal portrait drawn into the slate at the upper right (head around 75% of full image width, 32% height). Confine the entire portrait to the INSIDE of the board; chalk pencil contours, rubbed graphite hatching and some erased areas, much darker and less dominant than reference 2. A tiny dusting of amber in the mask cheek; no actual person standing behind or above the table. The left and central 60% of the slate must be a dark uninterrupted quiet field available for dynamically rendered UI, and lower right available for a separate note. Large flat hand-painted planes, ash violet and grey-pink, weathered dark umber, few warm highlights with cool purple ambient shadow. Harmonize painterly craft of the camp art, broad simple animated-film brushwork, rugged tactile surfaces. No etched copper plate, intricate maze, bright orange, gold filigree, bright parchment, modern vector graphics, labels, symbols, circular marks, lines connecting nodes, typography or fake writing. The skill tree itself will be drawn by the game engine, so paint none of it. The workbench is the framing and protagonist for this shot.
-```
-
-墨印使用透明背景。
-
-```text
-Production game UI art asset: precisely three ivory dry-brush pictogram emblems arranged in one straight horizontal row on genuine transparent background, a WIDE 3:1 sheet. Only three equal-size circles, centered at 1/6, 1/2 and 5/6 of width, fully visible with generous empty gutters, not touching. Each is a handmade circular charcoal ink seal: a filled very dark soot-plum circular wash with subtly irregular feathered edge, bordered by a single continuous worn pale grey-ivory hand-brushed ring. Inside each disk, a highly legible bold pictogram painted in warm ivory dry-brush strokes. LEFT seal: profile of a traveller's boot planting firmly onto the ground, toe to the left, 2 horizontal short grounding brush strokes beneath the sole, simplified silhouette. CENTER seal: unmistakable pointed shield with a central stroke/ridge and one short oblique incoming mark stopped at the edge, a graphic for defence. RIGHT seal: a fan of three slightly overlapping slim playing CARDS with outward flick gestures, only their top corners and one central simple vertical stroke visible, representing drawing an extra card; NO numerals or suit symbols. SAME quiet hand-painted line weight and circular diameter for all three. Original gouache and dry-brush ink emblem system of an ash-and-lantern survival game. Very simple strong silhouettes and lively uneven widths, warm bone on near-black. Emblems will each be seen at 58 pixels so clarity and a bold inner glyph are paramount; give each glyph space inside its ring, do not overdistress. No separate shadows, calligraphy, lettering, numerals, words, control symbols, checkmarks, extra icons, arrows, gold accents, dots signifying levels, drop shadows, gradients, metallic or 3D medallions, square borders, ornate decorations or surrounding paper. Alpha transparent outside the three disks; dark solid fill within disks. One emblem per equally wide cell.
-```
-
-</details>
-
-
-## 2026-11-29 · 地下迷宫的十套战斗演员与环境
-
-《The end》怪物制作分支已接入十套原生 Spine 3.8.75 演员。每个演员都有 ImageGen 原始透明画 `painting.png`、规范化的 `master.png`、独立拆件和轴点登记、可编辑 `.spine`、实际导出的图集、Cocos Prefab 及战斗绑定。画面保留原始宽高比，可见部分长边规范为 500 像素，四边各留 6 像素。每只采用 9 至 11 个独立图像插槽，固定落脚基线与游戏显示宽度。部件按中立站姿重组后逐像素核对透明度和颜色。
-
-作者轨道包括待机、蓄势、攻击、受击和死亡。玩家确认原地发力也可算作攻击。每次出手在唯一的 `impact` 帧结算，主角在同一帧受击或显示格挡。原地演员设置 `stationaryAttack`，整段攻击保持战斗站位。扑咬、冲锋和俯冲的演员使用 `Approach` 轨道，根据主角轮廓确定接近距离。本批近身动作的接触姿势停留 0.09 秒。登记见 `tools/spine/underground-bestiary.cjs` 与 `tools/spine/underground-motion.cjs`。
-
-风神皮囊的 11 个插槽由 15 根骨骼控制。袋腹和侧片共用按原画坐标登记的两块加权网格。待机时袋身呼吸，攻击时后侧袋壁先鼓起，风压随即传到朝向主角的前侧袋壁。前壁在 0.42 秒绷紧时结算一次伤害，0.84 秒收势。下摆和扎口固定，两根绳尾错拍回摆。倒下时袋腹逐渐瘪下，绳结落稳。对应工程为 `art-source/ashen-labyrinth/battle-bestiary/bag-of-winds/bag-of-winds.spine`。
-
-六张地下房间原画位于 `backgrounds/underground/`，配合沉水窟、沉潮井和沉灯庭组成九张战斗背景。地图使用 768 × 2048 的地下测绘羊皮纸。显式运行 `python tools/author-battle-room-backgrounds.py` 生成运行图，已发布房间的资源 UUID 继续复用。新演员与已有演员共用 `tools/spine/bestiary-author.cjs` 和 `tools/spine/install-labyrinth-actors.cjs`。
+运行资源目录为 `assets/ashen-labyrinth/interface/`。Pink 先导入位图与图集，保留同名 `.meta`；合成图集 UUID 为 `5d16e616-8668-4566-912d-6af7470b288b`。用 `node tools/author-rest-site.cjs` 和 `node tools/build-recipe-ui.cjs --popup-only` 单独装配预制体。工作台同时使用原有 `skill-workbench.jpg`、`journal-leaf.png`、`card-rarity.plist`、`control-icons.plist`。桌面、窄屏、多产物及缺件状态已用主场景实际输入核对，截图见 `output/playwright/rest-site/`。
 
 ## 2026-11-29 · 执灯人格挡反馈
 
 《The end》已实装。焦土迷宫里，执灯人通过收掌出牌触发格挡牌效，血条旁的盾形计数显示当前格挡。完全抵消敌方伤害时显示「完全格挡」浮字。旧盾形预制体 `BlockBurst`、主场景引用和获得格挡时的数值浮字已移除，露出角色动作和碎牌。原先共用盾形特效的抽牌、装备与敌方蓄势提示直接显示浮字。实现在 `assets/TheEnd.scene` 和 `assets/game/presentation/GameDirector.ts`。
+
+## 2026-11-30 · 折光石廊地图与四类节点（已接入）
+
+《The end》的纵向石廊原画为 1024×1536，放大镜与营地火盆排在一张 1774×887 的透明原画上。两张都用 ImageGen 参照项目原画重绘，源稿分别为 `art-source/ashen-labyrinth/interface/trail-court.png` 和同目录下的 `trail-waymarks.png`。战斗标记直接取 `art-source/ashen-labyrinth/combat-ui/intent-attack.png`，首领取垂幡守像的 `art-source/ashen-labyrinth/battle-bestiary/veil-idol/parts/mask.png`。
+
+显式执行 `node tools/prepare-trail-art.cjs` 将石廊编码为 JPEG（质量 93，4:4:4），再按各自剪影裁取四个节点、等比缩放并透明补齐到 240×240。导入位置为 `assets/ashen-labyrinth/interface/trail-*`，场景与只读地图通过原有的 SpriteFrame UUID 引用素材。预制件的显式组装入口为 `node tools/build-deck-map-ui.cjs --route-folio`。
+
+每个候选有 144×144 的原生按钮，94×94 的绘画图标从上方受光。当前地点和地标使用 56×56 的绘画，普通历史节点为 40×40。主图与只读图共用素材，石庭原画由视口遮罩裁切并保持宽高比。节点定位和脚印由 `assets/game/presentation/map/RouteMap.ts`、`RoutePoint.ts` 与 `TrailEngraving.ts` 负责。主图的选择从 78% 放大至原尺寸，历时 0.18 秒，系统要求减少动态效果时直接出现。
+
+### 此前的线稿方案
+
+《The end》使用同系列的 Tabler `search` 替换搜刮和补给原先共用的问号。源 PNG 为 240×240，透明轮廓保留，导入时将 RGB 置为白色，由原生 Sprite 指定墨色。新资源为 `assets/resources/ui/map-icons/search.png`，SpriteFrame 为 `bfc05bf4-adf6-417e-9cd3-fe5ab11b5b2c@f9941`，许可证沿用同目录的 MIT 文本。[Tabler 3.53.0 源文件](https://cdn.jsdelivr.net/npm/@tabler/icons-png@3.53.0/icons/outline/search.png)
+
+旧版地图使用这组 62×62 的线稿与右栏图例。非迷宫场景仍可通过 `assets/prefabs/ui/RoutePoint.prefab` 读取原有线稿。
+
+## 2026-11-29 · 共用牌底图集
+
+《The end》游戏和 Web 工坊已实装。源纸纹由 ImageGen 内置工具制作，保存在 `art-source/ashen-labyrinth/combat-ui/card-stock-source.png`，提示词同目录。用 `python tools/author-card-stock.py` 显式打包，输出 1920×600 的 `assets/ashen-labyrinth/interface/card-stock.png` 及原生图集描述 `card-stock.plist`。从左到右是中性、普通、稀有、史诗、传说，单格 384×600。四档沿用边框原图集的内沿遮罩，中性格裁切面板四角。装饰框取既有 `card-rarity.plist`，通过图集原生引用导入。
+
+五格使用同一材质、椭圆形明度渐变与内沿暗边强度，各格按对应框形裁切。牌面净空由左上 (24, 66) 起，名义尺寸 336×510 像素。原生给画布注册 256×400 设计单位，随现有卡面比例缩放并上移 14 个单位，沿用 224×340 卡面基准。`HandCard.prefab`、`RewardCard.prefab` 和 `SelectableCard.prefab` 共用同一遮罩图集和彩绘材质。悬停和选中分别提亮 2.3% 和 4.5%。`card-rarity.png` 提供四档边框，工坊奖励池缩略图使用完整图集单格比例呈现边框。
+
+彩绘源稿 `art-source/ashen-labyrinth/combat-ui/card-vellum-source.png` 为 1024×1536，使用内置 ImageGen 制作，同目录保留生成提示词。`python tools/author-card-stock.py` 配准并输出 768×600 的 `card-vellum.png`。左格为带八角回廊的综合色，右格以公共纸纹和 `card.rules.paper` 调出浅洗，再融入同一张底稿的颜色。每格均为 384×600，两个色格沿用同一套卡面坐标。
+
+`CardPresentation.ts` 通过 `card-paper.effect` 按纸底遮罩剪裁彩绘，用窄渐变混合两个色格。缺省材质取 `theme.json` 的 `card.stock` 和 `card.rules.paper`。正面分界在卡面高度 60%，展开说明时上移到 19%。物资卡按 `CardViewModel.ts` 中共享的版面规则放置分界，跟随画窗底和说明长度。
+
+矩形绘画图集通过 `card-illustration.effect` 的局部坐标做四沿渐融，侧边、顶部和底部的宽度分别为插画的 12.5%、17.5% 和 24.5%。底稿的相应色块从插画边缘透出。透明物品采用图集内原有的透明通道。体力徽章取 `stamina-seal.png`。Web 工坊通过 `card-component.css` 取同一张彩绘和浅纸，奖励池的分界贴合缩略图下缘。普通构建读取已导入素材。[通用规则与实机对照](card-rarity.md)
 
 ## 2026-11-28 · 营地陈列与迷宫技能图
 

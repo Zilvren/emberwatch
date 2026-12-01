@@ -46,11 +46,9 @@ function saveCampPrefab(g) {
     const taken = new Set();
     for (const [key, info] of fileIds(g.graph)) {
         const formerSignPath = key.replace(/\/CampPainting\/Inscriptions\/(camp-[a-z]+)-sign/, '/CampControls/$1/$1-sign');
-        const formerSealPath = key.replace('/ButtonSurface/SealFace/@cc.UISkew', '/@cc.UISkew')
-            .replace('/ButtonSurface/SealFace/@cc.UIOpacity', '/ButtonSurface/Seal/@cc.UIOpacity')
-            .replace('/ButtonSurface/SealFace/', '/ButtonSurface/');
-        const old = previous.get(key) ?? previous.get(formerSignPath) ?? previous.get(formerSealPath)
-            ?? previous.get(key.replace('/camp-skills', '/camp-bench'));
+        const formerBookButton = key.replace(/\/BookSpread\/Writing\/(camp-audio|camp-back)(?=\/|$)/, '/$1');
+        const old = previous.get(key) ?? previous.get(formerSignPath) ?? previous.get(formerBookButton) ??
+            previous.get(key.replace('/camp-skills', '/camp-bench'));
         info.fileId = old && !taken.has(old.fileId) ? old.fileId : N.identifier(g.file + ':' + key);
         taken.add(info.fileId);
     }
@@ -90,23 +88,17 @@ function button(g, parent, id, caption, x, y, w, h, variant) {
         g.graph[r.__id__].__type__ === N.script('ButtonAction')) };
 }
 
-function paintedFrame(image) {
+function paintedProp(g, parent, name, image, x, y, w, h, tint) {
     const file = path.extname(image) ? image : image + '.png';
     const propFrame = Object.values(N.read('assets/ashen-labyrinth/interface/' + file + '.meta').subMetas)
         .find(item => item.importer === 'sprite-frame');
-    return N.asset(propFrame.uuid, 'cc.SpriteFrame');
-}
-
-function paintedProp(g, parent, name, image, x, y, w, h, tint) {
     const node = g.node(name, parent, x - 720, 450 - y, w, h);
     g.component(node, 'cc.Sprite', { ...N.cleanComponent(N.spriteTemplate), _customMaterial: null,
-        _spriteFrame: paintedFrame(image), _sizeMode: 0, _type: 0, _trim: false, _color: N.color(tint) });
+        _spriteFrame: N.asset(propFrame.uuid, 'cc.SpriteFrame'), _sizeMode: 0, _type: 0, _trim: false, _color: N.color(tint) });
     return node;
 }
 
-// Ink and props are children of the painting. The separate, larger input areas follow the same coordinates.
-function station(g, controls, markings, id, [x, y, w, h], caption, [inkX, inkY, width, font, color, angle]) {
-    const node = g.node(id, controls, x - 720, 450 - y, w, h);
+function nativeCampButton(g, node, id) {
     const actionType = N.script('ButtonAction');
     const handler = g.add({ __type__: 'cc.ClickEvent', target: N.ref(node), component: 'ButtonAction',
         _componentId: actionType, handler: 'activate', customEventData: '' });
@@ -114,6 +106,13 @@ function station(g, controls, markings, id, [x, y, w, h], caption, [inkX, inkY, 
         _interactable: true, _transition: 0, _target: N.ref(node), clickEvents: [N.ref(handler)] });
     const action = g.component(node, actionType, { actionId: id });
     const presentation = g.component(node, N.script('ButtonPresentation'));
+    return {action, presentation};
+}
+
+// Ink and props are children of the painting. The separate, larger input areas follow the same coordinates.
+function station(g, controls, markings, id, [x, y, w, h], caption, [inkX, inkY, width, font, color, angle]) {
+    const node = g.node(id, controls, x - 720, 450 - y, w, h);
+    const {action, presentation} = nativeCampButton(g, node, id);
     const tag = g.node(id + '-sign', markings, inkX - 720, 450 - inkY, width, font + 9);
     if (angle) {
         const half = angle * Math.PI / 360;
@@ -136,11 +135,6 @@ function campScreen() {
     const g = prefab(screenFile, 'GateCampScreen', 'camp');
     component(g, g.root, 'cc.UITransform')._contentSize.width = 2 * (1440 - gateAxis);
     g.component(g.root, 'cc.Mask', { _type: 0, _inverted: false });
-    const surround = g.node('Surround', g.root, paintingOffset);
-    paintedProp(g, surround, 'Sky', 'gate-camp-sky.jpg', 720, -674, 1440, 1352, 'ffffff');
-    paintedProp(g, surround, 'Court', 'gate-camp-court.jpg', 720, 1574, 1440, 1352, 'ffffff');
-    paintedProp(g, surround, 'West', 'gate-camp-west.jpg', -279, 450, 562, 900, 'ffffff');
-    paintedProp(g, surround, 'East', 'gate-camp-east.jpg', 1777, 450, 678, 900, 'ffffff');
     const art = g.node('CampPainting', g.root, paintingOffset);
     const painting = g.component(art, 'cc.Sprite', { ...N.cleanComponent(N.spriteTemplate),
         _spriteFrame: N.asset(frame.uuid, 'cc.SpriteFrame'), _sizeMode: 0, _type: 0,
@@ -184,15 +178,9 @@ function campPage(key, roomImage) {
     const name = campPages[key];
     const g = prefab(pageFile(name), name, key);
     const room = g.node('Room', g.root);
-    const setting = paintedProp(g, room, 'Setting', roomImage, 720, 450, 1440, 900, 'ffffff');
+    paintedProp(g, room, 'Setting', roomImage, 720, 450, 1440, 900, 'ffffff');
     const content = g.node('PageContent', g.root);
-    return { g, room, setting, content };
-}
-
-function pageBack(g, content, initialButton) {
-    const back = button(g, content, 'camp-back', '返回营地', 511, 324, 156, 55, 'quiet');
-    g.component(g.root, N.script('ButtonFocusGroup'), { backAction: 'camp-back', initialButton: N.ref(initialButton ?? back.node) });
-    return back;
+    return { g, room, content };
 }
 
 function roomButton(g, parent, id, caption, w, h, variant = 'quiet') {
@@ -255,120 +243,69 @@ function engraving(g, parent, name, points, fill, stroke, width, closed = false)
         fill:N.color(fill), outline:N.color(stroke), outlineWidth:width});
 }
 
-function chalkFocus(g, item, halfWidth, y) {
-    const ring = g.graph[item.presentation.focusRing.__id__].node.__id__;
-    component(g, ring, 'cc.Graphics')._enabled = false;
-    engraving(g, ring, 'ChalkFocus', [[-halfWidth,y],[-9,y+1],[halfWidth,y+.4]], '000000', 'ffe2af', 2);
-}
-
-function inkArc(radius, start, end) {
-    return Array.from({length:30}, (_, i) => {
-        const angle = (start + (end - start) * i / 29) * Math.PI / 180;
+function octagon(radius) {
+    return Array.from({length:8}, (_, i) => {
+        const angle = (i + .5) * Math.PI / 4;
         return [Math.cos(angle) * radius, Math.sin(angle) * radius];
     });
 }
 
-function skillInk(g, parent, name, frame, x, y, width, height) {
-    if (!frame) throw Error('Missing imported SpriteFrame for ' + name);
-    const node = g.node(name, parent, x, y, width, height);
-    const sprite = g.component(node, 'cc.Sprite', {...N.cleanComponent(N.spriteTemplate),
-        _spriteFrame:N.asset(frame.uuid, 'cc.SpriteFrame'), _customMaterial:null,
-        _color:N.color('ffffff'), _sizeMode:0, _type:0, _trim:false});
-    return {node, sprite:N.ref(sprite)};
-}
-
-function sealEdge(g, face) {
-    const rim = g.node('Rim', face, 0, 14, 86, 86);
-    const lip = inkArc(39.5, 168, 371);
-    // The edge is thickest on the near side. A short shadow and a warm upper-left edge face the camp lamp.
-    function underside(dx, dy) {
-        return lip.map(([x,y], i) => {
-            const falloff = Math.sin(Math.PI * i / (lip.length - 1));
-            return [x + dx * falloff, y - dy * falloff];
-        }).reverse();
-    }
-    const shadow = engraving(g, rim, 'Contact', [...lip, ...underside(2.7, 6.5)], '221a23', '221a23', 0, true);
-    g.graph[shadow].fill.a = 135;
-    engraving(g, rim, 'NearEdge', [...lip, ...underside(1.5, 3.8)], '645047', '645047', 0, true);
-    const light = engraving(g, rim, 'LampEdge', inkArc(40.2, 76, 156), '000000', 'c5a380', 1.05);
-    g.graph[light].outline.a = 195;
-}
-
-function skillMarker(g, chart, id, x, y, frames) {
-    const item = roomButton(g, chart, 'camp-select-' + id, '', 148, 134);
+function skillSeal(g, chart, id, x, y, glyph) {
+    const item = roomButton(g, chart, 'camp-select-' + id, '', 134, 98);
     position(g, item.node, chart, x, y);
     g.graph[item.action.__id__].payload = id;
     item.presentation.transparentSurface = true;
     const surface = item.presentation.surface.__id__;
-    const face = g.node('SealFace', surface, 0, 0, 96, 96);
-    g.component(face, 'cc.UISkew', {_skew:{__type__:'cc.Vec2', x:0, y:0}, _rotational:false});
-    g.component(face, 'cc.UIOpacity', {_opacity:255});
-    sealEdge(g, face);
-    const selected = g.node('Selected', face, 0, 14, 98, 98);
-    engraving(g, selected, 'UpperArc', inkArc(46, 16, 190), '000000', 'f4d096', 2);
-    engraving(g, selected, 'LowerArc', inkArc(46, 203, 362), '000000', 'd2a76c', 1.7);
-    g.graph[selected]._active = false;
-    const seal = skillInk(g, face, 'Seal', frames[id], 0, 14, 84, 84);
-    item.presentation.paintedIcon = seal.sprite;
-    const learned = g.node('Learned', face, 33, -15, 16, 16);
-    const socket = g.shape('Socket', 0, 0, 14, 14, '332633', 255, true);
-    const ember = g.shape('Ember', 0, 0, 8, 8, 'f8cb84', 255, true);
-    position(g, socket, learned, 0, 0);
-    position(g, ember, learned, 0, 0);
-    g.graph[learned]._active = false;
+    const seal = g.node('Seal', surface, 0, 15, 65, 65);
+    engraving(g, seal, 'Socket', octagon(31), '33252a', 'd6ac73', 2.7, true);
+    engraving(g, seal, 'Die', octagon(25), '49352d', '9f7544', 1, true);
+    glyph.forEach((line, i) => engraving(g, seal, 'Cut' + i, line, '38282c', 'ffe0a0', 2.4));
+    const selected = g.node('Selected', surface, 0, 15, 75, 75);
+    engraving(g, selected, 'Bezel', [...octagon(37), octagon(37)[0]], '302126', 'ffe3a7', 3);
+    const learned = g.node('Learned', surface, 23, 39, 26, 26);
+    engraving(g, learned, 'Wax', octagon(11), 'dcb270', '483125', 1.3, true);
+    engraving(g, learned, 'Incision', [[-6,0],[-2,-4],[6,5]], '392829', '493124', 2);
+    const inscriptionWidth = id === 'footing' ? 120 : 78;
+    shape(g, surface, 'Inscription', 0, -26, inscriptionWidth, 31, '302327', 230);
     const caption = g.graph[item.presentation.caption.__id__], title = caption.node.__id__;
-    position(g, title, surface, 0, -37);
-    g.graph[title]._lscale = N.vec(.5,.5,1);
-    Object.assign(caption, {_fontFamily:'"SimSun", "Songti SC", "Noto Serif CJK SC", serif',
-        _fontSize:52, _lineHeight:62, _enableOutline:true, _outlineColor:N.color('302630',228), _outlineWidth:1.6});
-    Object.assign(component(g, title, 'cc.UITransform')._contentSize, {width:296, height:92});
-    chalkFocus(g, item, id === 'footing' ? 48 : 28, 0);
+    position(g, title, surface, 0, -26);
+    Object.assign(caption, {_fontSize:23, _lineHeight:27});
+    component(g, title, 'cc.UITransform')._contentSize = {__type__:'cc.Size', width:inscriptionWidth, height:29};
     return item;
 }
 
 function skillTree() {
-    const {g, content, setting} = campPage('camp-skills', 'skill-labyrinth.jpg');
-    component(g, setting, 'cc.Sprite')._type = 1;
+    const {g, content} = campPage('camp-skills', 'skill-workbench.jpg');
     const {back} = roomChrome(g, content, '技能树', false);
-    const shade = g.graph.find(entry => entry.__type__ === N.script('SceneShade'));
-    Object.assign(shade, {top:100, topDepth:165, bottom:81, tint:N.color('1b1820')});
-    back.presentation.transparentSurface = true;
-    chalkFocus(g, back, 46, -22);
-    const chart = g.node('LabyrinthChart', content, -180, 0, 560, 320);
-    const routes = g.node('ChalkRoutes', chart);
-    const chalk = g.component(routes, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
-    const frames = Object.fromEntries(Object.values(N.read('assets/ashen-labyrinth/interface/skill-objects.plist.meta').subMetas)
-        .map(frame => [frame.name, frame]));
-    const nodes = [
-        skillMarker(g, chart, 'footing', 0, 85, frames),
-        skillMarker(g, chart, 'guard', -154, -78, frames),
-        skillMarker(g, chart, 'initiative', 154, -78, frames),
+    const chart = g.node('LabyrinthChart', content, -196, -18, 810, 540);
+    paintedProp(g, chart, 'EngravedPlan', 'skill-labyrinth.jpg', 720, 450, 810, 540, 'f3ddc3');
+    const paths = [
+        ['footing', [[0,-249],[0,-180]]],
+        ['guard', [[0,-157],[0,-86],[-48,-86],[-83,-58],[-83,-24],[-121,-24],[-140,-8],[-140,21],[-183,47]]],
+        ['initiative', [[0,-157],[0,-52],[48,-52],[80,-26],[80,3],[126,3],[152,27],[152,57],[184,75]]],
     ];
-    const note = g.node('Detail', content, 452, -140, 376, 370);
+    const routes = paths.map(([id, points]) => {
+        engraving(g, chart, id+'-recess', points, '352329', '392821', 8);
+        return N.ref(engraving(g, chart, id, points, '352329', 'd7ad77', 3.6));
+    });
+    const nodes = [
+        skillSeal(g, chart, 'footing', 0, -160, [
+            [[-15,-10],[-4,-10],[2,-4],[3,5],[10,9]], [[-13,-5],[-5,-5],[-2,0],[-1,8],[5,12]], [[5,-11],[13,-11]]]),
+        skillSeal(g, chart, 'guard', -183, 48, [
+            [[0,-14],[-10,-5],[-12,9],[0,13],[12,9],[10,-5],[0,-14]], [[0,-8],[0,7]]]),
+        skillSeal(g, chart, 'initiative', 184, 76, [
+            [[-15,0],[-8,6],[0,9],[8,6],[15,0],[8,-6],[0,-9],[-8,-6],[-15,0]], [[0,4],[4,0],[0,-4],[-4,0],[0,4]]]),
+    ];
+    const note = g.node('Detail', content, 485, 0, 260, 210);
     g.component(note, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
-    g.component(note, N.script('PaperPanel'), {fill:N.color('292229',248), line:N.color('9c8070',132),
-        innerLine:N.color('bda48d',47), lineWidth:1, corner:4});
-    skillInk(g, note, 'TitleStroke', frames['ink-stroke'], 0, 0, 280, 57);
-    const name = pageInk(g, note, 'SkillName', '', 0, 138, 290, 44, 31, '352b30');
-    const illustration = g.node('Study', note, 0, 0, 184, 132);
-    const study = g.component(illustration, 'cc.Sprite', {...N.cleanComponent(N.spriteTemplate),
-        _spriteFrame:null, _customMaterial:null, _color:N.color('f5e9dc'), _sizeMode:0, _type:0, _trim:false});
-    const fee = pageInk(g, note, 'Fee', '', 0, 28, 298, 31, 21, 'e7c898');
-    const effect = pageInk(g, note, 'DetailEffect', '', 0, -26, 298, 82, 22, 'f1e4ce', {wrap:true, lineHeight:30});
-    const learn = roomButton(g, note, 'camp-learn', '学习', 180, 48, 'primary');
-    component(g, learn.node, 'cc.UITransform')._contentSize.height = 66;
-    const key = skillInk(g, learn.presentation.surface.__id__, 'InkKey', frames['ink-stroke'], 0, 0, 164, 54);
-    learn.presentation.paintedSurface = key.sprite;
-    learn.presentation.transparentSurface = true;
-    position(g, g.graph[learn.presentation.caption.__id__].node.__id__, learn.presentation.surface.__id__, 0, 0);
-    const status = pageInk(g, learn.node, 'TrainingStatus', '', 0, 0, 226, 40, 22, 'ddc5a3', {align:1});
+    g.component(note, N.script('PaperPanel'), {fill:N.color('322524',241), line:N.color('ad8752',196),
+        innerLine:N.color('e4ba85',88), lineWidth:1.2, corner:7});
+    const fee = pageInk(g, note, 'Fee', '', 0, 75, 224, 33, 23, 'ecc383');
+    const effect = pageInk(g, note, 'DetailEffect', '', 0, 8, 224, 86, 24, 'f4e4c8', {wrap:true, lineHeight:31});
+    const learn = roomButton(g, note, 'camp-learn', '学习', 168, 50, 'primary');
     g.graph[note]._active = false;
-    g.component(content, N.script('CampSkillTree'), {nodes:nodes.map(n=>n.action), chalk:N.ref(chalk), chart:N.ref(chart), painting:N.ref(setting),
-        landscape:paintedFrame('skill-labyrinth.jpg'), portrait:paintedFrame('skill-labyrinth-portrait.jpg'),
-        panorama:paintedFrame('skill-labyrinth-panorama.jpg'),
-        note:N.ref(note), skillName:N.ref(name), study:N.ref(study),
-        illustrations:N.asset(N.uuid('assets/ashen-labyrinth/interface/illustrations.plist'), 'cc.SpriteAtlas'),
-        fee:N.ref(fee), effect:N.ref(effect), learn:learn.action, trainingStatus:N.ref(status)});
+    g.component(content, N.script('CampSkillTree'), {nodes:nodes.map(n=>n.action), routes, chart:N.ref(chart),
+        note:N.ref(note), fee:N.ref(fee), effect:N.ref(effect), learn:learn.action});
     focusRoom(g, back.node);
     saveCampPrefab(g);
 }
@@ -409,14 +346,33 @@ function taskJournal() {
     const text = g.node('Writing', spread);
     const opacity = g.component(text, 'cc.UIOpacity', {_opacity:255});
     pageInk(g, text, 'Day', '', -285, 178, 345, 50, 26, '775541', {align:1, key:'camp-journal/day'});
-    pageInk(g, text, 'BookTitle', '篝火日志', -280, 86, 425, 96, 68, '50382d', {align:1});
+    pageInk(g, text, 'BookTitle', '任务日志', -280, 86, 425, 96, 68, '50382d', {align:1});
     shape(g, text, 'TitleRule', -283, 13, 170, 2, 'aa8254', 180);
-    pageInk(g, text, 'Heading', '当前任务', 281, 164, 350, 76, 43, '50382d');
+    pageInk(g, text, 'Heading', '', 281, 164, 350, 76, 43, '50382d', {key:'camp-journal/heading'});
     shape(g, text, 'WritingRule', 285, 112, 354, 2, '94744e', 180);
-    pageInk(g, text, 'EmptyTasks', '暂无进行中的任务。', 292, 43, 369, 75, 30, '69503d');
-    g.component(content, N.script('CampTaskJournal'), {spread:N.ref(spread), hinge:N.ref(hinge), turningLeaf:leafSprite, writing:N.ref(opacity)});
-    button(g, content, 'camp-audio', '声音开启', -554, 324, 64, 55, 'quiet');
-    pageBack(g, content);
+    pageInk(g, text, 'TaskTitle', '', 281, 60, 350, 58, 36, '50382d', {key:'camp-journal/title'});
+    pageInk(g, text, 'Instruction', '', 281, -19, 350, 86, 25, '69503d', {key:'camp-journal/instruction', wrap:true, lineHeight:36});
+    pageInk(g, text, 'Reward', '', 281, -128, 350, 54, 28, '684629', {key:'camp-journal/reward'});
+    const sound = g.node('camp-audio', text, -101, -221, 112, 64);
+    const soundButton = nativeCampButton(g, sound, 'camp-audio');
+    const seal = g.node('BellSeal', sound, -26, 0, 44, 44);
+    const ink = g.component(seal, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
+    const soundCaption = pageInk(g, sound, 'SoundCaption', '有声', 20, 0, 55, 40, 23, '80503a', {align:1});
+    g.graph[soundButton.action].caption = g.graph[soundButton.presentation].caption = N.ref(soundCaption);
+
+    const close = g.node('camp-back', text, 509, -221, 145, 64);
+    const closeButton = nativeCampButton(g, close, 'camp-back');
+    const tab = g.node('ClothBookmark', close, 0, 0, 134, 47);
+    const fabric = paintedProp(g, tab, 'Fabric', 'camp-countercloth', 720, 450, 134, 47, 'ffffff');
+    const ribbon = g.graph[fabric]._components.find(r => g.graph[r.__id__].__type__ === 'cc.Sprite');
+    const closeCaption = pageInk(g, tab, 'CloseCaption', '合上', 0, 1, 104, 40, 25, 'f5d7a4', {align:1});
+    g.graph[closeButton.action].caption = g.graph[closeButton.presentation].caption = N.ref(closeCaption);
+    g.graph[closeButton.presentation].surface = N.ref(tab);
+    g.component(content, N.script('CampTaskJournal'), {
+        spread:N.ref(spread), hinge:N.ref(hinge), turningLeaf:leafSprite, writing:N.ref(opacity),
+        sound:N.ref(soundButton.presentation), seal:N.ref(ink), closeTab:N.ref(closeButton.presentation), ribbon,
+    });
+    focusRoom(g, close);
     saveCampPrefab(g);
 }
 

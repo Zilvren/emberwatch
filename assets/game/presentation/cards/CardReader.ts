@@ -26,15 +26,19 @@ export class CardReader extends Component {
     show(game: GameReadModel, selection: ReaderSelection | null, expanded: boolean): void {
         this.node.active = !!selection;
         if (!selection) return;
-        const card = selection.card, definition = game.content.cards[card.kind];
+        const definition = game.content.cards[selection.card.kind];
         const supply = definition.role === 'supply';
         const field = !!game.scenario.fieldDeck;
-        let status: string, effect: string, hint = '';
+        let status: string, effect: string, hint = '', neededForSynthesis = false;
+        let packedWeight: number | undefined;
         if (selection.from === 'bag') {
-            const owned = selection.card, state = inventoryCardView(owned, game);
+            const owned = selection.card;
+            const state = inventoryCardView(owned, game);
             status = state.status;
             effect = state.effect;
             hint = state.toggleHint;
+            neededForSynthesis = selection.neededForSynthesis;
+            packedWeight = owned.packedWeight;
             this.toggle.actionId = 'toggle-' + owned.id;
             this.toggle.setText(state.toggleLabel);
             this.toggle.node.active = !field && !game.scenario.runDeck && game.phase === 'rest';
@@ -54,9 +58,8 @@ export class CardReader extends Component {
         }
         const face = this.cardHost.getComponentInChildren(SelectableCard)!;
         // The body shows the card's source. The area below the face holds the details button.
-        face.show(card.kind, game, 'reader-card', false, '', false, '',
-            selection.from === 'bag' && selection.neededForSynthesis,
-            selection.from === 'bag' ? selection.card.packedWeight : undefined);
+        face.show(selection.card.kind, game, 'reader-card', false, '', false, '',
+            neededForSynthesis, packedWeight);
         face.card?.setExpanded(expanded);
         this.title.string = definition.name;
         this.body.string = field && !supply

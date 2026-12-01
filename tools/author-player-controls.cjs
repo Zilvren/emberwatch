@@ -142,8 +142,7 @@ function piles() {
     const next=button(g,panel,'pile-next','下一页',108,-256);
     g.component(panel,N.script('BattlePilePanel'),{cardPrefab:N.asset(N.uuid('assets/prefabs/cards/SelectableCard.prefab'),'cc.Prefab'),
         holders:holders.map(N.ref), title:N.ref(title.label),hint:N.ref(hint.label),pageLabel:N.ref(page.label),
-        previous:actionRef(g,prev),next:actionRef(g,next),emptyBag:N.ref(hudArt.emptyBag(g,panel)),
-        closeButton:N.ref(child(g,panel,'modal-close'))});
+        previous:actionRef(g,prev),next:actionRef(g,next)});
     hudArt.tablet(g,panel);
     g.save();
 }
@@ -177,7 +176,8 @@ function bind() {
     const g=new N.Graph(sceneFile,'TheEnd'),director=g.graph.find(o=>o.__type__===N.script('GameDirector'));
     const info=g.graph.find(o=>Array.isArray(o.nestedPrefabInstanceRoots));
     director.controlIcons=N.asset(atlas.uuid,'cc.SpriteAtlas');
-    for(const [file,name] of [[settingsFile,'SettingsPopup'],[pilesFile,'BattlePilePopup']]){
+    for(const [file,name] of [[settingsFile,'SettingsPopup'],[pilesFile,'BattlePilePopup'],
+        ['assets/prefabs/ui/SupplyBagPopup.prefab','SupplyBagPopup']]){
         if(director.popupRoots.some(r=>g.graph[g.graph[r.__id__]._prefab?.__id__]?.asset?.__uuid__===N.uuid(file)))continue;
         g.root=director.popupRoot.__id__;
         const n=g.linked(file,name,0,0);
@@ -192,4 +192,4 @@ if (require.main === module) {
     for(const file of [settingsFile,pilesFile])N.ensureMeta(file,'prefab');
     hud(); stacks(); bind();
 }
-module.exports = { hud, piles, stacks };
+module.exports = { hud, piles, stacks, modal, button, label, bind };

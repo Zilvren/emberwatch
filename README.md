@@ -21,13 +21,12 @@ npm run cards
 ```text
 GameRoot (GameDirector)
 ├─ Screens
-│  ├─ JournalScreen
+│  ├─ GateCampScreen / CampTaskJournalScreen
 │  ├─ MapScreen
 │  ├─ BattleScreen
 │  ├─ RewardScreen
 │  ├─ RestScreen
 │  ├─ ShelterScreen
-│  ├─ DayTwoScreen
 │  └─ FailureScreen
 ├─ HUD
 ├─ Popups
@@ -67,14 +66,14 @@ npm run preview
 - 拖出有效区域可以取消。动画结算期间锁定重复操作。
 - 正式新局的物资自动入账。战斗胜利后和指定搜刮点可比较最多三张发现牌，拿一张或略过。选中的牌从下一场开始可抽。
 - 发现牌在本次探索内有效，成功返家后恢复基础牌组。营地恢复护甲并可查阅牌组。
-- 顶部可打开背包、手册和记录，或关闭音效。
+- 营地里点“日志”可以看任务。首个目标是“进入迷宫”，从石门确认出发可自动获得 3 物资点。左页铃印切换声音，右页“合上”布签返回营地。
 - 长按手牌查看完整说明。正式探索成败都推进一天。旧进度可继续，重开需要确认。
 
 ## 规则与实现
 
 原始规格保存在 `docs/tutorial-spec.md`，确认过的规则和实现约定见 `docs/implementation-notes.md`。
 
-修复只支付实际修复费。正式探索失败时恢复初始物资、护甲和牌组，保留天数与关键日志。
+修复只支付实际修复费。正式探索失败时恢复初始补给，保留天数、通关次数和已完成任务。
 
 当前实现位于 `assets/game/`：`core/SurvivalGame.ts` 委派各规则模块，`application/GameSession.ts` 执行命令与保存，`infrastructure/SaveRepository.ts` 管理进度存储。`presentation/GameDirector.ts` 协调场景和命中回调，`GameRenderer.ts` 绑定界面，`ui/UiActionRouter.ts` 转换输入意图；卡牌、角色和音效各在对应表现目录。根目录 `assets/SurvivalRules.ts` 是兼容导入入口，旧版页面绘制代码在 `tools/editor-authoring/` 留档。
 

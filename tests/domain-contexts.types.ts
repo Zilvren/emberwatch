@@ -20,8 +20,8 @@ combat.cards = [];
 inventory.pathIndex = 2;
 // @ts-expect-error Rewards cannot repair player health.
 reward.health = 10;
-// @ts-expect-error Settlement cannot change route selection.
-settlement.route = 'B';
+// @ts-expect-error Returning to camp cannot award the departure task.
+settlement.taskRewards = {};
 // @ts-expect-error Feedback can only change revision.
 feedback.supplies = 10;
 // @ts-expect-error UI state is deeply readonly.

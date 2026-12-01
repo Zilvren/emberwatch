@@ -11,7 +11,7 @@ const samples=async()=>{const values=[];for(let i=0;i<4;i++){values.push((await 
 await page.goto('http://127.0.0.1:7457/?seed=17&save=off&review=quality-fixes');await idle();
 assert(!(await rootInfo()).noticeVisible,'Modern sessions show a legacy-mode notice');
 await click('journal-start');await click('entry-confirm');await click('enter-fixed');await claimSupplies();await click('claim-card-0');await click('reward-bag');await click('bag-filter-overflow');
-let view=await rootInfo();assert(view.visibleCards===0&&view.emptyVisible&&view.emptyText.includes('暂存区是空的'),'Empty inventory lacks its explanation');await screenshot('fixed-empty-state');await click('modal-close');await leaveRewards();
+let view=await rootInfo();assert(view.visibleCards===0&&view.emptyVisible&&view.emptyText.includes('安全箱是空的'),'Empty inventory lacks its explanation');await screenshot('fixed-empty-state');await click('modal-close');await leaveRewards();
 await click('route-B');await click('enter-scavenge');await claimSupplies();await claimAvailableCard();await leaveRewards();await click('enter-enemy1');
 const checkpoint=await page.evaluate(()=>JSON.stringify(globalThis.__survivalGame.exportState()));
 await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(150);const reduced=await samples();

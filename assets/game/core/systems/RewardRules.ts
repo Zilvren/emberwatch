@@ -31,6 +31,12 @@ export class RewardRules {
         const pool = this.state.discoveryPool ?? [];
         const node = nodeDefinition(this.scenario, source, this.state.expeditionMap);
         if (this.state.expeditionMap?.version === 2) {
+            if (this.state.expeditionMap.mode && node?.type === 'scavenge' && node.discover && !node.supplyCard) {
+                const cards = this.fieldDiscoveries(source, 3);
+                const nextCards = this.rollBonus() ? this.drawStock(source, true) : [];
+                this.offerFieldCards(source, amount, { cards, nextCards });
+                return;
+            }
             const nextCards = this.rollBonus() ? this.fieldDiscoveries(source, 3) : [];
             this.offerFieldCards(source, amount, { cards: this.drawStock(source, true), nextCards });
             return;
@@ -164,7 +170,7 @@ export class RewardRules {
             this.inventory.addDiscovery(kind, zone);
             message = card.role !== 'supply' ? `已收下${card.name}，下场战斗可抽取。` :
                 zone === 'base' ? `${card.name}已放入行囊，成功返营后入库。` :
-                    `${card.name}已暂存，返营前需腾出行囊空间。`;
+                    `${card.name}已放入安全箱，探索失败也能带回。`;
         }
         if (reward.nextCards?.length) {
             this.offerFieldCards(reward.source, reward.supplies, {
@@ -207,7 +213,7 @@ export class RewardRules {
         r.cardTaken = true;
         const destination =
             zone === 'overflow'
-                ? '临时溢出区'
+                ? '安全箱'
                 : this.content.cards[kind].role === 'supply'
                   ? '行囊'
                   : '本局卡组';

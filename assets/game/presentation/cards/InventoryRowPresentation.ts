@@ -27,8 +27,8 @@ export class InventoryRowPresentation extends Component {
             this.detailLabel.string = effectSummary(definition, game.content.cards);
         if (this.statusLabel)
             this.statusLabel.string =
-                card.zone === 'overflow'
-                    ? '暂存 / 不可战斗'
+                definition.role === 'supply'
+                    ? (card.zone === 'base' ? '背包' : '安全箱 · 失败可带回')
                     : card.kind === 'cash'
                       ? '不进入抽牌'
                       : card.selected
@@ -52,7 +52,7 @@ export class InventoryRowPresentation extends Component {
                 card.zone === 'overflow' ? '#8c5547' : card.selected ? '#4c5d3d' : '#555d47'
             );
         if (this.toggle) {
-            this.toggle.node.active = game.phase === 'rest' && card.kind !== 'cash';
+            this.toggle.node.active = game.phase === 'rest' && card.kind !== 'cash' && definition.role !== 'supply';
             this.toggle.actionId = 'toggle-' + card.id;
             this.toggle.setText(card.selected ? '移出战斗' : '加入战斗');
             this.toggle.setEnabled(card.zone === 'base');

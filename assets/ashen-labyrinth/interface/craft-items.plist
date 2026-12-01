@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>frames</key>
+<dict>
+<key>knife</key><dict><key>frame</key><string>{{0,0},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>long_wood_stick</key><dict><key>frame</key><string>{{256,0},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>scrap_blade</key><dict><key>frame</key><string>{{512,0},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>metal_guard</key><dict><key>frame</key><string>{{768,0},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>rough_spear</key><dict><key>frame</key><string>{{0,256},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>steel_spear</key><dict><key>frame</key><string>{{256,256},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>shield_spear</key><dict><key>frame</key><string>{{512,256},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>shield_spear_charge</key><dict><key>frame</key><string>{{768,256},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>shield_spear_guard</key><dict><key>frame</key><string>{{0,512},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>whetstone_1</key><dict><key>frame</key><string>{{256,512},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>whetstone_2</key><dict><key>frame</key><string>{{512,512},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>whetstone_3</key><dict><key>frame</key><string>{{768,512},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>dragon_blood</key><dict><key>frame</key><string>{{0,768},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>sharpened_knife</key><dict><key>frame</key><string>{{256,768},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>honed_knife</key><dict><key>frame</key><string>{{512,768},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+<key>dragon_slayer</key><dict><key>frame</key><string>{{768,768},{256,256}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{256,256}</string></dict>
+</dict>
+<key>metadata</key>
+	<dict>
+		<key>format</key>
+		<integer>2</integer>
+		<key>textureFileName</key>
+		<string>craft-items.png</string>
+		<key>size</key>
+		<string>{1024,1024}</string>
+	</dict>
+</dict>
+</plist>

@@ -1,44 +1,60 @@
 # The end UX 与画面复核
 
-## 2026-11-30 · Pink 9527 印面厚度与字体复核
+## 2026-11-30 · 日常工程的地图入口（已实机复核）
 
-《The end》活动编辑器工作树为 `feat/mgq/202611@10a01ad` 加本次工作副本改动。从玩家使用的同一个 `localhost:9527` 主场景、营地左桌进入，分别记录旧版和本版。1280 × 800 游戏画布中，「扎稳脚步」印面高宽比从 0.58 调为 0.81，前排两枚约为 0.83。三个名字的高宽缩放比均为 1。390 × 844 模拟触屏中，根节点名的有效字号从 12.2 增至 18.5 逻辑像素，加重的横画可分辨。用同尺度实拍对比宋体常规、宋体加重、楷体和黑体，选用大字号常规宋体、小字号加重宋体。[前后对照](../../../output/playwright/workbench-relief-9527/readability-comparison.png) · [桌面实拍](../../../output/playwright/workbench-relief-9527/after-desktop.png) · [手机实拍](../../../output/playwright/workbench-relief-9527/after-phone.png)
+《The end》日常工程在 `D:\qsrizhi\emberwatch`。旧导出在 7457 端口显示羊皮纸，同期重绘版位于另一个工作区。正式入口现通过 `assets/TheEnd.scene` 装配中央选点地图。已在 Pink 编辑器的 TheEnd 场景和 7457 默认游戏网址分别从营地实测。新探索只显示行迹和已知地标，下一步用屏幕中央的图标选择，右侧显示篝火距离。
 
-十种宿主窗口、两种设备像素比，共 62 次鼠标和模拟触摸输入。检查了本版印面与金环的方向、名字无压缩、图字间距、点印边与点名字、旋转后保留选中项，以及购买和返回。另在隔离的编辑器会话中学习后刷新，物资与已学标记均正确。已查看最终实机图片，玩家对本次观感的确认待试玩。[窗口与输入报告](../../../output/playwright/workbench-relief-9527/windows/verification.json)
+用旧导出实际写出的 34 节点探险存档在两处入口续玩，原路线及待领的奖励完整保留。点击当前位置可以继续领取，战斗内打开和关闭地图保留原战斗状态。三个地图回归检查覆盖主图与查图的原生引用、两类存档的合法入口和 64 个地图种子的选择节奏。渲染见 `assets/game/presentation/map/RouteMap.ts` 及 `RouteMapModel.ts`。[Pink 编辑器主场景](http://localhost:9527/?scene=86d36187-47fe-4fe2-8e38-2e48b58dcf9e) · [实际入口前后对照](viking://~/resources/projects/the-end/docs/exploration-trail-20261129/stone-court/painted-passage/normal-entry)
 
-## 2026-11-30 · Pink 9527 工作台透视实机
+## 2026-11-30 · 双区物资背包与休息节点拖放
 
-《The end》编辑器工作树为 `feat/mgq/202611@10a01ad` 加本次工作副本改动。直接打开玩家截图中的 `localhost:9527/?scene=86d36187-47fe-4fe2-8e38-2e48b58dcf9e`，从营地左桌进入。迁入前实拍为橙褐铜版迷宫，接入墨印后先记录正视版本，再记录沿台面倾斜的版本。在 1336 × 940 的测试窗口里，Pink 的游戏画布为 1280 × 800。最终实机中，后排靴印的局部厚宽比约 0.58，前排盾印与牌印约 0.63，前排横向尺度比后排大约 8%。[原先的铜版页](../../../output/playwright/camp-skill-editor-9527/legacy-etching.png) · [正视墨印](../../../output/playwright/camp-skill-editor-9527/upright-footing.png) · [贴合桌面后](../../../output/playwright/camp-skill-editor-9527/tilted-footing.png)
+《The end》Pink/Cocos Web Desktop 主场景已实机复核。1440×900 和 1024×768 下，常规背包在左，带锁的黄铜色安全箱在右，物资详情与操作位于安全箱下方。390×844 竖屏依次显示常规背包、安全箱和详情。空行囊也可看见两个区域各自的负重上限与带回条件。格子和详情使用同一套物品原画，鼠标与触屏均能逐张移动同名物资。[桌面](../../../output/playwright/zoned-bag/zoned-inventory.png) · [竖屏](../../../output/playwright/zoned-bag/safe-box-portrait.png)
 
-十种宿主窗口分别走鼠标与模拟触摸，共 62 次实点。核对了印记、文字、金环和已学标记的局部压缩与斜切，点击盾印外侧和技能名字均能命中。另在原场景地址的独立浏览器会话里核对 Tab、Enter、前置条件和学习扣费，刷新后仍为已学。预览器缺失站点图标会记录 404，游戏资源和脚本通过检查。实机照片已复核，最终观感待玩家试玩。[手机竖屏](../../../output/playwright/workbench-plane-9527/detail-390x844.png) · [输入和画布记录](../../../output/playwright/workbench-plane-9527/verification.json)
+88 次原生输入覆盖休息点、牌组内的物资入口、战斗顶栏、搜刮时满包腾位、丢弃确认和撤离。用鼠标将一张旧麻绳放到背包最后一格，再与安全箱内的另一张交换。超重和格外释放后，存档与操作前逐项一致。竖屏触摸取消保留原位，随后拖到安全箱最后一格，刷新后仍在该格。浏览器无游戏运行错误。模拟系统取消触摸时，Chromium 记录了一条引擎试图阻止不可取消事件的提示。构建、类型与架构检查通过。全量 268 项通过 252 项，16 个失败与既有基线逐名一致。玩家对视觉风格的最终评价待试玩。
 
-## 2026-11-30 · 背包五列列表共用于两个战斗牌堆
+原生资源见 `assets/prefabs/ui/SupplyBagPopup.prefab` 与 `assets/game/presentation/cards/SupplyBagPanel.ts`。归档包含横竖屏、失败返营和操作记录。[实机证据](viking://~/resources/projects/the-end/docs/rest-site-20261130/safe-box/zoned-layout/)
 
-《The end》开发分支 `feat/mgq/202611`。在 `TheEnd.scene` 中依次打开背包、抽牌堆和弃牌堆，三次访问取得同一个 `InventoryGrid` 实例、`ScrollView`、内容节点、石板和大卡。列表石板均为 1320×840，滚动区域均为 1240×570 设计单位，首行五个卡位的位置及缩放完全一致。
+## 2026-11-30 · 休息节点与无文字工作台
 
-用种子 1 开局，三张「护住要害」和两张「投石」在同一行依次展开，每一张都能按自己的卡牌 ID 打开详情。结束回合后，弃牌堆按最近弃置在前的顺序逐张占用同一排五格。15 张牌的临时测试覆盖同名普通牌和临时牌、滚动到末行、读牌和原位返回。查看前后的战斗快照一致。[背包](../../../output/playwright/single-pile-cards/shared-editor-bag.png) · [抽牌堆](../../../output/playwright/single-pile-cards/shared-editor-draw-five.png) · [弃牌堆](../../../output/playwright/single-pile-cards/shared-editor-discard-five.png)
+《The end》Pink/Cocos Web Desktop 主场景已实机复核，美术观感待玩家最终确认。1440×900 和 1024×768 的休息点横排四件物品，390×844 竖屏改为两行。满血后仍能点击休息，空背包仍能打开背包、工作台或撤离。休息点的双区背包可以按重量排列，也可以直接拖放。丢弃常规背包里的一张物资后，安全箱里的两张仍在原位。[主界面](../../../output/playwright/rest-site/rest-1440.png) · [背包](../../../output/playwright/zoned-bag/zoned-inventory.png)
 
-## 2026-11-30 · 背包列表与详情的石板背景
+工作台实机显示六张产物小卡。菜刀和木棍各有两张时，各材料牌印着 2/1，点锤砧可连续制作两张粗制长矛并撤销最后一张。盾矛路线同时显示盾矛、两张冲阵和一张护阵。手机上缺三种材料时，三张卡各显示 0/1 和叉印，仍可点卡查看配方关系。屏内可见标签已逐项检查，只有材料和产物数量。[桌面配方](../../../output/playwright/rest-site/synthesis.png) · [盾矛产物](../../../output/playwright/rest-site/synthesis-shield.png) · [触屏缺件](../../../output/playwright/rest-site/synthesis-portrait.png)
 
-《The end》开发分支 `feat/mgq/202611` 使用同一张 `field-tablet` 九宫格贴图绘制背包、抽牌堆和弃牌堆。背包列表的石板为 1320×840 设计单位，容纳原有五列卡牌、筛选、排序和底部操作区。背包详情的石板居中显示，尺寸与牌堆详情同为 1008×650。
+本次实机撤离将常规背包的 6 张和安全箱的 2 张旧麻绳加到原仓库的 2 张，共得到 10 张。战败用例只带回箱内的 2 张，原仓库从 2 张变成 4 张。两次都核对了返营读档和隔日结果。空包可继续探索。实现与证据见 `assets/prefabs/screens/RestScreen.prefab`、`tests/rest-site.test.cjs` 和 `tools/check-rest-site-browser.cjs`。[交互记录](../../../output/playwright/zoned-bag/checks.json)
 
-在 `TheEnd.scene` 分别用鼠标和模拟触摸进行了筛选、排序、滚动、打开大卡、切换「完整说明」和返回。筛选结果、滚动位置与战斗快照均可复核，空列表同样使用石板。背包详情与两种牌堆详情的五处石纹和边框取样像素一致。[背包列表](../../../output/playwright/bag-tablet/editor-list.png) · [背包详情](../../../output/playwright/bag-tablet/editor-reader.png)
+旧版四站路线的存档也已从地图实机续玩。锁定地图和战斗只能查看配方，在休息点可制作、沿配方关系继续合成或撤销，退出后恢复原战局。另验证已解锁的地图及空配方目录。全量测试 262 项通过 246 项，16 个失败用例与本次工作开始前逐名一致。
 
-## 2026-11-30 · 弃牌堆滚动与背包大卡
+## 2026-11-30 · 任务日志与书页操作
 
-《The end》开发分支 `feat/mgq/202611` 的两个战斗牌堆都已接入行囊预制体内的 `CardReader`。在 Pink 的 `TheEnd.scene` 中，从背包、抽牌堆和弃牌堆打开卡牌，核对了同一个大卡节点、牌面、详情按钮和返回按钮。新的弃牌堆按弃置逆序保留每张牌。正常结束首回合后可以看到本回合的五张弃牌，重复的投石逐张陈列。
+《The end》Pink/Cocos Web Desktop 主场景已实机复核。1440×900 和 1024×768 的新局画面均可同时读到“进入迷宫”、出发方式和 3 物资点奖励。左页铃印落在插画旁的空白处，书边“合上”布签与右页任务区分开。声音切换后，铃上出现斜线，旁注同步改为“静音”。鼠标、Tab 焦点和 Esc 返营已验证。[大窗口](../../../output/playwright/core-loop/browser-camp-tasks/task-available.png) · [小窗口](../../../output/playwright/core-loop/browser-camp-tasks/task-available-small.png)
 
-用独立临时战斗验证了 17 组抽牌和 19 张弃牌。鼠标滚轮和触摸拖动均可到达末行，切换完整说明后可通过返回按钮或 Escape 回到原位置。只读查看期间战斗快照一致。牌堆详情继续显示列表的原生 `field-tablet` 九宫格，数量、临时状态和费用在大卡右侧显示。[弃牌堆列表](../../../output/playwright/pile-reader/editor-actual-discard.png) · [石板大卡](../../../output/playwright/pile-reader/editor-discard-pile-reader.png)
+实机从 10 物资点选择 4 点入场费，抵达地图时余额为 9。读档后继续原地图，战败返营后翻书显示“已完成”和实发 3 点，再次零费出发余额持平。最初走查完成 25 次原生操作，更新迷宫路线后的最终导出完成 27 次，四张书页截图与首次走查相同。布签与铃印的美术效果供玩家复看。实现见 `assets/game/presentation/ui/CampTaskJournal.ts` 和 `tools/browser-camp-tasks.js.txt`。[完成状态](../../../output/playwright/core-loop/browser-camp-tasks/task-complete-small.png)
 
-## 2026-11-30 · 抽牌堆滚动浏览
+## 2026-11-30 · 原画重绘后的探索地图（已实机复核）
 
-《The end》开发分支 `feat/mgq/202611`，Pink/Cocos 编辑器主场景 `TheEnd.scene`。修复前，含 18 张牌的抽牌堆同屏仅有三组，底部显示 1 / 6。现在 17 组进入连续的四列网格，标题显示总张数 18。每行给数量和临时标记留出了位置。在独立的临时战斗中，鼠标滚轮与触摸拖动都可到达末行。点最后一张牌可以就地展开、收起，再次打开抽牌堆回到首行。查看前后的战斗快照一致。[首行与数量标记](../../../output/playwright/draw-pile-scroll/editor-wheel-first-row.png) · [触摸到达末行](../../../output/playwright/draw-pile-scroll/editor-touch-last-row.png)
+《The end》以门前营地、折光石廊和沉灯庭的场景原画重绘地图。1440×900 实机中，入口的高墙框住两处中央候选。放大镜的牌页和行囊印记落在镜片内。第一处篝火坐在石面上，后方石壁的斜光和前方的脚印都可见。抵达终点时，垂幡守像的面具出现在半圆灯室的悬灯下。1024×768 的双战画面中可以看到两种剑格印记，右侧一行篝火距离完整显示。玩家首次遇见这些印记时能否辨认其含义，仍待试玩。[中央选择](../../../output/playwright/labyrinth-map-paint/mixed.png) · [第一处篝火](../../../output/playwright/labyrinth-map-paint/first-rest-ahead.png) · [小窗口双战](../../../output/playwright/labyrinth-map-paint/double-battle.png) · [守像灯室](../../../output/playwright/labyrinth-map-paint/guardian.png)
 
-## 2026-11-30 · 桌面游戏画幅
+在 Pink/Cocos Web 导出中，检查了三个开局的选择与读档。完整路线走过第 6、11、16 层的篝火，第 17 层击败守像后进入第 2 天。战斗中的只读地图也使用该版原画。该次回归记录了 97 个操作，浏览器运行时与控制台错误均为零。渲染入口为 `assets/game/presentation/map/RouteMap.ts`，图标投影与脚印见 `TrailEngraving.ts`。[实机验证记录](../../../output/playwright/labyrinth-map-paint/verification.json)
 
-《The end》在开发分支 `feat/mgq/202611` 采用居中的 16:10 游戏画面。原画和原生界面沿用 1440×900 的设计坐标。桌面默认显示上限为 1280×800，窄窗口等比缩小，外围留出深色空白。这个上限是本轮采用的显示尺寸，玩家可在开发分支预览中复核。
+## 2026-11-30 · 此前的石庭地图与中央选择
 
-在 Pink/Cocos Web Desktop 构建中，1440×900 窗口左右各留 80 像素、上下各留 50 像素。1024×768 窗口的画布约为 1002×626。用鼠标核对了不同窗口下的石门点击和结束回合。双倍像素密度下，1280×800 的画面以 2560×1600 渲染，能从营地经过地图进入风神皮囊战斗并推进至第 2 回合。触屏设备仍按方向适配，横竖屏都能进入并关闭出发选项。[营地实测](../../../output/playwright/desktop-viewport/after-dev-camp-1440.png) · [战斗实测](../../../output/playwright/desktop-viewport/after-dev-battle-1024.png)
+《The end》在 Pink/Cocos Web 导出中检查了 1440×900 的混合与双搜选择，以及 1024×768 的双战选择。两处候选的中点与画面中心重合。地图没有侧栏底板、图例或节点标题，右侧可见一行篝火距离。双搜的两类收益刻在镜片中，双战的两类敌人刻在剑格处。较小窗口中，双刃与篝火仍有各自的轮廓。玩家能否在第一次遭遇时读懂小印记仍待试玩。[混合选择](../../../output/playwright/labyrinth-court/mixed.png) · [双战小窗口](../../../output/playwright/labyrinth-court/double-battle.png)
+
+单个地标对准中央选择，拖动后原位图标重新出现，存档保持一致。鼠标、键盘与读档都能继续选择。第 6、11、16 层分别抵达篝火，最后面对首领时右侧步数收起。战斗中打开地图可滚动查阅原路线，关闭后回到同一场战斗。实机脚本为 `tools/check-labyrinth-browser.cjs --trail`，场景接入见 `assets/game/presentation/map/RouteMap.ts`。[抵达篝火](../../../output/playwright/labyrinth-court/first-rest-ahead.png) · [首领庭院](../../../output/playwright/labyrinth-court/guardian.png)
+
+## 2026-11-29 · 逐步探索地图（改版前的实机记录）
+
+《The end》在 1440×900 和 1024×768 的实际游戏导出中，从门前营地进入焦土迷宫。羊皮纸上能辨认已走过的实线与尚未抵达的休息标记。主图及战斗中的只读图共用放大镜，节点下方没有标题或状态文字。右侧固定显示节点说明、当前血量、休息距离、可选行动和连搜提示。小窗口开局可完整看见第一处休息标记。完整界面已观察，段长节奏仍待玩家试玩评价。
+
+种子 17 的开局为双搜，可选战斗牌发现或物资卡，使用键盘选定后新增一个节点和一条线。继续用鼠标探索，按顺序在第 6、11、16 层休息，击败第 17 层首领后进入第 2 天。种子 2 的双战显示灰灯蛾 8 血及叩石螯 11 血，种子 1 呈现战斗与搜刮。三个开局都经过刷新，候选、行迹和存档一致。战斗中可以打开地图并用 Esc 关闭，查看过程保留原战斗状态。实机验收入口为 `tools/check-labyrinth-browser.cjs --trail`，地图呈现见 `assets/game/presentation/map/RouteMap.ts`。[双战小窗口](../../../output/playwright/exploration-trail/double-battle.png) · [首领前最后一次普通选择](../../../output/playwright/exploration-trail/last-ordinary-offer.png)
+
+## 2026-11-29 · 通用卡面实机复核
+
+《The end》在 `cyb/202611` 的 Pink/Cocos Web 构建中以 1440×900 和 1024×768 的正常手牌尺寸比较四张「滑步」。画面左冷右暖，中间为烟紫。回廊的粗刻痕在透明物资旁和绘画边缘可辨。相同位置换框后的内页样点最大通道差为 1 个色阶。抽牌堆展开时正文在浅洗底上。以临时进度复核传说配给券的说明、价值、砝码和入袋。Web 工坊复核整卡预览、详情切换与奖励池的小图。当前观感待玩家评阅。[1440×900 手牌](../card-rarity-frames/maze-vellum/1440x900-cards.png) · [物资仓库](../card-rarity-frames/maze-vellum/warehouse.png) · [工坊奖励池](../card-rarity-frames/maze-vellum/editor-rewards.png)
+
+## 2026-11-29 · 同一张牌的四档手牌对照
+
+《The end》在 `cyb/202611` 的 Pink/Cocos 临时战斗预览中，沿用实际手牌缩放，把四张「滑步」平放并排。1440×900 和 1024×768 两组图里，普通的暖石平顶与传说的亮金尖顶各有清楚的外形，稀有与史诗的辨识较依赖冷蓝、暗紫和拱顶刻纹。两种窗口都看见完整边框，卡名、体力和效果可读。原尺寸截图已复核，区分度待玩家评阅。[1440×900 截取](../card-rarity-frames/hand-scale-comparison/1440x900-cards.png) · [1024×768 截取](../card-rarity-frames/hand-scale-comparison/1024x768-cards.png)
 
 ## 2026-11-28 · 技能按需查看与仓库出售
 

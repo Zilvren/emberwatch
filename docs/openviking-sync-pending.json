@@ -677,5 +677,35 @@
     "authoredSynced": 12,
     "storageReadbackVerified": true,
     "backgroundSearchIndexCompletionAsserted": false
+  },
+  "latestAttempt": {
+    "date": "2026-12-01",
+    "task": "解决 cyb/202611 合并冲突并保留任务日志、探索踪迹、双区物资背包、卡面材质与营地技能树",
+    "status": "local-updated-openviking-pending",
+    "localFiles": [
+      "assets/game/core/state/GameState.ts",
+      "assets/game/core/systems/ExplorationRules.ts",
+      "assets/game/core/systems/ShelterRules.ts",
+      "assets/game/presentation/GameDirector.ts",
+      "assets/game/presentation/GameRenderer.ts",
+      "assets/game/presentation/cards/BattlePileModel.ts",
+      "assets/game/presentation/cards/CardReader.ts",
+      "assets/game/presentation/cards/InventoryGrid.ts",
+      "assets/game/presentation/map/RouteMap.ts",
+      "assets/game/presentation/ui/UiActionRouter.ts",
+      "assets/game/presentation/ui/UiState.ts",
+      "assets/game/presentation/ui/ShelterSummaryModel.ts",
+      "tests/architecture.test.cjs"
+    ],
+    "checks": {
+      "typecheck": "passed",
+      "architecture": "passed",
+      "webBuild": "passed",
+      "fullTests": "252/286 passed, 34 failed"
+    },
+    "remoteWriteAttempted": true,
+    "remoteReadbackVerified": false,
+    "reason": "OpenViking storage is readable, but write processing fails because the configured local embedding model is absent at C:/Users/13459/.openviking/models/embedding-local-only.gguf.",
+    "nextAction": "When the embedding model or vector-processing configuration is restored, update the existing project URIs and read them back."
   }
 }

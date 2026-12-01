@@ -1,12 +1,12 @@
 # 卡牌稀有度
 
-适用项目为《The end》，范围为焦土迷宫的战斗卡和物资卡。更新于 2026-11-28。稀有度已在 `cyb/202611` 接入正式游戏和卡牌工坊，首轮投放平衡待玩家试玩。
+适用项目为《The end》，范围为焦土迷宫的战斗卡和物资卡。更新于 2026-11-29。稀有度和通用牌底已在 `cyb/202611` 接入游戏和卡牌工坊，牌底观感和首轮投放平衡待玩家试玩。
 
 ## 已确认的规则
 
 稀有度表示一张卡在对应奖励来源里有多难遇到。当普通战斗卡更适合当前牌组，或普通物资的兑换价值和重量更适合剩余的行囊空间时，玩家有理由选择更常见的卡。
 
-战斗卡和物资卡共用普通、稀有、史诗、传说四档。普通要读作日常可用的卡，稀有的色调偏冷蓝，史诗用低饱和暗紫，传说用明亮的暖金。两类卡都只通过整副边框的造型和配色表达稀有度。
+战斗卡和物资卡共用普通、稀有、史诗、传说四档。普通要读作日常可用的卡，稀有的色调偏冷蓝，史诗用低饱和暗紫，传说用明亮的暖金。两类卡都通过框体造型和牌面的同档配色表达稀有度。
 
 探索中能随机获得的卡标稀有度。仅随初始牌组固定发放的牌标「基础」，仅由效果生成的临时牌标「临时」。一张牌如果也能从随机发现中获得，就适用随机卡的档位规则。
 
@@ -58,3 +58,17 @@
 焦土迷宫在 `assets/game/core/systems/RewardRules.ts` 按层数和来源抽档，再按 `assets/resources/data/cards.json` 的 `rewardWeight` 抽卡。`CardCatalog.ts` 校验四档和可用卡牌身份。`SaveRepository.ts` 兼容旧签名，新增存档允许修改稀有度和焦土迷宫投放权重，重载后已展示的候选 ID 保持原序。原生显示由 `CardPresentation.ts` 叠放纸底和框体。游戏和 Web 工坊的素材坐标见 [原生资源规格](production-asset-spec.md)。
 
 Pink/Cocos Web 正式构建已走通随机搜刮、入袋、返营入库与兑换。实际选到的金框战斗卡也在后续战斗抽到，重载后可继续。旧存档试样可领取保存时已经展示的物资。测试覆盖 1440×900 和 1024×768 两种窗口。[传说候选](card-rarity-frames/in-game/battle-discovery-1440.png) · [普通、稀有、史诗](card-rarity-frames/in-game/three-grades-1024.png) · [战斗手牌](card-rarity-frames/in-game/hand-1024.png) · [已入库的传说物资](card-rarity-frames/in-game/warehouse-1024.png) · [工坊改档预览](card-rarity-frames/in-game/editor-epic.png)
+
+## 2026-11-29 · 四档手牌原尺寸对照
+
+《The end》在 `cyb/202611` 的 Pink/Cocos 战斗预览中，使用 `HandPresentation.ts` 创建的原生手牌和 `CardPresentation.ts` 的运行图集。四张均显示「滑步」，牌名、1 体力、原插画和 4 点格挡一致。沿用正常手牌缩放，摆齐卡底并留出间距，依次套普通、稀有、史诗、传说。对照图为真实战斗截图的原尺寸裁切。复核时传说的尖顶最醒目，普通的平顶清楚，稀有与史诗的拱形最接近，主要靠冷蓝、暗紫和拱顶阴刻辨认。区分度待玩家评阅。[1440×900 截取](card-rarity-frames/hand-scale-comparison/1440x900-cards.png) · [1024×768 截取](card-rarity-frames/hand-scale-comparison/1024x768-cards.png) · [战斗全景](card-rarity-frames/hand-scale-comparison/1440x900-battle.png)
+
+## 2026-11-29 · 全卡牌通用牌底
+
+玩家确认由边框承担稀有度识别。普通的暖石平顶、稀有的冷蓝单拱、史诗的暗紫阴刻和传说的金色尖拱形成四档外观。所有卡牌共享一张迷宫拓印底。左侧冷青灰过渡到中部烟紫，右侧接入磨旧的铜红和赭色。选中和悬停使用同一套提亮规则。
+
+底稿从营地铜版迷宫和石廊的冷暖关系取意，保留一段磨损的八角回廊。颜料的变化穿过回廊转折，刻痕和纸纤维落在同一张拓印上。插画四沿渐薄，露出所在位置的色彩和刻痕。手牌标题下有短线，体力写在暖铜圆印里。物资卡在居中名称下显示价值，重量写在砝码上。
+
+参考《杀戮尖塔》的规则区留白和《炉石传说》的冷暖材质交接，焦土迷宫以同一底稿的浅洗版本承接深墨文字。插画底部的铜色和青灰在窄过渡带里接入浅纸。展开说明时浅纸抬到题头下方，物资卡的分界贴合画窗和说明长度。[Mega Crit 官方卡牌画面](https://www.megacrit.com/images/ss26.jpg) · [暴雪官方卡牌 Last Stand](https://hearthstone.blizzard.com/en-us/cards/84292-last-stand/) · [暴雪官方卡牌《巫妖王》](https://hearthstone.blizzard.com/en-us/cards/42818-the-lich-king/)
+
+战斗、奖励、行囊、牌堆和仓库经由 `assets/game/presentation/cards/CardPresentation.ts` 取材质。游戏和工坊共享 `card-vellum.png`，插画四沿的透明度渐变让下方颜料透出。底稿与提示词保存在 `art-source/ashen-labyrinth/combat-ui/`。观感待玩家评阅。[四档实际手牌](card-rarity-frames/maze-vellum/1440x900-cards.png) · [小窗口](card-rarity-frames/maze-vellum/1024x768-cards.png) · [物资仓库](card-rarity-frames/maze-vellum/warehouse.png) · [上轮实机对照](card-rarity-frames/unified-paper/1440x900-cards.png)

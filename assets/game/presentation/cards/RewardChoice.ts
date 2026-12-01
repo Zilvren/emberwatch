@@ -35,7 +35,7 @@ export class RewardChoice extends Component {
                 taken
                     ? '卡牌已领取'
                     : game.rewardZone(kind) === 'overflow'
-                      ? '领取 · 暂存'
+                      ? '领取 · 安全箱'
                       : '选择这张卡'
             );
             this.claim.setEnabled(!taken && !blocked);

@@ -57,6 +57,7 @@ export function installLabyrinthInterface(
     paint(scene.hud);
     for (const key of Object.keys(scene.screens)) {
         const screen = scene.screens[key];
+        if (key === 'rest') continue;
         if (key !== 'camp' && !isCampPage(key)) paint(screen);
         if (isCampPage(key)) continue;
         for (const shade of screen.getComponentsInChildren(SceneShade)) {
@@ -65,7 +66,7 @@ export function installLabyrinthInterface(
         }
     }
     for (const key of Object.keys(scene.popups)) {
-        if (key !== 'camp-station') paint(scene.popups[key]);
+        if (key !== 'camp-station' && key !== 'recipes' && key !== 'supply-bag') paint(scene.popups[key]);
     }
     const status = scene.hud.getComponent(StatusBar);
     if (status) status.theme = theme;

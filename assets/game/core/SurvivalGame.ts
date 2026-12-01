@@ -9,34 +9,29 @@ import {
     Rewards,
     Route,
     Settlement,
+    SAFE_BOX_ZONE,
 } from './RulesTypes';
 import { CardKind } from './content/CardCatalog';
 import { CardSet, createCardSet, scenarioCardSet } from './content/ContentRegistry';
 import {
     GameScenario,
-    STAMINA_SCENARIO,
     TUTORIAL_SCENARIO,
     getScenario,
     playerMaxHealth,
 } from './content/GameScenario';
 import { GameState, validateGameState } from './state/GameState';
 import type { ExpeditionMap } from './content/ExpeditionMap';
-import {
-    getJournalCatalog,
-    JournalCatalog,
-    JournalRecord,
-    mapClearMilestone,
-    validateJournalCatalog,
-} from './content/JournalCatalog';
+import { ENTER_LABYRINTH, type TaskRewards } from './content/CampTasks';
 import { EntryTierId } from './content/EntryTiers';
 import { atGateCamp, CAMP_RELICS, CAMP_SKILLS, relicPurchaseBlocked, trainingBlocked, type CampRelicId } from './content/GateCamp';
 import { CombatRules } from './systems/CombatRules';
 import { ExplorationRules } from './systems/ExplorationRules';
 import { InventoryRules } from './systems/InventoryRules';
+import type { SupplySort } from './systems/SupplySlots';
 import { RewardRules } from './systems/RewardRules';
 import { RuleFeedback } from './systems/RuleContext';
 import { ShelterRules } from './systems/ShelterRules';
-import { JournalRules } from './systems/JournalRules';
+import { completeTask } from './systems/TaskRules';
 import { SynthesisRules } from './systems/SynthesisRules';
 export { Random } from './Random';
 export * from './RulesTypes';
@@ -49,13 +44,12 @@ export class SurvivalGame {
     private readonly rewardRules: RewardRules;
     private readonly explorationRules: ExplorationRules;
     private readonly shelterRules: ShelterRules;
-    private readonly journalRules: JournalRules;
     readonly synthesis: SynthesisRules;
-    readonly schemaVersion = 4 as const;
-    phase: Phase = 'journal';
+    readonly schemaVersion = 5 as const;
+    phase: Phase = 'shelter';
     day = 1;
-    milestones: Record<string, number> = {};
-    journalEntries: JournalRecord[] = [];
+    mapClears: Record<string, number> = {};
+    taskRewards: TaskRewards = {};
     supplies = 10;
     campSkills?: string[];
     permanentRelics?: CampRelicId[];
@@ -88,19 +82,12 @@ export class SurvivalGame {
     constructor(
         public readonly seed = Math.floor(Math.random() * 0xffffffff),
         public readonly scenario: GameScenario = TUTORIAL_SCENARIO,
-        content: CardSet = createCardSet(),
-        journals: JournalCatalog = getJournalCatalog()
+        content: CardSet = createCardSet()
     ) {
         this.scenario = JSON.parse(JSON.stringify(scenario));
         this.content = scenarioCardSet(content, this.scenario);
         this.random = new Random(seed);
         this.feedback = new RuleFeedback(this);
-        this.journalRules = new JournalRules(
-            this,
-            this.feedback,
-            validateJournalCatalog(journals),
-            this.scenario
-        );
         const newId = (prefix: string) => prefix + '-' + ++this.nextId,
             fail = (reason: string) => this.fail(reason);
         this.inventoryRules = new InventoryRules(
@@ -138,7 +125,6 @@ export class SurvivalGame {
             this.feedback,
             this.content,
             this.scenario,
-            this.journalRules,
             () => this.inventoryRules.restoreStarter()
         );
         this.explorationRules = new ExplorationRules(
@@ -158,7 +144,7 @@ export class SurvivalGame {
             this.feedback,
             this.content,
             this.scenario,
-            (kind) => this.inventoryRules.owned(kind)
+            (kind) => this.inventoryRules.owned(kind, !!this.scenario.fieldDeck)
         );
         this.reset();
     }
@@ -173,8 +159,8 @@ export class SurvivalGame {
                 nextId: this.nextId,
                 phase: this.phase,
                 day: this.day,
-                milestones: this.milestones,
-                journalEntries: this.journalEntries,
+                mapClears: this.mapClears,
+                taskRewards: this.taskRewards,
                 supplies: this.supplies,
                 campSkills: this.campSkills,
                 permanentRelics: this.permanentRelics,
@@ -214,7 +200,7 @@ export class SurvivalGame {
         game.nextId = nextId;
         game.random.state = randomState;
         if (game.health === 0 && game.phase !== 'failure') {
-            if (game.phase === 'journal' || game.phase === 'shelter') {
+            if (game.phase === 'shelter') {
                 // A completed legacy return already advanced the day.
                 game.health = 1;
                 game.revision++;
@@ -231,10 +217,10 @@ export class SurvivalGame {
             delete this.scenario.scavengeFees;
             Object.assign(this.scenario, JSON.parse(JSON.stringify(scenario)));
         }
-        this.phase = 'journal';
+        this.phase = 'shelter';
         this.day = this.scenario.initialDay;
-        this.milestones = {};
-        this.journalEntries = [];
+        this.mapClears = {};
+        this.taskRewards = {};
         this.supplies = this.scenario.initialSupplies;
         this.campSkills = undefined;
         this.permanentRelics = undefined;
@@ -260,14 +246,13 @@ export class SurvivalGame {
         this.synthesis.close();
         if (this.scenario.labyrinth) this.cards = [];
         else this.inventoryRules.restoreStarter();
-        this.journalRules.record('campaign-started');
         this.revision++;
     }
     get baseWeight(): number {
         return this.inventoryRules.baseWeight;
     }
     get overflowWeight(): number {
-        return this.inventoryRules.overflowWeight;
+        return this.inventoryRules.safeBoxWeight;
     }
     get usableCards(): OwnedCard[] {
         return this.inventoryRules.usableCards;
@@ -282,12 +267,7 @@ export class SurvivalGame {
         return this.combatRules.incomingDamage;
     }
     start(tier?: EntryTierId): ActionResult {
-        if (
-            this.phase === 'journal' &&
-            (this.currentJournal?.id !== 'departure' || this.pendingJournalCount !== 1)
-        )
-            return this.feedback.result(false, '请先阅读关键日志，再返回避难所整备。');
-        const prepareFreshRun = this.scenario.runDeck && this.phase === 'shelter';
+        const prepareFreshRun = this.scenario.runDeck && this.phase === 'shelter' && this.cards.length === 0;
         const completedRun = this.settlement !== null;
         const result = this.explorationRules.start(tier);
         if (result.ok) {
@@ -300,30 +280,12 @@ export class SurvivalGame {
                 this.health = this.scenario.initialHealth;
                 if (completedRun) this.run++;
             }
-            const departure = this.journalEntries.find((entry) => entry.id === 'departure');
-            if (departure) departure.read = true;
+            if (this.scenario.labyrinth) {
+                const paid = completeTask(this, ENTER_LABYRINTH);
+                if (paid !== undefined)
+                    result.message = `已完成「${ENTER_LABYRINTH.title}」 · ${paid ? `获得 ${paid} 物资点` : '物资点已满'}`;
+            }
         }
-        return result;
-    }
-    get currentJournal() {
-        return this.journalRules.current;
-    }
-    journalAt(index: number) {
-        return this.journalRules.at(index);
-    }
-    get pendingJournalCount(): number {
-        return this.journalEntries.filter((entry) => !entry.read).length;
-    }
-    continueJournal(): ActionResult {
-        const result = this.journalRules.continue();
-        if (result.ok && this.phase === 'shelter' && this.scenario.runDeck) this.cards = [];
-        if (
-            result.ok &&
-            this.phase === 'shelter' &&
-            this.scenario.kind === 'tutorial' &&
-            this.milestones[mapClearMilestone(this.scenario.id)]
-        )
-            Object.assign(this.scenario, JSON.parse(JSON.stringify(STAMINA_SCENARIO)));
         return result;
     }
     retry(): ActionResult {
@@ -389,6 +351,22 @@ export class SurvivalGame {
     discardCard(id: string): ActionResult {
         return this.inventoryRules.discardCard(id);
     }
+    supplyMoveBlocked(card: Readonly<OwnedCard>, to: OwnedCard['zone']): string {
+        return this.inventoryRules.supplyMoveBlocked(card, to);
+    }
+    moveSupply(id: string, to: OwnedCard['zone']): ActionResult {
+        return this.inventoryRules.moveSupply(id, to);
+    }
+    get supplySlots() { return this.inventoryRules.supplySlots; }
+    supplyDropBlocked(id: string, to: OwnedCard['zone'], slot: number): string {
+        return this.inventoryRules.supplyDropBlocked(id, to, slot);
+    }
+    placeSupply(id: string, to: OwnedCard['zone'], slot: number): ActionResult {
+        return this.inventoryRules.placeSupply(id, to, slot);
+    }
+    sortSupplies(order: SupplySort): ActionResult {
+        return this.inventoryRules.sortSupplies(order);
+    }
     discardSupplies(amount: number): ActionResult {
         return this.inventoryRules.discardSupplies(amount);
     }
@@ -397,6 +375,12 @@ export class SurvivalGame {
     }
     finishRest(): ActionResult {
         return this.explorationRules.finishRest();
+    }
+    rest(): ActionResult {
+        return this.explorationRules.rest();
+    }
+    extractAtRest(): ActionResult {
+        return this.shelterRules.extractAtRest();
     }
     advanceTime(seconds: number): void {
         return this.explorationRules.advanceTime(seconds);
@@ -435,22 +419,28 @@ export class SurvivalGame {
     }
     private fail(reason: string): void {
         const defeated = this.health === 0;
+        const secured = this.cards.filter(card =>
+            card.zone === SAFE_BOX_ZONE && this.content.cards[card.kind].role === 'supply');
+        const hasWarehouse = this.scenario.runDeck || this.scenario.labyrinth;
+        if (hasWarehouse) this.shelterRules.storeSupplyCards(secured);
         const day = this.day,
-            milestones = this.milestones,
-            journalEntries = this.journalEntries,
+            mapClears = this.mapClears,
+            taskRewards = this.taskRewards,
             storedSupplies = this.storedSupplies,
             campSkills = this.campSkills,
             permanentRelics = this.permanentRelics;
         this.reset();
         this.day = this.scenario.kind === 'tutorial' ? this.scenario.initialDay : day + 1;
-        this.milestones = milestones;
-        this.journalEntries = journalEntries;
+        this.mapClears = mapClears;
+        this.taskRewards = taskRewards;
         this.storedSupplies = storedSupplies;
         this.campSkills = campSkills;
         this.permanentRelics = permanentRelics;
         this.phase = 'failure';
         if (defeated) this.health = 0;
-        this.failureReason = reason;
-        if (this.scenario.runDeck || this.scenario.labyrinth) this.cards = [];
+        this.failureReason = secured.length
+            ? reason + `\n安全箱带回 ${secured.length} 张物资卡${hasWarehouse ? '，已入库' : ''}。` : reason;
+        if (hasWarehouse) this.cards = [];
+        else this.cards.push(...secured);
     }
 }
