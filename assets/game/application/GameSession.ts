@@ -85,10 +85,7 @@ export class GameSession {
         this.startupMessage =
             loaded?.warning ||
             (this.restored
-                ? this.game.scenario.ruleset === 'tutorial-v1' &&
-                  this.defaultScenario.ruleset === 'stamina-v1'
-                    ? '已恢复旧规则探索，进度已保留。重开新探索后启用体力系统。'
-                    : this.fieldUpdateAvailable
+                ? this.fieldUpdateAvailable
                       ? `已继续旧版探索。重开可进入${this.newGameDestination}。`
                       : '已继续上次的探索进度。'
                 : '');

@@ -217,12 +217,10 @@ export class GameRenderer extends NativeViewWriter {
                 this.hero.playAction('death', true);
             this.text(screen, {
                 'failure/title':
-                    g.scenario.kind === 'tutorial'
-                        ? '第 1 天 · 再试一次'
-                        : `第 ${g.day} 天 · 还不是终点`,
+                    `第 ${g.day} 天 · 还不是终点`,
                 'failure/reason': g.scenario.runDeck
                     ? `${g.failureReason}\n\n下次出发使用固定初始卡组。`
-                    : `${g.failureReason}\n\n返回营地后恢复初始血量，重新出发。\n${g.scenario.kind === 'tutorial' ? '教学仍停留在第 1 天。' : '一天过去了。'}`,
+                    : `${g.failureReason}\n\n返回营地后恢复初始血量，重新出发。\n一天过去了。`,
                 'failure/supplies': `物资 ${g.supplies} · 血量 ${g.health} · 战斗牌 ${g.usableCards.length} 张`,
                 'failure/footer': '普通背包物资遗失，安全箱内的物资可以带回。',
             });

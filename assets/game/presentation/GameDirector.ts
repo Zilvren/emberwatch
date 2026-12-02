@@ -49,7 +49,6 @@ import {
     FIELD_SCENARIO,
     SYNTHESIS_SCENARIO,
     STAMINA_SCENARIO,
-    TUTORIAL_SCENARIO,
 } from '../core/content/GameScenario';
 import { RouteMap } from './map/RouteMap';
 import { installLabyrinthInterface } from './ui/LabyrinthInterface';
@@ -186,9 +185,7 @@ export class GameDirector extends Component {
         this.session = new GameSession(
             seed === null ? undefined : Number(seed),
             saving ? new SaveRepository(sys.localStorage) : undefined,
-            seed !== null && query?.get('ruleset') === 'tutorial-v1'
-                ? TUTORIAL_SCENARIO
-                : seed !== null && query?.get('ruleset') === 'stamina-v1'
+            seed !== null && query?.get('ruleset') === 'stamina-v1'
                   ? STAMINA_SCENARIO
                   : seed !== null && query?.get('scenario') === 'tide'
                     ? FIELD_SCENARIO

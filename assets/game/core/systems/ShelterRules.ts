@@ -1,5 +1,5 @@
 import { CardSet } from '../content/ContentRegistry';
-import { GameScenario, STAMINA_SCENARIO, currentNodeId, hasId, playerMaxHealth } from '../content/GameScenario';
+import { GameScenario, currentNodeId, hasId, playerMaxHealth } from '../content/GameScenario';
 import { ActionResult, MAX_SUPPLY_POINTS, OwnedCard } from '../RulesTypes';
 import { RuleFeedback, ShelterState } from './RuleContext';
 export class ShelterRules {
@@ -71,8 +71,6 @@ export class ShelterRules {
         } else {
             const id = this.scenario.id;
             this.state.mapClears[id] = (hasId(this.state.mapClears, id) ? this.state.mapClears[id] : 0) + 1;
-            if (this.scenario.kind === 'tutorial')
-                Object.assign(this.scenario, JSON.parse(JSON.stringify(STAMINA_SCENARIO)));
         }
         return this.feedback.result(true, extracting
             ? `已撤离，${returnedCards} 张物资卡已带回营地。` : '已返回营地。');

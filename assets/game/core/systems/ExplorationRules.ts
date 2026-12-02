@@ -95,7 +95,7 @@ export class ExplorationRules {
             true,
             this.scenario.battleResource === 'stamina'
                 ? '探索开始。战斗费用消耗体力，物资留作避难所储备。'
-                : '教学探索开始。完成补给站后选择路线。'
+                : '探索开始。完成补给站后选择路线。'
         );
     }
     chooseRoute(route: Route): ActionResult {
@@ -145,7 +145,7 @@ export class ExplorationRules {
             return this.feedback.result(
                 false,
                 `进入需要 ${fee} 点物资，目前只有 ${this.state.supplies} 点。` +
-                    (map ? '' : '可以重新开始教学。')
+                    (map ? '' : '可以重新开始探索。')
             );
         if (map) {
             const entered = enterMapRoom(map, node, this.scenario.nodes);

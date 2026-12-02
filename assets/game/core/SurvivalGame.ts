@@ -15,7 +15,7 @@ import { CardKind } from './content/CardCatalog';
 import { CardSet, createCardSet, scenarioCardSet } from './content/ContentRegistry';
 import {
     GameScenario,
-    TUTORIAL_SCENARIO,
+    ASHEN_LABYRINTH_SCENARIO,
     getScenario,
     playerMaxHealth,
 } from './content/GameScenario';
@@ -81,7 +81,7 @@ export class SurvivalGame {
     readonly content: CardSet;
     constructor(
         public readonly seed = Math.floor(Math.random() * 0xffffffff),
-        public readonly scenario: GameScenario = TUTORIAL_SCENARIO,
+        public readonly scenario: GameScenario = ASHEN_LABYRINTH_SCENARIO,
         content: CardSet = createCardSet()
     ) {
         this.scenario = JSON.parse(JSON.stringify(scenario));
@@ -430,7 +430,7 @@ export class SurvivalGame {
             campSkills = this.campSkills,
             permanentRelics = this.permanentRelics;
         this.reset();
-        this.day = this.scenario.kind === 'tutorial' ? this.scenario.initialDay : day + 1;
+        this.day = day + 1;
         this.mapClears = mapClears;
         this.taskRewards = taskRewards;
         this.storedSupplies = storedSupplies;

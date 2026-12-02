@@ -1,5 +1,5 @@
 import { CARD, CardDefinition, carriedWeight, isBattleCard, isLabyrinthRewardCard, type CardKind } from '../content/CardCatalog';
-import { FIELD_SCENARIO, getScenario, hasId, nodeDefinition, NodeKind, playerMaxHealth, Route, STAMINA_SCENARIO, supportsFistCombos, supportsWeaponSlots, type GameScenario } from '../content/GameScenario';
+import { ASHEN_LABYRINTH_SCENARIO, FIELD_SCENARIO, getScenario, hasId, nodeDefinition, NodeKind, playerMaxHealth, Route, STAMINA_SCENARIO, supportsFistCombos, supportsWeaponSlots, type GameScenario } from '../content/GameScenario';
 import { FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches, isFistBattleReward } from '../content/FistCards';
 import { ASHEN_MAP_LAST_LAYER, ASHEN_MAP_OUTER_LANE, expeditionRoomId, nextMapNodes, pointRoomId, type ExpeditionMap } from '../content/ExpeditionMap';
 import { TRAIL_LANDMARKS, siteProfile, trailOfferRule, trailPace } from '../content/ExplorationTrail';
@@ -789,9 +789,12 @@ function validateBattleEnemy(member: BattleEnemy, scenario: GameScenario, group:
 export function migrateLegacyGameState(raw: unknown, definitions: Readonly<Record<string, CardDefinition>> = CARD): unknown {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
     const { schemaVersion } = raw as { schemaVersion?: number };
-    if (schemaVersion !== undefined && [2, 3, 4].indexOf(schemaVersion) < 0) return raw;
+    if (schemaVersion !== undefined && [2, 3, 4, 5].indexOf(schemaVersion) < 0) return raw;
     const s = JSON.parse(JSON.stringify(raw));
     const scenario = getScenario(s.scenarioId, s.scenarioVersion);
+    if (scenario.kind === 'tutorial' && schemaVersion === 5)
+        return migrateLegacyToLabyrinth(s, definitions);
+    if (schemaVersion === 5) return raw;
     if (schemaVersion === 4 && s.scenarioId === 'ashen-labyrinth' && s.battle) {
         const enemy = currentLabyrinthEnemyId(s.battle.enemy);
         if (enemy !== s.battle.enemy) s.battle.enemy = enemy;
@@ -818,11 +821,7 @@ export function migrateLegacyGameState(raw: unknown, definitions: Readonly<Recor
         }
     }
     if (s.phase === 'journal') s.phase = 'shelter';
-    if (scenario.kind === 'tutorial' && s.phase === 'shelter' && clears[scenario.id]) {
-        s.scenarioId = STAMINA_SCENARIO.id;
-        s.scenarioVersion = STAMINA_SCENARIO.version;
-        s.entryTier = null;
-    }
+    if (scenario.kind === 'tutorial') return migrateLegacyToLabyrinth({ ...s, mapClears: clears }, definitions);
     if (schemaVersion !== 4) s.expeditionMap = null;
     if (schemaVersion === undefined || schemaVersion === 2) upgradeLegacyInventory(s, definitions);
     s.schemaVersion = 5;
@@ -835,6 +834,61 @@ export function migrateLegacyGameState(raw: unknown, definitions: Readonly<Recor
     delete s.milestones;
     delete s.journalEntries;
     return s;
+}
+
+function migrateLegacyToLabyrinth(raw: any, definitions: Readonly<Record<string, CardDefinition>>): any {
+    const oldClears = raw.mapClears && typeof raw.mapClears === 'object' ? raw.mapClears : {};
+    const cleared = Object.keys(oldClears).reduce(
+        (highest: number, key) => Math.max(highest, Number(oldClears[key]) || 0), 0
+    );
+    const supplies = Number.isInteger(raw.supplies) ? Math.max(0, raw.supplies) : ASHEN_LABYRINTH_SCENARIO.initialSupplies;
+    const storedSupplies: Record<string, number> = {};
+    if (raw.storedSupplies && typeof raw.storedSupplies === 'object') {
+        for (const kind of Object.keys(raw.storedSupplies)) {
+            const count = raw.storedSupplies[kind];
+            if (definitions[kind]?.role === 'supply' && Number.isInteger(count) && count > 0)
+                storedSupplies[kind] = count;
+        }
+    }
+    const campSkills = Array.isArray(raw.campSkills)
+        ? raw.campSkills.filter((id: unknown) => CAMP_SKILLS.some(skill => skill.id === id))
+        : undefined;
+    const permanentRelics = Array.isArray(raw.permanentRelics)
+        ? raw.permanentRelics.filter((id: unknown) => CAMP_RELICS.some(relic => relic.id === id))
+        : undefined;
+    return {
+        ...raw,
+        schemaVersion: 5,
+        scenarioId: ASHEN_LABYRINTH_SCENARIO.id,
+        scenarioVersion: ASHEN_LABYRINTH_SCENARIO.version,
+        phase: 'shelter',
+        day: Math.max(1, Number.isInteger(raw.day) ? raw.day : ASHEN_LABYRINTH_SCENARIO.initialDay),
+        mapClears: cleared ? { [ASHEN_LABYRINTH_SCENARIO.id]: cleared } : {},
+        ...(campSkills?.length ? { campSkills: [...new Set(campSkills)] } : {}),
+        ...(permanentRelics?.length ? { permanentRelics: [...new Set(permanentRelics)] } : {}),
+        taskRewards: cleared ? { 'enter-labyrinth': 3 } : {},
+        supplies,
+        entryTier: null,
+        health: ASHEN_LABYRINTH_SCENARIO.initialHealth,
+        cards: [],
+        ...(Object.keys(storedSupplies).length ? { storedSupplies } : {}),
+        route: null,
+        expeditionMap: null,
+        fixedDone: false,
+        pathIndex: 0,
+        visited: [],
+        discoveryPool: undefined,
+        fistUnlocks: undefined,
+        synthesisRewardBoosts: {},
+        synthesisBoostedRecipes: [],
+        synthesisMaterialBoostedRecipes: [],
+        battle: null,
+        rewards: null,
+        settlement: null,
+        failureReason: '',
+        returnElapsed: 0,
+        revision: (Number.isInteger(raw.revision) ? raw.revision : 0) + 1,
+    };
 }
 
 function upgradeLegacyInventory(s: any, definitions: Readonly<Record<string, CardDefinition>>): void {

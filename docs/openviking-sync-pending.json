@@ -679,8 +679,8 @@
     "backgroundSearchIndexCompletionAsserted": false
   },
   "latestAttempt": {
-    "date": "2026-12-01",
-    "task": "解决 cyb/202611 合并冲突并保留任务日志、探索踪迹、双区物资背包、卡面材质与营地技能树",
+    "date": "2026-12-02",
+    "task": "解决 cyb/202611 合并冲突并按用户逐项确认正式焦土迷宫规则",
     "status": "local-updated-openviking-pending",
     "localFiles": [
       "assets/game/core/state/GameState.ts",
@@ -701,11 +701,29 @@
       "typecheck": "passed",
       "architecture": "passed",
       "webBuild": "passed",
-      "fullTests": "252/286 passed, 34 failed"
+      "initializationPreview": "passed, no runtime or console errors",
+      "formalBrowserEntry": "passed, map phase with 50 health and 10 starter cards",
+      "fullTests": "198/286 passed, 88 failed; retired teaching, old-rule and old-content assertions remain"
     },
+    "ruleDecisions": [
+      "焦土迷宫生命上限 50，旧 10 点规则废弃",
+      "采用新敌人池、新路线和新房间名称",
+      "正式起始牌组 10 张，手牌上限 10，每回合抽 4 张",
+      "保留战斗体力与镇静系统",
+      "保留新合成、武器槽和武器生成攻击牌",
+      "每趟探索独立组牌，临时生成牌战斗结束清除",
+      "旧存档直接转换为焦土迷宫规则",
+      "普通战斗卡允许重复拥有，但不能跨趟带入",
+      "战斗奖励同时提供战斗卡和物资卡，搜刮奖励必须提供物资卡",
+      "地图合成保留权限门槛，配方开局可见，工作台单步撤销",
+      "基础卡和现金牌受保护，战斗卡奖励可放弃",
+      "旧教学模式退出正式入口，正式路线允许失败",
+      "旧编辑器奖励池自动迁移，无效配置保留上一份有效配置"
+    ],
     "remoteWriteAttempted": true,
-    "remoteReadbackVerified": false,
-    "reason": "OpenViking storage is readable, but write processing fails because the configured local embedding model is absent at C:/Users/13459/.openviking/models/embedding-local-only.gguf.",
-    "nextAction": "When the embedding model or vector-processing configuration is restored, update the existing project URIs and read them back."
+    "remoteReadbackVerified": true,
+    "remoteUri": "viking://~/resources/projects/the-end/designs/production-direction.md",
+    "reason": "Production-direction rules were written and read back successfully. Background semantic and vector indexing remains queued.",
+    "nextAction": "Check the queued index if semantic retrieval of this update is needed."
   }
 }

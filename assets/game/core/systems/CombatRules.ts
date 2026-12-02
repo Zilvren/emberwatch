@@ -46,10 +46,10 @@ export class CombatRules {
         return supportsWeaponSlots(this.scenario);
     }
     private get handLimit(): number {
-        return this.expandedCombat ? 10 : 6;
+        return this.expandedCombat || this.scenario.labyrinth ? 10 : 6;
     }
     private get turnDraw(): number {
-        return this.expandedCombat ? 4 : this.scenario.fieldDeck ? 5 : 3;
+        return this.expandedCombat || this.scenario.labyrinth ? 4 : this.scenario.fieldDeck ? 5 : 3;
     }
     private weapons(b: NonNullable<CombatState['battle']>): CombatCard[] {
         return b.weapons ?? (b.weapon ? [b.weapon] : []);
@@ -543,8 +543,7 @@ export class CombatRules {
                 this.state.health = Math.max(0, this.state.health - damage);
                 if (this.state.health === 0) {
                     this.fail('血量耗尽，本次探索失败。');
-                    return this.feedback.result(true, this.scenario.kind === 'tutorial'
-                        ? '教学探索失败。' : '探索失败，已撤回避难所。');
+                    return this.feedback.result(true, '探索失败，已撤回避难所。');
                 }
                 const fistCounter = this.fist.counterDamage(b, incoming, damage === 0, member);
                 const calmCounter = damage === 0 && b.calm?.deferred === 'extra-turn' ? b.calm.counter : 0;

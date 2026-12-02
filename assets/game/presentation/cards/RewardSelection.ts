@@ -158,7 +158,7 @@ export class RewardSelection extends Component {
                     : '右键查看详细描述。左键选中后确认领取。')
                 : discovery
                 ? kind
-                    ? `拿取后${game.battle!.hand.length < 6 ? '立即入手' : '置于牌堆顶'} · 使用消耗 ${game.content.cards[kind].cost} 体力`
+                    ? `拿取后${game.battle!.hand.length < (game.scenario.labyrinth ? 10 : 6) ? '立即入手' : '置于牌堆顶'} · 使用消耗 ${game.content.cards[kind].cost} 体力`
                     : '选一张带入本次探索，也可以略过。返家后恢复基础牌组。'
                 : taken
                   ? '这次奖励的卡牌已处理'

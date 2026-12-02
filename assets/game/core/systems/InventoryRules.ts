@@ -2,7 +2,7 @@ import { CardKind, carriedWeight, isBattleCard } from '../content/CardCatalog';
 import { CardSet } from '../content/ContentRegistry';
 import { ActionResult, BAG_CAPACITY, OwnedCard, SAFE_BOX_CAPACITY, SAFE_BOX_ZONE } from '../RulesTypes';
 import { RuleFeedback, InventoryState } from './RuleContext';
-import { GameScenario, TUTORIAL_SCENARIO } from '../content/GameScenario';
+import { ASHEN_LABYRINTH_SCENARIO, GameScenario } from '../content/GameScenario';
 import { BAG_ZONES, SLOT_COUNT, supplySlots, type BagZone, type SupplySort } from './SupplySlots';
 export class InventoryRules {
     constructor(
@@ -10,7 +10,7 @@ export class InventoryRules {
         private readonly feedback: RuleFeedback,
         private readonly content: CardSet,
         private readonly newId: (prefix: string) => string,
-        private readonly scenario: GameScenario = TUTORIAL_SCENARIO
+        private readonly scenario: GameScenario = ASHEN_LABYRINTH_SCENARIO
     ) {}
     owned(kind: CardKind, found = false, zone: OwnedCard['zone'] = 'base'): OwnedCard {
         const definition = this.content.cards[kind];
@@ -170,16 +170,14 @@ export class InventoryRules {
         const index = this.state.cards.findIndex((c) => c.id === id);
         if (index < 0) return this.feedback.result(false, '卡牌不存在。');
         const card = this.state.cards[index];
-        if (this.scenario.fieldDeck && !(this.scenario.labyrinth && this.content.cards[card.kind].role === 'supply'))
+        if (this.scenario.fieldDeck && !this.scenario.labyrinth)
             return this.feedback.result(false, '探索中已持有的牌会随牌组一起使用。');
         if (this.state.phase !== 'rewards' && this.state.phase !== 'rest')
             return this.feedback.result(false, '只能在奖励或休整时整理背包。');
         if (this.scenario.runDeck && this.content.cards[card.kind].role !== 'supply')
             return this.feedback.result(false, '行囊只整理物资卡。');
-        if (card.kind === 'attack' || card.kind === 'dodge')
-            return this.feedback.result(false, '本次教学可在休整时调整基础牌的出场状态。');
-        if (card.kind === 'cash' && this.state.phase !== 'rest')
-            return this.feedback.result(false, '现金只能在休整节点删除。');
+        if (this.content.cards[card.kind].role === 'basic' || this.content.cards[card.kind].role === 'cash')
+            return this.feedback.result(false, '基础牌和现金牌不能删除。');
         if (this.content.cards[card.kind].role === 'supply') this.pinSlots(this.supplySlots);
         this.state.cards.splice(index, 1);
         return this.feedback.result(true, '卡牌已从本次探索中永久移除。');

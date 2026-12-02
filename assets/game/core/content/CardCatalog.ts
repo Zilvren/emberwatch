@@ -190,25 +190,21 @@ function legacyDiscoveryPool(
 ): string[] {
     const decks = profile?.decks;
     if (!Array.isArray(decks)) {
-        issues.push('地下迷宫的旧奖励配置格式无效。');
         return [];
     }
     const byId = new Map<string, string[]>();
     for (const deck of decks) {
-        if (!deck || typeof deck.id !== 'string' || !/^[a-z][a-z0-9-]{1,39}$/.test(deck.id) ||
-            byId.has(deck.id) || typeof deck.name !== 'string' || !deck.name.trim() || deck.name.length > 24 ||
-            !Array.isArray(deck.cards) || new Set(deck.cards).size !== deck.cards.length || !deck.cards.every(eligible)) {
-            issues.push('旧发现牌组的 ID、名称或卡牌引用无效。');
+        const record = deck as Record<string, unknown>;
+        if (!deck || typeof record.id !== 'string' || !/^[a-z][a-z0-9-]{1,39}$/.test(record.id) || byId.has(record.id))
             continue;
-        }
-        byId.set(deck.id, deck.cards);
+        const cards: string[] = Array.isArray(record.cards)
+            ? [...new Set(record.cards.filter((id: unknown): id is string => typeof id === 'string' && eligible(id)))]
+            : [];
+        byId.set(record.id, cards);
     }
     const enabled = profile?.enabledDecks;
-    if (!Array.isArray(enabled) || new Set(enabled).size !== enabled.length || !enabled.every(id => byId.has(id))) {
-        issues.push('旧发现牌组的启用配置无效。');
-        return [];
-    }
-    const selected = new Set(enabled), pool = new Set<string>();
+    if (!Array.isArray(enabled)) return [];
+    const selected = new Set(enabled.filter(id => byId.has(id))), pool = new Set<string>();
     for (const [id, cards] of byId)
         if (selected.has(id)) for (const card of cards) pool.add(card);
     return [...pool];
@@ -529,7 +525,7 @@ export function validateCatalog(raw: unknown): Catalog {
             : rawLabyrinth.discoveryPool;
         if (!Array.isArray(discoveryPool) || new Set(discoveryPool).size !== discoveryPool.length ||
             !discoveryPool.every(eligibleReward))
-            issues.push('地下迷宫奖励池需要引用不同的普通战斗牌。');
+            issues.push('焦土迷宫奖励池需要引用不同的普通战斗牌。');
         else labyrinth = { starter: { ...starter }, discoveryPool: [...discoveryPool] };
         const actions = rawLabyrinth?.enemyActions;
         if (actions !== undefined) {

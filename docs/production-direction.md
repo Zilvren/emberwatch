@@ -1,5 +1,19 @@
 # The end 正式游戏开发方向与当前差距
 
+## 2026-12-02 · 冲突后的正式规则确认
+
+本节覆盖较早草案中与当前正式焦土迷宫冲突的数值和流程。正式入口默认进入焦土迷宫，旧教学入口退出正式流程。
+
+- 玩家生命上限为 50。焦土迷宫使用新敌人池、新路线和新房间名称。
+- 每趟探索使用 10 张固定起始牌，手牌上限为 10，每回合抽 4 张。战斗体力和镇静系统保留。
+- 合成、武器槽、武器生成攻击牌和盾矛、屠龙宝刀路线保留。生成的临时攻击牌在战斗结束时清除。
+- 每趟探索独立组牌。普通战斗卡可以重复拥有，不能从上一趟带入下一趟。基础卡和现金牌受保护。
+- 战斗奖励必须同时提供战斗卡和物资卡。战斗卡展示 3 张并最多领取 1 张，可以放弃。搜刮奖励必须提供物资卡，可以额外提供战斗卡。
+- 地图合成需要权限，配方开局可见，工作台支持单步撤销。旧存档直接转换为当前焦土迷宫规则，旧编辑器奖励池自动去重迁移，无效卡牌配置保留上一份有效配置。
+- 正式路线允许失败。失败结算、保存的物资卡和重新出发按当前焦土迷宫规则处理。
+
+实现入口见 `assets/game/core/SurvivalGame.ts`、`assets/game/core/state/GameState.ts`、`assets/game/core/systems/RewardRules.ts`、`assets/game/core/systems/CombatRules.ts`、`assets/game/application/GameSession.ts` 和 `assets/game/presentation/GameDirector.ts`。
+
 > 2026-11-29 正式焦土迷宫已改用逐步选择行动的地图。从营地新出发时，玩家预见休息点和首领，每个普通地点从两项候选中选一个，游戏自动画出实际行迹。首版每段固定四个探索地点。既有岔路存档可走完原来的一趟。规则与界面见 [行动与行迹](designs/ui/wasteland-page-redesign.md)，实现见 `assets/game/core/content/ExplorationTrail.ts`。
 
 > 2026-11-22 正式新局进入焦土迷宫门前营地。焦土迷宫用十个地点承载两条分支，镇静双路线与网页配置的发现牌组已启用。玩家使用血量，归零即时失败。物资卡计重，负重数值在玩家界面隐藏，战斗牌堆可打开查阅。当前流程和验证见 `docs/vertical-slice.md`、`docs/game-studios-evidence.json` 与 `docs/game-systems.md`。
