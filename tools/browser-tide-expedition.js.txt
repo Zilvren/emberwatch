@@ -115,10 +115,9 @@ await click('enter-fixed'); await click('route-B'); await click('enter-scavenge'
 await click('rewards-done');
 assert((await state()).cards.length===20 && !(await discovery()).length,'Skip added a card.');
 for (let n=0;n<16&&(await state()).phase==='battle';n++) await click('end-turn');
-assert((await state()).phase==='failure' && (await state()).day===3,'Formal failure should advance one day.');
-await click('failure-return');
 const retry=await checkpoint();
-assert(retry.cards.length===20&&retry.health===10&&retry.supplies===10&&retry.mapClears[retry.scenarioId]===1,'Retry lost the clear count or failed to restore the base loadout.');
+assert(retry.phase==='shelter'&&retry.day===3&&retry.cards.length===20&&retry.health===10&&retry.supplies===10&&retry.mapClears[retry.scenarioId]===1,
+    'Defeat should advance a day and automatically restore the base loadout at camp.');
 // This Playwright context is disposable. Seed a real v1 save, then enter through today's default.
 await page.evaluate(()=>{localStorage.removeItem('the-end.run.v1');localStorage.removeItem('the-end.run.v1.backup');});
 await page.goto(url+'?seed=18&ruleset=stamina-v1&save=on');await idle();

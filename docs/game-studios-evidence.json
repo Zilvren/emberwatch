@@ -1,5 +1,36 @@
 {
   "schemaVersion": 1,
+  "defeatTransition20261202": {
+    "project": "The end / emberwatch",
+    "date": "2026-12-02",
+    "branch": "cyb/202611",
+    "baseCommit": "7f538fd",
+    "status": "已确认并实装，Pink/Cocos Web Desktop 已复核。",
+    "scene": "assets/TheEnd.scene",
+    "implementation": [
+      "assets/prefabs/effects/DefeatTransition.prefab",
+      "assets/game/presentation/GameDirector.ts"
+    ],
+    "checks": [
+      {"claim": "黑场字幕与自动返营", "status": "SUPPORTED", "evidence": "两种尺寸共 48 次原生操作。1440×900 常规动效观察到渐黑、黑场字幕和渐亮，采样过渡约 3 秒。1024×768 减少动态效果模式保留黑场字幕停留。两处均自动返营并能再次出发。"},
+      {"claim": "战败存档与营地进度", "status": "SUPPORTED", "evidence": "安全箱专项 19 次原生输入。黑场时刷新后自动返营，两张安全箱物资入库。营地任务专项 26 次输入核对任务回执。旧探索循环 62 次输入核对正式过天及教学失败锁第 1 天。"},
+      {"claim": "构建和自动回归", "status": "SUPPORTED", "evidence": "类型检查、架构检查和 Pink/Cocos Web Desktop 导出通过。全量 271 项中 255 项通过，16 项失败均在改动前复现。战败专项、恢复与任务浏览器检查未记录运行时或控制台错误。"}
+    ],
+    "reports": [
+      "output/playwright/defeat-transition/verification.json",
+      "output/playwright/defeat-transition/safe-box/checks.json",
+      "output/playwright/core-loop/browser-camp-tasks/browser-report.json",
+      "output/playwright/core-loop/browser-report.json"
+    ],
+    "archive": "viking://~/resources/projects/the-end/docs/defeat-transition-20261202/",
+    "mainVerification": {
+      "baseCommit": "717df05",
+      "status": "已实机复核。",
+      "native": "Pink/Cocos Web Desktop 构建通过。1440×900 和 1024×768 共 68 次原生输入覆盖常规和减少动态效果，战败后自动返营并再次出发。独立存档在黑场刷新后返营，恢复 50 点生命，保留任务回执和安全箱物资。通过的浏览器检查无运行时或控制台错误。",
+      "regression": "类型和架构检查通过。场景绑定及营地集成测试 5 项通过。全量 286 项通过 198 项，88 项失败的用例与 main 基线一致。",
+      "archive": "viking://~/resources/projects/the-end/docs/defeat-transition-20261202/main/"
+    }
+  },
   "cybMerge20261201": {
     "project": "The end / emberwatch",
     "date": "2026-12-01",

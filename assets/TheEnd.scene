@@ -233,6 +233,9 @@
       },
       {
         "__id__": 118
+      },
+      {
+        "__id__": 47
       }
     ],
     "_active": true,
@@ -303,9 +306,6 @@
       },
       {
         "__id__": 39
-      },
-      {
-        "__id__": 47
       },
       {
         "__id__": 153
@@ -873,7 +873,7 @@
     "__type__": "cc.Node",
     "_objFlags": 0,
     "_parent": {
-      "__id__": 6
+      "__id__": 5
     },
     "_prefab": {
       "__id__": 48
@@ -923,7 +923,7 @@
     "propertyPath": [
       "_name"
     ],
-    "value": "FailureScreen"
+    "value": "DefeatTransition"
   },
   {
     "__type__": "cc.TargetInfo",
@@ -2288,9 +2288,6 @@
     "_id": "a8gGGDj5VEdqNnmJSm9Wb3",
     "screenRoots": [
       {
-        "__id__": 47
-      },
-      {
         "__id__": 39
       },
       {
@@ -2368,6 +2365,9 @@
     "controlIcons": {
       "__uuid__": "025b26cf-06e6-4da2-9448-5bfd903244ba",
       "__expectedType__": "cc.SpriteAtlas"
+    },
+    "defeatTransition": {
+      "__id__": 47
     }
   },
   {

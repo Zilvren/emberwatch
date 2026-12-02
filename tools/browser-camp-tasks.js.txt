@@ -65,9 +65,9 @@ for (let room = 0; room < 6 && (await state()).phase === 'map'; room++) {
 }
 assert((await state()).phase === 'battle', 'Expected to reach a battle');
 for (let turn = 0; turn < 20 && (await state()).phase === 'battle'; turn++) await click('end-turn');
-assert((await state()).phase === 'failure', 'Expected defeat after passing every turn');
-await click('failure-return');
-assert((await state()).phase === 'shelter' && !(await state()).campPage, 'An extra screen interrupted the return to camp');
+const returned = await save();
+assert(returned.phase === 'shelter' && returned.day === entered.day + 1 && !(await state()).campPage,
+    'Defeat should elapse one day and return directly to camp');
 await click('camp-journal');
 const done = await journal();
 assert(done.heading === '已完成' && done.title === active.title && /已获得.*3 物资点/.test(done.reward), 'Missing completion receipt');
