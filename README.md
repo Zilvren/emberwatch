@@ -26,13 +26,13 @@ GameRoot (GameDirector)
 │  ├─ BattleScreen
 │  ├─ RewardScreen
 │  ├─ RestScreen
-│  ├─ ShelterScreen
-│  └─ FailureScreen
+│  └─ ShelterScreen
 ├─ HUD
 ├─ Popups
 ├─ Effects
 ├─ DragLayer
-└─ Toast
+├─ Toast
+└─ DefeatTransition
 ```
 
 页面与 HUD 都是真实的 Prefab 实例。双击 `assets/prefabs/screens/` 中的对应 Prefab，修改标题位置、Label 字号、面板颜色、Sprite 图片或按钮尺寸后保存即可。运行时会保留这些布局设置。数值标签由 `UIValue.key` 绑定游戏数据，按钮通过 `ButtonAction.actionId` 绑定操作；改布局时保留这两个标识。
@@ -45,7 +45,7 @@ GameRoot (GameDirector)
 | 青年求生者与三只迷宫怪物 | `assets/prefabs/actors/`、`assets/ashen-labyrinth/` |
 | 迷宫牌面、避难所绘画和 UI 色板 | `assets/ashen-labyrinth/interface/` |
 | 待机、攻击、受击、发牌、出牌和飘字关键帧 | `assets/animations/` |
-| 伤害、格挡、修复和飘字效果 | `assets/prefabs/effects/` |
+| 伤害、格挡、修复、飘字和失败返营过渡 | `assets/prefabs/effects/` |
 | 迷宫场景背景和原生 SpriteFrame | `assets/ashen-labyrinth/`、`assets/ashen-survivor/light-cut-passage.png` |
 
 迷宫四个战斗角色由 Spine 3.8 驱动。主角确认出牌后由独立牌背投射物承接出牌结算。怪物通过 Spine 命中与完成事件结算动作。原生演员和插画的制作命令见 `tools/spine/install-labyrinth-actors.cjs`、`tools/author-labyrinth-interface.py`。`HandPresentation` 负责手牌交互。

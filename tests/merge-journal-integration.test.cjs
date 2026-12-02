@@ -49,6 +49,8 @@ test('only the manually opened camp book remains bound as a journal screen', () 
     assert.equal(isPhase('journal'), false);
     assert.ok(!SCREEN_KEYS.includes('day2') && !SCREEN_KEYS.includes('journal'));
     assert.ok(SCREEN_KEYS.includes('camp-journal'));
-    assert.ok(GAME_PHASES.every((phase) => SCREEN_KEYS.includes(phase)));
+    assert.equal(isPhase('failure'), true);
+    assert.ok(!SCREEN_KEYS.includes('failure'));
+    assert.ok(GAME_PHASES.filter(phase => phase !== 'failure').every(phase => SCREEN_KEYS.includes(phase)));
     assert.equal(new Set(SCREEN_KEYS).size, SCREEN_KEYS.length);
 });

@@ -77,6 +77,7 @@ export class GameRenderer extends NativeViewWriter {
     }
     render(): void {
         const g = this.game;
+        if (g.phase === 'failure') return;
         const discovery = !!g.battle?.discovery || !!g.battle?.cardChoice;
         const look = g.scenario.labyrinth ? 'labyrinth' : 'legacy';
         if (this.look !== look) {
@@ -208,23 +209,6 @@ export class GameRenderer extends NativeViewWriter {
                 if (action.actionId === 'shelter-repair')
                     action.node.active = summary.repairVisible;
             this.button(screen, 'shelter-done', summary.doneCaption);
-        }
-        if (g.phase === 'failure') {
-            // The failure screen owns a separate actor instance. Carry the battle's final pose across the cut.
-            if (g.scenario.labyrinth && g.health === 0 && this.hero && this.hero.motion !== 'death')
-                this.hero.playAction('death', true);
-            this.text(screen, {
-                'failure/title':
-                    g.scenario.kind === 'tutorial'
-                        ? '第 1 天 · 再试一次'
-                        : `第 ${g.day} 天 · 还不是终点`,
-                'failure/reason': g.scenario.runDeck
-                    ? `${g.failureReason}\n\n下次出发使用固定初始卡组。`
-                    : `${g.failureReason}\n\n返回营地后恢复初始血量，重新出发。\n${g.scenario.kind === 'tutorial' ? '教学仍停留在第 1 天。' : '一天过去了。'}`,
-                'failure/supplies': `物资 ${g.supplies} · 血量 ${g.health} · 战斗牌 ${g.usableCards.length} 张`,
-                'failure/footer': '普通背包物资遗失，安全箱内的物资可以带回。',
-            });
-            this.button(screen, 'failure-return', g.scenario.labyrinth ? '返回营地' : '返回避难所');
         }
         this.popups.render();
         this.hand?.setLocked(discovery || this.ui.busy || !!this.ui.overlay);

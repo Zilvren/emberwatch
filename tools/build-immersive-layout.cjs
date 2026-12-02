@@ -21,8 +21,8 @@ function clearPanels(g,parent=g.root){g.graph[parent]._children=g.graph[parent].
 function shade(g,right=0){const n=g.node('SceneEdgeShade',g.root,0,0,1440,900);g.component(n,'cc.Graphics',cleanComponent(graphicTemplate));g.component(n,script('SceneShade'),{top:185,bottom:210,right});const children=g.graph[g.root]._children,world=children.findIndex(r=>g.graph[r.__id__]._name==='World');children.splice(children.findIndex(r=>r.__id__===n),1);children.splice(Math.max(0,world+1),0,ref(n));}
 function atmosphere(g){const world=find(g,'World');if(world<0)return;clearPanels(g,world);const cover=g.graph[world]._children.find(r=>g.graph[r.__id__]._name==='cover')?.__id__;if(cover!==undefined){g.graph[cover]._lscale=vec(1.015,1.015,1);const s=comp(g,cover,'cc.Sprite');if(s)s._color=color('d6d8c4');}const particles=g.node('AmbientDust',world,0,0,1440,900),graphics=g.component(particles,'cc.Graphics',cleanComponent(graphicTemplate));const items=g.graph[world]._children;items.splice(items.findIndex(r=>r.__id__===particles),1);items.splice(Math.min(1,items.length),0,ref(particles));g.component(world,script('SceneAtmosphere'),{backdrop:cover===undefined?null:ref(cover),dust:ref(graphics)});}
 function deck(g,key,x,y){const root=find(g,key),number=bind(g,key+'/text0'),title=bind(g,key+'/text1');g.graph[root]._children=[];put(g,root,x,y,84,116);move(g,number,root);move(g,title,root);g.graph[number]._lpos=vec(0,-28);size(g,number,58,26);type(g,number,22,true,'454637');comp(g,number,'cc.Label')._enableOutline=false;g.graph[title]._lpos=vec(0,-62);size(g,title,90,26);type(g,title,14,false);const stack=g.node('CanvasDeck',root,0,0,72,104);g.component(stack,'cc.Graphics',cleanComponent(graphicTemplate));g.component(stack,script('DeckStackGraphic'));g.graph[root]._children=[ref(stack),ref(number),ref(title)];}
-for(const name of ['JournalScreen','DayTwoScreen','FailureScreen','MapScreen','BattleScreen','RewardScreen','RestScreen','ShelterScreen']){
- const file='assets/prefabs/screens/'+name+'.prefab',g=load(file);skin(g);clearPanels(g);atmosphere(g);shade(g,['JournalScreen','DayTwoScreen','FailureScreen','RestScreen','ShelterScreen'].includes(name)?230:0);
+for(const name of ['JournalScreen','DayTwoScreen','MapScreen','BattleScreen','RewardScreen','RestScreen','ShelterScreen']){
+ const file='assets/prefabs/screens/'+name+'.prefab',g=load(file);skin(g);clearPanels(g);atmosphere(g);shade(g,['JournalScreen','DayTwoScreen','RestScreen','ShelterScreen'].includes(name)?230:0);
  const environment=['BattleScreen','MapScreen'].includes(name)?'field-sketch-street-v1':['RestScreen','ShelterScreen','DayTwoScreen'].includes(name)?'field-sketch-shelter-v1':'field-sketch-depot-v1';
  if(fs.existsSync(path.join(root,'assets/resources/art/'+environment+'.plist.meta'))){const world=find(g,'World'),cover=g.graph[world]._children.find(r=>g.graph[r.__id__]._name==='cover').__id__,sprite=comp(g,cover,'cc.Sprite');sprite._spriteFrame=asset(uuid('assets/resources/art/'+environment+'.plist')+'@49047','cc.SpriteFrame');sprite._color=color('ffffff');}
  if(name==='BattleScreen'){
@@ -41,9 +41,9 @@ for(const name of ['JournalScreen','DayTwoScreen','FailureScreen','MapScreen','B
   const hand=g.graph.find(o=>o.__type__===script('HandPresentation'));hand.fanAngle=3;hand.fanCurve=7;hand.spacing=12;
   const target=find(g,'TargetGuide');clearPanels(g,target);const label=bind(g,'battle/text2');if(label!==undefined)text(g,'battle/text2',1040,550,310,28,16,true);
  }
- if(['JournalScreen','DayTwoScreen','FailureScreen'].includes(name)){
+ if(['JournalScreen','DayTwoScreen'].includes(name)){
   text(g,'journal/text0',1070,173,560,28,13,false,0);text(g,'journal/text1',1070,240,560,76,36,true,0);text(g,'journal/text2',1070,423,560,246,20,false,0);text(g,'journal/text3',1070,630,560,80,16,false,0);
-  const a=action(g,'journal-start',1155,798,360,60);if(a)g.graph[a.caption.__id__]._string=name==='JournalScreen'?'离开避难所':name==='FailureScreen'?'返回出发日志':'再次整理行囊';
+  const a=action(g,'journal-start',1155,798,360,60);if(a)g.graph[a.caption.__id__]._string=name==='JournalScreen'?'离开避难所':'再次整理行囊';
   if(name==='DayTwoScreen'){text(g,'journal/text4',1070,702,560,58,16,false,0);const body=bind(g,'journal/text2');comp(g,body,'cc.Label')._string='门闩重新落下，外面的脚步声渐渐远去。\n\n你带回的不只是物资，\n还有下一次出发的底气。\n\n这一夜，终于熬过去了。';}
  }
  if(name==='MapScreen'){

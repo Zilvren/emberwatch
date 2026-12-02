@@ -1117,9 +1117,10 @@ async function legacy(browser, url) {
     }
 }
 
-async function defeat(browser, url, reviewCamp = false) {
-    const page = await browser.newPage({ viewport: reviewCamp ? { width: 1440, height: 900 } : { width: 1024, height: 768 },
-        reducedMotion: reviewCamp ? 'no-preference' : 'reduce' });
+async function defeat(browser, url, reviewCamp = false, normalMotion = reviewCamp) {
+    const width = normalMotion ? 1440 : 1024;
+    const page = await browser.newPage({ viewport: { width, height: normalMotion ? 900 : 768 },
+        reducedMotion: normalMotion ? 'no-preference' : 'reduce' });
     observe(page);
     const native = input(page);
     try {
@@ -1143,13 +1144,35 @@ async function defeat(browser, url, reviewCamp = false) {
             await visitSettings(page, native);
             await image(page, 'battle-navigation');
         }
+        await page.evaluate(() => {
+            const director = cc.director.getScene().getComponentInChildren('GameDirector');
+            const transition = director.defeatTransition;
+            const curtain = transition.getComponent('cc.Graphics');
+            const caption = transition.getChildByName('Caption').getComponent('cc.UIOpacity');
+            const frames = globalThis.__defeatFrames = [];
+            function sample() {
+                if (transition.active) frames.push({
+                    time: performance.now(), curtain: curtain.fillColor.a, caption: caption.opacity,
+                    battle: director.scene.screens.battle.active, camp: director.scene.screens.camp.active,
+                    busy: director.ui.busy,
+                });
+                else if (frames.length) return;
+                requestAnimationFrame(sample);
+            }
+            requestAnimationFrame(sample);
+        });
         let previous;
         for (let turn = 0; turn < 20; turn++) {
             const state = await native.save();
             if (state.phase === 'failure') break;
             assert.equal(state.phase, 'battle');
             previous = state;
-            await native.click('end-turn');
+            await native.click('end-turn', false);
+            await page.waitForFunction(revision => {
+                const game = globalThis.__survivalGame;
+                return game.phase === 'failure' || (game.revision !== revision && !globalThis.__emberUI.snapshot().busy);
+            }, state.revision);
+            report.actions.push({ id: 'end-turn', from: 'battle', to: (await native.state()).phase });
         }
         const dead = await native.save();
         assert.equal(dead.phase, 'failure');
@@ -1158,18 +1181,46 @@ async function defeat(browser, url, reviewCamp = false) {
         assert.equal(dead.day, 2);
         assert.ok(previous.health > 0 && [previous.battle, ...(previous.battle.companions ?? [])]
             .some(enemy => enemy.hp > 0 && enemy.intent === 'attack'));
+        await page.waitForFunction(() => {
+            const layer = cc.director.getScene().getComponentInChildren('GameDirector').defeatTransition;
+            return layer.active && layer.getChildByName('Caption').getComponent('cc.UIOpacity').opacity === 255;
+        });
+        const black = await page.evaluate(() => {
+            const director = cc.director.getScene().getComponentInChildren('GameDirector');
+            const layer = director.defeatTransition;
+            return { black: layer.getComponent('cc.Graphics').fillColor.a,
+                caption: layer.getChildByName('Caption').getComponent('cc.Label').string,
+                locked: !globalThis.__emberUI.snapshot().hits.some(hit => hit.enabled),
+                musicStopped: !director.audio.labyrinth.active };
+        });
+        assert.deepEqual(black, { black: 255, caption: '轮回不会停止', locked: true, musicStopped: true });
         const fallen = (await native.state()).heroRig;
         assert.equal(fallen.actor, 'ashen-lantern-keeper');
         assert.equal(fallen.motion, 'death');
-        assert.equal(fallen.paused, true);
+        await image(page, `defeat-caption-${width}`);
+        await native.idle();
+        const frames = await page.evaluate(() => globalThis.__defeatFrames);
+        assert.ok(frames.length > 2 && frames.every(frame => frame.busy));
+        assert.ok(frames.some(frame => frame.battle && frame.caption === 255 && frame.curtain === 255));
+        assert.ok(frames.every(frame => frame.caption === 0 || (frame.battle && frame.curtain === 255)));
+        if (normalMotion) {
+            assert.ok(frames.some(frame => frame.battle && frame.curtain > 0 && frame.curtain < 255));
+            assert.ok(frames.some(frame => frame.camp && frame.curtain > 0 && frame.curtain < 255));
+        } else assert.ok(frames.every(frame => frame.curtain === 255));
         const effectsCleared = await page.evaluate(() => {
             const effects = cc.director.getScene().getChildByName('Canvas').getChildByName('GameRoot').getChildByName('Effects');
             return effects.children.every((child) => !child.activeInHierarchy);
         });
         assert.equal(effectsCleared, true);
-        await image(page, 'controls-zero-health');
-        await native.click('failure-return');
-        assert.equal((await native.save()).health, 10);
+        const recovered = await native.save();
+        const initialHealth = await page.evaluate(() => globalThis.__survivalGame.scenario.initialHealth);
+        assert.equal(recovered.phase, 'shelter');
+        assert.equal(recovered.day, dead.day);
+        assert.equal(recovered.health, initialHealth);
+        assert.deepEqual(recovered.taskRewards, dead.taskRewards);
+        assert.deepEqual(recovered.storedSupplies, dead.storedSupplies);
+        assert.ok((await native.state()).hits.some(hit => hit.id === 'camp-gate' && hit.enabled));
+        await image(page, `defeat-camp-${width}`);
         assert.ok(!(await native.state()).hits.some(hit => hit.id === 'settings'));
         await page.waitForFunction(() => !!cc.director.getScene().getComponentInChildren('GameDirector').audio.fire);
         await native.depart('standard');
@@ -1177,7 +1228,9 @@ async function defeat(browser, url, reviewCamp = false) {
         assert.deepEqual(retry.permanentRelics, ['salvage_magnet']);
         assert.notEqual(retry.expeditionMap.seed, firstMap.seed);
         assert.deepEqual(retry.visited, []);
-        return { immediate: true, finalHealth: 0, nextDay: dead.day, recoveredHealth: 10, effectsCleared, newMap: true };
+        return { caption: black.caption, reducedMotion: !normalMotion, width,
+            durationMs: Math.round(frames.at(-1).time - frames[0].time), frames: frames.length,
+            finalHealth: 0, nextDay: dead.day, recoveredHealth: recovered.health, effectsCleared, newMap: true };
     } finally {
         await page.close();
     }
@@ -1377,6 +1430,13 @@ async function main() {
     try {
         browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? undefined,
             args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+        if (process.argv.includes('--defeat')) {
+            report.defeat = [await defeat(browser, url, false, true), await defeat(browser, url)];
+            assert.deepEqual(report.runtimeErrors, []);
+            assert.deepEqual(report.consoleErrors, []);
+            report.passed = true;
+            return;
+        }
         if (process.argv.includes('--trail')) {
             report.trail = await checkTrail(browser, url);
             assert.deepEqual(report.runtimeErrors, []);

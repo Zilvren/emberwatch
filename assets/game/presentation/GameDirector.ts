@@ -1,7 +1,9 @@
 import { bindScene, type SceneBindings } from './ui/GameView';
 import {
     _decorator,
+    Color,
     Component,
+    Graphics,
     instantiate,
     JsonAsset,
     Label,
@@ -12,6 +14,7 @@ import {
     SpriteFrame,
     SpriteAtlas,
     sys,
+    tween,
     Tween,
     UIOpacity,
     UITransform,
@@ -72,6 +75,10 @@ export class GameDirector extends Component {
         return this.renderer?.enemy ?? null;
     }
     private refresh(restoring = false): void {
+        if (this.game.phase === 'failure') {
+            this.returnAfterDefeat();
+            return;
+        }
         const previousScreen = this.renderer.activeScreen;
         this.renderer.render();
         const camp = atGateCamp(this.game);
@@ -113,6 +120,7 @@ export class GameDirector extends Component {
     @property(Node) dragLayer: Node | null = null;
     @property(Node) toastRoot: Node | null = null;
     @property(Label) toastLabel: Label | null = null;
+    @property(Node) defeatTransition: Node = null!;
     @property({
         type: [Node],
         tooltip: 'GameView 标识的屏幕根节点，顺序任意',
@@ -135,6 +143,7 @@ export class GameDirector extends Component {
     private session!: GameSession;
     private audio = new GameAudio();
     private toastTime = 0;
+    private defeatTween?: Tween<{ opacity: number }>;
     private motionQuery: MediaQueryList | null = null;
     private motionChanged = (event: MediaQueryListEvent) => {
         this.ui.reduced = event.matches;
@@ -243,7 +252,7 @@ export class GameDirector extends Component {
         this.fitHudToWindow();
         if (this.game.battle?.pendingEnemy !== undefined) this.enemyTurn();
         view.on('canvas-resize', this.fitHudToWindow, this);
-        if (!this.scene.screens.camp.active)
+        if (!this.scene.screens.camp.active && !this.defeatTransition.active)
             this.message(this.session.startupMessage, this.session.restored && !this.session.saveWarning);
         Object.assign(globalThis, {
             __survivalGame: this.session.game,
@@ -255,6 +264,7 @@ export class GameDirector extends Component {
         this.node.off(ACTION_EVENT, this.onActionInput, this);
         this.node.off(CARD_DROP_EVENT, this.onDropInput, this);
         this.motionQuery?.removeEventListener('change', this.motionChanged);
+        this.defeatTween?.stop();
         this.audio.dispose();
     }
     private fitHudToWindow(): void {
@@ -264,6 +274,9 @@ export class GameDirector extends Component {
         const width = design.width + 2 * bounds.x / scaleX;
         const height = design.height + 2 * bounds.y / scaleY;
         if (width <= 0 || height <= 0) return;
+        const transition = this.defeatTransition;
+        transition.getComponent(UITransform)!.setContentSize(width, height);
+        if (transition.active) this.drawDefeatCurtain(transition.getComponent(Graphics)!.fillColor.a);
         const camp = this.scene.screens.camp;
         // Keep the door in the middle, with enough height for the notes on the camp furniture.
         const campScale = Math.min(width / camp.getComponent(UITransform)!.width, height / 570);
@@ -324,6 +337,58 @@ export class GameDirector extends Component {
         if (this.toastRoot) this.toastRoot.active = !!text;
         this.toastTime = 2.8;
     }
+    private drawDefeatCurtain(opacity: number): void {
+        const { width, height } = this.defeatTransition.getComponent(UITransform)!;
+        const curtain = this.defeatTransition.getComponent(Graphics)!;
+        curtain.clear();
+        curtain.fillColor = new Color(0, 0, 0, Math.round(opacity));
+        curtain.rect(-width / 2, -height / 2, width, height);
+        curtain.fill();
+    }
+    private returnAfterDefeat(): void {
+        const transition = this.defeatTransition;
+        if (transition.active) return;
+        const reduced = this.ui.reduced;
+        const startsBlack = reduced || !this.renderer.activeScreen;
+        const curtain = { opacity: startsBlack ? 255 : 0 };
+        const caption = transition.getComponentInChildren(UIOpacity)!;
+
+        this.ui.busy = true;
+        this.audio.labyrinth.update(this.game, false);
+        if (this.ui.overlay === 'recipes') this.session.execute({ type: 'close-recipes' });
+        this.ui.overlay = null;
+        this.ui.campPage = null;
+        this.ui.selectedCard = '';
+        for (const popup of this.popupRoots) popup.active = false;
+        this.hand?.setLocked(true);
+        this.message('');
+        transition.setSiblingIndex(this.node.children.length - 1);
+        transition.active = true;
+        caption.opacity = reduced ? 255 : 0;
+        this.drawDefeatCurtain(curtain.opacity);
+
+        const fadeCurtain = {
+            easing: 'sineInOut' as const,
+            onUpdate: () => this.drawDefeatCurtain(curtain.opacity),
+        };
+        const sequence = tween(curtain);
+        if (!startsBlack) sequence.to(0.55, { opacity: 255 }, fadeCurtain);
+        if (!reduced) sequence.then(tween(caption).to(0.4, { opacity: 255 }, { easing: 'sineInOut' }));
+        sequence.delay(1.2);
+        if (!reduced) sequence.then(tween(caption).to(0.25, { opacity: 0 }, { easing: 'sineInOut' }));
+        sequence.call(() => {
+            caption.opacity = 0;
+            this.session.execute({ type: 'retry' });
+            this.refresh();
+        });
+        if (!reduced) sequence.to(0.6, { opacity: 0 }, fadeCurtain);
+        this.defeatTween = sequence.call(() => {
+            transition.active = false;
+            this.defeatTween = undefined;
+            this.ui.busy = false;
+            this.refresh();
+        }).start();
+    }
     private act(command: GameCommand, sound: 'tap' | 'loot' | 'heal' = 'tap'): void {
         const result = this.session.execute(command);
         this.audio.play(result.ok ? sound : 'tap');
@@ -332,7 +397,6 @@ export class GameDirector extends Component {
                 ?.showCrafted(command.type === 'synthesize' ? command.recipeId : '');
             this.message(this.session.saveWarning);
         } else this.message(result.message, result.ok);
-        if (this.game.phase === 'failure') this.ui.overlay = null;
         this.ui.selectedCard = '';
         this.refresh();
     }

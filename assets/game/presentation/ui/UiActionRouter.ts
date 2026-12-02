@@ -226,10 +226,7 @@ export class UiActionRouter {
             return;
         } else if (this.ui.overlay) return;
         else if (g.battle?.discovery || choice || g.rewards?.discovery) return;
-        else if (id === 'failure-return') {
-            if (g.phase === 'failure') this.actions.act({ type: 'retry' });
-            return;
-        } else if (id.startsWith('route-')) {
+        else if (id.startsWith('route-')) {
             const route = id.slice(6);
             if (!Object.prototype.hasOwnProperty.call(g.scenario.routes, route)) return;
             this.actions.act({ type: 'choose-route', route });
