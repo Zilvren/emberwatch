@@ -27,9 +27,12 @@ const fatalBattle = async () => {
         game.revision++;
     });
     await page.waitForFunction(() => globalThis.__emberUI.snapshot().hits.some(hit => hit.id === 'end-turn' && hit.enabled));
-    await click('end-turn');
+    const hit = await hitPoint('end-turn');
+    await page.mouse.click(hit.x, hit.y);
+    await page.waitForFunction(() => globalThis.__survivalGame.phase === 'failure');
     const defeated = await state();
     assert(defeated.phase === 'failure' && defeated.health === 0, 'Fatal enemy turn did not show failure at zero health');
+    trace.push({action:'end-turn',from:'battle',to:defeated.phase,health:defeated.health});
 };
 const finishPreparedMap = async (supplies, health = 10) => {
     await page.evaluate(({ supplies, health }) => {
@@ -50,7 +53,7 @@ async function firstClear(attempt, save, bank, health = 10, ruleset = 'stamina-v
         let result = await progress();
         assert(result.day === index + 1 && result.clears === 0,
             'Ordinary failure counted as a clear or did not advance exactly one day');
-        await click('failure-return');
+        await idle();
         const recovered = await state();
         assert(recovered.phase === 'shelter' && recovered.supplies === 10 && recovered.health === 10,
             'Retry did not return to shelter with initial supplies and health');
@@ -102,8 +105,12 @@ for (let index = 0; index < 2; index++) {
     await click('shelter-done');
     await fatalBattle();
     assert((await state()).day === 1 && (await progress()).clears === 0, 'Teaching failure advanced time or counted as a clear');
-    if (index === 1) await screenshot('core-loop-teaching-failure');
-    await click('failure-return');
+    if (index === 1) {
+        await page.waitForFunction(() => cc.director.getScene().getComponentInChildren('GameDirector').defeatTransition.active);
+        await screenshot('core-loop-teaching-failure');
+    }
+    await idle();
+    assert((await state()).phase === 'shelter', 'Teaching defeat did not return automatically');
 }
 await click('shelter-done');
 await finishPreparedMap(4);

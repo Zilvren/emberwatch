@@ -6,7 +6,7 @@ import { ButtonPresentation } from './ButtonPresentation';
 const symbols: Record<string, string> = {
     settings: 'settings', help: 'help', 'rules-help': 'info', restart: 'restart',
     map: 'map', bag: 'cards', 'supply-bag': 'bag', 'recipe-open': 'craft',
-    'entry-confirm': 'check', 'failure-return': 'go',
+    'entry-confirm': 'check',
     'modal-cancel': 'back', 'modal-close': 'close', 'modal-confirm': 'check',
     'map-enter': 'go', 'shelter-done': 'go', 'reward-confirm': 'check',
     'discover-confirm': 'check', 'resolve-choice-confirm': 'check',

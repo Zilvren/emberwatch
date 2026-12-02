@@ -1,5 +1,13 @@
 # The end UX 与画面复核
 
+## 2026-12-02 · 战败返营过渡（已实机复核）
+
+《The end》在 `cyb/202611` 的 Pink/Cocos Web Desktop 主场景中以原生按钮触发战败。1440×900 常规动效下，实测从战斗渐黑到营地露出约 3 秒，黑场中央只出现「轮回不会停止」。1024×768 开启减少动态效果时直接显示黑场字幕，停留后回到营地。逐帧采样确认字幕在全黑时显示，常规动效有渐黑和渐亮帧，过渡期间输入锁定。返营后可再次从石门出发。
+
+在独立 QA 存档中，战败黑场时刷新仍自动返营。两张安全箱物资入库，任务日志回营显示原完成记录。正式失败过一天，旧教学失败仍锁第 1 天。类型检查、架构检查和 Web Desktop 导出通过。全量自动测试 271 项，255 项通过，16 项早于本次改动。原生资源和交互分别见 `assets/prefabs/effects/DefeatTransition.prefab`、`assets/game/presentation/GameDirector.ts`。
+
+截图和专项报告见 `output/playwright/defeat-transition/`。[实机证据](viking://~/resources/projects/the-end/docs/defeat-transition-20261202/)
+
 ## 2026-11-30 · 日常工程的地图入口（已实机复核）
 
 《The end》日常工程在 `D:\qsrizhi\emberwatch`。旧导出在 7457 端口显示羊皮纸，同期重绘版位于另一个工作区。正式入口现通过 `assets/TheEnd.scene` 装配中央选点地图。已在 Pink 编辑器的 TheEnd 场景和 7457 默认游戏网址分别从营地实测。新探索只显示行迹和已知地标，下一步用屏幕中央的图标选择，右侧显示篝火距离。

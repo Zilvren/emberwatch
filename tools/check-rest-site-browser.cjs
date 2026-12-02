@@ -360,10 +360,15 @@ async function reviewDefeat(browser) {
     assert.equal(defeat.phase, 'failure');
     assert.match(defeat.failureReason, /安全箱带回 2 张物资卡/);
     assert.deepEqual(defeat.storedSupplies, {salvage_rope:4});
+    await page.waitForFunction(() => {
+        const transition = cc.director.getScene().getComponentInChildren('GameDirector').defeatTransition;
+        return transition.active && transition.getChildByName('Caption').getComponent('cc.UIOpacity').opacity === 255;
+    });
     await image('safe-box-defeat');
     await page.reload(); await ready();
     assert.deepEqual(await state(), defeat);
-    await click('failure-return');
+    await page.waitForFunction(() => globalThis.__emberUI.snapshot().hits.some(hit => hit.id === 'camp-warehouse' && hit.enabled));
+    assert.equal((await state()).day, defeat.day);
     await click('camp-warehouse');
     await click('camp-stock-inspect', 'salvage_rope');
     assert.deepEqual((await state()).storedSupplies, defeat.storedSupplies);
@@ -376,9 +381,12 @@ async function reviewDefeat(browser) {
     const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
         args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
     try {
-        const result = await review(browser);
-        result.touch = await reviewTouchPacking(browser);
-        result.reward = await reviewRewardPacking(browser);
+        const defeatOnly = process.argv.includes('--defeat');
+        const result = defeatOnly ? {} : await review(browser);
+        if (!defeatOnly) {
+            result.touch = await reviewTouchPacking(browser);
+            result.reward = await reviewRewardPacking(browser);
+        }
         result.defeat = await reviewDefeat(browser);
         assert.deepEqual(errors, []);
         const report = { result, errors, browserInterventions, actions };

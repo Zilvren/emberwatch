@@ -12,7 +12,6 @@ const screens = [
     'RestScreen',
     'ShelterScreen',
     'DayTwoScreen',
-    'FailureScreen',
 ];
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const write = (file, data) =>

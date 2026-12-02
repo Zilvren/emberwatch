@@ -17,12 +17,13 @@ function initialActivity(scene, ref) {
     });
     return activeOverride?.value ?? root._active;
 }
-test('the main scene holds its screens, HUD and popups until the first render', () => {
+test('the main scene holds its screens, HUD, popups and defeat transition until needed', () => {
     const scene = N.read('assets/TheEnd.scene');
     const director = scene.find(value => value.__type__ === N.script('GameDirector'));
-    for (const ref of [director.hud, ...director.screenRoots, ...director.popupRoots]) {
+    for (const ref of [director.hud, ...director.screenRoots, ...director.popupRoots, director.defeatTransition]) {
         assert.equal(initialActivity(scene, ref), false, `Scene node ${ref.__id__} is active before loading.`);
     }
+    assert.deepEqual(scene[director.node.__id__]._children.at(-1), director.defeatTransition);
 });
 function descriptors(graph,id,component){
  const node=graph[id],out=(node._components??[]).map(r=>graph[r.__id__]).filter(o=>o.__type__===N.script(component));
@@ -36,7 +37,7 @@ test('the actual scene has exactly one native identity per required screen/popup
  assert.equal(director.screens,undefined);assert.equal(director.popups,undefined);
  const screens=director.screenRoots.map(r=>descriptors(g,r.__id__,'GameView')),popups=director.popupRoots.map(r=>descriptors(g,r.__id__,'GameView'));
  assert.ok([...screens,...popups].every(d=>d.length===1));
- assert.deepEqual(screens.flat().map(d=>d.key).sort(),['battle','camp','camp-journal','camp-keeper','camp-skills','camp-warehouse','failure','map','rest','rewards','shelter']);
+ assert.deepEqual(screens.flat().map(d=>d.key).sort(),['battle','camp','camp-journal','camp-keeper','camp-skills','camp-warehouse','map','rest','rewards','shelter']);
  assert.deepEqual(popups.flat().map(d=>d.key).sort(),['battle-pile','camp-station','confirmation','entry','help','inventory','map','recipes','settings','supply-bag']);
  const battle=director.screenRoots.find(r=>descriptors(g,r.__id__,'GameView')[0].key==='battle');
  const {LABYRINTH_ENEMIES}=require('../tools/load-ts.cjs').createLoader()(path.join(N.root,'assets/game/core/content/LabyrinthEnemies.ts'));
