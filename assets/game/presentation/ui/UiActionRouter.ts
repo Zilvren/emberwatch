@@ -46,7 +46,7 @@ export class UiActionRouter {
             return;
         }
         if (id === 'supply-bag' || this.ui.overlay === 'supply-bag' ||
-            (id === 'bag-filter-supplies' && this.ui.overlay === 'bag' && g.scenario.labyrinth)) {
+            (id === 'bag-filter-supplies' && this.ui.overlay === 'bag')) {
             this.supplyBagAction(event);
             return;
         }
@@ -82,7 +82,7 @@ export class UiActionRouter {
         }
         const choice = g.battle?.cardChoice;
         if (this.ui.overlay === 'recipes' || id === 'recipe-open' || id === 'rest-synthesis') {
-            if (!choice && !g.battle?.discovery) this.recipeAction(event);
+            if (!choice) this.recipeAction(event);
             return;
         }
         if (choice && !this.ui.overlay && (id === 'claim-supplies' || id === 'reward-bag')) {
@@ -104,20 +104,14 @@ export class UiActionRouter {
         }
         if (id === 'bag' || id === 'rest-bag' || id === 'reward-bag') {
             if (atGateCamp(g)) return;
-            if (id === 'rest-bag' && (g.scenario.labyrinth || g.scenario.runDeck) ||
-                id === 'reward-bag' && g.scenario.labyrinth && g.rewards?.discovery) {
+            if (id === 'rest-bag' || (id === 'reward-bag' && g.rewards?.discovery)) {
                 this.supplyBagAction({ id: 'supply-bag', payload: '' });
                 return;
             }
             this.ui.overlay = 'bag';
             this.ui.page = 0;
-            this.ui.deckEdit = id === 'rest-bag' && !g.scenario.runDeck && !g.scenario.fieldDeck;
-            if (g.scenario.runDeck) this.ui.bagFilter = id === 'reward-bag' ? 'all' : 'deck';
-            if (id === 'rest-bag') this.ui.bagFilter = g.scenario.labyrinth || g.scenario.runDeck ? 'supplies' : 'all';
-            if (id === 'rest-bag' && this.ui.bagSort === 'cost') this.ui.bagSort = 'original';
-            if (id !== 'rest-bag' && this.ui.bagSort === 'weight') this.ui.bagSort = 'original';
-            if (id === 'reward-bag' && g.scenario.labyrinth && g.rewards?.discovery) this.ui.bagFilter = 'supplies';
-            if (this.ui.deckEdit) this.ui.bagFilter = 'all';
+            this.ui.deckEdit = false;
+            if (this.ui.bagSort === 'weight') this.ui.bagSort = 'original';
             this.ui.bagReader = false;
             this.ui.bagDetails = false;
             this.ui.cardReaderOpen = false;
@@ -132,25 +126,14 @@ export class UiActionRouter {
                 filter === 'all' ||
                 filter === 'deck' ||
                 filter === 'overflow' ||
-                (filter === 'found' && g.scenario.fieldDeck) ||
-                (filter === 'supplies' && g.scenario.labyrinth)
+                filter === 'found' ||
+                filter === 'supplies'
             )
                 this.ui.bagFilter = filter;
         } else if (id === 'bag-sort' && this.ui.overlay === 'bag') {
             const packing = g.phase === 'rest' && this.ui.bagFilter === 'supplies';
             const sorts: UiState['bagSort'][] = ['original', 'name', packing ? 'weight' : 'cost'];
             this.ui.bagSort = sorts[(sorts.indexOf(this.ui.bagSort) + 1) % sorts.length];
-        } else if (
-            id === 'bag-mode' &&
-            this.ui.overlay === 'bag' &&
-            g.phase === 'rest' &&
-            !g.scenario.runDeck &&
-            !g.scenario.fieldDeck
-        ) {
-            this.ui.deckEdit = !this.ui.deckEdit;
-            if (this.ui.deckEdit) this.ui.bagFilter = 'all';
-            this.ui.bagReader = false;
-            this.ui.cardReaderOpen = false;
         } else if (id === 'bag-details' && this.ui.overlay === 'bag')
             this.ui.bagDetails = !this.ui.bagDetails;
         else if (id === 'bag-reader-close' && this.ui.overlay === 'bag') {
@@ -162,25 +145,16 @@ export class UiActionRouter {
             if (!card) return;
             this.ui.inspectedCard = card.id;
             this.ui.bagDetails = false;
-            if (this.ui.deckEdit && g.phase === 'rest' && g.content.cards[card.kind].role !== 'supply') {
-                if (card.zone !== 'base' || card.kind === 'cash')
-                    this.actions.message('此卡不能编入出战牌组');
-                else {
-                    this.actions.act({ type: 'toggle-card', id: card.id });
-                    return;
-                }
-            } else {
-                this.ui.bagReader = true;
-                this.ui.cardReaderOpen = true;
-                this.ui.cardReaderDetails = false;
-            }
+            this.ui.bagReader = true;
+            this.ui.cardReaderOpen = true;
+            this.ui.cardReaderDetails = false;
         } else if (
             id.startsWith('reward-select-') &&
             !this.ui.overlay &&
-            (choice || g.battle?.discovery || (g.phase === 'rewards' && !g.rewards?.cardTaken))
+            (choice || (g.phase === 'rewards' && !g.rewards?.cardTaken))
         ) {
             const index = Number(id.slice(14));
-            if (!Number.isInteger(index) || !(choice?.ids ?? g.battle?.discovery ?? g.rewards?.cards)?.[index])
+            if (!Number.isInteger(index) || !(choice?.ids ?? g.rewards?.cards)?.[index])
                 return;
             this.ui.rewardSelection = index;
         } else if (!this.ui.overlay && id === 'claim-supplies' && g.rewards?.nextCards?.length) {
@@ -188,11 +162,11 @@ export class UiActionRouter {
             this.actions.act({ type: 'switch-room-reward' });
             return;
         } else if (
-            (g.battle?.discovery || g.rewards?.discovery) &&
+            g.rewards?.discovery &&
             !this.ui.overlay &&
             (id === 'discover-confirm' || id === 'rewards-done')
         ) {
-            const kind = (g.battle?.discovery ?? g.rewards!.cards)[this.ui.rewardSelection];
+            const kind = g.rewards.cards[this.ui.rewardSelection];
             if (id === 'discover-confirm' && !kind) return;
             this.ui.rewardSelection = -1;
             this.actions.act(
@@ -233,11 +207,8 @@ export class UiActionRouter {
             this.ui.discardId = id.slice(8);
             this.ui.discardReturn = this.ui.overlay === 'bag' ? 'bag' : null;
             this.ui.overlay = 'discard';
-        } else if (id.startsWith('toggle-')) {
-            this.actions.act({ type: 'toggle-card', id: id.slice(7) });
-            return;
         } else if (this.ui.overlay) return;
-        else if (g.battle?.discovery || choice || g.rewards?.discovery) return;
+        else if (choice || g.rewards?.discovery) return;
         else if (id.startsWith('route-')) {
             const route = id.slice(6);
             if (!Object.prototype.hasOwnProperty.call(g.scenario.routes, route)) return;
@@ -254,21 +225,7 @@ export class UiActionRouter {
         } else if (id === 'enemy-target' || id === 'enemy-target-1') {
             if (this.ui.selectedCard) this.actions.playCard(this.ui.selectedCard, id === 'enemy-target' ? 0 : 1);
             return;
-        } else if (id === 'claim-supplies') {
-            const r = g.rewards;
-            if (!r || r.supplyTaken) return;
-            this.actions.act({ type: 'claim-supplies' }, 'loot');
-            return;
-        } else if (id.startsWith('claim-card-')) {
-            this.actions.act({ type: 'claim-card', index: Number(id.slice(11)) }, 'loot');
-            return;
         } else if (id === 'rewards-done') {
-            const r = g.rewards;
-            if (r && ((!r.supplyTaken && r.supplies > 0) || (!r.cardTaken && r.cards.length))) {
-                this.ui.overlay = 'reward-leave';
-                this.actions.refresh();
-                return;
-            }
             this.actions.act({ type: 'finish-rewards' });
             return;
         } else if (id === 'rest-heal') {
@@ -285,16 +242,8 @@ export class UiActionRouter {
             this.actions.act({ type: 'finish-rest' });
             return;
         } else if (id === 'shelter-repair') {
-            if (g.scenario.runDeck) {
-                this.actions.act({ type: 'redeem-supplies' }, 'loot');
-                return;
-            }
-            const result = this.session.execute({ type: 'heal-at-shelter' });
-            this.actions.message(result.message);
-            if (result.ok) {
-                this.actions.sound('heal');
-                this.actions.healEffect();
-            }
+            this.actions.act({ type: 'redeem-supplies' }, 'loot');
+            return;
         } else if (id === 'shelter-done') {
             if (g.phase === 'shelter') this.openEntry();
             return;
@@ -337,7 +286,7 @@ export class UiActionRouter {
         const g = this.session.view, active = this.ui.overlay;
         if (isCardPile(id)) {
             if (active) return;
-            if (!g.battle || g.phase !== 'battle' || g.battle.cardChoice || g.battle.discovery) return;
+            if (!g.battle || g.phase !== 'battle' || g.battle.cardChoice) return;
             this.ui.overlay = id;
             this.ui.pilePage = 0;
             this.ui.pileSelection = -1;
@@ -501,11 +450,9 @@ export class UiActionRouter {
         }
     }
     private openEntry(): void {
-        if (this.session.view.scenario.battleResource === 'stamina') {
-            this.ui.entryTier = affordableEntryTier(this.session.view.supplies);
-            this.ui.overlay = 'entry';
-            this.actions.refresh();
-        } else this.actions.act({ type: 'start' });
+        this.ui.entryTier = affordableEntryTier(this.session.view.supplies);
+        this.ui.overlay = 'entry';
+        this.actions.refresh();
     }
     private selectCard(id: string): void {
         const card = this.session.view.battle?.hand.find((c) => c.id === id);

@@ -9,16 +9,16 @@ source('core/content/CardCatalog.ts').installCatalog(
         fs.readFileSync(path.resolve(__dirname, '../assets/resources/data/cards.json'), 'utf8')
     )
 );
-const { STAMINA_SCENARIO, registerScenario } = source('core/content/GameScenario.ts');
+const { ASHEN_LABYRINTH_SCENARIO, registerScenario } = source('core/content/GameScenario.ts');
 const { GameSession } = source('application/GameSession.ts');
 const { SaveRepository } = source('infrastructure/SaveRepository.ts');
 const ok = (result) => assert.equal(result.ok, true, result.message);
 
 test('current saves retain configured route IDs through commands and saved battle resume', () => {
     const scenario = registerScenario({
-        ...JSON.parse(JSON.stringify(STAMINA_SCENARIO)),
+        ...JSON.parse(JSON.stringify(ASHEN_LABYRINTH_SCENARIO)),
         id: 'merge-journal-route',
-        routes: { C: [...STAMINA_SCENARIO.routes.A] },
+        routes: { C: [...ASHEN_LABYRINTH_SCENARIO.routes.A] },
         routeDescriptions: { C: '配置路线' },
     });
     const values = new Map();
@@ -29,8 +29,7 @@ test('current saves retain configured route IDs through commands and saved battl
     const session = new GameSession(17, new SaveRepository(storage), scenario);
     ok(session.execute({ type: 'start', tier: 'emergency' }));
     ok(session.execute({ type: 'enter-node' }));
-    ok(session.execute({ type: 'claim-supplies' }));
-    ok(session.execute({ type: 'finish-rewards' }));
+    ok(session.execute({ type: 'discover', kind: null }));
     ok(session.execute({ type: 'choose-route', route: 'C' }));
     ok(session.execute({ type: 'enter-node' }));
     assert.equal(session.view.phase, 'battle');

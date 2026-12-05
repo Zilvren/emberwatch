@@ -21,12 +21,11 @@ export class RewardChoice extends Component {
                 '',
                 '',
                 game.content.cards,
-                game.scenario.battleResource === 'stamina' ? '体力' : '物资',
+                '体力',
                 {
-                    field: game.scenario.fieldDeck,
-                    labyrinth: game.scenario.labyrinth,
+                    field: true,
+                    labyrinth: true,
                     labyrinthCatalog: game.content.catalog.labyrinth,
-                    runDeck: game.scenario.runDeck,
                 }
             );
         if (this.claim) {

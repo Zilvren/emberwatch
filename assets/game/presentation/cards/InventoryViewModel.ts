@@ -32,15 +32,12 @@ export function visibleInventory(
     filter: BagFilter,
     sort: BagSort
 ): Readonly<OwnedCard>[] {
-    const source = filter === 'supplies' || (game.scenario.runDeck && filter !== 'deck')
-        ? game.carriedCards : game.cards;
+    const source = filter === 'supplies' ? game.carriedCards : game.cards;
     const cards = source.filter(
         (card) =>
             filter === 'all' || filter === 'supplies' ||
             (filter === 'overflow' ? card.zone === SAFE_BOX_ZONE
-                : game.scenario.fieldDeck
-                  ? game.content.cards[card.kind].role !== 'supply' && (filter === 'found' ? card.found : !card.found)
-                  : card.zone === 'base' && card.selected && card.kind !== 'cash')
+                : game.content.cards[card.kind].role !== 'supply' && (filter === 'found' ? card.found : !card.found))
     );
     if (sort !== 'original')
         cards.sort((a, b) => {
@@ -54,60 +51,29 @@ export function visibleInventory(
 }
 export function inventoryCardView(card: Readonly<OwnedCard>, game: GameReadModel) {
     const definition = game.content.cards[card.kind];
-    if (game.scenario.runDeck || definition.role === 'supply') {
-        const carried = definition.role === 'supply';
-        const canDiscard = carried && (game.phase === 'rewards' || game.phase === 'rest');
+    if (definition.role === 'supply') {
+        const canDiscard = game.phase === 'rewards' || game.phase === 'rest';
         return {
             name: definition.name,
-            status: carried ? (card.zone === SAFE_BOX_ZONE ? '安全箱' : '背包') : '本局战斗牌',
+            status: card.zone === SAFE_BOX_ZONE ? '安全箱' : '背包',
             effect: effectSummary(definition, game.content.cards),
             canToggle: false,
             toggleLabel: '',
-            toggleHint: card.zone === SAFE_BOX_ZONE ? '这张物资卡已受保护，探索失败也能带回。' : carried
-                ? '成功返营可带回。放入安全箱后，探索失败也能带回。'
-                : '整套本局卡组都会进入战斗。',
+            toggleHint: card.zone === SAFE_BOX_ZONE
+                ? '这张物资卡已受保护，探索失败也能带回。'
+                : '成功返营可带回。放入安全箱后，探索失败也能带回。',
             canDiscard,
             discardLabel: canDiscard ? '丢弃物资卡' : '当前仅可查看',
         };
     }
-    const field = !!game.scenario.fieldDeck;
-    const status = field
-        ? card.found
-            ? '本次发现'
-            : '基础牌组'
-        : card.kind === 'cash'
-            ? '旧物 · 不进入抽牌'
-            : card.selected
-              ? '已编入出战'
-              : '携带 · 未编入';
-    const canToggle =
-        !field && game.phase === 'rest' && card.zone === 'base' && card.kind !== 'cash';
-    const canDiscard =
-        !field &&
-        (game.phase === 'rest' || game.phase === 'rewards') &&
-        card.kind !== 'attack' &&
-        card.kind !== 'dodge' &&
-        (card.kind !== 'cash' || game.phase === 'rest');
     return {
         name: definition.name,
-        status,
+        status: card.found ? '本次发现' : '基础牌组',
         effect: effectSummary(definition, game.content.cards),
-        canToggle,
-        toggleLabel: card.selected ? '移出出战牌组' : '加入出战牌组',
-        toggleHint:
-            game.phase !== 'rest'
-                ? '营地内可以整理出战牌'
-                : card.kind === 'cash'
-                    ? '此物品不参与战斗'
-                    : '可以在营地调整出战牌组。',
-        canDiscard,
-        discardLabel:
-            card.kind === 'attack' || card.kind === 'dodge'
-                ? '基础卡牌保留'
-                : card.kind === 'cash' && game.phase !== 'rest'
-                  ? '仅营地可丢弃'
-                  : game.phase !== 'rest' && game.phase !== 'rewards'
-                    ? '当前仅可查看'
-                    : '永久丢弃',
+        canToggle: false,
+        toggleLabel: '',
+        toggleHint: '整套本局卡组都会进入战斗。',
+        canDiscard: false,
+        discardLabel: '当前仅可查看',
     };
 }

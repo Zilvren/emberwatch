@@ -14,68 +14,36 @@ const LABYRINTH_REWARDS = {
     supply: { legendary: [0.016, 0.070], common: [71, 60], rare: [23, 26], epic: [6, 14] },
 } as const;
 
-export const BONUS_ROOM_REWARD_CHANCE = 30;
-
 export class RewardRules {
     constructor(
         private readonly state: RewardState,
         private readonly feedback: RuleFeedback,
         private readonly content: CardSet,
         private readonly inventory: InventoryRules,
-        private readonly fail: (reason: string) => void,
         private readonly scenario: GameScenario = ASHEN_LABYRINTH_SCENARIO,
         private readonly random?: Random
     ) {}
     collectFieldSupplies(source: string, amount: number, discoveries = 0): void {
         this.state.supplies += amount;
-        const pool = this.state.discoveryPool ?? [];
         const node = nodeDefinition(this.scenario, source, this.state.expeditionMap);
-        if (this.scenario.labyrinth) {
-            const supplyCards = this.drawStock(source, true);
-            const battleCards = node?.type === 'scavenge' && node.discover && discoveries
-                ? this.fieldDiscoveries(source, discoveries)
-                : [];
-            this.offerFieldCards(source, amount, {
-                cards: supplyCards,
-                ...(battleCards.length ? { nextCards: battleCards } : {}),
-            });
-            return;
-        }
-        if (this.state.expeditionMap?.version === 2) {
-            if (this.state.expeditionMap.mode && node?.type === 'scavenge' && node.discover && !node.supplyCard) {
-                const cards = this.fieldDiscoveries(source, 3);
-                const nextCards = this.rollBonus() ? this.drawStock(source, true) : [];
-                this.offerFieldCards(source, amount, { cards, nextCards });
-                return;
-            }
-            const nextCards = this.rollBonus() ? this.fieldDiscoveries(source, 3) : [];
-            this.offerFieldCards(source, amount, { cards: this.drawStock(source, true), nextCards });
-            return;
-        }
-        this.offerFieldCards(source, amount, { cards: [] });
+        const supplyCards = this.drawStock(source, true);
+        const battleCards = node?.type === 'scavenge' && node.discover && discoveries
+            ? this.fieldDiscoveries(source, discoveries)
+            : [];
+        this.offerFieldCards(source, amount, {
+            cards: supplyCards,
+            ...(battleCards.length ? { nextCards: battleCards } : {}),
+        });
     }
     collectBattleRewards(source: string, amount: number, count: number, unlockedHere: readonly CardKind[]): void {
-        if (this.scenario.fieldDeck && !this.scenario.labyrinth) {
-            this.collectFieldSupplies(source, amount);
-            return;
-        }
-        const pool = this.scenario.labyrinth ? this.state.discoveryPool ?? [] : this.content.rewardPool;
-        const dualRewards = this.state.expeditionMap?.version === 2;
-        const offer = this.battleOffer(source, pool, dualRewards ? Math.max(1, count) : count, unlockedHere);
-        if (this.scenario.labyrinth) {
-            this.state.supplies += amount;
-            const supplyCards = this.drawStock(source, true);
-            this.offerFieldCards(source, amount, {
-                ...offer,
-                nextCards: supplyCards,
-            });
-        } else {
-            this.state.phase = 'rewards';
-            this.state.rewards = { source, supplies: amount, supplyTaken: false, cardTaken: false, ...offer };
-        }
-    }
-    private rollBonus(): boolean {
-        return this.random!.int(1, 100) <= BONUS_ROOM_REWARD_CHANCE;
+        const pool = this.state.discoveryPool ?? [];
+        const offer = this.battleOffer(source, pool, Math.max(1, count), unlockedHere);
+        this.state.supplies += amount;
+        const supplyCards = this.drawStock(source, true);
+        this.offerFieldCards(source, amount, {
+            ...offer,
+            nextCards: supplyCards,
+        });
     }
     private drawStock(source: string, guaranteed: boolean): CardKind[] {
         const stock = this.labyrinthOffer(source, this.content.supplyPool, 1, 'supply');
@@ -99,11 +67,7 @@ export class RewardRules {
         const available = [...new Set([...pool, ...(this.state.fistUnlocks ?? [])])]
             .filter((kind) => unlockedHere.indexOf(kind) < 0);
         const slots = Math.max(0, count - Number(!!guaranteedFinisher));
-        const boosts = this.state.synthesisRewardBoosts ?? {};
-        const cards = this.scenario.labyrinth
-            ? this.labyrinthOffer(source, available, slots, 'battle', guaranteedFinisher)
-            : this.random!.weightedSample(available,
-                (kind) => (this.content.rewardWeights[kind] ?? 1) * (boosts[kind] ?? 1), slots);
+        const cards = this.labyrinthOffer(source, available, slots, 'battle', guaranteedFinisher);
         if (guaranteedFinisher) cards.unshift(guaranteedFinisher);
         return { cards, ...(guaranteedFinisher ? { guaranteedFinisher } : {}) };
     }
@@ -125,11 +89,10 @@ export class RewardRules {
         };
         const bands: Record<CardRarity, CardKind[]> = { common: [], rare: [], epic: [], legendary: [] };
         for (const kind of pool) bands[this.content.cards[kind].rarity ?? 'common'].push(kind);
-        const cardWeight = (kind: CardKind) => this.content.rewardWeights[kind] ?? 1;
+        const boosts = this.state.synthesisRewardBoosts ?? {};
+        const cardWeight = (kind: CardKind) => (this.content.rewardWeights[kind] ?? 1) * (boosts[kind] ?? 1);
         // Decide once whether this offer contains gold, then draw within the available grades.
-        // A v2 room still has a main offer when the editor leaves only legendary cards in its pool.
-        const onlyGold = this.state.expeditionMap?.version === 2 && !guaranteed &&
-            STANDARD_GRADES.every(grade => !bands[grade].length);
+        const onlyGold = !guaranteed && STANDARD_GRADES.every(grade => !bands[grade].length);
         const gold = bands.legendary.length && (!guaranteed || this.content.cards[guaranteed].rarity !== 'legendary') &&
             (random.next() < weight('legendary') || onlyGold)
             ? random.weightedSample(bands.legendary, cardWeight, 1)[0] : undefined;
@@ -149,11 +112,12 @@ export class RewardRules {
         source: string, amount: number, offer: Pick<Rewards, 'cards' | 'guaranteedFinisher' | 'nextCards'>
     ): void {
         const cards = offer.cards.length ? offer.cards : offer.nextCards ?? [];
+        const nextCards = offer.cards.length && offer.nextCards?.length ? offer.nextCards : undefined;
         if (cards.length) {
             this.state.rewards = {
                 source, supplies: amount, cards,
                 ...(offer.guaranteedFinisher ? { guaranteedFinisher: offer.guaranteedFinisher } : {}),
-                ...(offer.nextCards?.length ? { nextCards: offer.nextCards } : {}),
+                ...(nextCards ? { nextCards } : {}),
                 supplyTaken: true, cardTaken: false, discovery: true,
             };
             this.state.phase = 'rewards';
@@ -210,45 +174,10 @@ export class RewardRules {
         reward.nextCards = current;
         return this.feedback.result(true, '');
     }
-    claimSupplies(): ActionResult {
-        const r = this.state.rewards;
-        if (this.state.phase !== 'rewards' || !r || r.supplyTaken)
-            return this.feedback.result(false, '没有可领取的物资。');
-        const amount = r.supplies;
-        this.state.supplies += amount;
-        r.supplyTaken = true;
-        return this.feedback.result(true, `领取 ${amount} 点物资。`);
-    }
-    claimCard(index: number): ActionResult {
-        const r = this.state.rewards;
-        if (this.state.phase !== 'rewards' || !r || r.discovery || r.cardTaken || !r.cards[index])
-            return this.feedback.result(false, '卡牌奖励已处理。');
-        const kind = r.cards[index];
-        const blocked = this.inventory.rewardCardBlocked(kind);
-        if (blocked) return this.feedback.result(false, blocked);
-        const zone = this.inventory.rewardZone(kind);
-        this.inventory.addDiscovery(kind, zone);
-        r.cardTaken = true;
-        const destination =
-            zone === 'overflow'
-                ? '安全箱'
-                : this.content.cards[kind].role === 'supply'
-                  ? '行囊'
-                  : '本局卡组';
-        return this.feedback.result(true, `卡牌已放入${destination}。`);
-    }
     finishRewards(): ActionResult {
         const r = this.state.rewards;
         if (this.state.phase !== 'rewards' || !r)
             return this.feedback.result(false, '当前没有待处理奖励。');
-        if (r.discovery) return this.discover(null);
-        completeExplorationNode(this.state, r.source, this.scenario.fixedNodeId);
-        this.state.rewards = null;
-        const depleted = this.scenario.battleResource !== 'stamina' && this.state.supplies === 0;
-        if (depleted) this.fail('节点奖励处理后，物资仍为 0。');
-        return this.feedback.result(
-            true,
-            depleted ? '物资耗尽，教学探索重置。' : '节点完成，返回路线图。'
-        );
+        return this.discover(null);
     }
 }

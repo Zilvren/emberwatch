@@ -28,7 +28,6 @@ export class CardReader extends Component {
         if (!selection) return;
         const definition = game.content.cards[selection.card.kind];
         const supply = definition.role === 'supply';
-        const field = !!game.scenario.fieldDeck;
         let status: string, effect: string, hint = '', neededForSynthesis = false;
         let packedWeight: number | undefined;
         if (selection.from === 'bag') {
@@ -39,13 +38,10 @@ export class CardReader extends Component {
             hint = state.toggleHint;
             neededForSynthesis = selection.neededForSynthesis;
             packedWeight = owned.packedWeight;
-            this.toggle.actionId = 'toggle-' + owned.id;
-            this.toggle.setText(state.toggleLabel);
-            this.toggle.node.active = !field && !game.scenario.runDeck && game.phase === 'rest';
-            this.toggle.setEnabled(state.canToggle);
+            this.toggle.node.active = false;
             this.discard.actionId = 'discard-' + owned.id;
             this.discard.setText(state.discardLabel);
-            this.discard.node.active = (!field && !selection.runBattleDeck) || (supply && state.canDiscard);
+            this.discard.node.active = supply && state.canDiscard;
             this.discard.setEnabled(state.canDiscard);
             this.back.setText('返回行囊');
         } else {
@@ -62,7 +58,7 @@ export class CardReader extends Component {
             neededForSynthesis, packedWeight);
         face.card?.setExpanded(expanded);
         this.title.string = definition.name;
-        this.body.string = field && !supply
+        this.body.string = !supply
             ? `${status} · ${definition.cost} 体力\n\n${effect}\n${definition.text}`
             : [status, effect, hint].filter(Boolean).join('\n\n');
         this.details.node.active = !supply;

@@ -1,5 +1,29 @@
 # The end 当前架构
 
+## 2026-12-05 · 历史兼容代码彻底清理
+
+- 项目：The end
+- 日期：2026-12-05（Asia/Shanghai）
+- 状态：已确认并完成清理与验证
+- 同步地址：`viking://~/resources/projects/the-end/docs/architecture.md`
+
+### 决策与清理范围
+
+经用户明确确认，运行代码与持久化仅保留当前正式焦土迷宫规则（`ashen-labyrinth@1`、`schemaVersion: 5`），不再保留历史教学、盐原与旧版存档/卡库迁移兼容代码；`tools/` 历史归档脚本保持不动。
+
+1. **剧本、内容与状态边界**：移除 `TUTORIAL_SCENARIO`、`STAMINA_SCENARIO`、`FIELD_SCENARIO`、`RUN_DECK_SCENARIO`、`SYNTHESIS_SCENARIO` 以及 `cards.json` 中的 `expedition` 段与 `spring-hippocamp` 敌人别名；`GameState` 严格校验 `schemaVersion === 5` 与当前 17 层行迹/地下迷宫地图，删除 v1–v4 状态迁移（`migrateLegacyGameState`、`migrateLegacyToLabyrinth`、`upgradeLegacyInventory`、`validateLegacyConnections`）及 `Battle.discovery` / `coreExposed`。相关路径：`assets/game/core/content/GameScenario.ts`、`CardCatalog.ts`、`ContentRegistry.ts`、`LabyrinthEnemies.ts`、`assets/game/core/state/GameState.ts`、`assets/resources/data/cards.json`。
+2. **存档校验收口**：`SaveRepository.ts` 删除全部历史 `catalogHash` 兼容列表与 v1–v4 信封升级逻辑，仅接受当前 v5 信封与当前卡库签名；继续保留主存档损坏时的上一份有效备份恢复与不兼容配置防覆盖保护。相关路径：`assets/game/infrastructure/SaveRepository.ts`。
+3. **规则与应用层清理**：移除 `SurvivalGame`、`CombatRules`、`ExplorationRules`、`InventoryRules`、`RewardRules`、`ShelterRules`、`SynthesisRules` 与 `GameSession` 中的旧剧本分支、单武器槽/物资扣费/战斗发现/教学失败锁天及退役命令（`claim-supplies`、`claim-card`、`discard-supplies`、`toggle-card`、`repair`、`heal-at-shelter`）。相关路径：`assets/game/core/SurvivalGame.ts`、`assets/game/core/systems/*.ts`、`assets/game/application/GameSession.ts`。
+4. **表现层与入口清理**：移除已退役根目录转发文件 `assets/SurvivalRules.ts`、`assets/CardCatalog.ts` 及 `assets/game/presentation/ui/RulesNoticeModel.ts`（含 `.meta`），清理 `GameDirector`、`GameRenderer`、`PopupPresenter`、`RouteMapModel`、`CardViewModel`、`RewardScreenPresenter`、`TideResonance`、`LabyrinthAudio` 等历史规则提示与 v1 地图提示分支。保留 Cocos 原生 Prefab 序列化的 `@property` 绑定（如 `SpineActorRig` 骨骼引用与 `StatusBar.rulesNotice` 节点引用）。
+5. **测试清理与迁移**：删除纯旧规则测试（`tests/survival.test.cjs`、`tests/field-discovery.test.cjs`、`tests/rules-notice.test.cjs` 及 `tests/fixtures/ashen-map-v1.cjs`），将正式功能回归测试迁移至当前焦土迷宫规则并对齐最新原生 Prefab 结构。
+
+### 验证结果（2026-12-05）
+
+- `npm run typecheck`：通过（0 错误）
+- `npm run check:architecture`：通过（`files: 128`、`runtimeEdges: 326`、`failures: []`）
+- `npm test`：通过（218/218 全部通过，0 失败）
+- `npm run build:web`：通过（Pink/Cocos `web-desktop` 构建成功，无 assets TypeScript 错误）
+
 ## 2026-11-28 · 焦土迷宫主角的战斗表现
 
 `PlayerActor.prefab` 绑定执灯人的 Spine 骨骼和动作配置。`ActorPresentation` 负责切换待机、攻击、防御准备、受击和倒下。`GameDirector` 从玩家输入建立一次出牌请求，将命中与完成回调交给表现层。

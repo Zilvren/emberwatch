@@ -26,7 +26,10 @@ test('a rest stop allows repeated healing, crafting and inventory changes before
     assert.equal(session.view.cards.filter(c => c.zone === 'overflow').length, 2);
     ok(command('rest')); ok(command('rest')); ok(command('rest'));
     assert.equal(session.view.phase, 'rest');
-    assert.equal(session.view.health, 10);
+    assert.equal(session.view.health, 13);
+    session.game.health = 49;
+    ok(command('rest'));
+    assert.equal(session.view.health, 50);
     ok(command('extract-at-rest'));
     const returned = session.game.exportState();
     assert.equal(returned.phase, 'shelter');

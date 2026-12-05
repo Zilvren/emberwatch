@@ -5,7 +5,7 @@ const load = require('../tools/load-ts.cjs').createLoader();
 const from = (file) => load(path.join(__dirname, '../assets/game', file + '.ts'));
 const { installCatalog, effectSummary } = from('core/content/CardCatalog');
 const { createCardSet } = from('core/content/ContentRegistry');
-const { RUN_DECK_SCENARIO, SYNTHESIS_SCENARIO, FIELD_SCENARIO } = from('core/content/GameScenario');
+const { ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');
 const { SurvivalGame } = from('core/SurvivalGame');
 const { GameSession } = from('application/GameSession');
 const { SaveRepository } = from('infrastructure/SaveRepository');
@@ -22,10 +22,12 @@ const steps = [
 ];
 
 function battle(kinds, cardSet = createCardSet()) {
-    const game = new SurvivalGame(7, SYNTHESIS_SCENARIO, cardSet);
+    const game = new SurvivalGame(7, ASHEN_LABYRINTH_SCENARIO, cardSet);
     ok(game.start('standard'));
+    game.expeditionMap = null;
+    game.cards = [];
     for (const kind of kinds) game.inventoryRules.addDiscovery(kind);
-    game.combatRules.startBattle('enemy1');
+    game.combatRules.startBattle('ash-moth');
     game.battle.hp = game.battle.maxHp = 300;
     game.battle.attack = game.battle.strongAttack = 0;
     const cards = [...game.battle.hand, ...game.battle.draw];
@@ -50,7 +52,7 @@ function storage() {
 }
 
 test('the three exact recipes consume the specified grades and make one-slot weapons', () => {
-    const session = new GameSession(19, undefined, SYNTHESIS_SCENARIO, true);
+    const session = new GameSession(19, undefined, undefined, true);
     ok(session.execute({ type: 'start', tier: 'standard' }));
     for (const kind of ['knife', 'whetstone_2', 'whetstone_3', 'dragon_blood'])
         session.game.inventoryRules.addDiscovery(kind);
@@ -69,7 +71,6 @@ test('the three exact recipes consume the specified grades and make one-slot wea
         const weapon = session.view.content.cards[output];
         assert.equal(weapon.weaponSlots, 1);
         assert.equal(weapon.effect.generatedCards.length, 1);
-        assert.equal(weapon.reward, false);
     }
     ok(session.execute({ type: 'undo-synthesis' }));
     assert.ok(session.view.cards.some(({ kind }) => kind === 'dragon_blood'));
@@ -93,7 +94,7 @@ test('same-name weapons generate separately while equipment strength uses only t
     game.endTurn();
     game.combatRules.drawCards(10);
     const slashes = game.battle.hand.filter(({ kind }) => kind === 'slash_dragon');
-    assert.equal(slashes.length, 3);
+    assert.equal(slashes.length, 2);
     assert.equal(game.attackDamage('slash_dragon'), 25);
     const firstSlash = play(game, 'slash_dragon');
     assert.ok(!game.battle.discard.some(({ id }) => id === firstSlash));
@@ -130,12 +131,12 @@ test('each stone and dragon blood can be used once, survives the run, and restor
     play(game, 'whetstone_3');
     game.health = 1;
     const usedBlood = play(game, 'dragon_blood');
-    assert.equal(game.health, 10);
+    assert.equal(game.health, 11);
     assert.equal(game.strength, 4);
     const disk = storage(), repo = new SaveRepository(disk);
     repo.save(game.exportState());
     assert.equal(repo.status, '进度已保存', repo.warning);
-    const resumed = new GameSession(31, new SaveRepository(disk), SYNTHESIS_SCENARIO);
+    const resumed = new GameSession(31, new SaveRepository(disk));
     assert.ok(resumed.restored, resumed.startupMessage);
     const restored = resumed.game;
     assert.equal(restored.strength, 4);
@@ -144,12 +145,12 @@ test('each stone and dragon blood can be used once, survives the run, and restor
     restored.endTurn();
     restored.combatRules.drawCards(10);
     assert.equal(restored.battle.hand.filter(({ kind }) => kind === 'whetstone_3').length, 0);
-    restored.health = 2;
+    restored.health = 45;
     play(restored, 'dragon_blood');
-    assert.equal(restored.health, 10);
+    assert.equal(restored.health, 50);
     assert.equal(restored.cards.filter(({ kind }) => kind === 'dragon_blood').length, 2);
     assert.equal(restored.cards.filter(({ kind }) => kind === 'whetstone_3').length, 2);
-    restored.combatRules.startBattle('enemy1');
+    restored.combatRules.startBattle('ash-moth');
     assert.equal(restored.strength, 0);
     assert.equal([...restored.battle.hand, ...restored.battle.draw].filter(({ kind }) => kind === 'dragon_blood').length, 2);
 });
@@ -157,7 +158,7 @@ test('each stone and dragon blood can be used once, survives the run, and restor
 test('strength affects each direct hit but leaves block and the shield-spear percent bonus unchanged', () => {
     const authored = structuredClone(catalog);
     authored.cards.find(({ id }) => id === 'attack').effect.hits = 3;
-    const game = battle(['whetstone_3', 'shield_spear', 'shield_spear_charge'], createCardSet(authored));
+    const game = battle(['whetstone_3', 'shield_spear', 'shield_spear_charge', 'attack', 'dodge'], createCardSet(authored));
     play(game, 'whetstone_3');
     play(game, 'shield_spear');
     game.endTurn();
@@ -178,44 +179,12 @@ test('strength affects each direct hit but leaves block and the shield-spear per
 });
 
 test('early rewards include every material and card descriptions distinguish uses and strength', () => {
-    const game = new SurvivalGame(17, SYNTHESIS_SCENARIO);
+    const game = new SurvivalGame(17);
     assert.ok(materials.every((id) => game.content.rewardPool.includes(id)));
     assert.ok(game.content.rewardWeights.dragon_blood < game.content.rewardWeights.whetstone_3);
-    const salt = new SurvivalGame(17, FIELD_SCENARIO);
-    assert.ok(!materials.slice(1).some((id) => salt.content.rewardPool.includes(id)));
     const { cards } = game.content;
     assert.match(effectSummary(cards.dragon_slayer, cards), /力量.*每回合生成「屠龙挥砍」/);
     assert.match(cardViewModel(cards.whetstone_3).description, /每张每场限用一次/);
     assert.match(cardViewModel(cards.dragon_blood).fullDescription, /恢复 10 点血量[\s\S]*每张每场限用一次/);
     assert.equal(cardViewModel(cards.slash_dragon, cards, '体力', { damage: 24 }).effect, '造成 24 点伤害');
-});
-
-test('a configured save without sharpening cards or recipes resumes the older map', () => {
-    const oldCards = catalog.cards.filter(({ synthesisOnly, fist }) => !synthesisOnly && !fist);
-    const oldIds = new Set(oldCards.map(card => card.id));
-    const oldCatalog = {
-        ...catalog,
-        cards: oldCards,
-        recipes: catalog.recipes.filter(({ id }) => !steps.some(([recipeId]) => id === recipeId)),
-        labyrinth: {
-            ...catalog.labyrinth,
-            discoveryPool: catalog.labyrinth.discoveryPool.filter(id => oldIds.has(id)),
-        },
-    };
-    const disk = storage();
-    installCatalog(oldCatalog);
-    try {
-        const session = new GameSession(19, new SaveRepository(disk), RUN_DECK_SCENARIO);
-        ok(session.execute({ type: 'start', tier: 'standard' }));
-        ok(session.execute({ type: 'enter-node' }));
-        const expected = session.game.exportState();
-        installCatalog(source);
-        const current = new GameSession(23, new SaveRepository(disk), SYNTHESIS_SCENARIO);
-        assert.ok(current.restored, current.startupMessage);
-        assert.deepEqual(current.game.exportState(), expected);
-        ok(current.execute({ type: 'new-game' }));
-        assert.equal(current.game.scenario.version, SYNTHESIS_SCENARIO.version);
-    } finally {
-        installCatalog(source);
-    }
 });

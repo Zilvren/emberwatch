@@ -7,13 +7,6 @@ export function enterEncounterPreview(session: GameSession): void {
     const commands: GameCommand[] = [
         { type: 'start' },
         { type: 'enter-node' },
-        ...(session.view.scenario.fieldDeck
-            ? []
-            : ([
-                  { type: 'claim-supplies' },
-                  { type: 'claim-card', index: 0 },
-                  { type: 'finish-rewards' },
-              ] as GameCommand[])),
     ];
     function execute(command: GameCommand): void {
         const result = session.execute(command);
@@ -33,8 +26,8 @@ export function enterEncounterPreview(session: GameSession): void {
             if (rest) execute({ type: 'finish-rest' });
         }
     } else {
+        while (session.view.rewards?.discovery) execute({ type: 'discover', kind: null });
         execute({ type: 'choose-route', route: 'A' });
         execute({ type: 'enter-node' });
     }
-    if (session.view.battle?.discovery) session.execute({ type: 'discover', kind: null });
 }

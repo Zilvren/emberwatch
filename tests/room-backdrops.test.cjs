@@ -49,11 +49,13 @@ test('the same room coordinate uses the local region painting after descending',
     requests[0].done(null, surface);
     assert.equal(sprite.spriteFrame, underground);
     assert.equal(surface.refs, 0);
-    for (const name of ['RouteMapPanel','RouteMapPopup']) {
-        const prefab = JSON.parse(fs.readFileSync(path.join(root,'assets/prefabs/ui',name+'.prefab')));
-        const map = prefab.find(item => item.parchmentMap);
-        assert.notEqual(map.surfaceParchment.__uuid__, map.parchmentMap.__uuid__);
-        assert.equal(!!map.continueExploration, name === 'RouteMapPanel');
+    const { read, script } = require('../tools/native-assets.cjs');
+    for (const name of ['RouteMapPanel', 'RouteMapPopup']) {
+        const prefab = read('assets/prefabs/ui/' + name + '.prefab');
+        const map = prefab.find(item => item.__type__ === script('RouteMap'));
+        assert.ok(map && map.atlas && map.chooser);
+        assert.ok(prefab[map.atlas.__id__]._spriteFrame?.__uuid__);
+        assert.equal(map.choices.length, 3);
     }
 });
 

@@ -56,7 +56,7 @@ export class RouteMap extends Component {
     refresh(game: GameReadModel, readonly = false): void {
         if (!this.content || !this.pointPrefab) return;
         const model = this.model = visibleRouteMap(game);
-        this.labyrinth = !!game.scenario.labyrinth;
+        this.labyrinth = true;
         this.reading = readonly;
         this.layout();
         const used = new Set(model.points.map(point => point.id));
@@ -76,7 +76,7 @@ export class RouteMap extends Component {
             point.node.setPosition(data.x, data.y);
             point.show(data, readonly || (this.labyrinth && !data.resumeRewards), this.labyrinth);
         }
-        this.drawPaths(!!game.scenario.fieldDeck);
+        this.drawPaths(true);
         const next = model.points.find(point => point.state === 'available');
         const chooseExit = !readonly && game.canChooseMapExit;
         const canResume = !!game.expeditionMap?.deferredRewards;

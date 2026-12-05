@@ -1,5 +1,4 @@
 import { CardSet } from '../content/ContentRegistry';
-import { GameScenario } from '../content/GameScenario';
 import { countKinds, recipeAvailability } from '../content/RecipeCatalog';
 import { ActionResult, CardKind, OwnedCard } from '../RulesTypes';
 import { RuleFeedback, SynthesisState } from './RuleContext';
@@ -17,14 +16,12 @@ export class SynthesisRules {
         private readonly state: SynthesisState,
         private readonly feedback: RuleFeedback,
         private readonly content: CardSet,
-        private readonly scenario: GameScenario,
         private readonly newCard: (kind: CardKind) => OwnedCard
     ) {}
 
     blocked(mapUnlocked: boolean): string {
         if (this.state.phase === 'rest') return '';
         if (this.state.phase === 'battle') return '战斗中仅可查看配方。';
-        if (!this.scenario.runDeck) return '开始新探索后可使用合成。';
         if (this.state.phase === 'map')
             return mapUnlocked ? '' : '解锁对应的局外遗物后可在地图上合成。';
         return '请在营地合成。';

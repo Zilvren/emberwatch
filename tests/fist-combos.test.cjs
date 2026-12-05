@@ -6,7 +6,7 @@ const { createLoader } = require('../tools/load-ts.cjs');
 const load = createLoader();
 const from = (file) => load(path.resolve(__dirname, '../assets/game', file + '.ts'));
 const { installCatalog } = from('core/content/CardCatalog');
-const { SYNTHESIS_SCENARIO, ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');
+const { ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');
 const { GameSession } = from('application/GameSession');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { enterEncounterPreview } = from('presentation/dev/EncounterPreview');
@@ -134,15 +134,15 @@ test('discoveries move owned instances or create one temporary move, and a combo
 test('a full hand puts the finisher on top, and the next distinct move upgrades that same card', () => {
     const { session } = encounter();
     const b = deal(session, ['lab_open', fist('right_hook'), fist('left_hook'),
-        temporary('uppercut'), 'lab_step', 'lab_anchor'],
+        temporary('uppercut'), 'lab_step', 'lab_anchor', 'lab_step', 'lab_anchor', 'lab_step', 'lab_anchor'],
     ['lab_screen', 'lab_clip', 'lab_cell']);
     play(session, 'lab_open');
     play(session, fist('right_hook'));
     assert.equal(b.cardChoice.mode, 'deck-discovery');
     choose(session, b.cardChoice.ids.find((id) => b.discard.some((card) => card.id === id)));
-    assert.equal(b.hand.length, 6);
+    assert.equal(b.hand.length, 10);
     play(session, fist('left_hook'));
-    assert.equal(b.hand.length, 6);
+    assert.equal(b.hand.length, 10);
     assert.equal(b.draw[0].kind, temporary('one_two'));
     const id = b.draw[0].id;
     const special = b.cardChoice.ids[0];
@@ -283,20 +283,4 @@ test('the highest finisher unlock is guaranteed on a counter win and the reward 
     assert.ok(!resumed.view.cards.some((card) => card.kind.endsWith('_temp')));
     ok(resumed.execute({ type: 'new-game' }));
     assert.equal(resumed.game.fistUnlocks, undefined);
-});
-
-test('a synthesis exploration saved with the pre-fist catalog resumes with the new catalog', () => {
-    const previous = structuredClone(source);
-    previous.cards = previous.cards.filter((card) => !card.fist);
-    const previousIds = new Set(previous.cards.map(card => card.id));
-    previous.labyrinth.discoveryPool = previous.labyrinth.discoveryPool.filter(id => previousIds.has(id));
-    installCatalog(previous);
-    const disk = storage();
-    const old = new GameSession(53, new SaveRepository(disk), SYNTHESIS_SCENARIO);
-    ok(old.execute({ type: 'start', tier: 'standard' }));
-    const expected = old.game.exportState();
-    installCatalog(source);
-    const resumed = new GameSession(44, new SaveRepository(disk), SYNTHESIS_SCENARIO);
-    assert.ok(resumed.restored, resumed.startupMessage);
-    assert.deepEqual(resumed.game.exportState(), expected);
 });

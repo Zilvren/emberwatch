@@ -11,13 +11,7 @@ const original = JSON.parse(
 catalog.installCatalog(original);
 const { SurvivalGame } = load(path.join(root, 'assets/game/core/SurvivalGame.ts'));
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
-const { TUTORIAL_SCENARIO, ASHEN_LABYRINTH_SCENARIO, SYNTHESIS_SCENARIO } =
-    load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
-class LegacySession extends GameSession {
-    constructor(seed, saves) {
-        super(seed, saves, TUTORIAL_SCENARIO);
-    }
-}
+const { ASHEN_LABYRINTH_SCENARIO } = load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
 const { SaveRepository } = load(path.join(root, 'assets/game/infrastructure/SaveRepository.ts'));
 const memory = () => ({
     data: new Map(),
@@ -32,25 +26,26 @@ const ok = (result) => assert.equal(result.ok, true, result.message);
 const restore = (g) => SurvivalGame.fromState(JSON.parse(JSON.stringify(g.exportState())));
 function battle(seed = 17) {
     const g = new SurvivalGame(seed);
-    g.start();
+    ok(g.start('standard'));
+    g.expeditionMap = null;
     g.fixedDone = true;
     g.route = 'A';
-    g.enterNode();
+    ok(g.enterNode());
     return g;
 }
 
 test('commands persist progress and another session continues without replaying a node cost', () => {
     const storage = memory(),
-        s = new LegacySession(17, new SaveRepository(storage));
-    ok(s.execute({ type: 'start' }));
+        s = new GameSession(17, new SaveRepository(storage));
+    ok(s.execute({ type: 'start', tier: 'standard' }));
     ok(s.execute({ type: 'enter-node' }));
-    const loaded = new LegacySession(42, new SaveRepository(storage));
+    const loaded = new GameSession(42, new SaveRepository(storage));
     assert.equal(loaded.restored, true);
     assert.deepEqual(loaded.game.exportState(), s.game.exportState());
-    assert.equal(loaded.game.supplies, 8);
+    assert.equal(loaded.game.supplies, 7);
     assert.equal(loaded.game.phase, 'rewards');
-    ok(loaded.execute({ type: 'claim-supplies' }));
-    assert.equal(new LegacySession(1, new SaveRepository(storage)).game.rewards.supplyTaken, true);
+    ok(loaded.execute({ type: 'discover', kind: null }));
+    assert.equal(new GameSession(1, new SaveRepository(storage)).game.phase, 'map');
 });
 test('battle roundtrip preserves random generator, piles, equipment and future draws', () => {
     const g = battle(17);
@@ -62,55 +57,21 @@ test('battle roundtrip preserves random generator, piles, equipment and future d
         assert.deepEqual(loaded.exportState(), g.exportState());
     }
 });
-test('labyrinth and synthesis saves accept the previous fist artwork and still check card costs', (t) => {
-    t.after(() => catalog.installCatalog(original));
-    const previous = structuredClone(original);
-    const oldArt = {
-        fist_uppercut: 'heavy', fist_parry: 'dodge', fist_straight_three: 'heavy',
-        fist_straight_four: 'heavy', fist_stance: 'dodge',
-    };
-    for (const [id, art] of Object.entries(oldArt)) previous.cards.find(card => card.id === id).art = art;
-    previous.labyrinth.discoveryPool = ['fist_left_hook'];
-    const changed = structuredClone(original);
-    changed.cards.find(card => card.id === 'fist_left_hook').cost += 1;
-
-    for (const scenario of [ASHEN_LABYRINTH_SCENARIO, SYNTHESIS_SCENARIO]) {
-        catalog.installCatalog(previous);
-        const storage = memory();
-        const oldRepo = new SaveRepository(storage);
-        const session = new GameSession(17, oldRepo, scenario);
-        ok(session.execute({ type: 'start', tier: 'standard' }));
-        const saved = storage.getItem(oldRepo.key);
-        catalog.installCatalog(original);
-        assert.deepEqual(new SaveRepository(storage).load().state, session.game.exportState());
-        catalog.installCatalog(changed);
-        const rejected = new SaveRepository(storage).load();
-        assert.equal(rejected.state, null);
-        assert.match(rejected.warning, /卡牌配置/);
-        assert.equal(storage.getItem(oldRepo.key), saved);
-    }
-});
-test('older battle checkpoints discard action history while retaining the deck and campaign progress', () => {
+test('older battle checkpoints discard unknown fields while retaining the deck and campaign progress', () => {
     const game = battle(17);
-    const original = game.exportState();
-    const resumed = SurvivalGame.fromState({ ...original, logs: ['先出闪避，再出攻击。'] });
-    assert.deepEqual(resumed.exportState(), original);
+    const base = game.exportState();
+    const resumed = SurvivalGame.fromState({ ...base, logs: ['先出闪避，再出攻击。'] });
+    assert.deepEqual(resumed.exportState(), base);
     assert.ok(!Object.hasOwn(resumed, 'logs'));
     ok(game.endTurn());
     ok(resumed.endTurn());
     assert.deepEqual(resumed.exportState(), game.exportState());
 });
 test('equipped weapons and generated temporary card ids survive restore without duplicates', () => {
-    let g;
-    for (let seed = 1; seed < 200; seed++) {
-        const next = battle(seed);
-        if (next.battle.hand.some((c) => c.kind === 'knife')) {
-            g = next;
-            break;
-        }
-    }
-    assert.ok(g);
-    ok(g.play(g.battle.hand.find((c) => c.kind === 'knife').id));
+    const g = battle(17);
+    const ownedKnife = g.inventoryRules.addDiscovery('knife');
+    g.battle.hand.push({ id: ownedKnife.id, kind: 'knife', origin: ownedKnife.id, temporary: false });
+    ok(g.play(ownedKnife.id));
     ok(g.endTurn());
     const loaded = restore(g);
     assert.equal(loaded.battle.weapon.kind, 'knife');
@@ -134,133 +95,86 @@ test('restoration makes independent copies of inventory and battle state', () =>
     assert.ok(loaded.battle.hand.length > 0);
     assert.equal(loaded.cards[0].selected, true);
 });
-test('v2 armor saves migrate to health and preserve the existing draw and discard order', () => {
-    const storage = memory();
-    const repo = new SaveRepository(storage);
-    const game = battle();
-    ok(game.endTurn());
-    repo.save(game.exportState());
-    const { checksum: _checksum, ...old } = JSON.parse(storage.getItem(repo.key));
-    old.version = 2;
-    old.state.schemaVersion = 2;
-    old.state.milestones = { 'campaign-started': 1 };
-    old.state.journalEntries = [{ id: 'departure', day: 1, read: true }];
-    delete old.state.taskRewards;
-    delete old.state.mapClears;
-    old.state.armor = old.state.health;
-    old.state.critical = false;
-    delete old.state.health;
-    old.state.logs = ['永久丢弃菜刀，释放 4 负重。', '领取物资 2 / 5。超出负重的部分已放弃。'];
-    const encode = envelope => {
-        const body = JSON.stringify(envelope);
-        let checksum = 2166136261;
-        for (let i = 0; i < body.length; i++) checksum = Math.imul(checksum ^ body.charCodeAt(i), 16777619);
-        return JSON.stringify({ ...envelope, checksum: (checksum >>> 0).toString(16) });
-    };
-    const encoded = encode(old);
-    storage.setItem(repo.key, encoded);
-
-    const resumed = new LegacySession(99, new SaveRepository(storage));
-    assert.equal(resumed.restored, true);
-    const baseline = game.exportState();
-    assert.ok(!Object.hasOwn(resumed.game.exportState(), 'logs'));
-    assert.deepEqual(resumed.game.exportState(), baseline);
-    ok(resumed.execute({ type: 'end-turn' }));
-    const current = JSON.parse(storage.getItem(repo.key));
-    assert.equal(current.version, 5);
-    assert.ok(!Object.hasOwn(current.state, 'logs'));
-    assert.equal(storage.getItem(repo.key + '.backup'), encoded);
-
-    const depleted = encode({ ...old, state: { ...old.state, armor: 0, critical: true } });
-    storage.setItem(repo.key, depleted);
-    const defeated = new LegacySession(99, new SaveRepository(storage));
-    assert.equal(defeated.restored, true);
-    assert.equal(defeated.game.phase, 'failure');
-    assert.equal(defeated.game.health, 0);
-    assert.equal(storage.getItem(repo.key + '.backup'), depleted);
-    assert.deepEqual(new LegacySession(99, new SaveRepository(storage)).game.exportState(), defeated.game.exportState());
-});
-test('return and optional repair survive reload without a daily payment', () => {
+test('return to shelter survives reload without a daily payment', () => {
     const g = new SurvivalGame(2);
-    ok(g.start());
+    ok(g.start('emergency'));
+    g.expeditionMap = null;
     g.fixedDone = true;
     g.route = 'A';
-    g.pathIndex = 4;
+    g.pathIndex = g.scenario.routes.A.length;
     g.phase = 'map';
-    g.supplies = 1;
-    g.health = 5;
+    g.supplies = 5;
+    g.health = 20;
     g.advanceTime(1);
     const loaded = restore(g);
     assert.equal(loaded.phase, 'shelter');
-    assert.equal(loaded.mapClears[TUTORIAL_SCENARIO.id], 1);
-    assert.equal(loaded.supplies, 1);
-    ok(loaded.healAtShelter());
-    assert.equal(loaded.supplies, 0);
-    const afterRepair = restore(loaded);
-    assert.equal(afterRepair.day, 2);
-    assert.equal('dailySpent' in afterRepair.settlement, false);
-    assert.deepEqual(restore(afterRepair).exportState(), afterRepair.exportState());
+    assert.equal(loaded.mapClears[ASHEN_LABYRINTH_SCENARIO.id], 1);
+    assert.equal(loaded.supplies, 5);
+    assert.equal(loaded.day, 2);
+    assert.equal('dailySpent' in loaded.settlement, false);
+    assert.deepEqual(restore(loaded).exportState(), loaded.exportState());
 });
 test('automatic return-to-shelter transition is saved by the application session', () => {
     const storage = memory(),
-        s = new LegacySession(2, new SaveRepository(storage));
-    s.game.start();
+        s = new GameSession(2, new SaveRepository(storage));
+    ok(s.execute({ type: 'start', tier: 'emergency' }));
+    s.game.expeditionMap = null;
     s.game.fixedDone = true;
     s.game.route = 'A';
-    s.game.pathIndex = 4;
+    s.game.pathIndex = s.game.scenario.routes.A.length;
     s.advanceTime(1);
-    const loaded = new LegacySession(99, new SaveRepository(storage));
+    const loaded = new GameSession(99, new SaveRepository(storage));
     assert.equal(loaded.game.phase, 'shelter');
-    assert.equal(loaded.game.mapClears[TUTORIAL_SCENARIO.id], 1);
+    assert.equal(loaded.game.mapClears[ASHEN_LABYRINTH_SCENARIO.id], 1);
     assert.deepEqual(loaded.game.exportState(), s.game.exportState());
 });
 test('a damaged primary save recovers its previous valid checkpoint and retains that backup', () => {
     const storage = memory(),
         repo = new SaveRepository(storage),
-        s = new LegacySession(2, repo);
-    s.execute({ type: 'start' });
+        s = new GameSession(2, repo);
+    ok(s.execute({ type: 'start', tier: 'emergency' }));
     const checkpoint = storage.getItem(repo.key);
-    s.execute({ type: 'enter-node' });
+    ok(s.execute({ type: 'enter-node' }));
     storage.setItem(repo.key, 'damaged');
-    const loaded = new LegacySession(99, new SaveRepository(storage));
+    const loaded = new GameSession(99, new SaveRepository(storage));
     assert.equal(loaded.game.phase, 'map');
     assert.match(loaded.startupMessage, /备份/);
-    loaded.execute({ type: 'enter-node' });
+    ok(loaded.execute({ type: 'enter-node' }));
     assert.equal(storage.getItem(repo.key + '.backup'), checkpoint);
-    assert.equal(new LegacySession(3, new SaveRepository(storage)).game.phase, 'rewards');
+    assert.equal(new GameSession(3, new SaveRepository(storage)).game.phase, 'rewards');
 });
 test('unsupported save versions are preserved until the player explicitly starts a new game', () => {
     const storage = memory(),
         repo = new SaveRepository(storage),
-        s = new LegacySession(2, repo);
-    s.execute({ type: 'start' });
+        s = new GameSession(2, repo);
+    ok(s.execute({ type: 'start', tier: 'emergency' }));
     const envelope = JSON.parse(storage.getItem(repo.key));
     envelope.version = 99;
     const future = JSON.stringify(envelope);
     storage.setItem(repo.key, future);
-    const loaded = new LegacySession(99, new SaveRepository(storage));
+    const loaded = new GameSession(99, new SaveRepository(storage));
     assert.equal(loaded.restored, false);
     assert.match(loaded.startupMessage, /版本/);
-    loaded.execute({ type: 'start' });
+    loaded.execute({ type: 'start', tier: 'emergency' });
     assert.equal(storage.getItem(repo.key), future);
     ok(loaded.execute({ type: 'new-game' }));
     assert.notEqual(storage.getItem(repo.key), future);
-    assert.equal(new LegacySession(3, new SaveRepository(storage)).game.phase, 'shelter');
+    assert.equal(new GameSession(3, new SaveRepository(storage)).game.phase, 'shelter');
 });
 test('changed card definitions block overwrite instead of silently dropping owned cards', () => {
     const storage = memory(),
         repo = new SaveRepository(storage),
-        s = new LegacySession(2, repo);
-    s.execute({ type: 'start' });
+        s = new GameSession(2, repo);
+    ok(s.execute({ type: 'start', tier: 'emergency' }));
     const before = storage.getItem(repo.key);
     const changed = JSON.parse(JSON.stringify(original));
-    changed.cards[0].name += '（测试）';
+    changed.cards.find((card) => card.id === 'lab_throw_stone').name += '（测试）';
     catalog.installCatalog(changed);
     try {
-        const loaded = new LegacySession(3, new SaveRepository(storage));
+        const loaded = new GameSession(3, new SaveRepository(storage));
         assert.equal(loaded.restored, false);
         assert.match(loaded.startupMessage, /卡牌配置/);
-        loaded.execute({ type: 'start' });
+        loaded.execute({ type: 'start', tier: 'emergency' });
         assert.equal(storage.getItem(repo.key), before);
     } finally {
         catalog.installCatalog(original);
@@ -269,8 +183,8 @@ test('changed card definitions block overwrite instead of silently dropping owne
 test('storage quota failure does not crash gameplay or replace the last valid save', () => {
     const storage = memory(),
         repo = new SaveRepository(storage),
-        s = new LegacySession(2, repo);
-    s.execute({ type: 'start' });
+        s = new GameSession(2, repo);
+    ok(s.execute({ type: 'start', tier: 'emergency' }));
     const before = storage.getItem(repo.key);
     storage.setItem = () => {
         throw Error('quota');
@@ -283,8 +197,8 @@ test('storage quota failure does not crash gameplay or replace the last valid sa
 test('invalid or unknown input commands do not mutate progress or write a new save', () => {
     const storage = memory(),
         repo = new SaveRepository(storage),
-        s = new LegacySession(2, repo);
-    s.execute({ type: 'start' });
+        s = new GameSession(2, repo);
+    ok(s.execute({ type: 'start', tier: 'emergency' }));
     const before = storage.getItem(repo.key),
         state = s.game.exportState();
     assert.equal(s.execute({ type: 'choose-route', route: 'C' }).ok, false);
@@ -309,17 +223,20 @@ test('saved state validation rejects broken phase relationships, missing cards, 
         assert.throws(() => SurvivalGame.fromState(bad), /存档/);
     }
 });
-test('existing tutorial content is a scenario configuration and enemy stats are read from it', () => {
+test('scenario enemy definitions are copied per game instance without mutating the base scenario', () => {
     const definition = {
-        ...TUTORIAL_SCENARIO,
-        enemies: { ...TUTORIAL_SCENARIO.enemies, enemy1: { hp: 8, attack: 1, strongAttack: 3 } },
+        ...structuredClone(ASHEN_LABYRINTH_SCENARIO),
+        enemies: {
+            ...structuredClone(ASHEN_LABYRINTH_SCENARIO.enemies),
+            'ash-moth': { ...ASHEN_LABYRINTH_SCENARIO.enemies['ash-moth'], hp: 8, attack: 1, strongAttack: 3 },
+        },
     };
     const g = new SurvivalGame(3, definition);
-    g.start();
+    ok(g.start('emergency'));
+    g.expeditionMap = null;
     g.fixedDone = true;
     g.route = 'A';
-    g.enterNode();
+    ok(g.enterNode());
     assert.equal(g.battle.hp, 8);
-    assert.equal(g.incomingDamage, 1);
-    assert.equal(TUTORIAL_SCENARIO.enemies.enemy1.hp, 6);
+    assert.equal(ASHEN_LABYRINTH_SCENARIO.enemies['ash-moth'].hp, 20);
 });

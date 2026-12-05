@@ -9,7 +9,6 @@ const source = require('../assets/resources/data/cards.json');
 installCatalog(source);
 const { GameSession } = from('application/GameSession');
 const { SurvivalGame } = from('core/SurvivalGame');
-const { TUTORIAL_SCENARIO } = from('core/content/GameScenario');
 const { routeMapModel } = from('presentation/map/RouteMapModel');
 const ok = result => assert.ok(result.ok, result.message);
 const learn = (session, id) => session.execute({ type: 'learn-camp-skill', id });
@@ -86,29 +85,19 @@ function battle(session) {
     enterOfferedBattle(session);
 }
 
-test('old gate saves start a fresh healthy expedition and keep only purchases for this trip', (t) => {
-    const catalog = structuredClone(source);
-    catalog.labyrinth.discoveryPool = ['lab_damper'];
-    installCatalog(catalog);
-    t.after(() => installCatalog(source));
+test('gate departure starts a fresh healthy expedition with starter cards only', () => {
     const run = new GameSession(17);
     ok(run.execute({ type: 'start', tier: 'emergency' }));
-    const legacy = new GameSession(17);
-    const checkpoint = legacy.game.exportState();
-    const reserved = { id: 'card-1', kind: 'lab_damper', found: true, zone: 'base', selected: true };
-    checkpoint.cards.push(reserved);
-    checkpoint.cards.push(...run.view.cards.map((card, i) => ({...card, id: 'card-' + (50 + i)})));
-    checkpoint.nextId = 100;
+    const checkpoint = new GameSession(17).game.exportState();
     checkpoint.health = 2;
     checkpoint.supplies = 0;
     const restored = SurvivalGame.fromState(checkpoint);
     assert.equal(restored.start('high').ok, false);
     assert.equal(restored.health, 2);
-    assert.equal(restored.healAtShelter().ok, false);
     ok(restored.start('emergency'));
-    assert.equal(restored.health, 10);
-    assert.equal(restored.cards.length, run.view.cards.length + 1);
-    assert.deepEqual(restored.cards.filter(c => c.found), [reserved]);
+    assert.equal(restored.health, 50);
+    assert.equal(restored.cards.length, run.view.cards.length);
+    assert.deepEqual(restored.cards.filter(c => c.found), []);
 });
 
 test('camp skills spend supplies once, enforce prerequisites, and survive reload, defeat and retry', () => {
@@ -130,7 +119,7 @@ test('camp skills spend supplies once, enforce prerequisites, and survive reload
     assert.throws(() => SurvivalGame.fromState({ ...checkpoint, campSkills: ['footing', 'footing'] }));
     battle(session);
     assert.equal(session.view.battle.block, 3);
-    assert.equal(session.view.battle.hand.length, 5);
+    assert.equal(session.view.battle.hand.length, 4);
     assert.equal(learn(session, 'initiative').ok, false);
     while (session.view.phase === 'battle') ok(session.execute({ type: 'end-turn' }));
     assert.equal(session.view.phase, 'failure');
@@ -141,18 +130,15 @@ test('camp skills spend supplies once, enforce prerequisites, and survive reload
     assert.equal(session.view.campSkills, undefined);
 });
 
-test('initiative adds one opening card and other campaigns cannot learn or trade at the gate', () => {
+test('initiative adds one opening card on turn one', () => {
     const session = new GameSession(17);
     ok(learn(session, 'footing'));
     ok(learn(session, 'initiative'));
     battle(session);
-    assert.equal(session.view.battle.hand.length, 6);
+    assert.equal(session.view.battle.hand.length, 5);
     assert.equal(session.view.battle.block, 1);
     ok(session.execute({ type: 'end-turn' }));
-    assert.equal(session.view.battle.hand.length, 5);
-    const legacy = new GameSession(17, undefined, TUTORIAL_SCENARIO);
-    assert.equal(learn(legacy, 'footing').ok, false);
-    assert.equal(buy(legacy, 'survey_map').ok, false);
+    assert.equal(session.view.battle.hand.length, 4);
 });
 
 test('the shop charges once for a permanent relic and validates ownership across saves, defeat and a new campaign', () => {
@@ -216,7 +202,7 @@ test('a completed map returns with its relic and begins the next trip with only 
     atExit.fixedDone = true;
     const returned = SurvivalGame.fromState(atExit);
     assert.equal(returned.currentNode, 'return');
-    returned.advanceTime(1);
+    ok(returned.chooseMapExit('camp'));
     assert.deepEqual(returned.cards, []);
     assert.equal(returned.day, 2);
     const camp = SurvivalGame.fromState(returned.exportState());

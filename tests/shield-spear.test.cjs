@@ -7,7 +7,7 @@ const from = (file) => load(path.join(root, 'assets/game', file + '.ts'));
 const catalog = from('core/content/CardCatalog');
 catalog.installCatalog(require('../assets/resources/data/cards.json'));
 const { SurvivalGame } = from('core/SurvivalGame');
-const { RUN_DECK_SCENARIO } = from('core/content/GameScenario');
+const { ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');
 
 const own = (kind, index) => ({
     id: `${kind}-${index}`,
@@ -18,14 +18,15 @@ const own = (kind, index) => ({
 });
 
 function battle() {
-    const game = new SurvivalGame(7, RUN_DECK_SCENARIO);
+    const game = new SurvivalGame(7, ASHEN_LABYRINTH_SCENARIO);
+    game.start('standard');
+    game.expeditionMap = null;
     game.phase = 'battle';
-    game.entryTier = 'standard';
     game.cards = [];
     game.battle = {
         stamina: 3,
         maxStamina: 3,
-        enemy: 'enemy1',
+        enemy: 'ash-moth',
         hp: 50,
         maxHp: 50,
         attack: 1,
@@ -42,12 +43,18 @@ function battle() {
         weaponTurns: {},
         equippedTurn: 0,
         rage: 0,
+        attackedThisTurn: false,
+        calm: {
+            persistent: 0, temporary: 0, applied: 0, limit: 6, deferred: null,
+            freeSkill: false, calibrated: false, spent: 0, guardPerLayer: 0,
+            drawOnDefer: 0, counter: 0, retained: null,
+        },
     };
     return game;
 }
 
 test('the shield-spear route is authored with three recipes and weighted materials', () => {
-    const game = new SurvivalGame(7, RUN_DECK_SCENARIO);
+    const game = new SurvivalGame(7);
     assert.deepEqual(game.content.catalog.recipes.filter(({ products }) =>
         products.some(({ card }) => ['rough_spear', 'steel_spear', 'shield_spear'].includes(card))
     ).map(({ id }) => id), [
@@ -63,7 +70,7 @@ test('the shield-spear route is authored with three recipes and weighted materia
 });
 
 test('crafting boosts the next material once and consumes the materials', () => {
-    const game = new SurvivalGame(7, RUN_DECK_SCENARIO);
+    const game = new SurvivalGame(7);
     game.phase = 'rest';
     game.cards = [own('knife', 1), own('long_wood_stick', 2), own('scrap_blade', 3), own('metal_guard', 4)];
     assert.equal(game.synthesis.craft('knife_and_long_wood_stick', false).ok, true);
@@ -75,40 +82,46 @@ test('crafting boosts the next material once and consumes the materials', () => 
 });
 
 test('finding one first-layer material doubles the other material until it is claimed', () => {
-    const game = new SurvivalGame(7, RUN_DECK_SCENARIO);
+    const game = new SurvivalGame(7);
+    game.start('standard');
     game.phase = 'rewards';
     game.rewards = {
-        source: 'scavenge',
+        source: 'fallenShelves',
         supplies: 0,
         cards: ['knife'],
         supplyTaken: true,
         cardTaken: false,
+        discovery: true,
     };
-    assert.equal(game.claimCard(0).ok, true);
+    assert.equal(game.discover('knife').ok, true);
     assert.equal(game.synthesisRewardBoosts.long_wood_stick, 2);
     assert.equal(game.synthesisMaterialBoostedRecipes.includes('knife_and_long_wood_stick'), true);
+    game.phase = 'rewards';
     game.rewards = {
-        source: 'scavenge',
+        source: 'fallenShelves',
         supplies: 0,
         cards: ['long_wood_stick'],
         supplyTaken: true,
         cardTaken: false,
+        discovery: true,
     };
-    assert.equal(game.claimCard(0).ok, true);
+    assert.equal(game.discover('long_wood_stick').ok, true);
     assert.equal(game.synthesisRewardBoosts.long_wood_stick, undefined);
+    game.phase = 'rewards';
     game.rewards = {
-        source: 'scavenge',
+        source: 'fallenShelves',
         supplies: 0,
         cards: ['knife'],
         supplyTaken: true,
         cardTaken: false,
+        discovery: true,
     };
-    assert.equal(game.claimCard(0).ok, true);
+    assert.equal(game.discover('knife').ok, true);
     assert.equal(game.synthesisRewardBoosts.long_wood_stick, undefined);
 });
 
 test('synthesis reward boosts clear when the run returns to shelter', () => {
-    const game = new SurvivalGame(7, RUN_DECK_SCENARIO);
+    const game = new SurvivalGame(7);
     game.synthesisRewardBoosts = { scrap_blade: 2 };
     game.synthesisBoostedRecipes = ['knife_and_long_wood_stick'];
     game.synthesisMaterialBoostedRecipes = ['knife_and_long_wood_stick'];

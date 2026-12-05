@@ -1,7 +1,7 @@
 import type { GameReadModel } from '../GameReadModel';
 
-export function atGateCamp(game: Pick<GameReadModel, 'scenario' | 'phase'>): boolean {
-    return !!game.scenario.labyrinth && game.phase === 'shelter';
+export function atGateCamp(game: Pick<GameReadModel, 'phase'>): boolean {
+    return game.phase === 'shelter';
 }
 
 export interface CampSkill {

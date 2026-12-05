@@ -1,14 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const load = require('../tools/load-ts.cjs').createLoader();
 const path = require('node:path');
 const synthesisCatalog = require('./fixtures/card-synthesis.cjs');
+const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');
 
 const source = (file) => load(path.resolve(__dirname, '../assets/game', `${file}.ts`));
 const { installCatalog, validateCatalog } = source('core/content/CardCatalog');
 const { missingSynthesisMaterials, recipeRelations } = source('core/content/RecipeCatalog');
-const { RUN_DECK_SCENARIO, STAMINA_SCENARIO } = source('core/content/GameScenario');
 const { GameSession } = source('application/GameSession');
 const { SaveRepository } = source('infrastructure/SaveRepository');
 const { visibleInventory } = source('presentation/cards/InventoryViewModel');
@@ -26,10 +25,8 @@ function command(session, type, data = {}) {
 function start(session) {
     command(session, 'start', { tier: 'low' });
 }
-function takeFixedReward(session) {
-    command(session, 'enter-node');
-    command(session, 'claim-card', { index: 0 });
-    command(session, 'finish-rewards');
+function addMaterials(session, kinds) {
+    for (const kind of kinds) session.game.inventoryRules.addDiscovery(kind);
 }
 
 test('recipes reject ineligible cards, dangling references, duplicates, invalid counts and cycles', () => {
@@ -54,7 +51,9 @@ test('recipes reject ineligible cards, dangling references, duplicates, invalid 
 });
 
 test('contextual card-face hint appears for a partial recipe and the graph shows both directions', () => {
-    const session = new GameSession(17, undefined, RUN_DECK_SCENARIO);
+    const session = new GameSession(17);
+    start(session);
+    addMaterials(session, ['knife']);
     const { cards, recipes } = session.game.content.catalog;
     const wood = cards.find(({ id }) => id === 'wood_stick');
     assert.equal(missingSynthesisMaterials(recipes, []).size, 0);
@@ -74,9 +73,11 @@ test('map permission gates crafting; chained multi-output crafting and single-st
     const storage = new Map();
     const adapter = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
     const repository = () => new SaveRepository(adapter);
-    const session = new GameSession(17, repository(), RUN_DECK_SCENARIO, true);
+    const session = new GameSession(17, repository(), undefined, true);
     start(session);
-    takeFixedReward(session);
+    addMaterials(session, ['knife', 'wood_stick', 'attack', 'attack']);
+    session.game.revision++;
+    repository().save(session.game.exportState());
     const locked = new GameSession(17, repository());
     command(locked, 'open-recipes');
     assert.match(craft(locked, 'make_spear').message, /局外遗物/);
@@ -102,7 +103,7 @@ test('map permission gates crafting; chained multi-output crafting and single-st
     command(session, 'open-recipes');
     assert.equal(session.canUndoSynthesis, false);
     assert.equal(session.execute({ type: 'undo-synthesis' }).ok, false);
-    const reloaded = new GameSession(51, repository(), RUN_DECK_SCENARIO, true);
+    const reloaded = new GameSession(51, repository(), undefined, true);
     command(reloaded, 'open-recipes');
     assert.equal(reloaded.canUndoSynthesis, false);
     assert.deepEqual(reloaded.view.usableCards, session.view.usableCards);
@@ -114,16 +115,13 @@ test('gameplay locks under the battle overlay and settled supply cards survive a
         getItem: (key) => values.get(key) ?? null,
         setItem: (key, value) => values.set(key, value),
     });
-    const session = new GameSession(17, saves, RUN_DECK_SCENARIO);
+    const session = new GameSession(17, saves);
     start(session);
-    takeFixedReward(session);
-    command(session, 'choose-route', { route: 'B' });
-    command(session, 'enter-node');
-    assert.deepEqual(session.view.rewards.cards, ['cloth_supplies']);
-    command(session, 'claim-card', { index: 0 });
-    assert.deepEqual(visibleInventory(session.view, 'all', 'original').map(({ kind }) => kind), ['cloth_supplies']);
-    command(session, 'finish-rewards');
-    command(session, 'enter-node');
+    addMaterials(session, ['knife', 'wood_stick', 'cloth_supplies']);
+    assert.deepEqual(visibleInventory(session.view, 'supplies', 'original').map(({ kind }) => kind), ['cloth_supplies']);
+    command(session, 'enter-node', { id: 'threshold' });
+    command(session, 'discover', { kind: null });
+    enterOfferedBattle(session);
     const original = session.game.exportState();
     command(session, 'open-recipes');
     assert.match(craft(session, 'make_spear').message, /仅可查看/);
@@ -134,16 +132,17 @@ test('gameplay locks under the battle overlay and settled supply cards survive a
     assert.equal(counts(session.view.usableCards, 'cloth_supplies'), 0);
     const game = session.game;
     game.battle = null;
-    game.phase = 'map';
-    game.pathIndex = 2;
-    command(session, 'enter-node');
-    assert.equal(game.phase, 'rest');
+    game.expeditionMap = null;
+    game.phase = 'rest';
+    game.route = 'A';
+    game.fixedDone = true;
+    game.pathIndex = game.scenario.routes.A.indexOf('leeAlcove');
     command(session, 'open-recipes');
     success(craft(session, 'make_spear'));
     success(craft(session, 'reinforce_spear'));
     command(session, 'close-recipes');
     command(session, 'finish-rest');
-    game.pathIndex = game.scenario.routes.B.length;
+    game.pathIndex = game.scenario.routes.A.length;
     session.advanceTime(1);
     assert.equal(game.phase, 'shelter');
     assert.equal(game.mapClears[game.scenario.id], 1);
@@ -162,45 +161,8 @@ test('gameplay locks under the battle overlay and settled supply cards survive a
     assert.equal(game.phase, 'map');
     assert.equal(game.supplies, suppliesBeforeExchange + 3);
     assert.equal(game.mapClears[game.scenario.id], 1);
-    assert.equal(counts(session.view.usableCards, 'attack'), 2);
     assert.equal(counts(session.view.usableCards, 'wood_stick'), 0);
     assert.equal(counts(session.view.usableCards, 'long_spear'), 0);
     assert.deepEqual(game.storedSupplies, {});
     assert.deepEqual(new GameSession(42, saves).game.exportState(), game.exportState());
-});
-
-test('pre-synthesis saves keep their original rules until the player starts a new exploration', () => {
-    function hash(text) {
-        let value = 2166136261;
-        for (const character of text) value = Math.imul(value ^ character.charCodeAt(0), 16777619);
-        return (value >>> 0).toString(16);
-    }
-    const base = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../assets/resources/data/cards.json'), 'utf8'));
-    const legacyIds = new Set(['attack', 'dodge', 'knife', 'evade', 'repair', 'heavy', 'cash', 'slash']);
-    const validated = validateCatalog(base);
-    const oldSchema = { version: validated.version, fixedReward: validated.fixedReward,
-        cards: validated.cards.filter(({ id }) => legacyIds.has(id)) };
-    oldSchema.cards.find(({ id }) => id === 'attack').text = '固有能力，永不丢失';
-    installCatalog(base);
-    try {
-        const legacySession = new GameSession(17, undefined, STAMINA_SCENARIO);
-        start(legacySession);
-        const body = {
-            format: 'the-end-save', version: 1,
-            catalogHash: hash(JSON.stringify(oldSchema)), state: legacySession.game.exportState(),
-        };
-        let stored = JSON.stringify({ ...body, checksum: hash(JSON.stringify(body)) });
-        const saves = new SaveRepository({ getItem: () => stored, setItem: (_key, value) => { stored = value; } });
-        const session = new GameSession(42, saves, RUN_DECK_SCENARIO);
-        assert.equal(session.restored, true);
-        assert.deepEqual(session.game.exportState(), body.state);
-        command(session, 'open-recipes');
-        assert.match(session.synthesisBlocked, /新探索/);
-        command(session, 'close-recipes');
-        command(session, 'new-game');
-        assert.equal(session.view.scenario.version, 2);
-        assert.equal(session.view.cards.some(({ kind }) => kind === 'cash'), false);
-    } finally {
-        installCatalog(synthesisCatalog());
-    }
 });

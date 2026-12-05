@@ -6,7 +6,6 @@ const keywordLabels: Record<string, string> = {
     'blood-erosion': '蚀血',
     basic: '基础牌',
     weapon: '武器',
-    instrument: '仪器',
     consumable: '消耗品',
     fist: '拳流派',
     combo: '连击',
@@ -19,7 +18,6 @@ const keywordDescriptions: Record<string, string> = {
     'blood-erosion': `每张对目标造成伤害的牌附加其受击前生命值 ${BLOOD_EROSION_PERCENT}% 的真实伤害，向上取整。重复施加延长回合。`,
     basic: '可在初始卡组中获得。',
     weapon: '打出后进入武器槽，并按武器规则生成攻击牌。',
-    instrument: '装入仪器槽，下回合起生成发振。',
     consumable: '使用并结算效果后永久消失。',
     fist: '基础招式可连续打出组成连段，拳流派牌享受本场叠加效果。',
     combo: '本回合已出牌时触发发现。上一张也是拳流派牌时，发现临时基础招式。',
@@ -98,12 +96,11 @@ export interface CardViewOptions {
 export function cardViewModel(
     data: CardDefinition,
     definitions: Readonly<Record<string, CardDefinition>> = CARD,
-    costUnit = '物资',
+    costUnit = '体力',
     options: CardViewOptions = {}
 ): CardDisplayModel {
     data = playableCard(data);
-    const { field, labyrinth, damage, cost } = options;
-    const instrument = field && !labyrinth && data.effect.type === 'equip';
+    const { labyrinth = true, damage, cost } = options;
     const effect = effectSummary(data, definitions);
     const [lead, ...continuation] = data.text.split('。');
     const detail = lead.replace(/\s/g, '') === effect.replace(/\s/g, '')
@@ -143,10 +140,10 @@ export function cardViewModel(
             : data.role === 'basic'
               ? ['basic']
               : data.effect.type === 'equip'
-                ? [instrument ? 'instrument' : 'weapon']
+                ? ['weapon']
                 : [];
     if (data.effect.labyrinth?.rule === 'blood-erosion') keywords.push('blood-erosion');
-    if (data.canSynthesize && !labyrinth) {
+    if (data.canSynthesize) {
         keywords.push('synthesis');
         if (options.neededForSynthesis) keywords.push('synthesis-needed');
     }
@@ -155,26 +152,23 @@ export function cardViewModel(
         if (data.role === 'temporary') keywords.push('temporary');
         else if (data.fist.type === 'move') keywords.push('combo');
     }
-    const fieldTemporary = field && data.role === 'temporary' && !data.fist;
+    const temporaryWeaponCard = data.role === 'temporary' && !data.fist;
     return displayModel({
         id: data.id,
         title: data.name,
-        tag: instrument ? '仪器 · 持续' : labyrinth
-            ? data.tag.split('·').map(part => part.trim())
-                .filter(part => part !== '合成产物' && part !== '合成材料').join(' · ')
-            : data.tag,
+        tag: data.tag,
         cost: cost ?? data.cost,
         costUnit,
         showCost: data.role !== 'cash' && data.role !== 'supply',
         effect: data.role === 'supply' ? `价值 ${data.supplyValue ?? 1} 物资点` : primary,
         description:
             data.role === 'supply' ? data.text : data.summary ??
-            (fieldTemporary
+            (temporaryWeaponCard
                 ? '打出或回合结束时消失。'
                 : weaponDescription + context),
         fullDescription:
             effect +
-            (fieldTemporary
+            (temporaryWeaponCard
                 ? '\n\n打出或回合结束时消失。'
                 : [once, detail].filter(Boolean).map((line) => '\n\n' + line).join('')),
         weight: data.role === 'temporary' ? '本场临时' : '',

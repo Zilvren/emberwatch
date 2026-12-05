@@ -1,5 +1,19 @@
 # The end 正式游戏开发方向与当前差距
 
+## 2026-12-05 · 移除历史兼容与存档收口确认
+
+- 项目：The end
+- 日期：2026-12-05（Asia/Shanghai）
+- 状态：已确认并完成清理与验证
+- 同步地址：`viking://~/resources/projects/the-end/designs/production-direction.md`
+
+本节更新 2026-12-02 节中“旧存档自动转换 / 旧编辑器奖励池迁移”策略：
+
+- 经用户 2026-12-05 明确确认，彻底移除 `schemaVersion` v1–v4 存档迁移、历史 `catalogHash` 兼容以及旧教学/盐原/旧测试剧本分支，仅保留当前正式焦土迷宫（`ashen-labyrinth@1`、`schemaVersion: 5`）运行路径与存档校验。
+- 网页编辑器不再兼容旧 `decks`/`enabledDecks` 字段迁移，直接使用有序去重的 `labyrinth.discoveryPool` 校验；无效配置仍保留上一份有效配置。
+- `tools/` 下的历史脚本按用户要求保留归档，不纳入本轮删除。
+- 涉及入口：`assets/game/core/content/GameScenario.ts`、`CardCatalog.ts`、`assets/game/core/state/GameState.ts`、`assets/game/infrastructure/SaveRepository.ts`、`assets/game/core/systems/*.ts`、`assets/game/application/GameSession.ts`、`assets/game/presentation/`。
+
 ## 2026-12-02 · 冲突后的正式规则确认
 
 本节覆盖较早草案中与当前正式焦土迷宫冲突的数值和流程。正式入口默认进入焦土迷宫，旧教学入口退出正式流程。

@@ -46,13 +46,8 @@ import { GateCampLayout } from './ui/GateCampLayout';
 import { fitRestSite } from './ui/RestSiteLayout';
 import { SupplyBagPanel } from './cards/SupplyBagPanel';
 import { RecipePanel } from './ui/RecipePanel';
-import { launchPulse, ringImpact } from './effects/TideResonance';
+import { ringImpact } from './effects/TideResonance';
 import { enterEncounterPreview } from './dev/EncounterPreview';
-import {
-    FIELD_SCENARIO,
-    SYNTHESIS_SCENARIO,
-    STAMINA_SCENARIO,
-} from '../core/content/GameScenario';
 import { RouteMap } from './map/RouteMap';
 import { installLabyrinthInterface } from './ui/LabyrinthInterface';
 import { UiActionRouter } from './ui/UiActionRouter';
@@ -194,13 +189,7 @@ export class GameDirector extends Component {
         this.session = new GameSession(
             seed === null ? undefined : Number(seed),
             saving ? new SaveRepository(sys.localStorage) : undefined,
-            seed !== null && query?.get('ruleset') === 'stamina-v1'
-                  ? STAMINA_SCENARIO
-                  : seed !== null && query?.get('scenario') === 'tide'
-                    ? FIELD_SCENARIO
-                    : mapSynthesis || query?.get('scenario') === 'synthesis'
-                      ? SYNTHESIS_SCENARIO
-                      : undefined,
+            undefined,
             mapSynthesis
         );
         if (!saving && seed !== null && query?.get('preview') === 'encounter')
@@ -227,13 +216,10 @@ export class GameDirector extends Component {
             this.hand,
             () => this.audio.muted,
             () => this.session.saveStatus,
-            () => this.session.newGameRuleset,
             () => ({
                 blocked: this.session.synthesisBlocked,
                 canUndo: this.session.canUndoSynthesis,
-            }),
-            () => this.session.fieldUpdateAvailable,
-            () => this.session.newGameDestination
+            })
         );
         this.router = new UiActionRouter(this.session, this.ui, {
             act: (command, sound) => this.act(command, sound),
@@ -314,7 +300,7 @@ export class GameDirector extends Component {
         const y = this.ui.overlay ? 388 : this.game.phase === 'map' ? -416 :
             this.game.phase === 'battle' ? belowHud : 345;
         this.toastRoot?.setPosition(0, y);
-        if (this.ui.overlay === 'map' && this.game.scenario.labyrinth && this.toastRoot && !this.session.saveWarning)
+        if (this.ui.overlay === 'map' && this.toastRoot && !this.session.saveWarning)
             this.toastRoot.active = false;
     }
     update(dt: number): void {
@@ -322,11 +308,7 @@ export class GameDirector extends Component {
         const previousPhase = this.game.phase;
         if (!this.ui.busy) this.session.advanceTime(dt);
         if (previousPhase === 'map' && this.game.phase === 'shelter')
-            this.message(
-                this.game.scenario.runDeck
-                      ? '已返回避难所，可以兑换物资卡并整备下一局。'
-                      : '已返回避难所，可以整备后再次出发。'
-            );
+            this.message('已返回避难所，可以兑换物资卡并整备下一局。');
         if (this.game.revision !== this.renderer.revision && !this.ui.busy) this.refresh();
         if (this.toastTime > 0) {
             this.toastTime -= dt;
@@ -334,7 +316,7 @@ export class GameDirector extends Component {
         }
     }
     private message(text: string, routine = false): void {
-        if (routine && this.game.phase === 'map' && this.game.scenario.labyrinth) text = this.session.saveWarning;
+        if (routine && this.game.phase === 'map') text = this.session.saveWarning;
         if (this.toastLabel) this.toastLabel.string = text;
         if (this.toastRoot) this.toastRoot.active = !!text;
         this.toastTime = 2.8;
@@ -473,11 +455,7 @@ export class GameDirector extends Component {
             else if (this.game.content.cards[card.kind].effect.type === 'draw')
                 this.effect('text', this.hero, '抽牌');
             else if (this.game.content.cards[card.kind].effect.type === 'equip')
-                this.effect(
-                    'text',
-                    this.hero,
-                    g.scenario.fieldDeck && !g.scenario.labyrinth ? '仪器就绪' : '武器就绪'
-                );
+                this.effect('text', this.hero, '武器就绪');
             this.message(result.message);
         };
         const presentation = this.hand?.getCard(id);
@@ -488,7 +466,7 @@ export class GameDirector extends Component {
                   ? 'heal'
                   : 'block'
         );
-        if (g.scenario.labyrinth && this.hero) {
+        if (this.hero) {
             presentation?.playAction(() => {}, () => {}, this.ui.reduced);
             this.hero.playAction(
                 this.attackKind(card.kind) ? 'attack' : 'prepare',
@@ -496,13 +474,6 @@ export class GameDirector extends Component {
                 impact,
                 complete
             );
-        } else if (this.attackKind(card.kind) && this.hero) {
-            presentation?.playAction(
-                () => {},
-                () => {},
-                this.ui.reduced
-            );
-            this.hero.playAction('attack', this.ui.reduced, impact, complete, actor, () => this.playerPulse(actor));
         } else if (presentation) presentation.playAction(impact, complete, this.ui.reduced);
         else {
             impact();
@@ -512,7 +483,7 @@ export class GameDirector extends Component {
     private enemyTurn(): void {
         const g = this.game,
             b = g.battle;
-        if (this.ui.busy || !b || b.discovery || b.cardChoice) return;
+        if (this.ui.busy || !b || b.cardChoice) return;
         if (b.calm?.deferred === 'scheduled') {
             this.act({ type: 'end-turn' });
             return;
@@ -579,16 +550,6 @@ export class GameDirector extends Component {
             complete();
         }
     }
-    private playerPulse(to: ActorPresentation): void {
-        const rig = this.hero?.spineRig,
-            target = to.spineRig,
-            layer = this.effectsRoot;
-        if (!rig?.flight || !target || !layer || this.ui.reduced) return;
-        const ui = layer.getComponent(UITransform)!;
-        const start = ui.convertToNodeSpaceAR(rig.contactWorld(new Vec3()));
-        const end = ui.convertToNodeSpaceAR(target.aimWorld(new Vec3()));
-        launchPulse(layer, start, end, rig.flight);
-    }
     private effect(
         kind: 'attack' | 'heal' | 'text',
         actor: ActorPresentation | null,
@@ -610,7 +571,7 @@ export class GameDirector extends Component {
         const position = this.effectsRoot
             .getComponent(UITransform)!
             .convertToNodeSpaceAR(anchor.worldPosition);
-        if (kind === 'attack' && this.game.scenario.fieldDeck) {
+        if (kind === 'attack') {
             if (actor !== this.hero) ringImpact(this.effectsRoot, position, this.ui.reduced);
         } else if (template) {
             const effect = instantiate(template);
@@ -644,7 +605,7 @@ export class GameDirector extends Component {
                 ...this.bounds(a.node),
                 enabled: a.enabled && !this.ui.busy,
             }));
-        if (g.phase === 'battle' && !g.battle?.discovery && !g.battle?.cardChoice)
+        if (g.phase === 'battle' && !g.battle?.cardChoice)
             for (const card of this.hand?.entries() ?? [])
                 hits.push({
                     id: 'card-' + card.cardId,
@@ -675,7 +636,6 @@ export class GameDirector extends Component {
             inspectedCard: this.ui.inspectedCard,
             inventoryFilter: this.ui.bagFilter,
             rewardSelection: this.ui.rewardSelection,
-            ruleset: g.scenario.ruleset,
             entryTier: g.entryTier,
             stamina: g.battle?.stamina,
             maxStamina: g.battle?.maxStamina,

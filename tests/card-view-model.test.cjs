@@ -14,12 +14,6 @@ const { cardViewModel, cardReferenceViewModel } = load(
 );
 const { SurvivalGame } = load(path.join(root, 'assets/game/core/SurvivalGame.ts'));
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
-const { TUTORIAL_SCENARIO } = load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
-class LegacySession extends GameSession {
-    constructor(seed, saves) {
-        super(seed, saves, TUTORIAL_SCENARIO);
-    }
-}
 const { SaveRepository } = load(path.join(root, 'assets/game/infrastructure/SaveRepository.ts'));
 test('authored card summaries and detailed descriptions are independent and retain their text', () => {
     const summary = '这是一段超过二十四个字符的卡面简述，直到最后一个字符都保留。';
@@ -73,7 +67,7 @@ test('equipment presents generated card separately from its start timing', () =>
     assert.equal(vm.effect, '生成「' + catalog.CARD.slash.name + '」');
     assert.match(vm.description, /下回合/);
     assert.match(vm.fullDescription, /下回合/);
-    assert.match(vm.fullDescription, /唯一/);
+    assert.match(vm.fullDescription, /武器槽/);
 });
 test('temporary cards and art fallback retain the correct semantic display', () => {
     const vm = cardViewModel({ ...catalog.CARD.slash, art: 'unknown' });
@@ -98,30 +92,26 @@ test('formal workbook cards use stamina and keep noncombat or unconfigured costs
     assert.equal(battery.cost, '—');
     assert.ok(battery.keywords.includes('消耗品'));
     assert.match(battery.fullDescription, /待配置/);
-    assert.equal(
-        cardViewModel(catalog.CARD.attack).costUnit,
-        '物资',
-        'Legacy teaching data must retain its actual cost resource'
-    );
+    assert.equal(cardViewModel(catalog.CARD.attack).costUnit, '体力');
 });
 test('an active run and its saves keep a frozen content snapshot when the editor installs another catalog', () => {
     const data = new Map(),
         storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
     const saves = new SaveRepository(storage),
-        session = new LegacySession(17, saves),
-        name = session.game.content.cards.attack.name;
+        session = new GameSession(17, saves),
+        name = session.game.content.cards.lab_throw_stone.name;
     const changed = JSON.parse(JSON.stringify(source));
-    changed.cards.find((c) => c.id === 'attack').name = '另一个配置中的攻击';
+    changed.cards.find((c) => c.id === 'lab_throw_stone').name = '另一个配置中的投石';
     catalog.installCatalog(changed);
     try {
-        assert.equal(session.game.content.cards.attack.name, name);
-        assert.equal(Object.isFrozen(session.game.content.cards.attack.effect), true);
-        session.execute({ type: 'start' });
+        assert.equal(session.game.content.cards.lab_throw_stone.name, name);
+        assert.equal(Object.isFrozen(session.game.content.cards.lab_throw_stone.effect), true);
+        session.execute({ type: 'start', tier: 'emergency' });
         assert.equal(session.saveStatus, '进度已保存');
-        const continued = new LegacySession(1, saves);
+        const continued = new GameSession(1, saves);
         assert.equal(continued.restored, true);
-        assert.equal(continued.game.content.cards.attack.name, name);
-        assert.equal(new LegacySession(1, new SaveRepository(storage)).restored, false);
+        assert.equal(continued.game.content.cards.lab_throw_stone.name, name);
+        assert.equal(new GameSession(1, new SaveRepository(storage)).restored, false);
     } finally {
         catalog.installCatalog(source);
     }

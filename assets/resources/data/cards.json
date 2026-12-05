@@ -78,11 +78,11 @@
     },
     {
       "id": "repair",
-      "name": "修复",
+      "name": "急救",
       "tag": "技能 · 恢复",
       "cost": 2,
       "weight": 0,
-      "text": "护甲为 0 时无法使用",
+      "text": "血量已满时无法使用。",
       "color": "#9baf79",
       "art": "repair",
       "role": "normal",
@@ -1824,77 +1824,6 @@
       ]
     }
   ],
-  "expedition": {
-    "starter": {
-      "attack": 5,
-      "dodge": 5,
-      "heavy": 3,
-      "evade": 3,
-      "knife": 1,
-      "repair": 1,
-      "rummage": 2
-    },
-    "discoveryGroups": [
-      [
-        "follow_up",
-        "shield_push"
-      ],
-      [
-        "scrap_shiv",
-        "rummage"
-      ],
-      [
-        "heavy",
-        "evade"
-      ]
-    ],
-    "faces": {
-      "attack": {
-        "name": "压掌",
-        "text": "零体力的起手攻击。"
-      },
-      "dodge": {
-        "name": "滑步",
-        "text": "格挡在敌方行动后清空。"
-      },
-      "knife": {
-        "name": "读潮环",
-        "text": "占用仪器槽，本场持续生效。"
-      },
-      "slash": {
-        "name": "发振",
-        "text": "打出或回合结束时消失。"
-      },
-      "evade": {
-        "name": "折光屏",
-        "text": "格挡可以挡住临界时的伤害。"
-      },
-      "heavy": {
-        "name": "沉锚",
-        "text": "以压舱锚块击穿目标。"
-      },
-      "repair": {
-        "name": "盐封修补",
-        "text": "护甲已满或降到 0 时无法使用。"
-      },
-      "follow_up": {
-        "name": "追波",
-        "text": "先打攻击牌，再用此牌多造成 4 伤害。"
-      },
-      "shield_push": {
-        "name": "返压",
-        "text": "已有 4 格挡时额外造成 3 伤害。"
-      },
-      "scrap_shiv": {
-        "name": "叠响",
-        "text": "两枚共鸣环送回一次回声。"
-      },
-      "rummage": {
-        "name": "开匣",
-        "text": "最多持有 6 张手牌，多余的留在牌堆。"
-      }
-    }
-  },
   "labyrinth": {
     "starter": {
       "lab_throw_stone": 5,

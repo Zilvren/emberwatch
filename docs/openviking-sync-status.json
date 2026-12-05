@@ -1,7 +1,7 @@
 {
   "project": "The end",
-  "date": "2026-11-17",
-  "checkedAt": "2026-11-16T16:28:17.290Z",
+  "date": "2026-12-05",
+  "checkedAt": "2026-12-05T04:21:19.000Z",
   "status": "saved-readback-verified",
   "root": "viking://~/resources/projects/the-end/",
   "authored": [
@@ -10,18 +10,18 @@
       "uri": "viking://~/resources/projects/the-end/docs/architecture.md",
       "saved": true,
       "readbackVerified": true,
-      "checkedAt": "2026-11-16T16:28:17.290Z",
+      "checkedAt": "2026-12-05T04:21:19.000Z",
       "previousSync": {
         "file": "docs/architecture.md",
         "uri": "viking://~/resources/projects/the-end/docs/architecture.md",
         "saved": true,
         "readbackVerified": true,
-        "checkedAt": "2026-11-14T19:53:04.268Z"
+        "checkedAt": "2026-11-16T16:28:17.290Z"
       },
       "method": "write/edit",
       "target": "viking://~/resources/projects/the-end/docs/architecture.md",
       "status": "saved-readback-verified",
-      "localSha256": "5b3624c8709f83aab8b7f2a3d9ebb06927d275b49f00e0575b40543135400e47",
+      "localSha256": "86682f88a29f0518d989436ee4f4033469d4070c6697f3117d103f42a775ee59",
       "remoteWriteAttempted": true,
       "mustCheckExistingUriBeforeWriting": true
     },
@@ -43,18 +43,18 @@
       "uri": "viking://~/resources/projects/the-end/designs/production-direction.md",
       "saved": true,
       "readbackVerified": true,
-      "checkedAt": "2026-11-16T16:28:17.290Z",
+      "checkedAt": "2026-12-05T04:21:19.000Z",
       "previousSync": {
         "file": "docs/production-direction.md",
         "uri": "viking://~/resources/projects/the-end/designs/production-direction.md",
         "saved": true,
         "readbackVerified": true,
-        "checkedAt": "2026-11-14T19:45:23.166Z"
+        "checkedAt": "2026-11-16T16:28:17.290Z"
       },
       "method": "write/edit",
       "target": "viking://~/resources/projects/the-end/designs/production-direction.md",
       "status": "saved-readback-verified",
-      "localSha256": "2da49945861634de272aab126f98ea8a3a25eccad17daf25385ce009abda4801",
+      "localSha256": "15082ac7448d1a49d8c6b8b192e412d59a93cf24ea3c51eba93ec344f24194f4",
       "remoteWriteAttempted": true,
       "mustCheckExistingUriBeforeWriting": true
     },

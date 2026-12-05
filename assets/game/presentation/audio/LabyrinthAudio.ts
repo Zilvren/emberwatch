@@ -23,13 +23,11 @@ async function loadClip(context: AudioContext, clip: Clip): Promise<AudioBuffer>
 }
 
 function scoreFor(game: GameReadModel): Score | null {
-    if (game.scenario.labyrinth) {
-        switch (game.phase) {
-            case 'battle': return 'battle';
-            case 'map':
-            case 'rest':
-            case 'rewards': return 'exploration';
-        }
+    switch (game.phase) {
+        case 'battle': return 'battle';
+        case 'map':
+        case 'rest':
+        case 'rewards': return 'exploration';
     }
     return null;
 }
@@ -58,7 +56,7 @@ export class LabyrinthAudio {
         this.sync();
         if (!battle) return;
         if (entered && !restoring && battle.enemy === 'ash-moth') this.playCue('moth');
-        if (!battle.discovery && battle.hand.length && this.dealtTurn !== battle.turn) {
+        if (battle.hand.length && this.dealtTurn !== battle.turn) {
             this.dealtTurn = battle.turn;
             if (!restoring) this.playCue('draw');
         }

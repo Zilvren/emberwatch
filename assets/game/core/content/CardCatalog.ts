@@ -1,9 +1,7 @@
-/** Teaching-catalog v1 compatibility schema. Shared by its game/editor; no engine dependencies.
- * Formal display references are kept separate until the formal resource rules are implemented.
- */
+/** Card catalog schema shared by the game and local editor; no engine dependencies. */
 import { RecipeDefinition, validateRecipes } from './RecipeCatalog';
 import { isFistBattleReward, validateFistCard, validateFistSet, withFistVariants, type FistCard } from './FistCards';
-import { currentLabyrinthEnemyId, isLabyrinthEnemy, validEnemyActions, type EnemyActionPlan, type LabyrinthEnemyId } from './LabyrinthEnemies';
+import { isLabyrinthEnemy, validEnemyActions, type EnemyActionPlan, type LabyrinthEnemyId } from './LabyrinthEnemies';
 
 export type CardKind = string;
 export type EffectType = 'damage' | 'block' | 'heal' | 'equip' | 'draw' | 'strength' | 'skill' | 'power' | 'none';
@@ -88,11 +86,6 @@ export interface Catalog {
     fixedReward: string;
     cards: CardDefinition[];
     recipes: RecipeDefinition[];
-    expedition?: {
-        starter: Record<string, number>;
-        discoveryGroups: string[][];
-        faces?: Record<string, { name: string; text: string }>;
-    };
     labyrinth?: LabyrinthCatalog;
 }
 
@@ -128,15 +121,10 @@ export function carriedWeight(card: Pick<CardDefinition, 'role' | 'weight'>, pac
     return card.role === 'supply' ? packedWeight ?? card.weight : 0;
 }
 
-/** Keep the authored v1 catalog available for old save signatures. Only supply
- * items have an effective weight, and old medical cards use the current terms. */
+/** Normalize runtime card weight so only supply items occupy bag capacity. */
 export function playableCard(card: CardDefinition): CardDefinition {
     const weight = carriedWeight(card);
-    if (card.effect.type !== 'heal') return weight === card.weight ? card : { ...card, weight };
-    const name = card.name === '修复' ? '急救' : card.name === '盐封修补' ? '应急包扎' : card.name;
-    const text = card.text === '护甲为 0 时无法使用' || card.text === '护甲已满或降到 0 时无法使用。'
-        ? '血量已满时无法使用。' : card.text.replace(/护甲/g, '血量');
-    return { ...card, weight, name, text };
+    return weight === card.weight ? card : { ...card, weight };
 }
 export const ART_IDS = ['attack', 'dodge', 'knife', 'evade', 'repair', 'heavy', 'slash', 'cash', 'rope', 'battery'];
 export const EFFECT_NAMES: Record<EffectType, string> = {
@@ -181,33 +169,6 @@ export class CatalogError extends Error {
         super(issues.join('\n'));
         this.name = 'CatalogError';
     }
-}
-
-function legacyDiscoveryPool(
-    profile: { decks?: unknown; enabledDecks?: unknown } | undefined,
-    eligible: (id: unknown) => boolean,
-    issues: string[]
-): string[] {
-    const decks = profile?.decks;
-    if (!Array.isArray(decks)) {
-        return [];
-    }
-    const byId = new Map<string, string[]>();
-    for (const deck of decks) {
-        const record = deck as Record<string, unknown>;
-        if (!deck || typeof record.id !== 'string' || !/^[a-z][a-z0-9-]{1,39}$/.test(record.id) || byId.has(record.id))
-            continue;
-        const cards: string[] = Array.isArray(record.cards)
-            ? [...new Set(record.cards.filter((id: unknown): id is string => typeof id === 'string' && eligible(id)))]
-            : [];
-        byId.set(record.id, cards);
-    }
-    const enabled = profile?.enabledDecks;
-    if (!Array.isArray(enabled)) return [];
-    const selected = new Set(enabled.filter(id => byId.has(id))), pool = new Set<string>();
-    for (const [id, cards] of byId)
-        if (selected.has(id)) for (const card of cards) pool.add(card);
-    return [...pool];
 }
 
 export function validateCatalog(raw: unknown): Catalog {
@@ -466,46 +427,6 @@ export function validateCatalog(raw: unknown): Catalog {
     if (cards.reduce((sum, card) => sum + card.initialCount, 0) > 30)
         issues.push('初始卡牌数量不能超过 30 张。');
     const recipes = validateRecipes(input.recipes, definitions, issues);
-    const field = input.expedition;
-    if (field !== undefined) {
-        const eligible = (id: string) =>
-            !definitions[id]?.chapter && !definitions[id]?.fist && ['basic', 'normal'].indexOf(definitions[id]?.role) >= 0;
-        if (
-            !field?.starter ||
-            typeof field.starter !== 'object' ||
-            Array.isArray(field.starter) ||
-            !Object.keys(field.starter).length ||
-            Object.keys(field.starter).some(
-                (id) => !eligible(id) || !integer(field.starter[id], 1, 20)
-            )
-        )
-            issues.push('探索基础牌组的卡牌或张数无效。');
-        if (
-            !Array.isArray(field?.discoveryGroups) ||
-            field.discoveryGroups.length < 1 ||
-            field.discoveryGroups.length > 3 ||
-            field.discoveryGroups.some(
-                (group: unknown) =>
-                    !Array.isArray(group) ||
-                    !group.length ||
-                    group.some((id) => definitions[id]?.role !== 'normal' || !!definitions[id]?.chapter || !!definitions[id]?.fist)
-            )
-        )
-            issues.push('发现牌池须包含 1～3 组有效普通牌。');
-        for (const id of Object.keys(field?.faces ?? {})) {
-            const face = field.faces[id];
-            if (
-                !definitions[id] ||
-                !face ||
-                typeof face.name !== 'string' ||
-                !face.name.trim() ||
-                face.name.length > 18 ||
-                typeof face.text !== 'string' ||
-                face.text.length > 80
-            )
-                issues.push('探索牌面的卡牌引用或说明无效。');
-        }
-    }
     const rawLabyrinth = input.labyrinth;
     let labyrinth: LabyrinthCatalog | undefined;
     if (rawLabyrinth !== undefined) {
@@ -519,10 +440,7 @@ export function validateCatalog(raw: unknown): Catalog {
             Object.keys(starter).some((id) => !eligibleStarter(id) || !integer(starter[id], 1, 20)) ||
             !Object.keys(starter).some((id) => definitions[id]?.effect.type === 'damage'))
             issues.push('地下迷宫的基础牌组无效，至少需要一张攻击牌。');
-        const discoveryPool = rawLabyrinth?.discoveryPool === undefined
-            ? legacyDiscoveryPool(rawLabyrinth, id => eligibleStarter(id) ||
-                (typeof id === 'string' && !!definitions[id] && isFistBattleReward(definitions[id])), issues)
-            : rawLabyrinth.discoveryPool;
+        const discoveryPool = rawLabyrinth?.discoveryPool;
         if (!Array.isArray(discoveryPool) || new Set(discoveryPool).size !== discoveryPool.length ||
             !discoveryPool.every(eligibleReward))
             issues.push('焦土迷宫奖励池需要引用不同的普通战斗牌。');
@@ -533,10 +451,8 @@ export function validateCatalog(raw: unknown): Catalog {
                 issues.push('地下迷宫的怪物动作配置无效。');
             } else {
                 const plans: NonNullable<LabyrinthCatalog['enemyActions']> = {};
-                for (const storedId of Object.keys(actions)) {
-                    const id = currentLabyrinthEnemyId(storedId);
-                    if (id !== storedId && Object.prototype.hasOwnProperty.call(actions, id)) continue;
-                    const plan = actions[storedId] as EnemyActionPlan;
+                for (const id of Object.keys(actions)) {
+                    const plan = actions[id] as EnemyActionPlan;
                     const loopStart = plan?.loopStart ?? 0;
                     if (!isLabyrinthEnemy(id) || !plan || !integer(plan.attack, 0, 100000) ||
                         !integer(plan.strongAttack, 0, 100000) || !validEnemyActions(plan.actions) ||
@@ -556,17 +472,6 @@ export function validateCatalog(raw: unknown): Catalog {
         fixedReward: input.fixedReward,
         cards,
         recipes,
-        ...(field
-            ? {
-                  expedition: {
-                      starter: { ...field.starter },
-                      discoveryGroups: field.discoveryGroups.map((group: string[]) =>
-                          group.slice()
-                      ),
-                      ...(field.faces ? { faces: JSON.parse(JSON.stringify(field.faces)) } : {}),
-                  },
-              }
-            : {}),
         ...(labyrinth ? { labyrinth } : {}),
     };
 }
@@ -656,10 +561,6 @@ export function cardReferences(catalog: Catalog, id: string): string[] {
     if (card?.initialCount) refs.push(`初始卡组 ${card.initialCount} 张`);
     if (card?.reward) refs.push('随机奖励池');
     if (card?.fist?.type === 'move' || card?.fist?.type === 'finisher') refs.push('拳流派连段');
-    if (catalog.expedition?.starter[id])
-        refs.push(`探索基础牌组 ${catalog.expedition.starter[id]} 张`);
-    if (catalog.expedition?.discoveryGroups.some((group) => group.indexOf(id) >= 0))
-        refs.push('战斗发现池');
     if (catalog.labyrinth?.starter[id]) refs.push(`地下迷宫基础牌组 ${catalog.labyrinth.starter[id]} 张`);
     if ((catalog.labyrinth?.discoveryPool.indexOf(id) ?? -1) >= 0) refs.push('地下迷宫奖励池');
     if (catalog.fixedReward === id) refs.push('固定搜刮奖励');

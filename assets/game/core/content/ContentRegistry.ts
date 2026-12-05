@@ -15,28 +15,7 @@ export interface CardSet {
     readonly initialDeck: readonly CardKind[];
     readonly fist?: FistCardSet;
 }
-/** Old expeditions keep the same authored names. Rules use stable IDs in both settings. */
-export function scenarioCardSet(base: CardSet, scenario: { runDeck?: boolean; fieldDeck?: boolean; labyrinth?: true }): CardSet {
-    const fieldCards = { ...base.cards };
-    const legacyRewards = Object.freeze(base.rewardPool.filter((id) => !base.cards[id].synthesisOnly && !base.cards[id].fist));
-    const legacySupplies = Object.freeze(base.supplyPool.filter((id) => !base.cards[id].chapter));
-    const faces = base.catalog.expedition?.faces ?? {};
-    for (const id of Object.keys(faces))
-        fieldCards[id] = Object.freeze(playableCard({ ...base.cards[id], ...faces[id] }));
-    Object.freeze(fieldCards);
-    return Object.freeze({
-        ...base,
-        get rewardPool() {
-            return scenario.runDeck ? base.rewardPool : legacyRewards;
-        },
-        get supplyPool() {
-            return scenario.labyrinth ? base.supplyPool : legacySupplies;
-        },
-        get cards() {
-            return scenario.fieldDeck && !scenario.labyrinth ? fieldCards : base.cards;
-        },
-    });
-}
+
 export function createCardSet(raw: Catalog = getCatalog()): CardSet {
     const catalog: Catalog = JSON.parse(JSON.stringify(raw));
     const cards: Record<CardKind, CardDefinition> = Object.create(null),
@@ -77,12 +56,6 @@ export function createCardSet(raw: Catalog = getCatalog()): CardSet {
             Object.freeze(enemyActions);
         }
         Object.freeze(catalog.labyrinth);
-    }
-    if (catalog.expedition) {
-        Object.freeze(catalog.expedition.starter);
-        catalog.expedition.discoveryGroups.forEach((group) => Object.freeze(group));
-        Object.freeze(catalog.expedition.discoveryGroups);
-        Object.freeze(catalog.expedition);
     }
     Object.freeze(catalog.cards);
     for (const recipe of catalog.recipes ?? []) {

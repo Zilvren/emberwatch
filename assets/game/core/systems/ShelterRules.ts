@@ -1,5 +1,5 @@
 import { CardSet } from '../content/ContentRegistry';
-import { GameScenario, currentNodeId, hasId, playerMaxHealth } from '../content/GameScenario';
+import { GameScenario, currentNodeId, hasId } from '../content/GameScenario';
 import { ActionResult, MAX_SUPPLY_POINTS, OwnedCard } from '../RulesTypes';
 import { RuleFeedback, ShelterState } from './RuleContext';
 export class ShelterRules {
@@ -7,8 +7,7 @@ export class ShelterRules {
         private readonly state: ShelterState,
         private readonly feedback: RuleFeedback,
         private readonly content: CardSet,
-        private readonly scenario: GameScenario,
-        private readonly restoreStarter: () => void
+        private readonly scenario: GameScenario
     ) {}
     returnToShelter(): void {
         if (
@@ -35,26 +34,19 @@ export class ShelterRules {
     private finishReturn(reason: 'clear' | 'extract'): ActionResult {
         const extracting = reason === 'extract';
         const discoveries = this.state.cards.filter((card) => card.found && this.content.cards[card.kind].role !== 'supply').length;
-        let returnedCards = this.state.cards.length;
-        if (extracting || this.scenario.runDeck || this.scenario.labyrinth)
-            returnedCards = this.storeSupplyCards(this.state.cards);
-        if (this.scenario.fieldDeck && !this.scenario.labyrinth && !extracting) {
-            this.restoreStarter();
-            returnedCards = this.state.cards.length;
-        }
+        const returnedCards = this.storeSupplyCards(this.state.cards);
         this.state.battle = null;
         this.state.fistUnlocks = undefined;
         this.state.settlement = {
             returnedSupplies: this.state.supplies,
             returnedCards,
-            ...(this.scenario.fieldDeck ? { discoveredCards: discoveries } : {}),
+            discoveredCards: discoveries,
             lostOverflow: [],
-            treatmentCost: this.scenario.runDeck || this.scenario.labyrinth || this.state.health >= playerMaxHealth(this.scenario) ? 0 : 1,
+            treatmentCost: 0,
             treated: false,
             treatmentSpent: 0,
         };
-        if (this.scenario.runDeck || this.scenario.labyrinth) this.state.cards = [];
-        else if (extracting) this.restoreStarter();
+        this.state.cards = [];
         this.state.synthesisRewardBoosts = {};
         this.state.synthesisBoostedRecipes = [];
         this.state.synthesisMaterialBoostedRecipes = [];
@@ -75,28 +67,8 @@ export class ShelterRules {
         return this.feedback.result(true, extracting
             ? `已撤离，${returnedCards} 张物资卡已带回营地。` : '已返回营地。');
     }
-    healAtShelter(): ActionResult {
-        const s = this.state.settlement;
-        if (this.state.phase !== 'shelter') return this.feedback.result(false, '当前不在避难所。');
-        if (this.scenario.runDeck || this.scenario.labyrinth)
-            return this.feedback.result(false, '下一局出发时会恢复初始血量。');
-        const healthLimit = playerMaxHealth(this.scenario);
-        if (this.state.health >= healthLimit)
-            return this.feedback.result(false, '血量已满，无需支付治疗费用。');
-        const cost = s?.treatmentCost ?? 1;
-        if (this.state.supplies < cost)
-            return this.feedback.result(false, '物资不足以支付治疗费用。');
-        this.state.supplies -= cost;
-        if (s) {
-            s.treatmentSpent = cost;
-            s.treated = true;
-        }
-        this.state.health = healthLimit;
-        return this.feedback.result(true, `血量已恢复至 ${healthLimit}。`);
-    }
     redeemSupplies(kind?: string): ActionResult {
-        if (!(this.scenario.runDeck || this.scenario.labyrinth) ||
-            this.state.phase !== 'shelter')
+        if (this.state.phase !== 'shelter')
             return this.feedback.result(false, '请回避难所兑换物资卡。');
         const stored = this.state.storedSupplies ?? {};
         let cards = 0;
@@ -116,7 +88,7 @@ export class ShelterRules {
         if (kind === undefined) this.state.storedSupplies = {};
         else if (--stored[kind] === 0) delete stored[kind];
         const item = kind === undefined ? `${cards} 张物资卡` : this.content.cards[kind].name;
-        const message = this.scenario.labyrinth && kind !== undefined
+        const message = kind !== undefined
             ? `已售出「${item}」，获得 ${value} 物资点。`
             : `已兑换${item}，获得 ${value} 点物资。`;
         return this.feedback.result(true, message);

@@ -5,9 +5,7 @@ import { LABYRINTH_ENEMIES } from './LabyrinthEnemies';
 export type Route = string;
 export type NodeKind = string;
 export type EnemyId = string;
-/** Default ceiling for chapter definitions authored before they could set their own. */
-export const MAX_HEALTH = 10;
-const LABYRINTH_PLAYER_HEALTH = 50;
+export const MAX_HEALTH = 50;
 export type MapIcon = 'scavenge' | 'supply' | 'battle' | 'elite' | 'rest';
 export interface EnemyDefinition {
     title: string;
@@ -17,8 +15,6 @@ export interface EnemyDefinition {
     strongAttack: number;
     rewardSupplies: number;
     rewardChoices: number;
-    ensureRewardOpeningHand?: boolean;
-    discoverAtHalf?: boolean;
 }
 interface NodeDefinitionBase {
     title: string;
@@ -38,14 +34,6 @@ export type NodeDefinition = NodeDefinitionBase &
           }
     );
 export interface GameScenario {
-    kind: 'tutorial' | 'expedition';
-    ruleset: 'tutorial-v1' | 'stamina-v1';
-    battleResource?: 'supplies' | 'stamina';
-    runDeck?: boolean;
-    /** Field discoveries belong to the current expedition. Earlier scenario versions retain their inventory. */
-    fieldDeck?: boolean;
-    labyrinth?: true;
-    scavengeFees?: Record<NodeKind, number>;
     id: string;
     version: number;
     title: string;
@@ -60,165 +48,10 @@ export interface GameScenario {
     enemies: Record<EnemyId, EnemyDefinition>;
 }
 
-export function supportsFistCombos(scenario: GameScenario): boolean {
-    return scenario.battleResource === 'stamina' && (!!scenario.runDeck || !!scenario.labyrinth);
-}
-
-export function supportsWeaponSlots(scenario: Pick<GameScenario, 'runDeck' | 'labyrinth'>): boolean {
-    return !!(scenario.runDeck || scenario.labyrinth);
-}
-
 export function playerMaxHealth(scenario: Pick<GameScenario, 'maxHealth'>): number {
     return scenario.maxHealth === undefined ? MAX_HEALTH : scenario.maxHealth;
 }
 
-// Existing teaching content is the first authored scenario, not a global game limit.
-export const TUTORIAL_SCENARIO: GameScenario = {
-    kind: 'tutorial',
-    ruleset: 'tutorial-v1',
-    battleResource: 'supplies',
-    runDeck: false,
-    scavengeFees: { fixed: 2, scavenge: 3 },
-    id: 'first-expedition',
-    version: 1,
-    title: '第一次探索',
-    initialDay: 1,
-    initialSupplies: 10,
-    initialHealth: MAX_HEALTH,
-    maxHealth: MAX_HEALTH,
-    fixedNodeId: 'fixed',
-    nodes: {
-        fixed: {
-            type: 'scavenge',
-            title: '废弃补给站',
-            icon: 'supply',
-            cost: 2,
-            supplies: [4, 4],
-            cardReward: 'fixed',
-        },
-        scavenge: {
-            type: 'scavenge',
-            title: '旧街搜刮',
-            icon: 'scavenge',
-            cost: 3,
-            supplies: [4, 6],
-            cardReward: 'random',
-        },
-        enemy1: { type: 'battle', title: '游荡感染者', icon: 'battle', enemyId: 'enemy1' },
-        rest: { type: 'rest', title: '临时营地', icon: 'rest', restoreHealth: 2 },
-        enemy2: { type: 'battle', title: '重度感染者', icon: 'elite', enemyId: 'enemy2' },
-    },
-    routes: {
-        A: ['enemy1', 'scavenge', 'rest', 'enemy2'],
-        B: ['scavenge', 'enemy1', 'rest', 'enemy2'],
-    },
-    routeDescriptions: { A: '先战斗，后搜刮', B: '先搜刮，后战斗' },
-    enemies: {
-        enemy1: {
-            title: '游荡感染者',
-            actorId: 'wanderer',
-            hp: 6,
-            attack: 2,
-            strongAttack: 4,
-            rewardSupplies: 2,
-            rewardChoices: 3,
-        },
-        enemy2: {
-            title: '重度感染者',
-            actorId: 'brute',
-            hp: 10,
-            attack: 3,
-            strongAttack: 6,
-            rewardSupplies: 3,
-            rewardChoices: 3,
-            ensureRewardOpeningHand: true,
-        },
-    },
-};
-
-export const STAMINA_SCENARIO: GameScenario = {
-    ...TUTORIAL_SCENARIO,
-    kind: 'expedition',
-    ruleset: 'stamina-v1',
-    id: 'stamina-expedition',
-    title: '灰烬街区',
-    battleResource: 'stamina',
-    scavengeFees: { fixed: 0, scavenge: 0 },
-};
-export const RUN_DECK_SCENARIO: GameScenario = {
-    ...STAMINA_SCENARIO,
-    version: 2,
-    runDeck: true,
-};
-const streetCache = {
-    type: 'scavenge', icon: 'scavenge', cost: 0, supplies: [1, 2], cardReward: 'random',
-} as const;
-const synthesisRoute = [
-    'marketCache', 'rest', 'roadPatrol', 'marketStorage', 'crossingCache', 'crossingCamp',
-    'enemy2', 'workshopCache', 'roofPatrol', 'roofCache', 'roofCamp', 'roofElite',
-];
-export const SYNTHESIS_SCENARIO: GameScenario = {
-    ...RUN_DECK_SCENARIO,
-    version: 3,
-    nodes: {
-        ...RUN_DECK_SCENARIO.nodes,
-        marketCache: { ...streetCache, title: '集市货箱' },
-        roadPatrol: { type: 'battle', icon: 'battle', title: '街口巡游者', enemyId: 'enemy1' },
-        marketStorage: { ...streetCache, title: '集市储藏间' },
-        crossingCache: { ...streetCache, title: '过街通道' },
-        crossingCamp: { type: 'rest', icon: 'rest', title: '街区营地', restoreHealth: 2 },
-        workshopCache: { ...streetCache, title: '废弃工坊' },
-        roofPatrol: { type: 'battle', icon: 'battle', title: '楼梯间伏击', enemyId: 'enemy1' },
-        roofCache: { ...streetCache, title: '天台储物间' },
-        roofCamp: { type: 'rest', icon: 'rest', title: '天台营地', restoreHealth: 2 },
-        roofElite: { type: 'battle', icon: 'elite', title: '天台守卫', enemyId: 'roofBrute' },
-    },
-    routes: {
-        A: ['enemy1', 'scavenge', ...synthesisRoute],
-        B: ['scavenge', 'enemy1', ...synthesisRoute],
-    },
-    enemies: {
-        ...RUN_DECK_SCENARIO.enemies,
-        roofBrute: { ...RUN_DECK_SCENARIO.enemies.enemy2, title: '天台重度感染者', hp: 28 },
-    },
-};
-export const FIELD_SCENARIO: GameScenario = {
-    ...STAMINA_SCENARIO,
-    id: 'tide-expedition',
-    version: 2,
-    fieldDeck: true,
-    title: '退潮盐原',
-    nodes: {
-        fixed: { ...STAMINA_SCENARIO.nodes.fixed, title: '旧水标' },
-        scavenge: { ...STAMINA_SCENARIO.nodes.scavenge, title: '搁浅的转运舱' },
-        rest: { ...STAMINA_SCENARIO.nodes.rest, title: '避风浮舱' },
-        enemy1: { ...STAMINA_SCENARIO.nodes.enemy1, title: '巡标机' },
-        enemy2: { ...STAMINA_SCENARIO.nodes.enemy2, title: '失控闸轮' },
-    },
-    routes: {
-        A: ['enemy1', 'scavenge', 'rest', 'enemy2'],
-        B: ['scavenge', 'rest', 'enemy2'],
-    },
-    routeDescriptions: { A: '闸脊线 · 多一战，可再发现一次', B: '干潮沟 · 绕过巡标机，直取补给' },
-    enemies: {
-        enemy1: {
-            ...STAMINA_SCENARIO.enemies.enemy1,
-            title: '巡标机',
-            hp: 16,
-            attack: 3,
-            strongAttack: 5,
-            rewardSupplies: 4,
-        },
-        enemy2: {
-            ...STAMINA_SCENARIO.enemies.enemy2,
-            title: '失控闸轮',
-            hp: 26,
-            attack: 4,
-            strongAttack: 7,
-            discoverAtHalf: true,
-        },
-    },
-};
 function ashenScavengeSites(titles: Readonly<Record<string, string>>, discover: boolean): Record<NodeKind, NodeDefinition> {
     const sites: Record<NodeKind, NodeDefinition> = {};
     for (const id of Object.keys(titles)) {
@@ -238,18 +71,13 @@ function ashenBattleSites(enemyId: EnemyId, titles: Record<string, string>): Rec
 }
 
 export const ASHEN_LABYRINTH_SCENARIO: GameScenario = {
-    kind: 'expedition',
-    ruleset: 'stamina-v1',
-    battleResource: 'stamina',
-    fieldDeck: true,
-    labyrinth: true,
     id: 'ashen-labyrinth',
     version: 1,
     title: '焦土迷宫',
     initialDay: 1,
     initialSupplies: 10,
-    initialHealth: LABYRINTH_PLAYER_HEALTH,
-    maxHealth: LABYRINTH_PLAYER_HEALTH,
+    initialHealth: MAX_HEALTH,
+    maxHealth: MAX_HEALTH,
     fixedNodeId: 'threshold',
     nodes: {
         threshold: { type: 'scavenge', title: '地井补给', icon: 'scavenge', cost: 0, supplies: [2, 2], cardReward: 'random' },
@@ -375,9 +203,7 @@ export function validateScenario(s: GameScenario): void {
     const number = (v: unknown, min = 0, max = 100000) =>
         typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
     assertContent(id(s.id) && number(s.version, 1), 'identity');
-    assertContent(['tutorial-v1', 'stamina-v1'].indexOf(s.ruleset) >= 0, 'ruleset');
     assertContent(number(s.initialDay, 1), 'initial day');
-    assertContent(s.kind === 'tutorial' || s.kind === 'expedition', 'scenario kind');
     const healthLimit = playerMaxHealth(s);
     assertContent(number(healthLimit, 1) && number(s.initialSupplies) && number(s.initialHealth, 1, healthLimit), 'initial resources');
     assertContent(
@@ -428,7 +254,7 @@ export function validateScenario(s: GameScenario): void {
             assertContent(hasId(s.enemies, node.enemyId), 'enemy reference ' + key);
             if (node.companions) {
                 const ids = [node.enemyId, ...node.companions];
-                assertContent(s.labyrinth === true && node.companions.length === 1 &&
+                assertContent(node.companions.length === 1 &&
                     ids.every(id => hasId(s.enemies, id)), 'enemy pair ' + key);
             }
         }
@@ -449,11 +275,6 @@ export function validateScenario(s: GameScenario): void {
             );
         } else assertContent(false, 'node type ' + key);
     }
-    for (const key of Object.keys(s.scavengeFees ?? {}))
-        assertContent(
-            s.nodes[key]?.type === 'scavenge' && number(s.scavengeFees![key]),
-            'fee ' + key
-        );
 }
 function freeze<T>(value: T): T {
     if (value && typeof value === 'object') {
@@ -479,11 +300,6 @@ export function registerScenario(scenario: GameScenario): GameScenario {
     scenarios.set(key, snapshot);
     return snapshot;
 }
-registerScenario(TUTORIAL_SCENARIO);
-registerScenario(STAMINA_SCENARIO);
-registerScenario(RUN_DECK_SCENARIO);
-registerScenario(SYNTHESIS_SCENARIO);
-registerScenario(FIELD_SCENARIO);
 registerScenario(ASHEN_LABYRINTH_SCENARIO);
 export function getScenario(id: string, version: number): GameScenario {
     const scenario = scenarios.get(id + '@' + version);

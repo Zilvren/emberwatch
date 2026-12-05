@@ -5,17 +5,13 @@ import {
     Route,
     GameScenario,
     ASHEN_LABYRINTH_SCENARIO,
-    FIELD_SCENARIO,
-    RUN_DECK_SCENARIO,
 } from '../core/content/GameScenario';
-import { getCatalog } from '../core/content/CardCatalog';
 import { EntryTierId } from '../core/content/EntryTiers';
 import type { RunPersistence } from './RunPersistence';
 export type GameCommand =
     | {
           type:
               | 'end-turn'
-              | 'claim-supplies'
               | 'finish-rewards'
               | 'switch-room-reward'
               | 'finish-rest'
@@ -34,18 +30,15 @@ export type GameCommand =
     | { type: 'choose-map-exit'; destination: 'continue' | 'camp' }
     | { type: 'play-card'; id: string; target?: number }
     | { type: 'enemy-action'; slot: number; turn: number }
-    | { type: 'discard-card' | 'toggle-card'; id: string }
+    | { type: 'discard-card'; id: string }
     | { type: 'move-supply'; id: string; to: OwnedCard['zone'] }
     | { type: 'place-supply'; id: string; to: OwnedCard['zone']; slot: number }
     | { type: 'sort-supplies'; order: SupplySort }
-    | { type: 'claim-card'; index: number }
     | { type: 'redeem-supply'; kind: string }
     | { type: 'buy-camp-relic'; id: string }
     | { type: 'learn-camp-skill'; id: string }
     | { type: 'discover'; kind: string | null }
     | { type: 'resolve-combat-choice'; id: string | null }
-    | { type: 'discard-supplies'; amount: number }
-    | { type: 'repair' | 'heal-at-shelter' }
     | { type: 'synthesize'; recipeId: string };
 
 /** Application flow: commands -> pure rules -> persistence. No engine or UI dependencies. */
@@ -57,22 +50,10 @@ export class GameSession {
     get view(): GameReadModel {
         return this.game;
     }
-    get newGameRuleset(): GameScenario['ruleset'] {
-        return this.defaultScenario.ruleset;
-    }
-    get fieldUpdateAvailable(): boolean {
-        return !!this.defaultScenario.fieldDeck &&
-            (this.game.scenario.id !== this.defaultScenario.id || !this.game.scenario.fieldDeck);
-    }
-    get newGameDestination(): string {
-        return this.defaultScenario.title;
-    }
     constructor(
         seed?: number,
         private readonly saves?: RunPersistence,
-        private readonly defaultScenario: GameScenario = getCatalog().labyrinth
-            ? ASHEN_LABYRINTH_SCENARIO
-            : getCatalog().expedition ? FIELD_SCENARIO : RUN_DECK_SCENARIO,
+        private readonly defaultScenario: GameScenario = ASHEN_LABYRINTH_SCENARIO,
         private readonly mapSynthesisUnlocked = false
     ) {
         const loaded = saves?.load();
@@ -84,11 +65,7 @@ export class GameSession {
             saves?.save(this.game.exportState());
         this.startupMessage =
             loaded?.warning ||
-            (this.restored
-                ? this.fieldUpdateAvailable
-                      ? `已继续旧版探索。重开可进入${this.newGameDestination}。`
-                      : '已继续上次的探索进度。'
-                : '');
+            (this.restored ? '已继续上次的探索进度。' : '');
     }
     get saveStatus(): string {
         return this.saves?.status ?? '调试模式 · 不存档';
@@ -148,12 +125,6 @@ export class GameSession {
             case 'end-turn':
                 result = g.endTurn();
                 break;
-            case 'claim-supplies':
-                result = g.claimSupplies();
-                break;
-            case 'claim-card':
-                result = g.claimCard(command.index);
-                break;
             case 'discover':
                 result = g.discover(command.kind);
                 break;
@@ -178,12 +149,6 @@ export class GameSession {
             case 'sort-supplies':
                 result = g.sortSupplies(command.order);
                 break;
-            case 'discard-supplies':
-                result = g.discardSupplies(command.amount);
-                break;
-            case 'toggle-card':
-                result = g.toggleCard(command.id);
-                break;
             case 'finish-rest':
                 result = g.finishRest();
                 break;
@@ -192,10 +157,6 @@ export class GameSession {
                 break;
             case 'extract-at-rest':
                 result = g.extractAtRest();
-                break;
-            case 'repair':
-            case 'heal-at-shelter':
-                result = g.healAtShelter();
                 break;
             case 'retry':
                 result = g.retry();

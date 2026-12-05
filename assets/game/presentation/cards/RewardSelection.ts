@@ -62,12 +62,8 @@ export class RewardSelection extends Component {
         this.canReadDetails = canReadDetails;
         this.detailCards = [];
         this.pressedCard = null;
-        const missing = game.scenario.runDeck
-            ? missingSynthesisMaterials(game.content.catalog.recipes, game.usableCards)
-            : new Set<string>();
-        const discovery = game.battle?.discovery;
+        const missing = missingSynthesisMaterials(game.content.catalog.recipes, game.usableCards);
         const battleChoice = game.battle?.cardChoice;
-        const fieldDiscovery = !!game.rewards?.discovery;
         const mode = battleChoice?.mode;
         const battle = game.battle;
         const pile = mode === 'replace-weapon' ? (battle?.weapons ?? (battle?.weapon ? [battle.weapon] : []))
@@ -76,9 +72,9 @@ export class RewardSelection extends Component {
         const cards = battleChoice
             ? battleChoice.ids.slice(page * 3, page * 3 + 3).map((id) =>
                 mode === 'fist-discovery' ? id : pile!.find((card) => card.id === id)!.kind)
-            : discovery ?? game.rewards?.cards ?? [];
+            : game.rewards?.cards ?? [];
         const taken = !!game.rewards?.cardTaken;
-        const supplyOffer = fieldDiscovery && game.content.cards[cards[0]]?.role === 'supply';
+        const supplyOffer = !battleChoice && game.content.cards[cards[0]]?.role === 'supply';
         const choiceTitle = {
             'retain-hand': '保留到下回合',
             'replace-weapon': '选择替换的武器',
@@ -89,13 +85,8 @@ export class RewardSelection extends Component {
             'recover-stamina': '换气 · 选择要移出的招式',
         };
         if (this.heading)
-            this.heading.string = discovery
-                ? game.battle?.coreExposed
-                    ? '闸芯暴露 · 再次发现'
-                    : '战场发现'
-                : mode ? choiceTitle[mode]
-                : supplyOffer ? '物资卡奖励' : fieldDiscovery && game.expeditionMap?.version === 2
-                    ? '战斗牌奖励' : fieldDiscovery ? '发现一张卡牌' : '选择一张卡牌';
+            this.heading.string = mode ? choiceTitle[mode]
+                : supplyOffer ? '物资卡奖励' : '战斗牌奖励';
         this.cardHolders.forEach((holder, slot) => {
             const index = (cards.length === 1 ? 0 : slot) + page * 3;
             const kind = cards.length === 1 ? (slot === 1 ? cards[0] : undefined) : cards[slot];
@@ -131,17 +122,13 @@ export class RewardSelection extends Component {
         const selected = kind && game.content.cards[kind];
         const selectedRules = selected && selected.fist && !taken ? selected.text : '';
         if (this.confirm) {
-            this.confirm.actionId = battleChoice ? 'resolve-choice-confirm' : discovery || fieldDiscovery
-                ? 'discover-confirm'
-                : kind
-                  ? 'claim-card-' + selection
-                  : 'reward-confirm';
+            this.confirm.actionId = battleChoice ? 'resolve-choice-confirm' : 'discover-confirm';
             this.confirm.setText(
                 taken
                     ? '卡牌已收下'
                     : kind
                       ? (mode === 'recover-stamina' ? '移出 · ' : mode === 'switch-stance' ? '弃掉 · '
-                          : discovery || fieldDiscovery || mode === 'deck-discovery' || mode === 'fist-discovery' ? '拿取 · ' : '确认 · ')
+                          : '拿取 · ')
                           + game.content.cards[kind].name
                       : '先选择一张卡'
             );
@@ -154,21 +141,7 @@ export class RewardSelection extends Component {
                     : (game.rewardZone(stock) === 'overflow'
                     ? '领取后放入安全箱，探索失败也能带回。'
                     : '领取后放入背包。可点背包里的物资卡，将它放入安全箱。')
-                : unlockHint || selectedRules || (fieldDiscovery ? (kind ? '收下后加入本趟牌组，从下一场战斗开始可抽到。'
-                    : '右键查看详细描述。左键选中后确认领取。')
-                : discovery
-                ? kind
-                    ? `拿取后${game.battle!.hand.length < (game.scenario.labyrinth ? 10 : 6) ? '立即入手' : '置于牌堆顶'} · 使用消耗 ${game.content.cards[kind].cost} 体力`
-                    : '选一张带入本次探索，也可以略过。返家后恢复基础牌组。'
-                : taken
-                  ? '这次奖励的卡牌已处理'
-                  : reason ||
-                    (!kind
-                        ? '选择候选卡只作比较，确认后才领取'
-                        : game.rewardZone(kind) === 'overflow'
-                          ? '确认后放入安全箱，探索失败也能带回'
-                          : game.scenario.runDeck && game.content.cards[kind].role !== 'supply'
-                            ? '确认后加入本局卡组'
-                            : '确认后加入本次探索的行囊'));
+                : unlockHint || selectedRules || (kind ? '收下后加入本趟牌组，从下一场战斗开始可抽到。'
+                    : '右键查看详细描述。左键选中后确认领取。');
     }
 }

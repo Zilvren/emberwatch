@@ -48,8 +48,8 @@ export function labyrinthEncounterPool(elite: boolean): readonly Encounter[] {
     return elite ? eliteEncounters : regularEncounters;
 }
 
-export function labyrinthRoomEncounters(room: string, elite: boolean, mapVersion?: 2): readonly Encounter[] {
-    return mapVersion === 2 && room === 'lampCourt' ? bossEncounter : labyrinthEncounterPool(elite);
+export function labyrinthRoomEncounters(room: string, elite: boolean): readonly Encounter[] {
+    return room === 'lampCourt' ? bossEncounter : labyrinthEncounterPool(elite);
 }
 
 export const ENEMY_ACTION_LABELS = { attack: '普攻', prepare: '蓄势', heavy: '重击' };
@@ -99,11 +99,6 @@ export interface EnemySequence {
 
 export function isLabyrinthEnemy(id: string): id is LabyrinthEnemyId {
     return Object.prototype.hasOwnProperty.call(LABYRINTH_ENEMIES, id);
-}
-
-/** Both active battles and workshop plans persisted the previous species name. */
-export function currentLabyrinthEnemyId(id: string): string {
-    return id === 'spring-hippocamp' ? 'bag-of-winds' : id;
 }
 
 export function validEnemyActions(actions: unknown): actions is EnemyAction[] {

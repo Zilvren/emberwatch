@@ -12,7 +12,7 @@ import {
     SAFE_BOX_ZONE,
 } from './RulesTypes';
 import { CardKind } from './content/CardCatalog';
-import { CardSet, createCardSet, scenarioCardSet } from './content/ContentRegistry';
+import { CardSet, createCardSet } from './content/ContentRegistry';
 import {
     GameScenario,
     ASHEN_LABYRINTH_SCENARIO,
@@ -85,7 +85,7 @@ export class SurvivalGame {
         content: CardSet = createCardSet()
     ) {
         this.scenario = JSON.parse(JSON.stringify(scenario));
-        this.content = scenarioCardSet(content, this.scenario);
+        this.content = content;
         this.random = new Random(seed);
         this.feedback = new RuleFeedback(this);
         const newId = (prefix: string) => prefix + '-' + ++this.nextId,
@@ -94,15 +94,13 @@ export class SurvivalGame {
             this,
             this.feedback,
             this.content,
-            newId,
-            this.scenario
+            newId
         );
         this.rewardRules = new RewardRules(
             this,
             this.feedback,
             this.content,
             this.inventoryRules,
-            fail,
             this.scenario,
             this.random
         );
@@ -124,8 +122,7 @@ export class SurvivalGame {
             this,
             this.feedback,
             this.content,
-            this.scenario,
-            () => this.inventoryRules.restoreStarter()
+            this.scenario
         );
         this.explorationRules = new ExplorationRules(
             this,
@@ -136,15 +133,13 @@ export class SurvivalGame {
             this.shelterRules,
             this.random,
             this.scenario,
-            fail,
             collectSupplies
         );
         this.synthesis = new SynthesisRules(
             this,
             this.feedback,
             this.content,
-            this.scenario,
-            (kind) => this.inventoryRules.owned(kind, !!this.scenario.fieldDeck)
+            (kind) => this.inventoryRules.owned(kind, true)
         );
         this.reset();
     }
@@ -199,22 +194,11 @@ export class SurvivalGame {
         Object.assign(game, fields);
         game.nextId = nextId;
         game.random.state = randomState;
-        if (game.health === 0 && game.phase !== 'failure') {
-            if (game.phase === 'shelter') {
-                // A completed legacy return already advanced the day.
-                game.health = 1;
-                game.revision++;
-            } else game.fail('血量耗尽，本次探索失败。');
-        }
         return game;
     }
     reset(scenario?: GameScenario): void {
         if (scenario) {
             delete this.scenario.maxHealth;
-            delete this.scenario.runDeck;
-            delete this.scenario.fieldDeck;
-            delete this.scenario.labyrinth;
-            delete this.scenario.scavengeFees;
             Object.assign(this.scenario, JSON.parse(JSON.stringify(scenario)));
         }
         this.phase = 'shelter';
@@ -244,8 +228,7 @@ export class SurvivalGame {
         this.returnElapsed = 0;
         this.run++;
         this.synthesis.close();
-        if (this.scenario.labyrinth) this.cards = [];
-        else this.inventoryRules.restoreStarter();
+        this.cards = [];
         this.revision++;
     }
     get baseWeight(): number {
@@ -267,24 +250,15 @@ export class SurvivalGame {
         return this.combatRules.incomingDamage;
     }
     start(tier?: EntryTierId): ActionResult {
-        const prepareFreshRun = this.scenario.runDeck && this.phase === 'shelter' && this.cards.length === 0;
         const completedRun = this.settlement !== null;
         const result = this.explorationRules.start(tier);
         if (result.ok) {
-            if (this.scenario.labyrinth || prepareFreshRun) {
-                // Honour the two one-trip cards already paid for in saves from before the relic shop.
-                const provisions = this.scenario.labyrinth ? this.cards.filter(card =>
-                    card.found && (card.kind === 'lab_damper' || card.kind === 'fist_left_hook')) : [];
-                this.inventoryRules.restoreStarter();
-                this.cards.push(...provisions);
-                this.health = this.scenario.initialHealth;
-                if (completedRun) this.run++;
-            }
-            if (this.scenario.labyrinth) {
-                const paid = completeTask(this, ENTER_LABYRINTH);
-                if (paid !== undefined)
-                    result.message = `已完成「${ENTER_LABYRINTH.title}」 · ${paid ? `获得 ${paid} 物资点` : '物资点已满'}`;
-            }
+            this.inventoryRules.restoreStarter();
+            this.health = this.scenario.initialHealth;
+            if (completedRun) this.run++;
+            const paid = completeTask(this, ENTER_LABYRINTH);
+            if (paid !== undefined)
+                result.message = `已完成「${ENTER_LABYRINTH.title}」 · ${paid ? `获得 ${paid} 物资点` : '物资点已满'}`;
         }
         return result;
     }
@@ -310,7 +284,7 @@ export class SurvivalGame {
         return this.combatRules.cardBlocked(card);
     }
     discover(kind: CardKind | null): ActionResult {
-        return this.rewards?.discovery ? this.rewardRules.discover(kind) : this.combatRules.discover(kind);
+        return this.rewardRules.discover(kind);
     }
     switchRoomReward(): ActionResult {
         return this.rewardRules.switchRoomReward();
@@ -333,17 +307,11 @@ export class SurvivalGame {
     endTurn(slot?: number, turn?: number): ActionResult {
         return this.combatRules.endTurn(slot, turn);
     }
-    claimSupplies(): ActionResult {
-        return this.rewardRules.claimSupplies();
-    }
     rewardCardBlocked(kind: CardKind): string {
         return this.inventoryRules.rewardCardBlocked(kind);
     }
     rewardZone(kind: CardKind): OwnedCard['zone'] {
         return this.inventoryRules.rewardZone(kind);
-    }
-    claimCard(index: number): ActionResult {
-        return this.rewardRules.claimCard(index);
     }
     finishRewards(): ActionResult {
         return this.rewardRules.finishRewards();
@@ -367,12 +335,6 @@ export class SurvivalGame {
     sortSupplies(order: SupplySort): ActionResult {
         return this.inventoryRules.sortSupplies(order);
     }
-    discardSupplies(amount: number): ActionResult {
-        return this.inventoryRules.discardSupplies(amount);
-    }
-    toggleCard(id: string): ActionResult {
-        return this.inventoryRules.toggleCard(id);
-    }
     finishRest(): ActionResult {
         return this.explorationRules.finishRest();
     }
@@ -384,9 +346,6 @@ export class SurvivalGame {
     }
     advanceTime(seconds: number): void {
         return this.explorationRules.advanceTime(seconds);
-    }
-    healAtShelter(): ActionResult {
-        return this.shelterRules.healAtShelter();
     }
     learnCampSkill(id: string): ActionResult {
         if (!atGateCamp(this)) return this.feedback.result(false, '请在营地的技能树学习。');
@@ -421,8 +380,7 @@ export class SurvivalGame {
         const defeated = this.health === 0;
         const secured = this.cards.filter(card =>
             card.zone === SAFE_BOX_ZONE && this.content.cards[card.kind].role === 'supply');
-        const hasWarehouse = this.scenario.runDeck || this.scenario.labyrinth;
-        if (hasWarehouse) this.shelterRules.storeSupplyCards(secured);
+        this.shelterRules.storeSupplyCards(secured);
         const day = this.day,
             mapClears = this.mapClears,
             taskRewards = this.taskRewards,
@@ -439,8 +397,7 @@ export class SurvivalGame {
         this.phase = 'failure';
         if (defeated) this.health = 0;
         this.failureReason = secured.length
-            ? reason + `\n安全箱带回 ${secured.length} 张物资卡${hasWarehouse ? '，已入库' : ''}。` : reason;
-        if (hasWarehouse) this.cards = [];
-        else this.cards.push(...secured);
+            ? reason + `\n安全箱带回 ${secured.length} 张物资卡，已入库。` : reason;
+        this.cards = [];
     }
 }

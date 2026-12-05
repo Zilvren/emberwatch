@@ -22,17 +22,8 @@ export class ExplorationRules {
         private readonly shelter: ShelterRules,
         private readonly random: Random,
         private readonly scenario: GameScenario,
-        private readonly fail: (reason: string) => void,
         private readonly collectSupplies: (source: string, amount: number, discoveries?: number) => void
     ) {}
-    private randomReward(pool: readonly string[]): string {
-        const boosts = this.state.synthesisRewardBoosts ?? {};
-        return this.random.weightedSample(
-            pool,
-            (kind) => (this.content.rewardWeights[kind] ?? 1) * (boosts[kind] ?? 1),
-            1
-        )[0] ?? pool[0];
-    }
     get currentNode(): NodeKind | 'choice' | 'return' {
         return currentNodeId(this.state, this.scenario);
     }
@@ -61,18 +52,15 @@ export class ExplorationRules {
     start(tierId?: EntryTierId): ActionResult {
         if (this.state.phase !== 'shelter')
             return this.feedback.result(false, '当前不能出发。');
-        const usesStamina = this.scenario.battleResource === 'stamina';
-        const tier = usesStamina ? entryTier(tierId ?? affordableEntryTier(this.state.supplies)) : null;
-        if (usesStamina && !tier) return this.feedback.result(false, '进入档位不存在。');
-        if (tier && this.state.supplies < tier.cost)
+        const tier = entryTier(tierId ?? affordableEntryTier(this.state.supplies));
+        if (!tier) return this.feedback.result(false, '进入档位不存在。');
+        if (this.state.supplies < tier.cost)
             return this.feedback.result(false, '物资不足以支付该档位入场费。');
         const map = this.scenario.id === ASHEN_LABYRINTH_SCENARIO.id
             ? createExplorationTrail(this.state.seed, this.state.day, this.scenario.nodes)
             : null;
-        if (tier) {
-            this.inventory.spend(tier.cost);
-            this.state.entryTier = tier.id;
-        }
+        this.inventory.spend(tier.cost);
+        this.state.entryTier = tier.id;
         this.state.route = null;
         this.state.expeditionMap = map;
         this.state.fixedDone = false;
@@ -81,21 +69,16 @@ export class ExplorationRules {
         this.state.battle = null;
         this.state.rewards = null;
         this.state.fistUnlocks = undefined;
-        this.state.discoveryPool = undefined;
-        if (this.scenario.labyrinth) {
-            const pool = this.content.catalog.labyrinth!.discoveryPool.slice();
-            if (!pool.some((kind) => !this.content.cards[kind].fist)) pool.push(this.content.catalog.fixedReward);
-            this.state.discoveryPool = pool;
-        }
+        const pool = (this.content.catalog.labyrinth?.discoveryPool ?? this.content.rewardPool).slice();
+        if (!pool.some((kind) => !this.content.cards[kind].fist)) pool.push(this.content.catalog.fixedReward);
+        this.state.discoveryPool = pool;
         this.state.settlement = null;
         this.state.failureReason = '';
         this.state.returnElapsed = 0;
         this.state.phase = 'map';
         return this.feedback.result(
             true,
-            this.scenario.battleResource === 'stamina'
-                ? '探索开始。战斗费用消耗体力，物资留作避难所储备。'
-                : '探索开始。完成补给站后选择路线。'
+            '探索开始。战斗费用消耗体力，物资留作避难所储备。'
         );
     }
     chooseRoute(route: Route): ActionResult {
@@ -139,8 +122,7 @@ export class ExplorationRules {
         if (!room || !hasId(this.scenario.nodes, room))
             return this.feedback.result(false, '地点配置不存在。');
         const definition = this.scenario.nodes[room];
-        const fee = definition.type === 'scavenge'
-            ? this.scenario.scavengeFees?.[room] ?? definition.cost : 0;
+        const fee = definition.type === 'scavenge' ? definition.cost : 0;
         if (this.state.supplies < fee)
             return this.feedback.result(
                 false,
@@ -160,29 +142,12 @@ export class ExplorationRules {
                     : this.random.int(definition.supplies[0], definition.supplies[1]);
             const supplies = Math.min(rolled + (ownsRelic(this.state, 'salvage_magnet') ? 1 : 0),
                 MAX_SUPPLY_POINTS - this.state.supplies);
-            if (this.scenario.fieldDeck) {
-                this.collectSupplies(node, supplies, definition.discover ? 3 : 0);
-                return this.feedback.result(true, `${definition.title} · 找到 ${supplies} 物资`);
-            }
-            this.state.phase = 'rewards';
-            const pool = this.scenario.runDeck
-                ? [...this.content.supplyPool, ...this.content.rewardPool.filter((kind) => !this.content.cards[kind].fist)]
-                : this.content.rewardPool;
-            this.state.rewards = {
-                source: node,
-                supplies,
-                cards: [
-                    definition.cardReward === 'fixed'
-                        ? this.content.catalog.fixedReward
-                        : this.randomReward(pool),
-                ],
-                supplyTaken: false,
-                cardTaken: false,
-            };
+            this.collectSupplies(node, supplies, definition.discover ? 3 : 0);
+            return this.feedback.result(true, `${definition.title} · 找到 ${supplies} 物资`);
         } else if (definition.type === 'rest') {
             this.state.phase = 'rest';
-        } else if (map && this.scenario.labyrinth) {
-            const pool = labyrinthRoomEncounters(room, definition.icon === 'elite', map.version);
+        } else if (map) {
+            const pool = labyrinthRoomEncounters(room, definition.icon === 'elite');
             const [enemy, ...companions] = pool[this.random.int(0, pool.length - 1)];
             this.combat.startBattle(enemy, companions);
         } else this.combat.startBattle(definition.enemyId, definition.companions);
@@ -201,7 +166,6 @@ export class ExplorationRules {
     finishRest(): ActionResult {
         if (this.state.phase !== 'rest') return this.feedback.result(false, '当前不在营地。');
         if (
-            !this.scenario.runDeck &&
             !this.inventory.usableCards.some(
                 (c) =>
                     this.content.cards[c.kind].effect.type === 'damage' ||
@@ -213,8 +177,6 @@ export class ExplorationRules {
         )
             return this.feedback.result(false, '至少选择一张能够造成伤害的牌再出发。');
         completeExplorationNode(this.state, this.currentNode, this.scenario.fixedNodeId);
-        if (this.scenario.battleResource !== 'stamina' && this.state.supplies === 0)
-            this.fail('休整结束时物资为 0。');
         return this.feedback.result(true, '休整结束。');
     }
     advanceTime(seconds: number): void {

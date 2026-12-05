@@ -61,18 +61,13 @@ export class HandPresentation extends Component {
             card.configure(
                 entry.kind,
                 game.cardBlocked(entry),
-                selected === entry.id
-                    ? '选择敌人为目标'
-                    : game.scenario.fieldDeck
-                      ? ''
-                      : '点击 / 拖动',
+                selected === entry.id ? '选择敌人为目标' : '',
                 entry.id,
                 game.content.cards,
-                game.scenario.battleResource === 'stamina' ? '体力' : '物资',
+                '体力',
                 {
-                    field: game.scenario.fieldDeck,
-                    runDeck: game.scenario.runDeck,
-                    labyrinth: game.scenario.labyrinth,
+                    field: true,
+                    labyrinth: true,
                     labyrinthCatalog: game.content.catalog.labyrinth,
                     bloodErosionDamage: firstTarget ? bloodErosionDamage(firstTarget) : 0,
                     damage: game.content.cards[entry.kind].effect.type === 'damage' &&

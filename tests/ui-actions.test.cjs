@@ -8,16 +8,10 @@ load(path.join(root, 'assets/game/core/content/CardCatalog.ts')).installCatalog(
     JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'))
 );
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
-const { TUTORIAL_SCENARIO } = load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
-class LegacySession extends GameSession {
-    constructor(seed, saves) {
-        super(seed, saves, TUTORIAL_SCENARIO);
-    }
-}
 const { UiActionRouter } = load(path.join(root, 'assets/game/presentation/ui/UiActionRouter.ts'));
 const { initialUiState } = load(path.join(root, 'assets/game/presentation/ui/UiState.ts'));
 function setup() {
-    const session = new LegacySession(17),
+    const session = new GameSession(17),
         ui = initialUiState(),
         commands = [],
         messages = [];
@@ -39,165 +33,117 @@ function setup() {
     const click = (id, payload = '') => router.handle({ id, payload });
     return { session, ui, commands, messages, click, game: session.game };
 }
-function fixedRewards() {
+function startedRewards() {
     const c = setup();
-    c.session.execute({ type: 'start' });
+    c.session.execute({ type: 'start', tier: 'emergency' });
     c.session.execute({ type: 'enter-node' });
     return c;
 }
 test('the supply backpack shows individual carried supplies, two empty zones and never edits a save on inspection', () => {
     const c = setup();
-    c.game.cards = c.game.cards.filter(card => c.game.content.cards[card.kind].role !== 'supply');
-    c.game.storedSupplies = {salvage_rope: 7};
+    c.session.execute({ type: 'start', tier: 'emergency' });
+    c.game.cards = c.game.cards.filter((card) => c.game.content.cards[card.kind].role !== 'supply');
+    c.game.storedSupplies = { salvage_rope: 7 };
     c.click('supply-bag');
     assert.equal(c.ui.overlay, 'supply-bag');
     assert.equal(c.game.supplySlots.base.length, 30);
     assert.equal(c.game.supplySlots.overflow.length, 10);
-    assert.ok(c.game.supplySlots.base.every(card => !card));
+    assert.ok(c.game.supplySlots.base.every((card) => !card));
     c.click('modal-close');
-    for (const id of ['first','second'])
-        c.game.cards.push({id,kind:'salvage_rope',found:true,selected:false,zone:'base'});
+    for (const id of ['card-901', 'card-902'])
+        c.game.cards.push({ id, kind: 'salvage_rope', found: true, selected: false, zone: 'base' });
     const before = c.game.exportState();
     c.click('supply-bag');
-    assert.deepEqual(c.game.supplySlots.base.filter(Boolean).map(c => c.id), ['first','second']);
-    c.click('supply-inspect', 'second');
-    assert.equal(c.ui.inspectedCard, 'second');
+    assert.deepEqual(
+        c.game.supplySlots.base.filter(Boolean).map((card) => card.id),
+        ['card-901', 'card-902']
+    );
+    c.click('supply-inspect', 'card-902');
+    assert.equal(c.ui.inspectedCard, 'card-902');
     c.click('modal-cancel');
-    assert.equal(c.ui.overlay,null);
-    assert.deepEqual(c.game.exportState(),before);
+    assert.equal(c.ui.overlay, null);
+    assert.deepEqual(c.game.exportState(), before);
 });
 test('the HUD bag and inventory reader transfer only the inspected supply', () => {
-    const c = fixedRewards();
-    for (const id of ['first','second'])
-        c.game.cards.push({ id, kind:'salvage_rope', found:true, selected:false, zone:'base' });
-    c.click('supply-bag'); c.click('supply-inspect','first');
-    c.click('secure-supply', 'second');
+    const c = startedRewards();
+    for (const id of ['card-901', 'card-902'])
+        c.game.cards.push({ id, kind: 'salvage_rope', found: true, selected: false, zone: 'base' });
+    c.click('supply-bag');
+    c.click('supply-inspect', 'card-901');
+    c.click('secure-supply', 'card-902');
     assert.equal(c.commands.length, 0);
-    c.click('secure-supply', 'first');
-    c.click('secure-supply', 'first');
-    assert.deepEqual(c.game.supplySlots.overflow.filter(Boolean).map(c => c.id), ['first']);
-    c.click('modal-close'); c.click('reward-bag'); c.click('inspect-first');
-    c.click('unsecure-supply', 'first');
+    c.click('secure-supply', 'card-901');
+    c.click('secure-supply', 'card-901');
+    assert.deepEqual(
+        c.game.supplySlots.overflow.filter(Boolean).map((card) => card.id),
+        ['card-901']
+    );
+    c.click('modal-close');
+    c.click('bag');
+    c.click('inspect-card-901');
+    c.click('unsecure-supply', 'card-901');
     assert.equal(c.ui.bagReader, false);
     assert.deepEqual(c.commands, [
-        {type:'move-supply',id:'first',to:'overflow'}, {type:'move-supply',id:'first',to:'base'},
+        { type: 'move-supply', id: 'card-901', to: 'overflow' },
+        { type: 'move-supply', id: 'card-901', to: 'base' },
     ]);
     assert.equal(c.game.supplySlots.base.filter(Boolean).length, 2);
 });
-test('leaving unclaimed rewards requires confirmation and cancel preserves the whole checkpoint', () => {
-    const c = fixedRewards(),
-        before = c.game.exportState();
-    c.click('rewards-done');
-    assert.equal(c.ui.overlay, 'reward-leave');
-    assert.deepEqual(c.game.exportState(), before);
-    c.click('modal-cancel');
-    assert.equal(c.ui.overlay, null);
-    assert.deepEqual(c.game.exportState(), before);
-    c.click('rewards-done');
-    c.click('modal-confirm');
-    assert.equal(c.game.phase, 'map');
-    assert.equal(c.game.fixedDone, true);
-    assert.deepEqual(c.commands, [{ type: 'finish-rewards' }]);
-});
-test('fully claimed rewards continue directly without a redundant confirmation', () => {
-    const c = fixedRewards();
-    c.session.execute({ type: 'claim-supplies' });
-    c.session.execute({ type: 'claim-card', index: 0 });
-    c.click('rewards-done');
-    assert.equal(c.ui.overlay, null);
-    assert.equal(c.game.phase, 'map');
-});
-test('supply points are collected in full after taking a weightless card', () => {
-    const c = fixedRewards();
-    c.session.execute({ type: 'claim-card', index: 0 });
-    assert.equal(c.game.baseWeight, 0);
-    const before = c.game.exportState();
-    c.click('claim-supplies');
-    assert.equal(c.game.supplies, before.supplies + before.rewards.supplies);
-    assert.equal(c.game.rewards.supplyTaken, true);
-    assert.equal(c.ui.overlay, null);
-});
-test('supply points can be collected with an already high resource balance', () => {
-    const c = fixedRewards();
-    c.session.execute({ type: 'claim-card', index: 0 });
-    c.game.supplies = 40;
-    const before = c.game.exportState();
-    c.click('claim-supplies');
-    assert.equal(c.game.supplies, before.supplies + before.rewards.supplies);
-    assert.deepEqual(c.commands, [{ type: 'claim-supplies' }]);
-});
-test('discard cancel and confirmation return to the originating bag page, including at camp', () => {
+test('discard cancel and confirmation return to the originating bag page, including at rest', () => {
     for (const phase of ['rewards', 'rest']) {
-        const c = fixedRewards();
+        const c = startedRewards();
         c.game.phase = phase;
         c.ui.overlay = 'bag';
         c.ui.page = 1;
-        const knife = c.game.cards.find((card) => card.kind === 'knife'),
+        c.game.cards.push({ id: 'card-910', kind: 'salvage_rope', found: true, selected: false, zone: 'base' });
+        const rope = c.game.cards.find((card) => card.id === 'card-910'),
             before = c.game.exportState();
-        c.click('discard-' + knife.id);
+        c.click('discard-' + rope.id);
         assert.equal(c.ui.overlay, 'discard');
         c.click('modal-cancel');
         assert.equal(c.ui.overlay, 'bag');
         assert.equal(c.ui.page, 1);
         assert.deepEqual(c.game.exportState(), before);
-        c.click('discard-' + knife.id);
+        c.click('discard-' + rope.id);
         c.click('modal-confirm');
         assert.equal(c.ui.overlay, 'bag');
         assert.equal(c.ui.page, 1);
-        assert.ok(!c.game.cards.some((card) => card.id === knife.id));
+        assert.ok(!c.game.cards.some((card) => card.id === rope.id));
     }
 });
-test('the camp cash shortcut returns to camp after either cancel or discard', () => {
+test('arriving home allows the next departure via entry tier selection', () => {
     const c = setup();
-    c.game.phase = 'rest';
-    c.click('rest-cash');
-    c.click('modal-cancel');
-    assert.equal(c.ui.overlay, null);
-    c.click('rest-cash');
-    c.click('modal-confirm');
-    assert.equal(c.ui.overlay, null);
-    assert.ok(!c.game.cards.some((card) => card.kind === 'cash'));
-});
-test('arriving home allows the next departure without an extra reading step', () => {
-    const c = setup();
-    c.session.execute({ type: 'start' });
-    Object.assign(c.game, { fixedDone: true, route: 'A', pathIndex: 4 });
+    c.session.execute({ type: 'start', tier: 'emergency' });
+    Object.assign(c.game, { expeditionMap: null, fixedDone: true, route: 'A', pathIndex: c.game.scenario.routes.A.length });
     c.session.advanceTime(1);
     const before = c.game.exportState();
     assert.equal(c.game.phase, 'shelter');
     assert.equal(c.game.day, 2);
-    c.click('shelter-done');
+    c.click('camp-gate');
     assert.equal(c.ui.overlay, 'entry');
     c.click('modal-cancel');
     assert.equal(c.ui.overlay, null);
     assert.deepEqual(c.game.exportState(), before);
 });
-test('an open confirmation blocks underlying reward actions', () => {
-    const c = fixedRewards();
-    c.click('rewards-done');
-    const before = c.game.exportState();
-    c.click('claim-card-0');
-    c.click('claim-supplies');
-    assert.deepEqual(c.game.exportState(), before);
-    assert.equal(c.ui.overlay, 'reward-leave');
-});
-
-test('reward comparison is transient and only confirmation claims a card once', () => {
-    const c = fixedRewards(),
+test('reward comparison is transient and only confirmation claims a discovered card once', () => {
+    const c = startedRewards(),
         before = c.game.exportState();
+    const offered = c.game.rewards.cards[0];
     c.click('reward-select-0');
     assert.equal(c.ui.rewardSelection, 0);
     assert.deepEqual(c.game.exportState(), before);
-    c.click('claim-card-0');
-    const after = c.game.exportState();
-    assert.equal(c.game.rewards.cardTaken, true);
+    c.click('discover-confirm');
+    assert.equal(c.game.phase, 'map');
     assert.equal(c.game.cards.length, before.cards.length + 1);
-    c.click('claim-card-0');
+    assert.equal(c.game.cards[c.game.cards.length - 1].kind, offered);
+    const after = c.game.exportState();
+    c.click('discover-confirm');
     assert.deepEqual(c.game.exportState(), after);
 });
 test('inventory filters, sorting and card reader never execute game commands', () => {
-    const c = setup(),
-        before = c.game.exportState();
+    const c = setup();
+    c.session.execute({ type: 'start', tier: 'emergency' });
+    const before = c.game.exportState();
     c.click('bag');
     c.click('bag-filter-deck');
     c.click('bag-sort');
@@ -211,21 +157,10 @@ test('inventory filters, sorting and card reader never execute game commands', (
     assert.deepEqual(c.game.exportState(), before);
     assert.equal(c.commands.length, 0);
 });
-test('camp card selection goes through the existing toggle command', () => {
-    const c = setup();
-    c.game.phase = 'rest';
-    const card = c.game.cards.find((card) => card.kind === 'dodge');
-    const selected = card.selected;
-    c.click('rest-bag');
-    assert.equal(c.ui.deckEdit, true);
-    c.click('inspect-' + card.id);
-    assert.equal(card.selected, !selected);
-    assert.deepEqual(c.commands, [{ type: 'toggle-card', id: card.id }]);
-    assert.equal(c.ui.bagReader, false);
-});
 test('map browsing is read-only and cannot replace another open modal', () => {
-    const c = setup(),
-        before = c.game.exportState();
+    const c = setup();
+    c.session.execute({ type: 'start', tier: 'emergency' });
+    const before = c.game.exportState();
     c.click('map');
     assert.equal(c.ui.overlay, 'map');
     c.click('map');
@@ -236,31 +171,12 @@ test('map browsing is read-only and cannot replace another open modal', () => {
     assert.deepEqual(c.game.exportState(), before);
     assert.equal(c.commands.length, 0);
 });
-
-test('camp deck entry does not inherit the reward overflow filter or change selected cards', () => {
+test('opening help overlay never executes game commands', () => {
     const c = setup();
-    c.game.phase = 'rewards';
-    c.click('reward-bag');
-    c.click('bag-filter-overflow');
-    c.click('modal-close');
-    c.game.phase = 'rest';
+    c.session.execute({ type: 'start', tier: 'emergency' });
     const before = c.game.exportState();
-    c.click('rest-bag');
-    assert.equal(c.ui.deckEdit, true);
-    assert.equal(c.ui.bagFilter, 'all');
-    assert.deepEqual(c.game.exportState(), before);
-    assert.equal(c.commands.length, 0);
-});
-test('switching from bag browsing to deck editing resets its filter without executing commands', () => {
-    const c = setup();
-    c.game.phase = 'rest';
-    c.click('bag');
-    c.click('bag-filter-overflow');
-    c.click('bag-mode');
-    assert.equal(c.ui.deckEdit, true);
-    assert.equal(c.ui.bagFilter, 'all');
-    c.click('modal-close');
     c.click('rules-help');
     assert.equal(c.ui.overlay, 'help');
+    assert.deepEqual(c.game.exportState(), before);
     assert.equal(c.commands.length, 0);
 });

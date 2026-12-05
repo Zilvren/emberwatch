@@ -44,7 +44,7 @@ function rolls(layer, sample, set = content, pool = set.catalog.labyrinth.discov
     const random = new Random(1);
     random.next = () => sample;
     const rules = new RewardRules(state, new RuleFeedback(state), set, undefined,
-        reason => assert.fail(reason), ASHEN_LABYRINTH_SCENARIO, random);
+        ASHEN_LABYRINTH_SCENARIO, random);
     return { state, rules };
 }
 
@@ -53,12 +53,14 @@ test('battle offers take one gold roll and make room for an unlocked finisher', 
     const early = rolls(1, .04), late = rolls(16, .04);
     for (const { state, rules } of [early, late]) {
         rules.collectFieldSupplies('fallenShelves', 0, 3);
-        assert.equal(state.rewards.cards.length, 3);
-        assert.equal(new Set(state.rewards.cards).size, 3);
-        assert.ok(state.rewards.cards.every(kind => !content.cards[kind].fist));
+        assert.equal(state.rewards.cards.length, 1);
+        assert.equal(content.cards[state.rewards.cards[0]].role, 'supply');
+        assert.equal(state.rewards.nextCards.length, 3);
+        assert.equal(new Set(state.rewards.nextCards).size, 3);
+        assert.ok(state.rewards.nextCards.every(kind => !content.cards[kind].fist));
     }
-    assert.equal(gold(early.state.rewards.cards).length, 0);
-    assert.equal(gold(late.state.rewards.cards).length, 1);
+    assert.equal(gold(early.state.rewards.nextCards).length, 0);
+    assert.equal(gold(late.state.rewards.nextCards).length, 1);
     late.rules.collectBattleRewards('lightCut', 1, 3, ['fist_straight_four']);
     assert.equal(late.state.rewards.guaranteedFinisher, 'fist_straight_four');
     assert.equal(late.state.rewards.cards.length, 3);

@@ -65,10 +65,7 @@ export interface Battle extends BattleEnemy {
     gainedStrength?: number;
     rage?: number;
     lastDefenseCardKind?: CardKind;
-    /** Saved candidates for an opening or a surviving elite's first exposed core. */
-    discovery?: CardKind[];
     attackedThisTurn?: boolean;
-    coreExposed?: boolean;
     calm?: CalmBattle;
     fist?: FistBattle;
     cardChoice?: CombatCardChoice;

@@ -9,25 +9,6 @@ function mark(layer: Node, name: string, position: Vec3): Graphics {
     ink.strokeColor = new Color(100, 238, 224, 255);
     return ink;
 }
-export function launchPulse(
-    layer: Node,
-    from: Vec3,
-    to: Vec3,
-    seconds: number
-): void {
-    const ink = mark(layer, 'TidalPulse', from);
-    ink.node.angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
-    for (const offset of [-10, 0]) {
-        ink.lineWidth = offset ? 2 : 4;
-        ink.moveTo(offset - 5, -14);
-        ink.quadraticCurveTo(offset + 10, 0, offset - 5, 14);
-        ink.stroke();
-    }
-    tween(ink.node)
-        .to(seconds, { position: to })
-        .call(() => ink.node.destroy())
-        .start();
-}
 export function ringImpact(layer: Node, at: Vec3, reduced: boolean): void {
     const ink = mark(layer, 'PressureImpact', at);
     ink.lineWidth = 3;

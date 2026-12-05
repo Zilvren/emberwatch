@@ -21,8 +21,6 @@ export class TideBattleLayout {
     private enemy: ActorPresentation | null = null;
     private partner: ActorPresentation | null = null;
     private readonly enemyControls: EnemyControls[];
-    private field = false;
-    private labyrinth = false;
     constructor(private readonly screen: Node) {
         this.enemyControls = [{ vitals: screen.getChildByName('EnemyVitals')!,
             intent: screen.getChildByName('EnemyIntent')!.getComponent(EnemyIntent)!,
@@ -68,28 +66,21 @@ export class TideBattleLayout {
         this.frame = frame;
         this.placeInWindow();
     }
-    show(enemy: ActorPresentation, field: boolean, labyrinth: boolean, partner: ActorPresentation | null = null): void {
-        const mode = (labyrinth ? 'labyrinth/' : field ? 'tide/' : 'legacy/') + enemy.actorId + '/' + (partner?.actorId ?? '');
+    show(enemy: ActorPresentation, partner: ActorPresentation | null = null): void {
+        const mode = enemy.actorId + '/' + (partner?.actorId ?? '');
         if (mode === this.mode) return;
         this.mode = mode;
         this.enemy = enemy;
         this.partner = partner;
         if (partner && this.enemyControls.length === 1) this.addPartnerControls();
         this.enemyControls[0].vitals.setScale(partner ? .86 : 1, partner ? .86 : 1, 1);
-        this.field = field;
-        this.labyrinth = labyrinth;
         for (const [node, before] of this.originalActors) {
             node.setPosition(before.position);
             node.setScale(before.scale);
         }
         const slot = this.screen.getChildByName('WeaponSlot')!;
         const oldIcon = slot.getChildByName('Pixel icon')!;
-        oldIcon.active = !field;
-        if (!field) {
-            if (this.instrumentIcon) this.instrumentIcon.active = false;
-            this.placeInWindow();
-            return;
-        }
+        oldIcon.active = false;
         if (!this.instrumentIcon) {
             this.instrumentIcon = new Node('TideInstrument');
             this.instrumentIcon.layer = slot.layer;
@@ -112,13 +103,10 @@ export class TideBattleLayout {
             if (!this.originalActors.has(actor.node))
                 this.originalActors.set(actor.node, { position: actor.node.position.clone(), scale: actor.node.scale.clone() });
             const original = this.originalActors.get(actor.node)!.position;
-            if (labyrinth) {
-                if (actor.actorId === 'player') {
-                    actor.node.setPosition(-320, -168, original.z);
-                    actor.node.setScale(.90, .90, 1);
-                }
-            } else if (['player', 'wanderer', 'brute'].indexOf(actor.actorId) >= 0)
-                actor.node.setPosition(original.x, original.y + (actor.actorId === 'brute' ? 39 : 28), original.z);
+            if (actor.actorId === 'player') {
+                actor.node.setPosition(-320, -168, original.z);
+                actor.node.setScale(.90, .90, 1);
+            }
         }
         if (partner) {
             enemy.node.setPosition(112, -174);
@@ -148,13 +136,11 @@ export class TideBattleLayout {
         child('PlayerVitals').setPosition(-hpX, f.healthY);
         child('EnemyVitals').setPosition(hpX, f.healthY);
         const crown = enemy.node.getChildByName('IntentAnchor');
-        const intent = child('EnemyIntent'), rotor = enemy.actorId === 'brute';
+        const intent = child('EnemyIntent');
         if (crown) intent.setWorldPosition(crown.worldPosition);
-        else intent.setPosition(enemy.node.position.x * a, f.worldY + (this.field && !rotor ? 102 : 266) * a);
+        else intent.setPosition(enemy.node.position.x * a, f.worldY + 102 * a);
         const target = child('enemy-target');
-        const box = this.labyrinth ? [enemy.node.position.x + 15, 22, 390, 380]
-            : this.field ? [350, rotor ? 20 : -68, rotor ? 278 : 303, rotor ? 398 : 213]
-            : [350, 45, 380, 520];
+        const box = [enemy.node.position.x + 15, 22, 390, 380];
         target.setPosition(box[0] * a, box[1] * a + f.worldY);
         target.getComponent(UITransform)!.setContentSize(box[2] * a, box[3] * a);
         if (this.partner) {
@@ -180,7 +166,7 @@ export class TideBattleLayout {
         child('discardPile').setPosition(f.pileX, f.pileY);
         child('StaminaGauge').setPosition(f.energyX, f.actionY);
         child('end-turn').setPosition(f.endX, f.actionY);
-        const hand = child('Hand'), handScale = this.field ? .93 : 1;
+        const hand = child('Hand'), handScale = .93;
         hand.setPosition(f.handX, f.handY);
         hand.setScale(handScale, handScale, 1);
         hand.getComponent(HandPresentation)!.fitWidth(f.handWidth / handScale);
@@ -188,7 +174,7 @@ export class TideBattleLayout {
         playArea.setPosition(0, (bottom + top) / 2);
         playArea.getComponent(UITransform)!.setContentSize(f.width - 32, top - bottom);
         child('banner-text2').setPosition(-f.width / 2 + 354, f.height / 2 - 137);
-        const weaponY = f.stacked ? f.height / 2 - 146 : this.field ? 170 : 0;
-        child('WeaponSlot').setPosition(720 - f.width / 2 + (this.field ? 23 : 0), weaponY);
+        const weaponY = f.stacked ? f.height / 2 - 146 : 170;
+        child('WeaponSlot').setPosition(720 - f.width / 2 + 23, weaponY);
     }
 }
