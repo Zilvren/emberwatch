@@ -1,6 +1,6 @@
 # the end
 
-The end 是用 Pink/Cocos 制作的架空废土卡牌游戏。正式地图为焦土迷宫。玩家从 12 张基础牌起步，在 17 层地图上选路。战后与指定搜刮点可以补充随行牌组。返家后恢复基础牌组，可继续下一趟探索。
+The end 是用 Pink/Cocos 制作的焦土迷宫回合制卡牌游戏。玩家在门前营地整备，从 10 张基础牌起步，进入 17 层焦土迷宫选路探索。战后与指定搜刮点可以补充随行牌组，带回物资卡并在返营后继续下一趟探索。
 
 ## 本地卡牌编辑器
 
@@ -43,7 +43,7 @@ GameRoot (GameDirector)
 | 顶栏、背包、帮助、记录、确认弹窗 | `assets/prefabs/ui/` |
 | 手牌和奖励卡面的布局与插画引用 | `assets/prefabs/cards/HandCard.prefab`、`RewardCard.prefab` |
 | 青年求生者与三只迷宫怪物 | `assets/prefabs/actors/`、`assets/ashen-labyrinth/` |
-| 迷宫牌面、避难所绘画和 UI 色板 | `assets/ashen-labyrinth/interface/` |
+| 迷宫牌面、营地绘画和 UI 色板 | `assets/ashen-labyrinth/interface/` |
 | 待机、攻击、受击、发牌、出牌和飘字关键帧 | `assets/animations/` |
 | 伤害、格挡、修复、飘字和失败返营过渡 | `assets/prefabs/effects/` |
 | 迷宫场景背景和原生 SpriteFrame | `assets/ashen-labyrinth/`、`assets/ashen-survivor/light-cut-passage.png` |
@@ -71,7 +71,7 @@ npm run preview
 
 ## 规则与实现
 
-原始规格保存在 `docs/tutorial-spec.md`，确认过的规则和实现约定见 `docs/implementation-notes.md`。
+已确认的规则与设计规范保存在 `docs/game-design.md`、`docs/game-systems.md` 与 `docs/production-direction.md`。
 
 修复只支付实际修复费。正式探索失败时恢复初始补给，保留天数、通关次数和已完成任务。
 
@@ -101,4 +101,4 @@ npm test
 
 本次原生场景迁移的验证记录见 `docs/native-ui-migration.md`；本地运行报告和截图位于 `output/`，构建日志位于 `temp/prefab-build.log`。
 
-盐原角色、场景和卡图的原始提示及参考来源见 `art-source/tide/provenance.json`。早期像素与 08 方案的资料继续保存在 `docs/art-manifest.json` 和 `samples/background-smoke/`。
+焦土迷宫的角色、场景与卡面规范见 `docs/designs/art-bible.md` 与 `docs/designs/production-asset-spec.md`。

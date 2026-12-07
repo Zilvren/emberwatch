@@ -17,6 +17,7 @@
   <nav class="workshop-nav" aria-label="工坊页面">
     <a href="/" data-page="cards">卡牌编辑</a>
     <a href="/supplies" data-page="supplies">物资卡</a>
+    <a href="/?page=templates" data-page="templates">12 组模板</a>
     <a href="/recipes" data-page="recipes">配方编辑</a>
     <a href="/?page=rewards" data-page="rewards">奖励池</a>
     <a href="/?page=enemies" data-page="enemies">怪物动作</a>
@@ -50,15 +51,39 @@
       <div class="preview-stage">
         <div class="card-shadow"></div>
         <article class="game-card" id="preview-card" aria-label="当前卡牌预览">
-          <div class="card-top"><div class="card-cost"><span id="preview-cost">0</span><small id="preview-unit">体力</small></div><div class="card-title"><span id="preview-tag">生存卡牌</span><h3 id="preview-name">正在载入</h3><span id="preview-supply-value" hidden></span></div></div>
           <div class="card-illustration art-crop" id="preview-art"></div>
+          <span class="card-ready-aura" id="preview-ready-aura" aria-hidden="true"></span>
+          <span class="card-curtain" id="preview-curtain" aria-hidden="true"></span>
+          <div class="card-top"><div class="card-cost"><span id="preview-cost">0</span><small id="preview-unit">体力</small></div><div class="card-title"><span id="preview-tag">生存卡牌</span><h3 id="preview-name">正在载入</h3><span id="preview-supply-value" hidden></span></div></div>
           <div id="preview-weight-mark" role="img" hidden><span aria-hidden="true"></span></div>
           <div id="preview-keywords" class="card-keywords"></div>
+          <span class="card-divider" id="preview-divider" aria-hidden="true"><span class="card-condition-gem" id="preview-condition-gem" aria-hidden="true"></span></span>
           <div class="card-body"><span id="preview-type" class="card-type">攻击</span><p id="preview-effect" class="card-effect">正在读取卡牌数据</p><p id="preview-description" class="card-description"></p></div>
           <div id="preview-details" class="card-details" hidden><p id="preview-full-description"></p></div>
           <div class="card-bottom"><button id="preview-detail-toggle" type="button" aria-expanded="false">查看说明</button><span id="preview-weight"></span><span id="preview-role" class="card-sr-only">普通牌</span></div>
         </article>
         <div class="preview-caption"><span id="preview-id">—</span><span>编辑器预览 · 效果与游戏共用</span></div>
+        <div id="template-quick-switch" class="template-quick-switch" aria-label="12 组基础模板快速试穿">
+          <div class="quick-switch-row" data-switch-group="rarity">
+            <span class="quick-switch-label">稀有度色</span>
+            <button type="button" class="quick-chip" data-preview-rarity="common"><i class="swatch common"></i>普通 · 烟灰</button>
+            <button type="button" class="quick-chip" data-preview-rarity="rare"><i class="swatch rare"></i>稀有 · 雾蓝</button>
+            <button type="button" class="quick-chip" data-preview-rarity="scarce"><i class="swatch scarce"></i>罕见 · 古金</button>
+          </div>
+          <div class="quick-switch-row" data-switch-group="type">
+            <span class="quick-switch-label">帘布造型</span>
+            <button type="button" class="quick-chip" data-preview-type="attack">攻击 · 结布</button>
+            <button type="button" class="quick-chip" data-preview-type="skill">技能 · 圆弧</button>
+            <button type="button" class="quick-chip" data-preview-type="weapon">武器 · 燕尾</button>
+            <button type="button" class="quick-chip" data-preview-type="supply">物资 · 束带</button>
+            <button type="button" class="quick-chip reset" id="preview-override-reset" hidden>还原</button>
+          </div>
+          <div class="quick-switch-row" id="preview-condition-row" data-switch-group="condition" hidden>
+            <span class="quick-switch-label">前置条件</span>
+            <button type="button" class="quick-chip" data-preview-condition="unmet">未触发 · 暗槽</button>
+            <button type="button" class="quick-chip" data-preview-condition="ready">已就绪 · 沉灯金辉</button>
+          </div>
+        </div>
         <p id="preview-asset-note" class="preview-asset-note" role="status" hidden>部分卡面资源暂不可用。可继续配置牌组，或点击「重新载入」恢复预览。</p>
       </div>
       <div class="deck-summary"><div><span id="starter-label">基础牌组</span><strong id="deck-count">—</strong></div><div><span id="middle-label">卡牌</span><strong id="deck-weight">—</strong></div><div><span id="pool-label">奖励池</span><strong id="reward-count">—</strong></div></div>
@@ -68,6 +93,20 @@
       <div class="inspector-heading"><div><h2>卡牌属性</h2></div><div class="card-actions"><button id="duplicate" class="icon-button" aria-label="复制卡牌" title="复制卡牌">⧉</button><button id="delete" class="icon-button danger" aria-label="删除卡牌" title="删除卡牌">⌫</button></div></div>
       <div id="inspector-content" class="inspector-content"></div>
     </aside>
+  </main>
+  <main id="template-workspace" class="template-workspace" aria-labelledby="template-title" hidden>
+    <div class="template-toolbar">
+      <div>
+        <h1 id="template-title">12 组卡牌基础模板</h1>
+        <p class="template-subtitle">严格双编码：全品级统一原图古铜外框，仅用<strong>帘布颜色区分稀有度</strong>（烟灰＝普通 · 雾青蓝＝稀有 · 沉灯古金＝罕见），<strong>帘布造型区分卡牌类型</strong>（结布＝攻击 · 圆弧＝技能 · 燕尾＝武器 · 束带＝物资）。点击任意模板可直接应用到对应示例卡查看。</p>
+      </div>
+      <div class="template-legend">
+        <span class="legend-pill"><i class="swatch common"></i>普通 · Common</span>
+        <span class="legend-pill"><i class="swatch rare"></i>稀有 · Rare</span>
+        <span class="legend-pill"><i class="swatch scarce"></i>罕见 · Scarce</span>
+      </div>
+    </div>
+    <div id="template-matrix" class="template-matrix"></div>
   </main>
   <main id="recipe-workspace" class="recipe-workspace" hidden>
     <aside class="recipe-library" aria-label="配方列表">

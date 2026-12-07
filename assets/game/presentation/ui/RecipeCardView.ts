@@ -20,8 +20,9 @@ const badge = {
     crafted: ['ic-check', '#ffe29c'],
 };
 const grades = {
-    common: { tint: '#ded1bd', marks: 1 }, rare: { tint: '#cdd1cd', marks: 2 },
-    epic: { tint: '#d3c5d2', marks: 3 }, legendary: { tint: '#f2d6a1', marks: 4 },
+    common: { tint: '#ded1bd', marks: 1, frame: 'common' },
+    rare: { tint: '#c4cfd4', marks: 2, frame: 'rare' },
+    scarce: { tint: '#e4cfac', marks: 3, frame: 'legendary' },
 };
 
 @ccclass('RecipeCardView')
@@ -51,10 +52,11 @@ export class RecipeCardView extends Component {
             this.originalArt.getSpriteFrame(card.id) ?? this.originalArt.getSpriteFrame(card.art) ??
             this.originalArt.getSpriteFrame('rummage');
         const rarity = card.rarity ?? 'common';
-        this.border.spriteFrame = this.frames.getSpriteFrame(rarity);
-        this.stock.spriteFrame = this.frames.getSpriteFrame(rarity + '-paper');
-        this.paper.color = new Color().fromHEX(grades[rarity].tint);
-        const count = grades[rarity].marks;
+        const grade = grades[rarity];
+        this.border.spriteFrame = this.frames.getSpriteFrame(grade.frame);
+        this.stock.spriteFrame = this.frames.getSpriteFrame(grade.frame + '-paper');
+        this.paper.color = new Color().fromHEX(grade.tint);
+        const count = grade.marks;
         this.ranks.active = !tile.quantity;
         this.ranks.children.forEach((pip, i) => {
             pip.active = i < count;

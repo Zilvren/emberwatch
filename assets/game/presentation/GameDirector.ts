@@ -308,7 +308,7 @@ export class GameDirector extends Component {
         const previousPhase = this.game.phase;
         if (!this.ui.busy) this.session.advanceTime(dt);
         if (previousPhase === 'map' && this.game.phase === 'shelter')
-            this.message('已返回避难所，可以兑换物资卡并整备下一局。');
+            this.message('已返回营地，可以兑换物资卡并整备下一局。');
         if (this.game.revision !== this.renderer.revision && !this.ui.busy) this.refresh();
         if (this.toastTime > 0) {
             this.toastTime -= dt;

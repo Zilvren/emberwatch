@@ -4355,6 +4355,9 @@
     "labyrinthTheme": {
       "__uuid__": "b212e864-a51b-40a9-8c3b-e4bd22864bac",
       "__expectedType__": "cc.JsonAsset"
+    },
+    "craftArt": {
+      "__uuid__": "5d16e616-8668-4566-912d-6af7470b288b"
     }
   },
   {

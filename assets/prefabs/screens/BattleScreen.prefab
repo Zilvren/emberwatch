@@ -2219,7 +2219,7 @@
       "b": 220,
       "a": 255
     },
-    "_string": "重度感染者",
+    "_string": "迷宫守卫",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -5883,7 +5883,7 @@
       "b": 216,
       "a": 255
     },
-    "_string": "感染临界：再次实际受伤即失败",
+    "_string": "生命危急：再次受伤即战败",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,

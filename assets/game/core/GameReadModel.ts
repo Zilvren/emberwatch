@@ -48,4 +48,4 @@ export type GameReadModel = ReadonlyValue<
         | 'content'
     >
 > &
-    Pick<SurvivalGame, 'cardBlocked' | 'rewardCardBlocked' | 'rewardZone' | 'supplyMoveBlocked' | 'supplyDropBlocked' | 'attackDamage' | 'cardCost'>;
+    Pick<SurvivalGame, 'cardBlocked' | 'cardConditionState' | 'rewardCardBlocked' | 'rewardZone' | 'supplyMoveBlocked' | 'supplyDropBlocked' | 'attackDamage' | 'cardCost'>;

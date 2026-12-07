@@ -1,4 +1,4 @@
-import { ART_IDS, BLOOD_EROSION_PERCENT, CARD, CardDefinition, effectSummary, generatedCards, labyrinthCardRarity, playableCard, type CardRarity, type LabyrinthCatalog } from '../../core/content/CardCatalog';
+import { ART_IDS, BLOOD_EROSION_PERCENT, CARD, CardDefinition, effectSummary, generatedCards, hasCardCondition, labyrinthCardRarity, playableCard, type CardConditionState, type CardRarity, type LabyrinthCatalog } from '../../core/content/CardCatalog';
 import type { CardDesignReference } from './CardDesignReference';
 
 export const CARD_ART_IDS = ART_IDS;
@@ -22,14 +22,18 @@ const keywordDescriptions: Record<string, string> = {
     fist: '基础招式可连续打出组成连段，拳流派牌享受本场叠加效果。',
     combo: '本回合已出牌时触发发现。上一张也是拳流派牌时，发现临时基础招式。',
     temporary: '打出后移出本场。未打出的牌随手牌进入弃牌堆，可再次抽到。',
-    supply: '带回避难所后，可以兑换成物资点。',
+    supply: '带回营地后，可以兑换成物资点。',
     synthesis: '可以按配方使用本局卡组中的卡牌进行合成。',
     'synthesis-needed': '本局卡组中已有这条配方的一部分材料，仍需要这张卡。',
 };
+export type CardFrameType = 'attack' | 'skill' | 'weapon' | 'supply';
+
 interface DisplayInput {
     id: string;
     title: string;
     tag: string;
+    frameType: CardFrameType;
+    plaqueLabel: string;
     cost: number | null;
     costUnit: string;
     showCost: boolean;
@@ -43,6 +47,7 @@ interface DisplayInput {
     rarity?: CardRarity;
     accent: string;
     temporary: boolean;
+    conditionState: CardConditionState;
     keywords: string[];
 }
 function displayModel(input: DisplayInput) {
@@ -90,6 +95,7 @@ export interface CardViewOptions {
     bloodErosionDamage?: number;
     cost?: number;
     rageReady?: boolean;
+    conditionState?: CardConditionState;
 }
 
 /** Compatibility adapter for the existing teaching catalog and web editor. */
@@ -153,10 +159,32 @@ export function cardViewModel(
         else if (data.fist.type === 'move') keywords.push('combo');
     }
     const temporaryWeaponCard = data.role === 'temporary' && !data.fist;
+    const frameType: CardFrameType =
+        data.role === 'supply' || data.role === 'cash'
+            ? 'supply'
+            : data.effect.type === 'equip' || data.effect.type === 'power'
+              ? 'weapon'
+              : data.effect.type === 'damage'
+                ? 'attack'
+                : 'skill';
+    const plaqueLabel =
+        data.role === 'supply'
+            ? '物资'
+            : data.role === 'cash'
+              ? '遗物'
+              : data.effect.type === 'equip'
+                ? '武器'
+                : data.effect.type === 'power'
+                  ? '能力'
+                  : data.effect.type === 'damage'
+                    ? '攻击'
+                    : '技能';
     return displayModel({
         id: data.id,
         title: data.name,
         tag: data.tag,
+        frameType,
+        plaqueLabel,
         cost: cost ?? data.cost,
         costUnit,
         showCost: data.role !== 'cash' && data.role !== 'supply',
@@ -178,6 +206,7 @@ export function cardViewModel(
         ...(data.fist && data.role === 'temporary' ? { artKey: data.id.replace(/_temp$/, '') } : {}),
         accent: data.color,
         temporary: data.role === 'temporary',
+        conditionState: options.conditionState ?? (hasCardCondition(data) ? 'unmet' : 'none'),
         keywords,
     });
 }
@@ -200,6 +229,22 @@ export function cardReferenceViewModel(data: CardDesignReference): CardDisplayMo
             : data.combatText.indexOf('恢复') >= 0 && data.combatText.indexOf('，') >= 0
               ? data.combatText.split('，').slice(1).join('，')
               : data.afterUse;
+    const refFrameType: CardFrameType =
+        data.combatEligibility === 'no'
+            ? 'supply'
+            : data.keywords.indexOf('weapon') >= 0
+              ? 'weapon'
+              : data.type.indexOf('攻击') >= 0
+                ? 'attack'
+                : 'skill';
+    const refPlaqueLabel =
+        refFrameType === 'supply'
+            ? '物资'
+            : refFrameType === 'weapon'
+              ? '武器'
+              : refFrameType === 'attack'
+                ? '攻击'
+                : '技能';
     return displayModel({
         id: data.id,
         title: data.name,
@@ -210,6 +255,8 @@ export function cardReferenceViewModel(data: CardDesignReference): CardDisplayMo
                 : data.combatEligibility === 'no'
                   ? ' · 非战斗'
                   : ' · 可配置'),
+        frameType: refFrameType,
+        plaqueLabel: refPlaqueLabel,
         cost: data.staminaCost,
         costUnit: '体力',
         showCost: data.combatEligibility !== 'no',
@@ -230,6 +277,7 @@ export function cardReferenceViewModel(data: CardDesignReference): CardDisplayMo
         art: data.art,
         accent: '#aa9278',
         temporary: data.type === '战斗临时牌',
+        conditionState: 'none',
         keywords: data.keywords,
     });
 }

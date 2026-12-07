@@ -84,7 +84,16 @@ function createEditorServer(options = {}) {
             const interfaceArt = path.join(project, 'assets/ashen-labyrinth/interface');
             if (address.pathname === '/shared/ui-theme.json') return sendFile(response, path.join(interfaceArt, 'theme.json'));
             if (address.pathname === '/shared/ui-art.json') return sendFile(response, path.join(interfaceArt, 'illustrations.json'));
+            if (address.pathname === '/shared/craft-art.json') {
+                const plist = fs.readFileSync(path.join(interfaceArt, 'craft-items.plist'), 'utf8');
+                const frames = {};
+                const re = /<key>([a-z0-9_]+)<\/key>\s*<dict><key>frame<\/key><string>\{\{(\d+),(\d+)\},\{(\d+),(\d+)\}\}<\/string>/g;
+                for (let m; (m = re.exec(plist)); ) frames[m[1]] = [Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])];
+                return json(response, 200, { width: 1024, height: 1024, cards: frames });
+            }
             if (address.pathname === '/art/labyrinth-cards.png') return sendFile(response, path.join(interfaceArt, 'illustrations.png'));
+            if (address.pathname === '/art/craft-items.png') return sendFile(response, path.join(interfaceArt, 'craft-items.png'));
+            if (address.pathname === '/art/card-back.png') return sendFile(response, path.join(interfaceArt, 'card-back.png'));
             const itemArt = path.join(project, 'assets/resources/ui/cards');
             if (address.pathname === '/shared/item-art.json') return sendFile(response, path.join(itemArt, 'items-manifest.json'));
             if (address.pathname === '/art/materials.png') return sendFile(response, path.join(itemArt, 'materials.png'));
@@ -106,7 +115,7 @@ function createEditorServer(options = {}) {
                 }
                 return sendFile(response, resolved);
             }
-            const staticFiles = { '/': 'index.html', '/supplies': 'index.html', '/recipes': 'index.html', '/editor.css': 'editor.css', '/card-component.css': 'card-component.css', '/editor.js': 'editor.js', '/recipes.js': 'recipes.js' };
+            const staticFiles = { '/': 'index.html', '/supplies': 'index.html', '/recipes': 'index.html', '/templates': 'index.html', '/editor.css': 'editor.css', '/card-component.css': 'card-component.css', '/editor.js': 'editor.js', '/recipes.js': 'recipes.js' };
             const name = staticFiles[address.pathname];
             if (name) return sendFile(response, path.join(project, 'tools/card-editor', name));
             return json(response, 404, { error: '页面不存在。' });

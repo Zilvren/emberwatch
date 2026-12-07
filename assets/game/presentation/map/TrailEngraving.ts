@@ -59,51 +59,12 @@ export function drawMapSocket(g: Graphics, point: RoutePointModel): void {
     }
 }
 
-/** A small impression in the same seal distinguishes rooms sharing a main icon. */
+/** Choice icons display only the room category; survey relic dots appear underneath when owned. */
 export function drawChoiceImprint(g: Graphics, choice: RouteChoice): void {
     g.clear();
     const glass = choice.icon === 'scavenge' || choice.icon === 'supply';
     const centerX = glass ? -10 : 0, centerY = glass ? 14 : -2;
     g.node.setPosition(centerX, centerY);
-    if (choice.emblem) {
-        const dark = glass ? '#bac6bd' : '#4b4054', light = glass ? '#37494c' : '#f2d5b3';
-        if (!glass) {
-            g.fillColor = ink(dark);
-            g.circle(0, 0, 16);
-            g.fill();
-            g.strokeColor = ink('#c9a992');
-            g.lineWidth = 2;
-            g.circle(0, 0, 16);
-            g.stroke();
-        }
-        switch (choice.emblem) {
-            case 'moth':
-                polygon(g, [-1, 3, -11, 9, -8, 0, -3, -2, -6, -7, -1, -4, 0, -7,
-                    2, -4, 6, -7, 4, -2, 9, 0, 11, 9, 1, 3, 0, 7], light);
-                break;
-            case 'claw':
-                polygon(g, [-8, 9, -10, 3, -9, -3, -4, -5, -1, -10, 5, -7, 4, -4,
-                    9, -1, 11, 5, 8, 10, 6, 3, 2, 1, 0, 7, -3, 1, -6, 2], light);
-                break;
-            case 'cards':
-                polygon(g, [-10, 5, 1, 9, 4, 7, -5, 5, -4, -6, -7, -7], light);
-                polygon(g, [-4, 6, 7, 7, 8, -7, -3, -8], light);
-                polygon(g, [0, 0, 3, 4, 5, 0, 2, -4], dark);
-                break;
-            case 'pack':
-                polygon(g, [-10, 5, -4, 6, -3, 10, 4, 10, 5, 6, 10, 5, 11, -6, 8, -9, -8, -9, -11, -6], light);
-                polygon(g, [-2, 6, 2, 6, 1, 8, -1, 8], dark);
-                polygon(g, [-8, 2, 0, -2, 8, 2, 8, 0, 1, -4, -1, -4, -8, 0], dark);
-                break;
-            case 'supplies':
-                for (const x of [-5, 4]) {
-                    g.fillColor = ink(light);
-                    g.ellipse(x, x < 0 ? 2 : -3, 5, 7);
-                    g.fill();
-                }
-                break;
-        }
-    }
     if (choice.supplyRange) {
         const [minimum, maximum] = choice.supplyRange;
         // A hollow engraving even at zero distinguishes an empty find from an unsurveyed one.

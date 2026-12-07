@@ -9,7 +9,7 @@
 
 ### 决策与清理范围
 
-经用户明确确认，运行代码与持久化仅保留当前正式焦土迷宫规则（`ashen-labyrinth@1`、`schemaVersion: 5`），不再保留历史教学、盐原与旧版存档/卡库迁移兼容代码；`tools/` 历史归档脚本保持不动。
+经用户明确确认，运行代码与持久化仅保留当前正式焦土迷宫规则（`ashen-labyrinth@1`、`schemaVersion: 5`），不再保留历史教学与旧版存档/卡库迁移兼容代码；`tools/` 历史归档脚本保持不动。
 
 1. **剧本、内容与状态边界**：移除 `TUTORIAL_SCENARIO`、`STAMINA_SCENARIO`、`FIELD_SCENARIO`、`RUN_DECK_SCENARIO`、`SYNTHESIS_SCENARIO` 以及 `cards.json` 中的 `expedition` 段与 `spring-hippocamp` 敌人别名；`GameState` 严格校验 `schemaVersion === 5` 与当前 17 层行迹/地下迷宫地图，删除 v1–v4 状态迁移（`migrateLegacyGameState`、`migrateLegacyToLabyrinth`、`upgradeLegacyInventory`、`validateLegacyConnections`）及 `Battle.discovery` / `coreExposed`。相关路径：`assets/game/core/content/GameScenario.ts`、`CardCatalog.ts`、`ContentRegistry.ts`、`LabyrinthEnemies.ts`、`assets/game/core/state/GameState.ts`、`assets/resources/data/cards.json`。
 2. **存档校验收口**：`SaveRepository.ts` 删除全部历史 `catalogHash` 兼容列表与 v1–v4 信封升级逻辑，仅接受当前 v5 信封与当前卡库签名；继续保留主存档损坏时的上一份有效备份恢复与不兼容配置防覆盖保护。相关路径：`assets/game/infrastructure/SaveRepository.ts`。
@@ -47,7 +47,7 @@
 | `core/systems/InventoryRules.ts` | 携带容量、溢出转入、卡组选择与丢弃。 |
 | `core/systems/RewardRules.ts` | 奖励资格、领取与节点奖励结束。 |
 | `core/systems/ExplorationRules.ts` | 路线选择、节点进入、休整和自动返回。 |
-| `core/systems/ShelterRules.ts` | 返回避难所、成功过天、提交通关事件与可选修复；没有每日扣费。 |
+| `core/systems/ShelterRules.ts` | 返回营地、成功过天、提交通关事件与物资卡兑换；没有每日扣费。 |
 | `core/systems/JournalRules.ts` | 进度事件、配置条件、日志前置、去重、触发日期与待阅读队列。 |
 | `core/content/` | 教学情景配置、卡牌配置校验、每局冻结的内容快照。 |
 | `core/state/GameState.ts` | 无引擎对象的存档数据与读取校验。 |

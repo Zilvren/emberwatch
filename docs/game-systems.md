@@ -32,61 +32,31 @@
 
 焦土迷宫支持两个武器槽。普通武器占一格，盾矛占两格。满槽再打出一格武器时，先选择要替换的武器，确认才支付体力。盾矛装备期间累计蓄势，满层强化冲阵和护阵。装备力量按已有规则取最大值，再计入卡牌获得的力量。迷宫使用六张手牌上限和回合开始抽五张规则，武器先生成战斗临时牌。实现见 `assets/game/core/systems/CombatRules.ts`、`assets/game/core/state/GameState.ts` 与 `assets/resources/data/cards.json`。
 
-## 教学与连续探索的历史记录
+## 当前系统清单（焦土迷宫 `ashen-labyrinth@1`）
 
 - 项目：The end，`C:\Users\Knock\Desktop\The end`
-- 日期：2026-11-16（Asia/Hong_Kong）
-- 状态：下方旧表保留兼容教学记录；2026-11-15 新开局已实现 stamina-v1 进入档位、回合体力和独立物资点。最新实现及验证见 architecture.md、designs/stamina-system.md 与 stamina-verification.json。
-- OpenViking：`viking://~/resources/projects/the-end/docs/game-systems.md`；实际保存与回读记录见 docs/openviking-sync-status.json。
-- 相关代码：`assets/SurvivalRules.ts`、`assets/SurvivalView.ts`、`assets/CardCatalog.ts`、`assets/resources/data/cards.json`、`assets/TheEnd.scene`、`tools/card-editor-server.cjs`、`tools/card-editor/`。
-
-## 当前范围
-
-2026-11-14 用户已明确要求面向成熟游戏继续开发。下述内容描述现有实现，不作为正式版的功能上限；正式化方向和待设计事项见 `production-direction.md`。
-
-2026-11-16 已改为连续探索与关键节点日志：现有固定搜刮、A/B 路线、战斗、休整与返家可重复挑战，正式探索成功或失败均过一天。取消每日结算与每日扣费；日志按关键条件触发，记录实际日期并去重。教学失败仍第 1 天，通关后可继续正式探索。
-
-本轮没有延长该兼容关卡。后续按用户要求实现紧急/低投入/标准/高投入四档，入场 0/4/8/14 物资点，每回合 1/2/3/4 体力；出牌不扣物资点，物资点不占负重。旧存档保留旧规则，确认重开后启用新规则。物资卡兑换、仓库和其他正式系统尚未整体迁移，不能将下表教学处理视为正式版全部规则。
-
-当前源码位于 assets/game/ 下，规则模块包括 CombatRules、InventoryRules、RewardRules、ExplorationRules、ShelterRules 和 TaskRules。GameSession 负责命令及持久化，GameDirector/GameRenderer/UiActionRouter 负责场景、显示与输入。营地目标与奖励由 `assets/game/core/content/CampTasks.ts` 定义。
-
-玩家进度以 v5 保存，支持恢复、有效备份及旧版本迁移，覆盖战斗牌堆、随机状态、物资、任务奖励、天数和通关次数。
-
-## 游戏系统
+- 更新日期：2026-12-05（Asia/Shanghai）
+- OpenViking：`viking://~/resources/projects/the-end/docs/game-systems.md`；保存与回读记录见 `docs/openviking-sync-status.json`。
+- 相关代码：`assets/game/core/`（`SurvivalGame.ts`、`CombatRules.ts`、`InventoryRules.ts`、`RewardRules.ts`、`ExplorationRules.ts`、`ShelterRules.ts`、`SynthesisRules.ts`、`TaskRules.ts`）、`assets/game/application/GameSession.ts`、`assets/game/infrastructure/SaveRepository.ts`、`assets/game/presentation/`、`assets/resources/data/cards.json`、`assets/TheEnd.scene`、`tools/card-editor/`。
 
 | 系统 | 当前实现 |
 | --- | --- |
-| 日循环与路线探索 | 固定搜刮后选择 A/B 路线，分别先战斗后搜刮、先搜刮后战斗，汇合于休整，再挑战重度感染者并自动返家。教学图不提供主动撤离。 |
-| 回合制卡牌战斗 | 手牌、抽牌堆、弃牌堆、洗牌、出牌费用、玩家结束回合及敌人意图。手牌上限 6，敌人按攻击与准备交替行动；有游荡感染者与重度感染者。 |
-| 卡牌与武器 | 配置驱动的伤害、格挡、修复、装备效果；唯一武器槽；武器从下回合生成临时牌，战斗结束清除临时牌与装备状态。默认 8 种卡牌定义。 |
-| 生存资源与感染临界 | 正式探索物资用于进入档位和修复，出牌使用回合体力，物资不占负重；教学兼容规则仍可出牌扣物资、物资占重。没有每日消耗。护甲为 0 后临界，再受实际伤害失败。 |
-| 背包与负重 | 背包容量 30，安全箱容量 10。物资卡可逐张移入或取出，箱内物资受失败保护。现金只能在休整时丢弃。 |
-| 搜刮与战利品 | 固定和随机搜刮有入场费；卡牌与物资分别领取。战斗从当前奖励池最多展示 3 张不同牌，最多选 1 张。物资按容量截取，卡牌整张领取，允许放弃。 |
-| 休整与组牌 | 非临界状态恢复最多 2 点护甲；可以选择哪些已携带卡牌参与后续战斗，或丢弃卡牌腾出空间。移出出手卡组仍占负重。 |
-| 避难所整备 | 清点带回的物资与卡牌。成功返营时两处物资都能带回。兼容章节可以按需付费修复后再出发。取消每日消耗及风险确认。 |
-| 营地任务 | 玩家主动翻书查看目标。首次成功进入焦土迷宫后自动给付 3 物资点，存档保存完成记录与实发点数。 |
-| 失败、重开与随机 | 教学兼容情景保留节点物资为 0 的失败检查。失败恢复初始补给，正式失败过一天且保留任务进度，教学失败仍第 1 天。明确重开才清空整份进度。 |
-| 交互与表现 | 点击或拖拽出牌、手牌悬停、待机/攻击/受击等原生动画、格挡与修复反馈、伤害飘字、操作锁、背包弹窗、规则手册、操作日志、音效与静音、减少动态效果适配。 |
-
-默认卡牌：基础攻击、基础躲避、菜刀、强化躲避、修复、重击、旧世界现金、挥砍。现金为无战斗效果的遗物，挥砍为战斗临时牌。
+| 门前营地与任务 | 营地集成守门人入场/遗物交易、永久技能工作台、仓库物资兑换与火边任务日志。首次进入焦土迷宫自动奖励 3 物资点。 |
+| 17 层随机迷宫与地下延展 | 逐步行动选路与 17 层随机迷宫；击败沉灯庭守门者后可选择继续进入地下迷宫或返营。 |
+| 回合制卡牌战斗 | 玩家生命上限 50，起手 10 张基础牌、手牌上限 10、每回合抽 4 张；支持回合体力、格挡、镇静暂缓、蚀血、连击拳法与多目标群战。 |
+| 武器与合成工作台 | 两个武器槽（盾矛占 2 格），武器每回合生成临时攻击牌；休息点工作台支持盾矛线、屠龙宝刀线等配方合成与单步撤销。 |
+| 物资卡与安全箱 | 常规背包容量 30、安全箱容量 10；通关或撤离两区一并入库，战败时仅安全箱物资带回仓库。 |
+| 稀有度与卡面 | 三档稀有度（普通 / 稀有 / 罕见）；全品级统一沉灯余火与古铜双框，哑光竖排文字竖签表达牌型与稀有度。 |
+| 存档与进度 | `schemaVersion: 5`，自动保存完整探索、战斗、随机状态、仓库物资、任务完成记录、累计天数与通关次数；战败黑场转场返营并保留长期进度。 |
 
 ## 开发工具
 
-已具备本地卡牌 Web 编辑器，使用 `npm run cards` 启动。支持新增、复制、编辑、删除卡牌，配置费用、重量、插画、颜色、效果、初始数量、固定奖励和随机奖励池，并提供卡面预览和真实 COCOS 试玩。数据保存到 `assets/resources/data/cards.json`，保存包含校验、引用保护、修订冲突检查和上一版备份。
+已具备本地卡牌 Web 编辑器，使用 `npm run cards` 启动。支持新增、复制、编辑、删除卡牌与配方，配置费用、重量、三档稀有度、投放权重与插画，并提供卡面预览和真实 Cocos 试玩。数据保存到 `assets/resources/data/cards.json`，保存包含校验、引用保护、修订冲突检查和上一版备份。
 
-初次试玩或游戏代码变更需要构建；仅修改卡牌数据时，保存并重开编辑器内的试玩可读取最新配置，当前对局维持原配置。新增中毒、召唤等效果需要扩展规则代码。
+初次试玩或游戏代码变更需要构建；仅修改卡牌数据时，保存并重开编辑器内的试玩可读取最新配置，当前对局维持原配置。
 
-## 后续范围
+## 后续范围与场景入口
 
-2026-11-26 焦土迷宫已扩成 17 层竖向随机地图。每次确认出发生成一张图，沿相连的地点逐层推进，右上角地图可以查看全程。存档 v4 保存整张图、已走路径和房间进度。正在探索的旧地图可续跑，回营后再出发时生成新图。设计和代码见 [焦土迷宫竖向随机地图](game-design.md#2026-11-26--焦土迷宫竖向随机地图)。
-
-尚未实现完整主线结局、支线与复杂事件池、危险值与概率遇怪、主动撤离/逃跑/偷窃目标、高稀有卡限制、跨次探索失败删卡、广告救济、复活、商店和基地建造。持续探索、关键节点日志与进度存档已接入。
-
-## 核对依据
-
-- 游戏规则：`assets/SurvivalRules.ts`，包含 Phase、ROUTES、SurvivalGame 的探索、战斗、背包、结算及失败处理。
-- 默认卡牌：`assets/resources/data/cards.json`，共 8 种定义。
-- 场景：`assets/TheEnd.scene`，包含日志、地图、战斗、奖励、休整、避难所、第 2 天和失败页面。
-- 卡牌工坊：`assets/CardCatalog.ts`、`tools/card-editor-server.cjs`、`docs/card-editor-usage.md`。
-- 既有边界：`docs/tutorial-spec.md`、`docs/implementation-notes.md`。
-- 既有验证记录：`docs/card-editor-verification.md` 记载 40 条测试、浏览器 CRUD/试玩和 A/B 路线回归通过；此为既有记录，本次未重新执行。
+- 地图与探索：焦土迷宫采用 17 层竖向随机地图与地下迷宫延展，见 [焦土迷宫竖向随机地图](game-design.md#2026-11-26--焦土迷宫竖向随机地图)。
+- 原生场景：`assets/TheEnd.scene`，包含门前营地、任务手记、路线地图、战斗、奖励、休整、仓库、技能、遗物商店与战败转场。
+- 卡牌工坊：`assets/game/core/content/CardCatalog.ts`、`tools/card-editor-server.cjs`、`docs/card-editor-usage.md`。

@@ -9,7 +9,7 @@
   ],
   "actors": {
     "survivor": {
-      "name": "幸存者",
+      "name": "执灯人",
       "baseHeight": 232,
       "actions": {
         "idle": {
@@ -1539,7 +1539,7 @@
       }
     },
     "wanderer": {
-      "name": "游荡感染者",
+      "name": "轻型守卫",
       "baseHeight": 234,
       "actions": {
         "idle": {
@@ -3069,7 +3069,7 @@
       }
     },
     "brute": {
-      "name": "重型感染者",
+      "name": "重型守卫",
       "baseHeight": 234,
       "actions": {
         "idle": {

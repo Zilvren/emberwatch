@@ -7,7 +7,7 @@ const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'))
 const source = structuredClone(require('../assets/resources/data/cards.json'));
 source.cards.push({
     id: 'shelter_supply',
-    name: '避难所测试物资',
+    name: '营地测试物资',
     tag: '物资',
     cost: 0,
     weight: 1,

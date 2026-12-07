@@ -96,7 +96,7 @@ export class RouteMap extends Component {
             this.enter.setText(
                 canReturn ? '返回营地' : game.currentNode === 'choice'
                     ? '先选择一条路径'
-                    : '前往 · ' + (next?.title ?? '避难所')
+                    : '前往 · ' + (next?.title ?? '营地')
             );
             this.enter.setEnabled(
                 canReturn || (!!next && game.currentNode !== 'choice' && game.currentNode !== 'return')

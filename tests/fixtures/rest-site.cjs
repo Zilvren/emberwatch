@@ -6,7 +6,6 @@ from('core/content/CardCatalog').installCatalog(require('../../assets/resources/
 const { GameSession } = from('application/GameSession');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { nextMapNodes, expeditionRoomId } = from('core/content/ExpeditionMap');
-const { enterMapRoom } = from('core/content/ExplorationTrail');
 const { completeExplorationNode } = from('core/systems/RuleContext');
 
 // Start at the last map decision before the first fire in a real generated expedition.
@@ -17,7 +16,7 @@ function restCheckpoint({ cargo = true, materials = true } = {}) {
     const state = fresh.game.exportState(), scenario = fresh.view.scenario;
     let node = nextMapNodes(state.expeditionMap)[0];
     while (scenario.nodes[expeditionRoomId(state.expeditionMap, node)].type !== 'rest') {
-        state.expeditionMap = enterMapRoom(state.expeditionMap, node, scenario.nodes);
+        state.expeditionMap = { ...state.expeditionMap, activeNode: node };
         completeExplorationNode(state, node, scenario.fixedNodeId);
         node = nextMapNodes(state.expeditionMap, node)[0];
         assert.ok(node, 'The expedition should reach a rest stop');

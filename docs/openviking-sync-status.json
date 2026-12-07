@@ -1,7 +1,7 @@
 {
   "project": "The end",
   "date": "2026-12-05",
-  "checkedAt": "2026-12-05T04:21:19.000Z",
+  "checkedAt": "2026-12-05T14:17:06.000Z",
   "status": "saved-readback-verified",
   "root": "viking://~/resources/projects/the-end/",
   "authored": [
@@ -80,8 +80,41 @@
     {
       "file": "docs/designs/ui/card-component.md",
       "uri": "viking://~/resources/projects/the-end/designs/ui/card-component.md",
+      "method": "write/edit",
+      "target": "viking://~/resources/projects/the-end/designs/ui/card-component.md",
+      "status": "saved-readback-verified",
       "saved": true,
-      "readbackVerified": true
+      "readbackVerified": true,
+      "checkedAt": "2026-12-05T14:17:06.000Z",
+      "localSha256": "14c245233410342d1e417f00b8d3a948752c840ec942162339ad1d1aca0d1f14",
+      "remoteWriteAttempted": true,
+      "mustCheckExistingUriBeforeWriting": true
+    },
+    {
+      "file": "docs/designs/card-rarity.md",
+      "uri": "viking://~/resources/projects/the-end/designs/card-rarity.md",
+      "method": "write/edit",
+      "target": "viking://~/resources/projects/the-end/designs/card-rarity.md",
+      "status": "saved-readback-verified",
+      "saved": true,
+      "readbackVerified": true,
+      "checkedAt": "2026-12-05T14:17:06.000Z",
+      "localSha256": "eb419d84429124a53f95b332be8a736bf24593503c910914ca33c5c672c2293b",
+      "remoteWriteAttempted": true,
+      "mustCheckExistingUriBeforeWriting": true
+    },
+    {
+      "file": "docs/designs/art-bible.md",
+      "uri": "viking://~/resources/projects/the-end/designs/art-bible.md",
+      "method": "write/edit",
+      "target": "viking://~/resources/projects/the-end/designs/art-bible.md",
+      "status": "saved-readback-verified",
+      "saved": true,
+      "readbackVerified": true,
+      "checkedAt": "2026-12-05T14:17:06.000Z",
+      "localSha256": "30f4d6bc843a61408f72d4fd860575a53d18c153a6fe80be5ce062a3e4573f09",
+      "remoteWriteAttempted": true,
+      "mustCheckExistingUriBeforeWriting": true
     },
     {
       "file": "docs/designs/ui/card-items.prompt.json",

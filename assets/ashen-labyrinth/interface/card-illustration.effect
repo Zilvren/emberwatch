@@ -14,6 +14,9 @@ CCEffect %{
       properties:
         atlasToX: { value: [1, 0, 0, 0] }
         atlasToY: { value: [0, -1, 1, 0] }
+        atlasCropX: { value: [0, 0, 1, 0] }
+        atlasBounds: { value: [0, 0, 1, 1] }
+        atlasStep: { value: [0.002, 0, 0, 0.002] }
 }%
 
 CCProgram card-art-vs %{
@@ -49,16 +52,86 @@ CCProgram card-art-fs %{
   uniform CardArtwork {
     vec4 atlasToX;
     vec4 atlasToY;
+    vec4 atlasCropX;   // xy = atlas frame X-axis vector, z = horizontal cover keep ratio (<= 1.0), w = gentle rightward pan
+    vec4 atlasBounds;  // xy = minUV (inset), zw = maxUV (inset) to prevent atlas tile bleed during blur
+    vec4 atlasStep;    // xy = frame X-axis UV unit step, zw = frame Y-axis UV unit step
   };
+
+  vec4 sampleClamped(vec2 uv) {
+    vec2 c = clamp(uv, atlasBounds.xy, atlasBounds.zw);
+    return CCSampleWithAlphaSeparated(cc_spriteTexture, c);
+  }
 
   vec4 frag () {
     vec3 point = vec3(atlasUV, 1.0);
     vec2 artUV = vec2(dot(atlasToX.xyz, point), dot(atlasToY.xyz, point));
-    float side = smoothstep(0.0, 0.125, min(artUV.x, 1.0 - artUV.x));
-    float top = smoothstep(0.0, 0.175, 1.0 - artUV.y);
-    float bottom = smoothstep(0.0, 0.245, artUV.y);
-    float ink = side * top * bottom;
-    vec4 paint = CCSampleWithAlphaSeparated(cc_spriteTexture, atlasUV) * tint;
+    // Un-clipped framing (keepX ~ 0.77 + gentle rightward pan so focal art clears the left curtain).
+    // Map vertical painting cleanly across upper 90% and mirror-reflect softly in lower 10% right behind M1 (ZERO smear over text plate!)
+    float shiftX = (artUV.x - 0.5) * (atlasCropX.z - 1.0) - atlasCropX.w;
+    float rawY = (artUV.y - 0.10) / 0.90;
+    float mappedY = clamp(abs(rawY), 0.0, 1.0);
+    float shiftY = mappedY - artUV.y;
+    vec2 frameYVec = atlasStep.zw * 46.0;
+    vec2 sampleUV = clamp(atlasUV + atlasCropX.xy * shiftX + frameYVec * shiftY, atlasBounds.xy, atlasBounds.zw);
+
+    // Rounded top-corner mask so full-bleed art stays cleanly tucked inside the painted bronze outer frame.
+    float cornerR = 0.046;
+    vec2 topCorner = vec2(
+      max(0.0, cornerR - min(artUV.x, 1.0 - artUV.x)),
+      max(0.0, cornerR - (1.0 - artUV.y))
+    );
+    float roundTop = 1.0 - smoothstep(cornerR - 0.008, cornerR + 0.004, length(topCorner));
+
+    // Crisp side & top edges cleanly nested inside the painted antique-bronze outer frame.
+    float side = smoothstep(0.0, 0.010, min(artUV.x, 1.0 - artUV.x));
+    float top = smoothstep(0.0, 0.010, 1.0 - artUV.y);
+
+    // Soft progressive edge blur only across the final strip kissing M1 (y ~ 168..226), leaving lower text plate 100% crisp!
+    float blurAmt = smoothstep(0.28, 0.04, artUV.y);
+    vec4 paint;
+    if (blurAmt > 0.01) {
+      float r1 = blurAmt * 2.6;
+      float r2 = blurAmt * 5.2;
+      vec2 sx1 = atlasStep.xy * r1;
+      vec2 sy1 = atlasStep.zw * r1;
+      vec2 sx2 = atlasStep.xy * r2;
+      vec2 sy2 = atlasStep.zw * r2;
+
+      paint  = sampleClamped(sampleUV) * 0.16;
+      // Inner ring (8 taps)
+      paint += sampleClamped(sampleUV + sx1) * 0.075;
+      paint += sampleClamped(sampleUV - sx1) * 0.075;
+      paint += sampleClamped(sampleUV + sy1) * 0.075;
+      paint += sampleClamped(sampleUV - sy1) * 0.075;
+      paint += sampleClamped(sampleUV + (sx1 + sy1) * 0.707) * 0.065;
+      paint += sampleClamped(sampleUV + (-sx1 + sy1) * 0.707) * 0.065;
+      paint += sampleClamped(sampleUV + (sx1 - sy1) * 0.707) * 0.065;
+      paint += sampleClamped(sampleUV + (-sx1 - sy1) * 0.707) * 0.065;
+      // Outer ring (8 taps) for true dreamy depth-of-field blur
+      paint += sampleClamped(sampleUV + sx2) * 0.04;
+      paint += sampleClamped(sampleUV - sx2) * 0.04;
+      paint += sampleClamped(sampleUV + sy2) * 0.04;
+      paint += sampleClamped(sampleUV - sy2) * 0.04;
+      paint += sampleClamped(sampleUV + (sx2 + sy2) * 0.707) * 0.03;
+      paint += sampleClamped(sampleUV + (-sx2 + sy2) * 0.707) * 0.03;
+      paint += sampleClamped(sampleUV + (sx2 - sy2) * 0.707) * 0.03;
+      paint += sampleClamped(sampleUV + (-sx2 - sy2) * 0.707) * 0.03;
+      paint *= tint;
+    } else {
+      paint = CCSampleWithAlphaSeparated(cc_spriteTexture, sampleUV) * tint;
+    }
+
+    // Top-left ambient curtain shadow grounding the hanging cloth & flame cradle.
+    float dCurtain = length((artUV - vec2(0.11, 0.68)) / vec2(0.46, 0.42));
+    float drapeShade = mix(0.48, 1.0, smoothstep(0.0, 1.0, dCurtain));
+
+    // Clean feather ending directly behind M1 (y = 214..228) so 100% of the weathered slate-stone text plate remains untouched!
+    float edgeCurve = abs(artUV.x - 0.5) * 0.05;
+    float shadow = mix(0.54, 1.0, smoothstep(0.04, 0.28, artUV.y - edgeCurve * 0.4));
+    float bottomAlpha = smoothstep(0.02, 0.22, artUV.y - edgeCurve);
+    paint.rgb *= shadow * drapeShade;
+
+    float ink = side * top * roundTop * bottomAlpha;
     paint.a *= ink;
     return paint;
   }

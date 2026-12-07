@@ -283,6 +283,9 @@ export class SurvivalGame {
     cardBlocked(card: CombatCard): string {
         return this.combatRules.cardBlocked(card);
     }
+    cardConditionState(card: CombatCard) {
+        return this.combatRules.cardConditionState(card);
+    }
     discover(kind: CardKind | null): ActionResult {
         return this.rewardRules.discover(kind);
     }

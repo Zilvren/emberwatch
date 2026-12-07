@@ -2,7 +2,6 @@ import { CARD, CardDefinition, carriedWeight, isBattleCard, isLabyrinthRewardCar
 import { getScenario, hasId, nodeDefinition, NodeKind, playerMaxHealth, Route, type GameScenario } from '../content/GameScenario';
 import { FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches, isFistBattleReward } from '../content/FistCards';
 import { ASHEN_MAP_LAST_LAYER, ASHEN_MAP_OUTER_LANE, expeditionRoomId, nextMapNodes, pointRoomId, type ExpeditionMap } from '../content/ExpeditionMap';
-import { TRAIL_LANDMARKS, siteProfile, trailOfferRule, trailPace } from '../content/ExplorationTrail';
 import { EntryTierId, entryTier } from '../content/EntryTiers';
 import { battleEnemies, hasLivingEnemy, labyrinthRoomEncounters, validEnemyActions, type BattleEnemy } from '../content/LabyrinthEnemies';
 import { CAMP_RELICS, CAMP_SKILLS, type CampRelicId } from '../content/GateCamp';
@@ -131,39 +130,6 @@ function isFistChoiceValid(battle: Battle, definitions: Readonly<Record<string, 
     return false;
 }
 
-function validateTrail(map: ExpeditionMap, state: GameState, scenario: GameScenario): void {
-    const path = state.visited.slice();
-    if (map.activeNode !== null) path.push(map.activeNode);
-    if (!path.length) path.push(scenario.fixedNodeId);
-    requireValue(path, path.length === map.points.length && path.length <= ASHEN_MAP_LAST_LAYER + 1, 'trail length');
-    for (let i = 0; i < path.length; i++) {
-        const point = map.points[i];
-        const landmark = TRAIL_LANDMARKS.find(p => p.layer === i);
-        const fixedSite = TRAIL_LANDMARKS.some(p => p.id === point.id);
-        requireValue(point, point.layer === i && point.id === path[i] &&
-            (landmark ? point.id === landmark.id && point.lane === 0 : !fixedSite), 'trail location');
-        if (!landmark) {
-            const rule = trailOfferRule(i, trailPace(path.slice(0, i), scenario.nodes));
-            requireValue(point, rule !== 'two-battles' || scenario.nodes[point.id].type === 'battle', 'trail scavenge streak');
-        }
-        if (i < path.length - 1)
-            requireValue(point.next, point.next.length === 1 && point.next[0] === path[i + 1], 'inked trail');
-    }
-    const offer = map.points[path.length - 1].next;
-    const nextLandmark = TRAIL_LANDMARKS.find(point => point.layer === path.length);
-    if (path.length > ASHEN_MAP_LAST_LAYER) requireValue(offer, !offer.length, 'completed trail');
-    else if (nextLandmark) requireValue(offer, offer.length === 1 && offer[0] === nextLandmark.id, 'next landmark');
-    else {
-        requireValue(offer, offer.length === 2 && offer.every(id => hasId(scenario.nodes, id) &&
-            path.indexOf(id) < 0 && !TRAIL_LANDMARKS.some(p => p.id === id)), 'trail offer');
-        const sites = offer.map(id => scenario.nodes[id]);
-        const rule = trailOfferRule(path.length, trailPace(path, scenario.nodes));
-        requireValue(offer, siteProfile(sites[0]) !== siteProfile(sites[1]) &&
-            (rule !== 'two-battles' || sites.every(site => site.type === 'battle')) &&
-            (rule !== 'with-scavenge' || sites.some(site => site.type === 'scavenge')), 'trail offer types');
-    }
-}
-
 function validateExpeditionMap(state: GameState, scenario: GameScenario): ExpeditionMap | null {
     const map = state.expeditionMap;
     if (map === null) return null;
@@ -172,7 +138,7 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
     integer(map.seed, 0, 0xffffffff, 'map seed');
     list(map.points, (ASHEN_MAP_LAST_LAYER + 1) * (ASHEN_MAP_OUTER_LANE * 2 + 1), 'map points');
     const ids = new Set<NodeKind>(), positions = new Set<string>();
-    requireValue(map.mode, map.mode === undefined || map.mode === 'trail-v1', 'map mode');
+    requireValue((map as { mode?: unknown }).mode, (map as { mode?: unknown }).mode === undefined, 'map mode');
     requireValue(map.version, map.version === 2, 'map version');
     if (map.stage !== undefined) integer(map.stage, 1, Number.MAX_SAFE_INTEGER, 'map stage');
     for (const point of map.points) {
@@ -183,8 +149,7 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
         const coordinateId = `room-${point.layer + 1}-${point.lane + ASHEN_MAP_OUTER_LANE + 1}`;
         requireValue(point.id, (point.id === coordinateId || hasId(scenario.nodes, point.id)) &&
             !ids.has(point.id) && !positions.has(position), 'map point identity');
-        requireValue(point, hasId(scenario.nodes, pointRoomId(point)) &&
-            (!map.mode || point.room === undefined), 'map room');
+        requireValue(point, hasId(scenario.nodes, pointRoomId(point)), 'map room');
         ids.add(point.id);
         positions.add(position);
         list(point.next, 3, 'map connections');
@@ -194,24 +159,20 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
     const entrance = map.points[0];
     requireValue(entrance, entrance?.id === scenario.fixedNodeId && entrance.layer === 0 &&
         pointRoomId(entrance) === scenario.fixedNodeId, 'map entrance');
-    if (map.mode === 'trail-v1') {
-        validateTrail(map, state, scenario);
-    } else {
-        const destination = points.get('lampCourt');
-        requireValue(points, !!destination && pointRoomId(destination) === 'lampCourt' &&
-            destination.layer === ASHEN_MAP_LAST_LAYER, 'map destination');
-        for (const point of map.points) {
-            requireValue(point.next, (point.next.length === 0) === (point.id === 'lampCourt') &&
-                new Set(point.next).size === point.next.length && point.next.every((id) => {
-                    const next = points.get(id);
-                    return !!next && next.layer === point.layer + 1;
-                }), 'map connections');
-        }
-        const reachable = new Set<NodeKind>([entrance.id]);
-        for (const point of [...map.points].sort((a, b) => a.layer - b.layer))
-            if (reachable.has(point.id)) for (const next of point.next) reachable.add(next);
-        requireValue(reachable, reachable.size === points.size, 'map reachability');
+    const destination = points.get('lampCourt');
+    requireValue(points, !!destination && pointRoomId(destination) === 'lampCourt' &&
+        destination.layer === ASHEN_MAP_LAST_LAYER, 'map destination');
+    for (const point of map.points) {
+        requireValue(point.next, (point.next.length === 0) === (point.id === 'lampCourt') &&
+            new Set(point.next).size === point.next.length && point.next.every((id) => {
+                const next = points.get(id);
+                return !!next && next.layer === point.layer + 1;
+            }), 'map connections');
     }
+    const reachable = new Set<NodeKind>([entrance.id]);
+    for (const point of [...map.points].sort((a, b) => a.layer - b.layer))
+        if (reachable.has(point.id)) for (const next of point.next) reachable.add(next);
+    requireValue(reachable, reachable.size === points.size, 'map reachability');
 
     let last: NodeKind | undefined;
     for (const id of state.visited) {
@@ -247,7 +208,6 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
         if (phase === 'rest') requireValue(room, room?.type === 'rest', 'active map rest');
     }
     return {
-        ...(map.mode ? { mode: map.mode } : {}),
         seed: map.seed,
         points: map.points.map(({ id, layer, lane, next, room }) => ({
             id, layer, lane, next,

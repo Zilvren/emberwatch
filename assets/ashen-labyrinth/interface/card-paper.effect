@@ -59,7 +59,7 @@ CCProgram card-paper-fs %{
     vec4 grain = CCSampleWithAlphaSeparated(cc_spriteTexture, atlasUV);
     // All five stock tiles occupy the full height of the same atlas row.
     float depth = atlasUV.y - rulePaper.w;
-    float rules = smoothstep(-0.012, 0.018, depth);
+    float rules = smoothstep(-0.048, 0.056, depth);
     #if USE_PAINTED_VELLUM
       vec2 uv = vec2(fract(atlasUV.x * 5.0) * 0.5, atlasUV.y);
       vec3 pigment = texture(vellumMap, uv).rgb;

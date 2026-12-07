@@ -1,8 +1,38 @@
 # 卡牌稀有度
 
-适用项目为《The end》，范围为焦土迷宫的战斗卡和物资卡。更新于 2026-11-29。稀有度和通用牌底已在 `cyb/202611` 接入游戏和卡牌工坊，牌底观感和首轮投放平衡待玩家试玩。
+适用项目为《The end》，范围为焦土迷宫的战斗卡和物资卡。更新于 2026-12-05（状态：三档稀有度与哑光竖签实装已通过测试与构建，实机观感待玩家试玩最终确认）。OpenViking URI：`viking://~/resources/projects/the-end/designs/card-rarity.md`。
 
-## 已确认的规则
+## 2026-12-05 · 精简为三档稀有度与「沉灯全画 × 哑光竖签」表现
+
+用户确认将稀有度由四档精简为 **三档（低 → 高）**：
+
+| 档位 | 字段名 | 定位与迁移 | 竖签低饱和配色 |
+| --- | --- | --- | --- |
+| **普通** | `common` | 常规日常可用牌（如旧麻绳、常规基础战斗候选） | 哑光烟灰铁（`#322e39` / 边 `#aea69d`） |
+| **稀有** | `rare` | 进阶构筑与中坚装备/物资（原 11 张 `epic` 并入本档，含盾矛、封装电池等） | 哑光氧化雾灰青（`#263e4a` / 边 `#aaccd8` + 内微线） |
+| **罕见** | `scarce` | 极低频高价值关键牌（原 3 张 `legendary` 迁入本档：`dragon_blood`、`dragon_slayer`、`ration_voucher`） | 哑光沉灯暗金（`#433423` / 边 `#e5ca96` + 内微线） |
+
+### 视觉识别规则变更（2026-12-05 已确认）
+
+1. **统一外框，不再用大石拱区分稀有度**：全卡共用圆角暖古铜外框 + 45° 内切角内微线与暗灰紫黑曜石底，避免视觉臃肿或撞脸《杀戮尖塔》。
+2. **稀有度由低饱和哑光竖签颜色表达**：竖签挂在战斗牌左上沉灯余火下方 / 物资牌右上负重环下方，零星星、零图标；**竖签底部造型 + 竖排思源宋体两字区分类型**（攻击尖尾、技能切角平底、武器/能力双柱拱口、物资内凹票孔），**竖签配色区分普通 / 稀有 / 罕见**。
+3. **能量火焰全品级统一色**：战斗牌左上沉灯余火保持统一暖烬色（仅体力不足时熄为冷灰），绝不按稀有度变色，防止浅色误导低费。
+4. **投放权重**：`RewardRules.ts` 中 `STANDARD_GRADES = ['common', 'rare']`，第 0～16 层线性插值：`battle: { scarce: [0.014, 0.053], common: [74, 56], rare: [26, 44] }`，`supply: { scarce: [0.016, 0.070], common: [71, 60], rare: [29, 40] }`。
+
+### 当前实现路径与验证
+
+- 规则与数据：`assets/game/core/content/CardCatalog.ts`、`assets/game/core/systems/RewardRules.ts`、`assets/resources/data/cards.json`、`tests/card-rarity.test.cjs`
+- 界面与贴图：`assets/game/presentation/cards/CardPresentation.ts`、`assets/game/presentation/cards/SupplyCardFace.ts`、`assets/game/presentation/ui/RecipeCardView.ts`、`assets/ashen-labyrinth/interface/card-rarity.png`（保留 `card-rarity.plist` 原格位，`scarce` 复用 `legendary` 框槽，闲置 `epic` 列打包 12 枚竖签 + 余火 + 负重章 + 分割线）
+- 网页工坊：`tools/card-editor/editor.js`、`tools/card-editor/card-component.css`
+- 验证状态：2026-12-05 `typecheck`、`check:architecture`、`npm test`（218/218）与 `npm run build:web` 全部通过；实机 `1440×900` 浏览器核查战斗手牌、熄灰态、物资奖励与牌组弹窗正常；最终视觉满意度待用户实机试玩确认。
+
+---
+
+## 历史四档设计与评审归档（2026-11-28 ～ 2026-11-29）
+
+以下保留四档时期的石拱卡框与通用牌底演进记录，作为历史决策参考：
+
+## 已确认的规则（2026-11-29 历史版）
 
 稀有度表示一张卡在对应奖励来源里有多难遇到。当普通战斗卡更适合当前牌组，或普通物资的兑换价值和重量更适合剩余的行囊空间时，玩家有理由选择更常见的卡。
 
@@ -14,13 +44,13 @@
 
 2026-11-28 玩家确认，四档完全依靠卡框自身的造型与配色辨认，战斗卡与物资卡共用，画风沿用焦土迷宫。普通卡用近乎平直的暖石顶边和轻微切角。从稀有开始，两肩抬起，形成第一道完整的冷蓝石拱。史诗沿用稀有卡的单拱。按玩家指定的手牌辨识度标准，本轮选用宽阴刻，暗紫拱面上凿出一段折返的迷宫纹，槽底压暗，槽口保留灰紫色的受光边。玩家同意采用更亮、更尖的传说金框。
 
-正式卡面从同一图集取画，覆盖战斗手牌、发现和搜刮奖励，以及牌堆、行囊和仓库的大卡。工坊的「物资卡」和战斗卡奖励设置可编辑稀有度、同档权重，预览使用同一图集。随机牌及物资卡未填档位时按普通处理。仅固定发放的基础牌与临时牌使用现有牌面。首轮把封装电池设为稀有、旧城配给券设为传说，旧麻绳按普通投放。战斗候选中的盾矛为史诗，屠龙宝刀和龙血为传说。四档均可在工坊配置。
+正式卡面从同一图集取画，覆盖战斗手牌、发现和搜刮奖励，以及牌堆、行囊和仓库的大卡。工坊的「物资卡」和战斗卡奖励设置可编辑稀有度、同档权重，预览使用同一图集。随机牌及物资卡未填档位时按普通处理。仅固定发放的基础牌与临时牌使用现有牌面。首轮把封装电池设为稀有、封章补给券设为罕见，旧麻绳按普通投放。战斗候选中的盾矛为史诗，屠龙宝刀和龙血为传说。四档均可在工坊配置。
 
 在 Pink/Cocos 隔离战斗预览中，将同一张「滑步」放在同一手牌位置，固定暗紫石材、迷宫线宽、雕刻深度和左上方光照，只切换凹凸方向。在 1440×900 和 1024×768 两种窗口里，阴刻槽底的连续暗部都更容易看清转折。浮雕顶面的亮部接近拱面原有的高光。对照图上方是框面细节，下方是 1024×768 窗口的手牌原尺寸截取。卡名、体力、插画与游戏状态已逐项核对。这次试排用于选定雕法，四档并排辨识仍待后续评审。[原尺寸雕法对照](card-rarity-frames/single-arch-carving/hand-comparison.png) · [战斗手牌全景](card-rarity-frames/single-arch-carving/battle-hand-1024.png) · [史诗卡透明样框](card-rarity-frames/single-arch-carving/epic-incised.png)
 
-获准采用的传说方案保留单拱，将拱顶收为浅尖，两肩随拱梁各向外挑出一个短尖。拱顶朝光的切面用浅金黄，长边和底框也有金色受光面，凹槽保留暖褐与灰紫暗部。拱肩的迷宫纹沿两条侧边走到底边，在下框的阶形折返处接成完整图案。[同一张「滑步」的史诗与传说](card-rarity-frames/gold-gate/combat.png) · [同一张「旧城配给券」的两档卡框](card-rarity-frames/gold-gate/supplies.png)
+获准采用的传说方案保留单拱，将拱顶收为浅尖，两肩随拱梁各向外挑出一个短尖。拱顶朝光的切面用浅金黄，长边和底框也有金色受光面，凹槽保留暖褐与灰紫暗部。拱肩的迷宫纹沿两条侧边走到底边，在下框的阶形折返处接成完整图案。[同一张「滑步」的史诗与传说](card-rarity-frames/gold-gate/combat.png) · [同一张「封章补给券」的两档卡框](card-rarity-frames/gold-gate/supplies.png)
 
-在 1440×900 和 1024×768 的隔离战斗预览中，固定同一张「滑步」的位置切换两副框，比对名称、体力、插画和效果区域的截图像素，两种窗口均一致。把两副框分别套在相邻的两张「滑步」时，小窗口手牌中仍能看到金框尖顶和外肩。物资预制体另核对了「旧城配给券」的居中名称、价值 6 物资点和砝码上的 1。试排前后导出的游戏状态一致。透明样框为 568×952 像素，可叠在 224×340 设计单位的卡面外。[小窗口战斗手牌](card-rarity-frames/gold-gate/battle-hand-1024.png) · [传说透明样框](card-rarity-frames/gold-gate/legendary-frame.png) · [轮廓参照](card-rarity-frames/gold-gate/construction.png) · [原画](card-rarity-frames/gold-gate/painted-source.png) · [绘制提示](card-rarity-frames/gold-gate/imagegen-prompt.txt)
+在 1440×900 和 1024×768 的隔离战斗预览中，固定同一张「滑步」的位置切换两副框，比对名称、体力、插画和效果区域的截图像素，两种窗口均一致。把两副框分别套在相邻的两张「滑步」时，小窗口手牌中仍能看到金框尖顶和外肩。物资预制体另核对了「封章补给券」的居中名称、价值 6 物资点和砝码上的 1。试排前后导出的游戏状态一致。透明样框为 568×952 像素，可叠在 224×340 设计单位的卡面外。[小窗口战斗手牌](card-rarity-frames/gold-gate/battle-hand-1024.png) · [传说透明样框](card-rarity-frames/gold-gate/legendary-frame.png) · [轮廓参照](card-rarity-frames/gold-gate/construction.png) · [原画](card-rarity-frames/gold-gate/painted-source.png) · [绘制提示](card-rarity-frames/gold-gate/imagegen-prompt.txt)
 
 早期样稿先后尝试了卡名上方的独立小场景和与拱框连成一体的石阶。玩家认为前者突兀，后者的四档仍难以分辨。下表和配图记录已评审的内拱样稿。
 
@@ -35,7 +65,7 @@
 
 石料的灰紫背光、暖杏受光面和哑光笔触取自游戏已经使用的上行石阶牌背、下行拱廊牌背和石廊原画。四档共用向两肩过渡的浅拱、略微内收的长边与收脚。金线沿雕刻的受光面走，静止时也能看清。[与现有抽牌背同场对照](card-rarity-frames/stone-arch/game-art-comparison.png) · [金框掠光动效](card-rarity-frames/stone-arch/legendary-sheen.webp)
 
-在隔离的 Pink/Cocos Web 游戏构建中，以同一张「旧城配给券」和同一张「逆相探针」比较四档，核对名称、插画、价值与砝码、体力和效果。又在检修暗槽的搜刮界面与实际战斗手牌中试排，检查了 1440×900、1024×768 两种窗口。手牌中的两张「滑步」临时套用史诗和传说框，用于比较相同插画的轮廓。试排只改变本次画面，前后导出的游戏状态一致。[四档物资卡](card-rarity-frames/stone-arch/supplies.png) · [四档战斗卡](card-rarity-frames/stone-arch/combat.png) · [搜刮界面](card-rarity-frames/stone-arch/loot-scene.png) · [战斗手牌](card-rarity-frames/stone-arch/battle-hand.png) · [小窗口手牌](card-rarity-frames/stone-arch/battle-hand-small.png)
+在隔离的 Pink/Cocos Web 游戏构建中，以同一张「封章补给券」和同一张「逆相探针」比较四档，核对名称、插画、价值与砝码、体力和效果。又在检修暗槽的搜刮界面与实际战斗手牌中试排，检查了 1440×900、1024×768 两种窗口。手牌中的两张「滑步」临时套用史诗和传说框，用于比较相同插画的轮廓。试排只改变本次画面，前后导出的游戏状态一致。[四档物资卡](card-rarity-frames/stone-arch/supplies.png) · [四档战斗卡](card-rarity-frames/stone-arch/combat.png) · [搜刮界面](card-rarity-frames/stone-arch/loot-scene.png) · [战斗手牌](card-rarity-frames/stone-arch/battle-hand.png) · [小窗口手牌](card-rarity-frames/stone-arch/battle-hand-small.png)
 
 该轮试排图集按左上、右上、左下、右下排列，每格 568×952 像素，对应 284×476 设计单位。美术参照在 `art-source/ashen-labyrinth/combat-ui/`，场景原画在 `assets/ashen-survivor/light-cut-passage.png`。[透明卡框图集](card-rarity-frames/stone-arch/frames.png) · [拱肩绘制原图](card-rarity-frames/stone-arch/painted-lintels.png) · [ImageGen 内置工具绘制提示](card-rarity-frames/stone-arch/imagegen-prompts.txt)
 

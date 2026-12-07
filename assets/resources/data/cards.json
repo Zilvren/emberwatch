@@ -191,11 +191,11 @@
     },
     {
       "id": "cash",
-      "name": "旧世界现金",
+      "name": "遗落旧币",
       "tag": "遗物 · 无战斗效果",
       "cost": 0,
       "weight": 10,
-      "text": "沉重的旧世界遗物",
+      "text": "沉重的迷宫旧遗物",
       "color": "#a59a78",
       "art": "cash",
       "role": "cash",
@@ -513,7 +513,7 @@
     },
     {
       "id": "lab_crust",
-      "name": "盐壳护板",
+      "name": "焦壳护板",
       "tag": "技能 · 防御",
       "cost": 1,
       "weight": 0,
@@ -927,7 +927,7 @@
     },
     {
       "id": "steel_spear",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "钢头长矛",
       "tag": "武器 · 合成产物",
       "cost": 2,
@@ -953,7 +953,7 @@
     },
     {
       "id": "shield_spear",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "盾矛",
       "tag": "武器 · 合成产物 · 占用2格",
       "cost": 2,
@@ -980,7 +980,7 @@
     },
     {
       "id": "shield_spear_charge",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "盾矛冲阵",
       "tag": "盾矛配套 · 攻击",
       "cost": 1,
@@ -1004,7 +1004,7 @@
     },
     {
       "id": "shield_spear_guard",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "盾矛护阵",
       "tag": "盾矛配套 · 攻防",
       "cost": 1,
@@ -1071,7 +1071,7 @@
     },
     {
       "id": "whetstone_3",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "磨刀石·三阶",
       "tag": "技能 · 合成材料",
       "cost": 1,
@@ -1093,7 +1093,7 @@
     },
     {
       "id": "dragon_blood",
-      "rarity": "legendary",
+      "rarity": "scarce",
       "name": "龙血",
       "tag": "稀有合成材料",
       "cost": 1,
@@ -1141,7 +1141,7 @@
     },
     {
       "id": "honed_knife",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "精磨菜刀",
       "tag": "武器 · 合成产物",
       "cost": 2,
@@ -1167,7 +1167,7 @@
     },
     {
       "id": "dragon_slayer",
-      "rarity": "legendary",
+      "rarity": "scarce",
       "name": "屠龙宝刀",
       "tag": "武器 · 合成产物",
       "cost": 2,
@@ -1271,7 +1271,7 @@
       "tag": "物资 · 电料",
       "cost": 0,
       "weight": 6,
-      "text": "铜触点上的封蜡很完整，壳上还能辨出出厂日期。",
+      "text": "铜触点上的封蜡很完整，壳面还留着清晰的刻号。",
       "color": "#87a895",
       "art": "battery",
       "role": "supply",
@@ -1287,12 +1287,12 @@
     },
     {
       "id": "ration_voucher",
-      "rarity": "legendary",
-      "name": "旧城配给券",
+      "rarity": "scarce",
+      "name": "封章补给券",
       "tag": "物资 · 票据",
       "cost": 0,
       "weight": 1,
-      "text": "薄纸上盖着旧城粮站的红章，右下角的编号还在。",
+      "text": "暗纸上压着迷宫封章的红印，右下角的编号还在。",
       "color": "#bd927e",
       "art": "cash",
       "role": "supply",
@@ -1485,7 +1485,7 @@
     },
     {
       "id": "fist_triple",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "三连拳",
       "tag": "拳流派 · 三连收招",
       "cost": 2,
@@ -1509,7 +1509,7 @@
     },
     {
       "id": "fist_straight_three",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "直拳三连",
       "tag": "拳流派 · 三连收招",
       "cost": 2,
@@ -1532,7 +1532,7 @@
     },
     {
       "id": "fist_chain_counter",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "连环反击",
       "tag": "拳流派 · 三连收招",
       "cost": 2,
@@ -1559,7 +1559,7 @@
     },
     {
       "id": "fist_straight_four",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "直拳四连",
       "tag": "拳流派 · 四连收招",
       "cost": 3,
@@ -1584,7 +1584,7 @@
     },
     {
       "id": "fist_parry_four",
-      "rarity": "epic",
+      "rarity": "rare",
       "name": "招架四连",
       "tag": "拳流派 · 四连收招",
       "cost": 3,

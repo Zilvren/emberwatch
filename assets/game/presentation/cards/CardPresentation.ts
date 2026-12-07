@@ -13,18 +13,23 @@ import {
     Material,
     Node,
     Prefab,
+    Rect,
     ScrollView,
+    Size,
     Sprite,
     SpriteAtlas,
     SpriteFrame,
     Texture2D,
+    Tween,
+    tween,
+    UIOpacity,
     UITransform,
     Vec2,
+    Vec3,
     Vec4,
 } from 'cc';
-import { CARD, CardDefinition, CardKind, titleColor, type CardRarity } from '../../core/content/CardCatalog';
+import { CARD, CardDefinition, CardKind, titleColor, type CardConditionState, type CardRarity } from '../../core/content/CardCatalog';
 import { PaperPanel } from '../primitives/PaperPanel';
-import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { SupplyCardFace } from './SupplyCardFace';
 import {
     CARD_READING_START,
@@ -32,15 +37,128 @@ import {
     cardReferenceViewModel,
     cardViewModel,
     type CardDisplayModel,
+    type CardFrameType,
     type CardViewOptions,
 } from './CardViewModel';
 import type { CardDesignReference } from './CardDesignReference';
 const { ccclass, property } = _decorator;
-export function cardIllustration(atlas: SpriteAtlas | null, frames: readonly SpriteFrame[],
-    kind: string, art: string, artIndex: number) {
-    const painting = atlas?.getSpriteFrame(kind) ?? atlas?.getSpriteFrame(art) ?? null;
-    return { painting, frame: painting ?? frames[artIndex] ?? frames[2] ?? null };
+
+const FRAME_TYPES: readonly CardFrameType[] = ['attack', 'skill', 'weapon', 'supply'];
+const FRAME_RARITIES: readonly CardRarity[] = ['common', 'rare', 'scarce'];
+
+const CARD_SERIF_FONT = '"Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif';
+const CARD_NUMERAL_FONT = '"Arial Rounded MT", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif';
+
+const RARITY_LABEL_INK: Record<CardRarity, string> = {
+    common: '#bcb4ab',
+    rare: '#96b8ce',
+    scarce: '#d6ba78',
+};
+
+function applySerifFont(label: Label | null, fontFamily = CARD_SERIF_FONT): void {
+    if (!label) return;
+    label.useSystemFont = true;
+    label.fontFamily = fontFamily;
 }
+
+interface CardAtlasSprites {
+    sideTabs: Record<CardFrameType, Record<CardRarity, SpriteFrame>>;
+    flameActive: SpriteFrame;
+    flameBlocked: SpriteFrame;
+    weightRing: SpriteFrame;
+    titleDivider: SpriteFrame;
+    conditionUnmet: SpriteFrame;
+    conditionReady: SpriteFrame;
+    readyBorderGlow: SpriteFrame;
+}
+
+const spriteCache = new WeakMap<object, CardAtlasSprites>();
+
+function sliceAtlasFrame(base: SpriteFrame, x: number, y: number, w: number, h: number): SpriteFrame {
+    const sf = new SpriteFrame();
+    sf.reset({
+        texture: base.texture,
+        rect: new Rect(x, y, w, h),
+        originalSize: new Size(w, h),
+        offset: new Vec2(0, 0),
+        isRotate: false,
+    });
+    sf.packable = false;
+    return sf;
+}
+
+function getAtlasSprites(atlas: SpriteAtlas | null): CardAtlasSprites | null {
+    const base = atlas?.getSpriteFrame('common');
+    if (!base?.texture) return null;
+    const cached = spriteCache.get(base.texture);
+    if (cached) return cached;
+
+    const sideTabs = {} as Record<CardFrameType, Record<CardRarity, SpriteFrame>>;
+    FRAME_TYPES.forEach((type, ti) => {
+        sideTabs[type] = {} as Record<CardRarity, SpriteFrame>;
+        FRAME_RARITIES.forEach((rarity, ri) => {
+            sideTabs[type][rarity] = sliceAtlasFrame(base, 1024 + ri * 160, ti * 256, 160, 256);
+        });
+    });
+
+    const sprites: CardAtlasSprites = {
+        sideTabs,
+        flameActive: sliceAtlasFrame(base, 1024, 1024, 256, 288),
+        flameBlocked: sliceAtlasFrame(base, 1280, 1024, 256, 288),
+        weightRing: sliceAtlasFrame(base, 1024, 1312, 256, 256),
+        titleDivider: sliceAtlasFrame(base, 1280, 1312, 256, 188),
+        conditionUnmet: sliceAtlasFrame(base, 1280, 1504, 64, 64),
+        conditionReady: sliceAtlasFrame(base, 1344, 1504, 64, 64),
+        readyBorderGlow: (() => {
+            const sf = sliceAtlasFrame(base, 1408, 1504, 96, 96);
+            sf.insetTop = 32;
+            sf.insetBottom = 32;
+            sf.insetLeft = 32;
+            sf.insetRight = 32;
+            return sf;
+        })(),
+    };
+    spriteCache.set(base.texture, sprites);
+    return sprites;
+}
+
+function atlasFrameNameForRarity(rarity?: CardRarity): string {
+    if (rarity === 'scarce') return 'legendary';
+    return rarity ?? 'common';
+}
+
+/** Explicit card-id -> atlas frame bindings so every card resolves to fitting native art (never mismatched fallbacks). */
+const CARD_ART_ALIASES: Readonly<Record<string, string>> = {
+    club_hit: 'long_wood_stick',
+    cover: 'metal_guard',
+    thrust: 'scrap_blade',
+    fist_breath: 'lab_vent',
+    fist_stance: 'lab_calibration',
+    fist_switch: 'lab_step',
+    fist_follow: 'lab_opening',
+    fist_parry: 'lab_bracelet',
+    fist_parry_counter: 'lab_return_shield',
+    fist_chain_counter: 'lab_return_shield',
+    fist_parry_four: 'lab_crust',
+};
+
+export function cardIllustration(
+    atlas: SpriteAtlas | null,
+    frames: readonly SpriteFrame[],
+    kind: string,
+    art: string,
+    artIndex: number,
+    craftAtlas: SpriteAtlas | null = null
+) {
+    const resolvedKey = CARD_ART_ALIASES[kind] ?? kind;
+    const exactPainting = atlas?.getSpriteFrame(resolvedKey) ?? null;
+    if (exactPainting) return { painting: exactPainting, cutout: null, frame: exactPainting };
+    const craftCutout = craftAtlas?.getSpriteFrame(resolvedKey) ?? null;
+    if (craftCutout) return { painting: null, cutout: craftCutout, frame: craftCutout };
+    const fallbackPainting = atlas?.getSpriteFrame(art) ?? null;
+    return { painting: fallbackPainting, cutout: null, frame: fallbackPainting ?? frames[artIndex] ?? frames[2] ?? null };
+}
+
 @ccclass('CardPresentation')
 export class CardPresentation extends Component {
     @property(Label) costLabel: Label | null = null;
@@ -56,6 +174,7 @@ export class CardPresentation extends Component {
     @property(Label) weightLabel: Label | null = null;
     @property(Sprite) artwork: Sprite | null = null;
     @property(SpriteAtlas) labyrinthArt: SpriteAtlas | null = null;
+    @property(SpriteAtlas) craftArt: SpriteAtlas | null = null;
     @property(SpriteAtlas) rarityAtlas: SpriteAtlas | null = null;
     @property(SpriteAtlas) cardStock: SpriteAtlas | null = null;
     @property(Texture2D) vellumMap: Texture2D | null = null;
@@ -72,12 +191,29 @@ export class CardPresentation extends Component {
     @property(Node) frontContent: Node | null = null;
     @property(Prefab) supplyFacePrefab: Prefab | null = null;
     private supplyFace: SupplyCardFace | null = null;
+    private supplyBadgeHost: Node | null = null;
+    private sideTabNode: Node | null = null;
+    private sideTabSprite: Sprite | null = null;
+    private sideTabLabel: Label | null = null;
+    private titleDividerNode: Node | null = null;
+    private titleDividerSprite: Sprite | null = null;
+    private conditionGemNode: Node | null = null;
+    private conditionGemSprite: Sprite | null = null;
+    private conditionGemOpacity: UIOpacity | null = null;
+    private readyGlowNode: Node | null = null;
+    private readyGlowSprite: Sprite | null = null;
+    private readyGlowOpacity: UIOpacity | null = null;
+    private conditionState: CardConditionState = 'none';
+    private conditionReduced = false;
+    private conditionCardKey = '';
+    private costSealSprite: Sprite | null = null;
     private rarity?: CardRarity;
-    private faceSurface?: { node: Node; paper: Sprite; trim: Sprite };
+    private faceSurface?: { node: Node; trimNode: Node; paper: Sprite; trim: Sprite };
     private rulePaperMaterial: Material | null = null;
     private rulesStart = CARD_RULES_START;
     private illustrationMaterial: Material | null = null;
     private finishedArtFrame: SpriteFrame | null = null;
+    private finishedArtSprite: Sprite | null = null;
     @property(Node) detailsViewport: Node | null = null;
     @property(Label) detailsLabel: Label | null = null;
     @property({
@@ -91,8 +227,8 @@ export class CardPresentation extends Component {
     illustrations: SpriteFrame[] = [];
     @property(AnimationClip) drawClip: AnimationClip | null = null;
     @property(AnimationClip) playClip: AnimationClip | null = null;
-    @property(Color) normalText = new Color(105, 83, 77, 255);
-    @property(Color) blockedText = new Color(144, 73, 62, 255);
+    @property(Color) normalText = new Color(182, 170, 160, 255);
+    @property(Color) blockedText = new Color(216, 138, 124, 255);
     cardId = '';
     kind: CardKind = 'attack';
     private impact: (() => void) | null = null;
@@ -103,6 +239,7 @@ export class CardPresentation extends Component {
     private rageReady = false;
     private caption = '';
     expanded = false;
+
     onLoad(): void {
         this.getComponent(Animation)?.on(Animation.EventType.FINISHED, this.finished, this);
         if (this.detailsViewport && this.detailsLabel) {
@@ -118,12 +255,19 @@ export class CardPresentation extends Component {
         }
         if (this.labyrinthArt && this.labyrinthTheme) this.layoutPaintedFace();
     }
+
+    onDisable(): void {
+        this.stopConditionGemTweens();
+    }
+
     onDestroy(): void {
+        this.stopConditionGemTweens();
         this.getComponent(Animation)?.off(Animation.EventType.FINISHED, this.finished, this);
         this.finishedArtFrame?.off(SpriteFrame.EVENT_UV_UPDATED, this.updateIllustrationUV, this);
         this.illustrationMaterial?.destroy();
         this.rulePaperMaterial?.destroy();
     }
+
     configure(
         kind: CardKind,
         blocked = '',
@@ -131,10 +275,11 @@ export class CardPresentation extends Component {
         id = '',
         definitions: Readonly<Record<string, CardDefinition>> = CARD,
         costUnit = '物资',
-        options: CardViewOptions & { expandedHint?: string } = {}
+        options: CardViewOptions & { expandedHint?: string; reduced?: boolean } = {}
     ): void {
         this.fieldFace = !!options.field;
         this.rageReady = !!options.rageReady;
+        this.conditionReduced = !!options.reduced;
         this.showModel(
             cardViewModel(definitions[kind], definitions, costUnit, options),
             blocked,
@@ -143,6 +288,7 @@ export class CardPresentation extends Component {
             options.expandedHint
         );
     }
+
     configureReference(
         data: CardDesignReference,
         blocked = '',
@@ -151,8 +297,10 @@ export class CardPresentation extends Component {
     ): void {
         this.fieldFace = false;
         this.rageReady = false;
+        this.conditionReduced = false;
         this.showModel(cardReferenceViewModel(data), blocked, caption, id);
     }
+
     private showModel(
         model: CardDisplayModel,
         blocked: string,
@@ -161,16 +309,20 @@ export class CardPresentation extends Component {
         expandedHint?: string
     ): void {
         const material = this.labyrinthTheme?.json ?? this.theme?.json;
+        const painted = !!(this.labyrinthArt && this.labyrinthTheme);
         this.showSurface(model.rarity);
         const supply = model.supplyWeight !== undefined;
         const expanded =
             expandedHint !== undefined && this.expanded && this.cardId === id && this.kind === model.id && !supply;
+
         if (supply && !this.supplyFace && this.supplyFacePrefab && this.visualRoot) {
             const node = instantiate(this.supplyFacePrefab);
             node.parent = this.visualRoot;
             const paper = this.panel!.getComponent(UITransform)!;
             const face = node.getComponent(UITransform)!;
-            node.setScale(paper.width / face.width, paper.height / face.height, 1);
+            const sx = paper.width / face.width;
+            const sy = paper.height / face.height;
+            node.setScale(sx, sy, 1);
             this.supplyFace = node.getComponent(SupplyCardFace)!;
             if (this.illustrationEffect) {
                 const picture = this.supplyFace.picture.node;
@@ -178,58 +330,111 @@ export class CardPresentation extends Component {
                 if (backing) backing.enabled = false;
                 const graphic = picture.getComponent(Graphics);
                 if (graphic) graphic.enabled = false;
-                this.inkShadow(this.supplyFace.nameLabel, 128);
-                this.inkShadow(this.supplyFace.valueLabel);
+                this.inkShadow(this.supplyFace.nameLabel, 220);
+                this.inkShadow(this.supplyFace.valueLabel, 195);
             }
+            if (painted && this.supplyFace.weightMark) {
+                const host = new Node('SupplyBadgeHost');
+                host.layer = this.visualRoot.layer;
+                this.visualRoot.addChild(host);
+                host.setScale(sx, sy, 1);
+                this.supplyFace.weightMark.parent = host;
+                this.supplyBadgeHost = host;
+            }
+            this.syncLayerOrder();
         }
         if (this.supplyFace) this.supplyFace.node.active = supply;
+        if (this.supplyBadgeHost) this.supplyBadgeHost.active = supply;
+
         const separateFace = !!this.supplyFace?.node.active;
         const footer = this.visualRoot?.getChildByName('FooterRule');
-        if (footer) footer.active = !separateFace;
+        if (footer) footer.active = !separateFace && !painted;
         if (this.titleLabel) this.titleLabel.node.active = !separateFace;
         if (this.statusLabel) this.statusLabel.node.active = !separateFace;
+
         this.kind = model.id;
         this.cardId = id;
         this.blocked = blocked;
         this.caption =
-            model.longDescription && caption === '点击 / 拖动' ? '长按查看说明' : caption;
-        this.rulesStart = CARD_RULES_START;
+            model.longDescription && caption === '点击 / 拖动'
+                ? '长按查看说明'
+                : painted && caption === '点击 / 拖动'
+                  ? ''
+                  : caption;
+        this.rulesStart = painted ? 0.71 : CARD_RULES_START;
         this.setExpanded(expanded, expandedHint);
+
         if (this.detailsLabel) this.detailsLabel.string = model.fullDescription;
         if (this.costLabel) this.costLabel.string = model.cost;
         if (this.costUnitLabel) this.costUnitLabel.string = model.costUnit;
         if (this.costBadge) this.costBadge.active = model.showCost;
+
+        const effectiveRarity: CardRarity = model.rarity ?? 'common';
         if (this.titleLabel) {
             this.titleLabel.string = model.displayTitle;
-            this.titleLabel.color = new Color().fromHEX(material?.colors.ink ?? '#454238');
+            this.titleLabel.color = new Color().fromHEX(painted ? '#f4ebd9' : (material?.colors.ink ?? '#454238'));
         }
         if (this.typeLabel) {
-            this.typeLabel.string = model.tag;
+            this.typeLabel.string = painted ? model.plaqueLabel : model.tag;
             this.typeLabel.color = new Color().fromHEX(
-                material?.card.typeText ?? titleColor(model.accent)
+                painted ? RARITY_LABEL_INK[effectiveRarity] : (material?.card.typeText ?? titleColor(model.accent))
             );
         }
         if (this.effectLabel) {
             this.effectLabel.string = model.effect;
-            const faceHeight = this.panel?.getComponent(UITransform)?.height;
-            if (this.rulePaperMaterial && faceHeight)
-                this.effectLabel.node.setPosition(0, -faceHeight * (model.description ? .183 : .242));
+            const faceSize = this.panel?.getComponent(UITransform);
+            if (painted && faceSize) {
+                const w = faceSize.width, h = faceSize.height;
+                this.effectLabel.node.setPosition(0, -h * (model.description ? 0.322 : 0.354));
+                this.effectLabel.node.getComponent(UITransform)?.setContentSize(
+                    w - 28,
+                    h * (model.description ? 0.085 : 0.140)
+                );
+            } else if (this.rulePaperMaterial && faceSize) {
+                this.effectLabel.node.setPosition(0, -faceSize.height * (model.description ? 0.183 : 0.242));
+            }
         }
         if (this.descriptionLabel) {
             this.descriptionLabel.string = this.effectLabel
                 ? model.description
                 : model.effect + (model.description ? '\n' + model.description : '');
             this.descriptionLabel.overflow = Label.Overflow.SHRINK;
+            if (painted) {
+                // Combat secondary rules lines ("施加 2 蚀血", "下回合少抽 1 张") share readable warm-ivory ink with primary effect!
+                this.descriptionLabel.color = new Color().fromHEX(supply ? '#968e88' : '#dad2c8');
+            }
         }
         if (this.statusLabel) this.statusLabel.color = blocked ? this.blockedText : this.normalText;
         if (this.weightLabel) this.weightLabel.string = model.weight;
-        const { frame, painting } = cardIllustration(this.labyrinthArt, this.illustrations,
-            model.artKey ?? model.id, model.art, model.artIndex);
+
+        const { frame, painting, cutout } = cardIllustration(
+            this.labyrinthArt,
+            this.illustrations,
+            model.artKey ?? model.id,
+            model.art,
+            model.artIndex,
+            this.craftArt
+        );
         if (this.artwork) {
             this.artwork.spriteFrame = frame;
+            if (painted && this.panel) {
+                const faceBounds = this.panel.getComponent(UITransform);
+                if (faceBounds) {
+                    const fw = faceBounds.width, fh = faceBounds.height;
+                    if (cutout) {
+                        const sz = Math.round(fw * 0.64);
+                        this.artwork.node.setPosition(fw * (14 / 224), fh * (46 / 340), 0);
+                        this.artwork.node.getComponent(UITransform)?.setContentSize(sz, sz);
+                    } else {
+                        this.artwork.node.setPosition(0, fh * (53 / 340), 0);
+                        this.artwork.node.getComponent(UITransform)?.setContentSize(fw - 6, fh * (230 / 340));
+                    }
+                }
+            }
             if (this.illustrationEffect)
-                this.artwork.color = blocked ? new Color(167, 154, 165) : Color.WHITE;
+                this.artwork.color = blocked ? new Color(158, 146, 158) : Color.WHITE;
         }
+
         const keywords = model.keywords.filter((word) => {
             if (word === '本场临时') return this.compact;
             if (word === '拳流派' || word === '连击') return this.compact || model.tag.indexOf(word) < 0;
@@ -237,43 +442,234 @@ export class CardPresentation extends Component {
                 word === '可作为合成材料' || word === '已有搭配 · 缺此材料';
         });
         this.showKeywords(keywords);
+
+        const sprites = painted ? getAtlasSprites(this.rarityAtlas) : null;
+        const faceSize = this.panel?.getComponent(UITransform);
+        if (this.sideTabNode && this.sideTabSprite) {
+            const showTab = !!(sprites && !this.expanded);
+            this.sideTabNode.active = showTab;
+            if (sprites && faceSize) {
+                const w = faceSize.width, h = faceSize.height;
+                const tabW = w * (68 / 224);
+                const tabH = h * (126 / 340);
+                this.sideTabSprite.spriteFrame = sprites.sideTabs[model.frameType][effectiveRarity];
+                // All 4 compact cloth curtains tuck seamlessly BEHIND the top-left flame / weight badge (zero gap!).
+                this.sideTabNode.setPosition(-w * (79 / 224), h * (58 / 340), 0);
+                this.sideTabNode.getComponent(UITransform)?.setContentSize(tabW, tabH);
+                if (this.sideTabLabel) {
+                    this.sideTabLabel.node.active = false;
+                }
+            }
+        }
+        if (this.titleDividerNode && this.titleDividerSprite) {
+            const showDivider = !!(sprites && !this.expanded);
+            this.titleDividerNode.active = showDivider;
+            if (sprites) this.titleDividerSprite.spriteFrame = sprites.titleDivider;
+        }
+        const cardKey = id || model.id;
+        const previousCondition = this.conditionCardKey === cardKey ? this.conditionState : 'none';
+        this.conditionCardKey = cardKey;
+        this.conditionState = separateFace ? 'none' : model.conditionState;
+        this.updateConditionGem(sprites, previousCondition, !!blocked);
         if (separateFace) {
             const face = this.supplyFace!;
-            this.rulesStart = face.show(model, this.artwork?.spriteFrame ?? null, blocked);
+            this.rulesStart = face.show(
+                model,
+                this.artwork?.spriteFrame ?? null,
+                blocked,
+                sprites?.weightRing ?? null,
+                !!painting
+            );
             if (this.labyrinthTheme) {
                 face.description.color = this.normalText;
-                face.valueLabel.color = new Color().fromHEX(material.card.typeText);
+                face.valueLabel.color = new Color().fromHEX(material.card.rules?.ink ?? '#e2dad0');
                 if (this.rulePaperMaterial) face.status.color = this.blockedText;
             }
         }
         this.finishIllustration(separateFace ? this.supplyFace!.illustration : this.artwork, painting);
-        if (this.typeLabel) this.typeLabel.node.active = !separateFace && !this.compact;
-        if (this.weightLabel) this.weightLabel.node.active = !this.compact && !!model.weight;
+        // Center type label renders cleanly between the hollow bronze rings on the divider band (—— ○ 类型 ○ ——).
+        if (this.typeLabel) this.typeLabel.node.active = painted ? !this.expanded : (!separateFace && !this.compact);
+        if (this.weightLabel) this.weightLabel.node.active = !separateFace && !this.compact && !!model.weight && !painted;
         if (this.disabledOverlay) this.disabledOverlay.active = !!blocked && !this.illustrationEffect;
+        this.updateCostFlame(!!blocked, sprites);
         this.updateRulePaper();
         this.applyAppearance();
     }
+
+    private stopConditionGemTweens(): void {
+        if (this.conditionGemNode) Tween.stopAllByTarget(this.conditionGemNode);
+        if (this.conditionGemOpacity) Tween.stopAllByTarget(this.conditionGemOpacity);
+        if (this.readyGlowNode) Tween.stopAllByTarget(this.readyGlowNode);
+        if (this.readyGlowOpacity) Tween.stopAllByTarget(this.readyGlowOpacity);
+    }
+
+    /** M1 central diamond + outer border breathing glow when prerequisite is satisfied and playable. */
+    private updateConditionGem(
+        sprites: CardAtlasSprites | null,
+        previousState: CardConditionState,
+        blocked: boolean
+    ): void {
+        const node = this.conditionGemNode;
+        const sprite = this.conditionGemSprite;
+        const uiOpacity = this.conditionGemOpacity;
+        const glowNode = this.readyGlowNode;
+        const glowSprite = this.readyGlowSprite;
+        const glowOpacity = this.readyGlowOpacity;
+        this.stopConditionGemTweens();
+
+        const hideGlow = () => {
+            if (!glowNode) return;
+            glowNode.active = false;
+            glowNode.setScale(1, 1, 1);
+            if (glowOpacity) glowOpacity.opacity = 0;
+        };
+
+        if (!node || !sprite) {
+            hideGlow();
+            return;
+        }
+
+        if (!sprites || this.expanded || this.conditionState === 'none') {
+            node.active = false;
+            node.setScale(1, 1, 1);
+            if (uiOpacity) uiOpacity.opacity = 255;
+            hideGlow();
+            return;
+        }
+
+        node.active = true;
+        if (this.conditionState === 'unmet') {
+            sprite.spriteFrame = sprites.conditionUnmet;
+            sprite.color = blocked ? new Color(175, 170, 182, 255) : Color.WHITE;
+            node.setScale(1, 1, 1);
+            if (uiOpacity) uiOpacity.opacity = blocked ? 175 : 238;
+            hideGlow();
+            return;
+        }
+
+        sprite.spriteFrame = sprites.conditionReady;
+        if (blocked) {
+            sprite.color = new Color(214, 196, 174, 255);
+            node.setScale(0.95, 0.95, 1);
+            if (uiOpacity) uiOpacity.opacity = 152;
+            hideGlow();
+            return;
+        }
+
+        sprite.color = Color.WHITE;
+        if (glowNode && glowSprite) {
+            glowNode.active = true;
+            glowSprite.spriteFrame = sprites.readyBorderGlow;
+            glowSprite.color = Color.WHITE;
+        }
+
+        if (this.conditionReduced) {
+            node.setScale(1.04, 1.04, 1);
+            if (uiOpacity) uiOpacity.opacity = 255;
+            if (glowNode) glowNode.setScale(1, 1, 1);
+            if (glowOpacity) glowOpacity.opacity = 205;
+            return;
+        }
+
+        const startBreathing = () => {
+            tween(node)
+                .to(0.85, { scale: new Vec3(1.09, 1.09, 1) }, { easing: 'sineInOut' })
+                .to(0.85, { scale: new Vec3(0.96, 0.96, 1) }, { easing: 'sineInOut' })
+                .union()
+                .repeatForever()
+                .start();
+            if (uiOpacity) {
+                uiOpacity.opacity = 228;
+                tween(uiOpacity)
+                    .to(0.85, { opacity: 255 }, { easing: 'sineInOut' })
+                    .to(0.85, { opacity: 218 }, { easing: 'sineInOut' })
+                    .union()
+                    .repeatForever()
+                    .start();
+            }
+            if (glowNode) {
+                glowNode.setScale(0.996, 0.996, 1);
+                tween(glowNode)
+                    .to(0.85, { scale: new Vec3(1.010, 1.008, 1) }, { easing: 'sineInOut' })
+                    .to(0.85, { scale: new Vec3(0.996, 0.996, 1) }, { easing: 'sineInOut' })
+                    .union()
+                    .repeatForever()
+                    .start();
+            }
+            if (glowOpacity) {
+                glowOpacity.opacity = 115;
+                tween(glowOpacity)
+                    .to(0.85, { opacity: 248 }, { easing: 'sineInOut' })
+                    .to(0.85, { opacity: 110 }, { easing: 'sineInOut' })
+                    .union()
+                    .repeatForever()
+                    .start();
+            }
+        };
+
+        if (previousState === 'unmet') {
+            node.setScale(0.55, 0.55, 1);
+            if (uiOpacity) uiOpacity.opacity = 140;
+            if (glowNode) glowNode.setScale(0.99, 0.99, 1);
+            if (glowOpacity) glowOpacity.opacity = 40;
+            tween(node)
+                .to(0.14, { scale: new Vec3(1.28, 1.28, 1) }, { easing: 'backOut' })
+                .to(0.14, { scale: new Vec3(1.0, 1.0, 1) }, { easing: 'sineOut' })
+                .call(startBreathing)
+                .start();
+            if (uiOpacity) {
+                tween(uiOpacity)
+                    .to(0.14, { opacity: 255 }, { easing: 'quadOut' })
+                    .start();
+            }
+            if (glowOpacity) {
+                tween(glowOpacity)
+                    .to(0.16, { opacity: 255 }, { easing: 'quadOut' })
+                    .to(0.12, { opacity: 170 }, { easing: 'sineOut' })
+                    .start();
+            }
+        } else {
+            node.setScale(1.0, 1.0, 1);
+            startBreathing();
+        }
+    }
+
+    /** Unified sunken-lantern flame: single consistent warm ember color when playable, extinguished cinder ONLY when blocked. */
+    private updateCostFlame(blocked: boolean, sprites: CardAtlasSprites | null): void {
+        if (!this.costSealSprite) return;
+        if (sprites) {
+            this.costSealSprite.spriteFrame = blocked ? sprites.flameBlocked : sprites.flameActive;
+            this.costSealSprite.color = Color.WHITE;
+        } else {
+            this.costSealSprite.color = blocked ? new Color(138, 134, 144) : new Color(255, 224, 181);
+        }
+    }
+
     private finishIllustration(sprite: Sprite | null, painting: SpriteFrame | null): void {
         if (!sprite || !this.illustrationEffect) return;
-        // Paintings fill rectangular atlas tiles. The separate item sprites retain their own silhouette.
         if (painting && !this.illustrationMaterial) {
             this.illustrationMaterial = new Material();
             this.illustrationMaterial.initialize({ effectAsset: this.illustrationEffect });
         }
         const material = painting ? this.illustrationMaterial : null;
         if (sprite.customMaterial !== material) sprite.customMaterial = material;
-        if (this.finishedArtFrame === painting) return;
-        this.finishedArtFrame?.off(SpriteFrame.EVENT_UV_UPDATED, this.updateIllustrationUV, this);
-        this.finishedArtFrame = painting;
-        this.finishedArtFrame?.on(SpriteFrame.EVENT_UV_UPDATED, this.updateIllustrationUV, this);
-        this.updateIllustrationUV();
+        const changedFrame = this.finishedArtFrame !== painting;
+        const changedSprite = this.finishedArtSprite !== sprite;
+        this.finishedArtSprite = sprite;
+        if (changedFrame) {
+            this.finishedArtFrame?.off(SpriteFrame.EVENT_UV_UPDATED, this.updateIllustrationUV, this);
+            this.finishedArtFrame = painting;
+            this.finishedArtFrame?.on(SpriteFrame.EVENT_UV_UPDATED, this.updateIllustrationUV, this);
+        }
+        if (changedFrame || changedSprite) this.updateIllustrationUV();
     }
+
     private updateIllustrationUV(): void {
-        const uv = this.finishedArtFrame?.uv;
+        const frame = this.finishedArtFrame;
+        const uv = frame?.uv;
         const material = this.illustrationMaterial;
-        if (!material || !uv?.length) return;
+        if (!material || !frame || !uv?.length) return;
         const [originU, originV, rightU, rightV, upU, upV] = uv;
-        // Project onto the sprite quad's axes, including rotated or repacked atlas entries.
         const toLocal = (u: number, v: number) => {
             const x = u - originU, y = v - originV;
             const lengthSquared = x * x + y * y || 1;
@@ -286,35 +682,73 @@ export class CardPresentation extends Component {
         };
         material.setProperty('atlasToX', toLocal(rightU, rightV));
         material.setProperty('atlasToY', toLocal(upU, upV));
+
+        // Un-clipped framing (keepX ~ 0.77 + gentle rightward pan so focal art clears the left curtain without cropping dragon heads/handles!).
+        const slotSize = this.finishedArtSprite?.node.getComponent(UITransform);
+        const activeHeight = slotSize && slotSize.height > 0 ? slotSize.height * 0.90 : 207;
+        const slotRatio = slotSize && activeHeight > 0 ? slotSize.width / activeHeight : 1.07;
+        const artRatio = frame.rect.height > 0 ? frame.rect.width / frame.rect.height : slotRatio;
+        const keepX = artRatio > slotRatio ? Math.max(0.77, slotRatio / artRatio) : 1.0;
+        const panRight = artRatio > slotRatio ? Math.min(0.044, Math.max(0.032, (1.0 - keepX) * 0.17)) : 0.0;
+        const dxU = rightU - originU, dxV = rightV - originV;
+        const dyU = upU - originU, dyV = upV - originV;
+        material.setProperty('atlasCropX', new Vec4(dxU, dxV, keepX, panRight));
+
+        // Safe inner bounds & UV blur step strictly clamped inside this sprite frame (zero neighbor atlas bleed!).
+        const uVals = [originU, rightU, upU, rightU + dyU];
+        const vVals = [originV, rightV, upV, rightV + dyV];
+        const minU = Math.min(...uVals), maxU = Math.max(...uVals);
+        const minV = Math.min(...vVals), maxV = Math.max(...vVals);
+        const padU = (maxU - minU) * 0.012;
+        const padV = (maxV - minV) * 0.012;
+        material.setProperty('atlasBounds', new Vec4(minU + padU, minV + padV, maxU - padU, maxV - padV));
+        material.setProperty('atlasStep', new Vec4(dxU / 46, dxV / 46, dyU / 46, dyV / 46));
     }
+
     private showSurface(rarity?: CardRarity): void {
         const panel = this.panel;
         if (!panel || (this.faceSurface?.node.active && this.rarity === rarity)) return;
-        const trim = rarity ? this.rarityAtlas?.getSpriteFrame(rarity) : null;
-        const stock = this.cardStock?.getSpriteFrame((trim && rarity) || 'neutral');
-        const paper = stock ?? (trim ? this.rarityAtlas?.getSpriteFrame(`${rarity}-paper`) : null);
-        this.rarity = trim && paper ? rarity : undefined;
+        const painted = !!(this.labyrinthArt && this.labyrinthTheme);
+        const trimName = atlasFrameNameForRarity(rarity);
+        const trim = (rarity || painted) ? this.rarityAtlas?.getSpriteFrame(trimName) : null;
+        const stock = this.cardStock?.getSpriteFrame((rarity && atlasFrameNameForRarity(rarity)) || 'neutral');
+        const paper = stock ?? (trim ? this.rarityAtlas?.getSpriteFrame(`${trimName}-paper`) : null);
+        this.rarity = trim && paper && rarity ? rarity : undefined;
+
         if (paper && !this.faceSurface) {
-            const node = new Node('CardSurface');
-            node.layer = panel.node.layer;
-            panel.node.parent!.addChild(node);
-            node.setSiblingIndex(panel.node.getSiblingIndex() + 1);
+            const parent = panel.node.parent!;
             const size = panel.getComponent(UITransform)!;
             const { x, y, z } = panel.node.position;
-            node.setPosition(x, y + size.height * 14 / 340, z);
-            // The frame is registered around a 224 × 340 face without resizing its content.
-            const addLayer = (name: string) => {
-                const layer = new Node(name);
-                layer.layer = node.layer;
-                node.addChild(layer);
+            const surfY = y + size.height * 14 / 340;
+            const surfW = size.width * 256 / 224;
+            const surfH = size.height * 400 / 340;
+
+            const makeSurface = (name: string, spriteName: string) => {
+                const container = new Node(name);
+                container.layer = panel.node.layer;
+                parent.addChild(container);
+                container.setPosition(x, surfY, z);
+                const layer = new Node(spriteName);
+                layer.layer = container.layer;
+                container.addChild(layer);
                 const bounds = layer.addComponent(UITransform);
                 const sprite = layer.addComponent(Sprite);
                 sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-                bounds.setContentSize(size.width * 256 / 224, size.height * 400 / 340);
-                return sprite;
+                bounds.setContentSize(surfW, surfH);
+                return { container, sprite };
             };
-            this.faceSurface = { node, paper: addLayer('Paper'), trim: addLayer('Trim') };
+
+            const paperLayer = makeSurface('CardSurface', 'Paper');
+            const trimLayer = makeSurface('CardTrimSurface', 'Trim');
+            this.faceSurface = {
+                node: paperLayer.container,
+                trimNode: trimLayer.container,
+                paper: paperLayer.sprite,
+                trim: trimLayer.sprite,
+            };
+            this.syncLayerOrder();
         }
+
         if (this.faceSurface) {
             this.faceSurface.paper.spriteFrame = paper ?? null;
             if (stock && this.rulePaperEffect && this.labyrinthTheme?.json.card.rules) {
@@ -330,122 +764,351 @@ export class CardPresentation extends Component {
                 if (this.faceSurface.paper.customMaterial !== this.rulePaperMaterial)
                     this.faceSurface.paper.customMaterial = this.rulePaperMaterial;
             }
-            this.faceSurface.trim.spriteFrame = this.rarity ? trim ?? null : null;
-            this.faceSurface.trim.node.active = !!this.rarity;
+            const showTrim = !!(trim && (this.rarity || painted));
+            this.faceSurface.trim.spriteFrame = showTrim ? trim ?? null : null;
+            this.faceSurface.trim.node.active = showTrim;
+            this.faceSurface.trimNode.active = showTrim;
             this.faceSurface.node.active = !!paper;
         }
-        panel.node.active = !this.rarity;
+        panel.node.active = !(paper && (this.rarity || painted));
     }
+
+    /** Exact Z-order: CardPaper < Art/Content/Supply < Outer Bronze Rim < Title/Divider < Vertical Side Tab < Flame / Weight Ring. */
+    private syncLayerOrder(): void {
+        const root = this.visualRoot;
+        if (!root) return;
+        const ordered: (Node | null | undefined)[] = [
+            this.panel?.node,
+            this.faceSurface?.node,
+            this.frontContent,
+            this.supplyFace?.node,
+            this.faceSurface?.trimNode,
+            this.readyGlowNode,
+            this.selectionOutline,
+            root.getChildByName('FooterRule'),
+            this.titleDividerNode,
+            this.titleLabel?.node,
+            this.typeLabel?.node,
+            this.statusLabel?.node,
+            this.weightLabel?.node,
+            this.detailsViewport,
+            this.sideTabNode,
+            this.costBadge,
+            this.supplyBadgeHost,
+        ];
+        let idx = 0;
+        for (const node of ordered) {
+            if (node && node.parent === root) {
+                node.setSiblingIndex(idx++);
+            }
+        }
+    }
+
     private updateRulePaper(): void {
         if (!this.rulePaperMaterial) return;
         const tone = new Color().fromHEX(this.labyrinthTheme!.json.card.rules.paper);
         const start = this.expanded ? CARD_READING_START : this.rulesStart;
-        // The face starts 11% down the atlas tile and spans 85% of its height.
-        const join = start === 1 ? 1 : .11 + .85 * start;
+        const join = start === 1 ? 1 : 0.11 + 0.85 * start;
         this.rulePaperMaterial.setProperty('rulePaper', new Vec4(tone.r / 255, tone.g / 255, tone.b / 255, join));
     }
+
     private layoutPaintedFace(): void {
         const panel = this.panel, size = panel?.getComponent(UITransform);
         const material = this.labyrinthTheme!.json;
         const palette = material.colors;
         if (!panel || !size) return;
+
         panel.metalTrim = true;
         panel.lineWidth = 1.2;
         panel.corner = 8;
         panel.innerLine = new Color().fromHEX('#62506a');
+
         const place = (node: Node | undefined, x: number, y: number, w: number, h: number) => {
             node?.setPosition(x, y, 0);
             node?.getComponent(UITransform)?.setContentSize(w, h);
         };
         const w = size.width, h = size.height;
+
+        // Dual-coded matte 2D vertical side tab (shape + vertical serif text = Type, color = Rarity).
+        if (!this.sideTabNode && this.visualRoot) {
+            const tab = new Node('CardSideTab');
+            tab.layer = this.visualRoot.layer;
+            this.visualRoot.addChild(tab);
+            tab.addComponent(UITransform);
+            const sp = tab.addComponent(Sprite);
+            sp.sizeMode = Sprite.SizeMode.CUSTOM;
+            this.sideTabNode = tab;
+            this.sideTabSprite = sp;
+
+            const lblNode = new Node('CardSideTabLabel');
+            lblNode.layer = tab.layer;
+            tab.addChild(lblNode);
+            lblNode.addComponent(UITransform);
+            const lbl = lblNode.addComponent(Label);
+            applySerifFont(lbl);
+            lbl.horizontalAlign = Label.HorizontalAlign.CENTER;
+            lbl.verticalAlign = Label.VerticalAlign.CENTER;
+            lbl.isBold = true;
+            lbl.overflow = Label.Overflow.NONE;
+            this.inkShadow(lbl, 225);
+            this.sideTabLabel = lbl;
+        }
+        if (this.sideTabNode) {
+            place(this.sideTabNode, -w * (79 / 224), h * (58 / 340), w * (68 / 224), h * (126 / 340));
+            if (this.sideTabLabel) this.sideTabLabel.node.active = false;
+        }
+
+        // 9-sliced sunken-lantern golden outer border breathing aura when prerequisite is ready & playable.
+        if (!this.readyGlowNode && this.visualRoot) {
+            const glow = new Node('CardReadyGlow');
+            glow.layer = this.visualRoot.layer;
+            this.visualRoot.addChild(glow);
+            glow.addComponent(UITransform);
+            const gsp = glow.addComponent(Sprite);
+            gsp.type = Sprite.Type.SLICED;
+            gsp.sizeMode = Sprite.SizeMode.CUSTOM;
+            const gop = glow.addComponent(UIOpacity);
+            gop.opacity = 0;
+            glow.active = false;
+            this.readyGlowNode = glow;
+            this.readyGlowSprite = gsp;
+            this.readyGlowOpacity = gop;
+        }
+        if (this.readyGlowNode) {
+            const pad = w * (36 / 224);
+            place(this.readyGlowNode, 0, 0, w + pad, h + pad);
+        }
+
+        // Concept III ring-flanked antique-bronze divider framing the center Type label (—— ○ 类型 ○ ——).
+        if (!this.titleDividerNode && this.visualRoot) {
+            const div = new Node('CardTitleDivider');
+            div.layer = this.visualRoot.layer;
+            this.visualRoot.addChild(div);
+            div.addComponent(UITransform);
+            const sp = div.addComponent(Sprite);
+            sp.sizeMode = Sprite.SizeMode.CUSTOM;
+            this.titleDividerNode = div;
+            this.titleDividerSprite = sp;
+        }
+        if (this.titleDividerNode) {
+            const divW = w * (212 / 224), divH = h * (155 / 340);
+            place(this.titleDividerNode, 0, -h * (102.5 / 340), divW, divH);
+            if (!this.conditionGemNode) {
+                const gem = new Node('CardConditionGem');
+                gem.layer = this.titleDividerNode.layer;
+                this.titleDividerNode.addChild(gem);
+                gem.addComponent(UITransform);
+                const gsp = gem.addComponent(Sprite);
+                gsp.sizeMode = Sprite.SizeMode.CUSTOM;
+                const gop = gem.addComponent(UIOpacity);
+                gem.active = false;
+                this.conditionGemNode = gem;
+                this.conditionGemSprite = gsp;
+                this.conditionGemOpacity = gop;
+            }
+            const gemSize = w * (44 / 224);
+            place(this.conditionGemNode, 0, divH * (0.5 - 24.5 / 188), gemSize, gemSize);
+        }
+
+        // Full-bleed upper artwork ending cleanly behind M1 so the lower weathered slate-stone plate stays 100% crisp!
         if (this.artwork) {
             this.artwork.sizeMode = Sprite.SizeMode.CUSTOM;
-            place(this.artwork.node, 0, h * .107, w - 16, h * .414);
-            place(this.disabledOverlay ?? undefined, 0, h * .107, w - 16, h * .414);
+            const artW = w - 6;
+            const artH = h * (230 / 340);
+            const artY = h * (53 / 340);
+            place(this.artwork.node, 0, artY, artW, artH);
+            place(this.disabledOverlay ?? undefined, 0, artY, artW, artH);
         }
+
+        // Classical serif title directly below the M1 bronze diamond arch.
+        if (this.titleLabel) {
+            applySerifFont(this.titleLabel);
+            this.titleLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
+            this.titleLabel.verticalAlign = Label.VerticalAlign.CENTER;
+            this.titleLabel.isBold = true;
+            this.titleLabel.fontSize = this.compact ? 17.5 : 20.5;
+            this.titleLabel.lineHeight = this.compact ? 21 : 24;
+            this.titleLabel.overflow = Label.Overflow.SHRINK;
+            this.titleLabel.outlineColor = new Color(8, 6, 12, 130);
+            this.titleLabel.outlineWidth = 0.6;
+            this.titleLabel.enableOutline = true;
+            place(this.titleLabel.node, 0, -h * (66 / 340), w * 0.84, h * 0.092);
+            this.titleLabel.shadowColor = new Color(4, 3, 8, 245);
+            this.titleLabel.shadowOffset = new Vec2(0, -1.6);
+            this.titleLabel.shadowBlur = 4;
+            this.titleLabel.enableShadow = true;
+        }
+
+        // Clean centered Type subtitle directly below title (no redundant flanking lines).
+        if (this.typeLabel) {
+            applySerifFont(this.typeLabel);
+            this.typeLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
+            this.typeLabel.verticalAlign = Label.VerticalAlign.CENTER;
+            this.typeLabel.isBold = false;
+            this.typeLabel.fontSize = this.compact ? 9.8 : 11.4;
+            this.typeLabel.lineHeight = this.compact ? 12 : 13.5;
+            this.typeLabel.overflow = Label.Overflow.NONE;
+            place(this.typeLabel.node, 0, -h * (84.5 / 340), w * 0.28, h * 0.048);
+            this.inkShadow(this.typeLabel, 200);
+            this.typeLabel.node.active = true;
+        }
+
         const titleRule = this.frontContent?.getChildByName('TitleRule') ?? undefined;
-        if (titleRule) titleRule.active = this.compact;
-        place(titleRule, -w * .345, h * .332, w * .12, .8);
+        if (titleRule) titleRule.active = false;
         const footer = this.visualRoot?.getChildByName('FooterRule') ?? undefined;
-        place(footer, 0, -h * .406, w - 22, 1);
-        place(this.effectLabel?.node, 0, -h * .183, w - 23, h * .134);
-        place(this.descriptionLabel?.node, 0, -h * .322, w - 24, h * .14);
+        if (footer) footer.active = false;
+
+        // Generous uncluttered dark obsidian reading zone below the title divider.
         const rules = this.rulePaperEffect && this.cardStock ? material.card.rules : undefined;
         const lightText = material.card.stockText ?? palette.muted;
         this.normalText = new Color().fromHEX(rules?.muted ?? lightText);
         this.blockedText = new Color().fromHEX(rules?.danger ?? palette.danger);
-        for (const label of [this.descriptionLabel, this.weightLabel])
-            if (label) label.color = this.normalText;
-        if (this.effectLabel) this.effectLabel.color = new Color().fromHEX(rules?.ink ?? '#ead3b5');
-        if (this.detailsLabel) this.detailsLabel.color = new Color().fromHEX(rules?.ink ?? lightText);
-        if (this.costUnitLabel) this.costUnitLabel.color = new Color().fromHEX(lightText);
-        this.inkShadow(this.titleLabel, 128);
-        if (rules) {
-            const line = footer?.getComponent(ShapeGraphic);
-            if (line) {
-                line.fill = new Color(72, 51, 47, 83);
-                line.redraw();
-            }
-        } else {
-            this.inkShadow(this.effectLabel);
-            this.inkShadow(this.descriptionLabel, 136);
+
+        if (this.effectLabel) {
+            applySerifFont(this.effectLabel);
+            this.effectLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
+            this.effectLabel.verticalAlign = Label.VerticalAlign.CENTER;
+            this.effectLabel.isBold = false;
+            this.effectLabel.fontSize = this.compact ? 13.4 : 14.5;
+            this.effectLabel.lineHeight = this.compact ? 17 : 19;
+            this.effectLabel.overflow = Label.Overflow.SHRINK;
+            this.effectLabel.color = new Color().fromHEX(rules?.ink ?? '#e2dad0');
+            place(this.effectLabel.node, 0, -h * 0.322, w - 28, h * 0.085);
+            this.inkShadow(this.effectLabel, 195);
         }
-        this.layoutCostSeal(w);
+        if (this.descriptionLabel) {
+            applySerifFont(this.descriptionLabel);
+            this.descriptionLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
+            this.descriptionLabel.verticalAlign = Label.VerticalAlign.CENTER;
+            this.descriptionLabel.fontSize = this.compact ? 12.2 : 13.2;
+            this.descriptionLabel.lineHeight = this.compact ? 15.5 : 17;
+            this.descriptionLabel.overflow = Label.Overflow.SHRINK;
+            this.descriptionLabel.color = new Color().fromHEX('#dad2c8');
+            place(this.descriptionLabel.node, 0, -h * 0.3955, w - 28, h * 0.095);
+            this.inkShadow(this.descriptionLabel, 185);
+        }
+        if (this.statusLabel) {
+            applySerifFont(this.statusLabel);
+            this.statusLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
+            this.statusLabel.verticalAlign = Label.VerticalAlign.CENTER;
+            this.statusLabel.fontSize = this.compact ? 9.5 : 11;
+            this.statusLabel.lineHeight = this.compact ? 12 : 14;
+            this.statusLabel.overflow = Label.Overflow.SHRINK;
+            place(this.statusLabel.node, 0, -h * 0.456, w - 28, h * 0.050);
+        }
+        if (this.weightLabel) this.weightLabel.color = this.normalText;
+        if (this.detailsViewport) {
+            place(this.detailsViewport, 0, -h * 0.045, w - 26, h * 0.68);
+        }
+        if (this.detailsLabel) {
+            applySerifFont(this.detailsLabel);
+            this.detailsLabel.color = new Color().fromHEX(rules?.ink ?? lightText);
+            this.detailsLabel.node.getComponent(UITransform)?.setContentSize(w - 26, h * 0.68);
+        }
+        if (this.costUnitLabel) this.costUnitLabel.color = new Color().fromHEX(lightText);
+
+        this.layoutCostSeal(w, h);
+        this.syncLayerOrder();
     }
-    private inkShadow(label: Label | null, opacity = 188): void {
+
+    private inkShadow(label: Label | null, opacity = 196): void {
         if (!label) return;
-        label.shadowColor = new Color(28, 21, 27, opacity);
-        label.shadowOffset = new Vec2(0, -1);
-        label.shadowBlur = 1;
+        label.shadowColor = new Color(12, 8, 16, opacity);
+        label.shadowOffset = new Vec2(0, -1.2);
+        label.shadowBlur = 2;
         label.enableShadow = true;
     }
-    private layoutCostSeal(faceWidth: number): void {
+
+    private layoutCostSeal(faceWidth: number, faceHeight: number): void {
         const badge = this.costBadge;
         const plate = badge?.getComponent(PaperPanel);
         const bounds = badge?.getComponent(UITransform);
-        if (!badge || !plate || !bounds || !this.costSeal) return;
-        const diameter = bounds.height;
-        badge.setPosition(faceWidth / 2 - faceWidth * .041 - diameter / 2, badge.position.y);
-        bounds.setContentSize(diameter, diameter);
-        const seal = new Node('CostSeal');
-        seal.layer = badge.layer;
-        badge.addChild(seal);
-        seal.setSiblingIndex(0);
-        seal.addComponent(UITransform);
-        const sprite = seal.addComponent(Sprite);
+        if (!badge || !plate || !bounds) return;
+
+        // Top-left protruding original oil-painted lantern flame with forged iron cradle (256x288) biting cleanly onto the curtain top!
+        const badgeW = Math.round(faceWidth * (82 / 224));
+        const badgeH = Math.round(badgeW * (288 / 256));
+        badge.setPosition(-faceWidth * (79 / 224), faceHeight * (136 / 340), 0);
+        bounds.setContentSize(badgeW, badgeH);
+
+        let seal = badge.getChildByName('CostSeal');
+        if (!seal) {
+            seal = new Node('CostSeal');
+            seal.layer = badge.layer;
+            badge.addChild(seal);
+            seal.setSiblingIndex(0);
+            seal.addComponent(UITransform);
+        }
+        seal.getComponent(UITransform)!.setContentSize(badgeW, badgeH);
+        const sprite = seal.getComponent(Sprite) ?? seal.addComponent(Sprite);
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        sprite.spriteFrame = this.costSeal;
-        sprite.color = new Color(255, 224, 181);
+        const sprites = getAtlasSprites(this.rarityAtlas);
+        sprite.spriteFrame = sprites?.flameActive ?? this.costSeal;
+        sprite.color = Color.WHITE;
+        this.costSealSprite = sprite;
         plate.artwork = sprite;
         plate.redraw();
 
-        const placeLabel = (label: Label | null, y: number, height: number, maxSize: number) => {
-            if (!label) return;
-            label.node.setPosition(0, y * diameter);
-            label.node.getComponent(UITransform)!.setContentSize(.72 * diameter, height * diameter);
-            label.fontSize = Math.min(label.fontSize, Math.round(maxSize * diameter));
-            label.lineHeight = Math.min(label.lineHeight, Math.round(height * diameter));
-            label.overflow = Label.Overflow.SHRINK;
-            this.inkShadow(label);
-        };
-        placeLabel(this.costLabel, .114, .54, .52);
-        placeLabel(this.costUnitLabel, -.203, .25, .24);
-        if (this.costUnitLabel) this.costUnitLabel.color = new Color(250, 232, 210);
-        const title = this.titleLabel?.node.getComponent(UITransform);
-        if (title) {
-            const left = title.node.position.x - title.width / 2;
-            const safeWidth = badge.position.x - diameter / 2 - 4 - left;
-            if (safeWidth > 0 && safeWidth < title.width) {
-                title.width = safeWidth;
-                title.node.setPosition(left + safeWidth / 2, title.node.position.y);
-            }
+        if (this.costUnitLabel) this.costUnitLabel.node.active = false;
+        if (this.costLabel) {
+            applySerifFont(this.costLabel, CARD_NUMERAL_FONT);
+            this.costLabel.node.setPosition(0, -badgeH * 0.068);
+            this.costLabel.node.getComponent(UITransform)!.setContentSize(badgeW * 0.66, badgeH * 0.48);
+            this.costLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
+            this.costLabel.verticalAlign = Label.VerticalAlign.CENTER;
+            this.costLabel.isBold = true;
+            this.costLabel.fontSize = Math.round(badgeW * 0.34);
+            this.costLabel.lineHeight = Math.round(badgeW * 0.40);
+            this.costLabel.overflow = Label.Overflow.SHRINK;
+            this.costLabel.outlineColor = new Color(24, 16, 12, 220);
+            this.costLabel.outlineWidth = 2.0;
+            this.costLabel.enableOutline = true;
+            this.inkShadow(this.costLabel, 240);
         }
     }
+
     private showKeywords(keywords: string[]): void {
         const shown =
             keywords.length > 3 ? [keywords[0], keywords[1], `+${keywords.length - 2}`] : keywords;
-        const size = this.visualRoot?.getComponent(UITransform)?.contentSize;
-        const scale = size ? Math.min(size.width / 224, size.height / 340) : 1;
+        const painted = !!(this.labyrinthArt && this.labyrinthTheme);
+        const size = (this.panel ?? this.visualRoot)?.getComponent(UITransform)?.contentSize;
+        const w = size?.width ?? 224;
+        const h = size?.height ?? 340;
+        const scale = Math.min(w / 224, h / 340);
+
+        if (painted) {
+            let rightEdge = w / 2 - 14 * scale;
+            const pillY = h / 2 - 22 * scale;
+            this.keywordLabels.forEach((label, index) => {
+                const plate = this.keywordPlates[index];
+                if (plate) plate.active = index < shown.length;
+                if (index >= shown.length) return;
+                label.string = shown[index];
+                label.fontSize = Math.max(9, Math.round(10 * scale));
+                label.lineHeight = Math.max(11, Math.round(13 * scale));
+                label.color = new Color().fromHEX('#dfd0bc');
+                const pillW = Math.max(30, shown[index].length * 10.5 + 12) * scale;
+                const pillH = 17 * scale;
+                if (plate) {
+                    const ut = plate.getComponent(UITransform)!;
+                    ut.setContentSize(pillW, pillH);
+                    plate.setPosition(rightEdge - pillW / 2, pillY);
+                    const pp = plate.getComponent(PaperPanel);
+                    if (pp) {
+                        pp.fill = new Color(20, 15, 27, 212);
+                        pp.line = new Color(156, 130, 96, 165);
+                        pp.innerLine = new Color(0, 0, 0, 0);
+                        pp.lineWidth = 1;
+                        pp.corner = 3;
+                        pp.redraw();
+                    }
+                    label.node.getComponent(UITransform)!.setContentSize(pillW - 6 * scale, pillH);
+                }
+                rightEdge -= pillW + 4 * scale;
+            });
+            return;
+        }
+
         const widths = shown.map((text) => Math.max(26, text.length * 11 + 12));
         const total =
             widths.reduce((sum, width) => sum + width, 0) + Math.max(0, widths.length - 1) * 6;
@@ -463,24 +1126,42 @@ export class CardPresentation extends Component {
             left += widths[index] + 6;
         });
     }
+
     setHovered(value: boolean): void {
         if (this.hovered !== value) {
             this.hovered = value;
             this.applyAppearance();
         }
     }
+
     setSelected(value: boolean): void {
         if (this.selected !== value) {
             this.selected = value;
             this.applyAppearance();
         }
     }
+
     setExpanded(value: boolean, expandedHint = '点击收起说明'): void {
         const changed = this.expanded !== value;
         this.expanded = value;
         const supply = !!this.supplyFace?.node.active;
+        const painted = !!(this.labyrinthArt && this.labyrinthTheme);
         if (this.frontContent) this.frontContent.active = !supply && !value;
         if (this.detailsViewport) this.detailsViewport.active = !supply && value;
+        if (this.sideTabNode) this.sideTabNode.active = painted && !value;
+        if (this.titleDividerNode) this.titleDividerNode.active = painted && !value;
+        if (painted) this.updateConditionGem(getAtlasSprites(this.rarityAtlas), this.conditionState, !!this.blocked);
+        if (painted && this.titleLabel && this.panel) {
+            const { width: w, height: h } = this.panel.getComponent(UITransform)!;
+            if (value && !supply) {
+                this.titleLabel.node.setPosition(w * 0.08, h * 0.395, 0);
+                this.titleLabel.node.getComponent(UITransform)?.setContentSize(w * 0.68, h * 0.105);
+            } else {
+                this.titleLabel.node.setPosition(0, -h * (66 / 340), 0);
+                this.titleLabel.node.getComponent(UITransform)?.setContentSize(w * 0.84, h * 0.092);
+            }
+        }
+        if (this.typeLabel) this.typeLabel.node.active = painted ? !value : (!supply && !this.compact);
         if (changed && value && !supply && this.detailsLabel && this.detailsViewport) {
             this.detailsViewport.getComponent(ScrollView)?.stopAutoScroll();
             this.detailsLabel.node.setPosition(
@@ -495,6 +1176,7 @@ export class CardPresentation extends Component {
             this.node.emit('card-expanded', value);
         }
     }
+
     inspect(): object {
         return {
             kind: this.kind,
@@ -505,6 +1187,9 @@ export class CardPresentation extends Component {
             hovered: this.hovered,
             selected: this.selected,
             blocked: this.blocked,
+            conditionState: this.conditionState,
+            conditionGemVisible: !!this.conditionGemNode?.activeInHierarchy,
+            readyBorderGlowVisible: !!this.readyGlowNode?.activeInHierarchy,
             expanded: this.expanded,
             title: this.titleLabel?.string,
             cost: this.costLabel?.string,
@@ -530,18 +1215,37 @@ export class CardPresentation extends Component {
             compact: this.compact,
         };
     }
+
     private applyAppearance(): void {
         const material = (this.labyrinthTheme ?? this.theme)?.json;
         const colors = material?.colors;
+        const painted = !!(this.labyrinthArt && this.labyrinthTheme);
         const selected = this.selected && !this.blocked;
         let paperTint: Color | undefined;
         if (this.faceSurface?.node.active && colors) {
             const tone = material.card?.stock ?? colors.paper;
             const base = new Color().fromHEX(tone);
-            const light = this.blocked ? 0 : selected ? 0.045 : this.hovered ? 0.023 : 0;
+            const light = this.blocked ? 0 : selected ? 0.045 : this.hovered ? 0.022 : 0;
             paperTint = Color.lerp(new Color(), base, Color.WHITE, light);
             this.faceSurface.paper.color = paperTint;
             if (this.vellumMap) this.rulePaperMaterial?.setProperty('vellumLift', light);
+
+            const rimTint = this.blocked
+                ? new Color(172, 162, 174)
+                : this.rageReady
+                  ? new Color(238, 176, 154)
+                  : this.conditionState === 'ready'
+                    ? new Color(255, 240, 198)
+                    : selected
+                      ? new Color(255, 240, 206)
+                      : this.hovered
+                        ? new Color(248, 236, 212)
+                        : Color.WHITE;
+            if (this.faceSurface.trim.node.active) this.faceSurface.trim.color = rimTint;
+            if (this.sideTabSprite) {
+                this.sideTabSprite.color = this.blocked ? new Color(180, 174, 184) : Color.WHITE;
+            }
+
             const picture = this.supplyFace?.node.active ? this.supplyFace.picture.getComponent(PaperPanel) : null;
             if (picture?.enabled) {
                 picture.fill = Color.lerp(new Color(), base, Color.BLACK, 0.40);
@@ -556,39 +1260,50 @@ export class CardPresentation extends Component {
                 this.panel.fieldStock = false;
                 this.panel.redraw();
             } else {
-            this.panel.fill = new Color().fromHEX(
-                this.selected && !this.blocked
-                    ? this.fieldFace
-                        ? '#C9DECA'
-                        : (colors?.paperSelected ?? '#ece0ca')
-                    : this.fieldFace
-                      ? '#D8D3C0'
-                      : (colors?.paper ?? '#f2eadb')
-            );
-            this.panel.line = new Color().fromHEX(
-                this.rageReady
-                    ? '#b44f45'
-                    : this.blocked
-                      ? (colors?.lineSoft ?? '#b3a68e')
-                      : this.hovered
-                      ? (colors?.ochre ?? '#bb9b6d')
-                      : this.fieldFace
-                        ? '#333941'
-                        : (colors?.line ?? '#6f6757')
-            );
-            this.panel.fieldStock = this.fieldFace;
-            this.panel.redraw();
+                this.panel.fill = new Color().fromHEX(
+                    this.selected && !this.blocked
+                        ? this.fieldFace
+                            ? '#C9DECA'
+                            : (colors?.paperSelected ?? '#ece0ca')
+                        : this.fieldFace
+                          ? '#D8D3C0'
+                          : (colors?.paper ?? '#f2eadb')
+                );
+                this.panel.line = new Color().fromHEX(
+                    this.rageReady
+                        ? '#b44f45'
+                        : this.blocked
+                          ? (colors?.lineSoft ?? '#b3a68e')
+                          : this.hovered
+                            ? (colors?.ochre ?? '#bb9b6d')
+                            : this.fieldFace
+                              ? '#333941'
+                              : (colors?.line ?? '#6f6757')
+                );
+                this.panel.fieldStock = this.fieldFace;
+                this.panel.redraw();
             }
         }
-        if (this.costLabel)
+        if (this.costLabel) {
             this.costLabel.color = new Color().fromHEX(
-                this.blocked || this.rageReady ? (colors?.danger ?? '#9a6455') : (colors?.ink ?? '#454238')
+                painted
+                    ? this.blocked
+                        ? '#a4a0ac'
+                        : this.rageReady
+                          ? '#f0b89e'
+                          : '#f5ecc8'
+                    : this.blocked || this.rageReady
+                      ? (colors?.danger ?? '#9a6455')
+                      : (colors?.ink ?? '#454238')
             );
+        }
         if (this.selectionOutline) this.selectionOutline.active = !this.labyrinthTheme && this.selected && !this.blocked;
     }
+
     playDraw(reduced: boolean): void {
         if (!reduced && this.drawClip) this.play(this.drawClip);
     }
+
     playAction(impact: () => void, complete: () => void, reduced: boolean): void {
         if (reduced || !this.playClip) {
             impact();
@@ -599,16 +1314,19 @@ export class CardPresentation extends Component {
         this.complete = complete;
         this.play(this.playClip);
     }
+
     private play(clip: AnimationClip): void {
         const a = this.getComponent(Animation) ?? this.addComponent(Animation);
         if (!a.getState(clip.name)) a.addClip(clip);
         a.play(clip.name);
     }
+
     notifyImpact(): void {
         const callback = this.impact;
         this.impact = null;
         callback?.();
     }
+
     private finished(): void {
         if (!this.complete) return;
         this.notifyImpact();

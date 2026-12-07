@@ -77,6 +77,8 @@ export class HandPresentation extends Component {
                         ? game.attackDamage(entry.kind)
                         : undefined,
                     cost: game.cardCost(entry.kind),
+                    conditionState: game.cardConditionState(entry),
+                    reduced,
                     rageReady: shieldSpearEquipped &&
                         !!game.content.cards[entry.kind].effect.rage &&
                         game.battle.rage !== undefined &&

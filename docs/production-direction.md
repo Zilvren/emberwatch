@@ -1,5 +1,18 @@
 # The end 正式游戏开发方向与当前差距
 
+## 2026-12-07 · 地图统一为预生成 1~3 岔路图与迷雾大类选择
+
+- 项目：The end
+- 日期：2026-12-07（Asia/Shanghai）
+- 状态：已确认并完成实装与验证
+- 同步地址：`viking://~/resources/projects/the-end/designs/production-direction.md`
+
+本节覆盖 2026-11-29 节中关于 `trail-v1` 步进二选一地图的记录：
+
+- 经用户 2026-12-07 确认，正式焦土迷宫（`stage = 1`）与后续地下迷宫（`stage >= 2`）统一使用 `generateAshenLabyrinthMap` 预生成 17 层 1~3 岔路连通有向图，移除 `trail-v1`（`ExplorationTrail.ts`）现场步进生成器及对应存档模式分支。
+- 表现层保留迷雾石庭、已走脚印与前方可达篝火/首领地标；中央候选区按车道从左到右排列 1~3 个选项，且仅显示房间大类图标（战斗 / 精英 / 首领 / 休息 / 搜刮），不再叠加细化子印记；勘测底图遗物的物资点阵提示保留。
+- 实现与验收见 `assets/game/core/content/ExpeditionMap.ts`、`assets/game/core/systems/ExplorationRules.ts`、`assets/game/presentation/map/RouteMapModel.ts`、`assets/game/presentation/map/TrailEngraving.ts` 及 [焦土迷宫整页与交互设计](designs/ui/wasteland-page-redesign.md)。
+
 ## 2026-12-05 · 移除历史兼容与存档收口确认
 
 - 项目：The end
@@ -9,7 +22,7 @@
 
 本节更新 2026-12-02 节中“旧存档自动转换 / 旧编辑器奖励池迁移”策略：
 
-- 经用户 2026-12-05 明确确认，彻底移除 `schemaVersion` v1–v4 存档迁移、历史 `catalogHash` 兼容以及旧教学/盐原/旧测试剧本分支，仅保留当前正式焦土迷宫（`ashen-labyrinth@1`、`schemaVersion: 5`）运行路径与存档校验。
+- 经用户 2026-12-05 明确确认，彻底移除 `schemaVersion` v1–v4 旧存档迁移、历史 `catalogHash` 兼容以及已废弃的旧教学与历史实验剧本分支，仅保留当前正式焦土迷宫（`ashen-labyrinth@1`、`schemaVersion: 5`）运行路径与存档校验。
 - 网页编辑器不再兼容旧 `decks`/`enabledDecks` 字段迁移，直接使用有序去重的 `labyrinth.discoveryPool` 校验；无效配置仍保留上一份有效配置。
 - `tools/` 下的历史脚本按用户要求保留归档，不纳入本轮删除。
 - 涉及入口：`assets/game/core/content/GameScenario.ts`、`CardCatalog.ts`、`assets/game/core/state/GameState.ts`、`assets/game/infrastructure/SaveRepository.ts`、`assets/game/core/systems/*.ts`、`assets/game/application/GameSession.ts`、`assets/game/presentation/`。
@@ -30,13 +43,7 @@
 
 > 2026-11-29 正式焦土迷宫已改用逐步选择行动的地图。从营地新出发时，玩家预见休息点和首领，每个普通地点从两项候选中选一个，游戏自动画出实际行迹。首版每段固定四个探索地点。既有岔路存档可走完原来的一趟。规则与界面见 [行动与行迹](designs/ui/wasteland-page-redesign.md)，实现见 `assets/game/core/content/ExplorationTrail.ts`。
 
-> 2026-11-22 正式新局进入焦土迷宫门前营地。焦土迷宫用十个地点承载两条分支，镇静双路线与网页配置的发现牌组已启用。玩家使用血量，归零即时失败。物资卡计重，负重数值在玩家界面隐藏，战斗牌堆可打开查阅。当前流程和验证见 `docs/vertical-slice.md`、`docs/game-studios-evidence.json` 与 `docs/game-systems.md`。
-
-> 2026-11-18 盐原实装。正式新局进入退潮盐原，在遭遇中发现卡牌，成功返家后恢复基础牌组。用户确认了发现牌的本次探索寿命和盐原世界设定，并指定《无主之地 3》为美术参考。第二版探索有独立素材和规则，旧版存档仍可继续。下方较早记录描述当时范围，当前实现与验证见 `docs/full-game-review.md`。
-
-> 2026-11-18 构筑设计更新。用户要求少量基础牌开局，战斗胜利后或搜刮时发现并把新牌加入本趟牌组，从下一场开始可抽到。同一趟探索会有多次选牌机会。探索结束恢复基础牌组。12 张起始牌、三选一与盐原试投放点是待试玩建议，详见 `docs/designs/deckbuilding-system.md`。
-
-> 2026-11-18 用户确认暂缓启用镇静。当前以单角色玩法推进。开始做职业区分时再接入镇静，保留方案见 `docs/designs/deckbuilding-system.md`。
+> 2026-11-22 正式新局进入焦土迷宫门前营地。焦土迷宫支持镇静双路线与网页配置的发现牌组。玩家使用血量，归零即时战败。物资卡计重，战斗牌堆可打开查阅。当前流程和验证见 `docs/vertical-slice.md`、`docs/game-studios-evidence.json` 与 `docs/game-systems.md`。
 
 - 项目：The end，`C:\Users\Knock\Desktop\The end`
 - 日期：2026-11-14（Asia/Shanghai）
@@ -44,12 +51,12 @@
 - 用户要求：面向成熟游戏开发，后续方案与实现不要受现有 demo 范围限制。
 - 最新范围（2026-11-15）：保留画风与架构统一方向；用户追加背包、奖励选牌、出战编组、局内地图重做，并明确先完成体力系统，再复查美术与界面。新开局已接入进入档位与回合体力；其他正式流程不随本次变更自动扩大。正式系统表对照见 formal-system-reference.md。
 - 当前代码依据：`assets/game/core/SurvivalGame.ts`、`assets/game/application/GameSession.ts`、`assets/game/presentation/GameDirector.ts`、`assets/game/presentation/ui/`、`assets/game/infrastructure/SaveRepository.ts`、`assets/resources/data/cards.json`、`assets/TheEnd.scene`。下方差距表中的旧名为重构起点记录。
-- 资料依据：`AGENTS.md`、`docs/tutorial-spec.md`、`docs/implementation-notes.md`、`docs/game-systems.md`。
+- 资料依据：`AGENTS.md`、`docs/game-systems.md`、`docs/game-design.md`。
 - OpenViking：`viking://~/resources/projects/the-end/designs/production-direction.md`；先前离线记录由恢复后的逐项归档替代，实际状态见 docs/openviking-sync-status.json。
 
 ## 已确认的开发原则
 
-2026-11-15 后续视觉评审：用户要求重做整体页面，并否决后台侧栏、大色块、PPT式界面。当前优先人物、背景和材质的统一，保留 08 人物原造型与比例；完整设计草案见 game-design.md，具体内容提案见 designs/formal-content-draft.json。提案并未自动启用新运行流程。
+2026-11-15 后续视觉评审：用户要求重做整体页面，并否决后台侧栏、大色块、PPT式界面。完整设计见 `game-design.md`，美术方向以 `docs/designs/art-bible.md`（焦土迷宫）为准。
 
 现有原型是起点和回归样例。教学阶段的功能上限不再作为后续拒绝扩展的依据，正式实现按持续迭代所需的模块边界、存档能力、内容配置、调试和验证考虑。
 

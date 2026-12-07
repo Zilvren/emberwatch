@@ -22,14 +22,14 @@ test('card faces resolve authored grades, legacy defaults and starter or generat
         labyrinth: true,
         labyrinthCatalog: content.catalog.labyrinth,
     }).rarity;
-    assert.equal(rarity('ration_voucher'), 'legendary');
+    assert.equal(rarity('ration_voucher'), 'scarce');
     assert.equal(rarity('sealed_battery'), 'rare');
-    assert.equal(rarity('shield_spear'), 'epic');
+    assert.equal(rarity('shield_spear'), 'rare');
     assert.equal(rarity('knife'), 'common');
     assert.equal(rarity('lab_step'), undefined);
     assert.equal(rarity('fist_uppercut_temp'), undefined);
     const invalid = structuredClone(source);
-    invalid.cards.find(card => card.id === 'slash').rarity = 'legendary';
+    invalid.cards.find(card => card.id === 'slash').rarity = 'scarce';
     assert.throws(() => validateCatalog(invalid), /稀有度/);
 });
 
@@ -49,7 +49,7 @@ function rolls(layer, sample, set = content, pool = set.catalog.labyrinth.discov
 }
 
 test('battle offers take one gold roll and make room for an unlocked finisher', () => {
-    const gold = cards => cards.filter(kind => content.cards[kind].rarity === 'legendary');
+    const scarce = cards => cards.filter(kind => content.cards[kind].rarity === 'scarce');
     const early = rolls(1, .04), late = rolls(16, .04);
     for (const { state, rules } of [early, late]) {
         rules.collectFieldSupplies('fallenShelves', 0, 3);
@@ -59,19 +59,19 @@ test('battle offers take one gold roll and make room for an unlocked finisher', 
         assert.equal(new Set(state.rewards.nextCards).size, 3);
         assert.ok(state.rewards.nextCards.every(kind => !content.cards[kind].fist));
     }
-    assert.equal(gold(early.state.rewards.nextCards).length, 0);
-    assert.equal(gold(late.state.rewards.nextCards).length, 1);
+    assert.equal(scarce(early.state.rewards.nextCards).length, 0);
+    assert.equal(scarce(late.state.rewards.nextCards).length, 1);
     late.rules.collectBattleRewards('lightCut', 1, 3, ['fist_straight_four']);
     assert.equal(late.state.rewards.guaranteedFinisher, 'fist_straight_four');
     assert.equal(late.state.rewards.cards.length, 3);
-    assert.equal(gold(late.state.rewards.cards).length, 1);
+    assert.equal(scarce(late.state.rewards.cards).length, 1);
 
-    const smallGoldPool = rolls(16, .04, content, ['evade', 'knife', 'dragon_slayer']);
-    smallGoldPool.rules.collectBattleRewards('lightCut', 0, 3, []);
-    assert.deepEqual(gold(smallGoldPool.state.rewards.cards), ['dragon_slayer']);
-    const withoutGold = rolls(16, .04, content, ['evade', 'knife']);
-    withoutGold.rules.collectBattleRewards('lightCut', 0, 3, []);
-    assert.deepEqual(withoutGold.state.rewards.cards.sort(), ['evade', 'knife']);
+    const smallScarcePool = rolls(16, .04, content, ['evade', 'knife', 'dragon_slayer']);
+    smallScarcePool.rules.collectBattleRewards('lightCut', 0, 3, []);
+    assert.deepEqual(scarce(smallScarcePool.state.rewards.cards), ['dragon_slayer']);
+    const withoutScarce = rolls(16, .04, content, ['evade', 'knife']);
+    withoutScarce.rules.collectBattleRewards('lightCut', 0, 3, []);
+    assert.deepEqual(withoutScarce.state.rewards.cards.sort(), ['evade', 'knife']);
 });
 
 test('supply offers use their own grades and sample only within the selected grade', () => {
@@ -104,7 +104,7 @@ test('changing rarity and same-grade weights preserves an already displayed offe
     const pending = session.game.exportState();
     const offered = pending.rewards.cards[0];
     assert.equal(session.view.content.cards[offered].role, 'supply');
-    const rarity = session.view.content.cards[offered].rarity === 'rare' ? 'epic' : 'rare';
+    const rarity = session.view.content.cards[offered].rarity === 'rare' ? 'scarce' : 'rare';
     const draft = structuredClone(source);
     Object.assign(draft.cards.find(card => card.id === offered), { rarity, rewardWeight: 2.5 });
     installCatalog(draft);

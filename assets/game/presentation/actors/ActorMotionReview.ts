@@ -15,7 +15,7 @@ export class ActorMotionReview extends Component {
     private paused = false;
     private epoch = 0;
     private hits = 0;
-    private names = ['幸存者', '游荡感染者', '重型感染者'];
+    private names = ['执灯人', '轻型守卫', '重型守卫'];
     private actionNames: Record<string, string> = {
         idle: '待机',
         attack: '攻击',

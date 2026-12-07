@@ -26,7 +26,7 @@
 #preview-card .card-details p{margin:0;font-size:18px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 #preview-card[data-expanded="true"] .card-illustration,#preview-card[data-expanded="true"] .card-body,#preview-card[data-expanded="true"] .card-keywords{visibility:hidden;pointer-events:none}
 .card-sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(prefers-reduced-motion:reduce){#preview-card{transition:none}#preview-card:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){#preview-card{transition:none}#preview-card:hover{transform:none}.card-condition-gem,.card-ready-aura{animation:none!important}}
 
 #preview-card {
     --card-paper: #2b2634;
@@ -97,168 +97,738 @@
 }
 #preview-card[data-face="supply"][data-copy="long"] .card-description { font-size: 14px; line-height: 1.45; }
 
-[data-paper="neutral"] {
-    --card-stock-position: 0%;
-}
+[data-paper="neutral"],
 [data-paper="common"] {
     --card-stock-position: 25%;
     --rarity-column: 0%;
+    --curtain-x: 54.23729%;
+    --type-ink: #bcb4ab;
 }
 [data-paper="rare"] {
     --card-stock-position: 50%;
-    --rarity-column: calc(100% / 3);
+    --rarity-column: 33.33333%;
+    --curtain-x: 62.71186%;
+    --type-ink: #96b8ce;
 }
-[data-paper="epic"] {
-    --card-stock-position: 75%;
-    --rarity-column: calc(200% / 3);
-}
-[data-paper="legendary"] {
+[data-paper="scarce"] {
     --card-stock-position: 100%;
     --rarity-column: 100%;
+    --curtain-x: 71.18644%;
+    --type-ink: #d6ba78;
 }
+[data-frame-type="attack"] { --curtain-y: 0%; }
+[data-frame-type="skill"] { --curtain-y: 19.04762%; }
+[data-frame-type="weapon"] { --curtain-y: 38.09524%; }
+[data-frame-type="supply"] { --curtain-y: 57.14286%; }
+
+/* =========================================================================
+   v7 CLOTH-CURTAIN CARD RENDERER (1:1 parity with Cocos CardPresentation!)
+   Shared by #preview-card, .template-card (12-template matrix), and .reward-face
+   ========================================================================= */
 #preview-card[data-paper],
+.template-card,
 .reward-face[data-paper] {
     position: relative;
     background: transparent;
     isolation: isolate;
-    --paper-pigment: var(--card-stock, #75696b);
-    --rules-pigment: color-mix(in srgb, var(--card-rules-paper, #c3b19e) 86%, var(--paper-pigment));
-}
-#preview-card[data-paper] {
+    font-family: "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif;
     overflow: visible;
-    box-shadow: 0 18px 32px #110e1766;
-    --rules-start: var(--card-front-rules-start, 60%);
-    --paper-join: calc(11% + .85 * var(--rules-start));
-}
-#preview-card[data-face="supply"][data-paper] {
-    --rules-start: var(--card-supply-rules-start, 100%);
-}
-#preview-card[data-face="supply"][data-copy="empty"][data-paper] {
-    --paper-join: 100%;
-}
-#preview-card[data-expanded="true"][data-paper] {
-    --rules-start: var(--card-reading-start, 19%);
-}
-.reward-face[data-paper] {
-    container-type: inline-size;
-    aspect-ratio: 256 / 400;
-    --card-tile-insets: 0;
-    --thumb-top-padding: 8px;
-    --thumb-gap: 9px;
-    --thumb-heading: 44px;
-    --thumb-art-ratio: 1.57;
-    --paper-join: calc(11% + var(--thumb-top-padding) + var(--thumb-heading) + var(--thumb-gap) + 100cqw / var(--thumb-art-ratio));
-    padding: calc(17.1875% + var(--thumb-top-padding)) 10% 6%;
-    gap: var(--thumb-gap);
-}
-.reward-face[data-paper] .reward-face-header {
-    flex: 0 0 var(--thumb-heading);
-}
-#preview-card[data-rarity] {
     border-color: transparent;
     box-shadow: none;
 }
+
+#preview-card[data-paper],
+.template-card {
+    flex: none;
+    width: 288px;
+    aspect-ratio: 224 / 340;
+}
+
+/* Deep obsidian-charcoal vellum backing & original oil-painted metallic concave-arc border */
 #preview-card[data-paper]::before,
-#preview-card[data-rarity]::after,
+#preview-card[data-paper]::after,
+.template-card::before,
+.template-card::after,
 .reward-face[data-paper]::before,
-.reward-face[data-rarity]::after,
-#preview-card[data-paper] .card-top::before,
-.reward-face[data-paper] .reward-face-header::before {
+.reward-face[data-paper]::after {
     content: "";
     position: absolute;
     inset: var(--card-tile-insets, -12.941% -7.143% -4.706%);
     width: auto;
     height: auto;
     pointer-events: none;
-    z-index: -1;
 }
+
+/* Paper backing (left half of card-vellum.png provides tactile warm smoked stone-parchment texture) */
 #preview-card[data-paper]::before,
+.template-card::before,
 .reward-face[data-paper]::before {
-    background: var(--rules-pigment) url("/art/card-vellum.png") right center / 200% 100% no-repeat;
+    z-index: 0;
+    background: #100e14 url("/art/card-vellum.png") left center / 200% 100% no-repeat;
+    -webkit-mask: url("/art/card-stock.png") var(--card-stock-position) 0 / 500% 100% no-repeat;
     mask: url("/art/card-stock.png") var(--card-stock-position) 0 / 500% 100% no-repeat;
 }
-#preview-card[data-paper] .card-top::before,
-.reward-face[data-paper] .reward-face-header::before {
-    background: url("/art/card-vellum.png") left center / 200% 100% no-repeat;
-    mask: url("/art/card-stock.png") var(--card-stock-position) 0 / 500% 100% no-repeat,
-        linear-gradient(to bottom, #000 calc(var(--paper-join) - 1.2%), transparent calc(var(--paper-join) + 1.8%));
-    mask-composite: intersect;
-}
-#preview-card[data-rarity]::after,
-.reward-face[data-rarity]::after {
+
+/* Hand-painted metallic double border with 4 concave corner filigree arcs (always ABOVE artwork, BELOW curtain/badge!) */
+#preview-card[data-paper]::after,
+.template-card::after,
+.reward-face[data-paper]::after {
+    z-index: 3;
     background: url("/art/card-rarity.png") var(--rarity-column) 0 / 400% 200% no-repeat;
+    transition: filter 0.22s ease-out;
 }
-#preview-card[data-paper] .card-cost,
-.reward-face[data-paper] .reward-face-cost {
-    isolation: isolate;
+
+/* Sunken-lantern golden breathing outer border glow when prerequisite condition is ready! */
+@keyframes card-ready-border-breathe {
+    0%, 100% {
+        opacity: 0.44;
+        transform: scale(0.997);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.008);
+    }
+}
+#preview-card[data-paper] .card-ready-aura {
+    display: none;
+    position: absolute;
+    inset: -1px;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 4;
+    border: 1.5px solid rgba(255, 232, 162, 0.88);
+    box-shadow:
+        0 0 9px 1px rgba(255, 214, 118, 0.78),
+        0 0 22px 4px rgba(232, 152, 46, 0.52),
+        inset 0 0 10px rgba(255, 220, 128, 0.36);
+}
+#preview-card[data-paper][data-condition="ready"]:not([data-expanded="true"]) .card-ready-aura {
+    display: block;
+    animation: card-ready-border-breathe 1.7s ease-in-out infinite;
+}
+#preview-card[data-paper][data-condition="ready"]:not([data-expanded="true"])::after {
+    filter: brightness(1.16) saturate(1.18);
+}
+
+/* Full-bleed upper artwork ending cleanly behind M1 (230 / 340 = 67.65%) so the lower weathered slate plate stays 100% crisp! */
+#preview-card[data-paper] .card-illustration,
+.template-card .card-illustration {
+    position: absolute;
+    left: 1.34%;
+    top: 0.59%;
+    width: 97.32%;
+    height: 67.65%;
     border: 0;
-    border-radius: 50%;
-    aspect-ratio: 1;
+    outline: 0;
+    border-radius: 7px 7px 0 0;
     background: none;
-    color: var(--card-ink, #f4e6d3);
-    text-shadow: 0 1px 1px #1c151bd4;
+    overflow: hidden;
+    container-type: size;
+    display: block;
+    z-index: 1;
 }
-#preview-card[data-paper] .card-cost { height: auto; }
-.reward-face[data-paper] .reward-face-cost { position: relative; width: 38px; padding: 4px; }
+#preview-card[data-paper][data-face="supply"] .card-illustration,
+.template-card[data-frame-type="supply"] .card-illustration {
+    left: 0.89%;
+    top: 0.59%;
+    width: 98.21%;
+    height: 67.65%;
+}
+#preview-card[data-paper] .card-illustration::after,
+.template-card .card-illustration::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 46% 42% at 11% 32%, rgba(10, 8, 14, 0.52) 0%, rgba(10, 8, 14, 0) 100%);
+    z-index: 3;
+}
+/* Do not darken transparent cutout stage behind fallback cutouts (matches Cocos: shader only runs on full-bleed paintings!) */
+#preview-card[data-paper] .card-illustration:has(.item-cutout)::after,
+#preview-card[data-paper] .card-illustration:has(.craft-cutout)::after,
+.template-card .card-illustration:has(.item-cutout)::after,
+.template-card .card-illustration:has(.craft-cutout)::after {
+    background: none;
+}
+
+/* Full-bleed paintings: un-clipped framing dissolving cleanly right behind M1 (ZERO dark smear over weathered slate text plate!) */
+#preview-card[data-paper] .card-illustration .painted-tile.full-art,
+.template-card .card-illustration .painted-tile.full-art {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 92%;
+    width: calc(92cqh * var(--art-ratio, 1.3939));
+    min-width: 100%;
+    transform: translateX(calc(-50% + 3.6%));
+    z-index: 1;
+}
+#preview-card[data-paper] .card-illustration .painted-tile.full-art.sharp,
+.template-card .card-illustration .painted-tile.full-art.sharp {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.40) 90%, transparent 99%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.40) 90%, transparent 99%);
+}
+#preview-card[data-paper] .card-illustration .painted-tile.full-art.blur-layer,
+.template-card .card-illustration .painted-tile.full-art.blur-layer {
+    z-index: 2;
+    filter: blur(4px) brightness(0.84);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 70%, rgba(0, 0, 0, 0.72) 86%, rgba(0, 0, 0, 0.22) 95%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 70%, rgba(0, 0, 0, 0.72) 86%, rgba(0, 0, 0, 0.22) 95%, transparent 100%);
+}
+
+/* Transparent materials.png supply cutouts: preserve exact sprite-sheet slicing (NEVER background-size:contain!) matching SupplyCardFace.ts (156x150 max box centered at +16,+12) */
+#preview-card[data-paper] .card-illustration .painted-tile.item-cutout,
+.template-card .card-illustration .painted-tile.item-cutout {
+    position: absolute;
+    left: 57.27%;
+    top: 45.08%;
+    width: min(70.91cqw, calc(61.48cqh * var(--art-ratio, 1)));
+    height: auto;
+    aspect-ratio: var(--art-ratio, 1);
+    transform: translate(-50%, -50%);
+    z-index: 2;
+}
+
+/* Transparent craft-items.png cutouts: exact match to CardPresentation.ts (0.64w square at +14,+46, no artificial heavy CSS drop-shadow!) */
+#preview-card[data-paper] .card-illustration .painted-tile.craft-cutout,
+.template-card .card-illustration .painted-tile.craft-cutout {
+    position: absolute;
+    left: 56.42%;
+    top: 49.19%;
+    width: 65.76cqw;
+    height: auto;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+}
+
+/* Compact top-left hanging cloth curtain (exact 160x256 slice from card-rarity.png col 2!) */
+#preview-card[data-paper] .card-curtain,
+.template-card .card-curtain {
+    position: absolute;
+    left: -0.4%;
+    top: 14.4%;
+    width: 30.36%;
+    height: 37.06%;
+    z-index: 5;
+    pointer-events: none;
+    background: url("/art/card-rarity.png") var(--curtain-x, 54.23729%) var(--curtain-y, 0%) / 1280% 625% no-repeat;
+}
+
+/* Top-left original oil-painted lantern flame badge (exact 256x288 slice from card-rarity.png!) + cute rounded bold numeral */
+#preview-card[data-paper] .card-cost,
+.template-card .card-cost {
+    position: absolute;
+    left: -3.6%;
+    top: -3.6%;
+    right: auto;
+    width: 36.6%;
+    height: 27.1%;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    isolation: isolate;
+}
 #preview-card[data-paper] .card-cost::before,
+.template-card .card-cost::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("/art/card-rarity.png") 57.14286% 78.04878% / 800% 555.55556% no-repeat;
+    filter: none;
+}
+#preview-card[data-paper] .card-cost > span,
+.template-card .card-cost > span {
+    font-family: "Arial Rounded MT", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif;
+    font-size: 31px;
+    font-weight: 700;
+    line-height: 1;
+    color: #f8eed9;
+    margin-top: 10%;
+    text-shadow:
+        -1.5px -1.5px 0 rgba(24, 16, 12, 0.85),
+        1.5px -1.5px 0 rgba(24, 16, 12, 0.85),
+        -1.5px 1.5px 0 rgba(24, 16, 12, 0.85),
+        1.5px 1.5px 0 rgba(24, 16, 12, 0.85),
+        0 2px 4px rgba(10, 7, 14, 0.9);
+}
+#preview-card[data-paper] .card-cost > small,
+.template-card .card-cost > small {
+    display: none;
+}
+
+/* Supply top-left circular antique-bronze weight medallion sitting directly on the cinched cloth curtain! */
+#preview-card[data-paper][data-face="supply"] .card-cost,
+.template-card[data-frame-type="supply"] .card-cost {
+    display: none;
+}
+#preview-card[data-paper] #preview-weight-mark,
+.template-card .template-weight-mark {
+    position: absolute;
+    left: 0.2%;
+    top: -0.2%;
+    right: auto;
+    width: 29.5%;
+    aspect-ratio: 1;
+    transform: none;
+    z-index: 6;
+    background: url("/art/weight-mark.png") center / contain no-repeat;
+}
+#preview-card[data-paper] #preview-weight-mark > span,
+.template-card .template-weight-mark > span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: "Arial Rounded MT", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif;
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1;
+    color: #f8eed9;
+    text-shadow:
+        -1.5px -1.5px 0 rgba(24, 16, 12, 0.85),
+        1.5px -1.5px 0 rgba(24, 16, 12, 0.85),
+        -1.5px 1.5px 0 rgba(24, 16, 12, 0.85),
+        1.5px 1.5px 0 rgba(24, 16, 12, 0.85),
+        0 2px 4px rgba(10, 7, 14, 0.9);
+}
+
+/* Centered Noto Serif SC title directly below the compressed M1 arch (CardPresentation.ts y = -66 / 340 -> center at 69.41%) */
+#preview-card[data-paper] .card-title,
+.template-card .card-title {
+    position: absolute;
+    left: 8%;
+    top: 69.41%;
+    transform: translateY(-50%);
+    width: 84%;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    text-align: center;
+    z-index: 4;
+}
+#preview-card[data-paper] .card-title::after {
+    content: none;
+}
+#preview-card[data-paper] .card-title > span,
+#preview-card[data-paper] #preview-tag {
+    display: none;
+}
+#preview-card[data-paper] .card-title h3,
+.template-card .card-title h3 {
+    margin: 0;
+    font-family: "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif;
+    font-size: 25.5px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #f4ebd9;
+    text-shadow: 0 2px 6px rgba(4, 3, 8, 0.96);
+    max-height: none;
+    overflow: visible;
+}
+#preview-card[data-paper][data-long-name="true"] .card-title h3 {
+    font-size: 20.5px;
+}
+
+/* Minimal M1 Double-Strand Diamond Arch (sole clean divider; shifted +20px down to give artwork more room!) */
+#preview-card[data-paper] .card-divider,
+.template-card .card-divider {
+    position: absolute;
+    left: 2.6786%;
+    top: 57.3529%;
+    transform: none;
+    width: 94.6429%;
+    height: 45.5882%;
+    aspect-ratio: auto;
+    z-index: 3;
+    pointer-events: none;
+    background: url("/art/card-rarity.png") 71.42857% 92.91785% / 800% 851.06383% no-repeat;
+}
+
+/* M1 Central Hollow Diamond Condition Indicator (64x64 sprites at 1280,1504 & 1344,1504 in card-rarity.png) */
+@keyframes card-condition-pulse {
+    0%, 100% {
+        transform: translate(-50%, -50%) scale(0.96);
+        opacity: 0.88;
+    }
+    50% {
+        transform: translate(-50%, -50%) scale(1.09);
+        opacity: 1;
+    }
+}
+.card-condition-gem {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: 13.0319%;
+    width: 20.7547%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+[data-condition="unmet"] .card-condition-gem {
+    display: block;
+    background: url("/art/card-rarity.png") 64.51613% 97.91667% / 3200% 2500% no-repeat;
+    opacity: 0.94;
+}
+[data-condition="ready"] .card-condition-gem {
+    display: block;
+    background: url("/art/card-rarity.png") 67.74194% 97.91667% / 3200% 2500% no-repeat;
+    animation: card-condition-pulse 1.7s ease-in-out infinite;
+}
+
+/* Clean centered type text matching CardPresentation.ts y = -84.5 / 340 -> center at 74.85% */
+#preview-card[data-paper] .card-type,
+.template-card .card-type {
+    display: block;
+    position: absolute;
+    left: 36%;
+    top: 74.85%;
+    transform: translateY(-50%);
+    width: 28%;
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--type-ink, #aba39a);
+    text-shadow: 0 1px 4px rgba(8, 6, 12, 0.9);
+    z-index: 4;
+}
+
+/* Top-right keyword pill matching game's "可作为合成材料" pill */
+#preview-card[data-paper] .card-keywords {
+    position: absolute;
+    top: 4.5%;
+    right: 6%;
+    left: auto;
+    width: auto;
+    max-width: 58%;
+    height: auto;
+    z-index: 5;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: rgba(20, 15, 27, 0.84);
+    border: 1px solid rgba(156, 130, 96, 0.65);
+    font-size: 11px;
+    line-height: 1.3;
+    color: #dfd0bc;
+    text-align: right;
+}
+#preview-card[data-paper] .card-keywords:empty {
+    display: none;
+}
+
+/* Rules text & secondary rules / supply flavor matching CardPresentation.ts exact vertical percentages */
+#preview-card[data-paper] .card-body {
+    position: static;
+}
+#preview-card[data-paper] .card-effect,
+.template-card .card-effect {
+    position: absolute;
+    left: 8%;
+    top: 82.21%;
+    transform: translateY(-50%);
+    width: 84%;
+    height: auto;
+    display: block;
+    margin: 0;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.24;
+    color: #e2dad0;
+    text-shadow: 0 1px 4px rgba(8, 6, 12, 0.88);
+    z-index: 4;
+}
+#preview-card[data-paper][data-copy="empty"] .card-effect,
+.template-card[data-copy="empty"] .card-effect {
+    top: 85.44%;
+}
+#preview-card[data-paper] .card-description,
+.template-card .card-description {
+    position: absolute;
+    left: 8%;
+    top: 89.56%;
+    transform: translateY(-50%);
+    width: 84%;
+    height: auto;
+    max-height: 11.5%;
+    margin: 0;
+    display: block;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.24;
+    color: #dad2c8;
+    text-shadow: 0 1px 4px rgba(8, 6, 12, 0.85);
+    z-index: 4;
+}
+#preview-card[data-paper][data-face="supply"] .card-effect,
+.template-card[data-frame-type="supply"] .card-effect {
+    display: block;
+    top: 82.06%;
+}
+#preview-card[data-paper][data-face="supply"][data-copy="empty"] .card-effect,
+.template-card[data-frame-type="supply"][data-copy="empty"] .card-effect {
+    top: 85.29%;
+}
+#preview-card[data-paper][data-face="supply"] #preview-supply-value {
+    display: none;
+}
+#preview-card[data-paper][data-face="supply"] .card-description,
+.template-card[data-frame-type="supply"] .card-description {
+    top: 90.00%;
+    bottom: auto;
+    max-height: 12.5%;
+    font-size: 12.5px;
+    line-height: 1.26;
+    color: #aea69e;
+}
+/* Keep card bottom clean like the live game at rest; reveal '查看说明' toggle on hover/focus/expanded! */
+#preview-card[data-paper] .card-bottom {
+    position: absolute;
+    left: 8%;
+    bottom: 2.2%;
+    width: 84%;
+    height: auto;
+    padding: 0;
+    border-top: 0;
+    display: flex;
+    justify-content: center;
+    font-size: 11.5px;
+    color: rgba(182, 170, 160, 0.72);
+    opacity: 0;
+    transition: opacity 0.14s ease-out;
+    z-index: 5;
+}
+#preview-card[data-paper]:hover .card-bottom,
+#preview-card[data-paper]:focus-within .card-bottom,
+#preview-card[data-paper][data-expanded="true"] .card-bottom {
+    opacity: 1;
+}
+#preview-card[data-paper] #preview-detail-toggle {
+    min-width: 0;
+    padding: 2px 8px;
+    font-size: 11.5px;
+    color: rgba(182, 170, 160, 0.78);
+    text-align: center;
+}
+#preview-card[data-paper] #preview-detail-toggle:hover {
+    color: #f4ebd9;
+}
+#preview-card[data-paper] #preview-weight {
+    display: none;
+}
+
+/* Expanded full-details mode */
+#preview-card[data-paper][data-expanded="true"] .card-curtain,
+#preview-card[data-paper][data-expanded="true"] .card-divider,
+#preview-card[data-paper][data-expanded="true"] .card-type,
+#preview-card[data-paper][data-expanded="true"] .card-illustration,
+#preview-card[data-paper][data-expanded="true"] .card-effect,
+#preview-card[data-paper][data-expanded="true"] .card-description {
+    visibility: hidden;
+    pointer-events: none;
+}
+#preview-card[data-paper][data-expanded="true"] .card-title {
+    top: 8%;
+    left: 24%;
+    width: 68%;
+}
+#preview-card[data-paper] .card-details {
+    top: 22%;
+    height: 67%;
+    z-index: 5;
+    color: #e4dcd0;
+}
+#preview-card[data-paper] .card-details p {
+    font-size: 15px;
+    line-height: 1.55;
+    color: #e4dcd0;
+}
+
+/* Reward Pool grid thumbnails aligned 1:1 to live card anatomy (un-squished art + optical blur + ring divider!) */
+.reward-face[data-paper] {
+    container-type: inline-size;
+    aspect-ratio: 224 / 340;
+    --card-tile-insets: -12.941% -7.143% -4.706%;
+    padding: 0;
+    gap: 0;
+}
+.reward-face[data-paper] .reward-face-art {
+    position: absolute;
+    left: 1.34%;
+    top: 0.59%;
+    width: 97.32%;
+    height: 67.65%;
+    border: 0;
+    border-radius: 6px 6px 0 0;
+    overflow: hidden;
+    container-type: size;
+    z-index: 1;
+}
+.reward-face[data-paper] .reward-face-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 46% 42% at 11% 32%, rgba(10, 8, 14, 0.52) 0%, rgba(10, 8, 14, 0) 100%);
+    pointer-events: none;
+    z-index: 3;
+}
+.reward-face[data-paper] .reward-face-art:has(.item-cutout)::after,
+.reward-face[data-paper] .reward-face-art:has(.craft-cutout)::after {
+    background: none;
+}
+.reward-face[data-paper] .reward-face-art .painted-tile.full-art {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 92%;
+    width: calc(92cqh * var(--art-ratio, 1.3939));
+    min-width: 100%;
+    transform: translateX(calc(-50% + 3.6%));
+    z-index: 1;
+}
+.reward-face[data-paper] .reward-face-art .painted-tile.full-art.sharp {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.40) 90%, transparent 99%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 76%, rgba(0, 0, 0, 0.40) 90%, transparent 99%);
+}
+.reward-face[data-paper] .reward-face-art .painted-tile.full-art.blur-layer {
+    z-index: 2;
+    filter: blur(3.5px) brightness(0.84);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 70%, rgba(0, 0, 0, 0.72) 86%, rgba(0, 0, 0, 0.22) 95%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 70%, rgba(0, 0, 0, 0.72) 86%, rgba(0, 0, 0, 0.22) 95%, transparent 100%);
+}
+.reward-face[data-paper] .reward-face-art .painted-tile.item-cutout {
+    position: absolute;
+    left: 57.27%;
+    top: 45.08%;
+    width: min(70.91cqw, calc(61.48cqh * var(--art-ratio, 1)));
+    height: auto;
+    aspect-ratio: var(--art-ratio, 1);
+    transform: translate(-50%, -50%);
+    z-index: 2;
+}
+.reward-face[data-paper] .reward-face-art .painted-tile.craft-cutout {
+    position: absolute;
+    left: 56.42%;
+    top: 49.19%;
+    width: 65.76cqw;
+    height: auto;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+}
+.reward-face[data-paper] .card-divider {
+    position: absolute;
+    left: 2.6786%;
+    top: 57.3529%;
+    transform: none;
+    width: 94.6429%;
+    height: 45.5882%;
+    aspect-ratio: auto;
+    z-index: 3;
+    pointer-events: none;
+    background: url("/art/card-rarity.png") 71.42857% 92.91785% / 800% 851.06383% no-repeat;
+}
+.reward-face[data-paper] .card-curtain {
+    position: absolute;
+    left: -0.4%;
+    top: 14.4%;
+    width: 30.36%;
+    height: 37.06%;
+    z-index: 5;
+    pointer-events: none;
+    background: url("/art/card-rarity.png") var(--curtain-x, 54.23729%) var(--curtain-y, 0%) / 1280% 625% no-repeat;
+}
+.reward-face[data-paper] .reward-face-header {
+    position: static;
+    flex: none;
+}
+.reward-face[data-paper] .reward-face-cost {
+    position: absolute;
+    left: -3.6%;
+    top: -3.6%;
+    width: 36.6%;
+    height: 27.1%;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    z-index: 6;
+    background: none;
+    border: 0;
+}
 .reward-face[data-paper] .reward-face-cost::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url("/art/stamina-seal.png") center / contain no-repeat;
-    filter: sepia(.40) saturate(1.28) brightness(.92);
+    background: url("/art/card-rarity.png") 57.14286% 78.04878% / 800% 555.55556% no-repeat;
+    filter: none;
 }
-#preview-card[data-paper] .card-cost>span { font-size: 25px; }
-#preview-card[data-paper] .card-cost>small,
-.reward-face[data-paper] .reward-face-cost small { color: #fae8d2; }
-#preview-card[data-paper] .card-cost>small { font-size: 11px; }
-#preview-card[data-paper]:not([data-face="supply"]) .card-title::after {
-    content: "";
+.reward-face[data-paper] .reward-face-cost strong {
+    font-family: "Arial Rounded MT", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif;
+    font-size: 12cqw;
+    line-height: 1;
+    margin-top: 10%;
+    color: #f8eed9;
+    text-shadow: 0 1px 3px rgba(10, 7, 14, 0.95);
+}
+.reward-face[data-paper] .reward-face-cost small { display: none; }
+.reward-face[data-paper] .reward-face-title {
     position: absolute;
-    top: calc(100% + 3px);
-    left: 0;
-    width: 26px;
-    height: 1px;
-    background: linear-gradient(90deg, #ddba9294, #ddba9200);
+    left: 8%;
+    top: 69.41%;
+    transform: translateY(-50%);
+    width: 84%;
+    text-align: center;
+    z-index: 4;
 }
-#preview-card[data-paper] .card-illustration,
-.reward-face[data-paper] .reward-face-art {
-    border: 0;
-    outline: 0;
-    background: none;
-}
-.reward-face[data-paper] .reward-face-art { aspect-ratio: var(--thumb-art-ratio); }
-#preview-card[data-paper] .card-illustration .painted-tile:not(.item-cutout),
-.reward-face[data-paper] .reward-face-art .painted-tile:not(.item-cutout) {
-    position: relative;
-    mask-image: linear-gradient(to right, transparent, #000 12.5%, #000 87.5%, transparent),
-        linear-gradient(to bottom, transparent, #000 17.5%, #000 75.5%, transparent);
-    mask-composite: intersect;
-}
-.reward-face[data-paper] .reward-face-text { border-top: 0; padding-top: 0; }
-#preview-card[data-paper] .card-title h3,
-#preview-card[data-paper] #preview-supply-value,
 .reward-face[data-paper] .reward-face-title strong {
-    text-shadow: 0 1px 1px #1c151ba8;
+    display: block;
+    font-size: 9.5cqw;
+    color: #f4ebd9;
+    text-shadow: 0 2px 5px rgba(4, 3, 8, 0.95);
 }
-#preview-card[data-paper] .card-effect,
-#preview-card[data-paper] .card-details,
+.reward-face[data-paper] .reward-face-type {
+    position: absolute;
+    left: 36%;
+    top: 74.85%;
+    transform: translateY(-50%);
+    width: 28%;
+    text-align: center;
+    font-size: 5.2cqw;
+    color: var(--type-ink, #aba39a);
+    z-index: 4;
+}
+.reward-face[data-paper] .reward-face-text {
+    position: absolute;
+    left: 8%;
+    top: 85.8%;
+    transform: translateY(-50%);
+    width: 84%;
+    text-align: center;
+    border-top: 0;
+    padding-top: 0;
+    z-index: 4;
+}
 .reward-face[data-paper] .reward-face-text strong {
-    color: var(--card-rules-ink, #231a20);
+    display: block;
+    font-size: 6.4cqw;
+    color: #e2dad0;
+    font-weight: 500;
 }
-#preview-card[data-paper] .card-description,
-#preview-card[data-paper] .card-keywords,
-#preview-card[data-paper] .card-bottom,
 .reward-face[data-paper] .reward-face-text small {
-    color: var(--card-rules-muted, #352922);
-}
-#preview-card[data-paper] .card-bottom { border-color: #48332f53; }
-#preview-card[data-paper][data-copy="empty"] .card-effect {
-    top: 68%;
-}
-#preview-card .card-title>span,
-.reward-face[data-paper] .reward-face-title small,
-#preview-card[data-face="supply"][data-paper] #preview-supply-value {
-    color: var(--card-type-text, #f0d9b8);
+    display: block;
+    margin-top: 2px;
+    font-size: 5.4cqw;
+    color: #dad2c8;
 }

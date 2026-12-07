@@ -1,14 +1,16 @@
 import { CardSet } from '../content/ContentRegistry';
 import { GameScenario, playerMaxHealth } from '../content/GameScenario';
-import { fistTargetMatches } from '../content/FistCards';
+import { fistFinisherFor, fistTargetMatches } from '../content/FistCards';
 import { LABYRINTH_GROUP_HEALTH, battleEnemies, defaultEnemyPlan, hasLivingEnemy, intentDamage, isLabyrinthEnemy, nextEnemyAction, nextEnemyStep, type BattleEnemy } from '../content/LabyrinthEnemies';
 import { Random } from '../Random';
 import { ActionResult, CardKind, CombatCard, OwnedCard } from '../RulesTypes';
 import {
     blockAmount,
+    CardConditionState,
     CardDefinition,
     generatedCards,
     hasBlockEffect,
+    hasCardCondition,
 } from '../content/CardCatalog';
 import { InventoryRules } from './InventoryRules';
 import { RuleFeedback, CombatState } from './RuleContext';
@@ -325,6 +327,49 @@ export class CombatRules {
         }
         return '';
     }
+    cardConditionState(card: CombatCard): CardConditionState {
+        const definition = this.content.cards[card.kind];
+        if (!definition || !hasCardCondition(definition)) return 'none';
+        const b = this.state.battle;
+        if (!b) return 'unmet';
+        const effect = definition.effect;
+        let met = false;
+        if (effect.bonusWhen === 'after-attack') met = !!b.attackedThisTurn;
+        else if (effect.bonusWhen === 'behind-cover') met = b.block >= 4;
+        else if (effect.rage) {
+            const rage = this.chargedEffect(effect);
+            met = !!rage && (!rage.copyDefenseTimes || !!b.lastDefenseCardKind);
+        } else if (effect.labyrinth) {
+            const calm = b.calm;
+            const rule = effect.labyrinth.rule;
+            if (rule === 'calm-block')
+                met = !!calm && calm.persistent + calm.temporary >= (effect.labyrinth.threshold ?? 1);
+            else if (rule === 'temporary-to-block')
+                met = !!calm && !calm.deferred && calm.temporary > 0;
+            else if (rule === 'deferred-damage' || rule === 'deferred-draw' || rule === 'deferred-counter')
+                met = !!calm?.deferred;
+            else if (rule === 'discard-to-top')
+                met = b.discard.length > 0;
+            else if (rule === 'retain-hand')
+                met = b.hand.length > 1;
+        } else if (definition.fist?.type === 'move') {
+            const moves = b.fist?.moves ?? [];
+            const move = definition.fist.move;
+            const validStep = moves.indexOf(move) < 0 &&
+                !(move === 'straight' && moves.indexOf('parry') >= 0) &&
+                !(move === 'parry' && moves.indexOf('straight') >= 0);
+            const completesFinisher = validStep && !!fistFinisherFor([...moves, move]);
+            const last = b.fist?.lastPlayed;
+            const triggersDiscovery = !card.temporary && !!last && (
+                !!this.content.cards[last.kind]?.fist ||
+                [...b.draw, ...b.discard].some((entry) => !entry.temporary && !!entry.origin)
+            );
+            met = triggersDiscovery || completesFinisher;
+        } else if (definition.fist?.type === 'support') {
+            met = this.fistEnabled && !this.fist.blocked(b, definition);
+        }
+        return met ? 'ready' : 'unmet';
+    }
     play(id: string, targetSlot?: number): ActionResult {
         if (this.state.phase !== 'battle' || !this.state.battle)
             return this.feedback.result(false, '当前不在战斗中。');
@@ -456,7 +501,7 @@ export class CombatRules {
                 this.state.health = Math.max(0, this.state.health - damage);
                 if (this.state.health === 0) {
                     this.fail('血量耗尽，本次探索失败。');
-                    return this.feedback.result(true, '探索失败，已撤回避难所。');
+                    return this.feedback.result(true, '探索失败，已撤回营地。');
                 }
                 const fistCounter = this.fist.counterDamage(b, incoming, damage === 0, member);
                 const calmCounter = damage === 0 && b.calm?.deferred === 'extra-turn' ? b.calm.counter : 0;

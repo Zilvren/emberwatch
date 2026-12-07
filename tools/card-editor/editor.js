@@ -23,11 +23,37 @@ const typeSearch = $('#type-search'), typeOptions = $('#type-options');
 const rewardWorkspace = $('#reward-workspace'), rewardGrid = $('#reward-grid');
 const rewardFilter = $('#reward-filter');
 const enemyWorkspace = $('#enemy-workspace'), enemyEditor = $('#enemy-editor'), enemySelector = $('#enemy-selector');
+const templateWorkspace = $('#template-workspace'), templateMatrix = $('#template-matrix');
 for (const [id, enemy] of Object.entries(LABYRINTH_ENEMIES)) enemySelector.add(new Option(enemy.title, id));
 let draft, baseline, revision, selectedId, selectedIndex = 0, saving = false, lastSaved = '', noticeTimer;
 let newCards = new WeakSet();
 let previewedCard, previewExpanded = false;
-let uiArt, itemArt;
+let previewOverride = { rarity: null, frameType: null, condition: null };
+let uiArt, itemArt, craftArt;
+const CARD_ART_ALIASES = {
+    club_hit: 'long_wood_stick',
+    cover: 'metal_guard',
+    thrust: 'scrap_blade',
+    fist_breath: 'lab_vent',
+    fist_stance: 'lab_calibration',
+    fist_switch: 'lab_step',
+    fist_follow: 'lab_opening',
+    fist_parry: 'lab_bracelet',
+    fist_parry_counter: 'lab_return_shield',
+    fist_chain_counter: 'lab_return_shield',
+    fist_parry_four: 'lab_crust',
+};
+const TEMPLATE_RARITIES = [
+    { key: 'common', label: '普通 · Common', desc: '烟灰布帘 · 统一古铜外框' },
+    { key: 'rare', label: '稀有 · Rare', desc: '雾青蓝布帘 · 统一古铜外框' },
+    { key: 'scarce', label: '罕见 · Scarce', desc: '沉灯古金布帘 · 统一古铜外框' },
+];
+const TEMPLATE_TYPES = [
+    { key: 'attack', label: '攻击', shape: '结布双尾帘', sampleTitle: '投石', sampleEffect: '造成 3 点伤害', sampleBadge: '1', sampleId: 'lab_throw_stone', sampleArt: 'attack' },
+    { key: 'skill', label: '技能', shape: '圆弧垂帘', sampleTitle: '护住要害', sampleEffect: '获得 3 点格挡', sampleBadge: '1', sampleId: 'lab_guard_vitals', sampleArt: 'dodge' },
+    { key: 'weapon', label: '武器', shape: '短燕尾战旗帘', sampleTitle: '菜刀', sampleEffect: '生成「挥砍」', sampleBadge: '2', sampleId: 'knife', sampleArt: 'knife' },
+    { key: 'supply', label: '物资', shape: '短束带布签', sampleTitle: '封装电池', sampleEffect: '价值 4 物资点', sampleBadge: '6', sampleId: 'battery', sampleArt: 'battery' },
+];
 const supplyPage = () => location.pathname === '/supplies';
 const current = () => draft?.cards[selectedIndex];
 const dirty = () => !!draft && JSON.stringify(draft) !== JSON.stringify(baseline);
@@ -52,15 +78,17 @@ function isCardAtlas(atlas) {
 }
 
 async function loadVisualAssets() {
-    const [themeResponse, artResponse, itemResponse] = await Promise.allSettled([
+    const [themeResponse, artResponse, itemResponse, craftResponse] = await Promise.allSettled([
         fetchJson('/shared/ui-theme.json'),
         fetchJson('/shared/ui-art.json'),
         fetchJson('/shared/item-art.json'),
+        fetchJson('/shared/craft-art.json'),
     ]);
     const theme = themeResponse.value;
     const hasTheme = theme?.name === 'ashen-labyrinth' && theme.colors?.ink && theme.card?.typeText;
     uiArt = isCardAtlas(artResponse.value) ? artResponse.value : null;
     itemArt = itemResponse.value;
+    craftArt = craftResponse.value?.cards ? craftResponse.value : null;
     if (hasTheme) {
         for (const [name, value] of Object.entries(theme.colors)) {
             const property = '--card-' + name.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
@@ -91,17 +119,38 @@ function setRewardMembership(card, included) {
     } else profile.discoveryPool = profile.discoveryPool.filter(id => id !== card.id);
 }
 
-function artMarkup(art, cardId) {
+function artMarkup(art, cardId, layered = false) {
+    const resolvedKey = (cardId && CARD_ART_ALIASES[cardId]) || cardId;
+    const renderFull = (imageStyle, pos, sz, label) => {
+        const style = `${imageStyle}--art-ratio:${sz.ratio};background-position:${pos};background-size:${sz.bg}`;
+        if (!layered) return `<span class="painted-tile" role="img" aria-label="${label}" style="${style}"></span>`;
+        return `<span class="painted-tile full-art sharp" role="img" aria-label="${label}" style="${style}"></span>` +
+               `<span class="painted-tile full-art blur-layer" aria-hidden="true" style="${style}"></span>`;
+    };
+    const label = escape(artNames[art] ?? '卡牌插画');
+    if (resolvedKey && uiArt?.cards[resolvedKey]) {
+        const [x, y, w, h] = uiArt.cards[resolvedKey];
+        const position = `${100 * x / (uiArt.width - w)}% ${100 * y / (uiArt.height - h)}%`;
+        const bg = `${100 * uiArt.width / w}% ${100 * uiArt.height / h}%`;
+        return renderFull('', position, { bg, ratio: w / h }, label);
+    }
+    if (resolvedKey && craftArt?.cards[resolvedKey]) {
+        const [x, y, w, h] = craftArt.cards[resolvedKey];
+        const position = `${100 * x / (craftArt.width - w)}% ${100 * y / (craftArt.height - h)}%`;
+        const size = `${100 * craftArt.width / w}% ${100 * craftArt.height / h}%`;
+        return `<span class="painted-tile craft-cutout" role="img" aria-label="${label}" style="background-image:url('/art/craft-items.png');--art-ratio:${w / h};background-position:${position};background-size:${size}"></span>`;
+    }
     const material = itemArt?.frames?.[art];
-    const useMaterial = !uiArt?.cards[cardId] && !uiArt?.cards[art] && material?.image === 'materials.png';
+    const useMaterial = !uiArt?.cards[art] && material?.image === 'materials.png';
     const atlas = useMaterial ? itemArt.images['materials.png'] : uiArt;
     if (!atlas) return '';
-    const [x, y, w, h] = useMaterial ? material.rect : atlas.cards[cardId] ?? atlas.cards[art] ?? atlas.cards.knife;
+    const [x, y, w, h] = useMaterial ? material.rect : atlas.cards[art] ?? atlas.cards.knife;
     const position = `${100 * x / (atlas.width - w)}% ${100 * y / (atlas.height - h)}%`;
-    const size = `${100 * atlas.width / w}% ${100 * atlas.height / h}%`;
-    const image = useMaterial ? "background-image:url('/art/materials.png');" : '';
-    const cutout = useMaterial ? ' item-cutout' : '';
-    return `<span class="painted-tile${cutout}" role="img" aria-label="${escape(artNames[art] ?? '卡牌插画')}" style="${image}--art-ratio:${w / h};background-position:${position};background-size:${size}"></span>`;
+    const bg = `${100 * atlas.width / w}% ${100 * atlas.height / h}%`;
+    if (useMaterial) {
+        return `<span class="painted-tile item-cutout" role="img" aria-label="${label}" style="background-image:url('/art/materials.png');--art-ratio:${w / h};background-position:${position};background-size:${bg}"></span>`;
+    }
+    return renderFull('', position, { bg, ratio: w / h }, label);
 }
 function setPreviewExpanded(value) {
     previewExpanded = value;
@@ -202,6 +251,7 @@ function renderList() {
 function rewardSettings(card) {
     if (!canJoinRewardPool(card)) return '';
     const starterCount = draft.labyrinth.starter[card.id];
+    const showRarity = card.role === 'normal' || card.role === 'supply';
     return `<div class="reward-settings">
       ${starterCount ? `<p class="field-note">地下迷宫基础牌组 ×${starterCount}</p>` : ''}
       <label class="reward-option">
@@ -209,11 +259,11 @@ function rewardSettings(card) {
         <strong>加入随机奖励池</strong>
         <span class="reward-status" aria-hidden="true"><span class="reward-joined">已加入</span><span class="reward-unjoined">未加入</span></span>
       </label>
-      ${inRewardPool(card) ? rarityFields(card) : ''}
+      ${inRewardPool(card) ? rarityFields(card) : showRarity ? `<div class="field-grid">${select('稀有度（颜色）', 'rarity', card.rarity ?? 'common', CARD_RARITIES.map((grade, i) => [grade, ['普通（烟灰）', '稀有（雾蓝）', '罕见（古金）'][i]]))}</div>` : ''}
     </div>`;
 }
 function rarityFields(card) {
-    const names = ['普通', '稀有', '史诗', '传说'];
+    const names = ['普通（烟灰）', '稀有（雾蓝）', '罕见（古金）'];
     return `<div class="field-grid">
       ${select('稀有度', 'rarity', card.rarity ?? 'common', CARD_RARITIES.map((grade, i) => [grade, names[i]]))}
       ${field('同档权重', 'rewardWeight', card.rewardWeight ?? 1, { type: 'number', min: 0.01, max: 100, step: 'any' })}
@@ -229,18 +279,20 @@ function renderRewardCount(cards) {
 function rewardCardMarkup(card, cardDefinitions) {
     const face = cardViewModel(card, cardDefinitions, '体力', { field: true, labyrinth: true, labyrinthCatalog: draft.labyrinth });
     const name = face.title || '未命名卡牌';
-    const rank = face.rarity ? ` data-rarity="${face.rarity}"` : '';
+    const rarity = face.rarity ?? 'common';
     return `<label class="reward-card">
-      <span class="reward-face" data-paper="${face.rarity ?? 'neutral'}"${rank} aria-hidden="true">
+      <span class="reward-face" data-paper="${rarity}" data-rarity="${rarity}" data-frame-type="${face.frameType}" data-condition="${face.conditionState}" aria-hidden="true">
+        <span class="reward-face-art art-crop">${artMarkup(face.art, card.id, true)}</span>
+        <span class="card-curtain" aria-hidden="true"></span>
         <span class="reward-face-header">
           <span class="reward-face-title">
             <strong title="${escape(name)}">${escape(name)}</strong>
-            <small>${escape(face.tag)}</small>
           </span>
           ${face.showCost ? `<span class="reward-face-cost"><strong>${escape(face.cost)}</strong>
             <small>${escape(face.costUnit)}</small></span>` : ''}
         </span>
-        <span class="reward-face-art art-crop">${artMarkup(face.art, card.id)}</span>
+        <span class="card-divider" aria-hidden="true"><span class="card-condition-gem" aria-hidden="true"></span></span>
+        <span class="reward-face-type">${escape(face.plaqueLabel)}</span>
         <span class="reward-face-text">
           <strong>${escape(face.effect)}</strong>
           ${face.description ? `<small>${escape(face.description)}</small>` : ''}
@@ -368,17 +420,88 @@ function renderInspector() {
     $('#delete').title = system ? '基础能力、现金和系统挥砍需要保留' : '删除卡牌';
     renderVisual();
 }
+function renderTemplateMatrix() {
+    if (!draft || !templateMatrix) return;
+    const defs = definitions();
+    const matchCount = {};
+    const sampleByCombo = {};
+    for (const card of draft.cards) {
+        const maze = card.role === 'supply' || !!card.chapter || !!card.fist || canJoinRewardPool(card);
+        const vm = cardViewModel(card, defs, '体力', { field: maze, labyrinth: maze, labyrinthCatalog: draft.labyrinth });
+        const r = vm.rarity ?? 'common';
+        const key = `${r}:${vm.frameType}`;
+        matchCount[key] = (matchCount[key] ?? 0) + 1;
+        if (!sampleByCombo[key]) sampleByCombo[key] = { card, vm };
+    }
+    const rowsHtml = TEMPLATE_RARITIES.map(rarity => `
+      <section class="template-row">
+        <div class="template-row-header">
+          <h2><i class="swatch ${rarity.key}"></i>${rarity.label}</h2>
+          <span>${rarity.desc}</span>
+        </div>
+        <div class="template-row-cards">
+          ${TEMPLATE_TYPES.map(type => {
+            const comboKey = `${rarity.key}:${type.key}`;
+            const sample = sampleByCombo[comboKey];
+            const count = matchCount[comboKey] ?? 0;
+            const title = sample ? sample.vm.displayTitle : `${type.label}基础模板`;
+            const effect = sample ? sample.vm.effect : type.sampleEffect;
+            const desc = sample ? sample.vm.description : '';
+            const badge = sample ? (type.key === 'supply' ? String(sample.vm.supplyWeight ?? type.sampleBadge) : sample.vm.cost) : type.sampleBadge;
+            const artHtml = sample ? artMarkup(sample.card.art, sample.card.id, true) : artMarkup(type.sampleArt, type.sampleId, true);
+            const targetCardId = sample?.card.id ?? type.sampleId;
+            const condState = sample && type.key !== 'supply' ? sample.vm.conditionState : 'none';
+            return `<button type="button" class="template-cell" data-open-template="${rarity.key}:${type.key}" data-sample-card="${escape(targetCardId)}">
+              <div class="template-card" data-paper="${rarity.key}" data-rarity="${rarity.key}" data-frame-type="${type.key}" data-face="${type.key === 'supply' ? 'supply' : 'standard'}" data-copy="${desc ? 'short' : 'empty'}" data-condition="${condState}">
+                <div class="card-illustration art-crop">${artHtml}</div>
+                <span class="card-curtain" aria-hidden="true"></span>
+                ${type.key === 'supply'
+                  ? `<div class="template-weight-mark" aria-hidden="true"><span>${escape(badge)}</span></div>`
+                  : `<div class="card-cost" aria-hidden="true"><span>${escape(badge)}</span></div>`}
+                <div class="card-title"><h3>${escape(title)}</h3></div>
+                <span class="card-divider" aria-hidden="true"><span class="card-condition-gem" aria-hidden="true"></span></span>
+                <span class="card-type">${escape(type.label)}</span>
+                <p class="card-effect">${escape(effect)}</p>
+                ${desc ? `<p class="card-description">${escape(desc)}</p>` : ''}
+              </div>
+              <div class="template-meta">
+                <strong>${type.label} · ${type.shape}</strong>
+                <span>现有 ${count} 张</span>
+              </div>
+            </button>`;
+          }).join('')}
+        </div>
+      </section>
+    `).join('');
+    templateMatrix.innerHTML = `
+      <div class="template-rows">${rowsHtml}</div>
+      <aside class="template-back-col">
+        <h2>垂帘卡背</h2>
+        <div class="template-back-card"><img src="/art/card-back.png" alt="焦土迷宫垂帘卡背"></div>
+        <p>所有卡牌统一使用垂帘微光卡背（<code>card-back.png</code>）。</p>
+      </aside>
+    `;
+}
 function renderVisual() {
     const card = current();
     if (!card) return;
     const mazeCard = card.role === 'supply' || !!card.chapter || !!card.fist || canJoinRewardPool(card);
     const model = cardViewModel(card, definitions(), '体力', { field: mazeCard, labyrinth: mazeCard, labyrinthCatalog: draft.labyrinth, runDeck: !mazeCard });
-    const supply = model.supplyWeight !== undefined;
+    if (previewedCard !== card) {
+        previewedCard = card;
+        previewExpanded = false;
+        previewOverride = { rarity: null, frameType: null, condition: null };
+    }
+    const effectiveRarity = previewOverride.rarity ?? model.rarity ?? 'common';
+    const effectiveFrameType = previewOverride.frameType ?? model.frameType;
+    const supply = effectiveFrameType === 'supply';
+    const hasCondition = !supply && model.conditionState !== 'none';
+    const effectiveCondition = hasCondition ? (previewOverride.condition ?? model.conditionState) : 'none';
     const face = $('#preview-card');
-    face.dataset.paper = model.rarity ?? 'neutral';
-    if (model.rarity) face.dataset.rarity = model.rarity;
-    else delete face.dataset.rarity;
-    if (previewedCard !== card) { previewedCard = card; previewExpanded = false; }
+    face.dataset.paper = effectiveRarity;
+    face.dataset.rarity = effectiveRarity;
+    face.dataset.frameType = effectiveFrameType;
+    face.dataset.condition = effectiveCondition;
     setPreviewExpanded(!supply && previewExpanded);
     face.dataset.face = supply ? 'supply' : 'standard';
     face.dataset.longName = String(model.title.length > 8);
@@ -389,26 +512,40 @@ function renderVisual() {
     const mark = $('#preview-weight-mark');
     mark.hidden = !supply;
     if (supply) {
-        mark.firstElementChild.textContent = model.supplyWeight;
-        mark.setAttribute('aria-label', `负重 ${model.supplyWeight}`);
-        mark.title = `负重 ${model.supplyWeight}`;
+        const w = model.supplyWeight ?? Math.max(1, card.weight || 1);
+        mark.firstElementChild.textContent = w;
+        mark.setAttribute('aria-label', `负重 ${w}`);
+        mark.title = `负重 ${w}`;
     }
+    const typeLabelMap = { attack: '攻击', skill: '技能', weapon: '武器', supply: '物资' };
     $('#preview-name').textContent = model.displayTitle || '未命名卡牌';
     $('#preview-card').setAttribute('aria-label', model.title || '未命名卡牌');
     $('#preview-cost').textContent = model.cost;
     $('#preview-unit').textContent = model.costUnit;
-    $('#preview-card').dataset.hasCost = String(model.showCost);
-    $('#preview-keywords').textContent = model.keywords.join(' · ');
-    $('#preview-keywords').hidden = supply;
+    $('#preview-card').dataset.hasCost = String(!supply && model.showCost);
+    const shownKeywords = model.keywords.filter(word => word === '可作为合成材料' || word === '已有搭配 · 缺此材料' || word === '本场临时');
+    $('#preview-keywords').textContent = shownKeywords.join(' · ');
+    $('#preview-keywords').hidden = supply || shownKeywords.length === 0;
     $('#preview-tag').textContent = model.tag;
     $('#preview-effect').textContent = model.effect;
     $('#preview-description').textContent = model.description;
     $('#preview-full-description').textContent = model.fullDescription;
-    $('#preview-type').textContent = card.role === 'supply' ? '物资卡' : EFFECT_NAMES[card.effect.type];
+    $('#preview-type').textContent = previewOverride.frameType ? typeLabelMap[effectiveFrameType] : model.plaqueLabel;
     $('#preview-weight').textContent = model.weight;
     $('#preview-role').textContent = roleNames[card.role];
     $('#preview-id').textContent = card.id;
-    $('#preview-art').innerHTML = artMarkup(card.art, card.id);
+    $('#preview-art').innerHTML = artMarkup(card.art, card.id, true);
+    // Highlight active quick-switch template chips
+    for (const btn of document.querySelectorAll('[data-preview-rarity]'))
+        btn.classList.toggle('active', btn.dataset.previewRarity === effectiveRarity);
+    for (const btn of document.querySelectorAll('[data-preview-type]'))
+        btn.classList.toggle('active', btn.dataset.previewType === effectiveFrameType);
+    const condRow = $('#preview-condition-row');
+    if (condRow) condRow.hidden = !hasCondition;
+    for (const btn of document.querySelectorAll('[data-preview-condition]'))
+        btn.classList.toggle('active', btn.dataset.previewCondition === effectiveCondition);
+    const resetBtn = $('#preview-override-reset');
+    if (resetBtn) resetBtn.hidden = !previewOverride.rarity && !previewOverride.frameType && !previewOverride.condition;
     if (supply) {
         const artRatio = Number($('#preview-art .painted-tile')?.style.getPropertyValue('--art-ratio')) || 1;
         const { height, headingShift, rulesStart } = supplyPictureLayout(model.description, artRatio);
@@ -473,6 +610,7 @@ function render() {
         renderSaveState();
     } else renderInspector();
     recipes.render();
+    if (!templateWorkspace.hidden) renderTemplateMatrix();
     if (!rewardWorkspace.hidden) renderRewardGrid();
     if (!enemyWorkspace.hidden) renderEnemyEditor();
 }
@@ -575,7 +713,7 @@ function addSupply() {
         tag: '物资',
         cost: 0,
         weight: 1,
-        text: '带回避难所后可兑换物资点。',
+        text: '带回营地后可兑换物资点。',
         color: '#9aaf8c',
         art: 'cash',
         role: 'supply',
@@ -767,6 +905,45 @@ document.addEventListener('pointerdown', event => {
     if (!typeOptions.hidden && !event.target.closest('.card-type-filter')) closeTypeOptions();
 });
 $('#preview-detail-toggle').addEventListener('click', () => setPreviewExpanded(!previewExpanded));
+$('#template-quick-switch')?.addEventListener('click', event => {
+    const rBtn = event.target.closest('[data-preview-rarity]');
+    if (rBtn) {
+        previewOverride.rarity = rBtn.dataset.previewRarity;
+        renderVisual();
+        return;
+    }
+    const tBtn = event.target.closest('[data-preview-type]');
+    if (tBtn) {
+        previewOverride.frameType = tBtn.dataset.previewType;
+        renderVisual();
+        return;
+    }
+    const cBtn = event.target.closest('[data-preview-condition]');
+    if (cBtn) {
+        previewOverride.condition = cBtn.dataset.previewCondition;
+        renderVisual();
+        return;
+    }
+    if (event.target.closest('#preview-override-reset')) {
+        previewOverride = { rarity: null, frameType: null, condition: null };
+        renderVisual();
+    }
+});
+templateMatrix?.addEventListener('click', event => {
+    const cell = event.target.closest('[data-open-template]');
+    if (!cell || !draft) return;
+    const [rarity, frameType] = cell.dataset.openTemplate.split(':');
+    const sampleId = cell.dataset.sampleCard;
+    const idx = draft.cards.findIndex(c => c.id === sampleId);
+    if (idx >= 0) {
+        selectedIndex = idx;
+        selectedId = draft.cards[idx].id;
+    }
+    previewedCard = draft.cards[selectedIndex];
+    previewOverride = { rarity, frameType, condition: null };
+    history.pushState(null, '', frameType === 'supply' ? '/supplies' : '/');
+    showPage();
+});
 rewardFilter.addEventListener('change', () => renderRewardGrid(true));
 rewardGrid.addEventListener('change', event => {
     const input = event.target;
@@ -846,8 +1023,9 @@ window.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKe
 function activePage() {
     if (supplyPage()) return 'supplies';
     if (location.pathname === '/recipes') return 'recipes';
+    if (location.pathname === '/templates') return 'templates';
     const page = new URLSearchParams(location.search).get('page');
-    return page === 'rewards' || page === 'enemies' ? page : 'cards';
+    return page === 'rewards' || page === 'enemies' || page === 'templates' ? page : 'cards';
 }
 function showPage() {
     const page = activePage();
@@ -857,6 +1035,7 @@ function showPage() {
     $('#add').hidden = supplies;
     $('.card-type-filter').hidden = supplies;
     clearCardFilters();
+    templateWorkspace.hidden = page !== 'templates';
     $('#recipe-workspace').hidden = page !== 'recipes';
     rewardWorkspace.hidden = page !== 'rewards';
     enemyWorkspace.hidden = page !== 'enemies';

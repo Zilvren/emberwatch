@@ -1038,7 +1038,7 @@
       "b": 55,
       "a": 255
     },
-    "_string": "幸存者",
+    "_string": "执灯人",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -1254,7 +1254,7 @@
       "b": 55,
       "a": 255
     },
-    "_string": "游荡感染者",
+    "_string": "轻型守卫",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -1470,7 +1470,7 @@
       "b": 55,
       "a": 255
     },
-    "_string": "重型感染者",
+    "_string": "重型守卫",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,

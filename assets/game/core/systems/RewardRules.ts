@@ -8,10 +8,10 @@ import { RuleFeedback, RewardState, completeExplorationNode } from './RuleContex
 import { ASHEN_LABYRINTH_SCENARIO, GameScenario, nodeDefinition } from '../content/GameScenario';
 import { Random } from '../Random';
 
-const STANDARD_GRADES = ['common', 'rare', 'epic'] as const;
+const STANDARD_GRADES = ['common', 'rare'] as const;
 const LABYRINTH_REWARDS = {
-    battle: { legendary: [0.014, 0.053], common: [74, 56], rare: [22, 29], epic: [4, 15] },
-    supply: { legendary: [0.016, 0.070], common: [71, 60], rare: [23, 26], epic: [6, 14] },
+    battle: { scarce: [0.014, 0.053], common: [74, 56], rare: [26, 44] },
+    supply: { scarce: [0.016, 0.070], common: [71, 60], rare: [29, 40] },
 } as const;
 
 export class RewardRules {
@@ -87,17 +87,17 @@ export class RewardRules {
             const [early, late] = table[grade];
             return early + (late - early) * depth;
         };
-        const bands: Record<CardRarity, CardKind[]> = { common: [], rare: [], epic: [], legendary: [] };
+        const bands: Record<CardRarity, CardKind[]> = { common: [], rare: [], scarce: [] };
         for (const kind of pool) bands[this.content.cards[kind].rarity ?? 'common'].push(kind);
         const boosts = this.state.synthesisRewardBoosts ?? {};
         const cardWeight = (kind: CardKind) => (this.content.rewardWeights[kind] ?? 1) * (boosts[kind] ?? 1);
-        // Decide once whether this offer contains gold, then draw within the available grades.
-        const onlyGold = !guaranteed && STANDARD_GRADES.every(grade => !bands[grade].length);
-        const gold = bands.legendary.length && (!guaranteed || this.content.cards[guaranteed].rarity !== 'legendary') &&
-            (random.next() < weight('legendary') || onlyGold)
-            ? random.weightedSample(bands.legendary, cardWeight, 1)[0] : undefined;
+        // Decide once whether this offer contains scarce (top tier), then draw within the available grades.
+        const onlyScarce = !guaranteed && STANDARD_GRADES.every(grade => !bands[grade].length);
+        const scarce = bands.scarce.length && (!guaranteed || this.content.cards[guaranteed].rarity !== 'scarce') &&
+            (random.next() < weight('scarce') || onlyScarce)
+            ? random.weightedSample(bands.scarce, cardWeight, 1)[0] : undefined;
         const cards: CardKind[] = [];
-        while (cards.length < count - Number(!!gold)) {
+        while (cards.length < count - Number(!!scarce)) {
             const [grade] = random.weightedSample(STANDARD_GRADES, grade => bands[grade].length ? weight(grade) : 0, 1);
             if (!grade) break;
             const band = bands[grade];
@@ -105,7 +105,7 @@ export class RewardRules {
             band.splice(band.indexOf(kind), 1);
             cards.push(kind);
         }
-        if (gold) cards.splice(random.int(0, cards.length), 0, gold);
+        if (scarce) cards.splice(random.int(0, cards.length), 0, scarce);
         return cards;
     }
     private offerFieldCards(

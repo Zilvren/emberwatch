@@ -3,7 +3,6 @@ import { generatedCards } from '../content/CardCatalog';
 import { ASHEN_LABYRINTH_SCENARIO, GameScenario, currentNodeId, hasId, nodeDefinition, nodeTitle, playerMaxHealth } from '../content/GameScenario';
 import { expeditionRoomId, generateAshenLabyrinthMap, nextMapNodes } from '../content/ExpeditionMap';
 import { labyrinthRoomEncounters } from '../content/LabyrinthEnemies';
-import { createExplorationTrail, enterMapRoom } from '../content/ExplorationTrail';
 import { Random } from '../Random';
 import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route } from '../RulesTypes';
 import { ownsRelic } from '../content/GateCamp';
@@ -57,7 +56,7 @@ export class ExplorationRules {
         if (this.state.supplies < tier.cost)
             return this.feedback.result(false, '物资不足以支付该档位入场费。');
         const map = this.scenario.id === ASHEN_LABYRINTH_SCENARIO.id
-            ? createExplorationTrail(this.state.seed, this.state.day, this.scenario.nodes)
+            ? generateAshenLabyrinthMap(this.state.seed, this.state.day, this.scenario.nodes, 1)
             : null;
         this.inventory.spend(tier.cost);
         this.state.entryTier = tier.id;
@@ -78,13 +77,12 @@ export class ExplorationRules {
         this.state.phase = 'map';
         return this.feedback.result(
             true,
-            '探索开始。战斗费用消耗体力，物资留作避难所储备。'
+            '探索开始。战斗费用消耗体力，物资留作营地储备。'
         );
     }
     chooseRoute(route: Route): ActionResult {
         if (this.state.expeditionMap)
-            return this.feedback.result(false, this.state.expeditionMap.mode === 'trail-v1'
-                ? '请从下一步的候选地点中选择。' : '请选择地图上相连的下一个地点。');
+            return this.feedback.result(false, '请选择地图上相连的下一个地点。');
         if (this.state.phase !== 'map' || this.currentNode !== 'choice')
             return this.feedback.result(false, '请先完成固定搜刮。');
         if (!hasId(this.scenario.routes, route)) return this.feedback.result(false, '路线不存在。');
@@ -110,9 +108,9 @@ export class ExplorationRules {
             if (this.canChooseMapExit) return this.chooseMapExit('camp');
             if (map?.deferredRewards && this.currentNode === 'return') {
                 delete map.deferredRewards;
-                return this.feedback.result(true, '正在返回避难所。');
+                return this.feedback.result(true, '正在返回营地。');
             }
-            return this.feedback.result(false, '正在返回避难所。');
+            return this.feedback.result(false, '正在返回营地。');
         }
         const reachable = map
             ? nextMapNodes(map, last)
@@ -130,7 +128,7 @@ export class ExplorationRules {
                     (map ? '' : '可以重新开始探索。')
             );
         if (map) {
-            const entered = enterMapRoom(map, node, this.scenario.nodes);
+            const entered = { ...map, activeNode: node };
             delete entered.deferredRewards;
             this.state.expeditionMap = entered;
         }

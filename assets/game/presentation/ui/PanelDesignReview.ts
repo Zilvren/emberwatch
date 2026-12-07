@@ -5,7 +5,7 @@ import { ButtonAction } from './ButtonAction';
 import { ButtonFocusGroup } from './ButtonFocusGroup';
 const { ccclass, property } = _decorator;
 const paragraphs = [
-    '离开避难所前，把需要确认的信息放在同一张纸上。标题说明当前目的，正文保留足够的阅读空间。',
+    '离开营地前，把需要确认的信息放在同一张纸上。标题说明当前目的，正文保留足够的阅读空间。',
     '正文变长后，只滚动中间的内容区。标题、关闭按钮与底部操作保持可见，不会跟着内容消失。',
     '这里展示的是容器与排版示例，文字不代表新增玩法。确认与取消的实际含义由使用面板的系统决定。',
     '细灰棕线、浅土黄和灰橄榄沿用已经确定的画风。纸面使用固定轮廓，打开时不会重新生成纹理或抖动。',

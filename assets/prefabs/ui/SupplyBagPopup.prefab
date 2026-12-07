@@ -8703,7 +8703,11 @@
     "discard": {
       "__id__": 282
     },
-    "_id": "35967YAqUcyP2dtuAc22NaY"
+    "_id": "35967YAqUcyP2dtuAc22NaY",
+    "craftArt": {
+      "__uuid__": "5d16e616-8668-4566-912d-6af7470b288b",
+      "__expectedType__": "cc.SpriteAtlas"
+    }
   },
   {
     "__type__": "cc.CompPrefabInfo",

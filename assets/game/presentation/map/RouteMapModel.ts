@@ -3,7 +3,6 @@ import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
 import { nodeTitle } from '../../core/content/GameScenario';
 import { ownsRelic } from '../../core/content/GateCamp';
 import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
-import { TRAIL_LANDMARKS } from '../../core/content/ExplorationTrail';
 import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
 
 type ExpeditionMapView = NonNullable<GameReadModel['expeditionMap']>;
@@ -44,7 +43,6 @@ export interface RouteChoice {
     icon: RoutePointModel['icon'];
     title: string;
     detail: string;
-    emblem?: 'moth' | 'claw' | 'cards' | 'pack' | 'supplies';
     supplyRange?: readonly [number, number];
 }
 
@@ -59,14 +57,13 @@ function labyrinthPointTitle(title: string, icon: MapIcon | 'home', state: Route
     return title;
 }
 
-/** The playable page projects historical forks into the same fog and central choices as a fresh trail. */
+/** The playable page projects the pre-generated branching map into fog and central category choices. */
 export function visibleRouteMap(game: GameReadModel): RouteMapModel {
     return game.expeditionMap ? paintedExpedition(game, game.expeditionMap) : routeMapModel(game);
 }
 
 /** Keep the saved coordinate graph available to the existing route inspection and compatibility tools. */
 export function routeMapModel(game: GameReadModel): RouteMapModel {
-    if (game.expeditionMap?.mode) return paintedExpedition(game, game.expeditionMap);
     if (game.expeditionMap) return expeditionMapModel(game, game.expeditionMap);
 
     const routes = (
@@ -116,7 +113,7 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
               : available
                 ? 'available'
                 : 'locked';
-        const title = kind === 'home' ? '避难所' : (game.scenario.nodes[kind]?.title ?? kind);
+        const title = kind === 'home' ? '营地' : (game.scenario.nodes[kind]?.title ?? kind);
         const icon = kind === 'home' ? ('home' as const) : game.scenario.nodes[kind].icon;
         const surveyed = available && ownsRelic(game, 'survey_map') ? surveyHint(game.scenario.nodes[kind]) : undefined;
         const point = {
@@ -192,30 +189,19 @@ function mazeChoices(game: GameReadModel, map: ExpeditionMapView, exits: readonl
     return exits.map((id): RouteChoice => {
         const site = game.scenario.nodes[expeditionRoomId(map, id)];
         const icon = id === 'lampCourt' ? 'elite' : site.icon;
-        let detail = site.title;
-        let emblem: RouteChoice['emblem'];
+        const title = id === 'lampCourt' ? '首领'
+            : icon === 'elite' ? '精英'
+            : site.type === 'battle' ? '战斗'
+            : site.type === 'rest' ? '休息'
+            : '搜刮';
         let supplyRange: RouteChoice['supplyRange'];
-        if (site.type === 'battle' && map.mode) {
-            const enemy = game.scenario.enemies[site.enemyId];
-            detail = enemy.title + ' · 生命 ' + enemy.hp;
-            if (site.enemyId === 'ash-moth') emblem = 'moth';
-            if (site.enemyId === 'stone-claw') emblem = 'claw';
-        } else if (site.type === 'rest') {
-            detail = '恢复最多 ' + site.restoreHealth + ' 点血量';
-        } else if (site.type === 'scavenge') {
-            const combatCard = site.discover && !site.supplyCard && (map.version !== 2 || !!map.mode)
-                && game.discoveryPool?.some(kind => !game.content.cards[kind].fist);
-            const stock = map.version === 2 || site.supplyCard;
-            emblem = combatCard ? 'cards' : stock ? 'pack' : 'supplies';
-            detail = combatCard ? '发现战斗牌' : stock ? '拾取物资卡' : '领取物资点';
-            if (surveyed) {
-                const extra = Number(ownsRelic(game, 'salvage_magnet'));
-                const cap = MAX_SUPPLY_POINTS - game.supplies;
-                const [min, max] = site.supplies;
-                supplyRange = [Math.min(min + extra, cap), Math.min(max + extra, cap)];
-            }
+        if (site.type === 'scavenge' && surveyed) {
+            const extra = Number(ownsRelic(game, 'salvage_magnet'));
+            const cap = MAX_SUPPLY_POINTS - game.supplies;
+            const [min, max] = site.supplies;
+            supplyRange = [Math.min(min + extra, cap), Math.min(max + extra, cap)];
         }
-        return { action: 'enter-' + id, icon, title: site.title, detail, emblem, supplyRange };
+        return { action: 'enter-' + id, icon, title, detail: '', supplyRange };
     });
 }
 
@@ -226,31 +212,27 @@ function paintedExpedition(game: GameReadModel, map: ExpeditionMapView): RouteMa
     if (!path.length) path.push(map.points[0].id);
     const here = byId.get(path[path.length - 1])!;
     const travelled = path.map(id => byId.get(id)!);
-    const exits = game.phase === 'map' ? nextMapNodes(map, game.visited[game.visited.length - 1]) : [];
+    const exits = game.phase === 'map'
+        ? [...nextMapNodes(map, game.visited[game.visited.length - 1])].sort(
+            (a, b) => (byId.get(a)?.lane ?? 0) - (byId.get(b)?.lane ?? 0)
+        )
+        : [];
     const finalLayer = byId.get('lampCourt')?.layer ?? ASHEN_MAP_LAST_LAYER;
-    let landmarks: { id: string; layer: number; lane: number }[];
+    const distance = new Map([[here.id, 0]]);
+    const queue = [here];
+    const landmarks: { id: string; layer: number; lane: number }[] = [];
     let campfireSteps: number | undefined;
-    if (map.mode === 'trail-v1') {
-        landmarks = TRAIL_LANDMARKS.filter(p => p.layer > here.layer).map(p => ({ ...p, lane: 0 }));
-        const nextRest = landmarks.find(p => game.scenario.nodes[p.id].type === 'rest');
-        if (nextRest) campfireSteps = nextRest.layer - here.layer - 1;
-    } else {
-        // Saved forked maps keep their exact exits, room aliases and paid rewards.
-        const distance = new Map([[here.id, 0]]);
-        const queue = [here];
-        landmarks = [];
-        for (let i = 0; i < queue.length; i++) {
-            const point = queue[i], steps = distance.get(point.id)!;
-            if (steps > 0) {
-                const isRest = game.scenario.nodes[pointRoomId(point)].type === 'rest';
-                if (isRest || point.id === 'lampCourt') landmarks.push(point);
-                if (isRest && campfireSteps === undefined) campfireSteps = steps - 1;
-            }
-            for (const id of point.next) {
-                if (distance.has(id)) continue;
-                distance.set(id, steps + 1);
-                queue.push(byId.get(id)!);
-            }
+    for (let i = 0; i < queue.length; i++) {
+        const point = queue[i], steps = distance.get(point.id)!;
+        if (steps > 0) {
+            const isRest = game.scenario.nodes[pointRoomId(point)].type === 'rest';
+            if (isRest || point.id === 'lampCourt') landmarks.push(point);
+            if (isRest && campfireSteps === undefined) campfireSteps = steps - 1;
+        }
+        for (const id of point.next) {
+            if (distance.has(id)) continue;
+            distance.set(id, steps + 1);
+            queue.push(byId.get(id)!);
         }
     }
     const yAt = (layer: number) => -(250 + (finalLayer - layer) * 116);

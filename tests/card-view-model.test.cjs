@@ -15,6 +15,8 @@ const { cardViewModel, cardReferenceViewModel } = load(
 const { SurvivalGame } = load(path.join(root, 'assets/game/core/SurvivalGame.ts'));
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
 const { SaveRepository } = load(path.join(root, 'assets/game/infrastructure/SaveRepository.ts'));
+const { ASHEN_LABYRINTH_SCENARIO } = load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
+const { enterEncounterPreview } = load(path.join(root, 'assets/game/presentation/dev/EncounterPreview.ts'));
 test('authored card summaries and detailed descriptions are independent and retain their text', () => {
     const summary = '这是一段超过二十四个字符的卡面简述，直到最后一个字符都保留。';
     const def = {
@@ -31,8 +33,8 @@ test('authored card summaries and detailed descriptions are independent and reta
     assert.equal(vm.weight, '');
 });
 test('a supply face keeps the complete name and description with its unit value and carried weight', () => {
-    const item = { ...catalog.CARD.cash, role: 'supply', name: '门前仓储站签发的旧城配给证明',
-        text: '配给证明的背面写着粮站的地址，旁边还有前任持有者按下的一枚手印。', weight: 30, supplyValue: 999 };
+    const item = { ...catalog.CARD.cash, role: 'supply', name: '门前守门人签发的封章补给证明',
+        text: '补给证明的背面压着迷宫封章的印记，旁边还有前任持有者按下的一枚手印。', weight: 30, supplyValue: 999 };
     const preview = cardViewModel(item);
     assert.equal(preview.displayTitle, item.name);
     assert.equal(preview.description, item.text);
@@ -115,4 +117,100 @@ test('an active run and its saves keep a frozen content snapshot when the editor
     } finally {
         catalog.installCatalog(source);
     }
+});
+
+test('conditional cards expose unmet/ready prerequisite states while normal cards remain none', () => {
+    const nonConditional = ['lab_throw_stone', 'lab_guard_vitals', 'lab_blood_erosion', 'knife', 'sealed_battery'];
+    for (const id of nonConditional) {
+        assert.equal(catalog.hasCardCondition(catalog.CARD[id]), false, id);
+        assert.equal(cardViewModel(catalog.CARD[id]).conditionState, 'none', id);
+    }
+
+    const conditional = [
+        'follow_up', 'shield_push', 'shield_spear_charge', 'shield_spear_guard',
+        'lab_crust', 'lab_relief', 'lab_opening', 'lab_steady', 'lab_return_shield',
+        'lab_loop_box', 'lab_clip', 'fist_left_hook', 'fist_stance', 'fist_follow',
+    ];
+    for (const id of conditional) {
+        assert.equal(catalog.hasCardCondition(catalog.CARD[id]), true, id);
+        assert.equal(cardViewModel(catalog.CARD[id]).conditionState, 'unmet', id);
+        assert.equal(cardViewModel(catalog.CARD[id], catalog.CARD, '体力', { conditionState: 'ready' }).conditionState, 'ready', id);
+    }
+});
+
+test('in-battle cardConditionState tracks live attack, block, rage, calm, and fist prerequisites', () => {
+    const data = new Map();
+    const storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+    const session = new GameSession(17, new SaveRepository(storage), ASHEN_LABYRINTH_SCENARIO);
+    enterEncounterPreview(session);
+    const game = session.game;
+    const battle = game.battle;
+    assert.ok(battle, 'battle started');
+
+    const cardOf = (kind, temporary = false) => ({ id: `test_${kind}_${temporary ? 't' : 'n'}`, kind, temporary });
+
+    // Normal cards always report 'none'
+    assert.equal(game.cardConditionState(cardOf('lab_throw_stone')), 'none');
+    assert.equal(game.cardConditionState(cardOf('lab_guard_vitals')), 'none');
+
+    // follow_up (after-attack) & shield_push (behind-cover)
+    battle.attackedThisTurn = false;
+    battle.block = 0;
+    assert.equal(game.cardConditionState(cardOf('follow_up')), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('shield_push')), 'unmet');
+    battle.attackedThisTurn = true;
+    battle.block = 4;
+    assert.equal(game.cardConditionState(cardOf('follow_up')), 'ready');
+    assert.equal(game.cardConditionState(cardOf('shield_push')), 'ready');
+
+    // shield_spear_charge & shield_spear_guard (rage >= 5 + two-handed weapon + lastDefenseCardKind)
+    assert.equal(game.cardConditionState(cardOf('shield_spear_charge')), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('shield_spear_guard')), 'unmet');
+    battle.weapons = [cardOf('shield_spear')];
+    battle.rage = 5;
+    delete battle.lastDefenseCardKind;
+    assert.equal(game.cardConditionState(cardOf('shield_spear_charge')), 'ready');
+    assert.equal(game.cardConditionState(cardOf('shield_spear_guard')), 'unmet');
+    battle.lastDefenseCardKind = 'lab_guard_vitals';
+    assert.equal(game.cardConditionState(cardOf('shield_spear_guard')), 'ready');
+
+    // Ashen Labyrinth calm & pile prerequisites
+    battle.calm = { persistent: 1, temporary: 0, deferred: false, calibrated: false, discounted: false, retained: null, reducedDraw: 0 };
+    battle.discard = [];
+    battle.hand = [cardOf('lab_clip')];
+    assert.equal(game.cardConditionState(cardOf('lab_crust')), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('lab_relief')), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('lab_opening')), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('lab_steady')), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('lab_return_shield')), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('lab_loop_box')), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('lab_clip')), 'unmet');
+
+    battle.calm.temporary = 1;
+    battle.discard = [cardOf('lab_throw_stone')];
+    battle.hand = [cardOf('lab_clip'), cardOf('lab_throw_stone')];
+    assert.equal(game.cardConditionState(cardOf('lab_crust')), 'ready');
+    assert.equal(game.cardConditionState(cardOf('lab_relief')), 'ready');
+    assert.equal(game.cardConditionState(cardOf('lab_loop_box')), 'ready');
+    assert.equal(game.cardConditionState(cardOf('lab_clip')), 'ready');
+
+    battle.calm.deferred = true;
+    assert.equal(game.cardConditionState(cardOf('lab_relief')), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('lab_opening')), 'ready');
+    assert.equal(game.cardConditionState(cardOf('lab_steady')), 'ready');
+    assert.equal(game.cardConditionState(cardOf('lab_return_shield')), 'ready');
+
+    // Fist move combo discovery + finisher completion + support after-finisher
+    battle.fist = { moves: [], unlockedHere: [], damageBonus: 0, blockBonus: 0, counters: [], recoveredStamina: false };
+    assert.equal(game.cardConditionState(cardOf('fist_left_hook', false)), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('fist_left_hook', true)), 'unmet');
+    assert.equal(game.cardConditionState(cardOf('fist_follow', false)), 'unmet');
+
+    battle.fist.lastPlayed = { kind: 'fist_right_hook', temporary: false };
+    battle.fist.moves = ['right-hook', 'uppercut'];
+    assert.equal(game.cardConditionState(cardOf('fist_left_hook', false)), 'ready');
+    assert.equal(game.cardConditionState(cardOf('fist_left_hook', true)), 'ready');
+
+    battle.fist.lastPlayed = { kind: 'fist_one_two_temp', temporary: true };
+    assert.equal(game.cardConditionState(cardOf('fist_follow', false)), 'ready');
 });

@@ -92,14 +92,15 @@
     "hoverLift": 10,
     "hoverScale": 1.02,
     "readingLift": 113,
-    "typeText": "#f0d9b8",
-    "stockText": "#efe0d8",
-    "stock": "#75696b",
+    "typeText": "#b8a28a",
+    "stockText": "#efe6d8",
+    "stock": "#f2edf6",
     "rules": {
-      "paper": "#c3b19e",
-      "ink": "#231a20",
-      "muted": "#352922",
-      "danger": "#5c2527"
+      "paper": "#252328",
+      "ink": "#e4dcd0",
+      "muted": "#b2aaa2",
+      "danger": "#d88a7c",
+      "accent": "#d9ba82"
     }
   },
   "panel": {

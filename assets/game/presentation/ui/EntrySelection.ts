@@ -23,7 +23,7 @@ export class EntrySelection extends Component {
             button.setVariant(tier.id === selection ? 'primary' : 'secondary');
         });
         const tier = ENTRY_TIERS[selection];
-        if (this.summary) this.summary.string = `避难所物资 ${game.supplies} · 物资与战斗体力独立`;
+        if (this.summary) this.summary.string = `营地物资 ${game.supplies} · 物资与战斗体力独立`;
         if (this.detail)
             this.detail.string = `${tier.name}档：入场只扣一次 ${tier.cost} 物资，余下 ${Math.max(0, game.supplies - tier.cost)}。\n每回合体力重置为 ${tier.stamina}，未用部分不累积。`;
         this.confirm?.setText(`支付 ${tier.cost} 物资 · 出发`);

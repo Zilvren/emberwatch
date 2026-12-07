@@ -69,7 +69,7 @@ export class ShelterRules {
     }
     redeemSupplies(kind?: string): ActionResult {
         if (this.state.phase !== 'shelter')
-            return this.feedback.result(false, '请回避难所兑换物资卡。');
+            return this.feedback.result(false, '请回营地兑换物资卡。');
         const stored = this.state.storedSupplies ?? {};
         let cards = 0;
         let value = 0;

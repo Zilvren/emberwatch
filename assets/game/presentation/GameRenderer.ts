@@ -145,10 +145,9 @@ export class GameRenderer extends NativeViewWriter {
                     : g.currentNode === 'return'
                         ? g.expeditionMap?.deferredRewards
                             ? '可以回到当前地点领取奖励，也可以返回营地。'
-                            : '路已走完。正在自动返回避难所……'
-                        : g.expeditionMap?.mode === 'trail-v1'
+                            : '路已走完。正在自动返回营地……'
+                        : g.expeditionMap
                           ? '选择下一步行动，走过的路会记在地图上。'
-                          : g.expeditionMap ? '沿路线向上探索。点击亮起的地点继续。'
                           : '前往亮起的地点。休息点可以撤离返营。',
                 'map/text0': `已走过 ${g.visited.length} 处 · 本局战斗牌 ${g.usableCards.length} 张`,
                 'map/text1': '战后或搜刮时可以发现卡牌。',

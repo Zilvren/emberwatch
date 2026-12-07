@@ -9,7 +9,7 @@ const source = require('../assets/resources/data/cards.json');
 installCatalog(source);
 const { GameSession } = from('application/GameSession');
 const { SurvivalGame } = from('core/SurvivalGame');
-const { routeMapModel } = from('presentation/map/RouteMapModel');
+const { visibleRouteMap } = from('presentation/map/RouteMapModel');
 const ok = result => assert.ok(result.ok, result.message);
 const learn = (session, id) => session.execute({ type: 'learn-camp-skill', id });
 const buy = (session, id) => session.execute({ type: 'buy-camp-relic', id });
@@ -173,7 +173,7 @@ test('survey chart reveals only the next connected caches and the magnet pays on
     ok(buy(equipped, 'survey_map'));
     ok(buy(equipped, 'salvage_magnet'));
     for (const s of [equipped, plain]) ok(s.execute({ type: 'start', tier: 'emergency' }));
-    const choices = s => routeMapModel(s.view).choices;
+    const choices = s => visibleRouteMap(s.view).choices;
     assert.equal(choices(plain)[0].supplyRange, undefined);
     assert.deepEqual(choices(equipped)[0].supplyRange, [3, 3]);
     for (const s of [equipped, plain]) {
@@ -182,9 +182,24 @@ test('survey chart reveals only the next connected caches and the magnet pays on
     }
     assert.equal(equipped.view.supplies, 6);
     assert.deepEqual(choices(equipped).map(c => c.action), choices(plain).map(c => c.action));
-    assert.deepEqual(choices(equipped).map(c => [c.icon, c.emblem]), choices(plain).map(c => [c.icon, c.emblem]));
-    assert.ok(choices(equipped).every(c => c.supplyRange && c.supplyRange[0] <= c.supplyRange[1]));
-    assert.ok(choices(plain).every(c => c.supplyRange === undefined));
+    assert.deepEqual(choices(equipped).map(c => c.icon), choices(plain).map(c => c.icon));
+    assert.ok(choices(equipped).every(c => c.emblem === undefined));
+    assert.ok(choices(plain).every(c => c.emblem === undefined && c.supplyRange === undefined));
+    // Verify surveyRange on a pre-generated node whose exits include a scavenge room.
+    const map = equipped.view.expeditionMap;
+    const byId = new Map(map.points.map(p => [p.id, p]));
+    const scavengeParent = map.points.find(p => p.next.some(id => {
+        const room = byId.get(id).room ?? id;
+        return equipped.view.scenario.nodes[room].type === 'scavenge';
+    }));
+    assert.ok(scavengeParent);
+    for (const s of [equipped, plain]) s.game.visited = ['threshold', scavengeParent.id];
+    const scavengeEquipped = choices(equipped).filter(c => c.icon === 'scavenge' || c.icon === 'supply');
+    const scavengePlain = choices(plain).filter(c => c.icon === 'scavenge' || c.icon === 'supply');
+    assert.ok(scavengeEquipped.length > 0);
+    assert.ok(scavengeEquipped.every(c => c.supplyRange && c.supplyRange[0] <= c.supplyRange[1]));
+    assert.ok(scavengePlain.every(c => c.supplyRange === undefined));
+    for (const s of [equipped, plain]) s.game.visited = ['threshold'];
     ok(equipped.execute({ type: 'enter-node', id: 'threshold' }));
     assert.equal(equipped.view.supplies, 6);
     assert.equal(equipped.execute({ type: 'enter-node', id: 'threshold' }).ok, false);

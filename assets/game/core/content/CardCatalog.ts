@@ -6,7 +6,7 @@ import { isLabyrinthEnemy, validEnemyActions, type EnemyActionPlan, type Labyrin
 export type CardKind = string;
 export type EffectType = 'damage' | 'block' | 'heal' | 'equip' | 'draw' | 'strength' | 'skill' | 'power' | 'none';
 export type CardRole = 'basic' | 'normal' | 'temporary' | 'cash' | 'supply';
-export const CARD_RARITIES = ['common', 'rare', 'epic', 'legendary'] as const;
+export const CARD_RARITIES = ['common', 'rare', 'scarce'] as const;
 export type CardRarity = (typeof CARD_RARITIES)[number];
 export const BLOOD_EROSION_PERCENT = 10;
 const LABYRINTH_RULES = {
@@ -214,7 +214,7 @@ export function validateCatalog(raw: unknown): Catalog {
         if (typeof card.reward !== 'boolean') issues.push(`${label}：奖励池设置无效。`);
         if (card.rarity !== undefined &&
             (CARD_RARITIES.indexOf(card.rarity) < 0 || (card.role !== 'normal' && card.role !== 'supply')))
-            issues.push(`${label}：战斗卡与物资卡的稀有度须为普通、稀有、史诗或传说。`);
+            issues.push(`${label}：战斗卡与物资卡的稀有度须为普通、稀有或罕见。`);
         if (card.rewardWeight !== undefined &&
             (typeof card.rewardWeight !== 'number' || !Number.isFinite(card.rewardWeight) ||
                 card.rewardWeight < 0.01 || card.rewardWeight > 100))
@@ -571,4 +571,24 @@ export function cardReferences(catalog: Catalog, id: string): string[] {
         if (recipe.products.some(({ card }) => card === id)) refs.push(`配方 ${recipe.id} 的产物`);
     }
     return refs;
+}
+
+export type CardConditionState = 'none' | 'unmet' | 'ready';
+
+const CONDITIONAL_LABYRINTH_RULES: ReadonlySet<string> = new Set([
+    'calm-block',
+    'temporary-to-block',
+    'deferred-damage',
+    'deferred-draw',
+    'deferred-counter',
+    'discard-to-top',
+    'retain-hand',
+]);
+
+/** Whether this card has an explicit in-battle prerequisite that unlocks or boosts its effect. */
+export function hasCardCondition(card: CardDefinition): boolean {
+    const effect = card.effect;
+    if (effect.bonusWhen || effect.rage) return true;
+    if (effect.labyrinth && CONDITIONAL_LABYRINTH_RULES.has(effect.labyrinth.rule)) return true;
+    return card.fist?.type === 'move' || card.fist?.type === 'support';
 }
