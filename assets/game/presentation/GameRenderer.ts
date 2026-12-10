@@ -1,4 +1,4 @@
-import { instantiate, Node, Vec2 } from 'cc';
+import { instantiate, Node, Rect, Vec2 } from 'cc';
 import { NativeViewWriter } from './ui/NativeViewWriter';
 import { PopupPresenter } from './ui/PopupPresenter';
 import { RewardScreenPresenter } from './cards/RewardScreenPresenter';
@@ -35,6 +35,7 @@ export class GameRenderer extends NativeViewWriter {
     enemy: ActorPresentation | null = null;
     opponents: ActorPresentation[] = [];
     enemyTargetAt(point: Vec2): number { return this.battleLayout.targetAt(point); }
+    enemyTargetBox(slot: number): Rect | null { return this.battleLayout.targetWorldBox(slot); }
     activeScreen: Node | null = null;
     revision = -1;
     private lookApplied = false;
@@ -68,7 +69,7 @@ export class GameRenderer extends NativeViewWriter {
         );
         this.rewards = new RewardScreenPresenter(game, ui, this);
     }
-    render(): void {
+    render(restoring = false): void {
         const g = this.game;
         if (g.phase === 'failure') return;
         const discovery = !!g.battle?.cardChoice;
@@ -167,7 +168,7 @@ export class GameRenderer extends NativeViewWriter {
         }
         if (g.phase === 'battle' && !this.hiddenCombatUi.length) {
             const battle = this.scene.screens.battle;
-            this.renderBattle(battle);
+            this.renderBattle(battle, restoring);
             if (discovery) {
                 this.hiddenCombatUi = battle.children.filter(
                     (node) => node.name !== 'World' && node.active
@@ -220,7 +221,7 @@ export class GameRenderer extends NativeViewWriter {
             rulesNotice: '',
         });
     }
-    renderBattle(screen: Node): void {
+    renderBattle(screen: Node, restoring = false): void {
         if (this.scene.hud.active) this.renderStatusBar();
         const g = this.game,
             b = g.battle!,
@@ -251,7 +252,9 @@ export class GameRenderer extends NativeViewWriter {
         this.opponents = formation;
         for (const actor of actors)
             if (actor.actorId !== 'player')
-                actor.node.active = (members[this.opponents.indexOf(actor)]?.hp ?? 0) > 0;
+                actor.node.active =
+                    (members[this.opponents.indexOf(actor)]?.hp ?? 0) > 0 ||
+                    (actor.motion === 'death' && actor.isPlayingAction);
         this.enemy = this.opponents[members.findIndex(member => member.hp > 0)];
         this.battleLayout.show(this.opponents[0], this.opponents[1]);
         const calm = b.calm;
@@ -313,7 +316,8 @@ export class GameRenderer extends NativeViewWriter {
             g,
             this.ui.selectedCard,
             this.ui.busy || !!this.ui.overlay,
-            this.ui.reduced
+            this.ui.reduced,
+            restoring
         );
         this.button(screen, 'end-turn', calm?.deferred === 'scheduled' ? '进入额外回合' : '结束回合',
             !this.ui.busy && !this.ui.overlay && !b.cardChoice);

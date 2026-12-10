@@ -1,44 +1,37 @@
-import { _decorator, Component, EventMouse, EventTouch, Label, Node, UITransform } from 'cc';
+import { _decorator, Component, EventMouse, Label, Node, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { CardKind } from '../../core/SurvivalGame';
 import { ButtonAction } from '../ui/ButtonAction';
 import { CardPresentation } from './CardPresentation';
 const { ccclass, property } = _decorator;
-const DETAILS_CLOSE_HINT = '右键收起详情';
 
-/** A full native card with one explicit selection intent. No battle gesture handler. */
+/** A full native card with one explicit selection intent. Full text opens via 1.5s hover tooltip. */
 @ccclass('SelectableCard')
 export class SelectableCard extends Component {
     @property(CardPresentation) card: CardPresentation | null = null;
     @property(ButtonAction) action: ButtonAction | null = null;
     @property(Label) badge: Label | null = null;
-    detailsPreviewEnabled = false;
+    hoverTooltipEnabled = true;
     onEnable(): void {
         this.node.on(Node.EventType.MOUSE_ENTER, this.enter, this, true);
         this.node.on(Node.EventType.MOUSE_LEAVE, this.leave, this, true);
-        this.node.on(Node.EventType.TOUCH_END, this.selectFromDetails, this, true);
     }
     onDisable(): void {
         this.card?.setHovered(false);
-        if (this.detailsPreviewEnabled) this.setDetailsExpanded(false);
+        this.card?.emitTooltip(false);
         this.node.targetOff(this);
     }
     private enter(): void {
         this.card?.setHovered(true);
+        if (this.hoverTooltipEnabled && this.card) this.card.emitTooltip(true);
     }
     private leave(event: EventMouse): void {
         const bounds = this.getComponent(UITransform);
-        // The card and its ScrollView share one hover area even when Cocos switches targets.
-        if (!bounds?.hitTest(event.getLocation(), event.windowId)) this.card?.setHovered(false);
-    }
-    setDetailsExpanded(expanded: boolean): void {
-        this.card?.setExpanded(expanded, DETAILS_CLOSE_HINT);
-    }
-    private selectFromDetails(event: EventTouch): void {
-        // ScrollView stops an event targeted at its viewport before it reaches the parent button.
-        if (!this.card?.expanded || event.target !== this.card.detailsViewport) return;
-        const movement = event.getUILocation().subtract(event.getUIStartLocation());
-        if (movement.lengthSqr() <= 7 * 7) this.action?.activate(event);
+        // The card and its children share one hover area even when Cocos switches targets.
+        if (!bounds?.hitTest(event.getLocation(), event.windowId)) {
+            this.card?.setHovered(false);
+            this.card?.emitTooltip(false);
+        }
     }
     show(
         kind: CardKind,
@@ -64,7 +57,6 @@ export class SelectableCard extends Component {
                 labyrinthCatalog: game.content.catalog.labyrinth,
                 neededForSynthesis,
                 packedWeight,
-                expandedHint: this.detailsPreviewEnabled ? DETAILS_CLOSE_HINT : undefined,
             }
         );
         this.card?.setSelected(selected);

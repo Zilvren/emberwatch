@@ -28,6 +28,15 @@ const keywordDescriptions: Record<string, string> = {
 };
 export type CardFrameType = 'attack' | 'skill' | 'weapon' | 'supply';
 
+export interface CardTooltipEntry {
+    kind: 'detail' | 'generated' | 'keyword';
+    title: string;
+    meta?: string;
+    status?: string;
+    statusTone?: 'ready' | 'unmet';
+    body: string;
+}
+
 interface DisplayInput {
     id: string;
     title: string;
@@ -49,6 +58,7 @@ interface DisplayInput {
     temporary: boolean;
     conditionState: CardConditionState;
     keywords: string[];
+    tooltips: CardTooltipEntry[];
 }
 function displayModel(input: DisplayInput) {
     const index = CARD_ART_IDS.indexOf(input.art);
@@ -179,6 +189,101 @@ export function cardViewModel(
                   : data.effect.type === 'damage'
                     ? '攻击'
                     : '技能';
+    const conditionState = options.conditionState ?? (hasCardCondition(data) ? 'unmet' : 'none');
+    const primaryEffect = data.role === 'supply' ? `价值 ${data.supplyValue ?? 1} 物资点` : primary;
+    const shortDescription =
+        data.role === 'supply' ? data.text : data.summary ??
+        (temporaryWeaponCard
+            ? '打出或回合结束时消失。'
+            : weaponDescription + context);
+
+    // Scheme 2 split tooltip stack: ALWAYS starts with the card's full-text main plaque,
+    // followed by separate uniform plaques for generated derivative cards and meaningful keywords.
+    const tooltips: CardTooltipEntry[] = [];
+    const compact = (text: string) => text.replace(/[\s。，、,.「」]/g, '');
+    const mainMeta =
+        data.role === 'supply'
+            ? `负重 ${options.packedWeight ?? data.weight} · ${plaqueLabel}`
+            : data.role === 'cash'
+              ? plaqueLabel
+              : `${cost ?? data.cost} ${costUnit} · ${plaqueLabel}`;
+
+    if (data.role === 'supply') {
+        tooltips.push({
+            kind: 'detail',
+            title: data.name,
+            meta: mainMeta,
+            body: [primaryEffect, data.text].filter(Boolean).join('\n'),
+        });
+    } else {
+        const leadEffect =
+            data.effect.type === 'damage'
+                ? [primaryEffect, ...additional].filter(Boolean).join('，')
+                : effect;
+        const cleanDetailSentences = detail
+            .split('。')
+            .map((s) => s.trim())
+            .filter((s) => s && !compact(leadEffect).includes(compact(s)) && !(data.effect.type === 'equip' && s.includes('下回合起每回合生成')))
+            .map((s) => s + '。')
+            .join('');
+        const bodyLines = [
+            leadEffect,
+            once,
+            cleanDetailSentences,
+            temporaryWeaponCard ? '打出或回合结束时消失。' : '',
+        ].filter(Boolean);
+        tooltips.push({
+            kind: 'detail',
+            title: data.name,
+            meta: mainMeta,
+            ...(conditionState !== 'none'
+                ? {
+                      status: conditionState === 'ready' ? '前置条件：已就绪' : '前置条件：未触发',
+                      statusTone: conditionState,
+                  }
+                : {}),
+            body: bodyLines.join('\n'),
+        });
+    }
+
+    // Derivative / generated card previews (e.g. Knife -> Slash, Shield Spear -> Slash/Club/Thrust)
+    const seenGenerated = new Set<string>();
+    for (const genId of generatedCards(data.effect)) {
+        if (seenGenerated.has(genId)) continue;
+        seenGenerated.add(genId);
+        const gen = definitions[genId];
+        if (!gen) continue;
+        const genEffect = effectSummary(gen, definitions);
+        const [genLead, ...genRest] = gen.text.split('。');
+        const genDetail = compact(genLead) === compact(genEffect) ? genRest.join('。').trim() : gen.text;
+        const genType = gen.effect.type === 'damage' ? '攻击' : gen.effect.type === 'equip' ? '武器' : '技能';
+        tooltips.push({
+            kind: 'generated',
+            title: `衍生牌 · ${gen.name}`,
+            meta: `${gen.cost} ${costUnit} · ${gen.role === 'temporary' ? '临时' : genType}`,
+            body: [genEffect, genDetail && !compact(genEffect).includes(compact(genDetail)) ? genDetail : '']
+                .filter(Boolean)
+                .join('\n'),
+        });
+    }
+
+    // Meaningful keyword glossary entries (skip noisy 'basic'; merge 'synthesis' when 'synthesis-needed' is present)
+    const seenKeywords = new Set<string>();
+    const hasNeededSynthesis = keywords.indexOf('synthesis-needed') >= 0;
+    for (const kw of keywords) {
+        if (kw === 'basic') continue;
+        if (kw === 'synthesis' && hasNeededSynthesis) continue;
+        if (seenKeywords.has(kw)) continue;
+        seenKeywords.add(kw);
+        const desc = keywordDescriptions[kw];
+        if (!desc) continue;
+        tooltips.push({
+            kind: 'keyword',
+            title: keywordLabels[kw] ?? kw,
+            body: desc,
+        });
+    }
+
     return displayModel({
         id: data.id,
         title: data.name,
@@ -188,12 +293,8 @@ export function cardViewModel(
         cost: cost ?? data.cost,
         costUnit,
         showCost: data.role !== 'cash' && data.role !== 'supply',
-        effect: data.role === 'supply' ? `价值 ${data.supplyValue ?? 1} 物资点` : primary,
-        description:
-            data.role === 'supply' ? data.text : data.summary ??
-            (temporaryWeaponCard
-                ? '打出或回合结束时消失。'
-                : weaponDescription + context),
+        effect: primaryEffect,
+        description: shortDescription,
         fullDescription:
             effect +
             (temporaryWeaponCard
@@ -206,8 +307,9 @@ export function cardViewModel(
         ...(data.fist && data.role === 'temporary' ? { artKey: data.id.replace(/_temp$/, '') } : {}),
         accent: data.color,
         temporary: data.role === 'temporary',
-        conditionState: options.conditionState ?? (hasCardCondition(data) ? 'unmet' : 'none'),
+        conditionState,
         keywords,
+        tooltips: tooltips.slice(0, 4),
     });
 }
 
@@ -279,5 +381,6 @@ export function cardReferenceViewModel(data: CardDesignReference): CardDisplayMo
         temporary: data.type === '战斗临时牌',
         conditionState: 'none',
         keywords: data.keywords,
+        tooltips: [],
     });
 }

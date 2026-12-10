@@ -1,4 +1,4 @@
-import { _decorator, Component, EventMouse, game as engine, Label, Node, screen, UITransform, Vec2 } from 'cc';
+import { _decorator, Component, EventMouse, game as engine, Label, Node } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from '../ui/ButtonAction';
 import { missingSynthesisMaterials } from '../../core/content/RecipeCatalog';
@@ -11,57 +11,42 @@ export class RewardSelection extends Component {
     @property({ type: [Node] }) cardHolders: Node[] = [];
     @property(ButtonAction) confirm: ButtonAction | null = null;
     @property(Label) hint: Label | null = null;
-    private canReadDetails = false;
     private canvas: HTMLCanvasElement | null = null;
-    private detailCards: SelectableCard[] = [];
-    private pressedCard: SelectableCard | null = null;
+    private rightButtonBlocked = false;
 
     onEnable(): void {
         if (typeof window === 'undefined') return;
         this.canvas = engine.canvas;
-        this.canvas?.addEventListener('mousedown', this.rightDown, true);
-        window.addEventListener('mouseup', this.rightUp, true);
+        this.canvas?.addEventListener('mousedown', this.blockRightDown, true);
+        this.canvas?.addEventListener('contextmenu', this.onContextMenu, true);
+        window.addEventListener('mouseup', this.blockRightUp, true);
     }
     onDisable(): void {
-        this.canvas?.removeEventListener('mousedown', this.rightDown, true);
-        if (typeof window !== 'undefined') window.removeEventListener('mouseup', this.rightUp, true);
+        this.canvas?.removeEventListener('mousedown', this.blockRightDown, true);
+        this.canvas?.removeEventListener('contextmenu', this.onContextMenu, true);
+        if (typeof window !== 'undefined') window.removeEventListener('mouseup', this.blockRightUp, true);
         this.canvas = null;
-        this.detailCards = [];
-        this.pressedCard = null;
-        this.canReadDetails = false;
-    }
-    private cardAt(event: MouseEvent): SelectableCard | null {
-        const rect = this.canvas?.getBoundingClientRect();
-        if (!rect) return null;
-        const dpr = screen.devicePixelRatio;
-        const point = new Vec2((event.clientX - rect.left) * dpr, (rect.bottom - event.clientY) * dpr);
-        return this.detailCards.find(view =>
-            view.node.activeInHierarchy && view.getComponent(UITransform)?.hitTest(point)
-        ) ?? null;
+        this.rightButtonBlocked = false;
     }
     // Cocos turns desktop mouse clicks into touch events for its buttons.
-    // Capture the secondary button before it can act as a left click.
-    private rightDown = (event: MouseEvent): void => {
-        if (!this.canReadDetails || event.button !== EventMouse.BUTTON_RIGHT) return;
+    // Ignore the secondary button cleanly so right-click never triggers a left-click selection.
+    private blockRightDown = (event: MouseEvent): void => {
+        if (!this.node.activeInHierarchy || event.button !== EventMouse.BUTTON_RIGHT) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        this.pressedCard = this.cardAt(event);
+        this.rightButtonBlocked = true;
     };
-    private rightUp = (event: MouseEvent): void => {
-        if (event.button !== EventMouse.BUTTON_RIGHT) return;
-        const pressed = this.pressedCard;
-        this.pressedCard = null;
-        if (!this.canReadDetails || (!pressed && event.target !== this.canvas)) return;
+    private blockRightUp = (event: MouseEvent): void => {
+        if (event.button !== EventMouse.BUTTON_RIGHT || !this.rightButtonBlocked) return;
+        this.rightButtonBlocked = false;
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (!pressed || pressed !== this.cardAt(event)) return;
-        const opening = !pressed.card?.expanded;
-        for (const view of this.detailCards) view.setDetailsExpanded(opening && view === pressed);
     };
-    refresh(game: GameReadModel, selection: number, page = 0, canReadDetails = true): void {
-        this.canReadDetails = canReadDetails;
-        this.detailCards = [];
-        this.pressedCard = null;
+    private onContextMenu = (event: MouseEvent): void => {
+        if (!this.node.activeInHierarchy) return;
+        event.preventDefault();
+    };
+    refresh(game: GameReadModel, selection: number, page = 0, _canReadDetails = true): void {
         const missing = missingSynthesisMaterials(game.content.catalog.recipes, game.usableCards);
         const battleChoice = game.battle?.cardChoice;
         const mode = battleChoice?.mode;
@@ -94,8 +79,6 @@ export class RewardSelection extends Component {
             if (!kind) return;
             const view = holder.getComponentInChildren(SelectableCard);
             if (!view) throw new Error('Reward candidate holder has no SelectableCard instance.');
-            view.detailsPreviewEnabled = canReadDetails && game.content.cards[kind].role !== 'supply';
-            if (view.detailsPreviewEnabled) this.detailCards.push(view);
             view.show(
                 kind,
                 game,
@@ -142,6 +125,6 @@ export class RewardSelection extends Component {
                     ? '领取后放入安全箱，探索失败也能带回。'
                     : '领取后放入背包。可点背包里的物资卡，将它放入安全箱。')
                 : unlockHint || selectedRules || (kind ? '收下后加入本趟牌组，从下一场战斗开始可抽到。'
-                    : '右键查看详细描述。左键选中后确认领取。');
+                    : '悬停超过 1.5 秒查看完整说明，左键选中后确认领取。');
     }
 }

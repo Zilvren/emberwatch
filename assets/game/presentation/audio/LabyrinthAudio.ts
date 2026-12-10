@@ -9,7 +9,8 @@ const files = {
 };
 type Clip = keyof typeof files;
 type Score = 'exploration' | 'battle';
-const volume: Record<Clip, number> = { exploration: 0.21, battle: 0.15, draw: 0.23, moth: 0.2 };
+export type CardFoleyKind = 'card-draw' | 'card-discard' | 'card-shuffle';
+const volume: Record<Clip, number> = { exploration: 0.21, battle: 0.15, draw: 0.19, moth: 0.2 };
 const crossfade = 0.65;
 
 async function loadClip(context: AudioContext, clip: Clip): Promise<AudioBuffer> {
@@ -39,9 +40,14 @@ export class LabyrinthAudio {
     private downbeat: number | null = null;
     private music: AudioBufferSourceNode | null = null;
     private encounter: GameReadModel['battle'] = null;
-    private dealtTurn = 0;
+    private drawStreak = 0;
+    private lastDrawAt = -10;
+    private discardStreak = 0;
+    private lastDiscardAt = -10;
     private readonly buffers = new Map<Clip, Promise<AudioBuffer>>();
+    private readonly decoded = new Map<Clip, AudioBuffer>();
     private readonly voices = new Map<AudioBufferSourceNode, GainNode>();
+    private readonly voiceNodes = new Map<AudioBufferSourceNode, AudioNode[]>();
 
     constructor(private readonly audibleContext: () => AudioContext | null) {}
 
@@ -51,15 +57,38 @@ export class LabyrinthAudio {
         this.score = scoreFor(game);
         const battle = this.score === 'battle' ? game.battle : null;
         const entered = battle !== this.encounter;
-        if (entered) this.dealtTurn = 0;
+        if (entered) {
+            this.drawStreak = 0;
+            this.discardStreak = 0;
+        }
         this.encounter = battle;
         this.sync();
         if (!battle) return;
         if (entered && !restoring && battle.enemy === 'ash-moth') this.playCue('moth');
-        if (battle.hand.length && this.dealtTurn !== battle.turn) {
-            this.dealtTurn = battle.turn;
-            if (!restoring) this.playCue('draw');
+    }
+
+    /**
+     * Play per-card matte cardstock foley synced 1:1 with HandPresentation flight beams.
+     * Returns true when owned by the decoded sample pipeline (immediate or in-flight decode).
+     */
+    playCardSfx(kind: CardFoleyKind, onUnavailable?: () => void): boolean {
+        const context = this.audibleContext();
+        if (!context || context.state !== 'running') return false;
+        const cached = this.decoded.get('draw');
+        if (cached) {
+            this.triggerCardBuffer(context, cached, kind);
+            return true;
         }
+        if (this.score === null) return false;
+        const generation = this.generation;
+        const triggered = context.currentTime;
+        void this.buffer(context, 'draw').then((loaded) => {
+            if (generation !== this.generation || context.state !== 'running') return;
+            if (context.currentTime - triggered < 0.22) {
+                this.triggerCardBuffer(context, loaded, kind);
+            }
+        }).catch(() => onUnavailable?.());
+        return true;
     }
 
     sync(): void {
@@ -95,7 +124,7 @@ export class LabyrinthAudio {
         }
     }
 
-    private playCue(clip: 'draw' | 'moth'): void {
+    private playCue(clip: 'moth'): void {
         const context = this.audibleContext();
         if (!context || context.state !== 'running') return;
         const generation = this.generation, encounter = this.encounter, turn = encounter?.turn;
@@ -109,12 +138,103 @@ export class LabyrinthAudio {
     private buffer(context: AudioContext, clip: Clip): Promise<AudioBuffer> {
         const existing = this.buffers.get(clip);
         if (existing) return existing;
-        const pending = loadClip(context, clip).catch((error) => {
+        const pending = loadClip(context, clip).then((loaded) => {
+            this.decoded.set(clip, loaded);
+            return loaded;
+        }).catch((error) => {
             this.buffers.delete(clip);
+            this.decoded.delete(clip);
             throw error;
         });
         this.buffers.set(clip, pending);
         return pending;
+    }
+
+    private triggerCardBuffer(context: AudioContext, buffer: AudioBuffer, kind: CardFoleyKind): void {
+        const now = context.currentTime;
+        if (kind === 'card-draw') {
+            this.drawStreak = now - this.lastDrawAt <= 0.36 ? (this.drawStreak + 1) % 6 : 0;
+            this.lastDrawAt = now;
+            const step = this.drawStreak;
+            this.startProcessed(context, buffer, {
+                when: now,
+                rate: 0.88 + step * 0.03,
+                gain: volume.draw,
+                pan: Math.max(-0.4, Math.min(0.34, -0.34 + step * 0.145)),
+            });
+            return;
+        }
+        if (kind === 'card-discard') {
+            this.discardStreak = now - this.lastDiscardAt <= 0.3 ? (this.discardStreak + 1) % 6 : 0;
+            this.lastDiscardAt = now;
+            const step = this.discardStreak;
+            this.startProcessed(context, buffer, {
+                when: now,
+                rate: Math.max(0.68, 0.80 - step * 0.025),
+                gain: 0.15,
+                pan: Math.min(0.42, 0.06 + step * 0.08),
+                lowpassHz: 780,
+            });
+            return;
+        }
+        // Soft 3-pass right-to-left warm misty riffle synced with reshuffle light-beam streams.
+        const offsets = [0, 0.048, 0.096];
+        const rates = [0.84, 0.89, 0.94];
+        const pans = [0.28, 0, -0.28];
+        for (let i = 0; i < offsets.length; i++) {
+            this.startProcessed(context, buffer, {
+                when: now + offsets[i],
+                rate: rates[i],
+                gain: 0.125,
+                pan: pans[i],
+                lowpassHz: 950,
+            });
+        }
+    }
+
+    private startProcessed(
+        context: AudioContext,
+        buffer: AudioBuffer,
+        options: { when: number; rate: number; gain: number; pan: number; lowpassHz?: number }
+    ): AudioBufferSourceNode {
+        const source = context.createBufferSource();
+        const gain = context.createGain();
+        source.buffer = buffer;
+        source.playbackRate.value = options.rate;
+        gain.gain.value = options.gain;
+
+        const chain: AudioNode[] = [];
+        let tail: AudioNode = source;
+        if (options.lowpassHz) {
+            const filter = context.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = options.lowpassHz;
+            filter.Q.value = 0.7;
+            tail.connect(filter);
+            chain.push(filter);
+            tail = filter;
+        }
+        if (typeof context.createStereoPanner === 'function') {
+            const panner = context.createStereoPanner();
+            panner.pan.value = options.pan;
+            tail.connect(panner);
+            chain.push(panner);
+            tail = panner;
+        }
+        tail.connect(gain);
+        gain.connect(context.destination);
+
+        this.voices.set(source, gain);
+        this.voiceNodes.set(source, chain);
+        source.onended = () => {
+            source.disconnect();
+            for (const node of chain) node.disconnect();
+            gain.disconnect();
+            this.voices.delete(source);
+            this.voiceNodes.delete(source);
+        };
+        source.start(options.when);
+        return source;
     }
 
     private start(context: AudioContext, buffer: AudioBuffer, clip: Clip, loopOffset?: number): AudioBufferSourceNode {
@@ -145,11 +265,16 @@ export class LabyrinthAudio {
         this.music = null;
         for (const [source, gain] of this.voices) {
             source.onended = null;
+            const chain = this.voiceNodes.get(source);
+            if (chain) {
+                for (const node of chain) node.disconnect();
+            }
             gain.disconnect();
-            source.stop();
+            try { source.stop(); } catch { /* Already stopped or not started. */ }
             source.disconnect();
         }
         this.voices.clear();
+        this.voiceNodes.clear();
     }
 
     dispose(): void {
@@ -157,5 +282,6 @@ export class LabyrinthAudio {
         this.encounter = null;
         this.silence();
         this.buffers.clear();
+        this.decoded.clear();
     }
 }

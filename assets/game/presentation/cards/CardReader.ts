@@ -53,15 +53,15 @@ export class CardReader extends Component {
             this.back.setText('返回' + name);
         }
         const face = this.cardHost.getComponentInChildren(SelectableCard)!;
+        face.hoverTooltipEnabled = false;
         // The body shows the card's source. The area below the face holds the details button.
         face.show(selection.card.kind, game, 'reader-card', false, '', false, '',
             neededForSynthesis, packedWeight);
-        face.card?.setExpanded(expanded);
+        face.card?.setExpanded(false);
         this.title.string = definition.name;
         this.body.string = !supply
             ? `${status} · ${definition.cost} 体力\n\n${effect}\n${definition.text}`
             : [status, effect, hint].filter(Boolean).join('\n\n');
-        this.details.node.active = !supply;
-        this.details.setText(expanded ? '查看卡面' : '完整说明');
+        this.details.node.active = false;
     }
 }

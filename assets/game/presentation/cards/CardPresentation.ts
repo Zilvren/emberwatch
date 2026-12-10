@@ -38,8 +38,10 @@ import {
     cardViewModel,
     type CardDisplayModel,
     type CardFrameType,
+    type CardTooltipEntry,
     type CardViewOptions,
 } from './CardViewModel';
+import { dispatchCardTooltip } from '../ui/UIEvents';
 import type { CardDesignReference } from './CardDesignReference';
 const { ccclass, property } = _decorator;
 
@@ -238,7 +240,29 @@ export class CardPresentation extends Component {
     private selected = false;
     private rageReady = false;
     private caption = '';
+    private tooltipEntries: readonly CardTooltipEntry[] = [];
+    private tooltipShown = false;
     expanded = false;
+
+    get tooltips(): readonly CardTooltipEntry[] {
+        return this.tooltipEntries;
+    }
+
+    get tooltipAnchor(): Node {
+        return this.visualRoot ?? this.node;
+    }
+
+    emitTooltip(active: boolean, reduced = this.conditionReduced): void {
+        const show = active && !this.expanded && this.tooltipEntries.length > 0;
+        if (!show && !this.tooltipShown) return;
+        this.tooltipShown = show;
+        dispatchCardTooltip(this.node, {
+            anchor: this.tooltipAnchor,
+            entries: show ? this.tooltipEntries : [],
+            reduced,
+            active: show,
+        });
+    }
 
     onLoad(): void {
         this.getComponent(Animation)?.on(Animation.EventType.FINISHED, this.finished, this);
@@ -257,10 +281,12 @@ export class CardPresentation extends Component {
     }
 
     onDisable(): void {
+        this.emitTooltip(false);
         this.stopConditionGemTweens();
     }
 
     onDestroy(): void {
+        this.emitTooltip(false);
         this.stopConditionGemTweens();
         this.getComponent(Animation)?.off(Animation.EventType.FINISHED, this.finished, this);
         this.finishedArtFrame?.off(SpriteFrame.EVENT_UV_UPDATED, this.updateIllustrationUV, this);
@@ -355,12 +381,11 @@ export class CardPresentation extends Component {
         this.kind = model.id;
         this.cardId = id;
         this.blocked = blocked;
+        this.tooltipEntries = model.tooltips;
         this.caption =
-            model.longDescription && caption === '点击 / 拖动'
-                ? '长按查看说明'
-                : painted && caption === '点击 / 拖动'
-                  ? ''
-                  : caption;
+            painted && caption === '点击 / 拖动'
+                ? ''
+                : caption;
         this.rulesStart = painted ? 0.71 : CARD_RULES_START;
         this.setExpanded(expanded, expandedHint);
 
@@ -494,6 +519,7 @@ export class CardPresentation extends Component {
         this.updateCostFlame(!!blocked, sprites);
         this.updateRulePaper();
         this.applyAppearance();
+        if (this.tooltipShown) this.emitTooltip(true, this.conditionReduced);
     }
 
     private stopConditionGemTweens(): void {
@@ -1172,6 +1198,7 @@ export class CardPresentation extends Component {
         if (this.statusLabel)
             this.statusLabel.string = this.blocked || (value ? expandedHint : this.caption);
         if (changed) {
+            if (value) this.emitTooltip(false);
             this.updateRulePaper();
             this.node.emit('card-expanded', value);
         }
@@ -1302,6 +1329,29 @@ export class CardPresentation extends Component {
 
     playDraw(reduced: boolean): void {
         if (!reduced && this.drawClip) this.play(this.drawClip);
+    }
+
+    /** Stops any active Card_Play / Card_Enter clip and restores Motion/Visual opacity & transform for safe pool reuse. */
+    resetMotion(): void {
+        this.impact = null;
+        this.complete = null;
+        this.getComponent(Animation)?.stop();
+        const motion = this.node.getChildByName('Motion');
+        if (motion) {
+            Tween.stopAllByTarget(motion);
+            motion.setPosition(0, 0, 0);
+            motion.setScale(1, 1, 1);
+            motion.angle = 0;
+            const mo = motion.getComponent(UIOpacity);
+            if (mo) mo.opacity = 255;
+        }
+        if (this.visualRoot) {
+            Tween.stopAllByTarget(this.visualRoot);
+            const vo = this.visualRoot.getComponent(UIOpacity);
+            if (vo) vo.opacity = 255;
+        }
+        const rootOpacity = this.node.getComponent(UIOpacity);
+        if (rootOpacity) rootOpacity.opacity = 255;
     }
 
     playAction(impact: () => void, complete: () => void, reduced: boolean): void {

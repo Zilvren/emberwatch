@@ -25,6 +25,7 @@ import { ENTER_LABYRINTH, type TaskRewards } from './content/CampTasks';
 import { EntryTierId } from './content/EntryTiers';
 import { atGateCamp, CAMP_RELICS, CAMP_SKILLS, relicPurchaseBlocked, trainingBlocked, type CampRelicId } from './content/GateCamp';
 import { CombatRules } from './systems/CombatRules';
+import type { CombatEvent } from './systems/CombatActionQueue';
 import { ExplorationRules } from './systems/ExplorationRules';
 import { InventoryRules } from './systems/InventoryRules';
 import type { SupplySort } from './systems/SupplySlots';
@@ -222,6 +223,7 @@ export class SurvivalGame {
         this.synthesisBoostedRecipes = [];
         this.synthesisMaterialBoostedRecipes = [];
         this.battle = null;
+        this.combatRules.clearCombatEvents();
         this.rewards = null;
         this.settlement = null;
         this.failureReason = '';
@@ -303,6 +305,9 @@ export class SurvivalGame {
     }
     get strength(): number {
         return this.combatRules.strength;
+    }
+    get lastCombatEvents(): readonly CombatEvent[] {
+        return this.combatRules.lastCombatEvents;
     }
     play(id: string, target?: number): ActionResult {
         return this.combatRules.play(id, target);

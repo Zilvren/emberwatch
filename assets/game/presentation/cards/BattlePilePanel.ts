@@ -25,7 +25,7 @@ export class BattlePilePanel extends Component {
         const visibleCards = Math.min(entries.length - current * PILE_PAGE_SIZE, PILE_PAGE_SIZE);
         if (this.title) this.title.string = (draw ? '抽牌堆' : '弃牌堆') + '　' + count;
         if (this.hint) this.hint.string = !count ? '牌堆为空' :
-            (draw ? '同名牌归组 · 按牌名排列' : '按弃置顺序排列 · 最近的在前');
+            (draw ? '同名牌归组 · 悬停超过 1.5 秒查看完整说明' : '按弃置顺序排列 · 悬停超过 1.5 秒查看完整说明');
         if (this.pageLabel) this.pageLabel.string = pages > 1 ? `${current + 1} / ${pages}` : '';
         for (const button of [this.previous, this.next]) {
             if (button) button.node.active = pages > 1;
@@ -46,7 +46,6 @@ export class BattlePilePanel extends Component {
             const view = this.cards[i];
             const badge = [draw ? '×' + entry.count : '', entry.temporary ? '临时' : ''].filter(Boolean).join(' · ');
             view.show(entry.kind, game, 'pile-inspect-' + index, index === selection, badge, true);
-            view.card?.setExpanded(index === selection);
         }
     }
 }

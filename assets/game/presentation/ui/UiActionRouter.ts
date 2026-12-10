@@ -102,6 +102,13 @@ export class UiActionRouter {
             if (!this.ui.overlay) this.selectCard(event.payload ?? '');
             return;
         }
+        if (id === 'card-cancel') {
+            if (!this.ui.overlay && this.ui.selectedCard) {
+                this.ui.selectedCard = '';
+                this.actions.refresh();
+            }
+            return;
+        }
         if (id === 'bag' || id === 'rest-bag' || id === 'reward-bag') {
             if (atGateCamp(g)) return;
             if (id === 'rest-bag' || (id === 'reward-bag' && g.rewards?.discovery)) {

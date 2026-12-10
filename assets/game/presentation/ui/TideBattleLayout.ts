@@ -1,4 +1,4 @@
-import { Color, Graphics, instantiate, Node, UITransform, Vec2, Vec3 } from 'cc';
+import { Color, Graphics, instantiate, Node, Rect, UITransform, Vec2, Vec3 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { battleEnemies, intentDamage } from '../../core/content/LabyrinthEnemies';
 import { ActorPresentation } from '../actors/ActorPresentation';
@@ -42,6 +42,11 @@ export class TideBattleLayout {
     targetAt(point: Vec2): number {
         return this.enemyControls.findIndex(({ target }) => target.activeInHierarchy &&
             target.getComponent(UITransform)!.getBoundingBoxToWorld().contains(point));
+    }
+    targetWorldBox(slot: number): Rect | null {
+        const target = this.enemyControls[slot]?.target;
+        if (!target?.activeInHierarchy) return null;
+        return target.getComponent(UITransform)?.getBoundingBoxToWorld() ?? null;
     }
     renderOpponents(game: GameReadModel, canInspect: boolean): void {
         const battle = game.battle!, members = battleEnemies(battle);

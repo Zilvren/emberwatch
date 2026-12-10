@@ -1,9 +1,9 @@
 # 卡牌组件设计
 
 - 项目：The end。
-- 日期：2026-12-07，Asia/Shanghai（修订自 2026-12-06 短垂帘版、2026-12-05 竖签版、2026-12-04 草案与 2026-11-14 初稿）。
-- 状态：焦土迷宫「全满画统一 × M1 极简双弦微菱拱（含前置条件菱形指示灯） × 去冗余类型分界线 × 原深墨文字区」正式实装版（已通过类型检查、单元测试、`web-desktop` 构建及双端实机核验）。
-- 依据：用户 2026-12-07 反馈原透明抠图道具浮在黑底割裂且图文交界生硬，随后进一步精简掉繁复卷草与下半内框并选定 **M1 极简双弦微菱拱**，要求将中央菱形做成**局内前置条件触发指示灯**，同时**删除类型描述旁冗余的 `── ○   ○ ──` 分割线**，完整保留「统一古铜外框 + 垂帘颜色/造型双编码 + 原深墨文字描述区排版与底色」。
+- 日期：2026-12-09，Asia/Shanghai（修订自 2026-12-07 全满画/M1/悬停浮窗版、2026-12-06 短垂帘版、2026-12-05 竖签版、2026-12-04 草案与 2026-11-14 初稿）。
+- 状态：焦土迷宫「全满画统一 × M1 极简双弦微菱拱（含前置条件菱形指示灯与呼吸金边） × 实拍风化深石板底（无底部发光） × 悬停 >1.5s 方案 2 轻分体素净全文框 × 中段缩隐雾白/暗灰流光束抽弃动效」正式实装版（已通过类型检查、单元测试、`web-desktop` 构建及实机核验）。
+- 依据：用户 2026-12-07～2026-12-09 陆续确认：选定 **M1 极简双弦微菱拱**、中央菱形与整卡边框同步呈现**局内前置条件触发指示与呼吸发亮**、删除类型旁冗余 `── ○   ○ ──` 分割线、压缩下半文字区并采用**用户参考同源风化深石板肌理（去底部中央发光）**；2026-12-09 明确**彻底移除卡面内翻面的右键/点击检视全文**，全界面统一为**鼠标悬停超过 `1.5s` 在卡侧弹出「方案 2 · 轻分体素净小框」全文与分体词条/衍生牌栈**（战斗手牌保留右键取消拖动/取消选中）。
 - OpenViking：`viking://~/resources/projects/the-end/designs/ui/card-component.md`；保存与回读记录见 docs/openviking-sync-status.json。
 
 ## 2026-12-07 · 全满画油画统一 × M1 极简双弦微菱拱精修实装
@@ -18,7 +18,7 @@
    - 在 `card-rarity.png` 区域 `(1280, 1312, 256, 188)` 仅保留用户选定的 **M1 极简双弦微菱拱**（纤细锻铜双轨 + 中央几何折拱与一枚镂空棱形 + 极小铆钉端头，零卷草、零下半内框线），并按用户决定**移除类型小字两侧的 `── ○   ○ ──` 分割线**，让 M1 成为图文区唯一清爽分界；展开详细说明（`expanded`）时随 `titleDividerNode` 自动隐藏不遮挡长文本。
    - **用户实拍参考同源风化暗岩板底（无底部发光，告别纯黑与合成感）**：直接从用户提供的暗灰石板参考中无损提取并无缝去字修复的纯实绘石板肌理（细密暗粉岩纸纹 + 左下/右下自然岩壁暗影轮廓，按用户反馈**去掉底部中央发光**保持整面沉稳均匀），1:1 烘焙至 `card-vellum.png`、`card-stock.png` 与 `card-rarity.png` 纸底层；同时将上半油画槽精准收束在 M1 双弦微菱拱后方（`230 / 340 = 67.65%`，[card-illustration.effect](file:///c:/Users/Knock/Desktop/The%20end/assets/ashen-labyrinth/interface/card-illustration.effect) 在 M1 下沿 `y = 227` 干净溶出至零透明），避免上部暗色虚化层糊暗下半文字石板，完整呈现细密石纹。
    - 按用户反馈适当压缩下半文字区：将 M1 双弦微菱拱整体下移 20 逻辑像素（由卡面 `57.1%` 移至 `62.9%`，上半油画槽扩展至 `272 / 340 = 80.0%`，`rulesStart` 同步下移至 `0.71`），保持宽裕排版宽度（`w - 28`），收紧标题（`y = -66/340`，`20.5px`）、类型（`y = -84.5/340`，`11.4px`）、主效果（`y = -0.322h / -0.354h`，`14.5px`）与副规则（`y = -0.3955h`，`13.2px`）的纵向节奏，让上半油画获得更充裕的展示空间且无底部裁剪或拥挤。
-   - `card-illustration.effect` 保留镜像柔影延伸 + 17 采样双环高斯景深虚化与微弧形羽化溶出（上部 `80%` 无裁切完整呈现武器主体，虚化溶出区间微调至 `0.46→0.14` 与 `0.42→0.06` 贴合下移后的 M1 桥线），使油画自然滑过 M1 极简双弦微菱拱融入深墨文字区；`CardPresentation.ts`、`SupplyCardFace.ts` 与 Web 编辑页 `tools/card-editor/card-component.css` 1:1 对齐。
+   - `card-illustration.effect` 保留镜像柔影延伸 + 9-tap 高斯景深虚化与微弧形羽化溶出（上部 `80%` 无裁切完整呈现武器主体，虚化溶出区间微调至 `0.46→0.14` 与 `0.42→0.06` 贴合下移后的 M1 桥线），使油画自然滑过 M1 极简双弦微菱拱融入深墨文字区；`CardPresentation.ts`、`SupplyCardFace.ts` 与 Web 编辑页 `tools/card-editor/card-component.css` 1:1 对齐。
 3. **M1 中央菱形 + 整卡外框呼吸发亮 · 局内前置条件触发指示（双端同步）**：
    - 在 `card-rarity.png` 闲置区 `(1280, 1504, 64, 64)`、`(1344, 1504, 64, 64)` 与 `(1408, 1504, 96, 96)` 分别烘焙两枚切面菱形晶石（`conditionUnmet` 暗冷铅灰暗槽 / `conditionReady` 沉灯暖金晶石与径向十字微芒）以及一枚 **9 宫格沉灯金辉呼吸光晕边框**（`readyBorderGlow`，32px 九宫格内边距），精确定位在 M1 中央菱形（`(128, 24.5) / (256, 188)`）与整卡古铜外框外缘。
    - 三态规则由领域层纯函数 `hasCardCondition`（`CardCatalog.ts`）与 `CombatRules.cardConditionState`（经 `SurvivalGame` / `GameReadModel` 暴露，同步 `CardViewModel.ts`）统一判定，涵盖全部 19 张条件触发牌：
@@ -26,6 +26,40 @@
      - `unmet`（有前置条件但尚未满足，含局外预览/奖励池/牌组查看默认态）：M1 菱形内嵌暗冷铅灰切面暗槽，外框保持沉稳古铜。
      - `ready`（局内满足触发条件且当前可打出）：M1 中央菱形点燃沉灯暖金晶石，**整卡古铜外框同步泛起暖金光泽并叠加九宫格沉灯金辉外圈呼吸脉动**（与中央菱形同频 `1.7s` 呼吸，由 `unmet → ready` 触发瞬间带 `0.28s` 弹性点亮与光晕爆闪；`reduced` 减动效模式保持静态高亮；若因体力不足等 `blocked` 则关闭边框呼吸光晕并将菱形降亮静态显示，避免误导）。
    - Web 卡牌工坊（`tools/card-editor/index.html`、`card-component.css`、`editor.js`）同步展示三态与呼吸金边（`.card-ready-aura`），无条件牌隐藏切换行且保持镂空，条件牌默认展示 `未触发 · 暗槽`，并在预览下方提供「前置条件：`未触发 · 暗槽` / `已就绪 · 沉灯金辉`」实时切换按钮；奖励池与 12 组模板页同步呈现条件牌暗槽。
+4. **悬停 > `1.5s`「方案 2 · 轻分体素净小框」全文查看 × 彻底移除旧卡面翻面 × 战斗右键取消（2026-12-09 实装完成）**：
+   - **彻底移除旧版卡面内翻面检视全文**：
+     - 清理 `RewardSelection.ts` 右键翻面、`CardInteraction.ts` 0.45s 长按翻面、`BattlePilePanel.ts` 点击翻面、`SelectableCard.ts` 展开详情态，以及 `CardReader.ts` / `InventoryGrid.ts` 中冗余的卡面翻面「完整说明」按钮（侧栏阅读器已有独立正文区，且卡面不再出现黑底空卡与底部「收起说明」）。
+     - 奖励界面（`RewardSelection.ts`）仍拦截右键防止误触左键选牌与浏览器右键菜单，提示语更新为「悬停超过 1.5 秒查看完整说明，左键选中后确认领取。」；抽/弃牌堆提示同步标注「悬停超过 1.5 秒查看完整说明」。
+   - **悬停满 `1.5s` 弹出「方案 2 · 轻分体素净小框」（全界面统一、去装饰、尖塔极简风）**：
+     - 领域展示层纯函数 `CardViewModel.ts` 的 `CardTooltipEntry`（`{ kind, title, meta?, status?, statusTone?, body }`，上限 4 块）对**所有卡牌**统一输出第 1 块「本卡全文主框」（含卡名、右上 `体力 · 类型` 或 `负重 · 物资`、实时 `前置条件：已就绪 / 未触发` 及包含迷宫副效果与实时攻击加成的完整规则正文），后续以同宽分体小框自动附带武器衍生牌预览（如 `菜刀 → 衍生牌 · 挥砍`、`盾矛 → 挥砍 / 棍击 / 刺击`）与词条释义（自动跳过无信息量的 `basic` 标签）。
+     - 运行时 `assets/game/presentation/cards/CardHoverTooltip.ts` 内置 `CARD_TOOLTIP_DELAY = 1.5` 秒停留计时器（由 `GameDirector.update(dt)` 驱动 `tick(dt)`，切卡重置、移开/拖动/出牌/切屏立即取消，同卡刷新不重置计时）。视觉严格执行用户选定的**方案 2**：零雕花、零铆钉、零菱形、零发光边框，采用统一的哑光深石板圆角方框（`264px` 宽、`5px` 圆角、`RGB(28,27,34)` 底、单条克制 `1.15px` 低对比暗古铜外框、框间 `7px` 间隙、思源宋体清晰层级），避开父节点 `UIOpacity` 与 `Graphics` 淡入不同步问题，以满对比度 + `0.08s` 轻缩放定焦（`0.97 → 1.0`）立刻清晰呈现；锚定始终激活的 `CardPresentation.visualRoot`，默认贴靠卡片右侧并在近视口右缘自动左翻、避让 HUD。
+   - **手牌悬停扶正抬升 + 战斗右键取消**：
+     - `CardInteraction.pose` 在手牌悬停/选中时立即回正扇形倾角（`angle = -this.node.angle`）并抬升置顶（短时划过不弹全文框，不干扰快速出牌）。
+     - `HandPresentation.ts` 在战斗手牌激活且无弹窗/三选一时捕获画布右键，一键**取消拖动或取消当前选中的攻击牌**（经 `UiActionRouter.ts` 的 `card-cancel` 动作无副作用清空 `ui.selectedCard`）。
+5. **战斗抽牌（低明度雾白流光束 + 中段凝牌）× 结束回合弃牌（中段缩隐 + 暗烟灰流光束）× 抽空重洗回流 × 高帧率与牌头左斜惯性精修（2026-12-09 实装完成）**：
+   - **纯数学弧线、中段缩隐/凝现、平滑缓动与可见区间牌头左斜旋转**（`assets/game/presentation/cards/CardMotionCurves.ts`，无引擎依赖、可单元测试）：
+     - 提供 `handFanSlots`、`quadraticBezierPoint`、`quadraticBezierTangent`、`beamWindow`、`easeFlightProgress`（抽牌正弦缓出 `sin(t * PI / 2)` 消除旧 `cubicOut` 前 3 帧 130px/帧跳变；弃牌 `quadInOut`；重洗余弦缓动）、`cardMidpointVisibility`（抽牌前 `40%` 隐身由雾白光束领飞，中段起由 `0.04x` / `0` 透明度平滑凝现落位；弃牌前 `52%` 由 `1.0x` 缩隐至不可见，后半段交由暗烟灰流光束汇入弃牌堆）、`cardFlightAngle`（按用户要求在**可见区间内**执行向右拖曳的牌头左斜惯性：抽牌显形时牌头明显向左斜 `+34°` 逆时针并沿 smoothstep 平滑回正至手牌扇形角；弃牌离手向右拖走时从正位后仰至牌头左斜 `+34°` 同时在中点缩隐化入灰光进弃牌堆）、`drawArcPlan`（`0.075s` 交错、`0.48s` 上扬弧线）、`discardArcPlan`（自右向左 `0.052s` 交错、`0.42s` 平顺弧线）、`classifyEndTurnFate` 与 `shouldAnimateReshuffle`。
+   - **高帧率手牌对象池、单时钟驱动与零三角化流光束**（`assets/game/presentation/GameDirector.ts`、`assets/game/presentation/cards/HandPresentation.ts`、`assets/game/presentation/cards/CardInteraction.ts`、`assets/game/presentation/cards/CardLightBeamLayer.ts`、`assets/game/presentation/effects/SceneAtmosphere.ts`、`assets/ashen-labyrinth/interface/card-illustration.effect`）：
+     - `GameDirector.initialize()` 显式设置 `engine.frameRate = 120`，规避 Cocos Web 默配 60fps 节拍器在 `rAF` 轻微提前时掉 30fps 的问题并解锁高刷屏。
+     - `HandPresentation.ts` 引入手牌对象池（`MAX_CARD_POOL = 10`）与 `CardInteraction.resetPose()`，弃牌回收复用而非每回合销毁重建，第 2 回合起抽牌 **0 次 `instantiate()`、0 次新建材质**；牌体与光束共享同一 `update(dt)` 单时钟（单帧步长上限 `33ms`，仅首回合冷实例化加 `40ms` GPU 稳帧缓冲），飞行隐藏阶段改用透明度与微缩替代中点反复切换 `node.active`，避免树重建卡顿并保留条件就绪呼吸动效。
+     - `CardLightBeamLayer.ts` 挂载于 `Hand` 最底层（`siblingIndex = 0`），去除每帧凹多边形 earcut 三角化与 32 边圆细分，改用分层渐变圆头 `stroke()`、4 顶点菱形光头/微尘、12 边形涟漪环与复用 `Float32Array` / `Color` 缓冲；同步将背景微尘降频至 20Hz 矩形点（`SceneAtmosphere.ts`）并将卡画底部渐隐模糊由 17 采样精简为 9-tap 高斯采样（`card-illustration.effect`）。
+     - 严格遵循低明度调色（无纯白过曝）：**抽牌**采用暗雾白（`RGB(206,204,210)` / 核 `RGB(228,226,224)`），**弃牌与重洗**采用暗烟灰（`RGB(118,116,126)` / 核 `RGB(158,156,164)`）；同步保留牌堆微弹反馈（`DeckStackGraphic.pulse`）、程序化纸牌音效（`GameAudio.ts`）、保留牌居中、临时武器牌化烬与减动效适配。
+6. **指示性卡牌拖动 / 选牌指向箭头 × 敌方锁定准星（2026-12-09 实装完成）**：
+   - **纯数学弧线与分段采样**（`assets/game/presentation/cards/CardTargetArrowMath.ts`，无引擎依赖、可单元测试）：
+     - 以 `isTargetedCardEffect` 统一识别需要指定敌方目标的指示性卡牌（`effect.type === 'damage'`）；`targetArrowControlPoint` 从卡牌顶缘陡直上拱再折向目标点，形成尖塔式优雅弓形曲线；`sampleTargetArrow` 按弦长自适应生成 5–16 节向前流动的菱形分段节与切线对齐矛头（矛头前保留 `25px` 净空，小位移防除零），`clampReticleSize` 约束敌方四角锁定框尺度。
+   - **单 DrawCall 暗黑锻铜 / 沉灯赤金箭头与锁定框**（`assets/game/presentation/cards/CardTargetArrowLayer.ts`、`assets/game/presentation/ui/TideBattleLayout.ts`、`assets/game/presentation/GameRenderer.ts`）：
+     - 挂载于 `dragLayer` 内（拖动时置于牌下 `siblingIndex = 0`，避免压盖卡面且稳定浮于战场与敌方之上），全部采用纯凸 3/4 顶点菱形节、双凸刃矛头与四角折线框（零 earcut、复用 `Color` 缓冲，120fps 无 GC）。
+     - **未锁定态**：风化羊皮古铜色（`RGB(212,198,174)` + 深黑曜石背衬），节段沿弧线平稳前推；**锁定存活敌人态**（单敌与双敌编队均精准复用 `TideBattleLayout.targetAt / targetWorldBox`）：箭头切为沉灯赤金高亮（`RGB(224,92,68)` / 核 `RGB(250,194,134)`），矛头轻脉动，并在被指敌方 `TargetBounds` 四角浮现微呼吸锻金锁定框（减动效模式下保持静态清晰）。
+   - **拖动与点击双模式一致体验**（`assets/game/presentation/cards/CardInteraction.ts`、`HandPresentation.ts`、`UIEvents.ts`、`GameDirector.ts`）：
+     - 拖动可打出的指示性卡牌越过 `9px` 阈值时，牌体不再随鼠标遮挡战场，而是抬升扶正悬停在原手牌上方，自牌顶射出指向箭头跟随光标；松手于目标敌人上立即打出（`onPointerCancel` 正确处理节点外松手派发 `dispatchCardDrop`），松手于空白处或右键即刻取消并回落手牌；非指示性卡牌（格挡、技能、装备、治疗等）维持原本随手拖入 `PlayArea` 释放的交互；点击选中指示性卡牌后由 `window` 捕获阶段 `pointermove` 驱动箭头，划过任意敌人/按钮/手牌均不卡顿。
+7. **当前结算卡牌屏幕正中央展示 × 战斗动作队列联动（2026-12-09 实装完成）**：
+   - 领域层战斗结算已重构为《杀戮尖塔》式显式动作队列与分阶段伤害管线（详见 `docs/designs/combat-action-queue.md` / `viking://~/resources/projects/the-end/designs/combat-action-queue.md`）；表现层由 `assets/game/presentation/cards/CardResolveShowcase.ts` 在出牌瞬间将卡牌平滑移至屏幕正中央 `(0, 46)` 扶正放大（`1.14x`）并点亮暗古铜/沉灯金柔晕，配合队列 `lastCombatEvents` 结算触发轻脉动，停留可读拍后按真实去向（`discard` 弧线左斜入弃牌堆 / `equipped` 飞入武器槽 / `exhausted` 化烬消散）退场并由 `HandPresentation` 完整复位 `Motion.UIOpacity` 归还对象池。
+
+### 2026-12-09 验证记录（技术 / 视觉 / 认可分列）
+
+- **技术通过**：`npm run typecheck` 通过；`npm test` 239/239 全部通过（含 `architecture.test.cjs` 无循环依赖门禁、`card-view-model.test.cjs`、`ui-actions.test.cjs`、`card-motion.test.cjs` 9 项、`card-targeting.test.cjs` 5 项及 `combat-action-queue.test.cjs` 4 项单测）；`npm run build:web` 构建成功（0 TypeScript / 资源错误）。
+- **视觉观察**：前期已在 `1280×800` 实机核查方案 2 悬停 `1.5s` 全文框、无旧翻面及雾白抽牌/暗灰弃牌基础链路（0 控制台与网络错误）；本次动作队列与当前结算卡牌屏幕正中央展示在用户接管实机预览页后按用户指示直接构建上线，等待用户强刷新直测确认。
+- **用户最终认可**：方案 2 悬停 `1.5s` 全文框、雾白抽牌/暗烟灰弃牌中段缩隐、高帧率优化、抽/弃牌头朝左倾转回正、指示性卡牌指向箭头及动作队列 + 居中结算卡牌展示均已按用户要求实装，最终观感与节奏待用户实机确认。
 
 ## 2026-12-06 · 焦土迷宫「短垂帘 × 沉灯全画虚化分界」12 组基础模板实装
 

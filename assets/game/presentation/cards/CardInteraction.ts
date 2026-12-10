@@ -1,5 +1,5 @@
 import { _decorator, Component, EventTouch, Node, Tween, tween, UITransform, Vec2, Vec3 } from 'cc';
-import { dispatchAction, dispatchCardDrop } from '../ui/UIEvents';
+import { dispatchAction, dispatchCardAim, dispatchCardDrop } from '../ui/UIEvents';
 import { CardPresentation } from './CardPresentation';
 const { ccclass } = _decorator;
 export interface CardInputContext {
@@ -9,6 +9,7 @@ export interface CardInputContext {
     dragLayer: () => Node | null;
     lift: () => number;
     zoom: () => number;
+    targeted?: () => boolean;
     focus?: () => void;
 }
 
@@ -21,19 +22,14 @@ export class CardInteraction extends Component {
     private home = new Vec3();
     private homeScale = new Vec3(1, 1, 1);
     private down: Vec2 | null = null;
+    private lastPoint: Vec2 | null = null;
     private dragging = false;
+    private aiming = false;
     private hovering = false;
     private parent: Node | null = null;
     private position = new Vec3();
     private restingScale = new Vec3(1, 1, 1);
     private angle = 0;
-    private held = false;
-    private scrolled = false;
-    private showDetails = () => {
-        if (!this.down || this.dragging || !this.context.enabled()) return;
-        this.held = true;
-        this.card.setExpanded(!this.card.expanded);
-    };
     setup(card: CardPresentation, context: CardInputContext): void {
         if (this.context) {
             this.context = context;
@@ -54,8 +50,7 @@ export class CardInteraction extends Component {
         this.node.on(Node.EventType.TOUCH_START, this.onPointerDown, this);
         this.node.on(Node.EventType.TOUCH_MOVE, this.onPointerMove, this);
         this.node.on(Node.EventType.TOUCH_END, this.onPointerUp, this);
-        this.node.on(Node.EventType.TOUCH_CANCEL, this.cancelGesture, this);
-        this.node.on('card-expanded', this.onExpanded, this);
+        this.node.on(Node.EventType.TOUCH_CANCEL, this.onPointerCancel, this);
     }
     sync(): void {
         if (!this.context || this.dragging) return;
@@ -90,19 +85,17 @@ export class CardInteraction extends Component {
                         this.homeScale.y * scale,
                         this.homeScale.z
                     ),
-                    angle: this.card.expanded ? -this.node.angle : 0,
+                    angle: this.card.expanded || move ? -this.node.angle : 0,
                 },
                 { easing: 'quadOut' }
             )
             .start();
     }
-    private onExpanded(value: boolean): void {
-        if (value) this.context.focus?.();
-        this.sync();
-    }
     onDisable(): void {
-        this.unschedule(this.showDetails);
+        this.stopAim();
+        this.card?.emitTooltip(false, this.context?.reduced?.() ?? false);
         this.down = null;
+        this.lastPoint = null;
         this.dragging = false;
         this.hovering = false;
     }
@@ -112,19 +105,20 @@ export class CardInteraction extends Component {
         this.card.setHovered(true);
         this.pose(true);
         this.node.setSiblingIndex(this.node.parent!.children.length - 1);
+        if (!this.dragging) this.card.emitTooltip(true, this.context.reduced());
     }
     private leave(): void {
         this.hovering = false;
         this.card.setHovered(false);
+        this.card.emitTooltip(false, this.context.reduced());
         if (!this.dragging) this.pose(this.context.selected());
     }
     private onPointerDown(event: EventTouch): void {
         if (!this.context.enabled()) return;
-        this.down = event.getUILocation();
+        const point = event.getUILocation();
+        this.down = point;
+        this.lastPoint = point.clone();
         this.dragging = false;
-        this.held = false;
-        this.scrolled = false;
-        this.scheduleOnce(this.showDetails, 0.45);
         this.parent = this.node.parent;
         this.position = this.node.position.clone();
         this.restingScale.set(this.node.scale);
@@ -135,17 +129,40 @@ export class CardInteraction extends Component {
         const layer = this.context.dragLayer();
         if (!this.down || !this.context.enabled() || !layer) return;
         const point = event.getUILocation();
+        this.lastPoint = point.clone();
         if (!this.dragging && point.clone().subtract(this.down).length() < 9) return;
-        this.unschedule(this.showDetails);
-        if (this.card.expanded) {
-            this.scrolled = true;
-            return;
-        }
         if (!this.dragging) {
             this.dragging = true;
+            this.aiming = !!this.context.targeted?.();
+            this.card.emitTooltip(false, this.context.reduced());
             this.node.setParent(layer, true);
             this.card.setHovered(true);
             Tween.stopAllByTarget(this.visual);
+            if (this.aiming) {
+                this.card.setSelected(true);
+                this.node.angle = 0;
+                const zoom = this.context.zoom();
+                this.visual.setPosition(
+                    this.home.x,
+                    this.home.y + this.context.lift() + 18,
+                    this.home.z
+                );
+                this.visual.setScale(
+                    this.homeScale.x * zoom,
+                    this.homeScale.y * zoom,
+                    this.homeScale.z
+                );
+                this.visual.angle = 0;
+            }
+        }
+        if (this.aiming) {
+            dispatchCardAim(this.node, {
+                id: this.card.cardId,
+                active: true,
+                origin: this.aimOrigin(),
+                point,
+            });
+            return;
         }
         const local = layer
             .getComponent(UITransform)!
@@ -153,17 +170,18 @@ export class CardInteraction extends Component {
         this.node.setPosition(local.x, local.y + 38);
         this.node.angle = 0;
     }
-    private onPointerUp(event: EventTouch): void {
+    private onPointerUp(event?: EventTouch): void {
         if (!this.down) return;
+        const raw = event?.getUILocation();
+        const dropPoint =
+            raw && (raw.x !== 0 || raw.y !== 0)
+                ? raw
+                : (this.lastPoint ?? this.down);
         this.down = null;
-        this.unschedule(this.showDetails);
-        if (this.held || this.scrolled) return;
+        this.lastPoint = null;
+        this.stopAim();
         if (!this.context.enabled()) {
             this.restore();
-            return;
-        }
-        if (this.card.expanded) {
-            this.card.setExpanded(false);
             return;
         }
         if (!this.dragging) {
@@ -174,14 +192,43 @@ export class CardInteraction extends Component {
         let accepted = false;
         dispatchCardDrop(this.node, {
             id: this.card.cardId,
-            point: event.getUILocation(),
+            point: dropPoint,
             accept: () => {
                 accepted = true;
             },
         });
         if (!accepted) this.restore();
     }
+    // Cocos fires TOUCH_CANCEL instead of TOUCH_END whenever pointer releases outside the node's own bounds,
+    // which always happens when aiming a targeted card onto an enemy while the card stays docked above hand.
+    private onPointerCancel(event?: EventTouch): void {
+        if (this.down && this.dragging && this.context.enabled()) {
+            this.onPointerUp(event);
+            return;
+        }
+        this.cancelGesture();
+    }
+    private aimOrigin(): Vec2 {
+        const box = (this.visual ?? this.node)
+            .getComponent(UITransform)
+            ?.getBoundingBoxToWorld();
+        if (!box) return new Vec2(this.node.worldPosition.x, this.node.worldPosition.y);
+        return new Vec2(box.center.x, box.yMax - 6);
+    }
+    private stopAim(): void {
+        if (!this.aiming) return;
+        this.aiming = false;
+        if (this.node?.isValid) {
+            dispatchCardAim(this.node, {
+                id: this.card?.cardId ?? '',
+                active: false,
+                origin: Vec2.ZERO,
+                point: Vec2.ZERO,
+            });
+        }
+    }
     private restore(): void {
+        this.stopAim();
         this.dragging = false;
         if (this.parent?.isValid) {
             this.node.setParent(this.parent);
@@ -191,18 +238,43 @@ export class CardInteraction extends Component {
         }
         this.hovering = false;
         this.card.setHovered(false);
+        this.card.setSelected(this.context.selected());
         this.pose(this.context.selected());
     }
     cancelGesture(): void {
-        if (!this.down) return;
-        this.unschedule(this.showDetails);
+        if (!this.down && !this.aiming) return;
+        this.stopAim();
+        this.card?.emitTooltip(false, this.context?.reduced?.() ?? false);
         this.down = null;
+        this.lastPoint = null;
         this.restore();
     }
+    resetPose(): void {
+        this.stopAim();
+        this.card?.emitTooltip(false, this.context?.reduced?.() ?? false);
+        this.down = null;
+        this.lastPoint = null;
+        this.dragging = false;
+        this.hovering = false;
+        if (this.visual?.isValid) {
+            Tween.stopAllByTarget(this.visual);
+            this.visual.setPosition(this.home);
+            this.visual.setScale(this.homeScale);
+            this.visual.angle = 0;
+        }
+    }
+    cancelActive(): boolean {
+        if (this.dragging || this.down || this.aiming) {
+            this.cancelGesture();
+            return true;
+        }
+        return false;
+    }
     update(): void {
-        if (this.down && !this.context.enabled()) this.cancelGesture();
+        if ((this.down || this.aiming) && !this.context.enabled()) this.cancelGesture();
     }
     onDestroy(): void {
+        this.stopAim();
         if (this.visual?.isValid) Tween.stopAllByTarget(this.visual);
         this.node.targetOff(this);
     }

@@ -180,3 +180,17 @@ test('opening help overlay never executes game commands', () => {
     assert.deepEqual(c.game.exportState(), before);
     assert.equal(c.commands.length, 0);
 });
+test('battle right-click card-cancel clears selected card without mutating game state or affecting overlays', () => {
+    const c = setup();
+    c.session.execute({ type: 'start', tier: 'emergency' });
+    const before = c.game.exportState();
+    c.ui.selectedCard = 'hand-card-1';
+    c.click('card-cancel');
+    assert.equal(c.ui.selectedCard, '');
+    assert.deepEqual(c.game.exportState(), before);
+    assert.equal(c.commands.length, 0);
+    c.ui.selectedCard = 'hand-card-2';
+    c.ui.overlay = 'bag';
+    c.click('card-cancel');
+    assert.equal(c.ui.selectedCard, 'hand-card-2');
+});

@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, Graphics, JsonAsset, Node, Sprite, UITransform } from 'cc';
+import { _decorator, Color, Component, Graphics, JsonAsset, Node, Sprite, SpriteFrame, Tween, tween, UITransform, Vec3 } from 'cc';
 const { ccclass, property, requireComponent, executeInEditMode } = _decorator;
 
 /** The deck is a small stack of worn cards, using the same ink and canvas as the actors. */
@@ -11,6 +11,44 @@ export class DeckStackGraphic extends Component {
     @property(Node) rearLeaf: Node | null = null;
     @property(Node) middleLeaf: Node | null = null;
     private count = -1;
+    private readonly baseScale = new Vec3(1, 1, 1);
+    private baseScaleCaptured = false;
+
+    get cardBackFrame(): SpriteFrame | null {
+        return (
+            this.rearLeaf?.getComponent(Sprite)?.spriteFrame ??
+            this.middleLeaf?.getComponent(Sprite)?.spriteFrame ??
+            this.painted?.spriteFrame ??
+            null
+        );
+    }
+
+    pulse(kind: 'draw' | 'discard', reduced = false): void {
+        if (reduced || !this.node?.isValid) return;
+        if (!this.baseScaleCaptured) {
+            this.baseScale.set(this.node.scale);
+            this.baseScaleCaptured = true;
+        }
+        Tween.stopAllByTarget(this.node);
+        const sx = this.baseScale.x;
+        const sy = this.baseScale.y;
+        const sz = this.baseScale.z;
+        this.node.setScale(sx, sy, sz);
+        if (kind === 'draw') {
+            tween(this.node)
+                .to(0.045, { scale: new Vec3(sx * 0.94, sy * 0.94, sz) }, { easing: 'quadOut' })
+                .to(0.075, { scale: new Vec3(sx * 1.07, sy * 1.07, sz) }, { easing: 'quadOut' })
+                .to(0.09, { scale: new Vec3(sx, sy, sz) }, { easing: 'sineOut' })
+                .start();
+        } else {
+            tween(this.node)
+                .to(0.055, { scale: new Vec3(sx * 1.1, sy * 1.1, sz) }, { easing: 'quadOut' })
+                .to(0.06, { scale: new Vec3(sx * 0.97, sy * 0.97, sz) }, { easing: 'sineInOut' })
+                .to(0.08, { scale: new Vec3(sx, sy, sz) }, { easing: 'sineOut' })
+                .start();
+        }
+    }
+
     setCount(count: number): void {
         if (this.count === count) return;
         this.count = count;
@@ -23,6 +61,8 @@ export class DeckStackGraphic extends Component {
         this.redraw();
     }
     onDisable(): void {
+        Tween.stopAllByTarget(this.node);
+        if (this.baseScaleCaptured) this.node.setScale(this.baseScale);
         this.node.off(Node.EventType.SIZE_CHANGED, this.redraw, this);
     }
     redraw(): void {

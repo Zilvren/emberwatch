@@ -3,7 +3,11 @@ import {
     _decorator,
     Color,
     Component,
+    EventMouse,
+    game as engine,
     Graphics,
+    Input,
+    input,
     instantiate,
     JsonAsset,
     Label,
@@ -31,6 +35,11 @@ import { SaveRepository } from '../infrastructure/SaveRepository';
 import { ActorPresentation } from './actors/ActorPresentation';
 import { GameAudio } from './audio/GameAudio';
 import { HandPresentation } from './cards/HandPresentation';
+import { CardHoverTooltip } from './cards/CardHoverTooltip';
+import { CardResolveShowcase } from './cards/CardResolveShowcase';
+import { CardTargetArrowLayer } from './cards/CardTargetArrowLayer';
+import { isTargetedCardEffect } from './cards/CardTargetArrowMath';
+import { DeckStackGraphic } from './primitives/DeckStackGraphic';
 import { GameRenderer } from './GameRenderer';
 import { PlayerControls } from './ui/PlayerControls';
 import { MapPointPresentation } from './map/MapPointPresentation';
@@ -52,7 +61,16 @@ import { RouteMap } from './map/RouteMap';
 import { installLabyrinthInterface } from './ui/LabyrinthInterface';
 import { UiActionRouter } from './ui/UiActionRouter';
 import { atGateCamp } from '../core/content/GateCamp';
-import { ACTION_EVENT, ActionInputEvent, CARD_DROP_EVENT, CardDropInputEvent } from './ui/UIEvents';
+import {
+    ACTION_EVENT,
+    ActionInputEvent,
+    CARD_AIM_EVENT,
+    CardAimInputEvent,
+    CARD_DROP_EVENT,
+    CardDropInputEvent,
+    CARD_TOOLTIP_EVENT,
+    CardTooltipInputEvent,
+} from './ui/UIEvents';
 import { initialUiState } from './ui/UiState';
 const { ccclass, property } = _decorator;
 
@@ -65,6 +83,12 @@ export class GameDirector extends Component {
     private campLayout!: GateCampLayout;
     private router!: UiActionRouter;
     private controls?: PlayerControls;
+    private cardTooltip?: CardHoverTooltip;
+    private targetArrow?: CardTargetArrowLayer;
+    private resolveShowcase?: CardResolveShowcase;
+    private pendingPlayImpact: (() => void) | null = null;
+    private dragAimActive = false;
+    private lastPointerUI = new Vec2(720, 450);
     private get hero(): ActorPresentation | null {
         return this.renderer?.hero ?? null;
     }
@@ -77,7 +101,7 @@ export class GameDirector extends Component {
             return;
         }
         const previousScreen = this.renderer.activeScreen;
-        this.renderer.render();
+        this.renderer.render(restoring);
         const camp = atGateCamp(this.game);
         this.audio.setCampAmbience(camp);
         this.audio.labyrinth.update(this.game, restoring);
@@ -85,6 +109,11 @@ export class GameDirector extends Component {
             (previousScreen !== this.scene.screens.rest || this.session.saveWarning))
             this.message(this.session.saveWarning);
         if (previousScreen && previousScreen !== this.renderer.activeScreen) {
+            this.cardTooltip?.hide();
+            this.dragAimActive = false;
+            this.targetArrow?.hide();
+            this.pendingPlayImpact = null;
+            this.resolveShowcase?.abort();
             for (const effect of this.effectsRoot?.children ?? []) {
                 Tween.stopAllByTarget(effect);
                 const opacity = effect.getComponent(UIOpacity);
@@ -94,6 +123,8 @@ export class GameDirector extends Component {
             }
         }
         this.controls?.refresh();
+        this.cardTooltip?.refresh();
+        this.syncSelectedTargetArrow();
         this.syncActorMotionPreference();
         this.placeToast();
     }
@@ -108,7 +139,7 @@ export class GameDirector extends Component {
             actor.setReducedMotion(this.ui.reduced);
     }
     private attackKind(kind: CardKind): boolean {
-        return this.game.content.cards[kind].effect.type === 'damage';
+        return isTargetedCardEffect(this.game.content.cards[kind]?.effect.type);
     }
     @property(Node) hud: Node | null = null;
     @property(Node) screensRoot: Node | null = null;
@@ -201,14 +232,25 @@ export class GameDirector extends Component {
                 : matchMedia('(prefers-reduced-motion: reduce)');
         this.ui.reduced = this.motionQuery?.matches ?? false;
         this.motionQuery?.addEventListener('change', this.motionChanged);
+        // Prevent Cocos Web Pacer from dropping 60Hz frames when rAF ticks slightly under 16.67ms,
+        // and unlock fluid high-refresh motion on 120Hz/144Hz desktop monitors.
+        engine.frameRate = 120;
         view.setDesignResolutionSize(1440, 900, ResolutionPolicy.SHOW_ALL);
         this.scene = bindScene(this.hud, this.screenRoots, this.popupRoots, this.game.scenario);
         this.campLayout = new GateCampLayout(this.scene.screens.camp);
         if (this.controlIcons) this.controls = new PlayerControls(this.node, this.controlIcons);
+        this.cardTooltip = new CardHoverTooltip(this.node);
+        this.targetArrow = new CardTargetArrowLayer(this.dragLayer ?? this.node);
+        this.resolveShowcase = new CardResolveShowcase(this.dragLayer ?? this.node);
         if (this.interfaceTheme)
             installLabyrinthInterface(this.scene, this.interfaceTheme, this.shelterArtwork);
         this.hand = this.scene.screens.battle.getComponentInChildren(HandPresentation);
-        if (this.hand) this.hand.dragLayer = this.dragLayer;
+        if (this.hand) {
+            this.hand.dragLayer = this.dragLayer;
+            this.hand.drawPileNode = this.scene.screens.battle.getChildByName('drawPile');
+            this.hand.discardPileNode = this.scene.screens.battle.getChildByName('discardPile');
+            this.hand.onCardSound = (kind) => this.audio.play(kind);
+        }
         this.renderer = new GameRenderer(
             this.game,
             this.ui,
@@ -235,6 +277,12 @@ export class GameDirector extends Component {
         });
         this.node.on(ACTION_EVENT, this.onActionInput, this);
         this.node.on(CARD_DROP_EVENT, this.onDropInput, this);
+        this.node.on(CARD_AIM_EVENT, this.onAimInput, this);
+        this.node.on(CARD_TOOLTIP_EVENT, this.onTooltipInput, this);
+        input.on(Input.EventType.MOUSE_MOVE, this.onMouseMove, this);
+        if (typeof window !== 'undefined') {
+            window.addEventListener('pointermove', this.onDomPointerMove, true);
+        }
         this.refresh(this.session.restored);
         this.fitHudToWindow();
         if (this.game.battle?.pendingEnemy !== undefined) this.enemyTurn();
@@ -250,6 +298,16 @@ export class GameDirector extends Component {
         view.off('canvas-resize', this.fitHudToWindow, this);
         this.node.off(ACTION_EVENT, this.onActionInput, this);
         this.node.off(CARD_DROP_EVENT, this.onDropInput, this);
+        this.node.off(CARD_AIM_EVENT, this.onAimInput, this);
+        this.node.off(CARD_TOOLTIP_EVENT, this.onTooltipInput, this);
+        input.off(Input.EventType.MOUSE_MOVE, this.onMouseMove, this);
+        if (typeof window !== 'undefined') {
+            window.removeEventListener('pointermove', this.onDomPointerMove, true);
+        }
+        this.cardTooltip?.dispose();
+        this.targetArrow?.dispose();
+        this.pendingPlayImpact = null;
+        this.resolveShowcase?.dispose();
         this.motionQuery?.removeEventListener('change', this.motionChanged);
         this.defeatTween?.stop();
         this.audio.dispose();
@@ -290,6 +348,7 @@ export class GameDirector extends Component {
         hud.width = frame.width;
         hud.node.setPosition(0, (height - hud.height * frame.scale) / 2);
         this.controls?.fitWindow(width, height);
+        this.cardTooltip?.fitWindow(width, height);
         this.placeToast();
         for (const modal of this.popupRoot?.getComponentsInChildren(ModalPanel) ?? [])
             modal.backdrop?.getComponent(UITransform)?.setContentSize(width, height);
@@ -314,6 +373,12 @@ export class GameDirector extends Component {
             this.toastTime -= dt;
             if (this.toastTime <= 0 && this.toastRoot) this.toastRoot.active = false;
         }
+        this.cardTooltip?.tick(dt);
+        if (!this.dragAimActive && this.ui.selectedCard && this.targetArrow?.isActive) {
+            this.syncSelectedTargetArrow(false);
+        }
+        this.targetArrow?.tick(dt);
+        this.resolveShowcase?.tick(dt);
     }
     private message(text: string, routine = false): void {
         if (routine && this.game.phase === 'map') text = this.session.saveWarning;
@@ -338,6 +403,11 @@ export class GameDirector extends Component {
         const caption = transition.getComponentInChildren(UIOpacity)!;
 
         this.ui.busy = true;
+        this.cardTooltip?.hide();
+        this.dragAimActive = false;
+        this.targetArrow?.hide();
+        this.pendingPlayImpact = null;
+        this.resolveShowcase?.abort();
         this.audio.labyrinth.update(this.game, false);
         if (this.ui.overlay === 'recipes') this.session.execute({ type: 'close-recipes' });
         this.ui.overlay = null;
@@ -392,7 +462,81 @@ export class GameDirector extends Component {
         event.propagationStopped = true;
         this.onCardDrop(event.detail);
     }
+    private onAimInput(event: CardAimInputEvent): void {
+        event.propagationStopped = true;
+        const detail = event.detail;
+        if (!detail.active || this.ui.busy || this.ui.overlay || this.game.phase !== 'battle') {
+            this.dragAimActive = false;
+            this.syncSelectedTargetArrow();
+            return;
+        }
+        this.dragAimActive = true;
+        this.lastPointerUI.set(detail.point);
+        const slot = this.renderer.enemyTargetAt(detail.point);
+        const box = slot >= 0 ? this.renderer.enemyTargetBox(slot) : null;
+        this.targetArrow?.show(detail.id, detail.origin, detail.point, slot, box, this.ui.reduced, true);
+    }
+    private onMouseMove(event: EventMouse): void {
+        this.lastPointerUI.set(event.getUILocation());
+        if (!this.dragAimActive) this.syncSelectedTargetArrow();
+    }
+    // Capture-phase DOM pointermove bypasses Cocos NodeEventProcessor._handleMouseMove swallowing on buttons/cards/enemies.
+    private onDomPointerMove = (event: PointerEvent): void => {
+        const canvas = engine.canvas;
+        if (!canvas) return;
+        const scaleX = view.getScaleX(),
+            scaleY = view.getScaleY();
+        if (scaleX <= 0 || scaleY <= 0) return;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = view.getDevicePixelRatio();
+        const vp = view.getViewportRect();
+        const vx = dpr * (event.clientX - rect.left);
+        const vy = dpr * (rect.top + rect.height - event.clientY);
+        this.lastPointerUI.set((vx - vp.x) / scaleX, (vy - vp.y) / scaleY);
+        if (!this.dragAimActive) this.syncSelectedTargetArrow();
+    };
+    private syncSelectedTargetArrow(redrawNow = true): void {
+        if (this.dragAimActive) return;
+        if (
+            !this.ui.selectedCard ||
+            this.ui.busy ||
+            this.ui.overlay ||
+            this.game?.phase !== 'battle' ||
+            this.game.battle?.cardChoice
+        ) {
+            this.targetArrow?.hide();
+            return;
+        }
+        const card = this.hand?.getCard(this.ui.selectedCard);
+        const anchor = card?.node.activeInHierarchy
+            ? card.tooltipAnchor.getComponent(UITransform)?.getBoundingBoxToWorld()
+            : null;
+        if (!card || !anchor) {
+            this.targetArrow?.hide();
+            return;
+        }
+        const origin = new Vec2(anchor.center.x, anchor.yMax - 4);
+        const slot = this.renderer.enemyTargetAt(this.lastPointerUI);
+        const box = slot >= 0 ? this.renderer.enemyTargetBox(slot) : null;
+        this.targetArrow?.show(
+            card.cardId,
+            origin,
+            this.lastPointerUI,
+            slot,
+            box,
+            this.ui.reduced,
+            false,
+            redrawNow
+        );
+    }
+    private onTooltipInput(event: CardTooltipInputEvent): void {
+        event.propagationStopped = true;
+        if (this.ui.busy) this.cardTooltip?.hide();
+        else this.cardTooltip?.handle(event.detail);
+    }
     private onCardDrop(event: { id: string; point: Vec2; accept: () => void }): void {
+        this.dragAimActive = false;
+        this.targetArrow?.hide();
         if (this.ui.busy || this.ui.overlay) return;
         const card = this.game.battle?.hand.find((c) => c.id === event.id),
             screen = this.scene.screens.battle;
@@ -401,13 +545,20 @@ export class GameDirector extends Component {
         const slot = attack ? this.renderer.enemyTargetAt(event.point) : undefined;
         const inside = slot !== undefined ? slot >= 0 :
             screen.getChildByName('PlayArea')?.getComponent(UITransform)?.getBoundingBoxToWorld().contains(event.point);
-        if (inside && !this.game.cardBlocked(card)) {
+        const blocked = this.game.cardBlocked(card);
+        if (inside && !blocked) {
             event.accept();
             this.playCard(event.id, slot);
         } else {
+            if (inside && blocked) this.message(blocked);
             this.ui.selectedCard = '';
             this.refresh();
         }
+    }
+    private flushPendingPlayImpact(): void {
+        const hit = this.pendingPlayImpact;
+        this.pendingPlayImpact = null;
+        hit?.();
     }
     private playCard(id: string, targetSlot?: number): void {
         const g = this.game,
@@ -415,139 +566,286 @@ export class GameDirector extends Component {
             card = b?.hand.find((c) => c.id === id);
         if (this.ui.busy || !b || !card) return;
         const members = battleEnemies(b);
-        const slot = targetSlot ?? members.findIndex(member => member.hp > 0);
-        const victim = members[slot], actor = this.renderer.opponents[slot];
+        const slot = targetSlot ?? members.findIndex((member) => member.hp > 0);
+        const victim = members[slot],
+            actor = this.renderer.opponents[slot];
         if (!victim?.hp || !actor) return;
         const reason = g.cardBlocked(card);
         if (reason) {
             this.message(reason);
             return;
         }
-        this.ui.busy = true;
+
+        // Flush any un-fired visual hit from a previous rapid-fire play so floating numbers never drop.
+        this.flushPendingPlayImpact();
+
         this.ui.selectedCard = '';
-        this.refreshBattle(this.scene.screens.battle);
+        this.cardTooltip?.hide();
+        this.dragAimActive = false;
+        this.targetArrow?.hide();
+
         const oldHp = victim.hp,
             oldHealth = g.health,
             run = g.run;
-        let pending = 1;
-        const complete = () => {
-            if (--pending || g.run !== run || !this.isValid) return;
-            this.ui.busy = false;
-            this.refresh();
-        };
-        const impact = () => {
-            if (g.run !== run || !this.isValid) return;
-            const result = this.session.execute({ type: 'play-card', id, target: slot });
-            if (!result.ok) {
-                this.message(result.message);
-                return;
-            }
-            if (g.battle?.pendingEquip === id) {
-                this.message(result.message);
-                return;
-            }
-            if (this.attackKind(card.kind)) {
-                pending++;
-                actor.playAction(victim.hp === 0 ? 'death' : 'hurt', this.ui.reduced, undefined, complete);
-                this.effect('attack', actor, `−${oldHp - victim.hp}`);
-            } else if (this.game.content.cards[card.kind].effect.type === 'heal')
-                this.effect('heal', this.hero, `+${g.health - oldHealth} 血量`);
-            else if (this.game.content.cards[card.kind].effect.type === 'draw')
-                this.effect('text', this.hero, '抽牌');
-            else if (this.game.content.cards[card.kind].effect.type === 'equip')
-                this.effect('text', this.hero, '武器就绪');
+        const cardKind = card.kind;
+        const isAttack = this.attackKind(cardKind);
+        const cardEffectType = g.content.cards[cardKind].effect.type;
+
+        // Claim card node before commit so HandPresentation keeps it alive for center showcase & gray-beam exit.
+        const presentation = this.hand?.beginResolving(id) ?? null;
+
+        // Commit immediately through the Slay-the-Spire CombatActionQueue so stamina, hand, glows & draws stay authoritative.
+        const result = this.session.execute({ type: 'play-card', id, target: slot });
+        if (!result.ok) {
+            this.hand?.endResolving(id);
             this.message(result.message);
+            this.refresh();
+            return;
+        }
+
+        const keptInHand =
+            g.battle?.pendingEquip === id ||
+            !!g.battle?.hand.some((entry) => entry.id === id);
+        if (keptInHand) {
+            this.hand?.endResolving(id);
+            this.message(result.message);
+            this.refresh();
+            return;
+        }
+
+        const events = g.lastCombatEvents;
+        let eventDamage = 0;
+        let eventHeal = 0;
+        let drew = false;
+        let equipped = false;
+        let disposed: 'discard' | 'equipped' | 'exhausted' = 'discard';
+        for (const item of events) {
+            if (item.type === 'damage-enemy' && item.enemySlot === slot) eventDamage += item.amount;
+            else if (item.type === 'heal-player') eventHeal += item.amount;
+            else if (item.type === 'draw-cards' && item.drawn > 0) drew = true;
+            else if (item.type === 'equip-weapon') equipped = true;
+            else if (item.type === 'card-disposed') disposed = item.destination;
+        }
+        const dealt = eventDamage || Math.max(0, oldHp - victim.hp);
+        const healed = eventHeal || Math.max(0, g.health - oldHealth);
+        const battleEnded = g.phase !== 'battle';
+        const choiceOpened = !!g.battle?.cardChoice;
+
+        this.message(result.message);
+        this.audio.play(isAttack ? 'attack' : cardEffectType === 'heal' ? 'heal' : 'block');
+
+        const battleScreen = this.scene.screens.battle;
+        const discardPile = battleScreen.getChildByName('discardPile');
+        const exitTargetWorld =
+            disposed === 'discard'
+                ? (discardPile?.getChildByName('CanvasDeck') ?? discardPile)?.worldPosition ?? null
+                : disposed === 'equipped'
+                  ? battleScreen.getChildByName('WeaponSlot')?.worldPosition ?? null
+                  : null;
+
+        // Battle victory: briefly lock only during enemy death & quick card fade before switching to Rewards screen.
+        if (battleEnded) {
+            this.ui.busy = true;
+            let pending = 1;
+            const finishVictory = () => {
+                if (--pending || g.run !== run || !this.isValid) return;
+                this.ui.busy = false;
+                this.refresh();
+            };
+            if (presentation && this.resolveShowcase && !this.ui.reduced) {
+                pending++;
+                this.resolveShowcase.present(presentation, {
+                    destination: disposed,
+                    targetWorld: exitTargetWorld,
+                    quickFade: true,
+                    reduced: false,
+                    onDone: () => {
+                        this.hand?.endResolving(id);
+                        finishVictory();
+                    },
+                });
+            } else {
+                this.hand?.endResolving(id);
+            }
+            const fireDeath = () => {
+                if (g.run !== run || !this.isValid) return;
+                if (isAttack || dealt > 0) {
+                    pending++;
+                    actor.playAction('death', this.ui.reduced, undefined, finishVictory);
+                    this.effect('attack', actor, `−${dealt}`);
+                }
+            };
+            if (this.hero) {
+                this.hero.playAction(isAttack ? 'attack' : 'prepare', this.ui.reduced, fireDeath, finishVictory);
+            } else {
+                fireDeath();
+                finishVictory();
+            }
+            return;
+        }
+
+        // Post-play choice modal opened: clear showcase so the 3-card choice screen is unobstructed.
+        if (choiceOpened) {
+            this.resolveShowcase?.abort();
+            this.hand?.endResolving(id);
+            this.refresh();
+            return;
+        }
+
+        // Standard asynchronous card play: keep ui.busy = false so the next card can be played immediately!
+        if (presentation && this.resolveShowcase && !this.ui.reduced) {
+            this.resolveShowcase.present(presentation, {
+                destination: disposed,
+                targetWorld: exitTargetWorld,
+                quickFade: false,
+                reduced: false,
+                onArrive:
+                    disposed === 'discard'
+                        ? () =>
+                              discardPile
+                                  ?.getComponentInChildren(DeckStackGraphic)
+                                  ?.pulse('discard', this.ui.reduced)
+                        : undefined,
+                onDone: () => {
+                    this.hand?.endResolving(id);
+                },
+            });
+        } else {
+            this.hand?.endResolving(id);
+        }
+
+        const killedThisEnemy = victim.hp === 0;
+        const fireVisualHit = () => {
+            if (g.run !== run || !this.isValid) return;
+            if (isAttack || dealt > 0) {
+                actor.playAction(
+                    killedThisEnemy ? 'death' : 'hurt',
+                    this.ui.reduced,
+                    undefined,
+                    killedThisEnemy
+                        ? () => {
+                              if (this.isValid && actor.node?.isValid && victim.hp === 0) {
+                                  actor.node.active = false;
+                              }
+                          }
+                        : undefined
+                );
+                this.effect('attack', actor, `−${dealt}`);
+            }
+            if (healed > 0) this.effect('heal', this.hero, `+${healed} 血量`);
+            else if (equipped) this.effect('text', this.hero, '武器就绪');
+            else if (!isAttack && drew) this.effect('text', this.hero, '抽牌');
         };
-        const presentation = this.hand?.getCard(id);
-        this.audio.play(
-            this.attackKind(card.kind)
-                ? 'attack'
-                : this.game.content.cards[card.kind].effect.type === 'heal'
-                  ? 'heal'
-                  : 'block'
-        );
+
+        if (killedThisEnemy) {
+            fireVisualHit();
+            this.refresh();
+            if (this.hero) this.hero.playAction(isAttack ? 'attack' : 'prepare', this.ui.reduced);
+            return;
+        }
+
+        this.refresh();
         if (this.hero) {
-            presentation?.playAction(() => {}, () => {}, this.ui.reduced);
-            this.hero.playAction(
-                this.attackKind(card.kind) ? 'attack' : 'prepare',
-                this.ui.reduced,
-                impact,
-                complete
-            );
-        } else if (presentation) presentation.playAction(impact, complete, this.ui.reduced);
-        else {
-            impact();
-            complete();
+            this.pendingPlayImpact = fireVisualHit;
+            this.hero.playAction(isAttack ? 'attack' : 'prepare', this.ui.reduced, () => {
+                if (this.pendingPlayImpact === fireVisualHit) {
+                    this.pendingPlayImpact = null;
+                    fireVisualHit();
+                }
+            });
+        } else {
+            fireVisualHit();
         }
     }
     private enemyTurn(): void {
         const g = this.game,
             b = g.battle;
         if (this.ui.busy || !b || b.cardChoice) return;
-        if (b.calm?.deferred === 'scheduled') {
-            this.act({ type: 'end-turn' });
-            return;
-        }
-        this.ui.busy = true;
-        this.ui.selectedCard = '';
-        this.refreshBattle(this.scene.screens.battle);
-        const members = battleEnemies(b), slot = b.pendingEnemy ?? members.findIndex(member => member.hp > 0);
-        const member = members[slot], actor = this.renderer.opponents[slot], turn = b.turn;
-        const run = g.run,
-            attacking = member.intent === 'attack',
-            damage = Math.max(0, intentDamage(member) - b.block), oldHp = member.hp;
-        this.audio.play(attacking ? 'enemy' : 'block');
-        let pending = 1;
-        let counterKill = false;
-        const complete = () => {
-            if (--pending || !this.isValid) return;
-            if (counterKill && actor) {
-                counterKill = false;
-                pending = 1;
-                actor.playAction('death', this.ui.reduced, undefined, complete);
+        const run = g.run;
+        const startingTurnEnd = b.pendingEnemy === undefined;
+        const executeEnemyPhase = () => {
+            if (!this.isValid || g.run !== run || !g.battle) return;
+            const battle = g.battle;
+            if (battle.calm?.deferred === 'scheduled') {
+                this.ui.busy = false;
+                this.act({ type: 'end-turn' });
                 return;
             }
-            this.ui.busy = false;
-            if (g.battle?.pendingEnemy !== undefined) this.enemyTurn();
-            else this.refresh();
-        };
-        const impact = () => {
-            if (run !== g.run || !this.isValid) return;
-            const result = this.session.execute({ type: 'enemy-action', slot, turn });
-            if (!result.ok) return;
-            if (attacking) {
-                if (damage && this.hero) {
-                    pending++;
-                    this.hero.playAction(
-                        g.phase === 'failure' ? 'death' : 'hurt',
-                        this.ui.reduced,
-                        undefined,
-                        complete
-                    );
+            const members = battleEnemies(battle),
+                slot = battle.pendingEnemy ?? members.findIndex((member) => member.hp > 0);
+            const member = members[slot],
+                actor = this.renderer.opponents[slot],
+                turn = battle.turn;
+            const attacking = member.intent === 'attack',
+                damage = Math.max(0, intentDamage(member) - battle.block),
+                oldHp = member.hp;
+            this.audio.play(attacking ? 'enemy' : 'block');
+            let pending = 1;
+            let counterKill = false;
+            const complete = () => {
+                if (--pending || !this.isValid) return;
+                if (counterKill && actor) {
+                    counterKill = false;
+                    pending = 1;
+                    actor.playAction('death', this.ui.reduced, undefined, complete);
+                    return;
                 }
-                this.effect(
-                    damage ? 'attack' : 'text',
-                    this.hero,
-                    damage ? `−${damage}` : '完全格挡'
+                this.ui.busy = false;
+                if (g.battle?.pendingEnemy !== undefined) this.enemyTurn();
+                else this.refresh();
+            };
+            const impact = () => {
+                if (run !== g.run || !this.isValid) return;
+                const result = this.session.execute({ type: 'enemy-action', slot, turn });
+                if (!result.ok) return;
+                if (attacking) {
+                    if (damage && this.hero) {
+                        pending++;
+                        this.hero.playAction(
+                            g.phase === 'failure' ? 'death' : 'hurt',
+                            this.ui.reduced,
+                            undefined,
+                            complete
+                        );
+                    }
+                    this.effect(
+                        damage ? 'attack' : 'text',
+                        this.hero,
+                        damage ? `−${damage}` : '完全格挡'
+                    );
+                } else this.effect('text', actor, '正在蓄势');
+                const counterDamage = oldHp - member.hp;
+                counterKill = counterDamage > 0 && member.hp === 0 && g.phase !== 'failure';
+                if (counterDamage > 0) this.effect('attack', actor, `−${counterDamage}`);
+                this.message(result.message);
+            };
+            if (actor)
+                actor.playAction(
+                    attacking ? 'attack' : 'prepare',
+                    this.ui.reduced,
+                    impact,
+                    complete,
+                    this.hero
                 );
-            } else this.effect('text', actor, '正在蓄势');
-            const counterDamage = oldHp - member.hp;
-            counterKill = counterDamage > 0 && member.hp === 0 && g.phase !== 'failure';
-            if (counterDamage > 0)
-                this.effect('attack', actor, `−${counterDamage}`);
-            this.message(result.message);
+            else {
+                impact();
+                complete();
+            }
         };
-        if (actor)
-            actor.playAction(
-                attacking ? 'attack' : 'prepare',
-                this.ui.reduced,
-                impact,
-                complete,
-                this.hero
-            );
-        else {
-            impact();
-            complete();
+
+        this.flushPendingPlayImpact();
+        this.resolveShowcase?.flushActiveToExit();
+        this.ui.busy = true;
+        this.ui.selectedCard = '';
+        this.cardTooltip?.hide();
+        this.dragAimActive = false;
+        this.targetArrow?.hide();
+        this.refreshBattle(this.scene.screens.battle);
+
+        if (startingTurnEnd && !this.ui.reduced && this.hand?.hasEndTurnDiscard(g)) {
+            this.hand.playEndTurnDiscard(g, this.ui.reduced, executeEnemyPhase);
+        } else {
+            executeEnemyPhase();
         }
     }
     private effect(
@@ -662,6 +960,11 @@ export class GameDirector extends Component {
             enemyMotion: this.enemy?.motion,
             enemyRig: this.enemy?.inspectRig(),
             routeMap: this.scene.screens.map.getComponentInChildren(RouteMap)?.inspect(),
+            handMotion: this.hand?.inspectMotion(),
+            targetArrow: this.targetArrow?.inspect(),
+            resolvingCard: this.resolveShowcase?.inspect(),
+            lastCombatEvents: g.lastCombatEvents,
+            tooltip: this.cardTooltip?.inspect(),
             effects: this.effectsRoot?.children.length ?? 0,
             hits,
         };

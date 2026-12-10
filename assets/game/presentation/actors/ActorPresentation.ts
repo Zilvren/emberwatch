@@ -330,6 +330,9 @@ export class ActorPresentation extends Component {
     get motion(): string {
         return this.action;
     }
+    get isPlayingAction(): boolean {
+        return this.playingAction;
+    }
     get isArmed(): boolean {
         return this.armed;
     }

@@ -6,6 +6,7 @@ export class GameAudio {
     private atCamp = false;
     private context: AudioContext | null = null;
     private effects: GainNode | null = null;
+    private noiseBuffer: AudioBuffer | null = null;
     private fireBuffer: AudioBuffer | null = null;
     private loadingFire = false;
     private fire: AudioBufferSourceNode | null = null;
@@ -109,7 +110,18 @@ export class GameAudio {
         source.start();
     };
 
-    play(kind: 'tap' | 'attack' | 'block' | 'heal' | 'loot' | 'enemy'): void {
+    play(
+        kind:
+            | 'tap'
+            | 'attack'
+            | 'block'
+            | 'heal'
+            | 'loot'
+            | 'enemy'
+            | 'card-draw'
+            | 'card-discard'
+            | 'card-shuffle'
+    ): void {
         if (this.atCamp || this.muted || typeof AudioContext === 'undefined') return;
         try {
             const ctx = this.audioContext();
@@ -118,6 +130,11 @@ export class GameAudio {
             if (!this.effects) {
                 this.effects = ctx.createGain();
                 this.effects.connect(ctx.destination);
+            }
+            if (kind === 'card-draw' || kind === 'card-discard' || kind === 'card-shuffle') {
+                if (this.labyrinth.playCardSfx(kind, () => this.playPaperSound(ctx, kind))) return;
+                this.playPaperSound(ctx, kind);
+                return;
             }
             const osc = ctx.createOscillator(),
                 gain = ctx.createGain();
@@ -144,6 +161,60 @@ export class GameAudio {
             /* Browser audio restrictions must never block a game action. */
         }
     }
+
+    private playPaperSound(
+        ctx: AudioContext,
+        kind: 'card-draw' | 'card-discard' | 'card-shuffle'
+    ): void {
+        if (!this.effects) return;
+        if (!this.noiseBuffer || this.noiseBuffer.sampleRate !== ctx.sampleRate) {
+            // Warm pink-shaped fallback noise (used only if draw-cards.wav is unavailable).
+            const length = Math.max(1, Math.floor(ctx.sampleRate * 0.18));
+            const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < length; i++) {
+                const white = Math.random() * 2 - 1;
+                b0 = 0.99765 * b0 + white * 0.099046;
+                b1 = 0.963 * b1 + white * 0.2965164;
+                b2 = 0.57 * b2 + white * 1.0526913;
+                data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.1848) * 0.22));
+            }
+            this.noiseBuffer = buffer;
+        }
+        const now = ctx.currentTime;
+        const burst = (offset: number, startHz: number, endHz: number, duration: number, peak: number) => {
+            const source = ctx.createBufferSource();
+            source.buffer = this.noiseBuffer;
+            const band = ctx.createBiquadFilter();
+            band.type = 'bandpass';
+            band.Q.value = 0.8;
+            band.frequency.setValueAtTime(startHz, now + offset);
+            band.frequency.exponentialRampToValueAtTime(endHz, now + offset + duration);
+            const smooth = ctx.createBiquadFilter();
+            smooth.type = 'lowpass';
+            smooth.frequency.value = 1050;
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(peak, now + offset + Math.min(0.026, duration * 0.34));
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + duration);
+            source.connect(band);
+            band.connect(smooth);
+            smooth.connect(gain);
+            gain.connect(this.effects!);
+            source.start(now + offset);
+            source.stop(now + offset + duration + 0.015);
+        };
+        if (kind === 'card-draw') {
+            burst(0, 260, 620, 0.13, 0.065);
+        } else if (kind === 'card-discard') {
+            burst(0, 560, 240, 0.105, 0.048);
+        } else {
+            burst(0, 340, 660, 0.068, 0.042);
+            burst(0.048, 380, 720, 0.068, 0.042);
+            burst(0.096, 420, 780, 0.072, 0.042);
+        }
+    }
     dispose(): void {
         this.labyrinth.dispose();
         this.setCampAmbience(false);
@@ -160,5 +231,6 @@ export class GameAudio {
             this.context = null;
         }
         this.fireBuffer = null;
+        this.noiseBuffer = null;
     }
 }

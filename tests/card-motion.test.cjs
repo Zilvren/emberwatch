@@ -1,0 +1,131 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const load = require('../tools/load-ts.cjs').createLoader();
+const curves = load(path.join(root, 'assets/game/presentation/cards/CardMotionCurves.ts'));
+
+test('handFanSlots keeps symmetric spacing, downward outer curve, and opposing fan angles', () => {
+    const slots = curves.handFanSlots(4, 174, 10, 960, 7, 2.2);
+    assert.equal(slots.length, 4);
+    assert.ok(Math.abs(slots[0].x + slots[3].x) < 1e-6);
+    assert.ok(Math.abs(slots[1].x + slots[2].x) < 1e-6);
+    assert.ok(slots[0].y < slots[1].y);
+    assert.ok(slots[0].angle > 0 && slots[3].angle < 0);
+    assert.ok(Math.abs(slots[0].angle + slots[3].angle) < 1e-6);
+});
+
+test('drawArcPlan launches from draw pile along an elevated Bezier arc into the exact target hand slot', () => {
+    const origin = { x: -639, y: -83 };
+    const target = { x: 92, y: -3.5, angle: -1.1 };
+    const plan0 = curves.drawArcPlan(origin, target, 0, 0);
+    const plan2 = curves.drawArcPlan(origin, target, 2, 0.18);
+
+    assert.equal(plan0.delay, 0);
+    assert.ok(plan2.delay > plan0.delay + 0.18);
+
+    const pStart = curves.quadraticBezierPoint(plan0.start, plan0.control, plan0.end, 0);
+    const pMid = curves.quadraticBezierPoint(plan0.start, plan0.control, plan0.end, 0.5);
+    const pEnd = curves.quadraticBezierPoint(plan0.start, plan0.control, plan0.end, 1);
+
+    assert.deepEqual(pStart, origin);
+    assert.deepEqual(pEnd, { x: target.x, y: target.y });
+    assert.ok(pMid.y > Math.max(origin.y, target.y), 'arc midpoint rises above both endpoints');
+    assert.ok(plan0.startScale < 0.4 && plan0.endScale === 1);
+    assert.equal(plan0.endAngle, target.angle);
+});
+
+test('discardArcPlan sweeps cleanly from hand slot into discard pile with right-to-left stagger', () => {
+    const dest = { x: 669, y: -83 };
+    const start = { x: -92, y: -3.5, angle: 1.1 };
+    const plan0 = curves.discardArcPlan(start, dest, 0);
+    const plan3 = curves.discardArcPlan(start, dest, 3);
+
+    assert.equal(plan0.delay, 0);
+    assert.ok(plan3.delay > plan0.delay);
+
+    const pStart = curves.quadraticBezierPoint(plan0.start, plan0.control, plan0.end, 0);
+    const pEnd = curves.quadraticBezierPoint(plan0.start, plan0.control, plan0.end, 1);
+    assert.deepEqual(pStart, { x: start.x, y: start.y });
+    assert.deepEqual(pEnd, dest);
+    assert.equal(plan0.startScale, 1);
+    assert.ok(plan0.endScale < 0.35);
+    assert.ok(plan0.endAngle > 20, 'tilts card top/head leftward (+CCW) as aerodynamic drag sweeping into right discard pile');
+});
+
+test('classifyEndTurnFate distinguishes retained, non-fist temporary vanish, and normal/fist discard', () => {
+    assert.equal(curves.classifyEndTurnFate({ id: 'c1', temporary: false }, 'c1', false), 'retain');
+    assert.equal(curves.classifyEndTurnFate({ id: 'c2', temporary: true }, null, false), 'vanish');
+    assert.equal(curves.classifyEndTurnFate({ id: 'c3', temporary: true }, null, true), 'discard');
+    assert.equal(curves.classifyEndTurnFate({ id: 'c4', temporary: false }, 'c1', false), 'discard');
+});
+
+test('shouldAnimateReshuffle triggers only when discard recycles into draw during a draw', () => {
+    assert.equal(curves.shouldAnimateReshuffle(2, 6, 4, 0, 4), true);
+    assert.equal(curves.shouldAnimateReshuffle(6, 4, 2, 4, 4), false);
+    assert.equal(curves.shouldAnimateReshuffle(-1, -1, 6, 0, 4), false);
+    assert.equal(curves.shouldAnimateReshuffle(0, 0, 0, 0, 0), false);
+});
+
+test('cardMidpointVisibility morphs cards into/out of light beams around the arc midpoint', () => {
+    // Draw: invisible while white light beam travels first 40%, then emerges smoothly to full size
+    assert.equal(curves.cardMidpointVisibility('draw', 0).visible, false);
+    assert.equal(curves.cardMidpointVisibility('draw', 0.38).visible, false);
+    const drawMid = curves.cardMidpointVisibility('draw', 0.65);
+    assert.equal(drawMid.visible, true);
+    assert.ok(drawMid.scale > 0.4 && drawMid.scale < 0.95);
+    assert.equal(curves.cardMidpointVisibility('draw', 1).scale, 1);
+    assert.equal(curves.cardMidpointVisibility('draw', 1).opacity, 255);
+
+    // Discard: shrinks smoothly from full size down to invisible right around midpoint (~0.52)
+    assert.equal(curves.cardMidpointVisibility('discard', 0).scale, 1);
+    assert.equal(curves.cardMidpointVisibility('discard', 0).opacity, 255);
+    const discQuarter = curves.cardMidpointVisibility('discard', 0.26);
+    assert.equal(discQuarter.visible, true);
+    assert.ok(discQuarter.scale < 0.85 && discQuarter.opacity < 220);
+    assert.equal(curves.cardMidpointVisibility('discard', 0.52).visible, false);
+    assert.equal(curves.cardMidpointVisibility('discard', 0.8).opacity, 0);
+});
+
+test('beamWindow and quadraticBezierTangent produce unit tangents and smooth beam retraction', () => {
+    const tan = curves.quadraticBezierTangent({ x: 0, y: 0 }, { x: 100, y: 120 }, { x: 200, y: 0 }, 0.5);
+    assert.ok(Math.abs(Math.hypot(tan.x, tan.y) - 1) < 1e-6);
+    assert.ok(tan.x > 0.99);
+
+    assert.equal(curves.beamWindow(0).alpha, 0);
+    const mid = curves.beamWindow(0.6);
+    assert.ok(mid.head === 0.6 && mid.tail > 0 && mid.alpha === 1);
+    const retract = curves.beamWindow(1.2);
+    assert.equal(retract.head, 1);
+    assert.ok(retract.tail > 0.5 && retract.alpha > 0 && retract.alpha < 1);
+    assert.equal(curves.beamWindow(1.6).alpha, 0);
+});
+
+test('easeFlightProgress stays monotonic across [0, 1] and avoids cubicOut initial frame-jump', () => {
+    for (const mode of ['draw', 'discard', 'reshuffle']) {
+        assert.equal(curves.easeFlightProgress(mode, 0), 0);
+        assert.equal(curves.easeFlightProgress(mode, 1), 1);
+        let prev = -1;
+        for (let i = 0; i <= 20; i++) {
+            const val = curves.easeFlightProgress(mode, i / 20);
+            assert.ok(val >= prev, `${mode} easing must be monotonic`);
+            prev = val;
+        }
+    }
+    // Draw beam at t=0.20 stays well below cubicOut's 0.488 jump so the beam flows smoothly across many frames
+    assert.ok(curves.easeFlightProgress('draw', 0.2) < 0.35);
+    assert.ok(curves.easeFlightProgress('discard', 0.5) === 0.5);
+});
+
+test('cardFlightAngle applies visible-window head-left (+CCW) tilt on both draw bloom and discard sweep', () => {
+    // Draw: holds head-left (+34 deg) at midpoint emerge, stays clearly tilted during bloom, settles to target angle
+    assert.equal(curves.cardFlightAngle('draw', 0.4, 34, -2), 34);
+    assert.ok(curves.cardFlightAngle('draw', 0.55, 34, -2) > 25);
+    assert.equal(curves.cardFlightAngle('draw', 1, 34, -2), -2);
+
+    // Discard: starts upright at hand angle, leans head-left (+CCW) while shrinking, reaches +34 deg by midpoint vanish
+    assert.equal(curves.cardFlightAngle('discard', 0, -2, 34), -2);
+    assert.ok(curves.cardFlightAngle('discard', 0.32, -2, 34) > 20);
+    assert.equal(curves.cardFlightAngle('discard', 0.52, -2, 34), 34);
+});

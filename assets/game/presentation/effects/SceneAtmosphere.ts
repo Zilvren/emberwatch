@@ -100,7 +100,9 @@ export class SceneAtmosphere extends Component {
         if (fit) this.fitBackdrop(fit.width, fit.height, fit.centerY, fit.floorY);
     }
     private elapsed = 0;
+    private dustAccum = 0;
     private reduced = false;
+    private dustColors: Color[] | null = null;
     private query: MediaQueryList | null = null;
     private home = new Vec3();
     private backdropHome = new Vec3();
@@ -167,20 +169,31 @@ export class SceneAtmosphere extends Component {
             this.backdropHome.y,
             this.backdropHome.z
         );
-        this.drawDust();
+        this.dustAccum += dt;
+        if (this.dustAccum >= 0.05) {
+            this.dustAccum = 0;
+            this.drawDust();
+        }
     }
     private drawDust(): void {
         const g = this.dust;
         if (!g) return;
+        const colors = (this.dustColors ??= [
+            new Color(219, 199, 157, 18),
+            new Color(219, 199, 157, 22),
+            new Color(219, 199, 157, 26),
+            new Color(219, 199, 157, 30),
+        ]);
         const size = this.node.getComponent(UITransform)?.contentSize;
         const width = size?.width ?? 1440,
             height = size?.height ?? 900;
         g.clear();
-        for (let i = 0; i < 17; i++) {
+        for (let i = 0; i < 14; i++) {
             const x = ((i * 173 + this.elapsed * (8 + (i % 3))) % (width + 60)) - width / 2 - 30;
             const y = ((i * 97) % height) - height / 2 + Math.sin(this.elapsed * 0.3 + i) * 4;
-            g.fillColor = new Color(219, 199, 157, 18 + (i % 4) * 4);
-            g.circle(x, y, i % 4 === 0 ? 1.5 : 0.7);
+            const r = i % 4 === 0 ? 1.5 : 0.85;
+            g.fillColor = colors[i % 4];
+            g.rect(x - r, y - r, r * 2, r * 2);
             g.fill();
         }
     }

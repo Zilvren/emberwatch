@@ -214,3 +214,54 @@ test('in-battle cardConditionState tracks live attack, block, rage, calm, and fi
     battle.fist.lastPlayed = { kind: 'fist_one_two_temp', temporary: true };
     assert.equal(game.cardConditionState(cardOf('fist_follow', false)), 'ready');
 });
+
+test('Scheme 2 hover tooltip stack always includes full-text main box and splits derivatives and keywords cleanly', () => {
+    // Simple starter cards produce ONLY the single full-text main box (no noisy basic keyword box)
+    const stone = cardViewModel(catalog.CARD.lab_throw_stone);
+    assert.equal(stone.tooltips.length, 1);
+    assert.equal(stone.tooltips[0].kind, 'detail');
+    assert.equal(stone.tooltips[0].title, '投石');
+    assert.equal(stone.tooltips[0].meta, '1 体力 · 攻击');
+    assert.equal(stone.tooltips[0].body, '造成 3 点伤害');
+
+    const guard = cardViewModel(catalog.CARD.lab_guard_vitals);
+    assert.equal(guard.tooltips.length, 1);
+    assert.equal(guard.tooltips[0].title, '护住要害');
+
+    // Blood erosion produces 2 split boxes: main full rule (including additional clause!) + keyword glossary
+    const erosion = cardViewModel(catalog.CARD.lab_blood_erosion);
+    assert.equal(erosion.tooltips.length, 2);
+    assert.equal(erosion.tooltips[0].kind, 'detail');
+    assert.equal(erosion.tooltips[0].meta, '2 体力 · 攻击');
+    assert.equal(erosion.tooltips[0].body, '造成 2 点伤害，施加 2 蚀血');
+    assert.equal(erosion.tooltips[1].kind, 'keyword');
+    assert.equal(erosion.tooltips[1].title, '蚀血');
+
+    // Weapons produce main full rule + derivative card preview boxes + weapon keyword (capped at 4)
+    const knife = cardViewModel(catalog.CARD.knife);
+    assert.equal(knife.tooltips[0].kind, 'detail');
+    assert.ok(knife.tooltips.some((t) => t.kind === 'generated' && t.title === '衍生牌 · 挥砍'));
+    assert.ok(knife.tooltips.some((t) => t.kind === 'keyword' && t.title === '武器'));
+
+    const spear = cardViewModel(catalog.CARD.shield_spear);
+    assert.equal(spear.tooltips.length, 4);
+    assert.equal(spear.tooltips[0].kind, 'detail');
+    assert.deepEqual(
+        spear.tooltips.slice(1).map((t) => t.title),
+        ['衍生牌 · 挥砍', '衍生牌 · 棍击', '衍生牌 · 刺击']
+    );
+
+    // Conditional cards surface live unmet vs ready status on the main box
+    const unmet = cardViewModel(catalog.CARD.shield_spear_guard, catalog.CARD, '体力', {
+        labyrinth: true,
+        conditionState: 'unmet',
+    });
+    const ready = cardViewModel(catalog.CARD.shield_spear_guard, catalog.CARD, '体力', {
+        labyrinth: true,
+        conditionState: 'ready',
+    });
+    assert.equal(unmet.tooltips[0].status, '前置条件：未触发');
+    assert.equal(unmet.tooltips[0].statusTone, 'unmet');
+    assert.equal(ready.tooltips[0].status, '前置条件：已就绪');
+    assert.equal(ready.tooltips[0].statusTone, 'ready');
+});

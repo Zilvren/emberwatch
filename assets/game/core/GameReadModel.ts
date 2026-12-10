@@ -44,6 +44,7 @@ export type GameReadModel = ReadonlyValue<
         | 'canChooseMapExit'
         | 'incomingDamage'
         | 'strength'
+        | 'lastCombatEvents'
         | 'scenario'
         | 'content'
     >

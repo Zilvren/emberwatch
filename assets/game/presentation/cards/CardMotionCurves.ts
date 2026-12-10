@@ -1,0 +1,249 @@
+export interface Point2D {
+    readonly x: number;
+    readonly y: number;
+}
+
+export interface HandSlotPose {
+    readonly x: number;
+    readonly y: number;
+    readonly angle: number;
+}
+
+export interface CardFlightPlan {
+    readonly delay: number;
+    readonly duration: number;
+    readonly start: Point2D;
+    readonly control: Point2D;
+    readonly end: Point2D;
+    readonly startScale: number;
+    readonly endScale: number;
+    readonly startAngle: number;
+    readonly endAngle: number;
+}
+
+export interface CardMidpointState {
+    readonly visible: boolean;
+    readonly scale: number;
+    readonly opacity: number;
+}
+
+export interface BeamWindow {
+    readonly tail: number;
+    readonly head: number;
+    readonly alpha: number;
+}
+
+export type EndTurnCardFate = 'discard' | 'vanish' | 'retain';
+
+export const DRAW_STAGGER_SECONDS = 0.075;
+export const DRAW_FLIGHT_SECONDS = 0.48;
+export const REFLOW_SECONDS = 0.22;
+export const DISCARD_STAGGER_SECONDS = 0.052;
+export const DISCARD_FLIGHT_SECONDS = 0.42;
+export const VANISH_SECONDS = 0.24;
+export const RESHUFFLE_LEAD_SECONDS = 0.22;
+
+/** Balanced smooth easing curves shared 1:1 between card transforms and light-beam progression. */
+export function easeFlightProgress(mode: 'draw' | 'discard' | 'reshuffle', normT: number): number {
+    const t = Math.max(0, Math.min(1, normT));
+    if (mode === 'draw') {
+        // Gentle ease-out sine: avoids 3x initial jump so beam glides smoothly across ~14+ frames before bloom
+        return Math.sin(t * Math.PI * 0.5);
+    }
+    if (mode === 'discard') {
+        // Smooth ease-in-out quad: card shrinks gracefully through midpoint, then stream zips into discardPile
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) * 0.5;
+    }
+    return 0.5 - 0.5 * Math.cos(t * Math.PI);
+}
+
+/** Computes the exact fan resting slot for each hand card index. */
+export function handFanSlots(
+    count: number,
+    cardWidth: number,
+    spacing: number,
+    availableWidth: number,
+    fanCurve: number,
+    fanAngle: number
+): HandSlotPose[] {
+    if (count <= 0) return [];
+    const middle = (count - 1) / 2;
+    const step = Math.min(
+        cardWidth + spacing,
+        (availableWidth - cardWidth - 22) / Math.max(1, count - 1)
+    );
+    const slots: HandSlotPose[] = [];
+    for (let i = 0; i < count; i++) {
+        slots.push({
+            x: (i - middle) * step,
+            y: -Math.abs(i - middle) * fanCurve,
+            angle: (middle - i) * fanAngle,
+        });
+    }
+    return slots;
+}
+
+/** Evaluates a quadratic Bezier curve at normalized progress t in [0, 1]. */
+export function quadraticBezierPoint(p0: Point2D, p1: Point2D, p2: Point2D, t: number): Point2D {
+    const u = Math.max(0, Math.min(1, t));
+    const inv = 1 - u;
+    return {
+        x: inv * inv * p0.x + 2 * inv * u * p1.x + u * u * p2.x,
+        y: inv * inv * p0.y + 2 * inv * u * p1.y + u * u * p2.y,
+    };
+}
+
+/** Unit tangent vector of a quadratic Bezier curve at normalized progress t in [0, 1]. */
+export function quadraticBezierTangent(p0: Point2D, p1: Point2D, p2: Point2D, t: number): Point2D {
+    const u = Math.max(0, Math.min(1, t));
+    const dx = 2 * (1 - u) * (p1.x - p0.x) + 2 * u * (p2.x - p1.x);
+    const dy = 2 * (1 - u) * (p1.y - p0.y) + 2 * u * (p2.y - p1.y);
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: dx / len, y: dy / len };
+}
+
+const DRAW_EMERGE_START = 0.4;
+const DISCARD_VANISH_END = 0.52;
+
+/**
+ * Midpoint shrink/emerge morph curve:
+ * - draw: card stays hidden while the pale-white beam travels the first ~40% of the arc,
+ *   then blooms smoothly from tiny/invisible around the midpoint into full hand size.
+ * - discard: card shrinks and fades smoothly to invisible right around the midpoint (~52%),
+ *   handing off into the smoky-gray light beam that pours into the discard pile.
+ */
+export function cardMidpointVisibility(mode: 'draw' | 'discard', progress: number): CardMidpointState {
+    const t = Math.max(0, Math.min(1, progress));
+    if (mode === 'draw') {
+        if (t <= DRAW_EMERGE_START) {
+            return { visible: false, scale: 0.04, opacity: 0 };
+        }
+        const p = (t - DRAW_EMERGE_START) / (1 - DRAW_EMERGE_START);
+        const easedScale = 1 - (1 - p) * (1 - p);
+        const opacity = Math.min(255, Math.round(255 * Math.min(1, p / 0.46)));
+        return {
+            visible: true,
+            scale: 0.04 + 0.96 * easedScale,
+            opacity,
+        };
+    }
+
+    if (t >= DISCARD_VANISH_END) {
+        return { visible: false, scale: 0.04, opacity: 0 };
+    }
+    const p = t / DISCARD_VANISH_END;
+    const easedShrink = p * p;
+    return {
+        visible: true,
+        scale: Math.max(0.04, 1 - 0.96 * easedShrink),
+        opacity: Math.max(0, Math.round(255 * (1 - easedShrink))),
+    };
+}
+
+/**
+ * Visible-window tilt angle in Cocos CCW degrees (+angle tilts card top/head LEFT):
+ * - draw: blooms out of the draw beam tilted clearly head-left (+34 deg), then smoothly straightens upright into hand fan.
+ * - discard: sweeps right from upright into head-left aerodynamic drag (+34 deg) while shrinking into the discard beam.
+ */
+export function cardFlightAngle(
+    mode: 'draw' | 'discard',
+    progress: number,
+    startAngle: number,
+    endAngle: number
+): number {
+    const t = Math.max(0, Math.min(1, progress));
+    if (mode === 'draw') {
+        if (t <= DRAW_EMERGE_START) return startAngle;
+        const p = (t - DRAW_EMERGE_START) / (1 - DRAW_EMERGE_START);
+        const u = p * p * (3 - 2 * p); // smoothstep: holds left tilt through bloom, gently straightens to rest
+        return startAngle + (endAngle - startAngle) * u;
+    }
+    if (t >= DISCARD_VANISH_END) return endAngle;
+    const p = t / DISCARD_VANISH_END;
+    const u = 1 - Math.pow(1 - p, 1.35); // immediate rightward drag tilt toward head-left before vanishing at midpoint
+    return startAngle + (endAngle - startAngle) * u;
+}
+
+/** Computes active ribbon [tail, head] segment along [0, 1] as beam travels and retracts cleanly into target. */
+export function beamWindow(normalizedTime: number, tailLength = 0.46, retractSpan = 0.42): BeamWindow {
+    if (normalizedTime <= 0) return { tail: 0, head: 0, alpha: 0 };
+    const head = Math.min(1, normalizedTime);
+    const tail = Math.min(1, Math.max(0, normalizedTime - tailLength));
+    if (tail >= head) return { tail: 1, head: 1, alpha: 0 };
+    const alpha =
+        normalizedTime <= 1
+            ? Math.min(1, normalizedTime / 0.14)
+            : Math.max(0, 1 - (normalizedTime - 1) / retractSpan);
+    return { tail, head, alpha };
+}
+
+/** Builds a soaring fan-deal arc emerging from the bottom-left draw pile into a target hand slot. */
+export function drawArcPlan(
+    origin: Point2D,
+    target: HandSlotPose,
+    staggerIndex: number,
+    baseDelay = 0
+): CardFlightPlan {
+    const dx = target.x - origin.x;
+    const lift = 98 + Math.min(54, Math.abs(dx) * 0.065);
+    return {
+        delay: baseDelay + Math.max(0, staggerIndex) * DRAW_STAGGER_SECONDS,
+        duration: DRAW_FLIGHT_SECONDS,
+        start: { x: origin.x, y: origin.y },
+        control: {
+            x: origin.x + dx * 0.44,
+            y: Math.max(origin.y, target.y) + lift,
+        },
+        end: { x: target.x, y: target.y },
+        startScale: 0.04,
+        endScale: 1,
+        startAngle: 34,
+        endAngle: target.angle,
+    };
+}
+
+/** Mirrors CombatRules.endTurn hand fate classification: retained cards stay, non-fist temporary cards vanish, others discard. */
+export function classifyEndTurnFate(
+    card: { readonly id: string; readonly temporary?: boolean },
+    retainedId: string | null | undefined,
+    isFist: boolean
+): EndTurnCardFate {
+    if (retainedId && card.id === retainedId) return 'retain';
+    if (card.temporary && !isFist) return 'vanish';
+    return 'discard';
+}
+
+/** Builds a snappy swooping arc from a hand card slot into the bottom-right discard pile. */
+export function discardArcPlan(
+    start: HandSlotPose,
+    destination: Point2D,
+    orderIndex: number
+): CardFlightPlan {
+    const dx = destination.x - start.x;
+    return {
+        delay: Math.max(0, orderIndex) * DISCARD_STAGGER_SECONDS,
+        duration: DISCARD_FLIGHT_SECONDS,
+        start: { x: start.x, y: start.y },
+        control: {
+            x: start.x + dx * 0.54,
+            y: Math.max(start.y, destination.y) + 52,
+        },
+        end: { x: destination.x, y: destination.y },
+        startScale: 1,
+        endScale: 0.04,
+        startAngle: start.angle,
+        endAngle: 34,
+    };
+}
+
+/** Detects whether a draw triggered recycling the discard pile back into the draw pile. */
+export function shouldAnimateReshuffle(
+    prevDrawCount: number,
+    prevDiscardCount: number,
+    nextDrawCount: number,
+    nextDiscardCount: number,
+    drawnCount: number
+): boolean {
+    if (drawnCount <= 0 || prevDrawCount < 0 || prevDiscardCount <= 0) return false;
+    return nextDiscardCount < prevDiscardCount && nextDrawCount + drawnCount > prevDrawCount;
+}

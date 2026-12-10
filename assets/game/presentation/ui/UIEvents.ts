@@ -2,6 +2,8 @@ import { Event, Node, Vec2 } from 'cc';
 import type { BagZone } from '../../core/systems/SupplySlots';
 export const ACTION_EVENT = 'game-ui-action';
 export const CARD_DROP_EVENT = 'game-ui-card-drop';
+export const CARD_AIM_EVENT = 'game-ui-card-aim';
+export const CARD_TOOLTIP_EVENT = 'game-ui-card-tooltip';
 export interface ButtonActionEvent {
     id: string;
     payload: string;
@@ -11,6 +13,26 @@ export interface CardDrop {
     id: string;
     point: Vec2;
     accept: () => void;
+}
+export interface CardAim {
+    id: string;
+    active: boolean;
+    origin: Vec2;
+    point: Vec2;
+}
+export interface CardTooltipItem {
+    readonly kind: 'detail' | 'generated' | 'keyword';
+    readonly title: string;
+    readonly meta?: string;
+    readonly status?: string;
+    readonly statusTone?: 'ready' | 'unmet';
+    readonly body: string;
+}
+export interface CardTooltipRequest {
+    anchor: Node;
+    entries: readonly CardTooltipItem[];
+    reduced?: boolean;
+    active: boolean;
 }
 export class ActionInputEvent extends Event {
     constructor(readonly detail: ButtonActionEvent) {
@@ -22,9 +44,25 @@ export class CardDropInputEvent extends Event {
         super(CARD_DROP_EVENT, true);
     }
 }
+export class CardAimInputEvent extends Event {
+    constructor(readonly detail: CardAim) {
+        super(CARD_AIM_EVENT, true);
+    }
+}
+export class CardTooltipInputEvent extends Event {
+    constructor(readonly detail: CardTooltipRequest) {
+        super(CARD_TOOLTIP_EVENT, true);
+    }
+}
 export function dispatchAction(node: Node, detail: ButtonActionEvent): void {
     node.dispatchEvent(new ActionInputEvent(detail));
 }
 export function dispatchCardDrop(node: Node, detail: CardDrop): void {
     node.dispatchEvent(new CardDropInputEvent(detail));
+}
+export function dispatchCardAim(node: Node, detail: CardAim): void {
+    node.dispatchEvent(new CardAimInputEvent(detail));
+}
+export function dispatchCardTooltip(node: Node, detail: CardTooltipRequest): void {
+    node.dispatchEvent(new CardTooltipInputEvent(detail));
 }

@@ -1,10 +1,97 @@
-import { _decorator, Component, instantiate, Node, Prefab, UITransform } from 'cc';
+import {
+    _decorator,
+    Component,
+    EventMouse,
+    game as engine,
+    instantiate,
+    Node,
+    Prefab,
+    Tween,
+    tween,
+    UIOpacity,
+    UITransform,
+    Vec3,
+} from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { battleEnemies } from '../../core/content/LabyrinthEnemies';
 import { bloodErosionDamage } from '../../core/systems/LabyrinthCombat';
+import { DeckStackGraphic } from '../primitives/DeckStackGraphic';
+import { dispatchAction } from '../ui/UIEvents';
 import { CardInteraction } from './CardInteraction';
+import { CardLightBeamLayer } from './CardLightBeamLayer';
+import { isTargetedCardEffect } from './CardTargetArrowMath';
+import {
+    cardFlightAngle,
+    cardMidpointVisibility,
+    classifyEndTurnFate,
+    discardArcPlan,
+    drawArcPlan,
+    easeFlightProgress,
+    handFanSlots,
+    quadraticBezierPoint,
+    REFLOW_SECONDS,
+    RESHUFFLE_LEAD_SECONDS,
+    shouldAnimateReshuffle,
+    VANISH_SECONDS,
+    type CardFlightPlan,
+    type HandSlotPose,
+    type Point2D,
+} from './CardMotionCurves';
 import { CardPresentation } from './CardPresentation';
 const { ccclass, property } = _decorator;
+
+export type HandCardSound = 'card-draw' | 'card-discard' | 'card-shuffle';
+
+const MAX_CARD_POOL = 10;
+const MAX_FRAME_STEP = 0.033;
+
+type ActiveCardFlight =
+    | {
+          kind: 'draw';
+          id: string;
+          card: CardPresentation;
+          plan: CardFlightPlan;
+          slot: HandSlotPose;
+          opacity: UIOpacity | null;
+          epoch: number;
+          elapsed: number;
+          started: boolean;
+          wasVisible: boolean;
+      }
+    | {
+          kind: 'discard';
+          id: string;
+          card: CardPresentation;
+          plan: CardFlightPlan;
+          opacity: UIOpacity | null;
+          epoch: number;
+          elapsed: number;
+          started: boolean;
+          wasVisible: boolean;
+          onFinish: () => void;
+      }
+    | {
+          kind: 'vanish';
+          id: string;
+          card: CardPresentation;
+          startX: number;
+          startY: number;
+          startZ: number;
+          duration: number;
+          opacity: UIOpacity | null;
+          epoch: number;
+          elapsed: number;
+          onFinish: () => void;
+      };
+
+interface ScheduledPulse {
+    delay: number;
+    elapsed: number;
+    epoch: number;
+    pile: Node | null;
+    kind: 'draw' | 'discard';
+}
+
 @ccclass('HandPresentation')
 export class HandPresentation extends Component {
     @property(Prefab) cardTemplate: Prefab | null = null;
@@ -12,9 +99,28 @@ export class HandPresentation extends Component {
     @property spacing = 10;
     @property fanCurve = 7;
     @property fanAngle = 2.2;
-    @property hoverLift = 12;
-    @property hoverScale = 1.025;
+    @property hoverLift = 28;
+    @property hoverScale = 1.12;
+    drawPileNode: Node | null = null;
+    discardPileNode: Node | null = null;
+    onCardSound?: (kind: HandCardSound) => void;
     private cards = new Map<string, CardPresentation>();
+    private cardPool: CardPresentation[] = [];
+    private resolvingIds = new Set<string>();
+    private instantiatedCount = 0;
+    private poolReuseCount = 0;
+    private targetSlots = new Map<string, HandSlotPose>();
+    private dealingIds = new Set<string>();
+    private flights: ActiveCardFlight[] = [];
+    private scheduledPulses: ScheduledPulse[] = [];
+    private beamLayer: CardLightBeamLayer | null = null;
+    private discarding = false;
+    private motionEpoch = 0;
+    private prevDrawCount = -1;
+    private prevDiscardCount = -1;
+    private lastDrawAnimatedCount = 0;
+    private lastDiscardAnimatedCount = 0;
+    private lastReshuffleAnimated = false;
     private layoutKey = '';
     private availableWidth = Infinity;
     private game: GameReadModel | null = null;
@@ -22,41 +128,156 @@ export class HandPresentation extends Component {
     private locked = false;
     private reduced = false;
     private battle: GameReadModel['battle'] = null;
-    refresh(game: GameReadModel, selected: string, locked: boolean, reduced: boolean): void {
-        if (this.battle !== game.battle) {
-            for (const card of this.cards.values()) card.node.destroy();
+    private canvas: HTMLCanvasElement | null = null;
+    private rightCancelActive = false;
+
+    onEnable(): void {
+        if (typeof window === 'undefined') return;
+        this.canvas = engine.canvas;
+        this.canvas?.addEventListener('mousedown', this.onRightDown, true);
+        this.canvas?.addEventListener('contextmenu', this.onContextMenu, true);
+        window.addEventListener('mouseup', this.onRightUp, true);
+    }
+
+    onDisable(): void {
+        this.stopAllMotions();
+        this.resolvingIds.clear();
+        this.canvas?.removeEventListener('mousedown', this.onRightDown, true);
+        this.canvas?.removeEventListener('contextmenu', this.onContextMenu, true);
+        if (typeof window !== 'undefined') window.removeEventListener('mouseup', this.onRightUp, true);
+        this.canvas = null;
+        this.rightCancelActive = false;
+    }
+
+    onDestroy(): void {
+        this.stopAllMotions();
+        for (const card of this.cardPool) {
+            if (card.isValid && card.node?.isValid) card.node.destroy();
+        }
+        this.cardPool.length = 0;
+        this.beamLayer?.dispose();
+        this.beamLayer = null;
+    }
+
+    update(dt: number): void {
+        if (!this.flights.length && !this.scheduledPulses.length && !this.beamLayer?.activeCount) {
+            return;
+        }
+        // Single shared frame clock (capped at 33ms) keeps card transforms & light beams in 1:1 sub-pixel lockstep.
+        const step = Math.max(0, Math.min(MAX_FRAME_STEP, dt));
+        const pendingCallbacks: (() => void)[] = [];
+        this.tickFlights(step, pendingCallbacks);
+        this.tickScheduledPulses(step);
+        this.beamLayer?.tick(step);
+        for (const cb of pendingCallbacks) cb();
+    }
+
+    private ensureBeamLayer(): CardLightBeamLayer {
+        if (!this.beamLayer) this.beamLayer = new CardLightBeamLayer(this.node);
+        return this.beamLayer;
+    }
+
+    private canRightClickCancel(): boolean {
+        return (
+            this.node.activeInHierarchy &&
+            !this.locked &&
+            !this.discarding &&
+            this.game?.phase === 'battle' &&
+            !this.game.battle?.cardChoice
+        );
+    }
+
+    // Slay the Spire 2 ergonomics: right-click cancels drag or deselects active attack card.
+    private onRightDown = (event: MouseEvent): void => {
+        if (event.button !== EventMouse.BUTTON_RIGHT || !this.canRightClickCancel()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.rightCancelActive = true;
+        let cancelled = false;
+        for (const card of this.cards.values()) {
+            if (card.getComponent(CardInteraction)?.cancelActive()) cancelled = true;
+        }
+        if (this.selected) {
+            dispatchAction(this.node, { id: 'card-cancel', payload: '' });
+            cancelled = true;
+        }
+        if (cancelled) {
+            for (const card of this.cards.values()) card.emitTooltip(false, this.reduced);
+        }
+    };
+
+    private onRightUp = (event: MouseEvent): void => {
+        if (event.button !== EventMouse.BUTTON_RIGHT || !this.rightCancelActive) return;
+        this.rightCancelActive = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    };
+
+    private onContextMenu = (event: MouseEvent): void => {
+        if (!this.canRightClickCancel()) return;
+        event.preventDefault();
+    };
+
+    refresh(
+        game: GameReadModel,
+        selected: string,
+        locked: boolean,
+        reduced: boolean,
+        restoring = false
+    ): void {
+        const sameBattle = this.battle === game.battle;
+        if (this.discarding && sameBattle) {
+            this.game = game;
+            this.selected = selected;
+            this.locked = locked;
+            this.reduced = reduced;
+            return;
+        }
+        if (!sameBattle) {
+            this.stopAllMotions();
+            this.resolvingIds.clear();
+            for (const card of this.cards.values()) this.recycleCard(card);
             this.cards.clear();
+            this.targetSlots.clear();
             this.layoutKey = '';
             this.battle = game.battle;
+            this.prevDrawCount = -1;
+            this.prevDiscardCount = -1;
         }
         this.game = game;
         this.selected = selected;
         this.locked = locked;
         this.reduced = reduced;
         const hand = game.battle?.hand ?? [];
-        const firstTarget = game.battle && battleEnemies(game.battle).find(member => member.hp > 0);
-        const ids = hand.map((c) => c.id),
-            key = ids.join('|');
-        const shieldSpearEquipped = !!game.battle &&
-            (game.battle.weapons ?? (game.battle.weapon ? [game.battle.weapon] : []))
-                .some((weapon) => (game.content.cards[weapon.kind].weaponSlots ?? 1) === 2);
-        for (const [id, card] of this.cards)
+        const firstTarget = game.battle && battleEnemies(game.battle).find((member) => member.hp > 0);
+        const ids = hand.map((c) => c.id);
+        const key = ids.filter((id) => !this.resolvingIds.has(id)).join('|');
+        const shieldSpearEquipped =
+            !!game.battle &&
+            (game.battle.weapons ?? (game.battle.weapon ? [game.battle.weapon] : [])).some(
+                (weapon) => (game.content.cards[weapon.kind].weaponSlots ?? 1) === 2
+            );
+
+        for (const [id, card] of this.cards) {
+            if (this.resolvingIds.has(id)) continue;
             if (ids.indexOf(id) < 0) {
-                card.node.destroy();
+                this.cancelFlightForId(id);
+                this.dealingIds.delete(id);
+                this.targetSlots.delete(id);
                 this.cards.delete(id);
+                this.recycleCard(card);
             }
-        hand.forEach(entry => {
+        }
+
+        const newlyDrawnIds = new Set<string>();
+        const instantiatedBefore = this.instantiatedCount;
+        hand.forEach((entry) => {
+            if (this.resolvingIds.has(entry.id)) return;
             let card = this.cards.get(entry.id);
             if (!card) {
-                if (!this.cardTemplate) throw new Error('Hand card prefab is not assigned.');
-                const node = instantiate(this.cardTemplate);
-                node.active = true;
-                this.node.addChild(node);
-                card = node.getComponent(CardPresentation)!;
-                card.cardId = entry.id;
+                card = this.acquireCard(entry.id);
                 this.cards.set(entry.id, card);
-                this.bindInput(card);
-                card.playDraw(reduced);
+                newlyDrawnIds.add(entry.id);
             }
             card.configure(
                 entry.kind,
@@ -70,67 +291,690 @@ export class HandPresentation extends Component {
                     labyrinth: true,
                     labyrinthCatalog: game.content.catalog.labyrinth,
                     bloodErosionDamage: firstTarget ? bloodErosionDamage(firstTarget) : 0,
-                    damage: game.content.cards[entry.kind].effect.type === 'damage' &&
-                        !(game.battle?.rage !== undefined &&
+                    damage:
+                        game.content.cards[entry.kind].effect.type === 'damage' &&
+                        !(
+                            game.battle?.rage !== undefined &&
                             !!game.content.cards[entry.kind].effect.rage &&
-                            game.battle.rage >= game.content.cards[entry.kind].effect.rage!.threshold)
-                        ? game.attackDamage(entry.kind)
-                        : undefined,
+                            game.battle.rage >= game.content.cards[entry.kind].effect.rage!.threshold
+                        )
+                            ? game.attackDamage(entry.kind)
+                            : undefined,
                     cost: game.cardCost(entry.kind),
                     conditionState: game.cardConditionState(entry),
                     reduced,
-                    rageReady: shieldSpearEquipped &&
+                    rageReady:
+                        shieldSpearEquipped &&
                         !!game.content.cards[entry.kind].effect.rage &&
                         game.battle.rage !== undefined &&
                         game.battle.rage >= game.content.cards[entry.kind].effect.rage!.threshold,
                 }
             );
             card.setSelected(selected === entry.id);
-            card.node.getComponent(CardInteraction)?.sync();
+            if (!this.dealingIds.has(entry.id)) {
+                card.node.getComponent(CardInteraction)?.sync();
+            }
         });
-        if (key !== this.layoutKey) this.arrange();
+        const instantiatedNow = this.instantiatedCount - instantiatedBefore;
+
+        const drawCount = game.battle?.draw.length ?? 0;
+        const discardCount = game.battle?.discard.length ?? 0;
+        const shouldReshuffle =
+            sameBattle &&
+            !reduced &&
+            !restoring &&
+            shouldAnimateReshuffle(
+                this.prevDrawCount,
+                this.prevDiscardCount,
+                drawCount,
+                discardCount,
+                newlyDrawnIds.size
+            );
+        const reshuffleCards = Math.min(5, Math.max(2, this.prevDiscardCount));
+        this.prevDrawCount = drawCount;
+        this.prevDiscardCount = discardCount;
+
+        if (key !== this.layoutKey || newlyDrawnIds.size > 0) {
+            if (shouldReshuffle) {
+                this.animateReshuffle(reshuffleCards);
+            }
+            if (newlyDrawnIds.size > 0 && reduced && !restoring) {
+                this.onCardSound?.('card-draw');
+            }
+            // Brief 40ms GPU settle buffer ONLY on cold prefab instantiation (Battle 1 Turn 1);
+            // Turn 2+ pooled draws launch with 0ms latency and zero instantiate() stutter.
+            const settleLead = instantiatedNow > 0 ? 0.04 : 0;
+            this.arrange(
+                newlyDrawnIds,
+                reduced || restoring,
+                (shouldReshuffle ? RESHUFFLE_LEAD_SECONDS : 0) + settleLead
+            );
+        }
         this.layoutKey = key;
     }
+
+    hasEndTurnDiscard(game: GameReadModel): boolean {
+        const b = game.battle;
+        if (!b || !b.hand.length) return false;
+        const retained = b.calm?.retained;
+        return b.hand.some((entry) => entry.id !== retained && this.cards.has(entry.id));
+    }
+
+    /**
+     * Sweeps non-retained hand cards along snappy arcs into the bottom-right discard pile
+     * (temporary weapon cards vanish upward like embers; retained cards glide to center).
+     */
+    playEndTurnDiscard(game: GameReadModel, reduced: boolean, onComplete: () => void): void {
+        const b = game.battle;
+        if (!b || reduced || !this.discardPileNode || !this.hasEndTurnDiscard(game)) {
+            this.discarding = false;
+            onComplete();
+            return;
+        }
+        this.stopAllMotions();
+        this.discarding = true;
+        this.locked = true;
+        const epoch = this.motionEpoch;
+        const destination = this.pilePointInHand(this.discardPileNode);
+        const retainedId = b.calm?.retained;
+
+        const toDiscard: { id: string; card: CardPresentation; start: HandSlotPose }[] = [];
+        const toVanish: { id: string; card: CardPresentation }[] = [];
+        const toRetain: CardPresentation[] = [];
+
+        for (const entry of b.hand) {
+            const card = this.cards.get(entry.id);
+            if (!card) continue;
+            card.emitTooltip(false, reduced);
+            card.setHovered(false);
+            card.setSelected(false);
+            card.getComponent(CardInteraction)?.cancelGesture();
+            const isFist = !!game.content.cards[entry.kind]?.fist;
+            const fate = classifyEndTurnFate(entry, retainedId, isFist);
+            if (fate === 'retain') {
+                toRetain.push(card);
+            } else if (fate === 'vanish') {
+                toVanish.push({ id: entry.id, card });
+            } else {
+                const start: HandSlotPose = {
+                    x: card.node.position.x,
+                    y: card.node.position.y,
+                    angle: card.node.angle,
+                };
+                toDiscard.push({ id: entry.id, card, start });
+            }
+        }
+
+        if (!toDiscard.length && !toVanish.length) {
+            this.discarding = false;
+            onComplete();
+            return;
+        }
+
+        // Right-to-left cascading sweep into the bottom-right discard pile
+        toDiscard.sort((a, bItem) => bItem.start.x - a.start.x);
+        this.lastDiscardAnimatedCount = toDiscard.length;
+
+        let remaining = toDiscard.length + toVanish.length;
+        const finishOne = () => {
+            if (!this.isValid || this.motionEpoch !== epoch) return;
+            remaining -= 1;
+            if (remaining <= 0) {
+                this.discarding = false;
+                this.layoutKey = '';
+                onComplete();
+            }
+        };
+
+        // Retained card calmly centers itself so the player sees it stays for next turn
+        for (const kept of toRetain) {
+            Tween.stopAllByTarget(kept.node);
+            tween(kept.node)
+                .to(0.22, { position: new Vec3(0, 0, 0), angle: 0 }, { easing: 'quadOut' })
+                .start();
+        }
+
+        // Non-fist temporary weapon cards drift gently upward and dissolve like embers
+        for (const item of toVanish) {
+            const { id, card } = item;
+            const opacity = this.visualOpacity(card);
+            const startPos = card.node.position;
+            this.flights.push({
+                kind: 'vanish',
+                id,
+                card,
+                startX: startPos.x,
+                startY: startPos.y,
+                startZ: startPos.z,
+                duration: VANISH_SECONDS,
+                opacity,
+                epoch,
+                elapsed: 0,
+                onFinish: finishOne,
+            });
+        }
+
+        // Discarded cards shrink to invisible near the arc midpoint and pour as smoky-gray light beams into discardPile
+        const beams = this.ensureBeamLayer();
+        toDiscard.forEach((item, orderIndex) => {
+            const { id, card, start } = item;
+            const plan = discardArcPlan(start, destination, orderIndex);
+            const opacity = this.visualOpacity(card);
+            if (opacity) opacity.opacity = 255;
+            beams.spawnBeam({
+                start: plan.start,
+                control: plan.control,
+                end: plan.end,
+                tone: 'discard',
+                delay: plan.delay,
+                duration: plan.duration,
+                tailLength: 0.44,
+                rippleOnArrive: true,
+            });
+            this.flights.push({
+                kind: 'discard',
+                id,
+                card,
+                plan,
+                opacity,
+                epoch,
+                elapsed: 0,
+                started: false,
+                wasVisible: true,
+                onFinish: finishOne,
+            });
+        });
+    }
+
     fitWidth(width: number): void {
         if (this.availableWidth === width) return;
         this.availableWidth = width;
-        this.arrange();
+        if (!this.discarding && this.dealingIds.size === 0) {
+            this.arrange(new Set(), true, 0);
+        }
     }
+
     cancelGestures(): void {
         for (const card of this.cards.values()) card.getComponent(CardInteraction)?.cancelGesture();
     }
-    private arrange(): void {
-        const hand = this.game?.battle?.hand ?? [], middle = (hand.length - 1) / 2;
+
+    private arrange(newlyDrawnIds: ReadonlySet<string>, instant: boolean, baseDelay: number): void {
+        const hand = (this.game?.battle?.hand ?? []).filter((entry) => !this.resolvingIds.has(entry.id));
+        if (!hand.length) return;
+        const firstCard = this.cards.get(hand[0].id);
+        const width = firstCard?.node.getComponent(UITransform)?.width ?? 174;
+        const slots = handFanSlots(
+            hand.length,
+            width,
+            this.spacing,
+            this.availableWidth,
+            this.fanCurve,
+            this.fanAngle
+        );
+
+        const canFlyDraw = !instant && !!this.drawPileNode && newlyDrawnIds.size > 0;
+        const drawOrigin = canFlyDraw ? this.pilePointInHand(this.drawPileNode!) : null;
+        if (newlyDrawnIds.size > 0) {
+            this.lastDrawAnimatedCount = canFlyDraw ? newlyDrawnIds.size : 0;
+        }
+        const epoch = this.motionEpoch;
+        const beams = canFlyDraw ? this.ensureBeamLayer() : null;
+        if (this.beamLayer?.node.isValid) this.beamLayer.node.setSiblingIndex(0);
+        let staggerIndex = 0;
+
         hand.forEach((entry, i) => {
             const card = this.cards.get(entry.id);
             if (!card) return;
+            const slot = slots[i];
+            const prevSlot = this.targetSlots.get(entry.id);
+            this.targetSlots.set(entry.id, slot);
             card.getComponent(CardInteraction)?.cancelGesture();
-            const width = card.node.getComponent(UITransform)!.width;
-            const step = Math.min(width + this.spacing, (this.availableWidth - width - 22) / Math.max(1, hand.length - 1));
-            card.node.setParent(this.node);
-            card.node.setPosition((i - middle) * step, -Math.abs(i - middle) * this.fanCurve);
-            card.node.angle = (middle - i) * this.fanAngle;
+            if (card.node.parent !== this.node) card.node.setParent(this.node);
+            card.node.setSiblingIndex(this.beamLayer ? i + 1 : i);
+
+            if (newlyDrawnIds.has(entry.id)) {
+                if (!canFlyDraw || !drawOrigin) {
+                    Tween.stopAllByTarget(card.node);
+                    card.node.active = true;
+                    card.node.setPosition(slot.x, slot.y, 0);
+                    card.node.setScale(1, 1, 1);
+                    card.node.angle = slot.angle;
+                    const opacity = this.visualOpacity(card);
+                    if (opacity) opacity.opacity = 255;
+                    if (!instant) card.playDraw(false);
+                    return;
+                }
+
+                const plan = drawArcPlan(drawOrigin, slot, staggerIndex++, baseDelay);
+                const opacity = this.visualOpacity(card);
+                this.dealingIds.add(entry.id);
+                Tween.stopAllByTarget(card.node);
+                // Keep card.node.active = true during flight (zero onEnable/onDisable tree-walk hitch at midpoint,
+                // and preserves condition-gem breathing tweens); opacity=0 + micro-scale hides cleanly with 0 draw cost.
+                card.node.active = true;
+                card.node.setPosition(plan.start.x, plan.start.y, 0);
+                card.node.setScale(0.001, 0.001, 1);
+                card.node.angle = plan.startAngle;
+                if (opacity) opacity.opacity = 0;
+
+                beams?.spawnBeam({
+                    start: plan.start,
+                    control: plan.control,
+                    end: plan.end,
+                    tone: 'draw',
+                    delay: plan.delay,
+                    duration: plan.duration,
+                    tailLength: 0.48,
+                    rippleOnStart: true,
+                });
+
+                this.flights.push({
+                    kind: 'draw',
+                    id: entry.id,
+                    card,
+                    plan,
+                    slot,
+                    opacity,
+                    epoch,
+                    elapsed: 0,
+                    started: false,
+                    wasVisible: false,
+                });
+                return;
+            }
+
+            // Existing hand card: glide smoothly to its updated fan slot
+            if (this.dealingIds.has(entry.id)) return;
+            const changed =
+                !prevSlot ||
+                Math.abs(card.node.position.x - slot.x) > 0.5 ||
+                Math.abs(card.node.position.y - slot.y) > 0.5 ||
+                Math.abs(card.node.angle - slot.angle) > 0.1;
+            Tween.stopAllByTarget(card.node);
+            card.node.setScale(1, 1, 1);
+            if (instant || !changed) {
+                card.node.setPosition(slot.x, slot.y, 0);
+                card.node.angle = slot.angle;
+            } else {
+                tween(card.node)
+                    .to(
+                        REFLOW_SECONDS,
+                        { position: new Vec3(slot.x, slot.y, 0), angle: slot.angle },
+                        { easing: 'quadOut' }
+                    )
+                    .start();
+            }
         });
     }
+
+    private animateReshuffle(cardCount: number): void {
+        if (!this.drawPileNode || !this.discardPileNode) return;
+        const start = this.pilePointInHand(this.discardPileNode);
+        const end = this.pilePointInHand(this.drawPileNode);
+        const beams = this.ensureBeamLayer();
+        const epoch = this.motionEpoch;
+        this.lastReshuffleAnimated = true;
+        this.onCardSound?.('card-shuffle');
+        this.pulsePile(this.discardPileNode, 'draw');
+
+        const streamCount = Math.min(4, Math.max(2, cardCount));
+        for (let i = 0; i < streamCount; i++) {
+            const control: Point2D = {
+                x: (start.x + end.x) * 0.5 + (i - (streamCount - 1) / 2) * 34,
+                y: Math.max(start.y, end.y) + 152 + i * 18,
+            };
+            beams.spawnBeam({
+                start,
+                control,
+                end,
+                tone: 'reshuffle',
+                delay: i * 0.036,
+                duration: 0.24,
+                tailLength: 0.42,
+                widthScale: 0.88,
+                rippleOnStart: i === 0,
+                rippleOnArrive: i === streamCount - 1,
+            });
+        }
+        this.scheduledPulses.push({
+            delay: 0.24 + (streamCount - 1) * 0.036,
+            elapsed: 0,
+            epoch,
+            pile: this.drawPileNode,
+            kind: 'discard',
+        });
+    }
+
+    private tickFlights(step: number, pendingCallbacks: (() => void)[]): void {
+        for (let i = this.flights.length - 1; i >= 0; i--) {
+            const flight = this.flights[i];
+            if (flight.epoch !== this.motionEpoch || !flight.card.isValid || !flight.card.node?.isValid) {
+                this.flights.splice(i, 1);
+                continue;
+            }
+
+            if (flight.kind === 'draw') {
+                flight.elapsed += step;
+                const activeTime = flight.elapsed - flight.plan.delay;
+                if (activeTime <= 0) continue;
+
+                if (!flight.started) {
+                    flight.started = true;
+                    this.pulsePile(this.drawPileNode, 'draw');
+                    this.onCardSound?.('card-draw');
+                }
+
+                const normT = Math.min(1, activeTime / flight.plan.duration);
+                if (normT >= 1) {
+                    this.flights.splice(i, 1);
+                    this.dealingIds.delete(flight.id);
+                    flight.card.node.setPosition(flight.slot.x, flight.slot.y, 0);
+                    flight.card.node.setScale(1, 1, 1);
+                    flight.card.node.angle = flight.slot.angle;
+                    if (flight.opacity) flight.opacity.opacity = 255;
+                    flight.card.node.getComponent(CardInteraction)?.sync();
+                    continue;
+                }
+
+                const eased = easeFlightProgress('draw', normT);
+                const vis = cardMidpointVisibility('draw', eased);
+                if (!vis.visible) {
+                    if (flight.wasVisible) {
+                        flight.wasVisible = false;
+                        flight.card.node.setScale(0.001, 0.001, 1);
+                        if (flight.opacity) flight.opacity.opacity = 0;
+                    }
+                    continue;
+                }
+                flight.wasVisible = true;
+                const pt = quadraticBezierPoint(
+                    flight.plan.start,
+                    flight.plan.control,
+                    flight.plan.end,
+                    eased
+                );
+                flight.card.node.setPosition(pt.x, pt.y, 0);
+                flight.card.node.setScale(vis.scale, vis.scale, 1);
+                flight.card.node.angle = cardFlightAngle(
+                    'draw',
+                    eased,
+                    flight.plan.startAngle,
+                    flight.plan.endAngle
+                );
+                if (flight.opacity) flight.opacity.opacity = vis.opacity;
+                continue;
+            }
+
+            if (flight.kind === 'discard') {
+                flight.elapsed += step;
+                const activeTime = flight.elapsed - flight.plan.delay;
+                if (activeTime <= 0) continue;
+
+                if (!flight.started) {
+                    flight.started = true;
+                    flight.card.node.setSiblingIndex(this.node.children.length - 1);
+                    this.onCardSound?.('card-discard');
+                }
+
+                const normT = Math.min(1, activeTime / flight.plan.duration);
+                if (normT >= 1) {
+                    this.flights.splice(i, 1);
+                    this.pulsePile(this.discardPileNode, 'discard');
+                    this.cards.delete(flight.id);
+                    this.targetSlots.delete(flight.id);
+                    this.recycleCard(flight.card);
+                    pendingCallbacks.push(flight.onFinish);
+                    continue;
+                }
+
+                const eased = easeFlightProgress('discard', normT);
+                const vis = cardMidpointVisibility('discard', eased);
+                if (!vis.visible) {
+                    if (flight.wasVisible) {
+                        flight.wasVisible = false;
+                        flight.card.node.setScale(0.001, 0.001, 1);
+                        if (flight.opacity) flight.opacity.opacity = 0;
+                    }
+                    continue;
+                }
+                flight.wasVisible = true;
+                const pt = quadraticBezierPoint(
+                    flight.plan.start,
+                    flight.plan.control,
+                    flight.plan.end,
+                    eased
+                );
+                flight.card.node.setPosition(pt.x, pt.y, 0);
+                flight.card.node.setScale(vis.scale, vis.scale, 1);
+                flight.card.node.angle = cardFlightAngle(
+                    'discard',
+                    eased,
+                    flight.plan.startAngle,
+                    flight.plan.endAngle
+                );
+                if (flight.opacity) flight.opacity.opacity = vis.opacity;
+                continue;
+            }
+
+            // Vanish flight (temporary non-fist weapon cards dissolve upward)
+            flight.elapsed += step;
+            const normT = Math.min(1, flight.elapsed / flight.duration);
+            if (normT >= 1) {
+                this.flights.splice(i, 1);
+                this.cards.delete(flight.id);
+                this.targetSlots.delete(flight.id);
+                this.recycleCard(flight.card);
+                pendingCallbacks.push(flight.onFinish);
+                continue;
+            }
+            const u = 1 - (1 - normT) * (1 - normT);
+            flight.card.node.setPosition(flight.startX, flight.startY + 28 * u, flight.startZ);
+            const s = 1 - 0.18 * u;
+            flight.card.node.setScale(s, s, 1);
+            if (flight.opacity) flight.opacity.opacity = Math.round(255 * (1 - u));
+        }
+    }
+
+    private tickScheduledPulses(step: number): void {
+        for (let i = this.scheduledPulses.length - 1; i >= 0; i--) {
+            const pulse = this.scheduledPulses[i];
+            if (pulse.epoch !== this.motionEpoch) {
+                this.scheduledPulses.splice(i, 1);
+                continue;
+            }
+            pulse.elapsed += step;
+            if (pulse.elapsed >= pulse.delay) {
+                this.scheduledPulses.splice(i, 1);
+                this.pulsePile(pulse.pile, pulse.kind);
+            }
+        }
+    }
+
+    private acquireCard(id: string): CardPresentation {
+        let card: CardPresentation | undefined;
+        while (this.cardPool.length > 0 && !card) {
+            const candidate = this.cardPool.pop()!;
+            if (candidate.isValid && candidate.node?.isValid) {
+                card = candidate;
+                this.poolReuseCount += 1;
+            }
+        }
+        if (!card) {
+            if (!this.cardTemplate) throw new Error('Hand card prefab is not assigned.');
+            const node = instantiate(this.cardTemplate);
+            this.node.addChild(node);
+            card = node.getComponent(CardPresentation)!;
+            this.instantiatedCount += 1;
+        }
+        if (card.node.parent !== this.node) {
+            card.node.setParent(this.node);
+        }
+        card.resetMotion();
+        card.cardId = id;
+        card.node.setScale(1, 1, 1);
+        card.node.angle = 0;
+        const opacity = this.visualOpacity(card);
+        if (opacity) opacity.opacity = 255;
+        card.node.active = true;
+        this.bindInput(card);
+        return card;
+    }
+
+    private recycleCard(card: CardPresentation): void {
+        if (!card.isValid || !card.node?.isValid) return;
+        Tween.stopAllByTarget(card.node);
+        card.resetMotion();
+        card.emitTooltip(false, this.reduced);
+        card.setHovered(false);
+        card.setSelected(false);
+        card.setExpanded(false);
+        card.getComponent(CardInteraction)?.resetPose();
+        card.cardId = '';
+        const opacity = this.visualOpacity(card);
+        if (opacity) opacity.opacity = 255;
+        card.node.setScale(1, 1, 1);
+        card.node.angle = 0;
+        if (card.node.parent !== this.node) {
+            card.node.setParent(this.node);
+        }
+        if (this.cardPool.length < MAX_CARD_POOL) {
+            card.node.active = false;
+            this.cardPool.push(card);
+        } else {
+            card.node.destroy();
+        }
+    }
+
+    private cancelFlightForId(id: string): void {
+        for (let i = this.flights.length - 1; i >= 0; i--) {
+            if (this.flights[i].id === id) this.flights.splice(i, 1);
+        }
+    }
+
+    private pilePointInHand(pile: Node): Point2D {
+        const handTransform = this.node.getComponent(UITransform);
+        const anchor = pile.getChildByName('CanvasDeck') ?? pile;
+        if (!handTransform) return { x: 0, y: 0 };
+        const local = handTransform.convertToNodeSpaceAR(anchor.worldPosition);
+        return { x: local.x, y: local.y };
+    }
+
+    private pulsePile(pile: Node | null, kind: 'draw' | 'discard'): void {
+        pile?.getComponentInChildren(DeckStackGraphic)?.pulse(kind, this.reduced);
+    }
+
+    private visualOpacity(card: CardPresentation): UIOpacity | null {
+        // Reuse the prefab's native Motion UIOpacity (shared with Card_Play / Card_Enter) instead of nesting a second UIOpacity.
+        const target = card.node.getChildByName('Motion') ?? card.visualRoot ?? card.node;
+        return target.getComponent(UIOpacity) ?? target.addComponent(UIOpacity);
+    }
+
+    private stopAllMotions(): void {
+        this.motionEpoch += 1;
+        for (const flight of this.flights) {
+            if (flight.kind === 'draw' && flight.card.isValid && flight.card.node?.isValid) {
+                flight.card.node.active = true;
+                flight.card.node.setPosition(flight.slot.x, flight.slot.y, 0);
+                flight.card.node.setScale(1, 1, 1);
+                flight.card.node.angle = flight.slot.angle;
+                if (flight.opacity) flight.opacity.opacity = 255;
+            }
+        }
+        this.flights.length = 0;
+        this.scheduledPulses.length = 0;
+        for (const card of this.cards.values()) {
+            if (card.node?.isValid) Tween.stopAllByTarget(card.node);
+        }
+        this.beamLayer?.clear();
+        this.dealingIds.clear();
+        this.discarding = false;
+    }
+
+    inspectMotion(): {
+        dealing: number;
+        discarding: boolean;
+        activeBeams: number;
+        lastDrawCount: number;
+        lastDiscardCount: number;
+        lastReshuffled: boolean;
+        pooledCards: number;
+        instantiatedCount: number;
+        poolReuseCount: number;
+    } {
+        return {
+            dealing: this.dealingIds.size,
+            discarding: this.discarding,
+            activeBeams: this.beamLayer?.activeCount ?? 0,
+            lastDrawCount: this.lastDrawAnimatedCount,
+            lastDiscardCount: this.lastDiscardAnimatedCount,
+            lastReshuffled: this.lastReshuffleAnimated,
+            pooledCards: this.cardPool.length,
+            instantiatedCount: this.instantiatedCount,
+            poolReuseCount: this.poolReuseCount,
+        };
+    }
+
+    beginResolving(id: string): CardPresentation | null {
+        const card = this.cards.get(id) ?? null;
+        if (!card) return null;
+        this.resolvingIds.add(id);
+        this.cancelFlightForId(id);
+        this.dealingIds.delete(id);
+        this.targetSlots.delete(id);
+        this.layoutKey = '';
+        this.arrange(new Set(), this.reduced, 0);
+        return card;
+    }
+
+    endResolving(id: string): void {
+        if (!this.resolvingIds.delete(id)) return;
+        this.layoutKey = '';
+        const card = this.cards.get(id);
+        if (!card) return;
+        const stillInHand = !!this.game?.battle?.hand.some((entry) => entry.id === id);
+        if (!stillInHand) {
+            this.cards.delete(id);
+            this.targetSlots.delete(id);
+            this.recycleCard(card);
+        } else {
+            this.arrange(new Set(), this.reduced, 0);
+        }
+    }
+
     getCard(id: string): CardPresentation | null {
         return this.cards.get(id) ?? null;
     }
+
     entries(): CardPresentation[] {
-        return [...this.cards.values()];
+        return [...this.cards.values()].filter((card) => !this.resolvingIds.has(card.cardId));
     }
+
     setLocked(value: boolean): void {
         this.locked = value;
     }
+
     private bindInput(card: CardPresentation): void {
         const input =
             card.node.getComponent(CardInteraction) ?? card.node.addComponent(CardInteraction);
         input.setup(card, {
-            enabled: () => !this.locked && this.game?.phase === 'battle',
+            enabled: () =>
+                !this.locked &&
+                !this.discarding &&
+                !this.dealingIds.has(card.cardId) &&
+                this.game?.phase === 'battle',
             selected: () => this.selected === card.cardId,
             reduced: () => this.reduced,
             dragLayer: () => this.dragLayer,
             lift: () => this.hoverLift,
             zoom: () => this.hoverScale,
+            targeted: () => {
+                const entry = this.game?.battle?.hand.find((c) => c.id === card.cardId);
+                if (!entry || !this.game) return false;
+                return (
+                    isTargetedCardEffect(this.game.content.cards[entry.kind]?.effect.type) &&
+                    !this.game.cardBlocked(entry)
+                );
+            },
             focus: () => {
                 if (this.node.parent)
                     this.node.setSiblingIndex(this.node.parent.children.length - 1);

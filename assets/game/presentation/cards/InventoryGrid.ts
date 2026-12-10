@@ -156,6 +156,7 @@ export class InventoryGrid extends Component {
         const readerView = this.readerCardHost?.getComponentInChildren(SelectableCard);
         if (!readerView)
             throw new Error('Inventory reader is missing its SelectableCard prefab binding.');
+        readerView.hoverTooltipEnabled = false;
         readerView?.show(
             selected.kind,
             game,
@@ -167,7 +168,7 @@ export class InventoryGrid extends Component {
             missing.has(selected.kind),
             selected.packedWeight
         );
-        readerView?.card?.setExpanded(ui.bagDetails);
+        readerView?.card?.setExpanded(false);
         if (this.readerTitle) this.readerTitle.string = state.name;
         if (this.readerBody)
             this.readerBody.string = game.content.cards[selected.kind].role !== 'supply'
@@ -188,8 +189,7 @@ export class InventoryGrid extends Component {
             this.discard.setEnabled(state.canDiscard);
         }
         if (this.detailsButton) {
-            this.detailsButton.node.active = game.content.cards[selected.kind].role !== 'supply';
-            this.detailsButton.setText(ui.bagDetails ? '查看卡面' : '完整说明');
+            this.detailsButton.node.active = false;
         }
     }
 }
