@@ -681,5 +681,18 @@
     "authoredSynced": 12,
     "storageReadbackVerified": true,
     "backgroundSearchIndexCompletionAsserted": false
+  },
+  "pendingCardFoley20261211": {
+    "task": "抽牌与弃牌改用真实翻书页录音，移除洗牌声",
+    "localFiles": [
+      "docs/designs/labyrinth-audio.md",
+      "docs/game-studios-evidence.json"
+    ],
+    "reason": "OpenViking local service at 127.0.0.1:1933 did not respond and no OpenViking write tool is registered in this session.",
+    "remoteSearchAttempted": false,
+    "remoteWriteAttempted": false,
+    "remoteReadbackVerified": false,
+    "status": "pending-server-unavailable",
+    "nextAction": "When the connection is restored, read viking://~/resources/projects/the-end/designs/labyrinth-audio.md if it exists, write the current local document to that URI, add or edit docs/game-studios-evidence.json under the docs/ URI already recorded for it, then read back and update this status."
   }
 }

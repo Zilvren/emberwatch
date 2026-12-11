@@ -120,7 +120,6 @@ export class GameAudio {
             | 'enemy'
             | 'card-draw'
             | 'card-discard'
-            | 'card-shuffle'
     ): void {
         if (this.atCamp || this.muted || typeof AudioContext === 'undefined') return;
         try {
@@ -131,7 +130,7 @@ export class GameAudio {
                 this.effects = ctx.createGain();
                 this.effects.connect(ctx.destination);
             }
-            if (kind === 'card-draw' || kind === 'card-discard' || kind === 'card-shuffle') {
+            if (kind === 'card-draw' || kind === 'card-discard') {
                 if (this.labyrinth.playCardSfx(kind, () => this.playPaperSound(ctx, kind))) return;
                 this.playPaperSound(ctx, kind);
                 return;
@@ -162,10 +161,7 @@ export class GameAudio {
         }
     }
 
-    private playPaperSound(
-        ctx: AudioContext,
-        kind: 'card-draw' | 'card-discard' | 'card-shuffle'
-    ): void {
+    private playPaperSound(ctx: AudioContext, kind: 'card-draw' | 'card-discard'): void {
         if (!this.effects) return;
         if (!this.noiseBuffer || this.noiseBuffer.sampleRate !== ctx.sampleRate) {
             // Warm pink-shaped fallback noise (used only if draw-cards.wav is unavailable).
@@ -207,12 +203,8 @@ export class GameAudio {
         };
         if (kind === 'card-draw') {
             burst(0, 260, 620, 0.13, 0.065);
-        } else if (kind === 'card-discard') {
-            burst(0, 560, 240, 0.105, 0.048);
         } else {
-            burst(0, 340, 660, 0.068, 0.042);
-            burst(0.048, 380, 720, 0.068, 0.042);
-            burst(0.096, 420, 780, 0.072, 0.042);
+            burst(0, 560, 240, 0.105, 0.048);
         }
     }
     dispose(): void {

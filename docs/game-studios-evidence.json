@@ -3970,5 +3970,53 @@
         "passed": ["合成探索", "带自定义配方的合成探索", "退潮盐原", "焦土迷宫"]
       }
     }
+  },
+  "cardFoley20261211": {
+    "project": "The end",
+    "date": "2026-12-11",
+    "platform": "Pink/Cocos Web Desktop",
+    "scope": "抽牌与弃牌改用真实翻书页录音、移除洗牌声",
+    "implementation": "docs/designs/labyrinth-audio.md",
+    "userDecisions": [
+      "抽牌和弃牌的音色要是翻动书页的声音，弃牌只有一声，不要洗牌音效",
+      "先出样本、批准后再改游戏；合成样本均未通过，改为从公有领域的真实录音中截取",
+      "最终选定“真实录音 1（暗色）”：aunrea 的 Book Page Flip（Freesound 485954，CC0 1.0），高频滚降强度 1.0"
+    ],
+    "browserReports": [
+      "output/playwright/core-loop/browser-card-foley/browser-report.json",
+      "output/playwright/core-loop/browser-labyrinth-audio/browser-report.json"
+    ],
+    "checks": [
+      {
+        "claim": "资源与批准样本一致",
+        "status": "SUPPORTED",
+        "evidence": "art-source/ashen-labyrinth/audio/render-card-foley.py 以 ROLLOFF_STRENGTH=1.0 重新生成 draw-cards.wav 与 discard-cards.wav，两者与试听页里用户选定的 real_dark 样本逐个采样一致（均为 0.28 秒）。接入后用户要求把音量降到 80%，只改了 cardVolume（抽牌 0.195 → 0.156、弃牌 0.187 → 0.150，约 −1.9 dB）。随后用户觉得抽牌仍偏亮，只重新生成抽牌采样（滚降转折 5 kHz → 4 kHz、强度 1.0 → 1.2，5–10 kHz 降约 1.1 dB，频谱重心 3505 → 3083 Hz）；弃牌文件经 md5 校验未变。"
+      },
+      {
+        "claim": "构建包含新资源",
+        "status": "SUPPORTED",
+        "evidence": "npm run build:web 退出 0（此前有一次 0.35 秒即退出的偶发失败，未改动任何文件后重跑成功）。构建产物中两段音频与 assets 下的文件逐字节一致，discard-cards.wav.meta 生效。"
+      },
+      {
+        "claim": "逐张播放与音量上限",
+        "status": "SUPPORTED",
+        "evidence": "browser-card-foley 通过：完整动画下起手 4 张牌各播放一次抽牌声（增益 0.156、0.134、0.115、0.099），回合结束播放 4 次弃牌声，下一回合再抽 4 张；无运行时错误和控制台错误。"
+      },
+      {
+        "claim": "迷宫配乐与入场回归",
+        "status": "SUPPORTED",
+        "evidence": "browser-labyrinth-audio 通过：营地、地图配乐、灰灯蛾入场、战斗切换、静音与循环均保持原有结果，解码后抽牌与弃牌各为 0.28 秒。"
+      },
+      {
+        "claim": "静态检查",
+        "status": "SUPPORTED",
+        "evidence": "npm run typecheck、npm test（243 项通过）与 npm run check:architecture 均无失败。"
+      }
+    ],
+    "notVerified": [
+      "听感未经用户在游戏内确认；助手无法试听，只核对了波形、频谱和电平。",
+      "音源是录音的 192 kbps MP3 预览解码，未换成原始 WAV。"
+    ],
+    "openViking": "pending-server-unavailable：2026-12-11 本地服务 127.0.0.1:1933 无响应，文档当前内容尚未远程保存。"
   }
 }

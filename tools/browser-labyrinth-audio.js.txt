@@ -79,6 +79,8 @@ const explorationDb = await measureMusic();
 assert(explorationDb > -68, 'Exploration music output was silent');
 await click('enter-threshold');
 assert(count(await snapshotAudio(), 'exploration') === 1, 'Map refresh restarted the music');
+// The first entry into the labyrinth grants a supply point, shown as a reward page before the map.
+if ((await state()).phase === 'rewards') await leaveRewards();
 await click('enter-lampPassage');
 await waitMusic('battle');
 assert((await state()).battle?.enemy === 'ash-moth', 'Seed did not enter the moth encounter');
@@ -86,6 +88,15 @@ if (await page.evaluate(() => !!__survivalGame.battle.discovery)) await click('d
 const opened = await snapshotAudio();
 const openingDraws = count(opened, 'draw');
 assert(count(opened, 'moth') === 1 && openingDraws >= 1, 'Opening cues did not play');
+// The draw and discard foley are two cuts of a recorded book page turn; both must decode to 0.28 s clips.
+const cardClips = await page.evaluate(async () => {
+    const mix = cc.director.getScene().getComponentInChildren('GameDirector').audio.labyrinth;
+    const durations = {};
+    await Promise.all([...mix.buffers].map(async ([id, pending]) => { durations[id] = (await pending).duration; }));
+    return durations;
+});
+assert(Math.abs(cardClips.draw - 0.28) < 0.01 && Math.abs(cardClips.discard - 0.28) < 0.01,
+    'Card clips are not the recorded 0.28 s page turns ' + JSON.stringify(cardClips));
 assert(opened.events.find(event => event.clip === 'battle').offset > 0, 'Battle discarded the exploration beat');
 const battleDb = await measureMusic();
 assert(battleDb > -68, 'Battle music output was silent');
@@ -165,4 +176,5 @@ return { passed: true, scope: 'Fresh browser context, real native controls and d
     mothArrivals: count(opened,'moth'), nextTurnDraws: count(second,'draw') - count(unmuted,'draw'),
     mutedLoops: muted.playing, replayedCuesOnRestore: count(restored,'draw') + count(restored,'moth'),
     loopSeconds, explorationDb, battleDb, afterLoopDb, returnedToFire: returned.campfire,
+    cardClips,
     lateStartsWhileMuted: count(late, 'battle'), victoryPhase, victoryMusic: victory.playing, trace };

@@ -40,7 +40,7 @@ import {
 import { CardPresentation } from './CardPresentation';
 const { ccclass, property } = _decorator;
 
-export type HandCardSound = 'card-draw' | 'card-discard' | 'card-shuffle';
+export type HandCardSound = 'card-draw' | 'card-discard';
 
 const MAX_CARD_POOL = 10;
 const MAX_FRAME_STEP = 0.033;
@@ -614,7 +614,6 @@ export class HandPresentation extends Component {
         const beams = this.ensureBeamLayer();
         const epoch = this.motionEpoch;
         this.lastReshuffleAnimated = true;
-        this.onCardSound?.('card-shuffle');
         this.pulsePile(this.discardPileNode, 'draw');
 
         const streamCount = Math.min(4, Math.max(2, cardCount));

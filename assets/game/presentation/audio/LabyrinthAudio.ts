@@ -5,13 +5,19 @@ const files = {
     exploration: 'labyrinth-exploration.ogg',
     battle: 'labyrinth-battle.ogg',
     draw: 'draw-cards.wav',
+    discard: 'discard-cards.wav',
     moth: 'ash-moth-arrival.wav',
 };
 type Clip = keyof typeof files;
 type Score = 'exploration' | 'battle';
-export type CardFoleyKind = 'card-draw' | 'card-discard' | 'card-shuffle';
-const volume: Record<Clip, number> = { exploration: 0.21, battle: 0.15, draw: 0.19, moth: 0.2 };
+export type CardFoleyKind = 'card-draw' | 'card-discard';
+const cardClip: Record<CardFoleyKind, 'draw' | 'discard'> = { 'card-draw': 'draw', 'card-discard': 'discard' };
+/** Loudness of the recorded page turns. Cards played in a quick run fade by CARD_RUN_FADE for each card. */
+const cardVolume: Record<CardFoleyKind, number> = { 'card-draw': 0.156, 'card-discard': 0.15 };
+const CARD_RUN_FADE = 0.86;
+const volume: Record<Score | 'moth', number> = { exploration: 0.21, battle: 0.15, moth: 0.2 };
 const crossfade = 0.65;
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 async function loadClip(context: AudioContext, clip: Clip): Promise<AudioBuffer> {
     const [name, extension] = files[clip].split('.');
@@ -68,13 +74,14 @@ export class LabyrinthAudio {
     }
 
     /**
-     * Play per-card matte cardstock foley synced 1:1 with HandPresentation flight beams.
+     * Play one recorded book page turn per card, synced 1:1 with HandPresentation flight starts.
      * Returns true when owned by the decoded sample pipeline (immediate or in-flight decode).
      */
     playCardSfx(kind: CardFoleyKind, onUnavailable?: () => void): boolean {
         const context = this.audibleContext();
         if (!context || context.state !== 'running') return false;
-        const cached = this.decoded.get('draw');
+        const clip = cardClip[kind];
+        const cached = this.decoded.get(clip);
         if (cached) {
             this.triggerCardBuffer(context, cached, kind);
             return true;
@@ -82,7 +89,7 @@ export class LabyrinthAudio {
         if (this.score === null) return false;
         const generation = this.generation;
         const triggered = context.currentTime;
-        void this.buffer(context, 'draw').then((loaded) => {
+        void this.buffer(context, clip).then((loaded) => {
             if (generation !== this.generation || context.state !== 'running') return;
             if (context.currentTime - triggered < 0.22) {
                 this.triggerCardBuffer(context, loaded, kind);
@@ -119,7 +126,7 @@ export class LabyrinthAudio {
             if (generation === this.generation) this.requested = null;
             console.warn('[the end] Labyrinth music unavailable', error);
         });
-        for (const cue of ['moth', 'draw'] as const) {
+        for (const cue of ['moth', 'draw', 'discard'] as const) {
             void this.buffer(context, cue).catch(() => {});
         }
     }
@@ -152,50 +159,43 @@ export class LabyrinthAudio {
 
     private triggerCardBuffer(context: AudioContext, buffer: AudioBuffer, kind: CardFoleyKind): void {
         const now = context.currentTime;
+        // Cards that follow quickly form a run: each is slightly lighter and drifts across the stereo
+        // field, so overlapping page turns stay readable instead of stacking into one loud noise.
+        const run = this.cardRun(kind, now);
+        const gain = cardVolume[kind] * Math.pow(CARD_RUN_FADE, run);
+        const jitter = 1 + (Math.random() * 2 - 1) * 0.02;
+        if (kind === 'card-draw') {
+            this.startProcessed(context, buffer, {
+                when: now,
+                rate: (0.97 + run * 0.015) * jitter,
+                gain,
+                pan: clamp(-0.12 + run * 0.08, -0.2, 0.2),
+            });
+            return;
+        }
+        this.startProcessed(context, buffer, {
+            when: now,
+            rate: Math.max(0.88, 0.98 - run * 0.02) * jitter,
+            gain,
+            pan: clamp(0.05 + run * 0.05, -0.2, 0.3),
+        });
+    }
+
+    private cardRun(kind: CardFoleyKind, now: number): number {
         if (kind === 'card-draw') {
             this.drawStreak = now - this.lastDrawAt <= 0.36 ? (this.drawStreak + 1) % 6 : 0;
             this.lastDrawAt = now;
-            const step = this.drawStreak;
-            this.startProcessed(context, buffer, {
-                when: now,
-                rate: 0.88 + step * 0.03,
-                gain: volume.draw,
-                pan: Math.max(-0.4, Math.min(0.34, -0.34 + step * 0.145)),
-            });
-            return;
+            return this.drawStreak;
         }
-        if (kind === 'card-discard') {
-            this.discardStreak = now - this.lastDiscardAt <= 0.3 ? (this.discardStreak + 1) % 6 : 0;
-            this.lastDiscardAt = now;
-            const step = this.discardStreak;
-            this.startProcessed(context, buffer, {
-                when: now,
-                rate: Math.max(0.68, 0.80 - step * 0.025),
-                gain: 0.15,
-                pan: Math.min(0.42, 0.06 + step * 0.08),
-                lowpassHz: 780,
-            });
-            return;
-        }
-        // Soft 3-pass right-to-left warm misty riffle synced with reshuffle light-beam streams.
-        const offsets = [0, 0.048, 0.096];
-        const rates = [0.84, 0.89, 0.94];
-        const pans = [0.28, 0, -0.28];
-        for (let i = 0; i < offsets.length; i++) {
-            this.startProcessed(context, buffer, {
-                when: now + offsets[i],
-                rate: rates[i],
-                gain: 0.125,
-                pan: pans[i],
-                lowpassHz: 950,
-            });
-        }
+        this.discardStreak = now - this.lastDiscardAt <= 0.3 ? (this.discardStreak + 1) % 6 : 0;
+        this.lastDiscardAt = now;
+        return this.discardStreak;
     }
 
     private startProcessed(
         context: AudioContext,
         buffer: AudioBuffer,
-        options: { when: number; rate: number; gain: number; pan: number; lowpassHz?: number }
+        options: { when: number; rate: number; gain: number; pan: number }
     ): AudioBufferSourceNode {
         const source = context.createBufferSource();
         const gain = context.createGain();
@@ -205,15 +205,6 @@ export class LabyrinthAudio {
 
         const chain: AudioNode[] = [];
         let tail: AudioNode = source;
-        if (options.lowpassHz) {
-            const filter = context.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.value = options.lowpassHz;
-            filter.Q.value = 0.7;
-            tail.connect(filter);
-            chain.push(filter);
-            tail = filter;
-        }
         if (typeof context.createStereoPanner === 'function') {
             const panner = context.createStereoPanner();
             panner.pan.value = options.pan;
@@ -237,7 +228,7 @@ export class LabyrinthAudio {
         return source;
     }
 
-    private start(context: AudioContext, buffer: AudioBuffer, clip: Clip, loopOffset?: number): AudioBufferSourceNode {
+    private start(context: AudioContext, buffer: AudioBuffer, clip: Score | 'moth', loopOffset?: number): AudioBufferSourceNode {
         const source = context.createBufferSource(), gain = context.createGain();
         source.buffer = buffer;
         source.loop = loopOffset !== undefined;
