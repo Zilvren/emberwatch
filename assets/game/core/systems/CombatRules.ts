@@ -15,7 +15,7 @@ import {
 import { InventoryRules } from './InventoryRules';
 import { RuleFeedback, CombatState } from './RuleContext';
 import { entryTier } from '../content/EntryTiers';
-import { CAMP_SKILLS, ownsRelic } from '../content/GateCamp';
+import { CAMP_SKILLS } from '../content/GateCamp';
 import { FistCombat } from './FistCombat';
 import {
     advanceCalmRound, applyLabyrinthEffect, bloodErosionDamage, consumeCalibration, consumeDiscount,
@@ -938,7 +938,7 @@ export class CombatRules {
                 return;
             }
             case 'apply-opening-bonuses': {
-                if (b.calm && ownsRelic(this.state, 'keeper_watch')) {
+                if (b.calm && this.state.carriedRelic === 'keeper_watch') {
                     b.calm.freeSkill = true;
                 }
                 if (this.state.campSkills?.length) {

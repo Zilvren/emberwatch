@@ -4,14 +4,15 @@ import { FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches, 
 import { ASHEN_MAP_LAST_LAYER, ASHEN_MAP_OUTER_LANE, expeditionRoomId, nextMapNodes, pointRoomId, type ExpeditionMap } from '../content/ExpeditionMap';
 import { EntryTierId, entryTier } from '../content/EntryTiers';
 import { battleEnemies, hasLivingEnemy, labyrinthRoomEncounters, validEnemyActions, type BattleEnemy } from '../content/LabyrinthEnemies';
-import { CAMP_RELICS, CAMP_SKILLS, type CampRelicId } from '../content/GateCamp';
+import { CAMP_RELICS, CAMP_SKILLS, campRelic, type CampRelicId, type CampRelicStock } from '../content/GateCamp';
 import { isPhase } from './GamePhase';
 import { CAMP_TASKS, type TaskRewards } from '../content/CampTasks';
 import type { Battle, CombatCard, OwnedCard, Phase, Rewards, Settlement } from '../RulesTypes';
 import { BAG_CAPACITY, MAX_SUPPLY_POINTS, SAFE_BOX_CAPACITY, SAFE_BOX_ZONE } from '../RulesTypes';
 import { CALM_LIMIT, CALM_PER_TURN, MAX_CALM_LIMIT, MAX_BONUS_STAMINA } from '../systems/LabyrinthCombat';
+export const GAME_STATE_VERSION = 6;
 export interface GameState {
-    schemaVersion: 5;
+    schemaVersion: typeof GAME_STATE_VERSION;
     scenarioId: string;
     scenarioVersion: number;
     seed: number;
@@ -23,7 +24,9 @@ export interface GameState {
     taskRewards: TaskRewards;
     supplies: number;
     campSkills?: string[];
-    permanentRelics?: CampRelicId[];
+    relicShopSales?: CampRelicStock;
+    storedRelics?: CampRelicStock;
+    carriedRelic?: CampRelicId;
     entryTier: EntryTierId | null;
     health: number;
     cards: OwnedCard[];
@@ -67,6 +70,16 @@ function text(value: unknown, name: string, max = 5000): void {
 }
 function list(value: unknown, max: number, name: string): void {
     requireValue(value, Array.isArray(value) && value.length <= max, name);
+}
+
+function validateRelicCounts(counts: CampRelicStock | undefined, name: string): void {
+    if (counts === undefined) return;
+    object(counts, name);
+    for (const id of Object.keys(counts)) {
+        const relic = campRelic(id);
+        requireValue(id, !!relic, `${name} kind`);
+        integer(counts[relic!.id], 1, Number.MAX_SAFE_INTEGER, `${name} count`);
+    }
 }
 
 function validateFistBattle(
@@ -226,11 +239,25 @@ export function validateGameState(
     definitions: Readonly<Record<string, CardDefinition>> = CARD
 ): GameState {
     object(raw, 'state');
-    const s = raw as GameState;
-    integer(s.schemaVersion, 5, 5, 'schemaVersion');
-    text(s.scenarioId, 'scenarioId', 80);
-    integer(s.scenarioVersion, 1, 100000, 'scenarioVersion');
-    const scenario = getScenario(s.scenarioId, s.scenarioVersion);
+    const saved = raw as GameState & { permanentRelics?: CampRelicId[] };
+    const { schemaVersion } = raw as { schemaVersion?: unknown };
+    integer(schemaVersion, 5, GAME_STATE_VERSION, 'schemaVersion');
+    text(saved.scenarioId, 'scenarioId', 80);
+    integer(saved.scenarioVersion, 1, 100000, 'scenarioVersion');
+    const scenario = getScenario(saved.scenarioId, saved.scenarioVersion);
+    let s: GameState = saved;
+    if (schemaVersion === 5) {
+        const { permanentRelics } = saved;
+        let storedRelics: CampRelicStock | undefined;
+        if (permanentRelics !== undefined) {
+            list(permanentRelics, CAMP_RELICS.length, 'permanent relics');
+            requireValue(permanentRelics, new Set(permanentRelics).size === permanentRelics.length &&
+                permanentRelics.every(id => !!campRelic(id)), 'permanent relic ownership');
+            storedRelics = {};
+            for (const id of permanentRelics) storedRelics[id] = 1;
+        }
+        s = { ...saved, schemaVersion: GAME_STATE_VERSION, storedRelics, relicShopSales: undefined, carriedRelic: undefined };
+    }
     if (s.campSkills !== undefined) {
         list(s.campSkills, CAMP_SKILLS.length, 'camp skills');
         const learned = new Set(s.campSkills);
@@ -238,10 +265,12 @@ export function validateGameState(
             s.campSkills.every(id => CAMP_SKILLS.some(skill => skill.id === id &&
                 (!skill.requires || learned.has(skill.requires)))), 'camp skill prerequisites');
     }
-    if (s.permanentRelics !== undefined) {
-        list(s.permanentRelics, CAMP_RELICS.length, 'permanent relics');
-        requireValue(s.permanentRelics, new Set(s.permanentRelics).size === s.permanentRelics.length &&
-            s.permanentRelics.every(id => CAMP_RELICS.some(relic => relic.id === id)), 'permanent relic ownership');
+    validateRelicCounts(s.storedRelics, 'stored relic');
+    validateRelicCounts(s.relicShopSales, 'relic shop sales');
+    if (s.carriedRelic !== undefined) {
+        const relic = campRelic(s.carriedRelic);
+        requireValue(s.carriedRelic, !!relic && !!s.storedRelics?.[relic.id] &&
+            (s.phase === 'map' || s.phase === 'battle' || s.phase === 'rewards' || s.phase === 'rest'), 'carried relic');
     }
     integer(s.seed, 0, 0xffffffff, 'seed');
     integer(s.randomState, 1, 0xffffffff, 'randomState');
@@ -564,7 +593,7 @@ export function validateGameState(
     requireValue(s.nextId, s.nextId >= highestId, 'nextId');
     // An explicit field list prevents prototype keys and future fields from entering the model.
     const result: GameState = {
-        schemaVersion: 5,
+        schemaVersion: GAME_STATE_VERSION,
         scenarioId: s.scenarioId,
         scenarioVersion: s.scenarioVersion,
         seed: s.seed,
@@ -576,7 +605,9 @@ export function validateGameState(
         taskRewards: { ...s.taskRewards },
         supplies: s.supplies,
         ...(s.campSkills === undefined ? {} : { campSkills: [...s.campSkills] }),
-        ...(s.permanentRelics === undefined ? {} : { permanentRelics: [...s.permanentRelics] }),
+        ...(s.relicShopSales === undefined ? {} : { relicShopSales: { ...s.relicShopSales } }),
+        ...(s.storedRelics === undefined ? {} : { storedRelics: { ...s.storedRelics } }),
+        ...(s.carriedRelic === undefined ? {} : { carriedRelic: s.carriedRelic }),
         entryTier: savedTier,
         health: s.health,
         cards: s.cards,

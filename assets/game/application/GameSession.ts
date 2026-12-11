@@ -7,6 +7,7 @@ import {
     ASHEN_LABYRINTH_SCENARIO,
 } from '../core/content/GameScenario';
 import { EntryTierId } from '../core/content/EntryTiers';
+import type { CampRelicId } from '../core/content/GateCamp';
 import type { RunPersistence } from './RunPersistence';
 export type GameCommand =
     | {
@@ -24,7 +25,7 @@ export type GameCommand =
               | 'undo-synthesis'
               | 'new-game';
       }
-    | { type: 'start'; tier?: EntryTierId }
+    | { type: 'start'; tier?: EntryTierId; relic?: CampRelicId }
     | { type: 'enter-node'; id?: string }
     | { type: 'choose-route'; route: Route }
     | { type: 'choose-map-exit'; destination: 'continue' | 'camp' }
@@ -105,7 +106,7 @@ export class GameSession {
                 result = g.synthesis.undo(this.mapSynthesisUnlocked);
                 break;
             case 'start':
-                result = g.start(command.tier);
+                result = g.start(command.tier, command.relic);
                 break;
             case 'choose-route':
                 result = g.chooseRoute(command.route);

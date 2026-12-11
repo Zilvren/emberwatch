@@ -20,7 +20,7 @@ export function place(node: Node, x: number, y: number, width?: number, height?:
 }
 
 /** All three rooms use the complete visible canvas and the same inner margins. */
-export function roomBody(content: Node, showFooter: boolean) {
+export function roomBody(content: Node, showFooter: boolean, topInset = 0) {
     const { width, height } = content.getComponent(UITransform)!;
     content.getChildByName('RimLight')!.getComponent(UITransform)!.setContentSize(width, height);
     const margin = Math.min(56, Math.max(22, width * .042));
@@ -37,14 +37,14 @@ export function roomBody(content: Node, showFooter: boolean) {
         footer.active = showFooter;
         if (showFooter) place(footer, 0, bottom + 26);
     }
-    const upper = top - (short ? 64 : 73), lower = bottom + (showFooter ? 64 : 0);
+    const upper = top - (short ? 64 : 73) - topInset, lower = bottom + (showFooter ? 64 : 0);
     const body: RoomArea = { x: 0, y: (upper + lower) / 2, width: inner, height: upper - lower };
     const side = width >= 1000 && width / height >= 1.24;
     return { inner, body, side };
 }
 
-export function roomLayout(content: Node, compactDetail: number, showFooter = true) {
-    const { inner, body, side } = roomBody(content, showFooter);
+export function roomLayout(content: Node, compactDetail: number, showFooter = true, topInset = 0) {
+    const { inner, body, side } = roomBody(content, showFooter, topInset);
     const gap = side ? 30 : 16;
     const detailWidth = side ? Math.min(408, inner * .32) : inner;
     const detailHeight = side ? Math.min(body.height, 430) : compactDetail + (inner < 690 ? 25 : 0);
@@ -76,7 +76,7 @@ export function placeDetail(desk: Node, area: RoomArea, side: boolean): void {
     place(desk.getChildByName('Rule')!, 0, ruleY, inner, 1);
     const action = desk.getChildByName('camp-stock-sell') ?? desk.getChildByName('camp-buy-relic');
     const actionY = -top + (side ? 54 : 35);
-    const bottom = action ? actionY + 30 : -top + 9;
+    const bottom = action?.active ? actionY + 30 : -top + 9;
     const copyHeight = Math.max(35, ruleY - 6 - bottom);
     place(desk.getChildByName('DetailEffect')!, 0, ruleY - 6 - copyHeight / 2, inner, copyHeight);
     if (action) place(action, side ? 0 : (inner - 224) / 2, actionY);

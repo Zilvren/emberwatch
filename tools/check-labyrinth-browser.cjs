@@ -39,9 +39,10 @@ function input(page, view = page) {
             report.actions.push({ id, source: before.currentNode, from: before.phase, to: next.phase });
         }
     }
-    async function depart(tier) {
+    async function depart(tier, relic) {
         await click('camp-gate');
         if (tier) await click('entry-tier-' + tier);
+        if (relic) await click('entry-relic', true, relic);
         await click('entry-confirm');
     }
     return { state, save, idle, click, depart, target };
@@ -337,7 +338,7 @@ async function visitCamp(page, native) {
     await native.click('camp-talk-next');
     assert.notEqual(await campText(page), firstLine);
     await native.click('camp-talk-next');
-    assert.match(await campText(page), /在仓库里就能卖/);
+    assert.match(await campText(page), /在那儿卖物资卡/);
     await image(page, 'keeper-dialogue');
     await native.click('modal-close');
     await assertCampPage(page, 'camp-keeper');
@@ -425,48 +426,141 @@ async function campPurchases(browser, url) {
     const native = input(page);
     observe(page);
     try {
-        await page.goto(url + '/play/?cards=live&seed=17&save=on');
+        const rest = require('../tests/fixtures/rest-site.cjs').restCheckpoint({ cargo: false, materials: false });
+        const fresh = rest.resume();
+        assert.ok(fresh.execute({ type: 'new-game' }).ok);
+        const camp = rest.withState({ ...fresh.game.exportState(), supplies: 38, storedSupplies: { salvage_rope: 1 } });
+        await page.addInitScript(([key, encoded]) => {
+            if (sessionStorage.getItem('camp-fixture')) return;
+            localStorage.setItem(key, encoded);
+            sessionStorage.setItem('camp-fixture', 'loaded');
+        }, [camp.key, camp.disk.get(camp.key)]);
+        await page.goto(url + '/play/?seed=17&save=on');
+        await native.idle();
+        assert.deepEqual(await native.save(), camp.before);
         await native.click('camp-keeper');
         await assertCampPage(page, 'camp-keeper');
-        await native.click('camp-relic-keeper_watch');
-        assert.match(await pageLabels(page, 'camp-keeper'), /还差 6 物资点/);
-        assert.ok(!(await native.state()).hits.some(h => h.id === 'camp-buy-relic' && h.enabled));
-        await native.click('camp-relic-survey_map');
+        const shopLabels = () => pageLabels(page, 'camp-keeper');
+        const canBuyRelic = async () => (await native.state()).hits.some(h => h.id === 'camp-buy-relic' && h.enabled);
+        for (const price of [6, 10, 16])
+            assert.ok((await shopLabels()).includes(`${price} 物资点 · ×3`));
+        await image(page, 'relic-shop-initial-1440');
+        for (const count of [2, 1]) {
+            await native.click('camp-buy-relic');
+            assert.ok((await shopLabels()).includes(`6 物资点 · ×${count}`));
+            assert.equal(await canBuyRelic(), true);
+        }
         await native.click('camp-buy-relic');
-        let save = await native.save();
-        assert.deepEqual(save.permanentRelics, ['survey_map']);
+        assert.match(await shopLabels(), /6 物资点 · 售罄/);
+        assert.match(await shopLabels(), /已售罄/);
+        assert.equal(await canBuyRelic(), false);
+        await native.click('camp-relic-salvage_magnet');
+        await native.click('camp-buy-relic');
+        const bought = { survey_map: 3, salvage_magnet: 1 };
+        const save = await native.save();
+        assert.deepEqual(save.storedRelics, bought);
+        assert.deepEqual(save.relicShopSales, bought);
         assert.deepEqual(save.cards, []);
-        assert.equal(save.supplies, 4);
-        assert.ok(!(await native.state()).hits.some(h => h.id === 'camp-buy-relic' && h.enabled));
-        await image(page, 'relic-owned');
+        assert.equal(save.supplies, 10);
+        assert.match(await shopLabels(), /10 物资点 · ×2/);
+        await native.click('camp-relic-keeper_watch');
+        assert.match(await shopLabels(), /还差 6 物资点/);
+        assert.equal(await canBuyRelic(), false);
+        await native.click('camp-relic-survey_map');
+        assert.match(await shopLabels(), /已售罄/);
+        assert.equal(await canBuyRelic(), false);
+        await image(page, 'relic-shop-1440');
+        await page.setViewportSize({ width: 1024, height: 768 });
+        await page.waitForFunction(() => {
+            const canvas = document.getElementById('GameCanvas');
+            const { width, height } = canvas.getBoundingClientRect();
+            const dpr = cc.screen.devicePixelRatio;
+            return Math.abs(canvas.width - width * dpr) <= 1 && Math.abs(canvas.height - height * dpr) <= 1;
+        });
+        await image(page, 'relic-shop-1024');
         await native.click('camp-back');
-        await native.click('camp-skills');
-        await native.click('camp-select-guard');
-        assert.ok(!(await native.state()).hits.some(h => h.id === 'camp-learn' && h.enabled));
-        await native.click('camp-select-footing');
-        await native.click('camp-learn');
-        assert.equal((await native.save()).supplies, 2);
-        await native.click('camp-select-guard');
-        assert.ok(!(await native.state()).hits.some(h => h.id === 'camp-learn' && h.enabled));
-        await assertCampPage(page, 'camp-skills');
-        save = await native.save();
-        assert.deepEqual(save.campSkills, ['footing']);
-        assert.equal(save.supplies, 2);
-        await image(page, 'skill-learned');
+        assert.equal((await native.state()).campPage, null);
         await page.reload();
         await native.idle();
         assert.deepEqual(await native.save(), save);
+        await native.click('camp-keeper');
+        assert.match(await shopLabels(), /已售罄/);
+        assert.equal(await canBuyRelic(), false);
+        await native.click('camp-back');
+        const entryText = () => page.evaluate(() => {
+            const entry = cc.director.getScene().getComponentInChildren('GameDirector').scene.popups.entry;
+            return entry.getComponentsInChildren('cc.Label').filter(l => l.enabledInHierarchy).map(l => l.string).join(' ');
+        });
+        for (const [width, height] of [[1440, 900], [1024, 768]]) {
+            await page.setViewportSize({ width, height });
+            await page.reload();
+            await native.idle();
+            await native.click('camp-warehouse');
+            await assertCampPage(page, 'camp-warehouse');
+            await native.click('camp-stock-inspect', true, 'salvage_rope');
+            assert.ok((await native.state()).hits.some(h => h.id === 'camp-stock-sell' && h.enabled));
+            await native.click('camp-stock-relics');
+            await native.click('camp-stock-inspect', true, 'survey_map');
+            assert.match(await pageLabels(page, 'camp-warehouse'), /勘测底图.*库存 ×3/);
+            assert.ok(!(await native.state()).hits.some(h => h.id === 'camp-stock-sell'));
+            assert.equal(await page.evaluate(() => cc.director.getScene().getComponentInChildren('CampWarehouse')
+                .nameLabel.node.parent.getChildByName('Emblem').getComponent('cc.Sprite').spriteFrame.name), 'survey_map');
+            await image(page, 'relic-warehouse-' + width);
+            await native.click('camp-back');
+            await native.click('camp-gate');
+            assert.match(await entryText(), /遗物槽\s+0 \/ 1/);
+            const focused = () => page.evaluate(() => cc.director.getScene().getComponentsInChildren('ButtonFocusGroup')
+                .some(group => group.isCurrent && group.inspect().focused === 'entry-relic-two'));
+            for (let i = 0; i < 16 && !(await focused()); i++) await page.keyboard.press('Tab');
+            assert.ok(await focused());
+            await page.keyboard.press('Enter');
+            assert.match(await entryText(), /每次搜刮地点/);
+            await native.click('entry-relic', true, 'survey_map');
+            assert.match(await entryText(), /遗物槽\s+1 \/ 1.*勘明下一步.*探索结束时消耗/);
+            await image(page, 'relic-entry-' + width);
+            await page.keyboard.press('Escape');
+            assert.equal((await native.state()).overlay, null);
+            assert.deepEqual(await native.save(), save);
+            assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).state.revision, camp.key), save.revision);
+        }
+        await native.depart('emergency', 'survey_map');
+        const threshold = (await native.state()).routeMap.choices.find(choice => choice.action === 'enter-threshold');
+        assert.ok(threshold);
+        assert.deepEqual(threshold.supplyRange, [2, 2]);
+        const departed = await native.save();
+        assert.equal(departed.carriedRelic, 'survey_map');
+        assert.deepEqual(departed.storedRelics, bought);
+        await page.reload();
+        await native.idle();
+        assert.deepEqual(await native.save(), departed);
+        const nearRest = { ...departed, expeditionMap: rest.before.expeditionMap, visited: rest.before.visited, fixedDone: true };
+        const extraction = rest.withState(nearRest);
+        await page.evaluate(([key, encoded]) => localStorage.setItem(key, encoded), [extraction.key, extraction.disk.get(extraction.key)]);
+        await page.reload();
+        await native.idle();
+        assert.deepEqual(await native.save(), nearRest);
+        await native.click('enter-' + rest.node);
+        await native.click('rest-extract');
+        const returned = await native.save();
+        assert.equal(returned.phase, 'shelter');
+        assert.equal(returned.carriedRelic, undefined);
+        assert.deepEqual(returned.storedRelics, { survey_map: 2, salvage_magnet: 1 });
+        assert.deepEqual(returned.relicShopSales, bought);
+        await native.click('camp-warehouse');
+        await native.click('camp-stock-relics');
+        await native.click('camp-stock-inspect', true, 'survey_map');
+        assert.match(await pageLabels(page, 'camp-warehouse'), /库存 2 件/);
+        await native.click('camp-back');
         await native.depart('emergency');
-        const threshold = (await native.state()).routeMap.points.find(p => p.id === 'threshold');
-        assert.equal(threshold.title, '门槛补给');
-        assert.deepEqual((await native.state()).routeMap.choices[0].supplyRange, [2, 2]);
-        await native.click('enter-threshold');
-        await native.click('rewards-done');
-        await enterNextFight(native);
-        const fight = (await native.save()).battle;
-        assert.equal(fight.block, 1);
-        return { bought: 'survey_map', balanceAfterShop: 4, balanceAfterTraining: save.supplies,
-            learned: save.campSkills, reloadPreserved: true, openingBlock: fight.block, surveyed:threshold.title };
+        assert.equal((await native.save()).carriedRelic, undefined);
+        assert.equal((await native.state()).routeMap.choices[0].supplyRange, undefined);
+        return { bought, afterExtraction: returned.storedRelics, shopSalesAfterExtraction: returned.relicShopSales,
+            reloaded: true, cancelPreserved: true,
+            surveyed: threshold.title, viewports: ['1440x900', '1024x768'] };
+    } catch (error) {
+        await image(page, 'relic-check-failure').catch(() => {});
+        report.lastCamp = await native.state().catch(() => null);
+        throw error;
     } finally {
         await page.close();
     }
@@ -844,10 +938,10 @@ async function oneRoute(browser, url, lane) {
                 await native.click('camp-relic-keeper_watch');
                 await native.click('camp-buy-relic');
                 const equipped = await native.save();
-                assert.deepEqual(equipped.permanentRelics, ['keeper_watch']);
+                assert.deepEqual(equipped.storedRelics, { keeper_watch: 1 });
                 assert.equal(equipped.supplies, sold.supplies - 16);
                 await native.click('camp-back');
-                await native.depart('emergency');
+                await native.depart('emergency', 'keeper_watch');
                 await native.click('enter-threshold');
                 await native.click('rewards-done');
                 await enterNextFight(native);
@@ -1134,7 +1228,7 @@ async function defeat(browser, url, reviewCamp = false, normalMotion = reviewCam
         await page.keyboard.press('Escape');
         await page.waitForFunction(() => globalThis.__emberUI.snapshot().campPage === null);
         report.actions.push({ id: 'Escape', from: 'camp-keeper', to: 'camp' });
-        await native.depart('emergency');
+        await native.depart('emergency', 'salvage_magnet');
         assert.equal(await page.evaluate(() => cc.director.getScene().getComponentInChildren('GameDirector').audio.fire), null);
         assert.ok(!(await native.state()).hits.some(hit => hit.id === 'settings'));
         const firstMap = (await native.save()).expeditionMap;
@@ -1184,7 +1278,8 @@ async function defeat(browser, url, reviewCamp = false, normalMotion = reviewCam
         }
         const dead = await native.save();
         assert.equal(dead.phase, 'failure');
-        assert.deepEqual(dead.permanentRelics, ['salvage_magnet']);
+        assert.deepEqual(dead.storedRelics, {});
+        assert.equal(dead.carriedRelic, undefined);
         assert.equal(dead.health, 0);
         assert.equal(dead.day, 2);
         assert.ok(previous.health > 0 && [previous.battle, ...(previous.battle.companions ?? [])]
@@ -1233,7 +1328,8 @@ async function defeat(browser, url, reviewCamp = false, normalMotion = reviewCam
         await page.waitForFunction(() => !!cc.director.getScene().getComponentInChildren('GameDirector').audio.fire);
         await native.depart('standard');
         const retry = await native.save();
-        assert.deepEqual(retry.permanentRelics, ['salvage_magnet']);
+        assert.deepEqual(retry.storedRelics, {});
+        assert.equal(retry.carriedRelic, undefined);
         assert.notEqual(retry.expeditionMap.seed, firstMap.seed);
         assert.deepEqual(retry.visited, []);
         return { caption: black.caption, reducedMotion: !normalMotion, width,
@@ -1447,6 +1543,13 @@ async function main() {
         }
         if (process.argv.includes('--trail')) {
             report.trail = await checkTrail(browser, url);
+            assert.deepEqual(report.runtimeErrors, []);
+            assert.deepEqual(report.consoleErrors, []);
+            report.passed = true;
+            return;
+        }
+        if (process.argv.includes('--relics')) {
+            report.campPurchases = await campPurchases(browser, url);
             assert.deepEqual(report.runtimeErrors, []);
             assert.deepEqual(report.consoleErrors, []);
             report.passed = true;

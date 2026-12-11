@@ -5,7 +5,7 @@ import { expeditionRoomId, generateAshenLabyrinthMap, nextMapNodes } from '../co
 import { labyrinthRoomEncounters } from '../content/LabyrinthEnemies';
 import { Random } from '../Random';
 import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route } from '../RulesTypes';
-import { ownsRelic } from '../content/GateCamp';
+import { campRelic, type CampRelicId } from '../content/GateCamp';
 import { CombatRules } from './CombatRules';
 import { InventoryRules } from './InventoryRules';
 import { RuleFeedback, ExplorationState, completeExplorationNode } from './RuleContext';
@@ -48,18 +48,25 @@ export class ExplorationRules {
         this.state.returnElapsed = 0;
         return this.feedback.result(true, '进入地下迷宫，继续本次探索。');
     }
-    start(tierId?: EntryTierId): ActionResult {
+    start(tierId?: EntryTierId, relicId?: CampRelicId): ActionResult {
         if (this.state.phase !== 'shelter')
             return this.feedback.result(false, '当前不能出发。');
         const tier = entryTier(tierId ?? affordableEntryTier(this.state.supplies));
         if (!tier) return this.feedback.result(false, '进入档位不存在。');
         if (this.state.supplies < tier.cost)
             return this.feedback.result(false, '物资不足以支付该档位入场费。');
+        if (relicId !== undefined) {
+            const relic = campRelic(relicId);
+            if (!relic || !(this.state.storedRelics?.[relic.id] ?? 0))
+                return this.feedback.result(false, '仓库里没有可带出的这件遗物。');
+        }
         const map = this.scenario.id === ASHEN_LABYRINTH_SCENARIO.id
             ? generateAshenLabyrinthMap(this.state.seed, this.state.day, this.scenario.nodes, 1)
             : null;
         this.inventory.spend(tier.cost);
         this.state.entryTier = tier.id;
+        // Reserve the copy for this expedition; settlement consumes it once.
+        this.state.carriedRelic = relicId;
         this.state.route = null;
         this.state.expeditionMap = map;
         this.state.fixedDone = false;
@@ -138,7 +145,7 @@ export class ExplorationRules {
                 definition.supplies[0] === definition.supplies[1]
                     ? definition.supplies[0]
                     : this.random.int(definition.supplies[0], definition.supplies[1]);
-            const supplies = Math.min(rolled + (ownsRelic(this.state, 'salvage_magnet') ? 1 : 0),
+            const supplies = Math.min(rolled + Number(this.state.carriedRelic === 'salvage_magnet'),
                 MAX_SUPPLY_POINTS - this.state.supplies);
             this.collectSupplies(node, supplies, definition.discover ? 3 : 0);
             return this.feedback.result(true, `${definition.title} · 找到 ${supplies} 物资`);

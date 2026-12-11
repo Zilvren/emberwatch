@@ -66,7 +66,7 @@ export class PopupPresenter {
         if (key === 'entry')
             this.popups.entry
                 ?.getComponentInChildren(EntrySelection)
-                ?.refresh(g, this.ui.entryTier);
+                ?.refresh(g, this.ui.entryTier, this.ui.entryRelic);
         if (key === 'help')
             this.view.text(this.popups.help, {
                 'modal/text1':
@@ -82,7 +82,7 @@ export class PopupPresenter {
             if (this.ui.overlay === 'restart') {
                 title = '重新开始第 1 天？';
                 body =
-                    '累计天数、任务记录和当前探索进度将重置。\n初始物资、血量和卡牌恢复，随机内容重新生成。\n仓库里的物资卡也会清空。' +
+                    '累计天数、任务记录和当前探索进度将重置。\n初始物资、血量和卡牌恢复，随机内容重新生成。\n仓库里的物资卡和遗物会清空，商店恢复初始库存。' +
                     (g.campSkills?.length ? '\n已学会的营地技能也会清空。' : '');
                 confirm = '重新开始';
                 variant = 'danger';

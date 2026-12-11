@@ -19,11 +19,11 @@ import {
     getScenario,
     playerMaxHealth,
 } from './content/GameScenario';
-import { GameState, validateGameState } from './state/GameState';
+import { GAME_STATE_VERSION, GameState, validateGameState } from './state/GameState';
 import type { ExpeditionMap } from './content/ExpeditionMap';
 import { ENTER_LABYRINTH, type TaskRewards } from './content/CampTasks';
 import { EntryTierId } from './content/EntryTiers';
-import { atGateCamp, CAMP_RELICS, CAMP_SKILLS, relicPurchaseBlocked, trainingBlocked, type CampRelicId } from './content/GateCamp';
+import { atGateCamp, campRelic, CAMP_SKILLS, relicPurchaseBlocked, relicShopRemaining, trainingBlocked, type CampRelicId, type CampRelicStock } from './content/GateCamp';
 import { CombatRules } from './systems/CombatRules';
 import type { CombatEvent } from './systems/CombatActionQueue';
 import { ExplorationRules } from './systems/ExplorationRules';
@@ -46,14 +46,16 @@ export class SurvivalGame {
     private readonly explorationRules: ExplorationRules;
     private readonly shelterRules: ShelterRules;
     readonly synthesis: SynthesisRules;
-    readonly schemaVersion = 5 as const;
+    readonly schemaVersion = GAME_STATE_VERSION;
     phase: Phase = 'shelter';
     day = 1;
     mapClears: Record<string, number> = {};
     taskRewards: TaskRewards = {};
     supplies = 10;
     campSkills?: string[];
-    permanentRelics?: CampRelicId[];
+    relicShopSales?: CampRelicStock;
+    storedRelics?: CampRelicStock;
+    carriedRelic?: CampRelicId;
     entryTier: EntryTierId | null = null;
     health!: number; // Initialized by reset() when selecting the chapter.
     get maxHealth(): number { return playerMaxHealth(this.scenario); }
@@ -159,7 +161,9 @@ export class SurvivalGame {
                 taskRewards: this.taskRewards,
                 supplies: this.supplies,
                 campSkills: this.campSkills,
-                permanentRelics: this.permanentRelics,
+                relicShopSales: this.relicShopSales,
+                storedRelics: this.storedRelics,
+                carriedRelic: this.carriedRelic,
                 entryTier: this.entryTier,
                 health: this.health,
                 cards: this.cards,
@@ -208,7 +212,9 @@ export class SurvivalGame {
         this.taskRewards = {};
         this.supplies = this.scenario.initialSupplies;
         this.campSkills = undefined;
-        this.permanentRelics = undefined;
+        this.relicShopSales = undefined;
+        this.storedRelics = undefined;
+        this.carriedRelic = undefined;
         this.storedSupplies = undefined;
         this.entryTier = null;
         this.health = this.scenario.initialHealth;
@@ -251,9 +257,9 @@ export class SurvivalGame {
     get incomingDamage(): number {
         return this.combatRules.incomingDamage;
     }
-    start(tier?: EntryTierId): ActionResult {
+    start(tier?: EntryTierId, relic?: CampRelicId): ActionResult {
         const completedRun = this.settlement !== null;
-        const result = this.explorationRules.start(tier);
+        const result = this.explorationRules.start(tier, relic);
         if (result.ok) {
             this.inventoryRules.restoreStarter();
             this.health = this.scenario.initialHealth;
@@ -368,14 +374,17 @@ export class SurvivalGame {
     }
     buyCampRelic(id: string): ActionResult {
         if (!atGateCamp(this)) return this.feedback.result(false, '请回营地找守门人兑换遗物。');
-        const relic = CAMP_RELICS.find(item => item.id === id);
+        const relic = campRelic(id);
         if (!relic) return this.feedback.result(false, '守门人没有这件遗物。');
-        const owned = this.permanentRelics ?? [];
-        const blocked = relicPurchaseBlocked(relic, owned, this.supplies);
+        const remaining = relicShopRemaining(relic, this.relicShopSales);
+        const blocked = relicPurchaseBlocked(relic, remaining, this.storedRelics, this.supplies);
         if (blocked) return this.feedback.result(false, blocked);
         this.inventoryRules.spend(relic.price);
-        this.permanentRelics = [...owned, relic.id];
-        return this.feedback.result(true, `已获得「${relic.name}」，往后每次探索都会生效。`);
+        const sales = this.relicShopSales ?? (this.relicShopSales = {});
+        sales[relic.id] = (sales[relic.id] ?? 0) + 1;
+        const stock = this.storedRelics ?? (this.storedRelics = {});
+        stock[relic.id] = (stock[relic.id] ?? 0) + 1;
+        return this.feedback.result(true, `「${relic.name}」已入库，现有 ${stock[relic.id]} 件。`);
     }
     redeemAllSupplies(): ActionResult {
         return this.shelterRules.redeemSupplies();
@@ -389,19 +398,22 @@ export class SurvivalGame {
         const secured = this.cards.filter(card =>
             card.zone === SAFE_BOX_ZONE && this.content.cards[card.kind].role === 'supply');
         this.shelterRules.storeSupplyCards(secured);
+        this.shelterRules.consumeCarriedRelic();
         const day = this.day,
             mapClears = this.mapClears,
             taskRewards = this.taskRewards,
             storedSupplies = this.storedSupplies,
             campSkills = this.campSkills,
-            permanentRelics = this.permanentRelics;
+            relicShopSales = this.relicShopSales,
+            storedRelics = this.storedRelics;
         this.reset();
         this.day = day + 1;
         this.mapClears = mapClears;
         this.taskRewards = taskRewards;
         this.storedSupplies = storedSupplies;
         this.campSkills = campSkills;
-        this.permanentRelics = permanentRelics;
+        this.relicShopSales = relicShopSales;
+        this.storedRelics = storedRelics;
         this.phase = 'failure';
         if (defeated) this.health = 0;
         this.failureReason = secured.length
