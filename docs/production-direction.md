@@ -1,5 +1,17 @@
 # The end 正式游戏开发方向与当前差距
 
+## 2026-12-11 · 营地经济闭环与存档 v6
+
+- 项目：The end
+- 日期：2026-12-11（Asia/Shanghai）
+- 状态：已实装
+- 同步地址：`viking://~/resources/projects/the-end/designs/production-direction.md`
+
+- 门前营地形成完整经济闭环：物资卡兑换物资点 → 物资点用于入场档位、永久技能与遗物购买；遗物入库后可带入下一趟，探索结束消耗。
+- 存档升至 `schemaVersion: 6`，新增 `campSkills`、`storedRelics`、`relicShopSales`、`carriedRelic`。v5 存档读取时把 `permanentRelics` 升级为 `storedRelics`；v1–v4 迁移保持移除。
+- 战斗结算重构为显式动作队列与分阶段伤害管线，事件流不写入存档，因此本次不构成新的存档版本变更来源。
+- 本节覆盖下方 2026-12-05 节中"仅保留 `schemaVersion: 5`"的表述；该节其余清理决定仍然有效。
+
 ## 2026-12-07 · 地图统一为预生成 1~3 岔路图与迷雾大类选择
 
 - 项目：The end
@@ -22,7 +34,7 @@
 
 本节更新 2026-12-02 节中“旧存档自动转换 / 旧编辑器奖励池迁移”策略：
 
-- 经用户 2026-12-05 明确确认，彻底移除 `schemaVersion` v1–v4 旧存档迁移、历史 `catalogHash` 兼容以及已废弃的旧教学与历史实验剧本分支，仅保留当前正式焦土迷宫（`ashen-labyrinth@1`、`schemaVersion: 5`）运行路径与存档校验。
+- 经用户 2026-12-05 明确确认，彻底移除 `schemaVersion` v1–v4 旧存档迁移、历史 `catalogHash` 兼容以及已废弃的旧教学与历史实验剧本分支，仅保留当前正式焦土迷宫（`ashen-labyrinth@1`、`schemaVersion: 5`；现为 v6，见 2026-12-11 节）运行路径与存档校验。
 - 网页编辑器不再兼容旧 `decks`/`enabledDecks` 字段迁移，直接使用有序去重的 `labyrinth.discoveryPool` 校验；无效配置仍保留上一份有效配置。
 - `tools/` 下的历史脚本按用户要求保留归档，不纳入本轮删除。
 - 涉及入口：`assets/game/core/content/GameScenario.ts`、`CardCatalog.ts`、`assets/game/core/state/GameState.ts`、`assets/game/infrastructure/SaveRepository.ts`、`assets/game/core/systems/*.ts`、`assets/game/application/GameSession.ts`、`assets/game/presentation/`。

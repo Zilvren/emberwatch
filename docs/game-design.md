@@ -11,7 +11,7 @@
 
 主要来源为《世界观设定》（`viking://~/resources/projects/the-end/docs/sources/world-setting/world-setting.md`）以及正式系统简表（`docs/sources/formal-system-overview.xlsx`）。
 
-当前代码事实另见 `architecture.md`、`production-direction.md` 与 `game-systems.md`。运行路径仅保留当前正式焦土迷宫（`ashen-labyrinth@1`、`schemaVersion: 5`）。
+当前代码事实另见 `architecture.md`、`production-direction.md` 与 `game-systems.md`。运行路径仅保留当前正式焦土迷宫（`ashen-labyrinth@1`、`schemaVersion: 6`）。
 
 ## 2. 游戏定位与体验目标
 
@@ -74,7 +74,7 @@
 
 敌人先给出意图 → 玩家回合开始 → 刷新体力 → 武器按规则生成牌 → 抽牌 → 玩家出牌 → 玩家结束回合 → 敌人执行意图 → 清理当前回合状态。
 
-**抽牌解释提案**：战斗开始抽 4 张，首回合不再额外抽 3；从第二回合开始抽 3，手牌上限 6。回合结束未打出的普通牌进入弃牌堆；抽牌堆为空时重洗弃牌堆。生成牌优先占位，手牌已满时未能抽出的普通牌留在抽牌堆，不直接销毁。原表给出了 4/3/6，叠加方式与回合末处置在这里补为提案。
+**抽牌规则（已确认并实装）**：每回合开始抽 4 张，手牌上限 10；营地技能「先机」使每场战斗起手多抽 1 张。回合结束未打出的普通牌进入弃牌堆；抽牌堆为空时重洗弃牌堆。生成牌优先占位，手牌已满时未能抽出的普通牌留在抽牌堆，不直接销毁。实现常量见 `CombatRules.handLimit`（10）与 `CombatRules.turnDraw`（4）。
 
 ### 6.2 生命与格挡
 

@@ -1,5 +1,11 @@
 # The end 当前系统清单
 
+## 2026-12-11 · 营地遗物商店、仓库与技能树（已确认并实装）
+
+守门人按件出售三件局外遗物：勘测底图（6 物资点，揭示下一步搜刮点与可得物资范围）、拾荒磁石（10，搜刮额外 +1 物资点）、止动怀表（16，每场战斗首回合第一张技能牌 0 体力）。每种 3 件库存，可重复购买；买到的遗物进入营地仓库，出发时最多带一件，失败或通关时消耗。技能树为永久成长，前置关系为「扎稳脚步」→「固守」/「先机」，费用 2 / 6 / 8 物资点。仓库同时承接物资卡兑换。
+
+存档升至 `schemaVersion: 6`，新增 `campSkills`、`storedRelics`、`relicShopSales`、`carriedRelic`；v5 存档读取时把 `permanentRelics` 升级为 `storedRelics` 计数。实现见 `assets/game/core/content/GateCamp.ts`、`assets/game/core/SurvivalGame.ts`、`assets/game/core/state/GameState.ts`。
+
 ## 2026-11-30 · 背包安全箱（已确认并实装）
 
 《The end》的常规背包与安全箱独立显示，负重上限分别为 30 和 10。每张物资卡占一个位置，负重按拾取时的数值累计。领取时优先放进常规背包，背包装不下时整张放入有空间的安全箱。休息节点可把任意一张拖到空格，或拖到另一张上交换。跨区交换同时检查两边负重，格位与保护状态一起存档。
@@ -14,7 +20,7 @@
 
 ## 2026-11-22 · 当前通用规则
 
-已确认并实装。玩家血量上限为 10，实际伤害扣到 0 即进入失败。失败返营恢复初始补给、牌组与血量。正式探索结束推进一天，教学失败仍在第 1 天。版本 3 存档将旧护甲读为血量，保留既有进度。已经结算、尚未整备的旧返营存档若为 0，转换为 1 点血量以保留返营结果。
+已确认并实装。玩家血量上限为 10（**2026-11-29 起已调整为 50，以 `GameScenario.MAX_HEALTH` 与系统清单为准，本句保留为当时记录**），实际伤害扣到 0 即进入失败。失败返营恢复初始补给、牌组与血量。正式探索结束推进一天。版本 3 存档将旧护甲读为血量，保留既有进度。已经结算、尚未整备的旧返营存档若为 0，转换为 1 点血量以保留返营结果。
 
 普通牌和物资点均计零重量。物资卡分别占用普通背包或安全箱的容量。战斗牌堆支持只读查看，抽牌堆归组并按牌名排序，弃牌堆最新在前。血量与容量规则见 `assets/game/core/systems/CombatRules.ts`、`InventoryRules.ts` 和 `assets/game/core/state/GameState.ts`。界面见 `designs/ui/wasteland-page-redesign.md`。
 
@@ -30,12 +36,12 @@
 
 《The end》已实装。将用户已选的 23 张普通牌按原 ID 加入焦土迷宫的 `labyrinth.discoveryPool`。玩家可在工坊逐张调整。出发时记录当趟的奖励名单，战后和指定搜刮点按现有规则抽取至多三张，领取的牌进入当趟牌组。
 
-焦土迷宫支持两个武器槽。普通武器占一格，盾矛占两格。满槽再打出一格武器时，先选择要替换的武器，确认才支付体力。盾矛装备期间累计蓄势，满层强化冲阵和护阵。装备力量按已有规则取最大值，再计入卡牌获得的力量。迷宫使用六张手牌上限和回合开始抽五张规则，武器先生成战斗临时牌。实现见 `assets/game/core/systems/CombatRules.ts`、`assets/game/core/state/GameState.ts` 与 `assets/resources/data/cards.json`。
+焦土迷宫支持两个武器槽。普通武器占一格，盾矛占两格。满槽再打出一格武器时，先选择要替换的武器，确认才支付体力。盾矛装备期间累计蓄势，满层强化冲阵和护阵。装备力量按已有规则取最大值，再计入卡牌获得的力量。迷宫使用十张手牌上限与每回合开始抽四张（营地技能「先机」每场额外 +1），武器先生成战斗临时牌。实现见 `assets/game/core/systems/CombatRules.ts`、`assets/game/core/state/GameState.ts` 与 `assets/resources/data/cards.json`。
 
 ## 当前系统清单（焦土迷宫 `ashen-labyrinth@1`）
 
 - 项目：The end，`C:\Users\Knock\Desktop\The end`
-- 更新日期：2026-12-05（Asia/Shanghai）
+- 更新日期：2026-12-11（Asia/Shanghai）
 - OpenViking：`viking://~/resources/projects/the-end/docs/game-systems.md`；保存与回读记录见 `docs/openviking-sync-status.json`。
 - 相关代码：`assets/game/core/`（`SurvivalGame.ts`、`CombatRules.ts`、`InventoryRules.ts`、`RewardRules.ts`、`ExplorationRules.ts`、`ShelterRules.ts`、`SynthesisRules.ts`、`TaskRules.ts`）、`assets/game/application/GameSession.ts`、`assets/game/infrastructure/SaveRepository.ts`、`assets/game/presentation/`、`assets/resources/data/cards.json`、`assets/TheEnd.scene`、`tools/card-editor/`。
 
@@ -47,7 +53,9 @@
 | 武器与合成工作台 | 两个武器槽（盾矛占 2 格），武器每回合生成临时攻击牌；休息点工作台支持盾矛线、屠龙宝刀线等配方合成与单步撤销。 |
 | 物资卡与安全箱 | 常规背包容量 30、安全箱容量 10；通关或撤离两区一并入库，战败时仅安全箱物资带回仓库。 |
 | 稀有度与卡面 | 三档稀有度（普通 / 稀有 / 罕见）；全品级统一沉灯余火与古铜双框，哑光竖排文字竖签表达牌型与稀有度。 |
-| 存档与进度 | `schemaVersion: 5`，自动保存完整探索、战斗、随机状态、仓库物资、任务完成记录、累计天数与通关次数；战败黑场转场返营并保留长期进度。 |
+| 存档与进度 | `schemaVersion: 6`，自动保存完整探索、战斗、随机状态、仓库物资、营地技能、遗物库存与已售件数、任务完成记录、累计天数与通关次数；战败黑场转场返营并保留长期进度。 |
+| 营地技能树 | 永久成长，物资点支付；前置链「扎稳脚步」→「固守」/「先机」，分别提供开场格挡与起手多抽一张。 |
+| 遗物商店与仓库 | 守门人按件出售三件局外遗物（各有 3 件库存），买入即入库；出发最多携带一件，探索结束消耗。仓库同时用于物资卡兑换。 |
 
 ## 开发工具
 

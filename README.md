@@ -22,6 +22,7 @@ npm run cards
 GameRoot (GameDirector)
 ├─ Screens
 │  ├─ GateCampScreen / CampTaskJournalScreen
+│  ├─ CampSkillsScreen / CampWarehouseScreen / CampRelicShopScreen
 │  ├─ MapScreen
 │  ├─ BattleScreen
 │  ├─ RewardScreen
@@ -36,6 +37,10 @@ GameRoot (GameDirector)
 ```
 
 页面与 HUD 都是真实的 Prefab 实例。双击 `assets/prefabs/screens/` 中的对应 Prefab，修改标题位置、Label 字号、面板颜色、Sprite 图片或按钮尺寸后保存即可。运行时会保留这些布局设置。数值标签由 `UIValue.key` 绑定游戏数据，按钮通过 `ButtonAction.actionId` 绑定操作；改布局时保留这两个标识。
+
+营地内的技能树、仓库与遗物商店分别是 `CampSkillsScreen`、`CampWarehouseScreen`、`CampRelicShopScreen`，对应 `CAMP_PAGES` 的 `camp-skills`、`camp-warehouse`、`camp-keeper` 三页；任务日志沿用 `CampTaskJournalScreen`（`camp-journal`）。
+
+`assets/prefabs/screens/JournalScreen.prefab` 与 `DayTwoScreen.prefab` 是旧日志分支遗留资源，主场景未实例化，也不在 `SCREEN_KEYS` 中。
 
 | 编辑内容 | 原生资源 |
 | --- | --- |
@@ -75,7 +80,7 @@ npm run preview
 
 修复只支付实际修复费。正式探索失败时恢复初始补给，保留天数、通关次数和已完成任务。
 
-当前实现位于 `assets/game/`：`core/SurvivalGame.ts` 委派各规则模块，`application/GameSession.ts` 执行命令与保存，`infrastructure/SaveRepository.ts` 管理进度存储。`presentation/GameDirector.ts` 协调场景和命中回调，`GameRenderer.ts` 绑定界面，`ui/UiActionRouter.ts` 转换输入意图；卡牌、角色和音效各在对应表现目录。根目录 `assets/SurvivalRules.ts` 是兼容导入入口，旧版页面绘制代码在 `tools/editor-authoring/` 留档。
+当前实现位于 `assets/game/`：`core/SurvivalGame.ts` 委派各规则模块，`application/GameSession.ts` 执行命令与保存，`infrastructure/SaveRepository.ts` 管理进度存储。营地内容（任务、技能、遗物、入场档位）在 `core/content/CampTasks.ts`、`GateCamp.ts`、`EntryTiers.ts`，对应规则在 `core/systems/TaskRules.ts`、`InventoryRules.ts`、`RewardRules.ts`。`presentation/GameDirector.ts` 协调场景和命中回调，`GameRenderer.ts` 绑定界面，`ui/UiActionRouter.ts` 转换输入意图；卡牌、角色和音效各在对应表现目录。
 
 ## CLI 与 MCP
 
@@ -97,8 +102,8 @@ npm test
 
 用 `npm run typecheck` 检查引擎类型。`node tools/check-labyrinth-browser.cjs` 在独立浏览器中检查焦土迷宫的营地、路线、发现和存档。`?seed=17&save=off` 提供独立的固定种子试玩。
 
-焦土迷宫的图文评审见 `docs/vertical-slice.md`，验证报告与截图位于 `output/playwright/ashen-labyrinth/`。普通构建直接使用已导入的原生资源。
+焦土迷宫的图文评审见 `docs/vertical-slice.md`。浏览器校验的截图与报告写入 `output/playwright/`，属于可再生的本地产物，不纳入版本控制（2026-12-11 已清理；重跑校验命令即可重新生成）。普通构建直接使用已导入的原生资源。
 
-本次原生场景迁移的验证记录见 `docs/native-ui-migration.md`；本地运行报告和截图位于 `output/`，构建日志位于 `temp/prefab-build.log`。
+原生场景迁移的过程记录已归档到 `docs/archive/native-ui-migration.md`；构建日志写入 `temp/`，同样为可再生产物，不纳入版本控制。
 
 焦土迷宫的角色、场景与卡面规范见 `docs/designs/art-bible.md` 与 `docs/designs/production-asset-spec.md`。

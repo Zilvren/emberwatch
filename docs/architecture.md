@@ -1,5 +1,18 @@
 # The end 当前架构
 
+## 2026-12-11 · 存档升至 v6，营地遗物商店与仓库接入
+
+- 项目：The end
+- 日期：2026-12-11（Asia/Shanghai）
+- 状态：已实装；本节为当前口径，覆盖下方 2026-12-05 节中"仅保留 `schemaVersion: 5`"的记录。
+- 同步地址：`viking://~/resources/projects/the-end/docs/architecture.md`
+
+- `GAME_STATE_VERSION` 由 5 升至 **6**。新增存档字段：`campSkills`（已学营地技能）、`storedRelics`（仓库遗物件数）、`relicShopSales`（守门人已售件数）、`carriedRelic`（本趟带入的遗物）。
+- `validateGameState` 接受 `schemaVersion` 5–6；v5 存档在读取时就地升级：`permanentRelics` 列表转为 `storedRelics` 计数，`relicShopSales` / `carriedRelic` 置空。v1–v4 迁移仍不保留。
+- 营地内容集中在 `core/content/GateCamp.ts`（技能树 `CAMP_SKILLS`、遗物 `CAMP_RELICS`、购买/训练校验）与 `core/content/CampTasks.ts`；规则入口为 `SurvivalGame.learnCampSkill / buyCampRelic`，命令为 `learn-camp-skill / buy-camp-relic`。
+- 界面新增三个营地页（`CAMP_PAGES`）：`camp-skills`、`camp-warehouse`、`camp-keeper`，对应 `CampSkillsScreen`、`CampWarehouseScreen`、`CampRelicShopScreen` 预制体。
+- 战斗侧同期引入 `CombatActionQueue` 与 `DamagePipeline`（见 `designs/combat-action-queue.md`），事件流只读暴露、不写入存档，因此不引起存档版本变化。
+
 ## 2026-12-05 · 历史兼容代码彻底清理
 
 - 项目：The end
@@ -9,7 +22,7 @@
 
 ### 决策与清理范围
 
-经用户明确确认，运行代码与持久化仅保留当前正式焦土迷宫规则（`ashen-labyrinth@1`、`schemaVersion: 5`），不再保留历史教学与旧版存档/卡库迁移兼容代码；`tools/` 历史归档脚本保持不动。
+经用户明确确认，运行代码与持久化仅保留当前正式焦土迷宫规则（`ashen-labyrinth@1`、`schemaVersion: 5`；该版本号已由 2026-12-11 节更新为 v6），不再保留历史教学与旧版存档/卡库迁移兼容代码；`tools/` 历史归档脚本保持不动。
 
 1. **剧本、内容与状态边界**：移除 `TUTORIAL_SCENARIO`、`STAMINA_SCENARIO`、`FIELD_SCENARIO`、`RUN_DECK_SCENARIO`、`SYNTHESIS_SCENARIO` 以及 `cards.json` 中的 `expedition` 段与 `spring-hippocamp` 敌人别名；`GameState` 严格校验 `schemaVersion === 5` 与当前 17 层行迹/地下迷宫地图，删除 v1–v4 状态迁移（`migrateLegacyGameState`、`migrateLegacyToLabyrinth`、`upgradeLegacyInventory`、`validateLegacyConnections`）及 `Battle.discovery` / `coreExposed`。相关路径：`assets/game/core/content/GameScenario.ts`、`CardCatalog.ts`、`ContentRegistry.ts`、`LabyrinthEnemies.ts`、`assets/game/core/state/GameState.ts`、`assets/resources/data/cards.json`。
 2. **存档校验收口**：`SaveRepository.ts` 删除全部历史 `catalogHash` 兼容列表与 v1–v4 信封升级逻辑，仅接受当前 v5 信封与当前卡库签名；继续保留主存档损坏时的上一份有效备份恢复与不兼容配置防覆盖保护。相关路径：`assets/game/infrastructure/SaveRepository.ts`。
@@ -48,8 +61,8 @@
 | `core/systems/RewardRules.ts` | 奖励资格、领取与节点奖励结束。 |
 | `core/systems/ExplorationRules.ts` | 路线选择、节点进入、休整和自动返回。 |
 | `core/systems/ShelterRules.ts` | 返回营地、成功过天、提交通关事件与物资卡兑换；没有每日扣费。 |
-| `core/systems/JournalRules.ts` | 进度事件、配置条件、日志前置、去重、触发日期与待阅读队列。 |
-| `core/content/` | 教学情景配置、卡牌配置校验、每局冻结的内容快照。 |
+| `core/systems/TaskRules.ts` | 营地任务的进度条件、完成判定与物资点实发记录。 |
+| `core/content/` | 剧本与卡牌配置、营地技能/遗物/任务定义、每局冻结的内容快照。 |
 | `core/state/GameState.ts` | 无引擎对象的存档数据与读取校验。 |
 | `core/GameReadModel.ts` | 表现层使用的深只读状态和查询接口，不暴露规则命令。 |
 | `assets/game/application/GameSession.ts` | 游戏命令、规则执行、保存时机和进度恢复。 |
@@ -61,7 +74,7 @@
 | `presentation/cards/` | 卡面显示、手势输入、手牌布局与组件评审。 |
 | `presentation/actors/` | 原生角色动画和固定原画网格表现。 |
 
-表中 `core/`、`presentation/` 的简写均位于 `assets/game/` 下。根目录 `assets/SurvivalRules.ts` 和 `assets/CardCatalog.ts` 仅保留旧教学代码的导入入口，实际实现已移动。
+表中 `core/`、`presentation/` 的简写均位于 `assets/game/` 下。旧教学剧本与根目录转发入口（`assets/SurvivalRules.ts`、`assets/CardCatalog.ts`）已于 2026-12-05 移除，业务实现全部在 `assets/game/` 内。
 
 ## 输入与表现
 
@@ -79,13 +92,13 @@
 
 每局使用冻结的卡牌配置快照。网页编辑器保存配置后，重新开始的试玩读取新配置，已运行的一局不受全局配置替换影响。存档记录卡牌实例 ID、牌堆、装备、随机状态、奖励领取标记和结算状态，不记录 Node、SpriteFrame 或临时动画。
 
-主存档损坏时尝试有效备份；未来版本、不兼容卡牌配置或不可读取的原数据不会自动覆盖。确认重开后才允许替换。当前写入 v2，并迁移 v1 的每日结算与固定 day2 终点，保存事件计数、日志 ID、实际日期和已读状态。详见 designs/key-node-journal-system.md。
+主存档损坏时尝试有效备份；未来版本、不兼容卡牌配置或不可读取的原数据不会自动覆盖。确认重开后才允许替换。当前写入 **v6**（v5 存档在读取时把 `permanentRelics` 升级为 `storedRelics`），存档记录天数、任务完成、仓库物资、营地技能、遗物库存与已售件数。
 
 ## 正式系统表的边界
 
 用户提供的正式系统表规定物资点、战斗体力、物资卡分离，并包含独立战斗资格、多关键词、消耗品、仓库、实例升级、遗物与蓝图配方。正式口径见 `formal-system-reference.md`。
 
-新开局默认 `stamina-v1`，按确认档位扣一次入场费并提供回合体力，物资点不占负重。`tutorial-v1` 的出牌扣物资、物资占负重继续服务旧存档和明确的兼容回归，不能视为正式版通用规则。`CardCatalog` v1 校验通用卡库与 30 点实体携带上限，并非正式版卡牌模型的全部边界。
+当前只有正式焦土迷宫一条运行路径：按 `EntryTiers` 档位扣一次入场物资并提供每回合体力，物资点不占负重。旧教学情景（出牌扣物资、物资占负重）已随 2026-12-05 清理移除。`CardCatalog` 校验通用卡库与背包/安全箱容量（30 / 10），并非正式版卡牌模型的全部边界。
 
 正式表卡牌数据用于组件参考预览，位于 `assets/resources/ui/card-reference.json`，不直接替换可玩卡库。体力规则已按最新要求迁移；仓库、制作、正式失败代价和多日循环等继续逐项设计，不随本次费用单位切换自动启用。
 
@@ -113,7 +126,7 @@ RouteMapModel 把当前 scenario.routes 投影为点和边，RouteMap/RoutePoint
 
 ## 2026-11-15 体力接入
 
-EntryTiers 是档位内容表，ExplorationRules 扣一次入场费，CombatRules 在回合边界刷新/清空体力；InventoryRules 按当前情景决定物资点是否占负重。GameSession 默认使用 stamina-v1，恢复时尊重存档所带情景；只有玩家确认 new-game 才把旧局切换为新规则。SurvivalGame 为每局复制情景，重开在同一状态对象上更新配置，避免组件持有的只读引用失效。
+EntryTiers 是档位内容表，ExplorationRules 扣一次入场物资，CombatRules 在回合边界刷新/清空体力；物资点始终不占探索负重，背包与安全箱只按物资卡计容。GameSession 只有玩家确认 new-game 才重置进度；`SurvivalGame` 为每局复制情景，重开在同一状态对象上更新配置，避免组件持有的只读引用失效。
 
 存档增加 entryTier 与 battle.stamina/maxStamina，按档位验证预算。EntrySelection 负责四档展示，临时比较不写规则；主场景第六个 popup 是独立进入档位窗口。卡牌费用单位来自当前情景，编辑器使用新规则口径。每日消耗与风险修复仍由原 SettlementRules 处理，详细边界见 designs/stamina-system.md 与 stamina-verification.json。
 
