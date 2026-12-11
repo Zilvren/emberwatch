@@ -456,6 +456,35 @@ if (mode === '--entry-popup') {
         modal(g, shade, [...choices.map((c) => c.node), confirm.node, close.node]);
         save(g);
     }
+    const g = load(file);
+    const selection = comp(g, g.root, script('EntrySelection'));
+    if (!selection.relicLoadout) {
+        const findNode = name => g.graph[g.root]._children.find(r => g.graph[r.__id__]._name === name).__id__;
+        pos(g, findNode('EntryTitle'), 720, 145);
+        pos(g, findNode('EntrySummary'), 720, 191);
+        selection.choices.forEach((choice, index) =>
+            pos(g, g.graph[choice.__id__].node.__id__, 330 + index * 260, 301));
+        pos(g, findNode('EntryDetail'), 720, 415);
+        const confirm = findNode('entry-confirm');
+        const close = findNode('modal-close');
+        pos(g, confirm, 720, 724);
+        pos(g, close, 720, 795);
+        const loadout = g.node('RelicLoadout', g.root, 0, 0, 1050, 190);
+        const line = g.shape('RelicDivider', 0, -20, 1010, 1, '93876e', 130);
+        move(g, line, loadout);
+        const slot = label(g, 'RelicSlot', '遗物槽   0 / 1', 720, 499, 540, 38, 25, 'eee7d8', true, loadout);
+        const choices = ['empty', 'one', 'two', 'three'].map((id, index) =>
+            action(g, 'entry-relic-' + id, index ? '' : '不带遗物', 330 + index * 260, 560, 230, 54,
+                index ? 'secondary' : 'primary', false, loadout));
+        for (const choice of choices) g.graph[choice.action].actionId = 'entry-relic';
+        const effect = label(g, 'RelicEffect', '', 720, 614, 1000, 40, 21, 'eee7d8', false, loadout);
+        label(g, 'RelicCost', '携带的遗物将在本次探索结束时消耗', 720, 653, 1000, 32, 19, 'd0cdbf', false, loadout);
+        Object.assign(selection, { relicLoadout: ref(loadout), relicChoices: choices.map(choice => ref(choice.action)),
+            relicSlot: ref(slot.label), relicEffect: ref(effect.label), close: ref(g.graph.indexOf(comp(g, close, script('ButtonAction')))) });
+        const focus = comp(g, g.root, script('ButtonFocusGroup'));
+        focus.buttons.splice(selection.choices.length, 0, ...choices.map(choice => ref(choice.node)));
+        save(g);
+    }
     console.log('Entry tier popup prepared; import through Pink.');
     process.exit(0);
 }

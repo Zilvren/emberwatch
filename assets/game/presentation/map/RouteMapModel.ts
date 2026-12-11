@@ -1,7 +1,6 @@
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
 import { nodeTitle } from '../../core/content/GameScenario';
-import { ownsRelic } from '../../core/content/GateCamp';
 import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
 import { TRAIL_LANDMARKS } from '../../core/content/ExplorationTrail';
 import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
@@ -118,7 +117,7 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
                 : 'locked';
         const title = kind === 'home' ? '避难所' : (game.scenario.nodes[kind]?.title ?? kind);
         const icon = kind === 'home' ? ('home' as const) : game.scenario.nodes[kind].icon;
-        const surveyed = available && ownsRelic(game, 'survey_map') ? surveyHint(game.scenario.nodes[kind]) : undefined;
+        const surveyed = available && game.carriedRelic === 'survey_map' ? surveyHint(game.scenario.nodes[kind]) : undefined;
         const point = {
             id,
             kind,
@@ -194,7 +193,7 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
 }
 
 function mazeChoices(game: GameReadModel, map: ExpeditionMapView, exits: readonly NodeKind[]): RouteChoice[] {
-    const surveyed = ownsRelic(game, 'survey_map');
+    const surveyed = game.carriedRelic === 'survey_map';
     return exits.map((id): RouteChoice => {
         const site = game.scenario.nodes[expeditionRoomId(map, id)];
         const icon = id === 'lampCourt' ? 'elite' : site.icon;
@@ -215,10 +214,9 @@ function mazeChoices(game: GameReadModel, map: ExpeditionMapView, exits: readonl
             emblem = combatCard ? 'cards' : stock ? 'pack' : 'supplies';
             detail = combatCard ? '发现战斗牌' : stock ? '拾取物资卡' : '领取物资点';
             if (surveyed) {
-                const extra = Number(ownsRelic(game, 'salvage_magnet'));
                 const cap = MAX_SUPPLY_POINTS - game.supplies;
                 const [min, max] = site.supplies;
-                supplyRange = [Math.min(min + extra, cap), Math.min(max + extra, cap)];
+                supplyRange = [Math.min(min, cap), Math.min(max, cap)];
             }
         }
         return { action: 'enter-' + id, icon, title: site.title, detail, emblem, supplyRange };
@@ -322,7 +320,7 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
     const available = game.phase === 'map' ? nextMapNodes(map, last) : [];
     const resumeRewards = map.deferredRewards?.source;
     const current = map.activeNode ?? (game.phase === 'map' && (available.length || resumeRewards) ? last : undefined);
-    const surveyed = ownsRelic(game, 'survey_map') ? nextMapNodes(map, map.activeNode ?? last) : [];
+    const surveyed = game.carriedRelic === 'survey_map' ? nextMapNodes(map, map.activeNode ?? last) : [];
     const hints = hearthBattleHints(game, map, current);
     const visited = new Set(game.visited);
     const remaining = new Set(map.activeNode === null ? nextMapNodes(map, last) : [map.activeNode]);

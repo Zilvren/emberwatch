@@ -28,18 +28,28 @@ export function trainingBlocked(skill: CampSkill, learned: readonly string[], su
 }
 
 export const CAMP_RELICS = [
-    { id: 'survey_map', name: '勘测底图', price: 6, effect: '勘明下一步的搜刮地点，显示可获得的物资点范围。' },
-    { id: 'salvage_magnet', name: '拾荒磁石', price: 10, effect: '每次搜刮地点，额外获得 1 物资点。' },
-    { id: 'keeper_watch', name: '止动怀表', price: 16, effect: '每场战斗的首回合，打出的第一张技能牌消耗 0 体力。' },
+    { id: 'survey_map', name: '勘测底图', price: 6, initialStock: 3, effect: '勘明下一步的搜刮地点，显示可获得的物资点范围。' },
+    { id: 'salvage_magnet', name: '拾荒磁石', price: 10, initialStock: 3, effect: '每次搜刮地点，额外获得 1 物资点。' },
+    { id: 'keeper_watch', name: '止动怀表', price: 16, initialStock: 3, effect: '每场战斗的首回合，打出的第一张技能牌消耗 0 体力。' },
 ] as const;
 export type CampRelic = typeof CAMP_RELICS[number];
 export type CampRelicId = CampRelic['id'];
+export type CampRelicStock = Partial<Record<CampRelicId, number>>;
 
-export function ownsRelic(holder: { readonly permanentRelics?: readonly CampRelicId[] }, id: CampRelicId): boolean {
-    return holder.permanentRelics?.some(owned => owned === id) ?? false;
+export function campRelic(id: unknown): CampRelic | undefined {
+    return CAMP_RELICS.find(relic => relic.id === id);
 }
 
-export function relicPurchaseBlocked(relic: CampRelic, owned: readonly CampRelicId[], points: number): string {
-    if (owned.indexOf(relic.id) >= 0) return '已持有';
+export function stockedCampRelics(stock: Readonly<CampRelicStock> | undefined): CampRelic[] {
+    return CAMP_RELICS.filter(relic => (stock?.[relic.id] ?? 0) > 0);
+}
+
+export function relicShopRemaining(relic: CampRelic, sales: Readonly<CampRelicStock> | undefined): number {
+    return Math.max(0, relic.initialStock - (sales?.[relic.id] ?? 0));
+}
+
+export function relicPurchaseBlocked(relic: CampRelic, remaining: number, warehouse: Readonly<CampRelicStock> | undefined, points: number): string {
+    if (remaining === 0) return '已售罄';
+    if (warehouse?.[relic.id] === Number.MAX_SAFE_INTEGER) return '库存已满';
     return points < relic.price ? `还差 ${relic.price - points} 物资点` : '';
 }

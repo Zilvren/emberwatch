@@ -5,15 +5,16 @@ import { ASHEN_MAP_LAST_LAYER, ASHEN_MAP_OUTER_LANE, expeditionRoomId, nextMapNo
 import { TRAIL_LANDMARKS, siteProfile, trailOfferRule, trailPace } from '../content/ExplorationTrail';
 import { EntryTierId, entryTier } from '../content/EntryTiers';
 import { battleEnemies, currentLabyrinthEnemyId, hasLivingEnemy, labyrinthEncounterPool, labyrinthRoomEncounters, validEnemyActions, type BattleEnemy } from '../content/LabyrinthEnemies';
-import { CAMP_RELICS, CAMP_SKILLS, type CampRelicId } from '../content/GateCamp';
+import { CAMP_RELICS, CAMP_SKILLS, campRelic, type CampRelicId, type CampRelicStock } from '../content/GateCamp';
 import { isPhase } from './GamePhase';
 import { CAMP_TASKS, ENTER_LABYRINTH, type TaskRewards } from '../content/CampTasks';
 import { completeTask } from '../systems/TaskRules';
 import type { Battle, CombatCard, OwnedCard, Phase, Rewards, Settlement } from '../RulesTypes';
 import { BAG_CAPACITY, MAX_SUPPLY_POINTS, SAFE_BOX_CAPACITY, SAFE_BOX_ZONE } from '../RulesTypes';
 import { CALM_LIMIT, CALM_PER_TURN, MAX_CALM_LIMIT, MAX_BONUS_STAMINA } from '../systems/LabyrinthCombat';
+export const GAME_STATE_VERSION = 6;
 export interface GameState {
-    schemaVersion: 5;
+    schemaVersion: typeof GAME_STATE_VERSION;
     scenarioId: string;
     scenarioVersion: number;
     seed: number;
@@ -25,7 +26,9 @@ export interface GameState {
     taskRewards: TaskRewards;
     supplies: number;
     campSkills?: string[];
-    permanentRelics?: CampRelicId[];
+    relicShopSales?: CampRelicStock;
+    storedRelics?: CampRelicStock;
+    carriedRelic?: CampRelicId;
     entryTier: EntryTierId | null;
     health: number;
     cards: OwnedCard[];
@@ -69,6 +72,17 @@ function text(value: unknown, name: string, max = 5000): void {
 }
 function list(value: unknown, max: number, name: string): void {
     requireValue(value, Array.isArray(value) && value.length <= max, name);
+}
+
+function validateRelicCounts(counts: CampRelicStock | undefined, labyrinth: boolean, name: string): void {
+    if (counts === undefined) return;
+    object(counts, name);
+    requireValue(counts, labyrinth, `${name} scenario`);
+    for (const id of Object.keys(counts)) {
+        const relic = campRelic(id);
+        requireValue(id, !!relic, `${name} kind`);
+        integer(counts[relic!.id], 1, Number.MAX_SAFE_INTEGER, `${name} count`);
+    }
 }
 
 function validateFistBattle(
@@ -297,7 +311,7 @@ export function validateGameState(
 ): GameState {
     object(raw, 'state');
     const s = migrateLegacyGameState(raw, definitions) as GameState;
-    integer(s.schemaVersion, 5, 5, 'schemaVersion');
+    integer(s.schemaVersion, GAME_STATE_VERSION, GAME_STATE_VERSION, 'schemaVersion');
     text(s.scenarioId, 'scenarioId', 80);
     integer(s.scenarioVersion, 1, 100000, 'scenarioVersion');
     const scenario = getScenario(s.scenarioId, s.scenarioVersion);
@@ -309,10 +323,12 @@ export function validateGameState(
             s.campSkills.every(id => CAMP_SKILLS.some(skill => skill.id === id &&
                 (!skill.requires || learned.has(skill.requires)))), 'camp skill prerequisites');
     }
-    if (s.permanentRelics !== undefined) {
-        list(s.permanentRelics, CAMP_RELICS.length, 'permanent relics');
-        requireValue(s.permanentRelics, !!scenario.labyrinth && new Set(s.permanentRelics).size === s.permanentRelics.length &&
-            s.permanentRelics.every(id => CAMP_RELICS.some(relic => relic.id === id)), 'permanent relic ownership');
+    validateRelicCounts(s.storedRelics, !!scenario.labyrinth, 'stored relic');
+    validateRelicCounts(s.relicShopSales, !!scenario.labyrinth, 'relic shop sales');
+    if (s.carriedRelic !== undefined) {
+        const relic = campRelic(s.carriedRelic);
+        requireValue(s.carriedRelic, !!relic && !!s.storedRelics?.[relic.id] &&
+            (s.phase === 'map' || s.phase === 'battle' || s.phase === 'rewards' || s.phase === 'rest'), 'carried relic');
     }
     integer(s.seed, 0, 0xffffffff, 'seed');
     integer(s.randomState, 1, 0xffffffff, 'randomState');
@@ -694,7 +710,7 @@ export function validateGameState(
     requireValue(s.nextId, s.nextId >= highestId, 'nextId');
     // An explicit field list prevents prototype keys and future fields from entering the model.
     const result: GameState = {
-        schemaVersion: 5,
+        schemaVersion: GAME_STATE_VERSION,
         scenarioId: s.scenarioId,
         scenarioVersion: s.scenarioVersion,
         seed: s.seed,
@@ -706,7 +722,9 @@ export function validateGameState(
         taskRewards: { ...s.taskRewards },
         supplies: s.supplies,
         ...(s.campSkills === undefined ? {} : { campSkills: [...s.campSkills] }),
-        ...(s.permanentRelics === undefined ? {} : { permanentRelics: [...s.permanentRelics] }),
+        ...(s.relicShopSales === undefined ? {} : { relicShopSales: { ...s.relicShopSales } }),
+        ...(s.storedRelics === undefined ? {} : { storedRelics: { ...s.storedRelics } }),
+        ...(s.carriedRelic === undefined ? {} : { carriedRelic: s.carriedRelic }),
         entryTier: savedTier,
         health: s.health,
         cards: s.cards,
@@ -789,12 +807,14 @@ function validateBattleEnemy(member: BattleEnemy, scenario: GameScenario, group:
 export function migrateLegacyGameState(raw: unknown, definitions: Readonly<Record<string, CardDefinition>> = CARD): unknown {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
     const { schemaVersion } = raw as { schemaVersion?: number };
-    if (schemaVersion !== undefined && [2, 3, 4, 5].indexOf(schemaVersion) < 0) return raw;
+    if (schemaVersion !== undefined && [2, 3, 4, 5, GAME_STATE_VERSION].indexOf(schemaVersion) < 0) return raw;
     const s = JSON.parse(JSON.stringify(raw));
     const scenario = getScenario(s.scenarioId, s.scenarioVersion);
-    if (scenario.kind === 'tutorial' && schemaVersion === 5)
-        return migrateLegacyToLabyrinth(s, definitions);
-    if (schemaVersion === 5) return raw;
+    if (schemaVersion === GAME_STATE_VERSION)
+        return scenario.kind === 'tutorial' ? migrateLegacyToLabyrinth(s, definitions) : raw;
+    if (schemaVersion === 5)
+        return migrateRelicStock(scenario.kind === 'tutorial' ? migrateLegacyToLabyrinth(s, definitions) : s,
+            !!scenario.labyrinth || scenario.kind === 'tutorial');
     if (schemaVersion === 4 && s.scenarioId === 'ashen-labyrinth' && s.battle) {
         const enemy = currentLabyrinthEnemyId(s.battle.enemy);
         if (enemy !== s.battle.enemy) s.battle.enemy = enemy;
@@ -821,10 +841,10 @@ export function migrateLegacyGameState(raw: unknown, definitions: Readonly<Recor
         }
     }
     if (s.phase === 'journal') s.phase = 'shelter';
-    if (scenario.kind === 'tutorial') return migrateLegacyToLabyrinth({ ...s, mapClears: clears }, definitions);
+    if (scenario.kind === 'tutorial')
+        return migrateRelicStock(migrateLegacyToLabyrinth({ ...s, mapClears: clears }, definitions), true);
     if (schemaVersion !== 4) s.expeditionMap = null;
     if (schemaVersion === undefined || schemaVersion === 2) upgradeLegacyInventory(s, definitions);
-    s.schemaVersion = 5;
     s.mapClears = clears;
     s.taskRewards = {};
     if (scenario.labyrinth && (s.phase !== 'shelter' || s.settlement || s.day > scenario.initialDay)) {
@@ -833,7 +853,21 @@ export function migrateLegacyGameState(raw: unknown, definitions: Readonly<Recor
     }
     delete s.milestones;
     delete s.journalEntries;
-    return s;
+    return migrateRelicStock(s, !!scenario.labyrinth);
+}
+
+function migrateRelicStock(state: any, labyrinth: boolean): unknown {
+    const { permanentRelics, ...upgraded } = state;
+    upgraded.schemaVersion = GAME_STATE_VERSION;
+    if (permanentRelics !== undefined) {
+        list(permanentRelics, CAMP_RELICS.length, 'permanent relics');
+        requireValue(permanentRelics, labyrinth && new Set(permanentRelics).size === permanentRelics.length &&
+            permanentRelics.every((id: unknown) => !!campRelic(id)), 'permanent relic ownership');
+        const stock: CampRelicStock = {};
+        for (const id of permanentRelics as CampRelicId[]) stock[id] = 1;
+        upgraded.storedRelics = stock;
+    }
+    return upgraded;
 }
 
 function migrateLegacyToLabyrinth(raw: any, definitions: Readonly<Record<string, CardDefinition>>): any {
@@ -858,7 +892,7 @@ function migrateLegacyToLabyrinth(raw: any, definitions: Readonly<Record<string,
         : undefined;
     return {
         ...raw,
-        schemaVersion: 5,
+        schemaVersion: GAME_STATE_VERSION,
         scenarioId: ASHEN_LABYRINTH_SCENARIO.id,
         scenarioVersion: ASHEN_LABYRINTH_SCENARIO.version,
         phase: 'shelter',

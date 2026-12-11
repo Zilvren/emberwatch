@@ -7,25 +7,33 @@ export class WebViewport extends Component {
     frameGameOnDesktop = false;
 
     private frameStyle: HTMLStyleElement | null = null;
+    private readonly framePolicy = new ResolutionPolicy(
+        ResolutionPolicy.ContainerStrategy.PROPORTION_TO_FRAME,
+        ResolutionPolicy.ContentStrategy.SHOW_ALL,
+    );
 
     onEnable(): void {
         const host = typeof document !== 'undefined' && document.getElementById('GameDiv');
         if (this.frameGameOnDesktop && host && !sys.isMobile) {
             this.frameStyle = document.createElement('style');
             this.frameStyle.textContent = `
+                html, body { background: #1b191e; }
                 #GameDiv {
+                    --frame-border: clamp(6px, 1.5vmin, 20px);
+                    position: absolute;
+                    inset: 0;
+                    margin: auto;
+                    max-width: calc(1280px + 2 * var(--frame-border));
+                    max-height: calc(800px + 2 * var(--frame-border));
                     box-sizing: border-box;
                     background: #1b191e;
-                    border: clamp(6px, 1.5vmin, 20px) solid #1b191e;
+                    border: var(--frame-border) solid #1b191e;
                 }
-                #Cocos3dGameContainer { max-width: 1280px; max-height: 800px; }
             `;
             document.head.appendChild(this.frameStyle);
-            // Cocos measures this centered container for both its framebuffer and pointer coordinates.
-            view.setDesignResolutionSize(1440, 900, new ResolutionPolicy(
-                ResolutionPolicy.ContainerStrategy.PROPORTION_TO_FRAME,
-                ResolutionPolicy.ContentStrategy.SHOW_ALL,
-            ));
+            // Cocos measures GameDiv when sizing the canvas and mapping pointer coordinates.
+            window.addEventListener('resize', this.resizeFrame);
+            this.resizeFrame();
             return;
         }
 
@@ -37,12 +45,17 @@ export class WebViewport extends Component {
 
     onDisable(): void {
         if (this.frameStyle) {
+            window.removeEventListener('resize', this.resizeFrame);
             this.frameStyle.remove();
             this.frameStyle = null;
             view.setDesignResolutionSize(1440, 900, ResolutionPolicy.SHOW_ALL);
         }
         if (typeof window !== 'undefined') window.removeEventListener('resize', this.resize);
     }
+
+    private resizeFrame = () => {
+        view.setDesignResolutionSize(1440, 900, this.framePolicy);
+    };
 
     private resize = () => {
         const dpr = screen.devicePixelRatio;

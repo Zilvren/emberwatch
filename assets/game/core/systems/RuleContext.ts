@@ -20,7 +20,7 @@ export type CombatState = Pick<
     | 'supplies'
     | 'fistUnlocks'
     | 'campSkills'
-    | 'permanentRelics'
+    | 'carriedRelic'
 >;
 type NodeCompletionState = Pick<GameState, 'expeditionMap' | 'fixedDone' | 'pathIndex' | 'phase' | 'visited'>;
 export type RewardState = NodeCompletionState & Pick<
@@ -31,7 +31,8 @@ export type ExplorationState = NodeCompletionState & Pick<
     GameState,
     | 'day'
     | 'seed'
-    | 'permanentRelics'
+    | 'carriedRelic'
+    | 'storedRelics'
     | 'health'
     | 'battle'
     | 'entryTier'
@@ -55,6 +56,8 @@ export type ShelterState = Pick<
     | 'revision'
     | 'settlement'
     | 'storedSupplies'
+    | 'storedRelics'
+    | 'carriedRelic'
     | 'mapClears'
     | 'supplies'
     | 'synthesisRewardBoosts'

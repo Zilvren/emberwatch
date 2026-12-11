@@ -6,7 +6,7 @@ import { labyrinthRoomEncounters } from '../content/LabyrinthEnemies';
 import { createExplorationTrail, enterMapRoom } from '../content/ExplorationTrail';
 import { Random } from '../Random';
 import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route } from '../RulesTypes';
-import { ownsRelic } from '../content/GateCamp';
+import { atGateCamp, campRelic, type CampRelicId } from '../content/GateCamp';
 import { CombatRules } from './CombatRules';
 import { InventoryRules } from './InventoryRules';
 import { RuleFeedback, ExplorationState, completeExplorationNode } from './RuleContext';
@@ -58,7 +58,7 @@ export class ExplorationRules {
         this.state.returnElapsed = 0;
         return this.feedback.result(true, '进入地下迷宫，继续本次探索。');
     }
-    start(tierId?: EntryTierId): ActionResult {
+    start(tierId?: EntryTierId, relicId?: CampRelicId): ActionResult {
         if (this.state.phase !== 'shelter')
             return this.feedback.result(false, '当前不能出发。');
         const usesStamina = this.scenario.battleResource === 'stamina';
@@ -66,6 +66,12 @@ export class ExplorationRules {
         if (usesStamina && !tier) return this.feedback.result(false, '进入档位不存在。');
         if (tier && this.state.supplies < tier.cost)
             return this.feedback.result(false, '物资不足以支付该档位入场费。');
+        if (relicId !== undefined) {
+            const relic = campRelic(relicId);
+            if (!atGateCamp({ scenario: this.scenario, phase: this.state.phase }) ||
+                !relic || !(this.state.storedRelics?.[relic.id] ?? 0))
+                return this.feedback.result(false, '仓库里没有可带出的这件遗物。');
+        }
         const map = this.scenario.id === ASHEN_LABYRINTH_SCENARIO.id
             ? createExplorationTrail(this.state.seed, this.state.day, this.scenario.nodes)
             : null;
@@ -73,6 +79,8 @@ export class ExplorationRules {
             this.inventory.spend(tier.cost);
             this.state.entryTier = tier.id;
         }
+        // Reserve the copy for this expedition; settlement consumes it once.
+        this.state.carriedRelic = relicId;
         this.state.route = null;
         this.state.expeditionMap = map;
         this.state.fixedDone = false;
@@ -158,7 +166,7 @@ export class ExplorationRules {
                 definition.supplies[0] === definition.supplies[1]
                     ? definition.supplies[0]
                     : this.random.int(definition.supplies[0], definition.supplies[1]);
-            const supplies = Math.min(rolled + (ownsRelic(this.state, 'salvage_magnet') ? 1 : 0),
+            const supplies = Math.min(rolled + Number(this.state.carriedRelic === 'salvage_magnet'),
                 MAX_SUPPLY_POINTS - this.state.supplies);
             if (this.scenario.fieldDeck) {
                 this.collectSupplies(node, supplies, definition.discover ? 3 : 0);

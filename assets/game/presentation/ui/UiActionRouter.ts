@@ -6,7 +6,7 @@ import type { UiState } from './UiState';
 import { entryTier, affordableEntryTier } from '../../core/content/EntryTiers';
 import { initialRecipeBrowse, recipeBrowse } from './RecipePanelModel';
 import { atGateCamp, CAMP_SHELF_PAGE_SIZE, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
-import { CAMP_RELICS, CAMP_SKILLS } from '../../core/content/GateCamp';
+import { CAMP_RELICS, CAMP_SKILLS, campRelic } from '../../core/content/GateCamp';
 import { battlePileEntries, isCardPile, PILE_PAGE_SIZE } from '../cards/BattlePileModel';
 export type UiSound = 'tap' | 'loot' | 'heal';
 export interface UiActions {
@@ -204,9 +204,16 @@ export class UiActionRouter {
             const tier = entryTier(id.slice(11));
             if (!tier || g.supplies < tier.cost) return;
             this.ui.entryTier = tier.id;
+        } else if (id === 'entry-relic' && this.ui.overlay === 'entry' && atGateCamp(g)) {
+            const relic = campRelic(event.payload);
+            if (event.payload && (!relic || !g.storedRelics?.[relic.id])) return;
+            this.ui.entryRelic = relic?.id;
         } else if (id === 'entry-confirm' && this.ui.overlay === 'entry') {
-            const result = this.session.execute({ type: 'start', tier: this.ui.entryTier });
-            if (result.ok) this.ui.overlay = null;
+            const result = this.session.execute({ type: 'start', tier: this.ui.entryTier, relic: this.ui.entryRelic });
+            if (result.ok) {
+                this.ui.overlay = null;
+                this.ui.entryRelic = undefined;
+            }
             this.actions.message(result.message, result.ok);
             this.actions.refresh();
             return;
@@ -370,6 +377,7 @@ export class UiActionRouter {
         this.ui.campSkill = null;
         this.ui.shopRelic = CAMP_RELICS[0].id;
         this.ui.stockPage = 0;
+        this.ui.warehouseTab = 'supplies';
         this.ui.warehouseKind = '';
         this.actions.refresh();
     }
@@ -411,14 +419,20 @@ export class UiActionRouter {
             return;
         } else if (page === 'camp-journal' && id === 'camp-audio') this.actions.toggleAudio();
         else if (page === 'camp-warehouse') {
-            const stock = warehousePage(g, this.ui.stockPage);
-            if (id === 'camp-stock-prev' || id === 'camp-stock-next') {
+            const stock = warehousePage(g, this.ui.stockPage, this.ui.warehouseTab);
+            if (id === 'camp-stock-supplies' || id === 'camp-stock-relics') {
+                const tab = id === 'camp-stock-relics' ? 'relics' : 'supplies';
+                if (tab === this.ui.warehouseTab) return;
+                this.ui.warehouseTab = tab;
+                this.ui.stockPage = 0;
+                this.ui.warehouseKind = '';
+            } else if (id === 'camp-stock-prev' || id === 'camp-stock-next') {
                 this.ui.stockPage = Math.max(0, Math.min(stock.pages - 1, stock.current + (id === 'camp-stock-next' ? 1 : -1)));
                 this.ui.warehouseKind = '';
             } else if (stock.items.indexOf(kind) < 0) return;
             else if (id === 'camp-stock-inspect')
                 this.ui.warehouseKind = kind;
-            else if (id === 'camp-stock-sell' && kind === this.ui.warehouseKind) {
+            else if (id === 'camp-stock-sell' && this.ui.warehouseTab === 'supplies' && kind === this.ui.warehouseKind) {
                 this.actions.act({ type: 'redeem-supply', kind }, 'loot');
                 return;
             } else return;
@@ -503,6 +517,7 @@ export class UiActionRouter {
     private openEntry(): void {
         if (this.session.view.scenario.battleResource === 'stamina') {
             this.ui.entryTier = affordableEntryTier(this.session.view.supplies);
+            this.ui.entryRelic = undefined;
             this.ui.overlay = 'entry';
             this.actions.refresh();
         } else this.actions.act({ type: 'start' });

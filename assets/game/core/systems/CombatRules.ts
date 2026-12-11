@@ -13,7 +13,7 @@ import {
 import { InventoryRules } from './InventoryRules';
 import { RuleFeedback, CombatState } from './RuleContext';
 import { entryTier } from '../content/EntryTiers';
-import { CAMP_SKILLS, ownsRelic } from '../content/GateCamp';
+import { CAMP_SKILLS } from '../content/GateCamp';
 import { FistCombat } from './FistCombat';
 import {
     advanceCalmRound, applyLabyrinthEffect, bloodErosionDamage, consumeCalibration, consumeDiscount,
@@ -210,7 +210,7 @@ export class CombatRules {
             this.drawCards(4);
             this.beginPlayerTurn(false);
         } else this.beginPlayerTurn();
-        if (this.state.battle.calm && ownsRelic(this.state, 'keeper_watch'))
+        if (this.state.battle.calm && this.state.carriedRelic === 'keeper_watch')
             this.state.battle.calm.freeSkill = true;
         if (this.scenario.labyrinth && this.state.campSkills?.length) {
             for (const skill of CAMP_SKILLS) {

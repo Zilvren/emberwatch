@@ -167,7 +167,7 @@ test('v2 armor saves migrate to health and preserve the existing draw and discar
     assert.deepEqual(resumed.game.exportState(), baseline);
     ok(resumed.execute({ type: 'end-turn' }));
     const current = JSON.parse(storage.getItem(repo.key));
-    assert.equal(current.version, 5);
+    assert.equal(current.version, 6);
     assert.ok(!Object.hasOwn(current.state, 'logs'));
     assert.equal(storage.getItem(repo.key + '.backup'), encoded);
 

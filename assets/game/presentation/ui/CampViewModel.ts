@@ -1,5 +1,6 @@
 import type { GameReadModel } from '../../core/GameReadModel';
 import { CAMP_TASKS } from '../../core/content/CampTasks';
+import { stockedCampRelics } from '../../core/content/GateCamp';
 export { atGateCamp } from '../../core/content/GateCamp';
 
 export const CAMP_PAGES = ['camp-skills', 'camp-warehouse', 'camp-journal', 'camp-keeper'] as const;
@@ -30,16 +31,20 @@ export function campShelfPage<T>(items: readonly T[], page: number) {
     const first = current * CAMP_SHELF_PAGE_SIZE;
     return { current, pages, items: items.slice(first, first + CAMP_SHELF_PAGE_SIZE) };
 }
-export function warehousePage(game: GameReadModel, page: number) {
+export type WarehouseTab = 'supplies' | 'relics';
+
+export function warehousePage(game: GameReadModel, page: number, tab: WarehouseTab = 'supplies') {
     const stored = game.storedSupplies ?? {};
-    const kinds = Object.keys(stored).filter(kind => game.content.cards[kind]?.role === 'supply' && stored[kind] > 0);
+    const kinds = tab === 'relics'
+        ? stockedCampRelics(game.storedRelics).map(item => item.id)
+        : Object.keys(stored).filter(kind => game.content.cards[kind]?.role === 'supply' && stored[kind] > 0);
     return { ...campShelfPage(kinds, page), slots: Math.min(kinds.length, CAMP_SHELF_PAGE_SIZE) };
 }
 
 const KEEPER_LINES = [
-    { line: '“这些老物件经得起折腾。挑中哪件，往后进门都带在身上。”', next: '问问练功的事' },
+    { line: '“换来的遗物先存在仓库。每次进门带上一件，走完这一趟，它的用处也就尽了。”', next: '问问练功的事' },
     { line: '“左边那盏灯是给练功的人留的。牌能丢，自己学会的本事，门收不走。”', next: '问问仓库的事' },
-    { line: '“好东西先带回来，搁右边的箱子。缺物资点时，在仓库里就能卖。”', next: '问问遗物的事' },
+    { line: '“右边的仓库分开放物资卡和遗物。缺物资点时，可以在那儿卖物资卡。”', next: '问问遗物的事' },
 ];
 
 export function nextKeeperTopic(current: number): number {

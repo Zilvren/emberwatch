@@ -1,5 +1,5 @@
 import { _decorator, Component, instantiate, Label, Sprite, SpriteAtlas, SpriteFrame } from 'cc';
-import { CAMP_RELICS, ownsRelic, relicPurchaseBlocked, type CampRelicId } from '../../core/content/GateCamp';
+import { CAMP_RELICS, relicPurchaseBlocked, relicShopRemaining, type CampRelicId } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from './ButtonAction';
 import { place, placeDetail, placeLedges, placePager, roomLayout, shelfSlots } from './CampRoomLayout';
@@ -49,8 +49,9 @@ export class CampRelicShop extends Component {
             slot.actionId = 'camp-relic-' + item.id;
             slot.payload = item.id;
             slot.setText(item.name);
+            const remaining = relicShopRemaining(item, game.relicShopSales);
             surface.getChildByName('Price')!.getComponent(Label)!.string =
-                ownsRelic(game, item.id) ? '已持有' : item.price + ' 物资点';
+                `${item.price} 物资点 · ${remaining > 0 ? `×${remaining}` : '售罄'}`;
             const icon = surface.getChildByName('Object')!.getComponent(Sprite)!;
             icon.spriteFrame = this.artwork.getSpriteFrame(item.id) ?? this.fallbackArt;
             surface.getChildByName('SelectionMark')!.active = item.id === relic.id;
@@ -62,10 +63,11 @@ export class CampRelicShop extends Component {
         desk.getChildByName('Emblem')!.getComponent(Sprite)!.spriteFrame = this.artwork.getSpriteFrame(relic.id) ?? this.fallbackArt;
         desk.getChildByName('DetailMeta')!.getComponent(Label)!.string = `现有 ${game.supplies} 物资点`;
         this.nameLabel.string = relic.name;
-        this.effect.string = relic.effect;
-        const blocked = relicPurchaseBlocked(relic, game.permanentRelics ?? [], game.supplies);
+        this.effect.string = `${relic.effect}\n携带后，探索结束时消耗。`;
+        const remaining = relicShopRemaining(relic, game.relicShopSales);
+        const blocked = relicPurchaseBlocked(relic, remaining, game.storedRelics, game.supplies);
         this.exchange.payload = relic.id;
-        this.exchange.setText(blocked || `兑换　·　${relic.price} 物资点`);
+        this.exchange.setText(blocked || `兑换一件 · ${relic.price} 物资点`);
         this.exchange.setEnabled(!blocked);
         const footer = this.folio.node.parent!;
         place(footer.getChildByName('camp-talk')!, -frame.inner / 2 + 69, 0);

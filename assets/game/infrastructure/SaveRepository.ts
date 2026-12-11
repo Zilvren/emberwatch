@@ -1,6 +1,6 @@
 import { createCardSet } from '../core/content/ContentRegistry';
 import { FIELD_SCENARIO, RUN_DECK_SCENARIO, getScenario, type GameScenario } from '../core/content/GameScenario';
-import { GameState, validateGameState } from '../core/state/GameState';
+import { GAME_STATE_VERSION, GameState, validateGameState } from '../core/state/GameState';
 import type { RunPersistence, SaveLoad } from '../application/RunPersistence';
 export type { SaveLoad } from '../application/RunPersistence';
 export interface SaveStorage {
@@ -168,7 +168,7 @@ export class SaveRepository implements RunPersistence {
     private decode(text: string): GameState {
         const envelope = JSON.parse(text);
         if (envelope?.format !== 'the-end-save') throw new Error('存档格式无效。');
-        if ([1, 2, 3, 4, 5].indexOf(envelope.version) < 0)
+        if ([1, 2, 3, 4, 5, GAME_STATE_VERSION].indexOf(envelope.version) < 0)
             throw new SaveReadError('存档版本暂不受支持，原存档已保留。', true);
         const { checksum, ...body } = envelope;
         if (checksum !== hash(JSON.stringify(body))) throw new Error('存档完整性校验失败。');
@@ -234,7 +234,7 @@ export class SaveRepository implements RunPersistence {
         try {
             const body = {
                 format: 'the-end-save',
-                version: 5,
+                version: GAME_STATE_VERSION,
                 savedAt: new Date().toISOString(),
                 catalogHash: this.catalogHash(getScenario(state.scenarioId, state.scenarioVersion), state),
                 state: validateGameState(state, this.content.cards),

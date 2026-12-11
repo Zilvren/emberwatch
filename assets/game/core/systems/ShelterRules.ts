@@ -32,6 +32,15 @@ export class ShelterRules {
         }
         return count;
     }
+    consumeCarriedRelic(): void {
+        const id = this.state.carriedRelic;
+        const stock = this.state.storedRelics;
+        if (id === undefined || stock === undefined) return;
+        const count = stock[id] ?? 0;
+        if (count <= 1) delete stock[id];
+        else stock[id] = count - 1;
+        this.state.carriedRelic = undefined;
+    }
     private finishReturn(reason: 'clear' | 'extract'): ActionResult {
         const extracting = reason === 'extract';
         const discoveries = this.state.cards.filter((card) => card.found && this.content.cards[card.kind].role !== 'supply').length;
@@ -58,6 +67,7 @@ export class ShelterRules {
         this.state.synthesisRewardBoosts = {};
         this.state.synthesisBoostedRecipes = [];
         this.state.synthesisMaterialBoostedRecipes = [];
+        this.consumeCarriedRelic();
         this.state.phase = 'shelter';
         this.state.day++;
         if (extracting) {

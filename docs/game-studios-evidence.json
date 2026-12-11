@@ -1,5 +1,67 @@
 {
   "schemaVersion": 1,
+  "relicLoadout20261211": {
+    "project": "The end / emberwatch",
+    "date": "2026-12-11",
+    "branch": "feat/cyb/202612",
+    "baseCommit": "ed3d19d",
+    "status": "局外遗物已实装并通过 Pink/Cocos Web Desktop 专项验证。",
+    "design": "docs/designs/ui/wasteland-page-redesign.md",
+    "implementation": [
+      "assets/game/core/SurvivalGame.ts",
+      "assets/game/core/systems/ExplorationRules.ts",
+      "assets/game/core/systems/ShelterRules.ts",
+      "assets/game/core/state/GameState.ts",
+      "assets/game/presentation/platform/WebViewport.ts",
+      "assets/prefabs/screens/CampWarehouseScreen.prefab",
+      "assets/prefabs/ui/EntryTierPopup.prefab"
+    ],
+    "checks": [
+      {
+        "claim": "商店、遗物仓库与出发槽",
+        "status": "SUPPORTED",
+        "evidence": "1440×900 和 1024×768 共 36 次原生操作。核对同名遗物重复购买、余额不足、物资卡与遗物标签、实时调整窗口、键盘与鼠标选择、取消出发、续档与撤离扣除一件。",
+        "report": "output/playwright/relic-loadout-20261211/verification.json"
+      },
+      {
+        "claim": "战败消耗与再次出发",
+        "status": "SUPPORTED",
+        "evidence": "常规与减少动态效果下共 70 次原生操作。拾荒磁石带入后增加搜刮收益，战败返营消耗一件，下一趟可留空。两组浏览器专项无运行时或控制台错误。",
+        "report": "output/playwright/relic-loadout-20261211/defeat/verification.json"
+      },
+      {
+        "claim": "规则、兼容存档与构建",
+        "status": "SUPPORTED",
+        "evidence": "遗物规则测试通过，覆盖继续深入、通关返营、撤离、战败、怀表效果及旧档迁移。类型检查、架构检查及 Pink/Cocos Web Desktop 构建通过。全量 290 项，203 项通过、87 项失败，失败项均已在改动前的 286 项基线中复现。",
+        "buildLog": "temp/builder/log/web-desktop-build-1796978083716.log"
+      }
+    ],
+    "stockUpdate": {
+      "date": "2026-12-11",
+      "implementation": [
+        "assets/game/core/content/GateCamp.ts",
+        "assets/game/core/state/GameState.ts",
+        "assets/game/presentation/ui/CampRelicShop.ts"
+      ],
+      "checks": [
+        {
+          "claim": "每种遗物初始 3 件，逐件售出并保存",
+          "status": "SUPPORTED",
+          "evidence": "两种浏览器尺寸共 38 次原生操作，核对三种遗物均为初始 3 件、逐件减少、售罄停用、刷新后保留销量、撤离不补货。已查看初始和售罄状态截图。",
+          "report": "output/playwright/relic-shop-stock-20261211/verification.json"
+        },
+        {
+          "claim": "旧档、返营与构建回归",
+          "status": "SUPPORTED",
+          "evidence": "规则测试核对旧档默认库存、已持有遗物保留、通关与战败不补货、新档恢复初始库存。战败浏览器专项 70 次操作通过。类型、架构及 Web Desktop 构建通过。全量测试 203 项通过、87 项失败，失败名单与上次一致。",
+          "report": "output/playwright/relic-shop-stock-20261211/defeat/verification.json",
+          "buildLog": "temp/builder/log/web-desktop-build-1796980255995.log"
+        }
+      ]
+    },
+    "scope": "局内遗物的单趟有效期已确认，具体内容与获取入口待设计。",
+    "archive": "viking://~/resources/projects/the-end/docs/game-studios-evidence.json"
+  },
   "defeatTransition20261202": {
     "project": "The end / emberwatch",
     "date": "2026-12-02",

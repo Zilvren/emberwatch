@@ -118,10 +118,10 @@ export class GameRenderer extends NativeViewWriter {
                 if (counter.active) counter.getComponent(CampRelicShop)!.render(g, this.ui.shopRelic);
             } else if (screenKey === 'camp-skills') screen.getComponentInChildren(CampSkillTree)!.render(g, this.ui.campSkill);
             else if (screenKey === 'camp-warehouse') {
-                const page = warehousePage(g, this.ui.stockPage);
+                const page = warehousePage(g, this.ui.stockPage, this.ui.warehouseTab);
                 this.ui.stockPage = page.current;
                 if (page.items.indexOf(this.ui.warehouseKind) < 0) this.ui.warehouseKind = '';
-                screen.getComponentInChildren(CampWarehouse)!.render(g, page, this.ui.warehouseKind);
+                screen.getComponentInChildren(CampWarehouse)!.render(g, page, this.ui.warehouseKind, this.ui.warehouseTab);
             }
             else if (screenKey === 'camp-journal') {
                 const journal = screen.getComponentInChildren(CampTaskJournal)!;

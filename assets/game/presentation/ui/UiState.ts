@@ -1,5 +1,5 @@
 import { initialRecipeBrowse, RecipeBrowseState } from './RecipePanelModel';
-import type { CampPage } from './CampViewModel';
+import type { CampPage, WarehouseTab } from './CampViewModel';
 import { CAMP_RELICS, type CampRelicId } from '../../core/content/GateCamp';
 import type { BattlePile } from '../cards/BattlePileModel';
 import type { BagFilter, BagSort } from '../cards/InventoryViewModel';
@@ -36,8 +36,10 @@ export interface UiState {
     rewardContext: string;
     rewardPage: number;
     entryTier: 'emergency' | 'low' | 'standard' | 'high';
+    entryRelic: CampRelicId | undefined;
     campPage: CampPage | null;
     stockPage: number;
+    warehouseTab: WarehouseTab;
     warehouseKind: string;
     campSkill: string | null;
     shopRelic: CampRelicId;
@@ -68,8 +70,10 @@ export function initialUiState(): UiState {
         rewardContext: '',
         rewardPage: 0,
         entryTier: 'standard',
+        entryRelic: undefined,
         campPage: null,
         stockPage: 0,
+        warehouseTab: 'supplies',
         warehouseKind: '',
         campSkill: null,
         shopRelic: CAMP_RELICS[0].id,

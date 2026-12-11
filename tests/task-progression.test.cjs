@@ -119,7 +119,7 @@ test('v4 opening journal becomes camp, while a signed in-progress expedition is 
     assert.deepEqual(open().game.exportState(), loaded.game.exportState());
     ok(loaded.execute({ type: 'enter-node', id: 'threshold' }));
     assert.equal(storage.getItem(repo.key + '.backup'), original);
-    assert.equal(JSON.parse(storage.getItem(repo.key)).version, 5);
+    assert.equal(JSON.parse(storage.getItem(repo.key)).version, 6);
     assert.deepEqual(open().game.exportState(), loaded.game.exportState());
 });
 

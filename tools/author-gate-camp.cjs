@@ -313,8 +313,13 @@ function skillTree() {
 function warehouse() {
     const {g, content} = campPage('camp-warehouse', 'camp-storehouse.jpg');
     const {footer, back} = roomChrome(g, content, '物资仓库');
+    const tabs = g.node('StockTabs', content, 0, 0, 302, 42);
+    const suppliesTab = button(g, tabs, 'camp-stock-supplies', '物资卡', -77, 0, 148, 42, 'primary');
+    const relicsTab = button(g, tabs, 'camp-stock-relics', '遗物', 77, 0, 148, 42, 'secondary');
     displayLedges(g, content);
     const shelf = g.node('SupplyCards', content, 0, 0, 1, 1);
+    const relics = g.node('RelicShelf', content, 0, 0, 1, 1);
+    const exhibit = relicExhibit(g, relics, 'camp-stock-inspect');
     const ticket = g.node('ShelfTag', content, 0, 0, 180, 31);
     g.component(ticket, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
     g.component(ticket, N.script('PaperPanel'), {fill:N.color('35262a',238), line:N.color('a17a50',160),
@@ -328,6 +333,8 @@ function warehouse() {
     const pager = roomPager(g, footer, 'camp-stock');
     g.component(content, N.script('CampWarehouse'), {
         cardPrefab:N.asset(N.uuid('assets/prefabs/cards/SelectableCard.prefab'),'cc.Prefab'),
+        suppliesTab:suppliesTab.action, relicsTab:relicsTab.action, relicExhibit:exhibit.action,
+        relicArtwork:relicAtlas(), supplyArtwork:satchelFrame(),
         shelf:N.ref(shelf), ticketTemplate:N.ref(ticket), empty:N.ref(empty), sell:detail.primary, nameLabel:detail.name,
         description:detail.effect, value:detail.meta, ...pager});
     focusRoom(g, back.node);
@@ -376,20 +383,18 @@ function taskJournal() {
     saveCampPrefab(g);
 }
 
-function relicShop() {
-    const {g, content} = campPage('camp-keeper', 'keeper-stall.jpg');
-    const {footer} = roomChrome(g, content, '守门人商店');
-    const trays = g.node('DisplayTrays', content, 0, 0, 1, 1);
-    for (let row = 0; row < 3; row++) {
-        const tray = g.node('VelvetTray' + row, trays, 0, 0, 700, 180);
-        g.component(tray, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
-        g.component(tray, N.script('PaperPanel'), {fill:N.color('422c29'), line:N.color('b78c58',210),
-            innerLine:N.color('d9ac74',125), lineWidth:1.5, corner:5});
-        paintedProp(g, tray, 'Velvet', 'relic-display-velvet.jpg', 720, 450, 690, 168, 'c4a9a5');
-    }
-    displayLedges(g, content);
-    const shelf = g.node('RelicDisplay', content, 0, 0, 1, 1);
-    const lot = roomButton(g, shelf, 'Exhibit', '', 194, 184);
+function relicAtlas() {
+    return N.asset(N.uuid('assets/ashen-labyrinth/interface/relic-objects.plist'), 'cc.SpriteAtlas');
+}
+
+function satchelFrame() {
+    const meta = N.read('assets/ashen-labyrinth/interface/supply-satchel.png.meta');
+    const frame = Object.values(meta.subMetas).find(item => item.importer === 'sprite-frame');
+    return N.asset(frame.uuid, 'cc.SpriteFrame');
+}
+
+function relicExhibit(g, shelf, id) {
+    const lot = roomButton(g, shelf, id, '', 194, 184);
     lot.presentation.transparentSurface = true;
     const surface = lot.presentation.surface.__id__;
     const shadow = g.shape('ContactShadow', 0, 0, 108, 13, '1f171b', 104, true);
@@ -406,13 +411,28 @@ function relicShop() {
     const mark = g.node('SelectionMark', surface, 0, -86, 120, 9);
     shape(g, mark, 'Rule', 0, 0, 100, 2, 'f4c478');
     engraving(g, mark, 'Diamond', [[-5,0],[0,4],[5,0],[0,-4]], 'ffe3a3', 'ffe3a3', 0, true);
+    return lot;
+}
+
+function relicShop() {
+    const {g, content} = campPage('camp-keeper', 'keeper-stall.jpg');
+    const {footer} = roomChrome(g, content, '守门人商店');
+    const trays = g.node('DisplayTrays', content, 0, 0, 1, 1);
+    for (let row = 0; row < 3; row++) {
+        const tray = g.node('VelvetTray' + row, trays, 0, 0, 700, 180);
+        g.component(tray, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
+        g.component(tray, N.script('PaperPanel'), {fill:N.color('422c29'), line:N.color('b78c58',210),
+            innerLine:N.color('d9ac74',125), lineWidth:1.5, corner:5});
+        paintedProp(g, tray, 'Velvet', 'relic-display-velvet.jpg', 720, 450, 690, 168, 'c4a9a5');
+    }
+    displayLedges(g, content);
+    const shelf = g.node('RelicDisplay', content, 0, 0, 1, 1);
+    const lot = relicExhibit(g, shelf, 'Exhibit');
     const detail = roomDetail(g, content, 'supply-satchel', 'camp-buy-relic');
     roomButton(g, footer, 'camp-talk', '交谈', 138, 54);
     const pager = roomPager(g, footer, 'camp-relic');
-    const fallback = Object.values(N.read('assets/ashen-labyrinth/interface/supply-satchel.png.meta').subMetas).find(m=>m.importer==='sprite-frame');
     g.component(content, N.script('CampRelicShop'), {exhibit:lot.action,
-        artwork:N.asset(N.uuid('assets/ashen-labyrinth/interface/relic-objects.plist'),'cc.SpriteAtlas'),
-        fallbackArt:N.asset(fallback.uuid,'cc.SpriteFrame'), nameLabel:detail.name, effect:detail.effect, exchange:detail.primary, ...pager});
+        artwork:relicAtlas(), fallbackArt:satchelFrame(), nameLabel:detail.name, effect:detail.effect, exchange:detail.primary, ...pager});
     focusRoom(g, lot.node);
     saveCampPrefab(g);
 }
