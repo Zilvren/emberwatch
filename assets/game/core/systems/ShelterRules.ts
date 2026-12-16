@@ -10,15 +10,28 @@ export class ShelterRules {
         private readonly scenario: GameScenario
     ) {}
     returnToShelter(): void {
+        const extractionClear =
+            this.state.phase === 'map' &&
+            !!this.state.extractionMap &&
+            this.state.extractionMap.bossDefeated &&
+            this.state.extractionMap.currentNodeId === this.state.extractionMap.map.bossNodeId;
         if (
-            this.state.phase !== 'map' ||
-            currentNodeId(this.state, this.scenario) !== 'return'
+            !extractionClear &&
+            (this.state.phase !== 'map' ||
+                currentNodeId(this.state, this.scenario) !== 'return')
         )
             return;
         this.finishReturn('clear');
     }
     extractAtRest(): ActionResult {
         if (this.state.phase !== 'rest') return this.feedback.result(false, '请在休息点撤离。');
+        return this.finishReturn('extract');
+    }
+    extractAtRift(): ActionResult {
+        const extraction = this.state.extractionMap;
+        const current = extraction?.map.nodes.find((n) => n.id === extraction.currentNodeId);
+        if (this.state.phase !== 'map' || current?.role !== 'rift')
+            return this.feedback.result(false, '请抵达折光裂隙后再撤离。');
         return this.finishReturn('extract');
     }
     storeSupplyCards(cards: readonly OwnedCard[]): number {
@@ -64,6 +77,7 @@ export class ShelterRules {
         this.state.day++;
         if (extracting) {
             this.state.expeditionMap = null;
+            this.state.extractionMap = null;
             this.state.visited = [];
             this.state.route = null;
             this.state.fixedDone = false;
@@ -71,6 +85,10 @@ export class ShelterRules {
             this.state.entryTier = null;
             this.state.discoveryPool = undefined;
         } else {
+            if (this.state.extractionMap) {
+                this.state.extractionMap = null;
+                this.state.visited = [];
+            }
             const id = this.scenario.id;
             this.state.mapClears[id] = (hasId(this.state.mapClears, id) ? this.state.mapClears[id] : 0) + 1;
         }

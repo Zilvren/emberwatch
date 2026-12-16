@@ -21,6 +21,7 @@ function battle() {
     const game = new SurvivalGame(7, ASHEN_LABYRINTH_SCENARIO);
     game.start('standard');
     game.expeditionMap = null;
+    game.extractionMap = null;
     game.phase = 'battle';
     game.cards = [];
     game.battle = {

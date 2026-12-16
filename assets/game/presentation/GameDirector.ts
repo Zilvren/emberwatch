@@ -478,6 +478,7 @@ export class GameDirector extends Component {
     }
     private onMouseMove(event: EventMouse): void {
         this.lastPointerUI.set(event.getUILocation());
+        this.hand?.updatePointerHover(this.lastPointerUI);
         if (!this.dragAimActive) this.syncSelectedTargetArrow();
     }
     // Capture-phase DOM pointermove bypasses Cocos NodeEventProcessor._handleMouseMove swallowing on buttons/cards/enemies.
@@ -493,6 +494,7 @@ export class GameDirector extends Component {
         const vx = dpr * (event.clientX - rect.left);
         const vy = dpr * (rect.top + rect.height - event.clientY);
         this.lastPointerUI.set((vx - vp.x) / scaleX, (vy - vp.y) / scaleY);
+        this.hand?.updatePointerHover(this.lastPointerUI);
         if (!this.dragAimActive) this.syncSelectedTargetArrow();
     };
     private syncSelectedTargetArrow(redrawNow = true): void {

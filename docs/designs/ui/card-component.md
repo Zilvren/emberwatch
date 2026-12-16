@@ -1,8 +1,8 @@
 # 卡牌组件设计
 
 - 项目：The end。
-- 日期：2026-12-09，Asia/Shanghai（修订自 2026-12-07 全满画/M1/悬停浮窗版、2026-12-06 短垂帘版、2026-12-05 竖签版、2026-12-04 草案与 2026-11-14 初稿）。
-- 状态：焦土迷宫「全满画统一 × M1 极简双弦微菱拱（含前置条件菱形指示灯与呼吸金边） × 实拍风化深石板底（无底部发光） × 悬停 >1.5s 方案 2 轻分体素净全文框 × 中段缩隐雾白/暗灰流光束抽弃动效」正式实装版（已通过类型检查、单元测试、`web-desktop` 构建及实机核验）。
+- 日期：2026-12-13，Asia/Shanghai（修订自 2026-12-09 悬停全文/抽弃流光束版、2026-12-07 全满画/M1 版、2026-12-06 短垂帘版、2026-12-05 竖签版、2026-12-04 草案与 2026-11-14 初稿）。
+- 状态：焦土迷宫「全满画统一 × M1 极简双弦微菱拱 × 实拍风化深石板底 × 悬停 >1.5s 方案 2 素净全文框 × 雾白/暗灰流光束抽弃动效 × 手牌统一捕获态悬停判定」正式实装版（已通过类型检查、244/244 单元测试与 `web-desktop` 构建；悬停修复待用户实机刷新确认）。
 - 依据：用户 2026-12-07～2026-12-09 陆续确认：选定 **M1 极简双弦微菱拱**、中央菱形与整卡边框同步呈现**局内前置条件触发指示与呼吸发亮**、删除类型旁冗余 `── ○   ○ ──` 分割线、压缩下半文字区并采用**用户参考同源风化深石板肌理（去底部中央发光）**；2026-12-09 明确**彻底移除卡面内翻面的右键/点击检视全文**，全界面统一为**鼠标悬停超过 `1.5s` 在卡侧弹出「方案 2 · 轻分体素净小框」全文与分体词条/衍生牌栈**（战斗手牌保留右键取消拖动/取消选中）。
 - OpenViking：`viking://~/resources/projects/the-end/designs/ui/card-component.md`；保存与回读记录见 docs/openviking-sync-status.json。
 
@@ -54,6 +54,14 @@
      - 拖动可打出的指示性卡牌越过 `9px` 阈值时，牌体不再随鼠标遮挡战场，而是抬升扶正悬停在原手牌上方，自牌顶射出指向箭头跟随光标；松手于目标敌人上立即打出（`onPointerCancel` 正确处理节点外松手派发 `dispatchCardDrop`），松手于空白处或右键即刻取消并回落手牌；非指示性卡牌（格挡、技能、装备、治疗等）维持原本随手拖入 `PlayArea` 释放的交互；点击选中指示性卡牌后由 `window` 捕获阶段 `pointermove` 驱动箭头，划过任意敌人/按钮/手牌均不卡顿。
 7. **当前结算卡牌屏幕正中央展示 × 战斗动作队列联动（2026-12-09 实装完成）**：
    - 领域层战斗结算已重构为《杀戮尖塔》式显式动作队列与分阶段伤害管线（详见 `docs/designs/combat-action-queue.md` / `viking://~/resources/projects/the-end/designs/combat-action-queue.md`）；表现层由 `assets/game/presentation/cards/CardResolveShowcase.ts` 在出牌瞬间将卡牌平滑移至屏幕正中央 `(0, 46)` 扶正放大（`1.14x`）并点亮暗古铜/沉灯金柔晕，配合队列 `lastCombatEvents` 结算触发轻脉动，停留可读拍后按真实去向（`discard` 弧线左斜入弃牌堆 / `equipped` 飞入武器槽 / `exhausted` 化烬消散）退场并由 `HandPresentation` 完整复位 `Motion.UIOpacity` 归还对象池。
+8. **战斗手牌统一捕获态悬停判定与对象池复用修复（2026-12-13 实装完成）**：
+   - **根因**：Cocos `NodeEventProcessor._handleMouseMove` 在节点被停用回收到手牌对象池（`cardPool`）时不会重置内部 `previousMouseIn`，导致曾悬停后打出/弃置的复用卡再次抽入时被引擎跳过 `MOUSE_ENTER`；同时若鼠标在抽牌飞行或短暂锁定期间落到卡面上，`MOUSE_ENTER` 会因 `enabled() === false` 被丢弃且落地后不再重发；旧实现未在移开时恢复扇形叠放层级，且手牌重排滑过静止鼠标时不会重新触发悬停。
+   - **方案**：战斗手牌改由 `HandPresentation` 统一执行权威悬停命中（`GameDirector` 捕获级 DOM `pointermove` 与 `Input.MOUSE_MOVE` 驱动 `updatePointerHover`，`CardInteraction` 开启 `externalHover: true` 并提供 `setExternalHover()`，不再依赖池化手牌节点的 Cocos `MOUSE_ENTER`/`MOUSE_LEAVE`）；纯函数 `CardMotionCurves.pickHoveredCardId` 基于 `HandCard` 基础扇形矩形（保留倾角旋转坐标）与已抬升 `Visual` 矩形做滞回防闪烁选卡，并在 `refresh`、`arrange`、抽牌落地、重排动画（`reflowRemaining`）、解锁及右键取消时实时同步悬停与纯净扇形层级（`syncFanOrder`）；同时将 `resolvingIds` 纳入不可交互条件；独立卡片预览场景（`CardDesignReview` 等非 `externalHover` 路径）同步补齐 `MOUSE_MOVE` 与解锁后自动恢复悬停。
+
+### 2026-12-13 验证记录（技术 / 视觉 / 认可分列）
+
+- **技术通过**：`npm run typecheck` 通过；`npm test` **244/244** 全部通过（含 `architecture.test.cjs` 无循环依赖门禁与新增 `tests/card-motion.test.cjs` 重叠扇形手牌选卡/滞回单测）；`npm run build:web` 构建成功（0 TypeScript / 资源错误）。
+- **视觉观察 / 用户最终认可**：待用户在实机预览页 `http://127.0.0.1:7457/` 强刷新测试跨回合复用、连出牌、抽牌落地与手牌重排时的悬停浮动手感。
 
 ### 2026-12-09 验证记录（技术 / 视觉 / 认可分列）
 

@@ -25,8 +25,6 @@ const storage = () => {
 function encounter(tier = 'standard', repo) {
     const session = new GameSession(17, repo);
     ok(session.execute({ type: 'start', tier }));
-    ok(session.execute({ type: 'enter-node' }));
-    ok(session.execute({ type: 'discover', kind: null }));
     enterOfferedBattle(session);
     return session;
 }
@@ -52,8 +50,6 @@ test('new sessions use stamina and charge the selected tier once before explorat
         const before = session.game.exportState();
         assert.equal(session.execute({ type: 'start', tier: id }).ok, false);
         assert.deepEqual(session.game.exportState(), before);
-        ok(session.execute({ type: 'enter-node' }));
-        ok(session.execute({ type: 'discover', kind: null }));
         enterOfferedBattle(session);
         assert.equal(session.game.battle.stamina, tier.stamina);
         assert.equal(session.game.battle.maxStamina, tier.stamina);
@@ -71,10 +67,8 @@ test('zero supplies can use the emergency tier and do not cause in-map supply fa
     const session = new GameSession(17);
     session.game.supplies = 0;
     ok(session.execute({ type: 'start', tier: 'emergency' }));
-    ok(session.execute({ type: 'enter-node' }));
-    ok(session.execute({ type: 'discover', kind: null }));
     assert.equal(session.game.phase, 'map');
-    assert.equal(session.game.supplies, 5);
+    assert.equal(session.game.supplies, 3);
     enterOfferedBattle(session);
     assert.equal(session.game.battle.maxStamina, 1);
 });
@@ -120,9 +114,31 @@ test('supply points have no exploration weight and are collected directly on sca
     session.game.supplies = 200;
     assert.equal(session.game.baseWeight, weight);
     ok(session.execute({ type: 'start', tier: 'standard' }));
+    const ext = session.view.extractionMap;
+    const chest = ext.map.nodes.find((n) => n.sectorId === ext.map.startSectorId && n.role === 'chest');
+    const queue = [ext.currentNodeId], parent = new Map([[ext.currentNodeId, null]]);
+    while (queue.length) {
+        const cur = queue.shift();
+        if (cur === chest.id) break;
+        for (const e of ext.map.edges) {
+            if (e.from !== cur && e.to !== cur) continue;
+            const next = e.from === cur ? e.to : e.from;
+            if (parent.has(next)) continue;
+            if (ext.map.nodes.find((n) => n.id === next).sectorId !== ext.map.startSectorId) continue;
+            parent.set(next, cur);
+            queue.push(next);
+        }
+    }
+    const steps = [];
+    for (let c = chest.id; c && c !== ext.currentNodeId; c = parent.get(c)) steps.push(c);
+    for (const step of steps.reverse().slice(0, -1)) {
+        ext.currentNodeId = step;
+        if (!ext.exploredNodeIds.includes(step)) ext.exploredNodeIds.push(step);
+        if (!ext.clearedNodeIds.includes(step)) ext.clearedNodeIds.push(step);
+    }
     const before = session.game.supplies;
-    ok(session.execute({ type: 'enter-node' }));
-    assert.equal(session.game.supplies, before + 2);
+    ok(session.execute({ type: 'enter-node', id: chest.id }));
+    assert.ok(session.game.supplies >= before + 2 && session.game.supplies <= before + 3);
     assert.equal(session.game.baseWeight, weight);
 });
 test('reload preserves spent stamina and chosen tier instead of granting a fresh turn', () => {

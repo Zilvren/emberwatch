@@ -6,6 +6,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from '../ui/ButtonAction';
 import { visibleRouteMap, type RouteChoice, type RouteMapModel } from './RouteMapModel';
 import { RoutePoint } from './RoutePoint';
+import { ParchmentOnionMap } from './ParchmentOnionMap';
 import { drawChoiceFocus, drawChoiceImprint, drawChoiceShadow, drawFootsteps } from './TrailEngraving';
 const { ccclass, property } = _decorator;
 
@@ -34,6 +35,9 @@ export class RouteMap extends Component {
     private focusKey = '';
     private offerKey = '';
     private landmark: RoutePoint | null = null;
+    private onion: ParchmentOnionMap | null = null;
+    private lastGame: GameReadModel | null = null;
+    private lastSelectedGate = '';
 
     onLoad(): void {
         for (const [i, button] of this.choices.entries()) {
@@ -53,7 +57,16 @@ export class RouteMap extends Component {
         this.scroll?.node.off(ScrollView.EventType.SCROLLING, this.placeLandmark, this);
         if (this.chooser) Tween.stopAllByTarget(this.chooser);
     }
-    refresh(game: GameReadModel, readonly = false): void {
+    refresh(game: GameReadModel, readonly = false, selectedGateEdgeId = ''): void {
+        this.lastGame = game;
+        this.reading = readonly;
+        this.lastSelectedGate = selectedGateEdgeId;
+        if (game.extractionMap) {
+            this.renderExtractionOnion(game, readonly, selectedGateEdgeId);
+            return;
+        }
+        if (this.onion) this.onion.node.active = false;
+        if (this.scroll) this.scroll.node.active = true;
         if (!this.content || !this.pointPrefab) return;
         const model = this.model = visibleRouteMap(game);
         this.labyrinth = true;
@@ -128,7 +141,48 @@ export class RouteMap extends Component {
         }
         this.placeLandmark();
     }
+    private renderExtractionOnion(
+        game: GameReadModel,
+        readonly: boolean,
+        selectedGateEdgeId: string
+    ): void {
+        if (this.scroll) this.scroll.node.active = false;
+        if (this.chooser) this.chooser.active = false;
+        if (this.title) this.title.node.active = false;
+        if (this.hint) this.hint.node.active = false;
+        if (this.distance) this.distance.node.active = false;
+        if (this.enter) this.enter.node.active = false;
+        if (this.continueExploration) this.continueExploration.node.active = false;
+        if (this.exitSummary) this.exitSummary.node.active = false;
+        for (const name of ['RoutePaper', 'RouteLegend']) {
+            const node = this.node.getChildByName(name);
+            if (node) node.active = false;
+        }
+        if (!this.onion) {
+            const host = new Node('ParchmentOnionHost');
+            host.layer = this.node.layer;
+            host.parent = this.node;
+            host.addComponent(UITransform);
+            this.onion = host.addComponent(ParchmentOnionMap);
+        }
+        this.onion.refresh(game, readonly, selectedGateEdgeId);
+        if (this.close) {
+            this.close.node.active = readonly;
+            if (readonly) {
+                const rect = view.getViewportRect();
+                const design = view.getVisibleSize();
+                const width = design.width + (2 * rect.x) / view.getScaleX();
+                const height = design.height + (2 * rect.y) / view.getScaleY();
+                this.close.node.setPosition(width / 2 - 58, height / 2 - 24);
+                this.close.node.setSiblingIndex(this.node.children.length - 1);
+            }
+        }
+    }
     private resize(): void {
+        if (this.lastGame?.extractionMap) {
+            this.renderExtractionOnion(this.lastGame, this.reading, this.lastSelectedGate);
+            return;
+        }
         if (!this.model) return;
         this.layout();
         this.focus();
@@ -251,6 +305,9 @@ export class RouteMap extends Component {
         }
     }
     inspect(): object {
+        if (this.lastGame?.extractionMap && this.onion) {
+            return this.onion.inspect() ?? {};
+        }
         return { points: this.model?.points, edges: this.model?.edges, choices: this.model?.choices,
             campfireSteps: this.model?.campfireSteps, scrollOffset: this.scroll?.getScrollOffset(), focus: this.focusKey };
     }

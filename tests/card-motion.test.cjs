@@ -129,3 +129,70 @@ test('cardFlightAngle applies visible-window head-left (+CCW) tilt on both draw 
     assert.ok(curves.cardFlightAngle('discard', 0.32, -2, 34) > 20);
     assert.equal(curves.cardFlightAngle('discard', 0.52, -2, 34), 34);
 });
+
+test('pickHoveredCardId selects overlapped hand cards cleanly and keeps hysteresis on lifted visual', () => {
+    assert.equal(curves.isPointInCardLocalRect(0, 0, 174, 258), true);
+    assert.equal(curves.isPointInCardLocalRect(87, 129, 174, 258), true);
+    assert.equal(curves.isPointInCardLocalRect(88, 0, 174, 258), false);
+    assert.equal(curves.isPointInCardLocalRect(0, 0, 0, 258), false);
+
+    // Overlap: prefers rightmost (topmost fan order) when entering fresh
+    assert.equal(
+        curves.pickHoveredCardId(
+            [
+                { id: 'c1', insideBase: true, insideLifted: false },
+                { id: 'c2', insideBase: true, insideLifted: false },
+            ],
+            ''
+        ),
+        'c2'
+    );
+
+    // Keeps current hovered card while pointer remains inside its base rect even in overlap zone
+    assert.equal(
+        curves.pickHoveredCardId(
+            [
+                { id: 'c1', insideBase: true, insideLifted: true },
+                { id: 'c2', insideBase: true, insideLifted: false },
+            ],
+            'c1'
+        ),
+        'c1'
+    );
+
+    // Switches immediately when pointer moves off c1's base rect onto c2's base rect
+    assert.equal(
+        curves.pickHoveredCardId(
+            [
+                { id: 'c1', insideBase: false, insideLifted: true },
+                { id: 'c2', insideBase: true, insideLifted: false },
+            ],
+            'c1'
+        ),
+        'c2'
+    );
+
+    // Retains lifted card when pointer rises into its lifted visual overhang above all base rects
+    assert.equal(
+        curves.pickHoveredCardId(
+            [
+                { id: 'c1', insideBase: false, insideLifted: true },
+                { id: 'c2', insideBase: false, insideLifted: false },
+            ],
+            'c1'
+        ),
+        'c1'
+    );
+
+    // Clears hover cleanly once pointer leaves both base and lifted rects
+    assert.equal(
+        curves.pickHoveredCardId(
+            [
+                { id: 'c1', insideBase: false, insideLifted: false },
+                { id: 'c2', insideBase: false, insideLifted: false },
+            ],
+            'c1'
+        ),
+        ''
+    );
+});

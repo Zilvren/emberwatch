@@ -1,6 +1,7 @@
 import { ActionResult } from '../RulesTypes';
 import { GameState } from '../state/GameState';
 import type { NodeKind } from '../content/GameScenario';
+import { resolveCurrentNode } from './ExtractionMapState';
 export type FeedbackState = Pick<GameState, 'revision'>;
 export type InventoryState = Pick<
     GameState,
@@ -22,7 +23,10 @@ export type CombatState = Pick<
     | 'campSkills'
     | 'carriedRelic'
 >;
-type NodeCompletionState = Pick<GameState, 'expeditionMap' | 'fixedDone' | 'pathIndex' | 'phase' | 'visited'>;
+type NodeCompletionState = Pick<
+    GameState,
+    'expeditionMap' | 'extractionMap' | 'fixedDone' | 'pathIndex' | 'phase' | 'visited'
+>;
 export type RewardState = NodeCompletionState & Pick<
     GameState,
     'cards' | 'rewards' | 'supplies' | 'discoveryPool' | 'synthesisRewardBoosts' | 'fistUnlocks'
@@ -70,6 +74,15 @@ export type ShelterState = Pick<
 > & NodeCompletionState;
 
 export function completeExplorationNode(state: NodeCompletionState, id: NodeKind, entrance: NodeKind): void {
+    if (state.extractionMap) {
+        resolveCurrentNode(state.extractionMap, id);
+        state.extractionMap.activeNode = null;
+        state.extractionMap.pendingErodedBattle = false;
+        if (state.visited[state.visited.length - 1] !== id) state.visited.push(id);
+        state.fixedDone = true;
+        state.phase = 'map';
+        return;
+    }
     state.visited.push(id);
     if (state.expeditionMap) state.expeditionMap.activeNode = null;
     else if (id !== entrance) state.pathIndex++;

@@ -25,6 +25,7 @@ function battle(kinds, cardSet = createCardSet()) {
     const game = new SurvivalGame(7, ASHEN_LABYRINTH_SCENARIO, cardSet);
     ok(game.start('standard'));
     game.expeditionMap = null;
+    game.extractionMap = null;
     game.cards = [];
     for (const kind of kinds) game.inventoryRules.addDiscovery(kind);
     game.combatRules.startBattle('ash-moth');

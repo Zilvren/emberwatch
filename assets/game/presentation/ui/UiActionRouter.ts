@@ -228,8 +228,31 @@ export class UiActionRouter {
             if (!Object.prototype.hasOwnProperty.call(g.scenario.routes, route)) return;
             this.actions.act({ type: 'choose-route', route });
             return;
+        } else if (id.startsWith('gate-preview-') && g.phase === 'map' && g.extractionMap) {
+            const edgeId = id.slice('gate-preview-'.length);
+            this.ui.selectedGateEdgeId = this.ui.selectedGateEdgeId === edgeId ? '' : edgeId;
+        } else if (id === 'gate-cancel') {
+            this.ui.selectedGateEdgeId = '';
+        } else if (id.startsWith('gate-breach-') && g.phase === 'map' && g.extractionMap) {
+            const edgeId = id.slice('gate-breach-'.length);
+            this.ui.selectedGateEdgeId = '';
+            this.actions.act({ type: 'breach-gate', edgeId });
+            return;
+        } else if (id === 'map-challenge-boss' && g.phase === 'map' && g.extractionMap) {
+            this.ui.selectedGateEdgeId = '';
+            this.actions.act({ type: 'challenge-boss' });
+            return;
+        } else if (id === 'map-extract-camp' && g.phase === 'map') {
+            this.ui.selectedGateEdgeId = '';
+            this.actions.act({ type: 'choose-map-exit', destination: 'camp' });
+            return;
+        } else if (id === 'map-descend' && g.phase === 'map') {
+            this.ui.selectedGateEdgeId = '';
+            this.actions.act({ type: 'choose-map-exit', destination: 'continue' });
+            return;
         } else if (id.startsWith('enter-') || id === 'map-enter') {
-            this.actions.act(g.expeditionMap && id.startsWith('enter-')
+            this.ui.selectedGateEdgeId = '';
+            this.actions.act((g.expeditionMap || g.extractionMap) && id.startsWith('enter-')
                 ? { type: 'enter-node', id: id.slice(6) }
                 : { type: 'enter-node' });
             return;

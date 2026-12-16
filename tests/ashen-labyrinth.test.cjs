@@ -22,9 +22,15 @@ function install(discoveryPool) {
     if (discoveryPool) next.labyrinth.discoveryPool = [...discoveryPool];
     return catalog.installCatalog(next);
 }
+function useLegacyExpeditionMap(s) {
+    s.game.extractionMap = null;
+    s.game.expeditionMap = generateAshenLabyrinthMap(s.game.seed, s.view.day, s.view.scenario.nodes);
+    s.saves?.save(s.game.exportState());
+    return s;
+}
 function startSavedRoute(s, tier = 'standard') {
     ok(s.execute({ type: 'start', tier }));
-    s.game.expeditionMap = generateAshenLabyrinthMap(s.game.seed, s.view.day, s.view.scenario.nodes);
+    useLegacyExpeditionMap(s);
     ok(s.execute({ type: 'enter-node' }));
     ok(s.execute({ type: 'discover', kind: null }));
     return s;
@@ -49,11 +55,13 @@ test('the temporary encounter preview reaches the generated map opening through 
         const session = new GameSession(seed);
         enterEncounterPreview(session);
         assert.equal(session.view.phase, 'battle');
-        const active = session.view.expeditionMap.activeNode;
-        const point = session.view.expeditionMap.points.find(p => p.id === active);
-        assert.ok(point);
-        assert.equal(session.view.scenario.nodes[pointRoomId(point)].type, 'battle');
-        assert.deepEqual(session.view.visited, ['threshold']);
+        const ext = session.view.extractionMap;
+        assert.ok(ext);
+        const active = ext.activeNode;
+        const node = ext.map.nodes.find((n) => n.id === active);
+        assert.ok(node);
+        assert.equal(node.sectorId, ext.map.startSectorId);
+        assert.equal(node.role, 'monster');
     }
 });
 function finishBattle(s) {
@@ -225,6 +233,7 @@ test('new expeditions project pre-generated branches into fog choices, ink only 
         const disk = store();
         let session = new GameSession(17, new SaveRepository(disk));
         ok(session.execute({ type: 'start', tier: 'standard' }));
+        useLegacyExpeditionMap(session);
         const initial = visibleRouteMap(session.view);
         assert.equal(initial.points[0].id, 'threshold');
         assert.ok(initial.points.every(p => ['threshold', 'lampCourt'].includes(p.id) || p.icon === 'rest'));
@@ -273,6 +282,7 @@ test('corrupt pre-generated map checkpoints cannot add invalid modes, unreachabl
     install();
     const session = new GameSession(17);
     ok(session.execute({ type: 'start' }));
+    useLegacyExpeditionMap(session);
     ok(session.execute({ type: 'enter-node' }));
     ok(session.execute({ type: 'finish-rewards' }));
     const offered = visibleRouteMap(session.view).choices;
@@ -379,6 +389,7 @@ test('a real labyrinth run banks loot once, keeps it through defeat, and redeems
     assert.deepEqual(s.view.storedSupplies, after);
     assert.deepEqual(resume().game.exportState(), s.game.exportState());
     ok(s.execute({ type: 'start', tier: 'emergency' }));
+    useLegacyExpeditionMap(s);
     ok(s.execute({ type: 'enter-node' }));
     ok(s.execute({ type: 'discover', kind: s.view.rewards.cards[0] }));
     if (s.view.rewards) ok(s.execute({ type: 'discover', kind: null }));
@@ -400,7 +411,7 @@ test('a full bag blocks pickup, freeing space keeps boxed cards protected, and a
     const disk = store(), repo = new SaveRepository(disk);
     const s = new GameSession(17, repo);
     ok(s.execute({ type: 'start', tier: 'standard' }));
-    s.game.expeditionMap = generateAshenLabyrinthMap(s.game.seed, s.view.day, s.view.scenario.nodes);
+    useLegacyExpeditionMap(s);
     ok(s.execute({ type: 'enter-node', id: 'threshold' }));
     const state = s.game.exportState();
     for (let n = 0; n < 6; n++) {
@@ -454,6 +465,7 @@ test('retuning or retiring loot preserves packed copies and pending offers acros
     catalog.installCatalog(data);
     const disk = store(), s = new GameSession(17, new SaveRepository(disk));
     ok(s.execute({ type: 'start', tier: 'standard' }));
+    useLegacyExpeditionMap(s);
     ok(s.execute({ type: 'enter-node', id: 'threshold' }));
     const retired = structuredClone(data);
     retired.cards.find(card => card.id === kind).reward = false;
@@ -475,6 +487,7 @@ test('retuning or retiring loot preserves packed copies and pending offers acros
     assert.deepEqual(new GameSession(9, new SaveRepository(disk)).game.exportState(), carried.game.exportState());
     const empty = new GameSession(17);
     ok(empty.execute({ type: 'start', tier: 'standard' }));
+    useLegacyExpeditionMap(empty);
     ok(empty.execute({ type: 'enter-node', id: 'threshold' }));
     assert.deepEqual(empty.view.rewards.cards, [catalog.LABYRINTH_SPARE_PARTS]);
     const removed = structuredClone(tuned);
@@ -623,6 +636,7 @@ test('saved lower-risk and combat-heavy routes clear all seventeen layers and a 
         assert.ok(s.view.settlement.discoveredCards > 0);
         assert.equal(s.view.phase, 'shelter');
         ok(s.execute({ type: 'start', tier: 'standard' }));
+        useLegacyExpeditionMap(s);
         assert.equal(s.view.health, MAX_HEALTH);
         assert.deepEqual(s.view.cards.map(card => card.kind), starter);
         assert.ok(s.view.cards.every(card => !card.found));
@@ -751,6 +765,7 @@ test('salvage still offers a material card when every authored material is retir
     const repo = new SaveRepository(store());
     const s = new GameSession(17, repo);
     ok(s.execute({ type: 'start', tier: 'standard' }));
+    useLegacyExpeditionMap(s);
     ok(s.execute({ type: 'enter-node', id: 'threshold' }));
     assert.deepEqual(s.view.rewards.cards, [catalog.LABYRINTH_SPARE_PARTS]);
     assert.deepEqual(new GameSession(1, repo).view.rewards, s.view.rewards);

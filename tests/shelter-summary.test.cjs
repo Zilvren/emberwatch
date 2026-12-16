@@ -31,6 +31,7 @@ function returned({ supplies, health = 20, storedSupplies }) {
     assert.equal(session.execute({ type: 'start', tier: 'emergency' }).ok, true);
     Object.assign(game, {
         expeditionMap: null,
+        extractionMap: null,
         fixedDone: true,
         route: 'A',
         pathIndex: game.scenario.routes.A.length,

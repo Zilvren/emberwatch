@@ -52,8 +52,6 @@ test('the camp journal shows the goal before departure and pays only on the succ
 test('a failed expedition keeps the receipt through recovery, another departure and reload', () => {
     const session = new GameSession(17);
     ok(session.execute({ type: 'start', tier: 'emergency' }));
-    ok(session.execute({ type: 'enter-node' }));
-    ok(session.execute({ type: 'discover', kind: null }));
     enterOfferedBattle(session);
     session.game.health = 1;
     session.game.battle.intent = 'attack';

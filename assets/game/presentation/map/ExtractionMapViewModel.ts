@@ -1,0 +1,488 @@
+import type { GameReadModel } from '../../core/GameReadModel';
+import {
+    adjacentEdges,
+    ExtractionNode,
+    ExtractionNodeRole,
+    extractionNodeById,
+    otherEndpoint,
+    SectorDanger,
+    SectorId,
+} from '../../core/content/ExtractionMap';
+import {
+    canChallengeBossAtCurrentNode,
+    canExtractAtCurrentNode,
+    ExtractionMapProgress,
+    inspectSectorFog,
+    isNodeCleared,
+    isNodeEroded,
+    isNodeExplored,
+    isSectorRevealed,
+    previewGateBreach,
+} from '../../core/systems/ExtractionMapState';
+
+export interface ParchmentNodeView {
+    readonly id: string;
+    readonly sectorId: SectorId;
+    readonly danger: SectorDanger;
+    readonly role: ExtractionNodeRole;
+    readonly isMainRift: boolean;
+    readonly x: number;
+    readonly y: number;
+    readonly revealed: boolean;
+    readonly current: boolean;
+    readonly explored: boolean;
+    readonly cleared: boolean;
+    readonly eroded: boolean;
+    readonly reachable: boolean;
+    readonly warning: boolean;
+    readonly actionId: string;
+}
+
+export interface ParchmentEdgeView {
+    readonly id: string;
+    readonly x1: number;
+    readonly y1: number;
+    readonly x2: number;
+    readonly y2: number;
+    readonly fromMargin: number;
+    readonly toMargin: number;
+    readonly crossSector: boolean;
+    readonly danger: SectorDanger;
+    readonly state: 'explored' | 'revealed' | 'eroded';
+}
+
+export interface ParchmentGateView {
+    readonly edgeId: string;
+    readonly targetSectorId: SectorId;
+    readonly targetDanger: SectorDanger;
+    readonly x: number;
+    readonly y: number;
+    readonly badgeDx: number;
+    readonly badgeDy: number;
+    readonly adjacent: boolean;
+    readonly selected: boolean;
+    readonly actionId: string;
+}
+
+export interface FogPuffView {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly angle: number;
+    readonly variant: 'cloud' | 'wisp';
+    readonly alpha: number;
+}
+
+export interface ParchmentFogCloudView {
+    readonly sectorId: SectorId;
+    readonly danger: SectorDanger;
+    readonly isCore: boolean;
+    readonly cx: number;
+    readonly cy: number;
+    readonly radius: number;
+    readonly puffCenters: readonly FogPuffView[];
+    readonly motes: readonly {
+        readonly nodeId: string;
+        readonly x: number;
+        readonly y: number;
+        readonly warning: boolean;
+    }[];
+    readonly rifts: readonly {
+        readonly nodeId: string;
+        readonly isMainRift: boolean;
+        readonly x: number;
+        readonly y: number;
+    }[];
+}
+
+export interface GatePreviewPopupView {
+    readonly edgeId: string;
+    readonly targetSectorId: SectorId;
+    readonly targetDanger: SectorDanger;
+    readonly gateX: number;
+    readonly gateY: number;
+    readonly x: number;
+    readonly y: number;
+    readonly title: string;
+    readonly badgeText: string;
+    readonly summary: string;
+    readonly warningLine: string;
+    readonly confirmActionId: string;
+    readonly cancelActionId: string;
+}
+
+export interface ParchmentMapViewModel {
+    readonly designWidth: number;
+    readonly designHeight: number;
+    readonly fitScale: number;
+    readonly scrollX: number;
+    readonly scrollY: number;
+    readonly scrollWidth: number;
+    readonly scrollHeight: number;
+    readonly centerX: number;
+    readonly centerY: number;
+    readonly radiusX: number;
+    readonly radiusY: number;
+    readonly worldHalfWidth: number;
+    readonly worldHalfHeight: number;
+    readonly overviewZoom: number;
+    readonly currentNodeId: string;
+    readonly currentNodeX: number;
+    readonly currentNodeY: number;
+    readonly legendX: number;
+    readonly legendY: number;
+    readonly legendWidth: number;
+    readonly legendHeight: number;
+    readonly bossDegree: number;
+    readonly battlesCompleted: number;
+    readonly bossDefeated: boolean;
+    readonly canChallengeBoss: boolean;
+    readonly canExtract: boolean;
+    readonly canDescend: boolean;
+    readonly readonly: boolean;
+    readonly nodes: readonly ParchmentNodeView[];
+    readonly edges: readonly ParchmentEdgeView[];
+    readonly gates: readonly ParchmentGateView[];
+    readonly fogClouds: readonly ParchmentFogCloudView[];
+    readonly previewPopup: GatePreviewPopupView | null;
+}
+
+/** Exact design-space (1440x900) anchors measured from assets/resources/art/onion-map/scroll-bg.png. */
+const DESIGN_W = 1440;
+const DESIGN_H = 900;
+const SCROLL_X = -29;
+const SCROLL_Y = -9;
+const SCROLL_W = 926;
+const SCROLL_H = 734;
+const CENTER_X = SCROLL_X;
+const CENTER_Y = SCROLL_Y;
+const RADIUS_X = 680;
+const RADIUS_Y = 530;
+const WORLD_HALF_W = RADIUS_X + 110;
+const WORLD_HALF_H = RADIUS_Y + 95;
+const OVERVIEW_ZOOM = Number(
+    Math.min(SCROLL_W / (WORLD_HALF_W * 2), SCROLL_H / (WORLD_HALF_H * 2)).toFixed(3)
+);
+const LEGEND_X = 551;
+const LEGEND_Y = -25;
+const LEGEND_W = 194;
+const LEGEND_H = 462;
+
+function nodeDashMargin(role: ExtractionNodeRole): number {
+    switch (role) {
+        case 'boss':
+            return 44;
+        case 'rift':
+            return 34;
+        case 'elite':
+            return 25;
+        default:
+            return 23;
+    }
+}
+
+export function buildParchmentMapView(
+    game: GameReadModel,
+    selectedGateEdgeId: string,
+    viewportWidth: number,
+    viewportHeight: number,
+    readonly = false
+): ParchmentMapViewModel | null {
+    const ext = game.extractionMap as ExtractionMapProgress | null | undefined;
+    if (!ext) return null;
+
+    const vw = Math.max(640, viewportWidth);
+    const vh = Math.max(480, viewportHeight);
+    const fitScale = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+
+    const project = (node: ExtractionNode) => ({
+        x: CENTER_X + node.x * RADIUS_X,
+        y: CENTER_Y + node.y * RADIUS_Y,
+    });
+
+    const preview =
+        !readonly && selectedGateEdgeId ? previewGateBreach(ext, selectedGateEdgeId) : null;
+
+    const adjacentToCurrent = new Set(
+        adjacentEdges(ext.map, ext.currentNodeId).map((edge) =>
+            otherEndpoint(edge, ext.currentNodeId)
+        )
+    );
+
+    const posById = new Map<string, { x: number; y: number }>();
+    const nodes: ParchmentNodeView[] = ext.map.nodes.map((node) => {
+        const pt = project(node);
+        posById.set(node.id, pt);
+        const revealed = isSectorRevealed(ext, node.sectorId);
+        const current = node.id === ext.currentNodeId;
+        const explored = isNodeExplored(ext, node.id);
+        const cleared = isNodeCleared(ext, node.id);
+        const eroded = isNodeEroded(ext, node.id);
+        const reachable =
+            !readonly &&
+            game.phase === 'map' &&
+            revealed &&
+            !current &&
+            adjacentToCurrent.has(node.id);
+        return {
+            id: node.id,
+            sectorId: node.sectorId,
+            danger: node.danger,
+            role: node.role,
+            isMainRift: node.id === ext.map.mainRiftNodeId,
+            x: pt.x,
+            y: pt.y,
+            revealed,
+            current,
+            explored,
+            cleared,
+            eroded,
+            reachable,
+            warning: false,
+            actionId: reachable ? `enter-${node.id}` : '',
+        };
+    });
+
+    const edges: ParchmentEdgeView[] = [];
+    const gates: ParchmentGateView[] = [];
+
+    for (const edge of ext.map.edges) {
+        const a = extractionNodeById(ext.map, edge.from)!;
+        const b = extractionNodeById(ext.map, edge.to)!;
+        const aRev = isSectorRevealed(ext, a.sectorId);
+        const bRev = isSectorRevealed(ext, b.sectorId);
+        const pa = posById.get(a.id)!;
+        const pb = posById.get(b.id)!;
+        const edgeDanger: SectorDanger =
+            a.danger === 'high' || b.danger === 'high' ? 'high' : 'low';
+
+        if (aRev && bRev) {
+            const bothExplored = isNodeExplored(ext, a.id) && isNodeExplored(ext, b.id);
+            edges.push({
+                id: edge.id,
+                x1: pa.x,
+                y1: pa.y,
+                x2: pb.x,
+                y2: pb.y,
+                fromMargin: nodeDashMargin(a.role),
+                toMargin: nodeDashMargin(b.role),
+                crossSector: edge.crossSector,
+                danger: edgeDanger,
+                state: bothExplored ? 'explored' : 'revealed',
+            });
+            continue;
+        }
+
+        if (edge.crossSector && aRev !== bRev) {
+            const revealedNode = aRev ? a : b;
+            const sealedNode = aRev ? b : a;
+            const pRev = posById.get(revealedNode.id)!;
+            const pSeal = posById.get(sealedNode.id)!;
+            const tGate = 0.5;
+            const gx = pRev.x + (pSeal.x - pRev.x) * tGate;
+            const gy = pRev.y + (pSeal.y - pRev.y) * tGate;
+            const adjacent =
+                !readonly && game.phase === 'map' && revealedNode.id === ext.currentNodeId;
+            const vx = pSeal.x - pRev.x;
+            const vy = pSeal.y - pRev.y;
+            const vLen = Math.hypot(vx, vy) || 1;
+            const ux = vx / vLen;
+            const uy = vy / vLen;
+            // Place the compact danger pill slightly outward toward the sealed side so it never covers Boss/nodes.
+            const badgeDx = Math.abs(ux) >= Math.abs(uy) ? (ux >= 0 ? 38 : -38) : ux * 18;
+            const badgeDy = Math.abs(uy) > Math.abs(ux) ? (uy >= 0 ? 28 : -28) : uy * 12;
+
+            edges.push({
+                id: edge.id,
+                x1: pRev.x,
+                y1: pRev.y,
+                x2: gx,
+                y2: gy,
+                fromMargin: nodeDashMargin(revealedNode.role),
+                toMargin: 17,
+                crossSector: true,
+                danger: sealedNode.danger,
+                state: 'revealed',
+            });
+            gates.push({
+                edgeId: edge.id,
+                targetSectorId: sealedNode.sectorId,
+                targetDanger: sealedNode.danger,
+                x: gx,
+                y: gy,
+                badgeDx,
+                badgeDy,
+                adjacent,
+                selected: adjacent && selectedGateEdgeId === edge.id,
+                actionId: adjacent ? `gate-preview-${edge.id}` : '',
+            });
+        }
+    }
+
+    const fogClouds: ParchmentFogCloudView[] = [];
+    for (const sector of ext.map.sectors) {
+        if (isSectorRevealed(ext, sector.id)) continue;
+        const summary = inspectSectorFog(ext, sector.id);
+        const sectorNodes = sector.nodeIds
+            .map((id) => extractionNodeById(ext.map, id)!)
+            .filter(Boolean);
+        let sx = 0;
+        let sy = 0;
+        for (const n of sectorNodes) {
+            const p = posById.get(n.id)!;
+            sx += p.x;
+            sy += p.y;
+        }
+        const cx = sectorNodes.length ? sx / sectorNodes.length : CENTER_X;
+        const cy = sectorNodes.length ? sy / sectorNodes.length : CENTER_Y;
+
+        const isCore = sector.ring === 'core';
+        const puffCenters: FogPuffView[] = [];
+        if (!isCore) {
+            const gentleAngle = (seedNum: number) => ((seedNum * 37) % 44) - 22;
+            const rm = sector.ring === 'outer' ? 0.79 : 0.40;
+            // Angular arc cover wisps eliminate gaps/donut holes across hidden subregions in expanded world space.
+            for (const k of [0.2, 0.5, 0.8]) {
+                const ang = sector.angleStart + (sector.angleEnd - sector.angleStart) * k;
+                const wx = CENTER_X + Math.cos(ang) * RADIUS_X * rm;
+                const wy = CENTER_Y + Math.sin(ang) * RADIUS_Y * rm;
+                puffCenters.push({
+                    x: wx,
+                    y: wy,
+                    width: sector.ring === 'outer' ? 455 : 380,
+                    height: sector.ring === 'outer' ? 355 : 302,
+                    angle: gentleAngle(Math.round(wx + wy * 3)),
+                    variant: 'wisp',
+                    alpha: 176,
+                });
+            }
+            sectorNodes.forEach((n, idx) => {
+                const p = posById.get(n.id)!;
+                const useWisp = idx % 2 === 1;
+                const base = n.role === 'rift' ? 320 : sector.ring === 'outer' ? 388 : 346;
+                puffCenters.push({
+                    x: p.x + ((idx % 3) - 1) * 14,
+                    y: p.y + (idx % 2 === 0 ? 10 : -10),
+                    width: useWisp ? base * 1.14 : base,
+                    height: useWisp ? base * 0.78 : base * 0.86,
+                    angle: gentleAngle(idx * 23 + Math.round(p.x)),
+                    variant: useWisp ? 'wisp' : 'cloud',
+                    alpha: n.role === 'rift' ? 140 : 172,
+                });
+            });
+        }
+
+        const rifts = summary.visibleRiftIds.map((id) => {
+            const p = posById.get(id)!;
+            return {
+                nodeId: id,
+                isMainRift: id === ext.map.mainRiftNodeId,
+                x: p.x,
+                y: p.y,
+            };
+        });
+
+        const motes = isCore
+            ? []
+            : sectorNodes
+                  .filter((n) => n.role !== 'rift')
+                  .map((n) => {
+                      const p = posById.get(n.id)!;
+                      return { nodeId: n.id, x: p.x, y: p.y, warning: false };
+                  });
+
+        fogClouds.push({
+            sectorId: sector.id,
+            danger: sector.danger,
+            isCore,
+            cx,
+            cy,
+            radius: isCore ? 64 : 185,
+            puffCenters,
+            motes,
+            rifts,
+        });
+    }
+
+    let previewPopup: GatePreviewPopupView | null = null;
+    if (preview?.ok && preview.edgeId && preview.targetSectorId) {
+        const gate = gates.find((g) => g.edgeId === preview.edgeId);
+        if (gate) {
+            const popW = 264;
+            const popH = 166;
+            const preferRight = gate.x < SCROLL_X + 120;
+            let px = gate.x + (preferRight ? 158 : -158);
+            let py = gate.y + (gate.y < 0 ? 70 : -70);
+            const minX = SCROLL_X - SCROLL_W / 2 + popW / 2 + 24;
+            const maxX = SCROLL_X + SCROLL_W / 2 - popW / 2 - 24;
+            const minY = SCROLL_Y - SCROLL_H / 2 + popH / 2 + 24;
+            const maxY = SCROLL_Y + SCROLL_H / 2 - popH / 2 - 24;
+            px = Math.max(minX, Math.min(maxX, px));
+            py = Math.max(minY, Math.min(maxY, py));
+            const targetDanger = preview.targetDanger ?? gate.targetDanger;
+            const isHigh = targetDanger === 'high';
+            previewPopup = {
+                edgeId: preview.edgeId,
+                targetSectorId: preview.targetSectorId,
+                targetDanger,
+                gateX: gate.x,
+                gateY: gate.y,
+                x: px,
+                y: py,
+                title: '开启区域石门',
+                badgeText: isHigh ? '高危连战区' : '低危发育区',
+                summary: isHigh
+                    ? '连续遇怪 · 精英镇守主干 · 无营火'
+                    : '怪物较稀疏 · 可能藏有营火与古石匣',
+                warningLine: isHigh
+                    ? '高稀有度战斗牌掉落权重更高（开雾无侵蚀）'
+                    : '驱散该区迷雾无侵蚀代价，可随时折返',
+                confirmActionId: `gate-breach-${preview.edgeId}`,
+                cancelActionId: 'gate-cancel',
+            };
+        }
+    }
+
+    const currentPos = posById.get(ext.currentNodeId) ?? { x: CENTER_X, y: CENTER_Y };
+
+    return {
+        designWidth: DESIGN_W,
+        designHeight: DESIGN_H,
+        fitScale,
+        scrollX: SCROLL_X,
+        scrollY: SCROLL_Y,
+        scrollWidth: SCROLL_W,
+        scrollHeight: SCROLL_H,
+        centerX: CENTER_X,
+        centerY: CENTER_Y,
+        radiusX: RADIUS_X,
+        radiusY: RADIUS_Y,
+        worldHalfWidth: WORLD_HALF_W,
+        worldHalfHeight: WORLD_HALF_H,
+        overviewZoom: OVERVIEW_ZOOM,
+        currentNodeId: ext.currentNodeId,
+        currentNodeX: currentPos.x,
+        currentNodeY: currentPos.y,
+        legendX: LEGEND_X,
+        legendY: LEGEND_Y,
+        legendWidth: LEGEND_W,
+        legendHeight: LEGEND_H,
+        bossDegree: ext.map.bossDegree,
+        battlesCompleted: ext.battlesCompleted,
+        bossDefeated: ext.bossDefeated,
+        canChallengeBoss: !readonly && game.phase === 'map' && canChallengeBossAtCurrentNode(ext),
+        canExtract: !readonly && game.phase === 'map' && canExtractAtCurrentNode(ext),
+        canDescend:
+            !readonly &&
+            game.phase === 'map' &&
+            ext.bossDefeated &&
+            ext.currentNodeId === ext.map.bossNodeId,
+        readonly,
+        nodes,
+        edges,
+        gates,
+        fogClouds,
+        previewPopup,
+    };
+}

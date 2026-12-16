@@ -19,6 +19,7 @@ export type GameCommand =
               | 'rest'
               | 'extract-at-rest'
               | 'retry'
+              | 'challenge-boss'
               | 'redeem-supplies'
               | 'open-recipes'
               | 'close-recipes'
@@ -27,6 +28,7 @@ export type GameCommand =
       }
     | { type: 'start'; tier?: EntryTierId; relic?: CampRelicId }
     | { type: 'enter-node'; id?: string }
+    | { type: 'breach-gate'; edgeId: string }
     | { type: 'choose-route'; route: Route }
     | { type: 'choose-map-exit'; destination: 'continue' | 'camp' }
     | { type: 'play-card'; id: string; target?: number }
@@ -116,6 +118,12 @@ export class GameSession {
                 break;
             case 'enter-node':
                 result = g.enterNode(command.id);
+                break;
+            case 'breach-gate':
+                result = g.breachGate(command.edgeId);
+                break;
+            case 'challenge-boss':
+                result = g.challengeBoss();
                 break;
             case 'play-card':
                 result = g.play(command.id, command.target);

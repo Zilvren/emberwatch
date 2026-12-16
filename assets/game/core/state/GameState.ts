@@ -2,6 +2,8 @@ import { CARD, CardDefinition, carriedWeight, isBattleCard, isLabyrinthRewardCar
 import { getScenario, hasId, nodeDefinition, NodeKind, playerMaxHealth, Route, type GameScenario } from '../content/GameScenario';
 import { FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches, isFistBattleReward } from '../content/FistCards';
 import { ASHEN_MAP_LAST_LAYER, ASHEN_MAP_OUTER_LANE, expeditionRoomId, nextMapNodes, pointRoomId, type ExpeditionMap } from '../content/ExpeditionMap';
+import { extractionRoomId } from '../content/ExtractionMap';
+import type { ExtractionMapProgress } from '../systems/ExtractionMapState';
 import { EntryTierId, entryTier } from '../content/EntryTiers';
 import { battleEnemies, hasLivingEnemy, labyrinthRoomEncounters, validEnemyActions, type BattleEnemy } from '../content/LabyrinthEnemies';
 import { CAMP_RELICS, CAMP_SKILLS, campRelic, type CampRelicId, type CampRelicStock } from '../content/GateCamp';
@@ -33,6 +35,7 @@ export interface GameState {
     storedSupplies?: Record<string, number>;
     route: Route | null;
     expeditionMap: ExpeditionMap | null;
+    extractionMap?: ExtractionMapProgress | null;
     fixedDone: boolean;
     pathIndex: number;
     visited: NodeKind[];
@@ -233,6 +236,110 @@ function validateExpeditionMap(state: GameState, scenario: GameScenario): Expedi
     };
 }
 
+function validateExtractionMap(state: GameState, scenario: GameScenario): ExtractionMapProgress | null {
+    const ext = state.extractionMap;
+    if (ext === undefined || ext === null) return null;
+    object(ext, 'extraction map');
+    requireValue(ext, state.expeditionMap === null && state.route === null && state.pathIndex === 0, 'extraction map mode');
+    integer(ext.stage, 1, Number.MAX_SAFE_INTEGER, 'extraction stage');
+    integer(ext.breachCount, 0, 100, 'extraction breachCount');
+    integer(ext.battlesCompleted, 0, 1000, 'extraction battlesCompleted');
+    flag(ext.bossDefeated, 'extraction bossDefeated');
+    flag(ext.pendingErodedBattle, 'extraction pendingErodedBattle');
+    object(ext.map, 'extraction map definition');
+    requireValue(ext.map.version, ext.map.version === 2, 'extraction map version');
+    integer(ext.map.seed, 0, 0xffffffff, 'extraction map seed');
+    object(ext.map.config, 'extraction map config');
+    integer(ext.map.config.totalNodes, 48, 72, 'extraction totalNodes');
+    integer(ext.map.config.bossDegreeMin, 3, 4, 'extraction bossDegreeMin');
+    integer(ext.map.config.bossDegreeMax, ext.map.config.bossDegreeMin, 4, 'extraction bossDegreeMax');
+    integer(ext.map.config.extraRiftCount, 1, 2, 'extraction extraRiftCount');
+    integer(ext.map.config.campfireBudget, 1, 8, 'extraction campfireBudget');
+    integer(ext.map.bossDegree, 3, 4, 'extraction bossDegree');
+    list(ext.map.sectors, 16, 'extraction sectors');
+    list(ext.map.nodes, 80, 'extraction nodes');
+    list(ext.map.edges, 80, 'extraction edges');
+    const validDanger = (d: unknown) => d === 'high' || d === 'low' || d === 'core';
+    const sectorIds = new Set<string>();
+    for (const sector of ext.map.sectors) {
+        object(sector, 'extraction sector');
+        text(sector.id, 'extraction sector id', 64);
+        requireValue(sector.ring, sector.ring === 'outer' || sector.ring === 'middle' || sector.ring === 'core', 'extraction sector ring');
+        requireValue(sector.danger, validDanger(sector.danger), 'extraction sector danger');
+        integer(sector.branchIndex, -1, 8, 'extraction sector branchIndex');
+        integer(sector.index, 0, 16, 'extraction sector index');
+        list(sector.nodeIds, 32, 'extraction sector nodeIds');
+        requireValue(sector.id, !sectorIds.has(sector.id), 'distinct extraction sector id');
+        sectorIds.add(sector.id);
+    }
+    const nodeIds = new Set<string>();
+    const validRoles = ['start', 'monster', 'elite', 'chest', 'campfire', 'unknown', 'rift', 'boss'];
+    for (const node of ext.map.nodes) {
+        object(node, 'extraction node');
+        text(node.id, 'extraction node id', 64);
+        requireValue(node.id, !nodeIds.has(node.id), 'distinct extraction node id');
+        requireValue(node.sectorId, sectorIds.has(node.sectorId), 'extraction node sector');
+        requireValue(node.ring, node.ring === 'outer' || node.ring === 'middle' || node.ring === 'core', 'extraction node ring');
+        requireValue(node.danger, validDanger(node.danger), 'extraction node danger');
+        requireValue(node.role, validRoles.indexOf(node.role) >= 0, 'extraction node role');
+        integer(node.depth, 0, 16, 'extraction node depth');
+        flag(node.isLeaf, 'extraction node leaf');
+        requireValue(node.x, typeof node.x === 'number' && Number.isFinite(node.x), 'extraction node x');
+        requireValue(node.y, typeof node.y === 'number' && Number.isFinite(node.y), 'extraction node y');
+        requireValue(node.radius, typeof node.radius === 'number' && Number.isFinite(node.radius) && node.radius >= 0, 'extraction node radius');
+        requireValue(node.angle, typeof node.angle === 'number' && Number.isFinite(node.angle), 'extraction node angle');
+        nodeIds.add(node.id);
+    }
+    for (const edge of ext.map.edges) {
+        object(edge, 'extraction edge');
+        text(edge.id, 'extraction edge id', 128);
+        requireValue(edge.from, nodeIds.has(edge.from), 'extraction edge from');
+        requireValue(edge.to, nodeIds.has(edge.to), 'extraction edge to');
+        flag(edge.crossSector, 'extraction edge crossSector');
+        list(edge.sectors, 2, 'extraction edge sectors');
+        requireValue(edge.sectors, edge.sectors.length === 2 && sectorIds.has(edge.sectors[0]) && sectorIds.has(edge.sectors[1]), 'extraction edge sector refs');
+    }
+    requireValue(ext.map.startSectorId, sectorIds.has(ext.map.startSectorId), 'extraction startSectorId');
+    requireValue(ext.map.startInnerSectorId, sectorIds.has(ext.map.startInnerSectorId), 'extraction startInnerSectorId');
+    requireValue(ext.map.coreSectorId, sectorIds.has(ext.map.coreSectorId), 'extraction coreSectorId');
+    requireValue(ext.map.startNodeId, nodeIds.has(ext.map.startNodeId), 'extraction startNodeId');
+    requireValue(ext.map.mainRiftNodeId, nodeIds.has(ext.map.mainRiftNodeId), 'extraction mainRiftNodeId');
+    requireValue(ext.map.bossNodeId, nodeIds.has(ext.map.bossNodeId), 'extraction bossNodeId');
+    list(ext.map.diameterNodeIds, 32, 'extraction diameterNodeIds');
+    requireValue(ext.map.diameterNodeIds, ext.map.diameterNodeIds.every((id) => nodeIds.has(id)), 'extraction diameterNodeIds refs');
+    requireValue(ext.currentNodeId, nodeIds.has(ext.currentNodeId), 'extraction currentNodeId');
+    list(ext.revealedSectors, 16, 'extraction revealedSectors');
+    requireValue(ext.revealedSectors, ext.revealedSectors.every((id) => sectorIds.has(id)), 'extraction revealedSectors refs');
+    for (const [name, ids] of [
+        ['exploredNodeIds', ext.exploredNodeIds],
+        ['clearedNodeIds', ext.clearedNodeIds],
+        ['erodedNodeIds', ext.erodedNodeIds],
+        ['claimedNormalNodeIds', ext.claimedNormalNodeIds],
+    ] as const) {
+        list(ids, 80, `extraction ${name}`);
+        requireValue(ids, ids.every((id) => nodeIds.has(id)), `extraction ${name} refs`);
+    }
+    const { phase } = state;
+    const inRoom = phase === 'battle' || phase === 'rewards' || phase === 'rest';
+    requireValue(ext.activeNode, inRoom ? ext.activeNode !== null && nodeIds.has(ext.activeNode) : ext.activeNode === null, 'extraction activeNode');
+    if (ext.activeNode !== null) {
+        const room = nodeDefinition(scenario, ext.activeNode, null, ext);
+        if (phase === 'battle') {
+            const battle = state.battle;
+            const roomId = extractionRoomId(ext.map, ext.activeNode);
+            const validFormations = labyrinthRoomEncounters(roomId, room?.icon === 'elite');
+            requireValue(room, room?.type === 'battle' && !!battle &&
+                (battle.companions === undefined || Array.isArray(battle.companions)) &&
+                validFormations.some((formation) =>
+                    formation[0] === battle.enemy && formation.length === 1 + (battle.companions?.length ?? 0) &&
+                    formation.slice(1).every((id, i) => battle.companions?.[i]?.enemy === id)), 'extraction active battle');
+        }
+        if (phase === 'rewards') requireValue(room, !!room && ext.activeNode === state.rewards?.source && room.type !== 'rest', 'extraction active reward');
+        if (phase === 'rest') requireValue(room, room?.type === 'rest', 'extraction active rest');
+    }
+    return JSON.parse(JSON.stringify(ext));
+}
+
 /** Validate before touching a live model; never hydrate arbitrary object properties. */
 export function validateGameState(
     raw: unknown,
@@ -309,10 +416,15 @@ export function validateGameState(
         'returnElapsed'
     );
     text(s.failureReason, 'failureReason');
-    list(s.visited, 100, 'visited');
+    list(s.visited, 2000, 'visited');
     const expeditionMap = validateExpeditionMap(s, scenario);
-    if (!expeditionMap)
+    const extractionMap = validateExtractionMap(s, scenario);
+    if (!expeditionMap && !extractionMap)
         s.visited.forEach((v) => requireValue(v, hasId(scenario.nodes, v), 'visited node'));
+    if (extractionMap) {
+        const validNodes = new Set(extractionMap.map.nodes.map((n) => n.id));
+        s.visited.forEach((v) => requireValue(v, validNodes.has(v), 'visited extraction node'));
+    }
     if (s.storedSupplies !== undefined) {
         object(s.storedSupplies, 'stored supplies');
         for (const kind of Object.keys(s.storedSupplies)) {
@@ -328,7 +440,7 @@ export function validateGameState(
             new Set(s.discoveryPool).size === s.discoveryPool.length &&
             s.discoveryPool.every((kind) => typeof kind === 'string' && isLabyrinthRewardCard(definitions[kind])),
             'discovery pool references');
-        if (expeditionMap)
+        if (expeditionMap || extractionMap)
             requireValue(s.discoveryPool, s.discoveryPool.some((id) => !definitions[id].fist), 'room combat reward pool');
     }
     if (s.fistUnlocks !== undefined) {
@@ -439,7 +551,7 @@ export function validateGameState(
         object(b, 'battle');
         if (b.companions !== undefined) {
             list(b.companions, 1, 'companions');
-            requireValue(b.companions, !!expeditionMap && b.companions.length === 1, 'encounter formation');
+            requireValue(b.companions, !!(expeditionMap || extractionMap) && b.companions.length === 1, 'encounter formation');
         }
         for (const member of battleEnemies(b as Battle)) validateBattleEnemy(member, scenario, !!b.companions);
         requireValue(b, hasLivingEnemy(b), 'living enemy');
@@ -534,7 +646,7 @@ export function validateGameState(
     for (const r of [s.rewards, expeditionMap?.deferredRewards]) {
         if (r === null || r === undefined) continue;
         object(r, 'rewards');
-        const room = nodeDefinition(scenario, r.source, expeditionMap);
+        const room = nodeDefinition(scenario, r.source, expeditionMap, extractionMap);
         requireValue(r.source, !!room, 'reward source');
         integer(r.supplies, 0, 100000, 'reward supplies');
         flag(r.supplyTaken, 'supplyTaken');
@@ -614,6 +726,7 @@ export function validateGameState(
         storedSupplies: s.storedSupplies,
         route: s.route,
         expeditionMap,
+        ...(extractionMap ? { extractionMap } : {}),
         fixedDone: s.fixedDone,
         pathIndex: s.pathIndex,
         visited: s.visited,

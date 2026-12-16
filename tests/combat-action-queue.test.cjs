@@ -17,8 +17,6 @@ installCatalog(validateCatalog(JSON.parse(fs.readFileSync(path.join(root, 'asset
 function createBattleGame(seed = 17) {
     const session = new GameSession(seed, undefined, ASHEN_LABYRINTH_SCENARIO);
     assert.equal(session.execute({ type: 'start', tier: 'standard' }).ok, true);
-    assert.equal(session.execute({ type: 'enter-node' }).ok, true);
-    assert.equal(session.execute({ type: 'discover', kind: null }).ok, true);
     enterOfferedBattle(session);
     assert.equal(session.game.phase, 'battle');
     return session.game;

@@ -26,15 +26,24 @@ export const LABYRINTH_ENEMIES = {
 export type LabyrinthEnemyId = keyof typeof LABYRINTH_ENEMIES;
 type Encounter = readonly [LabyrinthEnemyId, ...LabyrinthEnemyId[]];
 
+const easyRegularEncounters: readonly Encounter[] = [
+    ['ash-moth'], ['stone-claw'], ['veil-idol'], ['hydra'], ['orthros-hound'],
+    ['flint-boar'], ['well-scorpion'], ['bellwing-bat'], ['bronze-tripod'], ['ember-newt'],
+];
+const hardRegularEncounters: readonly Encounter[] = [
+    ['stymphalian-bird'], ['cyclops'], ['minotaur'], ['charybdis'], ['symplegades'],
+    ['gilded-hind'], ['bag-of-winds'], ['spindle-weaver'], ['vault-tortoise'],
+    ['stymphalian-bird', 'stymphalian-bird'], ['bellwing-bat', 'bellwing-bat'],
+    ['spindle-weaver', 'ember-newt'],
+];
 const regularEncounters: readonly Encounter[] = [
-    ['ash-moth'], ['stone-claw'], ['veil-idol'], ['stymphalian-bird'], ['cyclops'],
-    ['minotaur'], ['hydra'], ['charybdis'], ['symplegades'], ['stymphalian-bird', 'stymphalian-bird'],
-    ['orthros-hound'], ['gilded-hind'], ['flint-boar'], ['well-scorpion'], ['bag-of-winds'],
-    ['spindle-weaver'], ['bellwing-bat'], ['vault-tortoise'], ['bronze-tripod'], ['ember-newt'],
-    ['bellwing-bat', 'bellwing-bat'], ['spindle-weaver', 'ember-newt'],
+    ...easyRegularEncounters,
+    ...hardRegularEncounters,
 ];
 const eliteEncounters: readonly Encounter[] = [['gate-warden']];
 const bossEncounter: readonly Encounter[] = [[LABYRINTH_BOSS_ID]];
+
+export const EARLY_ENCOUNTER_THRESHOLD = 3;
 
 /** Starting HP by slot in a paired encounter. In-progress battles retain the values they saved. */
 export const LABYRINTH_GROUP_HEALTH: Readonly<Record<string, readonly [number, number]>> = {
@@ -50,6 +59,19 @@ export function labyrinthEncounterPool(elite: boolean): readonly Encounter[] {
 
 export function labyrinthRoomEncounters(room: string, elite: boolean): readonly Encounter[] {
     return room === 'lampCourt' ? bossEncounter : labyrinthEncounterPool(elite);
+}
+
+/** Progress-scaled encounter pool (STS2-style: early single-enemy pool -> full hard/paired pool). */
+export function labyrinthProgressEncounters(
+    room: string,
+    elite: boolean,
+    battlesCompleted: number
+): readonly Encounter[] {
+    if (room === 'lampCourt') return bossEncounter;
+    if (elite) return eliteEncounters;
+    return battlesCompleted < EARLY_ENCOUNTER_THRESHOLD
+        ? easyRegularEncounters
+        : hardRegularEncounters;
 }
 
 export const ENEMY_ACTION_LABELS = { attack: '普攻', prepare: '蓄势', heavy: '重击' };

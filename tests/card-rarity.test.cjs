@@ -94,6 +94,7 @@ test('changing rarity and same-grade weights preserves an already displayed offe
     const session = new GameSession(71, new SaveRepository(storage));
     // This saved encounter and card roll belong to the historical authored route.
     assert.ok(session.execute({ type: 'start', tier: 'standard' }).ok);
+    session.game.extractionMap = null;
     session.game.expeditionMap = generateAshenLabyrinthMap(71, 1, ASHEN_LABYRINTH_SCENARIO.nodes);
     for (const command of [
         { type: 'enter-node', id: 'threshold' },

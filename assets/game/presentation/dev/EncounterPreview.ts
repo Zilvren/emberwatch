@@ -1,18 +1,48 @@
 import { nextMapNodes } from '../../core/content/ExpeditionMap';
+import { adjacentEdges, otherEndpoint } from '../../core/content/ExtractionMap';
 import type { GameCommand, GameSession } from '../../application/GameSession';
 import { nodeDefinition } from '../../core/content/GameScenario';
 
 /** Reproduce the first encounter using ordinary commands in an explicitly temporary preview. */
 export function enterEncounterPreview(session: GameSession): void {
-    const commands: GameCommand[] = [
-        { type: 'start' },
-        { type: 'enter-node' },
-    ];
     function execute(command: GameCommand): void {
         const result = session.execute(command);
         if (!result.ok) throw new Error(`战斗预览初始化失败：${result.message}`);
     }
-    for (const command of commands) execute(command);
+    execute({ type: 'start' });
+    if (session.view.extractionMap) {
+        const map = session.view.extractionMap.map;
+        const startSector = map.startSectorId;
+        const startId = session.view.extractionMap.currentNodeId;
+        const target = map.nodes.find((n) => n.sectorId === startSector && n.role === 'monster');
+        if (!target) throw new Error('起始区域缺少可前往的遭遇。');
+        const queue: string[] = [startId];
+        const parent = new Map<string, string | null>([[startId, null]]);
+        while (queue.length) {
+            const cur = queue.shift()!;
+            if (cur === target.id) break;
+            for (const edge of adjacentEdges(map, cur)) {
+                const next = otherEndpoint(edge, cur);
+                if (parent.has(next)) continue;
+                const node = map.nodes.find((n) => n.id === next);
+                if (!node || node.sectorId !== startSector) continue;
+                parent.set(next, cur);
+                queue.push(next);
+            }
+        }
+        const steps: string[] = [];
+        for (let cur: string | null | undefined = target.id; cur && cur !== startId; cur = parent.get(cur))
+            steps.push(cur);
+        steps.reverse();
+        for (const id of steps) {
+            execute({ type: 'enter-node', id });
+            while (session.view.rewards?.discovery) execute({ type: 'discover', kind: null });
+            if (session.view.phase === 'rest') execute({ type: 'finish-rest' });
+            if (session.view.phase === 'battle') return;
+        }
+        return;
+    }
+    execute({ type: 'enter-node' });
     if (session.view.expeditionMap) {
         while (session.view.rewards?.discovery) execute({ type: 'discover', kind: null });
         while (session.view.phase === 'map') {

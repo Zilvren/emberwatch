@@ -21,6 +21,7 @@ export type Overlay =
 export interface UiState {
     overlay: Overlay;
     selectedCard: string;
+    selectedGateEdgeId: string;
     discardId: string;
     discardReturn: 'bag' | 'supply-bag' | null;
     page: number;
@@ -55,6 +56,7 @@ export function initialUiState(): UiState {
     return {
         overlay: null,
         selectedCard: '',
+        selectedGateEdgeId: '',
         discardId: '',
         discardReturn: null,
         page: 0,

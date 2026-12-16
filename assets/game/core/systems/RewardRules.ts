@@ -25,7 +25,7 @@ export class RewardRules {
     ) {}
     collectFieldSupplies(source: string, amount: number, discoveries = 0): void {
         this.state.supplies += amount;
-        const node = nodeDefinition(this.scenario, source, this.state.expeditionMap);
+        const node = nodeDefinition(this.scenario, source, this.state.expeditionMap, this.state.extractionMap);
         const supplyCards = this.drawStock(source, true);
         const battleCards = node?.type === 'scavenge' && node.discover && discoveries
             ? this.fieldDiscoveries(source, discoveries)
@@ -80,8 +80,18 @@ export class RewardRules {
     ): CardKind[] {
         if (!count || !pool.length) return [];
         const random = this.random!;
-        const layer = this.state.expeditionMap?.points.find(point => point.id === source)?.layer ?? this.state.pathIndex;
-        const depth = Math.min(1, layer / ASHEN_MAP_LAST_LAYER);
+        const extractionNode = this.state.extractionMap?.map.nodes.find((node) => node.id === source);
+        const depth = extractionNode
+            ? extractionNode.danger === 'core'
+                ? 1
+                : extractionNode.danger === 'high'
+                  ? 0.85
+                  : 0.22
+            : Math.min(
+                  1,
+                  (this.state.expeditionMap?.points.find(point => point.id === source)?.layer ??
+                      this.state.pathIndex) / ASHEN_MAP_LAST_LAYER
+              );
         const table = LABYRINTH_REWARDS[type];
         const weight = (grade: CardRarity) => {
             const [early, late] = table[grade];

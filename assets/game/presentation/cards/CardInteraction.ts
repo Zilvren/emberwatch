@@ -11,6 +11,7 @@ export interface CardInputContext {
     zoom: () => number;
     targeted?: () => boolean;
     focus?: () => void;
+    externalHover?: boolean;
 }
 
 /** Pointer input owns hover and drag state; it never executes a game rule. */
@@ -26,6 +27,7 @@ export class CardInteraction extends Component {
     private dragging = false;
     private aiming = false;
     private hovering = false;
+    private pointerInside = false;
     private parent: Node | null = null;
     private position = new Vec3();
     private restingScale = new Vec3(1, 1, 1);
@@ -41,10 +43,12 @@ export class CardInteraction extends Component {
         this.home = this.visual.position.clone();
         this.homeScale = this.visual.scale.clone();
         if (
-            typeof matchMedia === 'undefined' ||
-            matchMedia('(hover: hover) and (pointer: fine)').matches
+            !context.externalHover &&
+            (typeof matchMedia === 'undefined' ||
+                matchMedia('(hover: hover) and (pointer: fine)').matches)
         ) {
             this.node.on(Node.EventType.MOUSE_ENTER, this.enter, this);
+            this.node.on(Node.EventType.MOUSE_MOVE, this.onHoverMove, this);
             this.node.on(Node.EventType.MOUSE_LEAVE, this.leave, this);
         }
         this.node.on(Node.EventType.TOUCH_START, this.onPointerDown, this);
@@ -54,9 +58,33 @@ export class CardInteraction extends Component {
     }
     sync(): void {
         if (!this.context || this.dragging) return;
+        if (!this.context.externalHover) {
+            const enabled = this.context.enabled();
+            if (this.pointerInside && enabled && !this.hovering) {
+                this.hovering = true;
+                this.node.setSiblingIndex(this.node.parent!.children.length - 1);
+                this.card.emitTooltip(true, this.context.reduced());
+            } else if (!enabled && this.hovering) {
+                this.hovering = false;
+                this.card.emitTooltip(false, this.context.reduced());
+            }
+        }
         this.card.setHovered(this.hovering);
         this.card.setSelected(this.context.selected());
         this.pose(this.hovering || this.context.selected());
+    }
+    setExternalHover(active: boolean): void {
+        if (!this.context || this.dragging) return;
+        const next = active && this.context.enabled();
+        this.pointerInside = next;
+        if (this.hovering === next) return;
+        this.hovering = next;
+        this.card.setHovered(next);
+        this.pose(next || this.context.selected());
+        this.card.emitTooltip(next, this.context.reduced());
+    }
+    isDragging(): boolean {
+        return this.dragging;
     }
     private pose(lifted: boolean): void {
         if (!this.visual) return;
@@ -98,16 +126,33 @@ export class CardInteraction extends Component {
         this.lastPoint = null;
         this.dragging = false;
         this.hovering = false;
+        this.pointerInside = false;
     }
     private enter(): void {
+        if (this.context.externalHover) return;
+        this.pointerInside = true;
         if (!this.context.enabled()) return;
+        this.applyLocalHoverEnter();
+    }
+    private onHoverMove(): void {
+        if (this.context.externalHover) return;
+        this.pointerInside = true;
+        if (!this.hovering && this.context.enabled()) {
+            this.applyLocalHoverEnter();
+        }
+    }
+    private applyLocalHoverEnter(): void {
         this.hovering = true;
         this.card.setHovered(true);
         this.pose(true);
-        this.node.setSiblingIndex(this.node.parent!.children.length - 1);
+        if (this.node.parent) {
+            this.node.setSiblingIndex(this.node.parent.children.length - 1);
+        }
         if (!this.dragging) this.card.emitTooltip(true, this.context.reduced());
     }
     private leave(): void {
+        if (this.context.externalHover) return;
+        this.pointerInside = false;
         this.hovering = false;
         this.card.setHovered(false);
         this.card.emitTooltip(false, this.context.reduced());
@@ -123,7 +168,7 @@ export class CardInteraction extends Component {
         this.position = this.node.position.clone();
         this.restingScale.set(this.node.scale);
         this.angle = this.node.angle;
-        this.enter();
+        this.applyLocalHoverEnter();
     }
     private onPointerMove(event: EventTouch): void {
         const layer = this.context.dragLayer();
@@ -237,6 +282,7 @@ export class CardInteraction extends Component {
             this.node.angle = this.angle;
         }
         this.hovering = false;
+        this.pointerInside = false;
         this.card.setHovered(false);
         this.card.setSelected(this.context.selected());
         this.pose(this.context.selected());
@@ -256,6 +302,7 @@ export class CardInteraction extends Component {
         this.lastPoint = null;
         this.dragging = false;
         this.hovering = false;
+        this.pointerInside = false;
         if (this.visual?.isValid) {
             Tween.stopAllByTarget(this.visual);
             this.visual.setPosition(this.home);

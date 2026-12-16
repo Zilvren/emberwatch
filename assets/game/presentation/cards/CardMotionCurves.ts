@@ -247,3 +247,51 @@ export function shouldAnimateReshuffle(
     if (drawnCount <= 0 || prevDrawCount < 0 || prevDiscardCount <= 0) return false;
     return nextDiscardCount < prevDiscardCount && nextDrawCount + drawnCount > prevDrawCount;
 }
+
+export interface HandHoverCandidate {
+    readonly id: string;
+    readonly insideBase: boolean;
+    readonly insideLifted: boolean;
+}
+
+/** Tests whether a local point (centered anchor 0.5, 0.5) falls inside a card's hit rectangle. */
+export function isPointInCardLocalRect(
+    localX: number,
+    localY: number,
+    width: number,
+    height: number,
+    anchorX = 0.5,
+    anchorY = 0.5
+): boolean {
+    if (width <= 0 || height <= 0) return false;
+    const minX = -width * anchorX;
+    const maxX = width * (1 - anchorX);
+    const minY = -height * anchorY;
+    const maxY = height * (1 - anchorY);
+    return localX >= minX && localX <= maxX && localY >= minY && localY <= maxY;
+}
+
+/**
+ * Selects the single hand card under the cursor with anti-flicker hysteresis on lifted visuals:
+ * 1) Keeps the currently hovered card if the pointer is still inside its base rect.
+ * 2) Otherwise picks the topmost (rightmost in fan order) card whose base rect contains the pointer.
+ * 3) If outside all base rects, keeps the currently hovered card while the pointer stays on its lifted visual.
+ */
+export function pickHoveredCardId(
+    candidates: readonly HandHoverCandidate[],
+    currentHoveredId: string
+): string {
+    if (!candidates.length) return '';
+    if (currentHoveredId) {
+        const current = candidates.find((item) => item.id === currentHoveredId);
+        if (current?.insideBase) return current.id;
+    }
+    for (let i = candidates.length - 1; i >= 0; i--) {
+        if (candidates[i].insideBase) return candidates[i].id;
+    }
+    if (currentHoveredId) {
+        const current = candidates.find((item) => item.id === currentHoveredId);
+        if (current?.insideLifted) return current.id;
+    }
+    return '';
+}

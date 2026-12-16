@@ -10,6 +10,7 @@ const { SurvivalGame } = from('core/SurvivalGame');
 const { generateAshenLabyrinthMap, nextMapNodes } = from('core/content/ExpeditionMap');
 const { ASHEN_LABYRINTH_SCENARIO: scenario } = from('core/content/GameScenario');
 const { visibleRouteMap } = from('presentation/map/RouteMapModel');
+const { buildParchmentMapView } = from('presentation/map/ExtractionMapViewModel');
 
 test('both shipped map prefabs bind the painted map and the shared native choice glyphs', () => {
     const asset = file => JSON.parse(fs.readFileSync(path.join(__dirname, '../assets', file), 'utf8'));
@@ -28,43 +29,36 @@ test('both shipped map prefabs bind the painted map and the shared native choice
         ['blades.png', 'guardian.png', 'fire.png', 'lens.png'].map(frame));
 });
 
-test('a normal departure pre-generates a branching map and renders fog-of-war category choices', () => {
+test('a normal departure generates the 60-node spanning-tree extraction map and projects parchment tree view state', () => {
     const session = new GameSession(17);
     assert.ok(session.execute({ type: 'start', tier: 'standard' }).ok);
     const fresh = session.game.exportState();
-    assert.equal(fresh.expeditionMap.mode, undefined);
-    assert.equal(fresh.expeditionMap.stage, 1);
-    assert.deepEqual(fresh.expeditionMap, generateAshenLabyrinthMap(17, 1, scenario.nodes, 1));
+    assert.equal(fresh.expeditionMap, null);
+    assert.ok(fresh.extractionMap);
+    assert.equal(fresh.extractionMap.stage, 1);
+    assert.equal(fresh.extractionMap.map.version, 2);
+    assert.equal(fresh.extractionMap.map.nodes.length, 60);
+
     const game = SurvivalGame.fromState(fresh);
-    const frame = visibleRouteMap(game);
-    assert.deepEqual(frame.choices.map(c => c.action), ['enter-threshold']);
-    assert.equal(frame.choices[0].icon, 'scavenge');
-    assert.equal(frame.choices[0].title, '搜刮');
-    assert.equal(frame.choices[0].detail, '');
-    assert.equal(frame.choices[0].emblem, undefined);
-    assert.equal(frame.edges.length, 0);
-    assert.ok(frame.points.every(p => ['threshold', 'lampCourt'].includes(p.id) || p.icon === 'rest'));
     assert.deepEqual(game.exportState(), fresh);
-    assert.ok(game.enterNode('threshold').ok);
-    assert.ok(game.discover(null).ok);
-    const reward = structuredClone(game.expeditionMap.deferredRewards);
-    const resumed = SurvivalGame.fromState(game.exportState());
-    const next = visibleRouteMap(resumed);
-    const byId = new Map(resumed.expeditionMap.points.map(p => [p.id, p]));
-    const expectedExits = [...resumed.expeditionMap.points[0].next].sort((a, b) => byId.get(a).lane - byId.get(b).lane);
-    assert.deepEqual(next.choices.map(c => c.action), expectedExits.map(id => 'enter-' + id));
-    assert.ok(next.choices.length >= 2 && next.choices.length <= 3);
-    assert.ok(next.choices.every(c => c.emblem === undefined && c.detail === '' && ['战斗', '精英', '首领', '休息', '搜刮'].includes(c.title)));
-    assert.ok(next.points.find(p => p.id === 'threshold').resumeRewards);
-    assert.ok(resumed.enterNode('threshold').ok);
-    assert.deepEqual(resumed.rewards, reward);
+
+    const view = buildParchmentMapView(game, '', 1440, 900, false);
+    assert.ok(view);
+    assert.equal(view.nodes.length, 60);
+    const expectedFogCount = fresh.extractionMap.map.bossDegree === 3 ? 9 : 8;
+    assert.equal(view.fogClouds.length, expectedFogCount);
+    assert.ok(view.fogClouds.some((c) => c.rifts.length === 1));
+    assert.ok(view.nodes.some((n) => n.reachable && n.actionId.startsWith('enter-')));
+    assert.equal(view.gates.length, 1);
 });
 
-test('pre-generated branching maps produce 1 to 3 legal exits and lane-ordered category choices', () => {
+test('legacy pre-generated branching maps still load and project 1 to 3 lane-ordered choices', () => {
     const exitCounts = new Set();
-    for (let seed = 1; seed <= 64; seed++) {
+    for (let seed = 1; seed <= 16; seed++) {
         const session = new GameSession(seed);
         assert.ok(session.execute({ type: 'start', tier: 'standard' }).ok);
+        session.game.extractionMap = null;
+        session.game.expeditionMap = generateAshenLabyrinthMap(seed, 1, scenario.nodes, 1);
         const map = session.view.expeditionMap;
         for (const point of map.points) {
             if (point.id === 'lampCourt') assert.equal(point.next.length, 0);

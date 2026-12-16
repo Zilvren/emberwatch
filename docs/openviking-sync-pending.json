@@ -725,5 +725,32 @@
     "remoteUri": "viking://~/resources/projects/the-end/designs/production-direction.md",
     "reason": "Production-direction rules were written and read back successfully. Background semantic and vector indexing remains queued.",
     "nextAction": "Check the queued index if semantic retrieval of this update is needed."
-  }
+  },
+  "pendingLocalArchive": [
+    {
+      "date": "2026-12-16",
+      "file": "docs/designs/extraction-onion-map.md",
+      "method": "write/edit",
+      "target": "viking://~/resources/projects/the-end/designs/extraction-onion-map.md",
+      "uri": "viking://user/default/resources/projects/the-end/designs/extraction-onion-map.md",
+      "status": "local-updated-openviking-pending",
+      "saved": false,
+      "readbackVerified": false,
+      "checkedAt": "2026-12-16T14:32:00Z",
+      "localSha256": "8c1b52ae30ea9d5db89876284d05f12d5484d060d4789758698bc0a72687a24d",
+      "error": "127.0.0.1:1933 connection refused after server restart; previous revision (sha256 758c1d7dc7212b9554bb97b87af512138c88ce1fbcb206d0e8f976fbcfb40588) was verified at 2026-12-16T06:47:21Z.",
+      "changes": "新增 680x530 大世界间距（拉长节点连线）与开局 100% 局部视角、58%-180% 线性滚轮缩放及 全局/定位 按钮说明。"
+    },
+    {
+      "date": "2026-12-15",
+      "file": "C:/Users/Knock/Downloads/搜打撤肉鸽地图核心规则设计(1).md",
+      "method": "add_resource",
+      "target": "viking://~/resources/projects/the-end/docs/sources/extraction-onion-map-source",
+      "uri": "viking://user/default/resources/projects/the-end/docs/sources/extraction-onion-map-source",
+      "preserveSource": true,
+      "status": "completed",
+      "taskId": "5c5476f6-8e82-4644-9a9d-29dda83ca681",
+      "checkedAt": "2026-12-15T09:23:00Z"
+    }
+  ]
 }

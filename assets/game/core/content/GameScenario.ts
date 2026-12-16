@@ -1,4 +1,5 @@
 import { ASHEN_SALVAGE_ROOM, expeditionRoomId, labyrinthRegion, nextMapNodes, type ExpeditionMap } from './ExpeditionMap';
+import { extractionRoomId, type ExtractionMap } from './ExtractionMap';
 import { LABYRINTH_ENEMIES } from './LabyrinthEnemies';
 
 /** Stable authored IDs also appear in saves. Display names and behavior belong to definitions. */
@@ -151,18 +152,21 @@ export function hasId(definitions: Readonly<Record<string, unknown>>, id: unknow
 export function nodeDefinition<T extends { readonly title: string }>(
     scenario: { readonly nodes: Readonly<Record<NodeKind, T>> },
     id: NodeKind,
-    map: Pick<ExpeditionMap, 'points'> | null = null
+    map: Pick<ExpeditionMap, 'points'> | null = null,
+    extraction: { readonly map: Pick<ExtractionMap, 'seed' | 'nodes'> } | null | undefined = null
 ): T | undefined {
-    const room = expeditionRoomId(map, id);
+    const room = extraction ? extractionRoomId(extraction.map, id) : expeditionRoomId(map, id);
     return hasId(scenario.nodes, room) ? scenario.nodes[room] : undefined;
 }
 
 export function nodeTitle(
     scenario: { readonly nodes: Readonly<Record<NodeKind, { readonly title: string }>> },
     id: NodeKind,
-    map: Pick<ExpeditionMap, 'points' | 'stage'> | null = null
+    map: Pick<ExpeditionMap, 'points' | 'stage'> | null = null,
+    extraction: { readonly map: Pick<ExtractionMap, 'seed' | 'nodes'>; readonly stage?: number } | null | undefined = null
 ): string {
-    const room = expeditionRoomId(map, id);
+    const room = extraction ? extractionRoomId(extraction.map, id) : expeditionRoomId(map, id);
+    if (extraction && (extraction.stage ?? 1) === 1 && SURFACE_ROOM_TITLES[room]) return SURFACE_ROOM_TITLES[room];
     if (map && labyrinthRegion(map) === 'surface' && SURFACE_ROOM_TITLES[room]) return SURFACE_ROOM_TITLES[room];
     return scenario.nodes[room]?.title ?? id;
 }
@@ -177,11 +181,16 @@ export interface RouteProgress {
     readonly pathIndex: number;
     readonly visited: readonly NodeKind[];
     readonly expeditionMap: Readonly<ExpeditionMap> | null;
+    readonly extractionMap?: { readonly currentNodeId: string; readonly activeNode: string | null } | null;
 }
 export function currentNodeId(
     progress: RouteProgress,
     scenario: Pick<GameScenario, 'fixedNodeId' | 'routes'>
 ): NodeKind {
+    const extraction = progress.extractionMap;
+    if (extraction) {
+        return extraction.activeNode ?? extraction.currentNodeId;
+    }
     const map = progress.expeditionMap;
     if (map) {
         if (map.activeNode !== null) return map.activeNode;

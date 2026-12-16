@@ -21,6 +21,7 @@ import {
 } from './content/GameScenario';
 import { GAME_STATE_VERSION, GameState, validateGameState } from './state/GameState';
 import type { ExpeditionMap } from './content/ExpeditionMap';
+import type { ExtractionMapProgress } from './systems/ExtractionMapState';
 import { ENTER_LABYRINTH, type TaskRewards } from './content/CampTasks';
 import { EntryTierId } from './content/EntryTiers';
 import { atGateCamp, campRelic, CAMP_SKILLS, relicPurchaseBlocked, relicShopRemaining, trainingBlocked, type CampRelicId, type CampRelicStock } from './content/GateCamp';
@@ -30,7 +31,7 @@ import { ExplorationRules } from './systems/ExplorationRules';
 import { InventoryRules } from './systems/InventoryRules';
 import type { SupplySort } from './systems/SupplySlots';
 import { RewardRules } from './systems/RewardRules';
-import { RuleFeedback } from './systems/RuleContext';
+import { RuleFeedback, completeExplorationNode } from './systems/RuleContext';
 import { ShelterRules } from './systems/ShelterRules';
 import { completeTask } from './systems/TaskRules';
 import { SynthesisRules } from './systems/SynthesisRules';
@@ -64,6 +65,7 @@ export class SurvivalGame {
     storedSupplies?: Record<CardKind, number>;
     route: Route | null = null;
     expeditionMap: ExpeditionMap | null = null;
+    extractionMap: ExtractionMapProgress | null = null;
     fixedDone = false;
     pathIndex = 0;
     visited: NodeKind[] = [];
@@ -119,7 +121,13 @@ export class SurvivalGame {
             fail,
             this.scenario,
             () => this.currentNode,
-            (source, amount, count, unlocked) => this.rewardRules.collectBattleRewards(source, amount, count, unlocked)
+            (source, amount, count, unlocked) => {
+                if (this.extractionMap?.pendingErodedBattle) {
+                    completeExplorationNode(this, source, this.scenario.fixedNodeId);
+                    return;
+                }
+                this.rewardRules.collectBattleRewards(source, amount, count, unlocked);
+            }
         );
         this.shelterRules = new ShelterRules(
             this,
@@ -170,6 +178,7 @@ export class SurvivalGame {
                 storedSupplies: this.storedSupplies,
                 route: this.route,
                 expeditionMap: this.expeditionMap,
+                ...(this.extractionMap ? { extractionMap: this.extractionMap } : {}),
                 fixedDone: this.fixedDone,
                 pathIndex: this.pathIndex,
                 visited: this.visited,
@@ -220,6 +229,7 @@ export class SurvivalGame {
         this.health = this.scenario.initialHealth;
         this.route = null;
         this.expeditionMap = null;
+        this.extractionMap = null;
         this.fixedDone = false;
         this.pathIndex = 0;
         this.visited = [];
@@ -281,6 +291,18 @@ export class SurvivalGame {
     }
     get canChooseMapExit(): boolean {
         return this.explorationRules.canChooseMapExit;
+    }
+    get canDescendDeeper(): boolean {
+        return this.explorationRules.canDescendDeeper;
+    }
+    get canChallengeBoss(): boolean {
+        return this.explorationRules.canChallengeBoss;
+    }
+    challengeBoss(): ActionResult {
+        return this.explorationRules.challengeBoss();
+    }
+    breachGate(edgeId: string): ActionResult {
+        return this.explorationRules.breachGate(edgeId);
     }
     chooseMapExit(destination: 'continue' | 'camp'): ActionResult {
         return this.explorationRules.chooseMapExit(destination);

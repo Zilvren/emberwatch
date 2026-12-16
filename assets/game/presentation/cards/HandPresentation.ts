@@ -10,6 +10,7 @@ import {
     tween,
     UIOpacity,
     UITransform,
+    Vec2,
     Vec3,
 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
@@ -28,12 +29,15 @@ import {
     drawArcPlan,
     easeFlightProgress,
     handFanSlots,
+    isPointInCardLocalRect,
+    pickHoveredCardId,
     quadraticBezierPoint,
     REFLOW_SECONDS,
     RESHUFFLE_LEAD_SECONDS,
     shouldAnimateReshuffle,
     VANISH_SECONDS,
     type CardFlightPlan,
+    type HandHoverCandidate,
     type HandSlotPose,
     type Point2D,
 } from './CardMotionCurves';
@@ -130,20 +134,29 @@ export class HandPresentation extends Component {
     private battle: GameReadModel['battle'] = null;
     private canvas: HTMLCanvasElement | null = null;
     private rightCancelActive = false;
+    private lastPointerUI: Vec2 | null = null;
+    private hoveredId = '';
+    private reflowRemaining = 0;
+    private readonly hoverScratch = new Vec3();
 
     onEnable(): void {
         if (typeof window === 'undefined') return;
         this.canvas = engine.canvas;
         this.canvas?.addEventListener('mousedown', this.onRightDown, true);
         this.canvas?.addEventListener('contextmenu', this.onContextMenu, true);
+        this.canvas?.addEventListener('pointerleave', this.onCanvasPointerLeave, true);
         window.addEventListener('mouseup', this.onRightUp, true);
     }
 
     onDisable(): void {
         this.stopAllMotions();
         this.resolvingIds.clear();
+        this.hoveredId = '';
+        this.lastPointerUI = null;
+        this.reflowRemaining = 0;
         this.canvas?.removeEventListener('mousedown', this.onRightDown, true);
         this.canvas?.removeEventListener('contextmenu', this.onContextMenu, true);
+        this.canvas?.removeEventListener('pointerleave', this.onCanvasPointerLeave, true);
         if (typeof window !== 'undefined') window.removeEventListener('mouseup', this.onRightUp, true);
         this.canvas = null;
         this.rightCancelActive = false;
@@ -160,7 +173,12 @@ export class HandPresentation extends Component {
     }
 
     update(dt: number): void {
-        if (!this.flights.length && !this.scheduledPulses.length && !this.beamLayer?.activeCount) {
+        if (
+            !this.flights.length &&
+            !this.scheduledPulses.length &&
+            !this.beamLayer?.activeCount &&
+            this.reflowRemaining <= 0
+        ) {
             return;
         }
         // Single shared frame clock (capped at 33ms) keeps card transforms & light beams in 1:1 sub-pixel lockstep.
@@ -169,6 +187,10 @@ export class HandPresentation extends Component {
         this.tickFlights(step, pendingCallbacks);
         this.tickScheduledPulses(step);
         this.beamLayer?.tick(step);
+        if (this.reflowRemaining > 0) {
+            this.reflowRemaining = Math.max(0, this.reflowRemaining - step);
+            this.syncPointerHover();
+        }
         for (const cb of pendingCallbacks) cb();
     }
 
@@ -203,6 +225,7 @@ export class HandPresentation extends Component {
         }
         if (cancelled) {
             for (const card of this.cards.values()) card.emitTooltip(false, this.reduced);
+            this.syncPointerHover(true);
         }
     };
 
@@ -217,6 +240,102 @@ export class HandPresentation extends Component {
         if (!this.canRightClickCancel()) return;
         event.preventDefault();
     };
+
+    private onCanvasPointerLeave = (): void => {
+        this.updatePointerHover(null);
+    };
+
+    /**
+     * Authoritative capture-phase pointer hover evaluation.
+     * Bypasses Cocos NodeEventProcessor's stale previousMouseIn on pooled nodes,
+     * dropped MOUSE_ENTER during draw flights, and stationary-cursor reflow misses.
+     */
+    updatePointerHover(point: Vec2 | null): void {
+        if (point) {
+            if (!this.lastPointerUI) this.lastPointerUI = point.clone();
+            else this.lastPointerUI.set(point);
+        } else {
+            this.lastPointerUI = null;
+        }
+        this.syncPointerHover();
+    }
+
+    private pointInsideNode(node: Node, point: Vec2): boolean {
+        if (!node.isValid || !node.activeInHierarchy) return false;
+        const transform = node.getComponent(UITransform);
+        if (!transform) return false;
+        this.hoverScratch.set(point.x, point.y, 0);
+        const local = transform.convertToNodeSpaceAR(this.hoverScratch);
+        return isPointInCardLocalRect(
+            local.x,
+            local.y,
+            transform.width,
+            transform.height,
+            transform.anchorX,
+            transform.anchorY
+        );
+    }
+
+    private syncFanOrder(): void {
+        const hand = (this.game?.battle?.hand ?? []).filter((entry) => !this.resolvingIds.has(entry.id));
+        if (this.beamLayer?.node.isValid) this.beamLayer.node.setSiblingIndex(0);
+        const offset = this.beamLayer ? 1 : 0;
+        hand.forEach((entry, i) => {
+            const card = this.cards.get(entry.id);
+            if (!card?.isValid || !card.node?.isValid || card.node.parent !== this.node) return;
+            card.node.setSiblingIndex(offset + i);
+        });
+        const raise = (id: string) => {
+            if (!id || this.resolvingIds.has(id)) return;
+            const card = this.cards.get(id);
+            if (card?.isValid && card.node?.isValid && card.node.parent === this.node) {
+                card.node.setSiblingIndex(this.node.children.length - 1);
+            }
+        };
+        if (this.selected && this.selected !== this.hoveredId) raise(this.selected);
+        if (this.hoveredId) raise(this.hoveredId);
+    }
+
+    private syncPointerHover(forceOrder = false): void {
+        for (const card of this.cards.values()) {
+            if (card.isValid && card.getComponent(CardInteraction)?.isDragging()) return;
+        }
+        const canHover =
+            this.node.activeInHierarchy &&
+            !this.locked &&
+            !this.discarding &&
+            this.game?.phase === 'battle' &&
+            !this.game.battle?.cardChoice &&
+            !!this.lastPointerUI;
+
+        let nextHoveredId = '';
+        if (canHover && this.lastPointerUI) {
+            const hand = this.game?.battle?.hand ?? [];
+            const candidates: HandHoverCandidate[] = [];
+            for (const entry of hand) {
+                if (this.resolvingIds.has(entry.id) || this.dealingIds.has(entry.id)) continue;
+                const card = this.cards.get(entry.id);
+                if (!card?.isValid || !card.node?.isValid || !card.node.activeInHierarchy) continue;
+                const insideBase = this.pointInsideNode(card.node, this.lastPointerUI);
+                const insideLifted =
+                    entry.id === this.hoveredId &&
+                    !!card.visualRoot &&
+                    this.pointInsideNode(card.visualRoot, this.lastPointerUI);
+                candidates.push({ id: entry.id, insideBase, insideLifted });
+            }
+            nextHoveredId = pickHoveredCardId(candidates, this.hoveredId);
+        }
+
+        const changed = nextHoveredId !== this.hoveredId;
+        this.hoveredId = nextHoveredId;
+        for (const [id, card] of this.cards) {
+            if (this.resolvingIds.has(id) || !card.isValid || !card.node?.isValid) continue;
+            card.node.getComponent(CardInteraction)?.setExternalHover(id === nextHoveredId);
+        }
+        if (changed || forceOrder) {
+            this.syncFanOrder();
+        }
+    }
 
     refresh(
         game: GameReadModel,
@@ -351,6 +470,7 @@ export class HandPresentation extends Component {
             );
         }
         this.layoutKey = key;
+        this.syncPointerHover(true);
     }
 
     hasEndTurnDiscard(game: GameReadModel): boolean {
@@ -596,6 +716,7 @@ export class HandPresentation extends Component {
                 card.node.setPosition(slot.x, slot.y, 0);
                 card.node.angle = slot.angle;
             } else {
+                this.reflowRemaining = Math.max(this.reflowRemaining, REFLOW_SECONDS + 0.04);
                 tween(card.node)
                     .to(
                         REFLOW_SECONDS,
@@ -605,6 +726,7 @@ export class HandPresentation extends Component {
                     .start();
             }
         });
+        this.syncPointerHover(true);
     }
 
     private animateReshuffle(cardCount: number): void {
@@ -672,6 +794,7 @@ export class HandPresentation extends Component {
                     flight.card.node.angle = flight.slot.angle;
                     if (flight.opacity) flight.opacity.opacity = 255;
                     flight.card.node.getComponent(CardInteraction)?.sync();
+                    this.syncPointerHover(true);
                     continue;
                 }
 
@@ -887,6 +1010,8 @@ export class HandPresentation extends Component {
         this.beamLayer?.clear();
         this.dealingIds.clear();
         this.discarding = false;
+        this.hoveredId = '';
+        this.reflowRemaining = 0;
     }
 
     inspectMotion(): {
@@ -949,7 +1074,9 @@ export class HandPresentation extends Component {
     }
 
     setLocked(value: boolean): void {
+        if (this.locked === value) return;
         this.locked = value;
+        this.syncPointerHover();
     }
 
     private bindInput(card: CardPresentation): void {
@@ -960,12 +1087,14 @@ export class HandPresentation extends Component {
                 !this.locked &&
                 !this.discarding &&
                 !this.dealingIds.has(card.cardId) &&
+                !this.resolvingIds.has(card.cardId) &&
                 this.game?.phase === 'battle',
             selected: () => this.selected === card.cardId,
             reduced: () => this.reduced,
             dragLayer: () => this.dragLayer,
             lift: () => this.hoverLift,
             zoom: () => this.hoverScale,
+            externalHover: true,
             targeted: () => {
                 const entry = this.game?.battle?.hand.find((c) => c.id === card.cardId);
                 if (!entry || !this.game) return false;

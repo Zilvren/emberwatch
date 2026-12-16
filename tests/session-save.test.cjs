@@ -28,21 +28,49 @@ function battle(seed = 17) {
     const g = new SurvivalGame(seed);
     ok(g.start('standard'));
     g.expeditionMap = null;
+    g.extractionMap = null;
     g.fixedDone = true;
     g.route = 'A';
     ok(g.enterNode());
     return g;
+}
+function enterFirstFeature(session) {
+    const ext = session.game.extractionMap;
+    const chest = ext.map.nodes.find((n) => n.sectorId === ext.map.startSectorId && n.role === 'chest');
+    const queue = [ext.currentNodeId], parent = new Map([[ext.currentNodeId, null]]);
+    while (queue.length) {
+        const cur = queue.shift();
+        if (cur === chest.id) break;
+        for (const e of ext.map.edges) {
+            if (e.from !== cur && e.to !== cur) continue;
+            const next = e.from === cur ? e.to : e.from;
+            if (parent.has(next)) continue;
+            if (ext.map.nodes.find((n) => n.id === next).sectorId !== ext.map.startSectorId) continue;
+            parent.set(next, cur);
+            queue.push(next);
+        }
+    }
+    const steps = [];
+    for (let c = chest.id; c && c !== ext.currentNodeId; c = parent.get(c)) steps.push(c);
+    for (const step of steps.reverse().slice(0, -1)) {
+        ext.currentNodeId = step;
+        if (!ext.exploredNodeIds.includes(step)) ext.exploredNodeIds.push(step);
+        if (!ext.clearedNodeIds.includes(step)) ext.clearedNodeIds.push(step);
+    }
+    return chest.id;
 }
 
 test('commands persist progress and another session continues without replaying a node cost', () => {
     const storage = memory(),
         s = new GameSession(17, new SaveRepository(storage));
     ok(s.execute({ type: 'start', tier: 'standard' }));
-    ok(s.execute({ type: 'enter-node' }));
+    const chestId = enterFirstFeature(s);
+    const before = s.game.supplies;
+    ok(s.execute({ type: 'enter-node', id: chestId }));
     const loaded = new GameSession(42, new SaveRepository(storage));
     assert.equal(loaded.restored, true);
     assert.deepEqual(loaded.game.exportState(), s.game.exportState());
-    assert.equal(loaded.game.supplies, 7);
+    assert.ok(loaded.game.supplies >= before + 2 && loaded.game.supplies <= before + 3);
     assert.equal(loaded.game.phase, 'rewards');
     ok(loaded.execute({ type: 'discover', kind: null }));
     assert.equal(new GameSession(1, new SaveRepository(storage)).game.phase, 'map');
@@ -99,6 +127,7 @@ test('return to shelter survives reload without a daily payment', () => {
     const g = new SurvivalGame(2);
     ok(g.start('emergency'));
     g.expeditionMap = null;
+    g.extractionMap = null;
     g.fixedDone = true;
     g.route = 'A';
     g.pathIndex = g.scenario.routes.A.length;
@@ -119,6 +148,7 @@ test('automatic return-to-shelter transition is saved by the application session
         s = new GameSession(2, new SaveRepository(storage));
     ok(s.execute({ type: 'start', tier: 'emergency' }));
     s.game.expeditionMap = null;
+    s.game.extractionMap = null;
     s.game.fixedDone = true;
     s.game.route = 'A';
     s.game.pathIndex = s.game.scenario.routes.A.length;
@@ -133,13 +163,15 @@ test('a damaged primary save recovers its previous valid checkpoint and retains 
         repo = new SaveRepository(storage),
         s = new GameSession(2, repo);
     ok(s.execute({ type: 'start', tier: 'emergency' }));
+    const chestId = enterFirstFeature(s);
     const checkpoint = storage.getItem(repo.key);
-    ok(s.execute({ type: 'enter-node' }));
+    ok(s.execute({ type: 'enter-node', id: chestId }));
     storage.setItem(repo.key, 'damaged');
     const loaded = new GameSession(99, new SaveRepository(storage));
     assert.equal(loaded.game.phase, 'map');
     assert.match(loaded.startupMessage, /备份/);
-    ok(loaded.execute({ type: 'enter-node' }));
+    const resumedChest = enterFirstFeature(loaded);
+    ok(loaded.execute({ type: 'enter-node', id: resumedChest }));
     assert.equal(storage.getItem(repo.key + '.backup'), checkpoint);
     assert.equal(new GameSession(3, new SaveRepository(storage)).game.phase, 'rewards');
 });
@@ -185,11 +217,12 @@ test('storage quota failure does not crash gameplay or replace the last valid sa
         repo = new SaveRepository(storage),
         s = new GameSession(2, repo);
     ok(s.execute({ type: 'start', tier: 'emergency' }));
+    const chestId = enterFirstFeature(s);
     const before = storage.getItem(repo.key);
     storage.setItem = () => {
         throw Error('quota');
     };
-    ok(s.execute({ type: 'enter-node' }));
+    ok(s.execute({ type: 'enter-node', id: chestId }));
     assert.equal(s.game.phase, 'rewards');
     assert.equal(storage.getItem(repo.key), before);
     assert.match(s.saveStatus, /保存失败/);
@@ -234,6 +267,7 @@ test('scenario enemy definitions are copied per game instance without mutating t
     const g = new SurvivalGame(3, definition);
     ok(g.start('emergency'));
     g.expeditionMap = null;
+    g.extractionMap = null;
     g.fixedDone = true;
     g.route = 'A';
     ok(g.enterNode());

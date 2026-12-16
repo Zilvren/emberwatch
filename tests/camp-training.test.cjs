@@ -94,8 +94,6 @@ test('camp actions learn only the inspected skill and sell only the inspected wa
 
 function battle(session, relic) {
     ok(session.execute({ type: 'start', tier: 'emergency', relic }));
-    ok(session.execute({ type: 'enter-node', id: 'threshold' }));
-    ok(session.execute({ type: 'discover', kind: null }));
     enterOfferedBattle(session);
 }
 
@@ -235,11 +233,14 @@ test('entry selection is optional and cancelling or rejecting departure spends n
 
 test('only the relic in the departure slot affects the map or scavenged supply gains', () => {
     const survey = new GameSession(17), magnet = new GameSession(17), plain = new GameSession(17);
+    const { generateAshenLabyrinthMap } = from('core/content/ExpeditionMap');
     for (const [session, relic] of [[survey, 'survey_map'], [magnet, 'salvage_magnet'], [plain, undefined]]) {
         session.game.supplies = 16;
         ok(buy(session, 'survey_map'));
         ok(buy(session, 'salvage_magnet'));
         ok(session.execute({ type: 'start', tier: 'emergency', relic }));
+        session.game.extractionMap = null;
+        session.game.expeditionMap = generateAshenLabyrinthMap(17, 1, session.view.scenario.nodes, 1);
     }
     const choices = s => visibleRouteMap(s.view).choices;
     assert.equal(choices(plain)[0].supplyRange, undefined);
@@ -281,21 +282,26 @@ test('continuing after the boss retains the slot and returning to camp consumes 
     ok(buy(session, 'survey_map'));
     ok(buy(session, 'salvage_magnet'));
     ok(session.execute({ type: 'start', tier: 'emergency', relic: 'survey_map' }));
-    function finishRoute(state) {
-        const rooms = new Map(state.expeditionMap.points.map(point => [point.id, point]));
-        state.visited = [];
-        for (let id = 'threshold'; id; id = rooms.get(id).next[0]) state.visited.push(id);
+    function finishExtractionBoss(state) {
+        const ext = state.extractionMap;
+        ext.currentNodeId = ext.map.bossNodeId;
+        ext.activeNode = null;
+        ext.bossDefeated = true;
+        if (!ext.revealedSectors.includes(ext.map.coreSectorId)) ext.revealedSectors.push(ext.map.coreSectorId);
+        if (!ext.exploredNodeIds.includes(ext.map.bossNodeId)) ext.exploredNodeIds.push(ext.map.bossNodeId);
+        if (!ext.clearedNodeIds.includes(ext.map.bossNodeId)) ext.clearedNodeIds.push(ext.map.bossNodeId);
         state.fixedDone = true;
         return SurvivalGame.fromState(state);
     }
     const first = session.game.exportState();
-    const deeper = finishRoute(first);
+    const deeper = finishExtractionBoss(first);
     assert.equal(deeper.canChooseMapExit, true);
+    assert.equal(deeper.canDescendDeeper, true);
     ok(deeper.chooseMapExit('continue'));
-    assert.equal(deeper.expeditionMap.stage, 2);
+    assert.equal(deeper.extractionMap.stage, 2);
     assert.equal(deeper.carriedRelic, 'survey_map');
     assert.deepEqual(deeper.storedRelics, { survey_map: 2, salvage_magnet: 1 });
-    const last = finishRoute(deeper.exportState());
+    const last = finishExtractionBoss(deeper.exportState());
     ok(last.chooseMapExit('camp'));
     assert.equal(last.chooseMapExit('camp').ok, false);
     const camp = SurvivalGame.fromState(last.exportState());

@@ -5,6 +5,7 @@ import { RewardScreenPresenter } from './cards/RewardScreenPresenter';
 import type { GameReadModel } from '../core/GameReadModel';
 import { nodeDefinition } from '../core/content/GameScenario';
 import { expeditionRoomId } from '../core/content/ExpeditionMap';
+import { extractionRoomId } from '../core/content/ExtractionMap';
 import { battleEnemies } from '../core/content/LabyrinthEnemies';
 import type { SceneBindings } from './ui/GameView';
 import { ActorPresentation } from './actors/ActorPresentation';
@@ -130,6 +131,7 @@ export class GameRenderer extends NativeViewWriter {
             this.revision = g.revision;
             return;
         }
+        if (g.phase !== 'map') this.ui.selectedGateEdgeId = '';
         if (g.phase === 'map') {
             const recipes = screen.getChildByName('recipe-open');
             if (recipes) recipes.active = true;
@@ -155,7 +157,7 @@ export class GameRenderer extends NativeViewWriter {
                 'map/fixedReward': `${fee ? `支付 ${fee} 物资 → ` : ''}${salvage}\n完成固定搜刮后，才能选择后续路线。`,
             });
             const map = screen.getComponentInChildren(RouteMap);
-            if (map) map.refresh(g);
+            if (map) map.refresh(g, false, this.ui.selectedGateEdgeId);
             else {
                 screen.getChildByName('RouteGraph')!.active = g.fixedDone;
                 screen.getChildByName('InitialHint')!.active = !g.fixedDone;
@@ -178,7 +180,7 @@ export class GameRenderer extends NativeViewWriter {
         }
         if (g.phase === 'rewards' || discovery) this.rewards.render(screen);
         if (g.phase === 'rest') {
-            const room = nodeDefinition(g.scenario, g.currentNode, g.expeditionMap);
+            const room = nodeDefinition(g.scenario, g.currentNode, g.expeditionMap, g.extractionMap);
             const packed = g.cards.filter(card => card.zone === 'base' && g.content.cards[card.kind].role === 'supply').length;
             const secured = g.cards.filter(card => card.zone === 'overflow').length;
             this.text(screen, {
@@ -230,7 +232,9 @@ export class GameRenderer extends NativeViewWriter {
             .some((weapon) => (g.content.cards[weapon.kind].weaponSlots ?? 1) === 2);
         const gauge = screen.getChildByName('StaminaGauge');
         if (gauge) gauge.active = true;
-        const room = expeditionRoomId(g.expeditionMap, g.currentNode);
+        const room = g.extractionMap
+            ? extractionRoomId(g.extractionMap.map, g.currentNode)
+            : expeditionRoomId(g.expeditionMap, g.currentNode);
         world.getComponent(SceneAtmosphere)?.setRoom(room, room === 'lampCourt' ? 'court' : 'labyrinth');
         const actors = world.getComponentsInChildren(ActorPresentation);
         const members = battleEnemies(b);

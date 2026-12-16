@@ -36,7 +36,29 @@ function setup() {
 function startedRewards() {
     const c = setup();
     c.session.execute({ type: 'start', tier: 'emergency' });
-    c.session.execute({ type: 'enter-node' });
+    const ext = c.game.extractionMap;
+    const chest = ext.map.nodes.find((n) => n.sectorId === ext.map.startSectorId && n.role === 'chest');
+    const queue = [ext.currentNodeId], parent = new Map([[ext.currentNodeId, null]]);
+    while (queue.length) {
+        const cur = queue.shift();
+        if (cur === chest.id) break;
+        for (const e of ext.map.edges) {
+            if (e.from !== cur && e.to !== cur) continue;
+            const next = e.from === cur ? e.to : e.from;
+            if (parent.has(next)) continue;
+            if (ext.map.nodes.find((n) => n.id === next).sectorId !== ext.map.startSectorId) continue;
+            parent.set(next, cur);
+            queue.push(next);
+        }
+    }
+    const steps = [];
+    for (let cur = chest.id; cur && cur !== ext.currentNodeId; cur = parent.get(cur)) steps.push(cur);
+    for (const step of steps.reverse().slice(0, -1)) {
+        ext.currentNodeId = step;
+        if (!ext.exploredNodeIds.includes(step)) ext.exploredNodeIds.push(step);
+        if (!ext.clearedNodeIds.includes(step)) ext.clearedNodeIds.push(step);
+    }
+    c.session.execute({ type: 'enter-node', id: chest.id });
     return c;
 }
 test('the supply backpack shows individual carried supplies, two empty zones and never edits a save on inspection', () => {
@@ -114,7 +136,7 @@ test('discard cancel and confirmation return to the originating bag page, includ
 test('arriving home allows the next departure via entry tier selection', () => {
     const c = setup();
     c.session.execute({ type: 'start', tier: 'emergency' });
-    Object.assign(c.game, { expeditionMap: null, fixedDone: true, route: 'A', pathIndex: c.game.scenario.routes.A.length });
+    Object.assign(c.game, { expeditionMap: null, extractionMap: null, fixedDone: true, route: 'A', pathIndex: c.game.scenario.routes.A.length });
     c.session.advanceTime(1);
     const before = c.game.exportState();
     assert.equal(c.game.phase, 'shelter');

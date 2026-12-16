@@ -119,8 +119,6 @@ test('gameplay locks under the battle overlay and settled supply cards survive a
     start(session);
     addMaterials(session, ['knife', 'wood_stick', 'cloth_supplies']);
     assert.deepEqual(visibleInventory(session.view, 'supplies', 'original').map(({ kind }) => kind), ['cloth_supplies']);
-    command(session, 'enter-node', { id: 'threshold' });
-    command(session, 'discover', { kind: null });
     enterOfferedBattle(session);
     const original = session.game.exportState();
     command(session, 'open-recipes');
@@ -133,6 +131,8 @@ test('gameplay locks under the battle overlay and settled supply cards survive a
     const game = session.game;
     game.battle = null;
     game.expeditionMap = null;
+    game.extractionMap = null;
+    game.visited = [];
     game.phase = 'rest';
     game.route = 'A';
     game.fixedDone = true;
