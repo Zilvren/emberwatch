@@ -1,0 +1,98 @@
+{
+    "version": 2,
+    "config": {
+        "totalNodes": 60,
+        "bossDegreeMin": 3,
+        "bossDegreeMax": 4,
+        "extraRiftCount": 2,
+        "campfireBudget": 4
+    },
+    "battleRooms": [
+        "lightCut",
+        "shutterGap",
+        "windPerch",
+        "hoistBridge",
+        "returnBridge",
+        "quarryHall",
+        "hornCourt",
+        "floodedVault",
+        "galeRoost",
+        "ebbWell",
+        "clashingPass"
+    ],
+    "rooms": {
+        "boss": "lampCourt",
+        "elite": "sealedGuard",
+        "campfire": "warmAlcove",
+        "chest": "labyrinthSalvage",
+        "unknown": "labyrinthSalvage",
+        "start": "threshold",
+        "rift": "threshold"
+    },
+    "placement": {
+        "highShare": 0.45,
+        "highMinimum": 2,
+        "elitePerHigh": 1,
+        "highLeaves": [
+            "monster",
+            "chest",
+            "monster",
+            "unknown",
+            "monster"
+        ],
+        "startBattles": 2,
+        "startChests": 1,
+        "startAfterBattles": "unknown",
+        "startSide": [
+            "unknown",
+            "monster",
+            "chest",
+            "unknown",
+            "monster"
+        ],
+        "lowPattern": [
+            "monster",
+            "chest",
+            "unknown",
+            "monster",
+            "unknown",
+            "chest",
+            "monster"
+        ],
+        "innerShare": 0.36,
+        "rotationDegrees": 22,
+        "branchChance": 0.65,
+        "mirrorChance": 0.5,
+        "riftSideBias": 0.18,
+        "riftJitter": 0.16,
+        "minSpacing": 92
+    },
+    "legacy": {
+        "rest": 3,
+        "elite": 3,
+        "salvage": 10,
+        "restFrom": 3,
+        "restUntil": 13,
+        "eliteFrom": 5,
+        "restRoom": "warmAlcove",
+        "eliteRoom": "sealedGuard",
+        "salvageRoom": "labyrinthSalvage",
+        "battleRooms": [
+            "lightCut",
+            "shutterGap",
+            "windPerch",
+            "hoistBridge",
+            "returnBridge",
+            "quarryHall",
+            "hornCourt",
+            "floodedVault",
+            "galeRoost",
+            "ebbWell",
+            "clashingPass"
+        ],
+        "firstBattleRoom": "lampPassage",
+        "midRestRoom": "leeAlcove",
+        "lastRestRoom": "innerAlcove",
+        "bossRoom": "lampCourt"
+    }
+}

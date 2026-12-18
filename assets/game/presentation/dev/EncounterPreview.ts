@@ -2,9 +2,23 @@ import { nextMapNodes } from '../../core/content/ExpeditionMap';
 import { adjacentEdges, otherEndpoint } from '../../core/content/ExtractionMap';
 import type { GameCommand, GameSession } from '../../application/GameSession';
 import { nodeDefinition } from '../../core/content/GameScenario';
+import { isBattleCard } from '../../core/content/CardCatalog';
+import { createGameContent, type GameContent } from '../../core/content/ContentRegistry';
+
+/** A playtest may try any existing battle card without adding it to the shipped starter pool. */
+export function trialContent(kinds: readonly string[]): GameContent | undefined {
+    if (!kinds.length) return undefined;
+    const { catalog, cards } = createGameContent();
+    if (!catalog.labyrinth || kinds.length > 4 ||
+        kinds.some((id) => !cards[id] || !isBattleCard(cards[id])))
+        throw new Error('试牌仅支持 1～4 张战斗卡。');
+    const starter: Record<string, number> = Object.create(null);
+    for (const id of kinds) starter[id] = (starter[id] ?? 0) + 1;
+    return createGameContent({ ...catalog, labyrinth: { ...catalog.labyrinth, starter } });
+}
 
 /** Reproduce the first encounter using ordinary commands in an explicitly temporary preview. */
-export function enterEncounterPreview(session: GameSession): void {
+export function enterEncounterPreview(session: Pick<GameSession, 'view' | 'execute'>): void {
     function execute(command: GameCommand): void {
         const result = session.execute(command);
         if (!result.ok) throw new Error(`战斗预览初始化失败：${result.message}`);

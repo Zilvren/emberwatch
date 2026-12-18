@@ -1,3 +1,5 @@
+import motion from '../../core/content/motion.json';
+import { chargesRage } from '../../core/content/CardCatalog';
 import {
     _decorator,
     Component,
@@ -14,8 +16,7 @@ import {
     Vec3,
 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { battleEnemies } from '../../core/content/LabyrinthEnemies';
-import { bloodErosionDamage } from '../../core/systems/LabyrinthCombat';
+import { battleEnemies, bloodErosionDamage } from '../../core/queries/BattleQueries';
 import { DeckStackGraphic } from '../primitives/DeckStackGraphic';
 import { dispatchAction } from '../ui/UIEvents';
 import { CardInteraction } from './CardInteraction';
@@ -42,6 +43,8 @@ import {
     type Point2D,
 } from './CardMotionCurves';
 import { CardPresentation } from './CardPresentation';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('HandPresentation');
 const { ccclass, property } = _decorator;
 
 export type HandCardSound = 'card-draw' | 'card-discard';
@@ -371,10 +374,10 @@ export class HandPresentation extends Component {
         const firstTarget = game.battle && battleEnemies(game.battle).find((member) => member.hp > 0);
         const ids = hand.map((c) => c.id);
         const key = ids.filter((id) => !this.resolvingIds.has(id)).join('|');
-        const shieldSpearEquipped =
+        const rageWeaponEquipped =
             !!game.battle &&
             (game.battle.weapons ?? (game.battle.weapon ? [game.battle.weapon] : [])).some(
-                (weapon) => (game.content.cards[weapon.kind].weaponSlots ?? 1) === 2
+                (weapon) => chargesRage(game.content.cards[weapon.kind])
             );
 
         for (const [id, card] of this.cards) {
@@ -401,10 +404,10 @@ export class HandPresentation extends Component {
             card.configure(
                 entry.kind,
                 game.cardBlocked(entry),
-                selected === entry.id ? '选择敌人为目标' : '',
+                selected === entry.id ? say('target') : '',
                 entry.id,
                 game.content.cards,
-                '体力',
+                say('costUnit'),
                 {
                     field: true,
                     labyrinth: true,
@@ -423,7 +426,7 @@ export class HandPresentation extends Component {
                     conditionState: game.cardConditionState(entry),
                     reduced,
                     rageReady:
-                        shieldSpearEquipped &&
+                        rageWeaponEquipped &&
                         !!game.content.cards[entry.kind].effect.rage &&
                         game.battle.rage !== undefined &&
                         game.battle.rage >= game.content.cards[entry.kind].effect.rage!.threshold,
@@ -749,8 +752,8 @@ export class HandPresentation extends Component {
                 control,
                 end,
                 tone: 'reshuffle',
-                delay: i * 0.036,
-                duration: 0.24,
+                delay: i * motion.flight.reshuffleGap,
+                duration: motion.flight.reshuffleTime,
                 tailLength: 0.42,
                 widthScale: 0.88,
                 rippleOnStart: i === 0,
@@ -758,7 +761,7 @@ export class HandPresentation extends Component {
             });
         }
         this.scheduledPulses.push({
-            delay: 0.24 + (streamCount - 1) * 0.036,
+            delay: motion.flight.reshuffleTime + (streamCount - 1) * motion.flight.reshuffleGap,
             elapsed: 0,
             epoch,
             pile: this.drawPileNode,

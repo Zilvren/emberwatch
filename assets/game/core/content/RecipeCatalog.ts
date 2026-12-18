@@ -1,4 +1,4 @@
-import type { CardDefinition } from './CardCatalog';
+import type { CardDefinition } from './CardTypes';
 
 export interface RecipeCard {
     readonly card: string;

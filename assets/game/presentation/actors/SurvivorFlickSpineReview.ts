@@ -53,7 +53,8 @@ export class SurvivorFlickSpineReview extends Component {
     onDestroy(): void {
         input.off(Input.EventType.TOUCH_END, this.chooseBack, this);
         input.off(Input.EventType.KEY_DOWN, this.key, this);
-        this.skeleton?.setEventListener(null);
+        // Release the closure without passing null to the SDK's non-null listener API.
+        this.skeleton?.setEventListener(() => {});
     }
 
     private caption(text: string): void {

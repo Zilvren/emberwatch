@@ -1,3 +1,4 @@
+import limits from './content/limits.json';
 import { Random } from './Random';
 import {
     ActionResult,
@@ -12,29 +13,33 @@ import {
     SAFE_BOX_ZONE,
 } from './RulesTypes';
 import { CardKind } from './content/CardCatalog';
-import { CardSet, createCardSet } from './content/ContentRegistry';
+import { GameContent, createGameContent } from './content/ContentRegistry';
 import {
     GameScenario,
     ASHEN_LABYRINTH_SCENARIO,
     getScenario,
+    scenarioSnapshot,
     playerMaxHealth,
 } from './content/GameScenario';
-import { GAME_STATE_VERSION, GameState, validateGameState } from './state/GameState';
+import { GAME_STATE_VERSION, type GameState } from './state/GameState';
+import { validateGameState } from './state/SaveValidation';
 import type { ExpeditionMap } from './content/ExpeditionMap';
-import type { ExtractionMapProgress } from './systems/ExtractionMapState';
+import type { ExtractionMapProgress } from './state/GameState';
 import { ENTER_LABYRINTH, type TaskRewards } from './content/CampTasks';
 import { EntryTierId } from './content/EntryTiers';
-import { atGateCamp, campRelic, CAMP_SKILLS, relicPurchaseBlocked, relicShopRemaining, trainingBlocked, type CampRelicId, type CampRelicStock } from './content/GateCamp';
+import type { CampRelicId, CampRelicStock } from './content/GateCamp';
 import { CombatRules } from './systems/CombatRules';
-import type { CombatEvent } from './systems/CombatActionQueue';
+import type { CombatEvent } from './state/CombatEvents';
 import { ExplorationRules } from './systems/ExplorationRules';
 import { InventoryRules } from './systems/InventoryRules';
-import type { SupplySort } from './systems/SupplySlots';
+import type { SupplySort } from './queries/SupplySlots';
 import { RewardRules } from './systems/RewardRules';
-import { RuleFeedback, completeExplorationNode } from './systems/RuleContext';
+import { RuleFeedback } from './systems/RuleContext';
 import { ShelterRules } from './systems/ShelterRules';
 import { completeTask } from './systems/TaskRules';
 import { SynthesisRules } from './systems/SynthesisRules';
+import { phrases } from './content/GameText';
+const say = phrases('SurvivalGame');
 export { Random } from './Random';
 export * from './RulesTypes';
 export { CARD, REWARD_POOL } from './content/CardCatalog';
@@ -49,10 +54,10 @@ export class SurvivalGame {
     readonly synthesis: SynthesisRules;
     readonly schemaVersion = GAME_STATE_VERSION;
     phase: Phase = 'shelter';
-    day = 1;
+    day!: number;
     mapClears: Record<string, number> = {};
     taskRewards: TaskRewards = {};
-    supplies = 10;
+    supplies!: number;
     campSkills?: string[];
     relicShopSales?: CampRelicStock;
     storedRelics?: CampRelicStock;
@@ -60,7 +65,7 @@ export class SurvivalGame {
     entryTier: EntryTierId | null = null;
     health!: number; // Initialized by reset() when selecting the chapter.
     get maxHealth(): number { return playerMaxHealth(this.scenario); }
-    get lowHealth(): boolean { return this.health <= 2; }
+    get lowHealth(): boolean { return this.health <= limits.warnings.health; }
     cards: OwnedCard[] = [];
     storedSupplies?: Record<CardKind, number>;
     route: Route | null = null;
@@ -83,69 +88,41 @@ export class SurvivalGame {
     returnElapsed = 0;
     private nextId = 0;
     readonly random: Random;
-    readonly content: CardSet;
+    readonly content: GameContent;
+    private chapter: GameScenario;
+    get scenario(): GameScenario { return this.chapter; }
     constructor(
-        public readonly seed = Math.floor(Math.random() * 0xffffffff),
-        public readonly scenario: GameScenario = ASHEN_LABYRINTH_SCENARIO,
-        content: CardSet = createCardSet()
+        public readonly seed: number,
+        scenario: GameScenario = ASHEN_LABYRINTH_SCENARIO,
+        content: GameContent = createGameContent()
     ) {
-        this.scenario = JSON.parse(JSON.stringify(scenario));
+        this.chapter = scenarioSnapshot(scenario);
         this.content = content;
         this.random = new Random(seed);
         this.feedback = new RuleFeedback(this);
-        const newId = (prefix: string) => prefix + '-' + ++this.nextId,
-            fail = (reason: string) => this.fail(reason);
-        this.inventoryRules = new InventoryRules(
-            this,
-            this.feedback,
-            this.content,
-            newId
-        );
-        this.rewardRules = new RewardRules(
-            this,
-            this.feedback,
-            this.content,
-            this.inventoryRules,
-            this.scenario,
-            this.random
-        );
-        const collectSupplies = (source: string, amount: number, discoveries?: number) =>
-            this.rewardRules.collectFieldSupplies(source, amount, discoveries);
-        this.combatRules = new CombatRules(
-            this,
-            this.feedback,
-            this.content,
-            this.inventoryRules,
-            this.random,
-            newId,
-            fail,
-            this.scenario,
-            () => this.currentNode,
-            (source, amount, count, unlocked) => {
-                if (this.extractionMap?.pendingErodedBattle) {
-                    completeExplorationNode(this, source, this.scenario.fixedNodeId);
-                    return;
-                }
-                this.rewardRules.collectBattleRewards(source, amount, count, unlocked);
-            }
-        );
-        this.shelterRules = new ShelterRules(
-            this,
-            this.feedback,
-            this.content,
-            this.scenario
-        );
-        this.explorationRules = new ExplorationRules(
-            this,
-            this.feedback,
-            this.content,
-            this.inventoryRules,
-            this.combatRules,
-            this.shelterRules,
-            this.random,
-            this.scenario,
-            collectSupplies
-        );
+        const newId = (prefix: string) => prefix + '-' + ++this.nextId;
+        this.inventoryRules = new InventoryRules(this, this.feedback, content, newId);
+        this.shelterRules = new ShelterRules(this, this.feedback, content);
+        this.rewardRules = new RewardRules(this, this.feedback, content, this.random, {
+            depth: source => this.explorationRules.rewardDepth(source),
+            take: kind => this.inventoryRules.acceptReward(kind),
+            park: rewards => this.explorationRules.parkRewards(rewards),
+            finish: source => this.explorationRules.finishNode(source),
+        });
+        this.combatRules = new CombatRules(this, this.feedback, content, this.random, {
+            deck: () => this.inventoryRules.usableCards,
+            nextId: newId,
+            lose: reason => this.fail(reason),
+            win: (supplies, choices, unlocks) =>
+                this.rewardRules.collectBattleRewards(this.currentNode, supplies, choices, unlocks),
+        });
+        this.explorationRules = new ExplorationRules(this, this.feedback, content, this.random, {
+            fight: (enemy, companions) => this.combatRules.startBattle(enemy, companions),
+            clear: () => this.shelterRules.returnToShelter(),
+            extract: () => this.shelterRules.extractAtRift(),
+            hasDamageSource: () => this.inventoryRules.hasDamageSource(),
+            collect: (source, amount, count) => this.rewardRules.collectFieldSupplies(source, amount, count),
+        });
         this.synthesis = new SynthesisRules(
             this,
             this.feedback,
@@ -197,7 +174,7 @@ export class SurvivalGame {
             })
         );
     }
-    static fromState(raw: unknown, content: CardSet = createCardSet()): SurvivalGame {
+    static fromState(raw: unknown, content: GameContent = createGameContent()): SurvivalGame {
         const state = validateGameState(raw, content.cards);
         const game = new SurvivalGame(
             state.seed,
@@ -211,10 +188,7 @@ export class SurvivalGame {
         return game;
     }
     reset(scenario?: GameScenario): void {
-        if (scenario) {
-            delete this.scenario.maxHealth;
-            Object.assign(this.scenario, JSON.parse(JSON.stringify(scenario)));
-        }
+        if (scenario) this.chapter = scenarioSnapshot(scenario);
         this.phase = 'shelter';
         this.day = this.scenario.initialDay;
         this.mapClears = {};
@@ -276,15 +250,15 @@ export class SurvivalGame {
             if (completedRun) this.run++;
             const paid = completeTask(this, ENTER_LABYRINTH);
             if (paid !== undefined)
-                result.message = `已完成「${ENTER_LABYRINTH.title}」 · ${paid ? `获得 ${paid} 物资点` : '物资点已满'}`;
+                result.message = say('taskDone', ENTER_LABYRINTH.title, paid ? say('earn', paid) : say('walletFull'));
         }
         return result;
     }
     retry(): ActionResult {
-        if (this.phase !== 'failure') return this.feedback.result(false, '当前没有失败的探索。');
+        if (this.phase !== 'failure') return this.feedback.result(false, say('missingFailure'));
         if (this.health === 0) this.health = this.scenario.initialHealth;
         this.phase = 'shelter';
-        return this.feedback.result(true, '已恢复出发补给，可以再次出发。');
+        return this.feedback.result(true, say('returned'));
     }
     chooseRoute(route: Route): ActionResult {
         return this.explorationRules.chooseRoute(route);
@@ -384,35 +358,16 @@ export class SurvivalGame {
         return this.explorationRules.advanceTime(seconds);
     }
     learnCampSkill(id: string): ActionResult {
-        if (!atGateCamp(this)) return this.feedback.result(false, '请在营地的技能树学习。');
-        const skill = CAMP_SKILLS.find(candidate => candidate.id === id);
-        if (!skill) return this.feedback.result(false, '没有这项技能。');
-        const learned = this.campSkills ?? [];
-        const blocked = trainingBlocked(skill, learned, this.supplies);
-        if (blocked) return this.feedback.result(false, blocked);
-        this.inventoryRules.spend(skill.cost);
-        this.campSkills = [...learned, skill.id];
-        return this.feedback.result(true, `已永久学会「${skill.name}」。`);
+        return this.shelterRules.learnCampSkill(id);
     }
     buyCampRelic(id: string): ActionResult {
-        if (!atGateCamp(this)) return this.feedback.result(false, '请回营地找守门人兑换遗物。');
-        const relic = campRelic(id);
-        if (!relic) return this.feedback.result(false, '守门人没有这件遗物。');
-        const remaining = relicShopRemaining(relic, this.relicShopSales);
-        const blocked = relicPurchaseBlocked(relic, remaining, this.storedRelics, this.supplies);
-        if (blocked) return this.feedback.result(false, blocked);
-        this.inventoryRules.spend(relic.price);
-        const sales = this.relicShopSales ?? (this.relicShopSales = {});
-        sales[relic.id] = (sales[relic.id] ?? 0) + 1;
-        const stock = this.storedRelics ?? (this.storedRelics = {});
-        stock[relic.id] = (stock[relic.id] ?? 0) + 1;
-        return this.feedback.result(true, `「${relic.name}」已入库，现有 ${stock[relic.id]} 件。`);
+        return this.shelterRules.buyCampRelic(id);
     }
     redeemAllSupplies(): ActionResult {
         return this.shelterRules.redeemSupplies();
     }
     redeemSupply(kind: CardKind): ActionResult {
-        if (!kind) return this.feedback.result(false, '请选择要兑换的物资卡。');
+        if (!kind) return this.feedback.result(false, say('chooseSale'));
         return this.shelterRules.redeemSupplies(kind);
     }
     private fail(reason: string): void {
@@ -439,7 +394,7 @@ export class SurvivalGame {
         this.phase = 'failure';
         if (defeated) this.health = 0;
         this.failureReason = secured.length
-            ? reason + `\n安全箱带回 ${secured.length} 张物资卡，已入库。` : reason;
+            ? reason + say('protected', secured.length) : reason;
         this.cards = [];
     }
 }

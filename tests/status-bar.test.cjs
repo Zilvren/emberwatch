@@ -23,7 +23,7 @@ test('status warnings never disable actions or mutate their source state', () =>
 test('zero health does not invent death or defeat text', () => {
     const view = statusBarView({ ...defaultStatus, health: 0 });
     assert.doesNotMatch(JSON.stringify(view), /死亡|失败|结束/);
-    assert.equal(view.health, '0 / 10');
+    assert.equal(view.health, '0 / ' + require('../assets/game/core/content/chapter.json').maxHealth);
 });
 test('the top row exposes deck size and has no weight readout', () => {
     const view = statusBarView({ ...defaultStatus, deckCount: 16 });

@@ -1,20 +1,16 @@
-import { CardKind } from './content/CardCatalog';
-import type { FistMove } from './content/FistCards';
-import type { BattleEnemy } from './content/LabyrinthEnemies';
-import { ASHEN_LABYRINTH_SCENARIO, NodeKind } from './content/GameScenario';
-export type { CardDefinition, CardKind } from './content/CardCatalog';
-export type { NodeKind, Route } from './content/GameScenario';
+import limits from './content/limits.json';
+import { CardKind } from './content/CardTypes';
+import type { FistMove } from './content/CardTypes';
+import type { BattleEnemy } from './state/EnemyState';
+import type { NodeKind } from './content/ScenarioTypes';
+export type { CardDefinition, CardKind } from './content/CardTypes';
+export type { NodeKind, Route } from './content/ScenarioTypes';
 export type { Phase } from './state/GamePhase';
-export const ROUTES = ASHEN_LABYRINTH_SCENARIO.routes;
-export const MAX_SUPPLY_POINTS = 1_000_000_000;
+export const MAX_SUPPLY_POINTS = limits.inventory.supplies;
 // The safe box occupies the original inventory zone, including in existing saves.
 export const SAFE_BOX_ZONE = 'overflow' as const;
-export const BAG_CAPACITY = 30;
-export const SAFE_BOX_CAPACITY = 10;
-/** Compatibility export for tools that inspect the first chapter. Runtime views use scenario.nodes. */
-export const NODE_NAMES: Record<NodeKind, string> = {};
-for (const id of Object.keys(ASHEN_LABYRINTH_SCENARIO.nodes))
-    NODE_NAMES[id] = ASHEN_LABYRINTH_SCENARIO.nodes[id].title;
+export const BAG_CAPACITY = limits.inventory.bagCapacity;
+export const SAFE_BOX_CAPACITY = limits.inventory.safeBoxCapacity;
 export interface OwnedCard {
     id: string;
     kind: CardKind;

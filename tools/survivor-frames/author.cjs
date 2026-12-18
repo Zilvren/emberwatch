@@ -22,10 +22,11 @@ const cels = Object.assign({},...record.atlases.map(name=>frames(dir+'/'+name+'.
 const props = frames(dir+'/survivor-props.plist');
 for (const key of record.exposures) if (!cels[key]) throw Error('Pink has not imported the cel '+key);
 
-const obj = read('assets/animations/PlayerArmedAttack.anim').slice(0, 7);
-const movement = read('assets/animations/PlayerArmedAttack.anim').slice(7, 18);
+const template = read('tools/editor-authoring/templates/actor-clip.json');
+const obj = template.slice(0, 7);
+const movement = template.slice(7, 18);
 const number = read('assets/animations/CardDraw.anim');
-const settings = read('assets/animations/PlayerArmedAttack.anim').at(-1);
+const settings = template.at(-1);
 const copy = value => JSON.parse(JSON.stringify(value));
 
 // Templates are the project's installed SDK serialization. Rebase only their

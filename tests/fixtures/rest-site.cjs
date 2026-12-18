@@ -1,12 +1,11 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const load = require('../../tools/load-ts.cjs').createLoader();
+const load = require('../../tools/load-ts.cjs').createGameLoader();
 const from = file => load(path.join(__dirname, '../../assets/game', file + '.ts'));
 from('core/content/CardCatalog').installCatalog(require('../../assets/resources/data/cards.json'));
 const { GameSession } = from('application/GameSession');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { nextMapNodes, expeditionRoomId } = from('core/content/ExpeditionMap');
-const { completeExplorationNode } = from('core/systems/RuleContext');
 
 // Start at the node immediately adjacent to the campfire in a real generated extraction expedition.
 function restCheckpoint({ cargo = true, materials = true } = {}) {

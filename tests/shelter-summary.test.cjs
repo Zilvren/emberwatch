@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const load = require('../tools/load-ts.cjs').createLoader();
+const load = require('../tools/load-ts.cjs').createGameLoader();
 const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
 const source = structuredClone(require('../assets/resources/data/cards.json'));
 source.cards.push({
@@ -56,7 +56,10 @@ test('shelter summary has no repair or daily payment and starts a fresh run at f
     assert.equal(session.game.day, 2);
     assert.equal(session.game.supplies, 8);
     assert.equal(session.game.health, 50);
-    assert.equal(session.game.cards.length, 10);
+    const starter = Object.entries(source.labyrinth.starter).flatMap(([kind, count]) =>
+        Array(count).fill(kind)
+    );
+    assert.deepEqual(session.game.cards.map((card) => card.kind), starter);
 });
 test('stored supply cards can be exchanged at any time in the shelter', () => {
     const session = returned({ supplies: 2, storedSupplies: { shelter_supply: 2 } });

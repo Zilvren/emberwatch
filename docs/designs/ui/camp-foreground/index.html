@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 营地前景 · 已选 P3＋G2</title>
+<style>
+:root{color-scheme:dark;--serif:"Noto Serif SC",SimSun,serif;--line:#474747}
+*{box-sizing:border-box}
+body{margin:0;background:#161616;color:#eee;font:14px/1.55 "Microsoft YaHei",sans-serif}
+main{width:min(1586px,95vw);margin:auto;padding:20px 0 26px}
+header,nav,.bar,.tools,footer,aside,.legend{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:9px}
+header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1,h2,p,figure{margin:0}
+h1,h2{font:600 23px/1.4 var(--serif)}
+h1 span{font:600 15px Georgia;letter-spacing:4px;padding-right:19px;border-right:1px solid #666;margin-right:19px}
+button,a{color:inherit;font:inherit}
+button{background:none;padding:5px 12px;cursor:pointer;border:1px solid var(--line);border-radius:3px}
+button:hover{background:#333}button[aria-pressed=true]{background:#eee;color:#171717;border-color:#eee}
+a{text-underline-offset:4px}
+:focus-visible{outline:2px solid #eee;outline-offset:3px}
+nav,.tools{gap:5px}
+.bar{min-height:59px;padding:9px 0}
+#headline{font-size:17px}
+#view{position:relative;isolation:isolate;width:min(100%,max(60vw,(100vh - 223px)*1.5988));margin:auto;overflow:hidden;aspect-ratio:1586/992}
+#view>img,#overlay,#handle{position:absolute;inset:0;margin:0;width:100%;height:100%;object-fit:contain;display:block;user-select:none}
+#view img{pointer-events:none}
+#view[data-mode=final] #base,#view[data-mode=base] #trial{visibility:hidden}
+#view[data-mode=compare] #trial{clip-path:inset(0 0 0 var(--split))}
+#view[data-mode=compare] #overlay{display:none}
+.hit{fill:transparent;outline:none;cursor:pointer}
+.hit:focus-visible,.hit[aria-pressed=true],#view.ranges .hit{fill:#111;fill-opacity:.18;stroke:white;stroke-width:2.5;stroke-dasharray:9 5}
+@media(hover:hover){.hit:hover{stroke:white;stroke-width:2.5;stroke-dasharray:9 5;fill:#111;fill-opacity:.12}}
+.pin{display:none;pointer-events:none}
+.pin rect{fill:#161616;fill-opacity:.9;stroke:#fff;stroke-width:1}
+.pin text{font:600 24px var(--serif);fill:white;text-anchor:middle}
+#view.names .pin,#view.ranges .pin,.hit:focus-visible+.pin,.hit[aria-pressed=true]+.pin{display:block}
+#handle{opacity:0;cursor:ew-resize;touch-action:none}
+#divider,#view #handle,.side{display:none}
+#view[data-mode=compare] #divider,#view[data-mode=compare] #handle,#view[data-mode=compare] .side{display:block}
+#divider{pointer-events:none;position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#fff;box-shadow:0 0 4px #000}
+#divider:before{content:'‹　›';position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);border-radius:50%;text-align:center;line-height:46px;width:46px;background:#121212dc;color:#fff;border:1px solid #fff;font-style:normal;font-size:18px}
+#handle:focus-visible+#divider:before{outline:3px solid #333;outline-offset:2px}
+.side{position:absolute;top:10px;background:#161616d1;color:white;padding:3px 9px;border-radius:2px;pointer-events:none}
+.left{left:12px}.right{right:12px}
+#note{min-height:48px;padding:12px 0;color:#d2d2d2}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+#grid article{background:#252525;overflow:hidden}
+#grid article.selected{box-shadow:0 0 0 2px #ececec}
+.legend strong{font-weight:500;padding:1px 7px;font-size:13px;color:#191919;background:#eee;border-radius:2px}
+#view[data-mode="final"]{aspect-ratio:1585/992}
+.legend{justify-content:start;padding:12px 17px 3px}
+.legend i{font:italic 22px Georgia;color:#c3c3c3}
+.legend h2{font-size:20px}
+#grid p{padding:0 17px 14px;color:#ccc}
+.clip{overflow:hidden;position:relative;aspect-ratio:687/381}
+.clip img{position:absolute;top:var(--top);left:var(--left);width:200%;height:auto;display:block}
+#grid.stones{grid-template-columns:1fr;max-width:916px;margin:auto}
+#grid.stones .clip{aspect-ratio:916/238}
+#grid.stones .clip img{width:100%}
+.stones .legend{float:left;padding-bottom:11px}.stones p{padding-top:14px!important}
+footer,aside{color:#aaa;font-size:13px;gap:15px}
+footer{border-top:1px solid var(--line);padding-top:12px}
+[hidden]{display:none!important}
+@media(max-width:1080px){#view{width:100%}button{padding:5px 8px;font-size:13px}#grid{gap:8px}.legend{padding:7px 10px}.legend h2{font-size:17px}#grid p{padding:0 10px 10px}}
+@media(max-width:740px){main{padding:12px 0}h1{font-size:20px}h1 span{font-size:12px}#grid:not(.stones){display:flex;flex-direction:column}.stones .legend{float:none}.stones p{padding-top:0!important}.bar{gap:7px}#headline{font-size:15px}#note{font-size:13px}nav{gap:3px}nav button{padding:5px 6px;font-size:12px}footer,aside{gap:8px}#divider:before{width:32px;line-height:32px;font-size:13px}.pin text{font-size:32px}}
+</style>
+<main>
+<header><h1><span>THE END</span>营地前景</h1><nav aria-label="切换设计稿"></nav></header>
+<div class="bar"><h2 id="headline"></h2><div class="tools" id="tools"><button id="labels" aria-pressed="false">显示名称</button><button id="bounds" aria-pressed="false">查看点击范围</button></div><a id="source" target="_blank" rel="noopener">查看原图 ↗</a></div>
+<figure id="view" style="--split:50%">
+<img id="base" src="../camp-stations/preview.png" alt="已选的 02 悬牌方案，前景原稿">
+<img id="trial" src="p3-g2.png" alt="P3 日志与仓箱，G2 两侧折边">
+<svg id="overlay" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1586 992"></svg>
+<span class="side left">原稿</span><span class="side right">P3＋G2</span>
+<input id="handle" type="range" min="0" max="100" value="50" aria-label="左右拖动比较原稿和已选组合"><i id="divider"></i>
+</figure>
+<div id="grid" hidden></div>
+<p id="note" aria-live="polite"></p>
+<footer><span>已选 P3＋G2　·　仅预览入口。点击物件查看用途，按 Esc 收起。</span><aside><a href="props.png">物件原图</a><a href="ground.png">铺地原图</a><a href="proposal.png">P2＋G1 旧稿</a><a href="p3-g2.png">已选整屏图</a></aside></footer>
+</main>
+<script src="layout.js"></script>
+<script>
+const el=id=>document.getElementById(id),data=campReview;
+const tabs=[
+ ['base','原稿','02 悬牌　/　原前景','保留门楣、长幔、台阶和左右两处通用入口。'],
+ ['props','物件','三种摆放方式　/　日志与仓库','已选 P3。散页、墨瓶和书册归入日志，周转箱和卷毯归入仓库。'],
+ ['ground','铺地','三种铺地　/　同一条进门路线','已选 G2。这里单独比较铺地，前景物件请看已选整屏。'],
+ ['compare','拖动对照','前后比较　/　左侧原稿，右侧已选 P3＋G2','拖动分界线，或聚焦分界线后按左右键。两幅插画存在细微偏移，以前景变化为主。'],
+ ['final','已选整屏','P3 成组放置　 /　 G2 两侧折边','日志桌与仓箱各自整组响应。点击主箱或旁边的周转箱均可查看仓库，中央石坪不触发操作。']
+];
+const mark=(b,on)=>b.setAttribute('aria-pressed',String(on));
+let mode='final',active=-1;
+function describe(i=-1){
+ active=i;
+ const station=data.stations[i];
+ el('note').textContent=station?(mode==='base'&&station.baseHint?station.baseHint:station.hint):tabs.find(t=>t[0]===mode)[3];
+ document.querySelectorAll('.hit').forEach((n,j)=>mark(n,j===active))
+}
+function buildTargets(){
+ const svg=el('overlay');svg.replaceChildren();
+ data.stations.forEach((station,i)=>{
+  const [x,y]=mode==='base'&&station.basePin?station.basePin:station.pin;
+  const d=mode==='base'&&station.base?station.base:station.path;
+  svg.insertAdjacentHTML('beforeend','<path id="'+station.id+'" class="hit" aria-label="'+station.name+'" d="'+d+'" role="button" tabindex="0" /><g class="pin" transform="translate('+x+' '+y+')"><rect x="-83" y="-26" width="166" height="52" rx="4" /><text y="9">'+station.name+'</text></g>');
+  const path=el(station.id);
+  path.onclick=()=>describe(i===active?-1:i);
+  path.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();path.onclick()}}
+ });
+ svg.onclick=e=>{if(e.target===svg)describe()}
+}
+function clip(file,x,y,w,h){
+ const holder=document.createElement('div');holder.className='clip';
+ const img=document.createElement('img');img.src=file+'.png';img.alt='';
+ img.style.setProperty('--top',-y/h*100+'%');img.style.setProperty('--left',-x/w*100+'%');
+ holder.append(img);return holder
+}
+function renderGrid(stone){
+ const grid=el('grid');grid.replaceChildren();grid.classList.toggle('stones',stone);
+ (stone?data.paving:data.variants).forEach(([n,name,desc],i)=>{
+  const card=document.createElement('article');const picked=data.chosen.includes(n);card.classList.toggle('selected',picked);
+  if(stone)card.append(clip('ground',0,[331,903,1476][i],916,238));
+  else card.append(clip('props',0,[0,382,764][i],687,381),clip('props',687,[0,382,764][i],687,381));
+  card.insertAdjacentHTML('beforeend','<div class="legend"><i>'+n+'</i><h2>'+name+'</h2>'+(picked?'<strong>已选</strong>':'')+'</div><p>'+desc+'</p>');
+  grid.append(card)
+ })
+}
+function choose(k){
+ const tab=tabs.find(t=>t[0]===k)||tabs[4];mode=tab[0];
+ const grid=mode==='props'||mode==='ground', compare=mode==='compare';
+ el('headline').textContent=tab[2];el('view').dataset.mode=mode;
+ el('overlay').setAttribute('viewBox','0 0 '+(mode==='base'?data.baseSize:data.size).join(' '));
+ el('view').hidden=grid;el('grid').hidden=!grid;
+ el('tools').hidden=grid||compare;el('source').hidden=!grid;
+ if(grid){el('source').href=mode+'.png';renderGrid(mode==='ground')}
+ else {buildTargets();el('base').alt=mode==='final'?'':'原稿';el('trial').alt=mode==='base'?'':'已选 P3 成组放置与 G2 两侧折边'}
+ document.querySelectorAll('nav button').forEach(b=>mark(b,b.dataset.mode===mode));
+ describe();history.replaceState(null,'','#'+mode)
+}
+for(const [k,title] of tabs){const b=document.createElement('button');b.dataset.mode=k;b.textContent=title;b.onclick=()=>choose(k);document.querySelector('nav').append(b)}
+for(const [b,cls] of [['labels','names'],['bounds','ranges']])el(b).onclick=()=>mark(el(b),el('view').classList.toggle(cls));
+el('handle').oninput=e=>el('view').style.setProperty('--split',e.target.value+'%');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')describe()});
+choose(location.hash.slice(1));
+</script></html>

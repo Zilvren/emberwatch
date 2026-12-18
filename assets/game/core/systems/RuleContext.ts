@@ -1,55 +1,51 @@
-import { ActionResult } from '../RulesTypes';
-import { GameState } from '../state/GameState';
-import type { NodeKind } from '../content/GameScenario';
-import { resolveCurrentNode } from './ExtractionMapState';
+import type { GameScenario } from '../content/ScenarioTypes';
+import type { ActionResult } from '../RulesTypes';
+import type { GameState } from '../state/GameState';
 export type FeedbackState = Pick<GameState, 'revision'>;
 export type InventoryState = Pick<
     GameState,
-    'cards' | 'phase' | 'supplies' | 'synthesisRewardBoosts' | 'synthesisMaterialBoostedRecipes'
+    'cards' | 'phase' | 'synthesisRewardBoosts' | 'synthesisMaterialBoostedRecipes'
 >;
 export type SynthesisState = Pick<
     GameState,
-    'cards' | 'phase' | 'revision' | 'synthesisRewardBoosts' | 'synthesisBoostedRecipes' | 'synthesisMaterialBoostedRecipes'
->;
-export type CombatState = Pick<
-    GameState,
-    | 'health'
-    | 'battle'
-    | 'entryTier'
+    | 'cards'
     | 'phase'
-    | 'rewards'
-    | 'supplies'
-    | 'fistUnlocks'
-    | 'campSkills'
-    | 'carriedRelic'
+    | 'revision'
+    | 'synthesisRewardBoosts'
+    | 'synthesisBoostedRecipes'
+    | 'synthesisMaterialBoostedRecipes'
 >;
-type NodeCompletionState = Pick<
+export type CombatState = { readonly scenario: Pick<GameScenario, 'enemies' | 'maxHealth'> } & Pick<
+    GameState,
+    'health' | 'battle' | 'entryTier' | 'phase' | 'fistUnlocks' | 'campSkills' | 'carriedRelic'
+>;
+type NodeCompletionState = { readonly scenario: GameScenario } & Pick<
     GameState,
     'expeditionMap' | 'extractionMap' | 'fixedDone' | 'pathIndex' | 'phase' | 'visited'
 >;
-export type RewardState = NodeCompletionState & Pick<
+export type RewardState = Pick<
     GameState,
-    'cards' | 'rewards' | 'supplies' | 'discoveryPool' | 'synthesisRewardBoosts' | 'fistUnlocks'
+    'phase' | 'rewards' | 'supplies' | 'discoveryPool' | 'synthesisRewardBoosts' | 'fistUnlocks'
 >;
-export type ExplorationState = NodeCompletionState & Pick<
-    GameState,
-    | 'day'
-    | 'seed'
-    | 'carriedRelic'
-    | 'storedRelics'
-    | 'health'
-    | 'battle'
-    | 'entryTier'
-    | 'returnElapsed'
-    | 'rewards'
-    | 'discoveryPool'
-    | 'fistUnlocks'
-    | 'route'
-    | 'settlement'
-    | 'supplies'
-    | 'synthesisRewardBoosts'
-    | 'failureReason'
->;
+export type ExplorationState = NodeCompletionState &
+    Pick<
+        GameState,
+        | 'day'
+        | 'seed'
+        | 'carriedRelic'
+        | 'storedRelics'
+        | 'health'
+        | 'battle'
+        | 'entryTier'
+        | 'returnElapsed'
+        | 'rewards'
+        | 'discoveryPool'
+        | 'fistUnlocks'
+        | 'route'
+        | 'settlement'
+        | 'supplies'
+        | 'failureReason'
+    >;
 export type ShelterState = Pick<
     GameState,
     | 'health'
@@ -57,7 +53,8 @@ export type ShelterState = Pick<
     | 'cards'
     | 'day'
     | 'phase'
-    | 'revision'
+    | 'campSkills'
+    | 'relicShopSales'
     | 'settlement'
     | 'storedSupplies'
     | 'storedRelics'
@@ -71,26 +68,13 @@ export type ShelterState = Pick<
     | 'route'
     | 'entryTier'
     | 'discoveryPool'
-> & NodeCompletionState;
+> &
+    NodeCompletionState;
 
-export function completeExplorationNode(state: NodeCompletionState, id: NodeKind, entrance: NodeKind): void {
-    if (state.extractionMap) {
-        resolveCurrentNode(state.extractionMap, id);
-        state.extractionMap.activeNode = null;
-        state.extractionMap.pendingErodedBattle = false;
-        if (state.visited[state.visited.length - 1] !== id) state.visited.push(id);
-        state.fixedDone = true;
-        state.phase = 'map';
-        return;
-    }
-    state.visited.push(id);
-    if (state.expeditionMap) state.expeditionMap.activeNode = null;
-    else if (id !== entrance) state.pathIndex++;
-    if (id === entrance) state.fixedDone = true;
-    state.phase = 'map';
+export interface Feedback {
+    result(ok: boolean, message: string, warning?: boolean): ActionResult;
 }
-
-export class RuleFeedback {
+export class RuleFeedback implements Feedback {
     constructor(private readonly state: FeedbackState) {}
     result(ok: boolean, message: string, warning = false): ActionResult {
         if (ok) this.state.revision++;

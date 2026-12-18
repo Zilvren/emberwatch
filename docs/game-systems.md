@@ -1,70 +1,46 @@
-# The end 当前系统清单
+# The end 系统清单与工程评审
 
-## 2026-12-11 · 营地遗物商店、仓库与技能树（已确认并实装）
+适用项目为 The end，更新于 2026-12-18。当前实现与待审建议分列。归档于 `viking://~/resources/projects/the-end/docs/game-systems.md`。工坊调整保留现有默认平衡、怪物和角色资源。
 
-守门人按件出售三件局外遗物：勘测底图（6 物资点，揭示下一步搜刮点与可得物资范围）、拾荒磁石（10，搜刮额外 +1 物资点）、止动怀表（16，每场战斗首回合第一张技能牌 0 体力）。每种 3 件库存，可重复购买；买到的遗物进入营地仓库，出发时最多带一件，失败或通关时消耗。技能树为永久成长，前置关系为「扎稳脚步」→「固守」/「先机」，费用 2 / 6 / 8 物资点。仓库同时承接物资卡兑换。
+## 玩家实际经历的流程
 
-存档升至 `schemaVersion: 6`，新增 `campSkills`、`storedRelics`、`relicShopSales`、`carriedRelic`；v5 存档读取时把 `permanentRelics` 升级为 `storedRelics` 计数。实现见 `assets/game/core/content/GateCamp.ts`、`assets/game/core/SurvivalGame.ts`、`assets/game/core/state/GameState.ts`。
+门前营地 → 选择入场档位和至多一件遗物 → 进入生成树地图 → 搜刮、战斗、休息、开门和折返 → 撤离、挑战首领、深入下一层或战败 → 返营并保留应有进度。
 
-## 2026-11-30 · 背包安全箱（已确认并实装）
+当前新局是 `ashen-labyrinth@1`。一张地图有 60 个节点、59 条边。中心首领可以穿过，需要主动挑战。击败后可返回营地或携带当前状态继续深入。裂隙分为一个主出口和两个辅助出口。休息点还保留独立撤离命令。过一天发生在本趟探索结束时，进入下一张图不重复收取入场费。没有每日物资扣除。
 
-《The end》的常规背包与安全箱独立显示，负重上限分别为 30 和 10。每张物资卡占一个位置，负重按拾取时的数值累计。领取时优先放进常规背包，背包装不下时整张放入有空间的安全箱。休息节点可把任意一张拖到空格，或拖到另一张上交换。跨区交换同时检查两边负重，格位与保护状态一起存档。
+历史 17 层图和固定路线仍有存档读取及回归用途。新出发只生成当前地图。教学失败锁第 1 天的历史约定不构成新章节设计要求。
 
-焦土迷宫通关或在休息点撤离，两处物资卡一起入库。探索失败时，只有安全箱内的物资卡叠加到原有仓库。失败页显示本次抢救的张数，重新载入或点返营只恢复已经结算的结果。旧存档里的暂存副本沿用原位置和重量，直接获得保护。
+## 系统所有权
 
-格位与容量见 `assets/game/core/systems/SupplySlots.ts` 和 `InventoryRules.ts`。此前没有格位的物资按获得顺序填入所在区域。存档校验见 `assets/game/core/state/GameState.ts`，失败返营与仓库结算见 `assets/game/core/SurvivalGame.ts` 和 `assets/game/core/systems/ShelterRules.ts`。
+| 领域 | 当前行为 | 主要入口与数据 |
+| --- | --- | --- |
+| 营地任务 | 玩家主动打开日志。第一次成功进入迷宫后自动实发物资点，任务收据按 ID 去重。取消不扣费 | `TaskRules.ts`、`CampTasks.ts`、`camp.json` |
+| 营地经济 | 兑换物资卡、学习有前置条件的永久技能、购买并储存遗物，携带的遗物在探索结束时消耗 | `ShelterRules.ts`、`GateCamp.ts`、`camp.json` |
+| 入场与组牌 | 出发扣一次档位费用，重建当趟起始牌组，恢复本章起始生命。四档体力每回合重置 | `ExplorationRules.ts`、`InventoryRules.ts`、`EntryTiers.ts`、`cards.json` |
+| 地图生成 | 树直径两端对应起点和主裂隙。石门显示风险，确认后开雾，不强制移动。已清房间可折返 | `ExtractionMap.ts`、`ExtractionMapState.ts`、`ExplorationQueries.ts`、`extraction.json` |
+| 敌人和编组 | 19 种普通怪、1 种精英、1 种首领。已完成的普通与精英战合计少于 3 时，普通遭遇使用前期单怪池，之后使用后期池，其中含 3 种双怪。精英和首领走独立选择 | `encounters.json`、`enemies.json`、`EnemyTurn.ts` |
+| 手牌与行动 | 起手按卡库的 `labyrinth.starter` 展开。2026-12-18 复核时是投石 4 张、护住要害 4 张。标准档每回合 3 体力，抽 4 张，手牌上限 10 张。攻击需要有效目标。伤害、格挡、蚀血、镇静、武器、拳法按队列结算 | `assets/resources/data/cards.json`、`CombatRules.ts`、`CombatActionQueue.ts`、`DamagePipeline.ts`、`FistCombat.ts`、`limits.json` |
+| 奖励与稀有度 | 物资点自动入账，战斗牌和物资卡分组处理。区域风险影响抽取权重，获得的战斗牌随本趟使用 | `RewardRules.ts`、`rewards.json`、`CardCatalog.ts` |
+| 物资与安全箱 | 负重分别为 30 与 10。按拾取重量和格位保存，休息点可调整。成功返营两区入库，战败只保留安全箱物资 | `InventoryRules.ts`、`queries/SupplySlots.ts`、`ShelterRules.ts` |
+| 合成 | 配方校验材料、产物和引用。休息点可合成，工作台保留一次撤销。战斗只查阅，地图合成受权限控制 | `SynthesisRules.ts`、`RecipeCatalog.ts`、`cards.json` |
+| 失败与续玩 | 正式失败过一天，保留通关次数、任务收据、已学技能和既有仓库等进度。当前 v6、兼容 v5。支持主档损坏后从有效备份恢复 | `SurvivalGame.ts`、`SaveValidation.ts`、`RunSaveCodec.ts`、`SaveRepository.ts` |
+| 视听反馈 | 原生角色、地图和手牌由 Pink/Cocos 驱动。卡牌进入和弃牌使用已有翻页声。游戏事件与播放进度分开 | `GameDirector.ts`、`GameRenderer.ts`、`HandPresentation.ts`、`LabyrinthAudio.ts` |
+| 创作与交付 | [本地内容工坊](card-editor-usage.md)用 16 页编辑 13 张表，涵盖卡牌、怪物、遭遇、营地、章节、地图、奖励、规则、文案、资源映射、音频、动效和主题。卡面支持拖动，曲线和音效可预览。卡牌简述、详情、技能、遗物和路线可直接引用配置或计算结果，修改来源自动更新。跨表校验、备份和差异合并覆盖保存流程。可不落盘试牌、试怪或试玩整局 | `tools/card-editor/`、`tools/verify-project.cjs`、[开发流程](production-workflow.md) |
 
-## 2026-11-30 · 营地任务
+## 哪些问题值得优先评审
 
-《The end》玩家可从门前营地的“日志”查看“进入迷宫”。首个任务当前配置 3 物资点，成功入场自动到账。完成状态与实发数额写入存档，返营可在书上查看。任务和存档迁移见 `docs/designs/key-node-journal-system.md`。
+下表是评审意见，均未改变现有产品。优先级按对玩家判断和进度的影响排列。
 
-## 2026-11-22 · 当前通用规则
+| 优先级 | 可复核事实 | 风险 | 建议和验收条件 |
+| --- | --- | --- | --- |
+| 高 | `survey_map` 购买与携带有效，勘测提示代码在旧的 `RouteMapModel.ts`。新 `ExtractionMapViewModel.ts` 没有读取该遗物。种子 17、19、33 各做两局，双方同样购买并选同一档，只有是否携带不同，首屏地图视图模型逐字段一致 | 玩家可能消耗了一件没有提供可见信息的遗物 | 评审是否为可达、已开雾的搜刮节点补上收益范围，或先暂停出售。若选择前者，带与不带只允许提示不同，不能泄露迷雾，也不能改变地图随机序列 |
+| 高 | `EntrySelection.ts` 写的是扣费后余额。新档标准出发显示 10 减 8 后余 2，成功出发还会实发首次任务奖励 3，实际为 5。随后探索节点另计 | 玩家容易把首次奖励当成入场费用异常 | 评审是否将扣费和已满足条件的奖励分别显示。预览只读，首次、重复入场、封顶、取消、读档五类都要验 |
+| 中 | 当前 `rest()` 每次按房间配置恢复生命，可重复到满。`extractAtRest()` 也能返营 | 低危营火和裂隙在撤离决策中的分工需要明确 | 先试玩对比撤离理由，决定是否保留两种出口。没有增加限制、收费或调整回复量 |
+| 中 | 普通遭遇在阈值前后切换为两组不同池，后期并未将所有前期单怪一起抽入 | 历史方案中“完整池”的表述容易引导错误配置 | 当前代码与测试以 `early`、`late` 两组为准。若要混合抽取，另行确认概率和回归口径 |
+| 中 | `GameDirector` 同时安排输入、演出、销毁、命中回调和调试快照。`CombatRules` 集中执行多种卡牌效果 | 改动范围仍较大，特别是取消、反击、场景切换时 | 有新的复用需求时再按行为拆分。保留单一结算入口，并用连点、双怪、最后一击、死亡与读档测试防回归 |
 
-已确认并实装。玩家血量上限为 10（**2026-11-29 起已调整为 50，以 `GameScenario.MAX_HEALTH` 与系统清单为准，本句保留为当时记录**），实际伤害扣到 0 即进入失败。失败返营恢复初始补给、牌组与血量。正式探索结束推进一天。版本 3 存档将旧护甲读为血量，保留既有进度。已经结算、尚未整备的旧返营存档若为 0，转换为 1 点血量以保留返营结果。
+## 评审结论
 
-普通牌和物资点均计零重量。物资卡分别占用普通背包或安全箱的容量。战斗牌堆支持只读查看，抽牌堆归组并按牌名排序，弃牌堆最新在前。血量与容量规则见 `assets/game/core/systems/CombatRules.ts`、`InventoryRules.ts` 和 `assets/game/core/state/GameState.ts`。界面见 `designs/ui/wasteland-page-redesign.md`。
+当前适合继续做数据和规则迭代。发布状态尚未评定。上述功能问题、通用静态白模的交互方案及后续怪物设计都需另行评审。回响体试验已从运行代码移除。当前项目没有新增白模入口，没有新怪物动作，也没有用自动试打结果改写数值。
 
-## 2026-11-28 · 焦土迷宫随机遭遇与怪物动作
-
-2026-11-29 群战沿用蚀血的单目标规则。打中哪一只，就按那只受击前的生命结算附伤并保存持续回合。拳法反击对实际出手的敌人结算。搜刮与战斗的两类奖励沿用深度和稀有度权重，已掷出的候选可切换、暂留或读档取回。房型图标全图可见，勘测底图额外揭示下一步可达搜刮点的名称与物资卡提示。
-
-《The end》已实装。卡牌工坊可配置各敌人的普攻、蓄势、重击、循环起点及两档伤害。普通战斗房在进入时从九种单怪和双鸟编组中等概率抽取，涵盖首战和终点。精英房单独抽取镇闸石螯。地图地点决定背景。编组定义在 `assets/game/core/content/LabyrinthEnemies.ts`。敌人的默认行动节奏按物种设置。双鸟编组的两只斯廷法洛斯鸟各有 5 点生命。默认前鸟先普攻、后鸟先蓄势，后鸟从序列的第二步开始。玩家可以点选或拖牌攻击任一活目标。结束回合后，存活成员按前后顺序行动，共用本回合剩余的玩家格挡。镇静可暂缓整组的原定行动，最后一只倒下后只结算一次房间奖励。存档保存各自血量、意图和下一只待行动的敌人。
-
-进入已配置动作的怪物战斗时，存档记录本场动作顺序、伤害和当前步骤。敌方行动实际结算后才推进步骤。镇静提供的额外回合保留原意图。代码见 `assets/game/core/content/LabyrinthEnemies.ts`、`assets/game/core/systems/CombatRules.ts`、`assets/game/core/state/GameState.ts`。
-
-## 2026-11-28 · 焦土迷宫奖励与武器
-
-《The end》已实装。将用户已选的 23 张普通牌按原 ID 加入焦土迷宫的 `labyrinth.discoveryPool`。玩家可在工坊逐张调整。出发时记录当趟的奖励名单，战后和指定搜刮点按现有规则抽取至多三张，领取的牌进入当趟牌组。
-
-焦土迷宫支持两个武器槽。普通武器占一格，盾矛占两格。满槽再打出一格武器时，先选择要替换的武器，确认才支付体力。盾矛装备期间累计蓄势，满层强化冲阵和护阵。装备力量按已有规则取最大值，再计入卡牌获得的力量。迷宫使用十张手牌上限与每回合开始抽四张（营地技能「先机」每场额外 +1），武器先生成战斗临时牌。实现见 `assets/game/core/systems/CombatRules.ts`、`assets/game/core/state/GameState.ts` 与 `assets/resources/data/cards.json`。
-
-## 当前系统清单（焦土迷宫 `ashen-labyrinth@1`）
-
-- 项目：The end，`C:\Users\Knock\Desktop\The end`
-- 更新日期：2026-12-11（Asia/Shanghai）
-- OpenViking：`viking://~/resources/projects/the-end/docs/game-systems.md`；保存与回读记录见 `docs/openviking-sync-status.json`。
-- 相关代码：`assets/game/core/`（`SurvivalGame.ts`、`CombatRules.ts`、`InventoryRules.ts`、`RewardRules.ts`、`ExplorationRules.ts`、`ShelterRules.ts`、`SynthesisRules.ts`、`TaskRules.ts`）、`assets/game/application/GameSession.ts`、`assets/game/infrastructure/SaveRepository.ts`、`assets/game/presentation/`、`assets/resources/data/cards.json`、`assets/TheEnd.scene`、`tools/card-editor/`。
-
-| 系统 | 当前实现 |
-| --- | --- |
-| 门前营地与任务 | 营地集成守门人入场/遗物交易、永久技能工作台、仓库物资兑换与火边任务日志。首次进入焦土迷宫自动奖励 3 物资点。 |
-| 17 层随机迷宫与地下延展 | 逐步行动选路与 17 层随机迷宫；击败沉灯庭守门者后可选择继续进入地下迷宫或返营。 |
-| 回合制卡牌战斗 | 玩家生命上限 50，起手 10 张基础牌、手牌上限 10、每回合抽 4 张；支持回合体力、格挡、镇静暂缓、蚀血、连击拳法与多目标群战。 |
-| 武器与合成工作台 | 两个武器槽（盾矛占 2 格），武器每回合生成临时攻击牌；休息点工作台支持盾矛线、屠龙宝刀线等配方合成与单步撤销。 |
-| 物资卡与安全箱 | 常规背包容量 30、安全箱容量 10；通关或撤离两区一并入库，战败时仅安全箱物资带回仓库。 |
-| 稀有度与卡面 | 三档稀有度（普通 / 稀有 / 罕见）；全品级统一沉灯余火与古铜双框，哑光竖排文字竖签表达牌型与稀有度。 |
-| 存档与进度 | `schemaVersion: 6`，自动保存完整探索、战斗、随机状态、仓库物资、营地技能、遗物库存与已售件数、任务完成记录、累计天数与通关次数；战败黑场转场返营并保留长期进度。 |
-| 营地技能树 | 永久成长，物资点支付；前置链「扎稳脚步」→「固守」/「先机」，分别提供开场格挡与起手多抽一张。 |
-| 遗物商店与仓库 | 守门人按件出售三件局外遗物（各有 3 件库存），买入即入库；出发最多携带一件，探索结束消耗。仓库同时用于物资卡兑换。 |
-
-## 开发工具
-
-已具备本地卡牌 Web 编辑器，使用 `npm run cards` 启动。支持新增、复制、编辑、删除卡牌与配方，配置费用、重量、三档稀有度、投放权重与插画，并提供卡面预览和真实 Cocos 试玩。数据保存到 `assets/resources/data/cards.json`，保存包含校验、引用保护、修订冲突检查和上一版备份。
-
-初次试玩或游戏代码变更需要构建；仅修改卡牌数据时，保存并重开编辑器内的试玩可读取最新配置，当前对局维持原配置。
-
-## 后续范围与场景入口
-
-- 地图与探索：焦土迷宫采用 17 层竖向随机地图与地下迷宫延展，见 [焦土迷宫竖向随机地图](game-design.md#2026-11-26--焦土迷宫竖向随机地图)。
-- 原生场景：`assets/TheEnd.scene`，包含门前营地、任务手记、路线地图、战斗、奖励、休整、仓库、技能、遗物商店与战败转场。
-- 卡牌工坊：`assets/game/core/content/CardCatalog.ts`、`tools/card-editor-server.cjs`、`docs/card-editor-usage.md`。
+[架构与数据表](architecture.md) · [美术、交互和动画复核](designs/ui/ux-review.md) · [验收结果](vertical-slice.md)

@@ -1,9 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createLoader } = require('../tools/load-ts.cjs');
+const { createGameLoader } = require('../tools/load-ts.cjs');
 
-const load = createLoader();
+const load = createGameLoader();
 const from = (file) => load(path.resolve(__dirname, '../assets/game', file + '.ts'));
 const { installCatalog } = from('core/content/CardCatalog');
 const { ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');

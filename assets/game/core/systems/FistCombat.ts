@@ -1,19 +1,25 @@
-import type { CardDefinition } from '../content/CardCatalog';
-import { hasLivingEnemy, type BattleEnemy } from '../content/LabyrinthEnemies';
+import { FIST_TARGET_COUNT } from '../content/CardTypes';
+import { fetchNames, moveNames } from '../content/CardText';
+import { FIST_RECOVERY, TEMPORARY_FIST_RECOVERY, type CardDefinition } from '../content/CardCatalog';
+import limits from '../content/limits.json';
+import { bloodErosionDamage, hasLivingEnemy } from '../queries/BattleQueries';
+import type { BattleEnemy } from '../state/EnemyState';
 import type { CardSet } from '../content/ContentRegistry';
 import {
-    FIST_HOOKS, FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches,
+    FIST_HOOKS, fistFinisherFor, fistMove, fistSupport, fistTargetMatches,
     fistTemporaryKind, type FistMove, type FistTargetAction,
 } from '../content/FistCards';
 import type { Random } from '../Random';
 import type { Battle, CombatCard, CombatCardChoice, FistBattle } from '../RulesTypes';
-import { bloodErosionDamage, MAX_BONUS_STAMINA } from './LabyrinthCombat';
+import { MAX_BONUS_STAMINA } from './LabyrinthCombat';
 import type { CombatState } from './RuleContext';
+import { phrases } from '../content/GameText';
+const say = phrases('FistCombat');
 
 export class FistCombat {
     constructor(
         private readonly state: Pick<CombatState, 'fistUnlocks'>,
-        private readonly content: CardSet,
+        private readonly content: Pick<CardSet, 'cards' | 'fist'>,
         private readonly random: Random,
         private readonly newId: (prefix: string) => string
     ) {}
@@ -53,16 +59,16 @@ export class FistCombat {
     blocked(battle: Battle, card: CardDefinition): string {
         switch (fistSupport(card)) {
             case 'fetch-hook':
-                return this.missingHooks(battle).length ? '' : '抽牌堆里没有手中缺少的勾拳';
+                return this.missingHooks(battle).length ? '' : say('missingHook',fetchNames(this.content.cards,limits.fist.fetch));
             case 'switch-stance':
-                return this.targets(battle, 'switch-stance').length ? '' : '手中需要一张直拳或招架';
+                return this.targets(battle, 'switch-stance').length ? '' : say('needPair', moveNames(this.content.cards,limits.fist.stance));
             case 'recover-stamina':
-                if (battle.fist?.recoveredStamina) return '本回合已使用过换气';
-                return this.targets(battle, 'recover-stamina').length ? '' : '手中需要一张基础招式';
+                if (battle.fist?.recoveredStamina) return say('usedBreath');
+                return this.targets(battle, 'recover-stamina').length ? '' : say('needMove');
             case 'after-finisher': {
                 const last = battle.fist?.lastPlayed;
                 return last?.temporary && this.content.cards[last.kind].fist?.type === 'finisher'
-                    ? '' : '必须紧接一张临时收招打出';
+                    ? '' : say('needFinish');
             }
             default:
                 return '';
@@ -81,23 +87,24 @@ export class FistCombat {
         if (action === 'fetch-hook') {
             const hooks = this.missingHooks(battle);
             const card = hooks[this.random.int(0, hooks.length - 1)];
-            battle.draw.splice(battle.draw.indexOf(card), 1);
+            battle.draw.splice(battle.draw.indexOf(card), FIST_TARGET_COUNT);
             battle.hand.push(card);
-            return `摆架 · 拿到${this.content.cards[card.kind].name}。`;
+            return say('stance', this.content.cards[card.kind].name);
         }
         if (action !== 'switch-stance' && action !== 'recover-stamina') return '';
-        const [target] = battle.hand.splice(battle.hand.findIndex((card) => card.id === targetId), 1);
+        const [target] = battle.hand.splice(battle.hand.findIndex((card) => card.id === targetId), FIST_TARGET_COUNT);
         if (battle.calm?.retained === target.id) battle.calm.retained = null;
         if (action === 'switch-stance') {
             battle.discard.push(target);
-            const move = fistMove(this.content.cards[target.kind]) === 'straight' ? 'parry' : 'straight';
+            const [a, b] = limits.fist.stance as FistMove[];
+            const move = fistMove(this.content.cards[target.kind]) === a ? b : a;
             const variant = this.generate(battle, this.content.fist!.moves[move], handLimit);
-            return `变招 · 获得临时${this.content.cards[variant.kind].name}。`;
+            return say('switchMove', this.content.cards[variant.kind].name);
         }
         const previous = battle.stamina;
-        battle.stamina = Math.min(MAX_BONUS_STAMINA, previous + (target.temporary ? 2 : 1));
+        battle.stamina = Math.min(MAX_BONUS_STAMINA, previous + (target.temporary ? TEMPORARY_FIST_RECOVERY : FIST_RECOVERY));
         this.progress(battle).recoveredStamina = true;
-        return `换气 · 获得 ${battle.stamina - previous} 点体力。`;
+        return say('recover', battle.stamina - previous);
     }
 
     applyFinisher(battle: Battle, definition: CardDefinition, copied = false): void {
@@ -129,7 +136,7 @@ export class FistCombat {
         const combo = this.advanceCombo(battle, move, handLimit);
         if (move && !card.temporary && progress.lastPlayed && hasLivingEnemy(battle)) {
             if (this.content.cards[progress.lastPlayed.kind].fist) {
-                const options = this.random.shuffle(FIST_MOVES).slice(0, 3)
+                const options = this.random.shuffle(limits.fist.discovery as FistMove[]).slice(0, limits.combat.comboChoices)
                     .map((item) => fistTemporaryKind(this.content.fist!.moves[item]));
                 battle.cardChoice = { mode: 'fist-discovery', ids: options };
             } else {
@@ -145,7 +152,7 @@ export class FistCombat {
         const available = new Map<string, CombatCard>();
         for (const card of [...battle.draw, ...battle.discard])
             if (!card.temporary && card.origin && !available.has(card.kind)) available.set(card.kind, card);
-        return this.random.shuffle([...available.values()]).slice(0, 3).map((card) => card.id);
+        return this.random.shuffle([...available.values()]).slice(0, limits.combat.comboChoices).map((card) => card.id);
     }
 
     resolveDiscovery(battle: Battle, mode: 'fist-discovery' | 'deck-discovery', id: string, handLimit: number): string {
@@ -157,7 +164,7 @@ export class FistCombat {
         const card: CombatCard = zone ? zone.splice(index, 1)[0]
             : { id: this.newId('card'), kind: id, temporary: true };
         const inHand = this.addToHand(battle, card, handLimit);
-        return `${this.content.cards[card.kind].name}${inHand ? '已入手' : '已放到抽牌堆顶'}。`;
+        return `${this.content.cards[card.kind].name}${inHand ? say('toHand') : say('toTop')}。`;
     }
 
     private advanceCombo(battle: Battle, move: FistMove | undefined, handLimit: number): string {
@@ -188,8 +195,8 @@ export class FistCombat {
             progress.moves = [];
             delete progress.finisherId;
         }
-        const position = battle.hand.indexOf(finisher) >= 0 ? '' : '（抽牌堆顶）';
-        return `${existing ? '升级为' : '生成'}「${this.content.cards[kind].name}」${position}`;
+        const position = battle.hand.indexOf(finisher) >= 0 ? '' : say('topNote');
+        return `${existing ? say('upgrade') : say('generate')}「${this.content.cards[kind].name}」${position}`;
     }
 
     private generate(battle: Battle, kind: string, handLimit: number): CombatCard {

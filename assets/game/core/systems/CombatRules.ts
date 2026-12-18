@@ -1,10 +1,15 @@
-import { CardSet } from '../content/ContentRegistry';
-import { GameScenario, playerMaxHealth } from '../content/GameScenario';
+import type { CardDisposalDestination, CombatEvent } from '../state/CombatEvents';
+import limits from '../content/limits.json';
+import { GameContent } from '../content/ContentRegistry';
+import { playerMaxHealth } from '../content/GameScenario';
 import { fistFinisherFor, fistTargetMatches } from '../content/FistCards';
-import { LABYRINTH_GROUP_HEALTH, battleEnemies, defaultEnemyPlan, hasLivingEnemy, intentDamage, isLabyrinthEnemy, nextEnemyAction, nextEnemyStep, type BattleEnemy } from '../content/LabyrinthEnemies';
+import { battleEnemies, bloodErosionDamage, hasLivingEnemy, intentDamage } from '../queries/BattleQueries';
+import type { BattleEnemy } from '../state/EnemyState';
+import { advanceEnemyIntent, spawnFormation } from './EnemyTurn';
 import { Random } from '../Random';
 import { ActionResult, CardKind, CombatCard, OwnedCard } from '../RulesTypes';
 import {
+    chargesRage,
     blockAmount,
     CardConditionState,
     CardDefinition,
@@ -12,23 +17,30 @@ import {
     hasBlockEffect,
     hasCardCondition,
 } from '../content/CardCatalog';
-import { InventoryRules } from './InventoryRules';
-import { RuleFeedback, CombatState } from './RuleContext';
+import type { Feedback, CombatState } from './RuleContext';
 import { entryTier } from '../content/EntryTiers';
-import { CAMP_SKILLS } from '../content/GateCamp';
+import { CAMP_SKILLS, OPENING_FREE_SKILL } from '../content/GateCamp';
 import { FistCombat } from './FistCombat';
 import {
-    advanceCalmRound, applyLabyrinthEffect, bloodErosionDamage, consumeCalibration, consumeDiscount,
+    advanceCalmRound, applyLabyrinthEffect, consumeCalibration, consumeDiscount,
     initialCalm, staminaCost,
 } from './LabyrinthCombat';
 import {
     CombatActionQueue,
-    type CardDisposalDestination,
     type CombatAction,
-    type CombatEvent,
     type CombatQueueContext,
 } from './CombatActionQueue';
 import { calculateAttackDamage } from './DamagePipeline';
+import { phrases } from '../content/GameText';
+const say = phrases('CombatRules');
+
+/** The combat feature can read its starting deck and report results. It cannot edit the bag or map. */
+export interface CombatPorts {
+    deck(): readonly Readonly<OwnedCard>[];
+    nextId(prefix: string): string;
+    lose(reason: string): void;
+    win(supplies: number, choices: number, unlocked: readonly CardKind[]): void;
+}
 
 interface QueueOutcome {
     message: string;
@@ -42,17 +54,12 @@ export class CombatRules {
 
     constructor(
         private readonly state: CombatState,
-        private readonly feedback: RuleFeedback,
-        private readonly content: CardSet,
-        private readonly inventory: InventoryRules,
+        private readonly feedback: Feedback,
+        private readonly content: Pick<GameContent, 'cards' | 'enemies' | 'fist'>,
         private readonly random: Random,
-        private readonly newId: (prefix: string) => string,
-        private readonly fail: (reason: string) => void,
-        private readonly scenario: GameScenario,
-        private readonly currentNode: () => string,
-        private readonly completeBattle: (source: string, amount: number, choices: number, unlocked: readonly CardKind[]) => void
+        private readonly ports: CombatPorts
     ) {
-        this.fist = new FistCombat(state, content, random, newId);
+        this.fist = new FistCombat(state, content, random, prefix => ports.nextId(prefix));
     }
     get lastCombatEvents(): readonly CombatEvent[] {
         return this.lastEvents;
@@ -63,8 +70,8 @@ export class CombatRules {
     private get fistEnabled(): boolean {
         return !!this.content.fist;
     }
-    private readonly handLimit = 10;
-    private readonly turnDraw = 4;
+    private readonly handLimit = limits.combat.handLimit;
+    private readonly turnDraw = limits.combat.drawPerTurn;
     private weapons(b: NonNullable<CombatState['battle']>): CombatCard[] {
         return b.weapons ?? (b.weapon ? [b.weapon] : []);
     }
@@ -74,8 +81,8 @@ export class CombatRules {
     private usedWeaponSlots(b: NonNullable<CombatState['battle']>): number {
         return this.weapons(b).reduce((total, card) => total + this.weaponSlots(card.kind), 0);
     }
-    private shieldSpearEquipped(b: NonNullable<CombatState['battle']>): boolean {
-        return this.weapons(b).some((card) => this.weaponSlots(card.kind) === 2);
+    private rageWeaponEquipped(b: NonNullable<CombatState['battle']>): boolean {
+        return this.weapons(b).some((card) => chargesRage(this.content.cards[card.kind]));
     }
     get strength(): number {
         const battle = this.state.battle;
@@ -88,12 +95,12 @@ export class CombatRules {
     }
     private chargedEffect(effect: CardDefinition['effect']) {
         const battle = this.state.battle, rage = effect.rage;
-        return battle && rage && this.shieldSpearEquipped(battle) &&
+        return battle && rage && this.rageWeaponEquipped(battle) &&
             (battle.rage ?? 0) >= rage.threshold ? rage : undefined;
     }
-    private addRage(b: NonNullable<CombatState['battle']>, amount = 1): void {
-        if (!this.shieldSpearEquipped(b) || !amount) return;
-        b.rage = Math.min(5, (b.rage ?? 0) + amount);
+    private addRage(b: NonNullable<CombatState['battle']>, amount = limits.combat.ragePerAttack): void {
+        if (!this.rageWeaponEquipped(b) || !amount) return;
+        b.rage = Math.min(limits.combat.rageLimit, (b.rage ?? 0) + amount);
     }
     private consumeRage(b: NonNullable<CombatState['battle']>): void {
         b.rage = 0;
@@ -111,15 +118,15 @@ export class CombatRules {
         const current = this.weapons(b);
         const turns = b.weaponTurns ?? (b.weaponTurns = {});
         for (const equipped of current) turns[equipped.id] ??= b.equippedTurn;
-        if (slots === 2) {
+        if (slots === limits.combat.weaponCapacity) {
             for (const previous of current) this.discardReplacedWeapon(b, previous);
             current.splice(0, current.length);
             b.rage = 0;
         } else {
-            while (current.length && this.usedWeaponSlots(b) + slots > 2) {
+            while (current.length && this.usedWeaponSlots(b) + slots > limits.combat.weaponCapacity) {
                 const replaceIndex = replaceId ? current.findIndex((weapon) => weapon.id === replaceId) : 0;
                 const replaced = current.splice(replaceIndex >= 0 ? replaceIndex : 0, 1)[0];
-                if (this.weaponSlots(replaced.kind) === 2) b.rage = 0;
+                if (chargesRage(this.content.cards[replaced.kind])) b.rage = 0;
                 this.discardReplacedWeapon(b, replaced);
                 replaceId = undefined;
             }
@@ -133,7 +140,7 @@ export class CombatRules {
     }
     private generatedCard(b: NonNullable<CombatState['battle']>, kind: CardKind): void {
         const generated: CombatCard = {
-            id: this.newId('slash'),
+            id: this.ports.nextId('slash'),
             kind,
             temporary: true,
         };
@@ -157,38 +164,19 @@ export class CombatRules {
         const b = this.state.battle;
         return b ? battleEnemies(b).slice(b.pendingEnemy ?? 0).reduce((sum, member) => sum + intentDamage(member), 0) : 0;
     }
-    combatCard(card: OwnedCard): CombatCard {
+    combatCard(card: Readonly<OwnedCard>): CombatCard {
         return { id: card.id, kind: card.kind, origin: card.id, temporary: false };
     }
-    private spawnEnemy(enemy: string, offset = 0, groupHealth?: number): BattleEnemy {
-        const definition = this.scenario.enemies[enemy];
-        if (!definition) throw new Error('缺少敌人定义：' + enemy);
-        const plan = isLabyrinthEnemy(enemy)
-            ? this.content.catalog.labyrinth?.enemyActions?.[enemy] ?? defaultEnemyPlan(enemy)
-            : undefined;
-        const index = plan ? offset % plan.actions.length : 0;
-        const firstAction = plan?.actions[index] ?? 'attack';
-        const hp = groupHealth ?? definition.hp;
-        return {
-            enemy, hp, maxHp: hp,
-            attack: plan?.attack ?? definition.attack,
-            strongAttack: plan?.strongAttack ?? definition.strongAttack,
-            intent: firstAction === 'prepare' ? 'prepare' : 'attack', boosted: firstAction === 'heavy',
-            ...(plan ? { enemySequence: { actions: plan.actions.slice(), index, loopStart: plan.loopStart } } : {}),
-        };
-    }
     startBattle(enemy: string, companions?: readonly string[]): void {
-        const groupHealth = companions?.length
-            ? LABYRINTH_GROUP_HEALTH[[enemy, ...companions].join('+')] : undefined;
+        const formation = spawnFormation(this.state.scenario, this.content.enemies, enemy, companions);
         this.state.phase = 'battle';
         this.state.battle = {
-            ...this.spawnEnemy(enemy, 0, groupHealth?.[0]),
-            ...(companions?.length ? { companions: companions.map((id, i) => this.spawnEnemy(id, i + 1, groupHealth?.[i + 1])) } : {}),
+            ...formation,
             stamina: 0,
             maxStamina: entryTier(this.state.entryTier)?.stamina ?? 1,
             turn: 1,
             block: 0,
-            draw: this.random.shuffle(this.inventory.usableCards.map((c) => this.combatCard(c))),
+            draw: this.random.shuffle(this.ports.deck().map((c) => this.combatCard(c))),
             hand: [],
             discard: [],
             weapons: [],
@@ -223,56 +211,56 @@ export class CombatRules {
     resolveChoice(id: string | null): ActionResult {
         const battle = this.state.battle, choice = battle?.cardChoice;
         if (!battle || !choice || (id !== null && choice.ids.indexOf(id) < 0))
-            return this.feedback.result(false, '这次选牌已结束或卡牌不可选。');
+            return this.feedback.result(false, say('selectionExpired'));
         if (choice.mode === 'replace-weapon') {
             const pending = battle.pendingEquip && battle.hand.find((card) => card.id === battle.pendingEquip);
             const replacement = id && this.weapons(battle).find((card) => card.id === id);
             if (id === null) {
                 delete battle.pendingEquip;
                 delete battle.cardChoice;
-                return this.feedback.result(true, '已取消替换。');
+                return this.feedback.result(true, say('cancelReplace'));
             }
             if (!pending || !replacement)
-                return this.feedback.result(false, '请选择要替换的武器。');
+                return this.feedback.result(false, say('chooseWeapon'));
             const cost = this.cardCost(pending.kind);
             if (this.state.battle!.stamina < cost)
-                return this.feedback.result(false, '体力不足，无法替换武器。');
+                return this.feedback.result(false, say('needStamina'));
             delete battle.pendingEquip;
             delete battle.cardChoice;
             return this.commitPlay(battle, pending, cost, { replaceWeapon: replacement.id });
         }
         if (choice.mode === 'deck-discovery' || choice.mode === 'fist-discovery') {
-            const message = id === null ? '已略过连击发现。'
+            const message = id === null ? say('skipCombo')
                 : this.fist.resolveDiscovery(battle, choice.mode, id, this.handLimit);
-            if (!message) return this.feedback.result(false, '这张牌已移动。');
+            if (!message) return this.feedback.result(false, say('moved'));
             delete battle.cardChoice;
             return this.feedback.result(true, message);
         }
         if (choice.mode === 'switch-stance' || choice.mode === 'recover-stamina') {
             if (id === null) {
                 delete battle.cardChoice;
-                return this.feedback.result(true, '已取消出牌。');
+                return this.feedback.result(true, say('cancelPlay'));
             }
             const pending = battle.hand.find((card) => card.id === choice.sourceId);
             const target = battle.hand.find((card) => card.id === id);
             if (!pending || !target || !fistTargetMatches(choice.mode, this.content.cards[target.kind]))
-                return this.feedback.result(false, '这张基础招式已不可选。');
+                return this.feedback.result(false, say('moveInvalid'));
             const cost = this.cardCost(pending.kind);
             if (battle.stamina < cost)
-                return this.feedback.result(false, '体力不足。');
+                return this.feedback.result(false, say('exhausted'));
             delete battle.cardChoice;
             return this.commitPlay(battle, pending, cost, { targetId: target.id });
         }
         if (id !== null) {
             const source = choice.mode === 'discard-to-top' ? battle.discard : battle.hand;
             const index = source.findIndex((card) => card.id === id);
-            if (index < 0) return this.feedback.result(false, '这张牌已移动。');
+            if (index < 0) return this.feedback.result(false, say('moved'));
             if (choice.mode === 'discard-to-top') battle.draw.unshift(source.splice(index, 1)[0]);
             else battle.calm!.retained = id;
         }
         delete battle.cardChoice;
-        return this.feedback.result(true, id === null ? '已略过。'
-            : choice.mode === 'discard-to-top' ? '已放到抽牌堆顶。' : '这张牌会留到下一回合。');
+        return this.feedback.result(true, id === null ? say('skipped')
+            : choice.mode === 'discard-to-top' ? say('toTop') : say('kept'));
     }
     drawCards(count: number): { drawn: number; reshuffled: boolean } {
         const b = this.state.battle!;
@@ -298,20 +286,20 @@ export class CombatRules {
     }
     cardBlocked(card: CombatCard): string {
         const battle = this.state.battle;
-        if (battle?.pendingEnemy !== undefined) return '敌人正在行动';
-        if (battle?.cardChoice) return '先完成选牌';
+        if (battle?.pendingEnemy !== undefined) return say('acting');
+        if (battle?.cardChoice) return say('pendingChoice');
         const definition = this.content.cards[card.kind], effect = definition.effect;
-        if ((battle?.stamina ?? 0) < this.cardCost(card.kind)) return '体力不足';
-        if (effect.type === 'none') return '遗物不能在战斗中使用';
+        if ((battle?.stamina ?? 0) < this.cardCost(card.kind)) return say('noStamina');
+        if (effect.type === 'none') return say('notPlayable');
         if (effect.type === 'equip') {
             const slots = this.weaponSlots(card.kind), used = this.usedWeaponSlots(battle!);
-            if (slots === 2 && used === 2 && card.kind === battle?.weapon?.kind)
-                return '这件武器已经装备。';
-            if (slots > 2 || (slots === 2 && used > 2)) return '武器槽不足';
+            if (slots === limits.combat.weaponCapacity && used === slots && card.kind === battle?.weapon?.kind)
+                return say('equipped');
+            if (slots > limits.combat.weaponCapacity || used > limits.combat.weaponCapacity) return say('noSlots');
         }
-        if (effect.type === 'heal' && this.state.health >= playerMaxHealth(this.scenario)) return '血量已满';
+        if (effect.type === 'heal' && this.state.health >= playerMaxHealth(this.state.scenario)) return say('fullHealth');
         if (definition.fist) {
-            if (!this.fistEnabled || !battle) return '当前章节没有拳流派规则';
+            if (!this.fistEnabled || !battle) return say('fistMissing');
             return this.fist.blocked(battle, definition);
         }
         return '';
@@ -324,7 +312,7 @@ export class CombatRules {
         const effect = definition.effect;
         let met = false;
         if (effect.bonusWhen === 'after-attack') met = !!b.attackedThisTurn;
-        else if (effect.bonusWhen === 'behind-cover') met = b.block >= 4;
+        else if (effect.bonusWhen === 'behind-cover') met = b.block >= limits.combat.coverBlock;
         else if (effect.rage) {
             const rage = this.chargedEffect(effect);
             met = !!rage && (!rage.copyDefenseTimes || !!b.lastDefenseCardKind);
@@ -361,10 +349,10 @@ export class CombatRules {
     }
     play(id: string, targetSlot?: number): ActionResult {
         if (this.state.phase !== 'battle' || !this.state.battle)
-            return this.feedback.result(false, '当前不在战斗中。');
+            return this.feedback.result(false, say('notInBattle'));
         const b = this.state.battle;
         const index = b.hand.findIndex((c) => c.id === id);
-        if (index < 0) return this.feedback.result(false, '卡牌已不在手中。');
+        if (index < 0) return this.feedback.result(false, say('notInHand'));
         const card = b.hand[index];
         const definition = this.content.cards[card.kind], effect = definition.effect, cost = this.cardCost(card.kind);
         const reason = this.cardBlocked(card);
@@ -372,21 +360,21 @@ export class CombatRules {
         const members = battleEnemies(b);
         const target = targetSlot === undefined ? members.find(member => member.hp > 0) : members[targetSlot];
         if (!target || target.hp <= 0 || (targetSlot !== undefined && !Number.isInteger(targetSlot)))
-            return this.feedback.result(false, '该敌人已不可选。');
+            return this.feedback.result(false, say('badTarget'));
         if (
             effect.type === 'equip' &&
-            this.weaponSlots(card.kind) === 1 &&
-            this.usedWeaponSlots(b) === 2
+            this.weaponSlots(card.kind) < limits.combat.weaponCapacity &&
+            this.usedWeaponSlots(b) + this.weaponSlots(card.kind) > limits.combat.weaponCapacity
         ) {
             b.pendingEquip = card.id;
             b.cardChoice = { mode: 'replace-weapon', ids: this.weapons(b).map((weapon) => weapon.id) };
-            return this.feedback.result(true, '请选择要替换的武器。');
+            return this.feedback.result(true, say('chooseWeapon'));
         }
         if (definition.fist) {
             const choice = this.fist.targetChoice(b, card);
             if (choice) {
                 b.cardChoice = choice;
-                return this.feedback.result(true, '请选择要使用的基础招式。');
+                return this.feedback.result(true, say('chooseMove'));
             }
         }
         return this.commitPlay(b, card, cost, { enemy: target });
@@ -409,7 +397,7 @@ export class CombatRules {
         consumeDiscount(definition, b.calm);
 
         const outcome: QueueOutcome = {
-            message: `${definition.name}已生效。`,
+            message: say('resolved', definition.name),
             counterDamage: 0,
             finishedEarly: false,
         };
@@ -486,13 +474,13 @@ export class CombatRules {
 
     endTurn(slot?: number, turn?: number): ActionResult {
         if (this.state.phase !== 'battle' || !this.state.battle)
-            return this.feedback.result(false, '当前不在战斗中。');
+            return this.feedback.result(false, say('notInBattle'));
         const b = this.state.battle;
-        if (b.cardChoice) return this.feedback.result(false, '先完成选择。');
+        if (b.cardChoice) return this.feedback.result(false, say('finishChoice'));
         const members = battleEnemies(b);
         const next = b.pendingEnemy ?? members.findIndex((member) => member.hp > 0);
         if (slot !== undefined && (slot !== next || turn !== b.turn))
-            return this.feedback.result(false, '该敌人当前不能行动。');
+            return this.feedback.result(false, say('cannotAct'));
 
         const outcome: QueueOutcome = { message: '', counterDamage: 0, finishedEarly: false };
         const queue = new CombatActionQueue();
@@ -502,7 +490,7 @@ export class CombatRules {
         if (b.calm?.deferred === 'scheduled') {
             queue.addToBottom({ type: 'advance-turn' });
             this.runQueue(queue, outcome);
-            return this.feedback.result(true, '敌人原定动作暂缓，进入额外回合。');
+            return this.feedback.result(true, say('defer'));
         }
 
         let paused = false;
@@ -529,7 +517,7 @@ export class CombatRules {
         }
         return this.feedback.result(
             true,
-            `${outcome.counterDamage ? `反击 ${outcome.counterDamage} 点 · ` : ''}第 ${b.turn} 回合，你先行动。`
+            say('turn', outcome.counterDamage ? say('counter', outcome.counterDamage) : '', b.turn)
         );
     }
 
@@ -555,7 +543,7 @@ export class CombatRules {
             case 'equip-weapon': {
                 this.equipCard(b, action.card, action.replaceWeapon);
                 if (action.replaceWeapon) {
-                    outcome.message = `${this.content.cards[action.card.kind].name}已装备。`;
+                    outcome.message = say('equippedNow', this.content.cards[action.card.kind].name);
                 }
                 ctx.emit({
                     type: 'equip-weapon',
@@ -597,7 +585,7 @@ export class CombatRules {
             }
             case 'heal-player': {
                 const before = this.state.health;
-                this.state.health = Math.min(playerMaxHealth(this.scenario), before + action.amount);
+                this.state.health = Math.min(playerMaxHealth(this.state.scenario), before + action.amount);
                 ctx.emit({
                     type: 'heal-player',
                     amount: this.state.health - before,
@@ -785,9 +773,9 @@ export class CombatRules {
             case 'check-battle-resolution': {
                 const primary = enemyAt(action.primaryEnemySlot);
                 if (!hasLivingEnemy(b)) {
-                    const enemyDef = this.scenario.enemies[b.enemy];
+                    const enemyDef = this.state.scenario.enemies[b.enemy];
                     this.winBattle();
-                    outcome.message = `击败${enemyDef.title} · 物资 +${enemyDef.rewardSupplies}`;
+                    outcome.message = say('winBonus', enemyDef.title, enemyDef.rewardSupplies);
                     outcome.finishedEarly = true;
                     ctx.emit({
                         type: 'battle-won',
@@ -796,7 +784,7 @@ export class CombatRules {
                     });
                     ctx.stop();
                 } else if (primary.hp === 0) {
-                    outcome.message = `击败${this.scenario.enemies[primary.enemy].title}。`;
+                    outcome.message = say('win', this.state.scenario.enemies[primary.enemy].title);
                     ctx.emit({
                         type: 'enemy-defeated',
                         enemySlot: action.primaryEnemySlot,
@@ -839,9 +827,9 @@ export class CombatRules {
                     hpLoss: damage,
                 });
                 if (this.state.health === 0) {
-                    const reason = '血量耗尽，本次探索失败。';
-                    this.fail(reason);
-                    outcome.message = '探索失败，已撤回营地。';
+                    const reason = say('dead');
+                    this.ports.lose(reason);
+                    outcome.message = say('retreat');
                     outcome.finishedEarly = true;
                     ctx.emit({ type: 'battle-lost', reason });
                     ctx.stop();
@@ -876,11 +864,11 @@ export class CombatRules {
                     fromFist: action.fromFist,
                 });
                 if (!hasLivingEnemy(b)) {
-                    const enemyDef = this.scenario.enemies[b.enemy];
+                    const enemyDef = this.state.scenario.enemies[b.enemy];
                     this.winBattle();
                     outcome.message = action.fromFist
-                        ? `反击 ${outcome.counterDamage} 点，击败敌人。`
-                        : '回流盾反击击败敌人。';
+                        ? say('counterKill', outcome.counterDamage)
+                        : say('shieldKill');
                     outcome.finishedEarly = true;
                     ctx.emit({
                         type: 'battle-won',
@@ -894,16 +882,13 @@ export class CombatRules {
             case 'advance-enemy-intent': {
                 const member = members[action.enemySlot];
                 if (!member) return;
-                const nextAction = nextEnemyAction(member);
-                if (member.enemySequence) member.enemySequence.index = nextEnemyStep(member.enemySequence);
-                member.intent = nextAction === 'prepare' ? 'prepare' : 'attack';
-                member.boosted = nextAction === 'heavy';
+                advanceEnemyIntent(member);
                 return;
             }
             case 'pause-enemy-phase': {
                 const nextMember = members[action.nextEnemySlot];
                 b.pendingEnemy = action.nextEnemySlot;
-                outcome.message = `${this.scenario.enemies[nextMember.enemy].title}即将行动。`;
+                outcome.message = say('enemyTurn', this.state.scenario.enemies[nextMember.enemy].title);
                 outcome.finishedEarly = true;
                 ctx.stop();
                 return;
@@ -927,7 +912,8 @@ export class CombatRules {
                 const weapons = this.weapons(b);
                 for (const weapon of weapons) {
                     const readyTurn = b.weaponTurns?.[weapon.id] ?? b.equippedTurn;
-                    if (b.turn <= readyTurn) continue;
+                    const interval = this.content.cards[weapon.kind].generateEvery ?? 1;
+                    if (b.turn <= readyTurn || (b.turn - readyTurn) % interval !== 0) continue;
                     for (const kind of generatedCards(this.content.cards[weapon.kind].effect))
                         this.generatedCard(b, kind);
                 }
@@ -938,7 +924,7 @@ export class CombatRules {
                 return;
             }
             case 'apply-opening-bonuses': {
-                if (b.calm && this.state.carriedRelic === 'keeper_watch') {
+                if (b.calm && OPENING_FREE_SKILL && this.state.carriedRelic === 'keeper_watch') {
                     b.calm.freeSkill = true;
                 }
                 if (this.state.campSkills?.length) {
@@ -963,9 +949,9 @@ export class CombatRules {
         }
     }
     winBattle(): void {
-        const battle = this.state.battle!, definition = this.scenario.enemies[battle.enemy];
+        const battle = this.state.battle!, definition = this.state.scenario.enemies[battle.enemy];
         this.state.battle = null;
-        this.completeBattle(this.currentNode(), definition.rewardSupplies, definition.rewardChoices,
+        this.ports.win(definition.rewardSupplies, definition.rewardChoices,
             battle.fist?.unlockedHere ?? []);
     }
 }

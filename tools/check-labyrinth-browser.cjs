@@ -1,3 +1,8 @@
+// Current default. Named historical checks below depend on the old route generator.
+if (process.argv.length === 2) {
+    require('./test-production-web.cjs');
+    return;
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -1008,7 +1013,7 @@ async function fullSupplyBag(browser, url) {
             checkpoint.cards.push(card);
             packed.push(card);
         }
-        const from = require('./load-ts.cjs').createLoader();
+        const from = require('./load-ts.cjs').createGameLoader();
         from(path.join(root, 'assets/game/core/content/CardCatalog.ts')).installCatalog(catalog);
         const { SaveRepository } = from(path.join(root, 'assets/game/infrastructure/SaveRepository.ts'));
         const disk = new Map();

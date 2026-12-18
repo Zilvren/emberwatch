@@ -1,3 +1,4 @@
+import { rgba, pigment } from '../Palette';
 import { Color, Graphics, Node, Rect, UITransform, Vec2, Vec3 } from 'cc';
 import { quadraticBezierPoint, type Point2D } from './CardMotionCurves';
 import { clampReticleSize, sampleTargetArrow } from './CardTargetArrowMath';
@@ -14,20 +15,20 @@ interface ArrowPalette {
 // - aiming: weathered parchment-bronze
 // - locked: sunken-lantern ember crimson with warm gold core
 const AIMING_PALETTE: ArrowPalette = {
-    shadow: [18, 15, 22, 195],
-    spine: [198, 186, 162, 62],
-    body: [212, 198, 174, 224],
-    core: [242, 234, 218, 228],
-    reticle: [212, 198, 174, 160],
-};
+        shadow: rgba(pigment.arrow.shadow),
+        spine: rgba(pigment.arrow.spine),
+        body: rgba(pigment.arrow.body),
+        core: rgba(pigment.arrow.core),
+        reticle: rgba(pigment.arrow.reticle),
+    };
 
 const LOCKED_PALETTE: ArrowPalette = {
-    shadow: [26, 10, 14, 215],
-    spine: [216, 98, 72, 108],
-    body: [224, 92, 68, 242],
-    core: [250, 194, 134, 244],
-    reticle: [236, 118, 84, 232],
-};
+        shadow: rgba(pigment.lock.shadow),
+        spine: rgba(pigment.lock.spine),
+        body: rgba(pigment.lock.body),
+        core: rgba(pigment.lock.core),
+        reticle: rgba(pigment.lock.reticle),
+    };
 
 const SPINE_STEPS = 14;
 

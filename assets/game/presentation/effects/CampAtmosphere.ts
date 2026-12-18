@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import { _decorator, Color, Component, game, Graphics, Material, Sprite, Vec4 } from 'cc';
 import { ButtonPresentation } from '../ui/ButtonPresentation';
 import type { ButtonState } from '../ui/ButtonStyle';
@@ -21,7 +22,7 @@ export class CampAtmosphere extends Component {
     private readonly motion = new Vec4();
     private elapsed = 0;
     private frameTime = 0;
-    private readonly ink = new Color(255, 188, 110, 0);
+    private readonly ink = inkColor(pigment.CampAtmosphere.ink);
     private media: MediaQueryList | null = null;
     private previousCursor: string | null = null;
 

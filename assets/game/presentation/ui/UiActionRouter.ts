@@ -1,11 +1,12 @@
-import { GameCommand, GameSession } from '../../application/GameSession';
-import type { CardKind, Route } from '../../core/SurvivalGame';
+import { pageSizes } from './PageSettings';
+import type { GameCommand, GameSession } from '../../application/GameSession';
+import type { CardKind } from '../../core/RulesTypes';
 import { SAFE_BOX_ZONE } from '../../core/RulesTypes';
 import type { ButtonActionEvent } from './UIEvents';
 import type { UiState } from './UiState';
 import { entryTier, affordableEntryTier } from '../../core/content/EntryTiers';
 import { initialRecipeBrowse, recipeBrowse } from './RecipePanelModel';
-import { atGateCamp, CAMP_SHELF_PAGE_SIZE, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
+import { atGateCamp, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
 import { CAMP_RELICS, CAMP_SKILLS, campRelic } from '../../core/content/GateCamp';
 import { battlePileEntries, isCardPile, PILE_PAGE_SIZE } from '../cards/BattlePileModel';
 export type UiSound = 'tap' | 'loot' | 'heal';
@@ -22,7 +23,7 @@ export interface UiActions {
 /** Routes UI intent to application commands and presentation callbacks. No engine dependency. */
 export class UiActionRouter {
     constructor(
-        private readonly session: GameSession,
+        private readonly session: Pick<GameSession, 'view' | 'execute'>,
         private readonly ui: UiState,
         private readonly actions: UiActions
     ) {}
@@ -86,7 +87,7 @@ export class UiActionRouter {
             return;
         }
         if (choice && !this.ui.overlay && (id === 'claim-supplies' || id === 'reward-bag')) {
-            this.ui.rewardPage = Math.max(0, Math.min(Math.ceil(choice.ids.length / 3) - 1,
+            this.ui.rewardPage = Math.max(0, Math.min(Math.ceil(choice.ids.length / pageSizes.choices) - 1,
                 this.ui.rewardPage + (id === 'reward-bag' ? 1 : -1)));
             this.ui.rewardSelection = -1;
             this.actions.refresh();
@@ -369,8 +370,8 @@ export class UiActionRouter {
             this.ui.shopRelic = relic.id;
         } else if (!active && (id === 'camp-relic-prev' || id === 'camp-relic-next')) {
             const index = CAMP_RELICS.findIndex(item => item.id === this.ui.shopRelic);
-            const page = Math.floor(index / CAMP_SHELF_PAGE_SIZE);
-            const next = campShelfPage(CAMP_RELICS, page + (id === 'camp-relic-next' ? 1 : -1));
+            const page = Math.floor(index / pageSizes.shop);
+            const next = campShelfPage(CAMP_RELICS, page + (id === 'camp-relic-next' ? 1 : -1), pageSizes.shop);
             if (page === next.current) return;
             this.ui.shopRelic = next.items[0].id;
         } else if (!active && id === 'camp-buy-relic' && kind === this.ui.shopRelic) {

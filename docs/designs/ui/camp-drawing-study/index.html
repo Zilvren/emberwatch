@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 营地画法对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eee;background:#191919;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(1586px,95vw);margin:auto;padding:20px 0}
+header,nav,footer,#links{display:flex;flex-wrap:wrap;align-items:center;gap:8px}header,footer{justify-content:space-between}
+h1,h2{font:600 22px "Noto Serif SC","SimSun",serif;margin:0}
+h1 i{font:600 14px Georgia;letter-spacing:4px;margin-right:20px}
+button{font:inherit;color:inherit;background:transparent;border:1px solid #545454;border-radius:3px;padding:5px 12px;cursor:pointer}
+button:hover{background:#333}button[aria-pressed=true]{color:#181818;background:#eee}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#view{width:min(100%,max(65vw,(100vh - 215px)*1.6));height:auto;aspect-ratio:1.6;position:relative;overflow:hidden;margin:18px auto}
+#view img{position:absolute;display:block;width:100%;height:100%;object-fit:cover}
+#view img.strip{height:auto;top:var(--y);transform:translateY(calc(-1 * var(--y)))}
+section{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:8px 18px}section p{margin:0;color:#ddd}footer{margin-top:16px;border-top:1px solid #444;padding-top:12px;color:#bdbdbd;font-size:13px}a{color:#dfdfdf;text-underline-offset:3px}#links{gap:16px}
+@media(max-width:800px){#view{width:100%}button{padding:5px 8px}section{justify-content:start}h2{font-size:18px}}
+</style>
+<main>
+<header><h1><i>THE END</i>营地画法对照</h1><nav aria-label="画法"></nav></header>
+<div id="view"><img id="drawing" alt=""></div>
+<section aria-live="polite"><h2 id="title"></h2><p id="note"></p></section>
+<footer><span>方向待选　·　按左右键切换　·　空格对照白模</span><div id="links"><a href="camp-studies.png">三幅试稿</a><a href="camp-flat.png">整屏原图</a><a href="../camp-whitebox/index.html#02">02 布局</a></div></footer>
+</main>
+<script>
+const items=[
+ ['base','M4 白模','仅作构图参照','02 布局已选定，M4 挂法待选。','../camp-stone-drapes/M4.png'],
+ ['line','01 细线','细线手绘','沿书页和箱盖的边缘描线，墙面留白。',0],
+ ['flat','02 平涂','大块明暗','把墙和地面的阴影连起来，保留前景物件的少量轮廓线。',50],
+ ['shape','03 剪影','轮廓与剪影','省去大部分线条，靠形状和亮暗区分每个入口。',100],
+ ['full','02 整屏','平涂修订稿','提亮左侧技能分支，让两幅长幔朝同一侧轻偏。台阶细节以 02 白模为准。','camp-flat.png']
+];
+const id=t=>document.getElementById(t);
+let current=0,last=4;
+function select(i){
+ current=i;if(i)last=i;
+ const [key,label,title,note,src]=items[i],strip=typeof src==='number',im=id('drawing');
+ im.src=strip?'camp-studies.png':src;im.alt=title;im.classList.toggle('strip',strip);im.style.setProperty('--y',strip?src+'%':'0%');
+ id('title').textContent=title;id('note').textContent=note;
+ document.querySelectorAll('button').forEach((b,n)=>b.setAttribute('aria-pressed',n===i));history.replaceState(null,'','#'+key);
+}
+items.forEach((it,n)=>{const b=document.createElement('button');b.textContent=it[1];b.onclick=()=>select(n);document.querySelector('nav').append(b)});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();select((current+(e.key==='ArrowRight'?1:items.length-1))%items.length)}if(e.key===' '){e.preventDefault();select(current?0:last)}});
+const ix=items.findIndex(it=>it[0]===location.hash.substring(1));select(ix<0?4:ix);
+</script></html>

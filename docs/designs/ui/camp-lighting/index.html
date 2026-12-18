@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 营地光影对照</title>
+<style>
+:root{color-scheme:dark;--paper:#f3f3f3;--sub:#c0c0c0;--rule:#464646;--serif:"Noto Serif SC",SimSun,serif}
+*{box-sizing:border-box}body{margin:0;background:#171717;color:var(--paper);font:14px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(1626px,96vw);margin:auto;padding:18px 0}
+header,.row,nav,.tools,footer,.options,figcaption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header{padding-bottom:14px;border-bottom:1px solid var(--rule)}
+h1,h2,p,figure{margin:0}h1,h2{font:600 24px/1.4 var(--serif)}h1 b{font:600 15px Georgia;letter-spacing:4px;margin-right:18px;padding-right:18px;border-right:1px solid #666}
+button,select,a{font:inherit;color:inherit}a{text-underline-offset:4px}
+button,select{appearance:none;background:#202020;padding:6px 13px;border:1px solid var(--rule);border-radius:3px;cursor:pointer}
+select{appearance:auto}button:hover,select:hover{border-color:#aaa}button[aria-pressed=true]{color:#141414;background:#f2f2f2}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid white;outline-offset:2px}
+nav,.tools,.options{gap:6px;justify-content:flex-start}
+.row{padding:12px 0}.options{padding:0 0 12px}.options>span{color:var(--sub);margin-left:8px}
+#single{width:min(100%,max(56vw,(100vh - 265px)*1.599));margin:auto}
+#scene{position:relative;isolation:isolate;aspect-ratio:1586/992;overflow:hidden;background:#333}
+#scene img{width:100%;height:100%;inset:0;position:absolute;object-fit:contain;pointer-events:none;user-select:none}
+#scene.compare #focus{clip-path:inset(0 0 0 var(--split,50%))}
+#divider{position:absolute;inset:0 auto 0 var(--split,50%);width:2px;transform:translateX(-1px);pointer-events:none;background:white;box-shadow:0 0 4px #111}
+#divider:after{content:"‹　›";color:white;position:absolute;left:1px;top:53%;transform:translate(-50%,-50%);font:22px/45px Georgia;border-radius:50%;width:45px;text-align:center;background:#111c;border:1px solid white}
+#split{margin:0;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:none}
+#split:focus-visible+#divider:after{outline:2px solid #fff;outline-offset:3px}
+.tag{position:absolute;top:10px;background:#111d;color:#fff;padding:3px 10px;pointer-events:none}
+#leftTag{left:10px}#rightTag{right:10px}
+#scene:not(.compare) :is(#ref,#split,#divider,.tag){display:none}
+figcaption{padding:12px 0}h2{font-size:20px}p,footer{color:var(--sub)}
+#all{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#all button{border:0;background:#222;padding:0;color:#eee;overflow:hidden;display:block;text-align:left}
+#all button:hover{box-shadow:0 0 0 1px #aaa}
+#all img{display:block;width:100%;height:auto;aspect-ratio:1586/992;object-fit:contain}
+.caption{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 17px;padding:9px 14px 13px}
+.caption b{font:600 20px var(--serif);display:inline-block}
+.caption i{font:italic 22px Georgia;margin-right:12px}
+.caption span{font-size:15px;color:#c7c7c7}
+footer{padding:13px 0;margin-top:6px;gap:12px 24px;border-top:1px solid var(--rule);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:1080px){#single{width:100%}button,select{padding:5px 9px}.caption{gap:5px}.caption b{font-size:16px}.caption span{font-size:13px}}
+@media(max-width:740px){#all{grid-template-columns:1fr}main{width:94vw}h1{font-size:19px}h1 b{font-size:13px;margin-right:12px;padding-right:10px}nav,.tools{gap:4px}button,select{font-size:12px;padding:5px 7px}#divider:after{width:30px;font:15px/30px Georgia}.tag{font-size:12px}.options>span{margin:0;font-size:12px}}
+nav button{padding:5px 10px}@media(max-width:1200px){nav button{padding:4px 7px;font-size:13px}}@media(max-width:740px){nav button{padding:4px 5px;font-size:12px}}#all button[hidden]{display:none!important}</style></head>
+<body><main>
+<header><h1><b>THE END</b>营地光影对照</h1><div class="tools"><button id="show">单张</button><button id="duo">拖动对照</button><button id="sun">晴日旧稿</button><button id="grid">初轮六图</button></div></header>
+<div class="row"><nav id="tabs" aria-label="查看画面"></nav><a id="open" target="_blank" rel="noopener">打开原图 ↗</a></div>
+<div class="options" id="options" hidden><label>左图 <select id="pick"></select></label><button id="swap">左右互换</button><button id="reset">居中</button><span>上方按钮换右图。拖动分界线或用方向键比较。</span></div>
+<figure id="single">
+<div id="scene"><img id="ref" alt=""><img id="focus" alt=""><span class="tag" id="leftTag"></span><span class="tag" id="rightTag"></span>
+<input type="range" id="split" min="0" max="100" value="50" aria-label="两幅图的分界线"><div id="divider"></div></div>
+<figcaption aria-live="polite"><h2 id="name"></h2><p id="summary"></p></figcaption>
+</figure>
+<div id="all" hidden></div>
+<footer><span>02 两段宽阶　/　L3 门楣　/　02 悬牌　/　P3＋G2 前景</span><span>返营时感到安全、放松　/　光影待选</span><a href="sunlight.png">晴日旧稿 ↗</a><a href="sheet.png">初轮六图 ↗</a></footer>
+</main>
+<script>
+const studies = [
+ ['base','原稿','P3＋G2','原始灰阶参照，保留前景摆放和两侧折边。'],
+ ['S1','柔光原稿','原有日光参照','明暗均匀，石坪和墙面亮度接近。'],
+ ['Y1','正上方柔光','短影','光从正上方照下，阴影收在棚下和桌脚。'],
+ ['Y2','高处日光','中等投影','长幔和门楣的影子稍向右落，石坪明亮。'],
+ ['Y3','斜向日光','投影稍长','棚檐的影子伸到桌旁，两侧有阴凉，中央仍然通透。'],
+ ['A','柔和漫射光','均匀、低反差','光线均匀散开，物件下方只留一圈柔和的短影。'],
+ ['B','单侧斜射光','巨墙与斜影','光从右上切过石阶，左侧技能台落在暗部。'],
+ ['C','门内透光','门槛最亮','亮光从门内投向石坪，视线集中在出发入口。'],
+ ['D','营明门暗','前亮后暗','书桌和仓库迎光，越往台阶上走越暗。'],
+ ['E','局部灯光','夜间营地','棚灯照亮两侧标记，光落在书页和箱盖上。'],
+ ['F','正午顶光','正上方直射','门楣、棚檐下方压暗，地面投影短，台阶明暗分明。']
+];
+const el=id=>document.getElementById(id),at=k=>studies.find(a=>a[0]===k);
+const file=k=>k==='base'?'../camp-foreground/p3-g2.png':k+'.png';
+const label=k=>k==='base'?'原稿':k+' '+at(k)[1];
+const selected=(b,v)=>b.setAttribute('aria-pressed',String(v));
+let left='A',focus='base',state='single';
+const sunshine=['S1','Y1','Y2','Y3'];
+const overview=()=>state==='all'||state==='sun';
+function choose(k){
+ if(state==='duo'&&left===k)left=focus;
+ focus=k;if(overview())state='single';render();
+}
+function syncSplit(){el('scene').style.setProperty('--split',el('split').value+'%')}
+function center(){el('split').value=50;syncSplit()}
+function swap(){[left,focus]=[focus,left];render()}
+function render(){
+ const all=overview(),dual=state==='duo';
+ if(dual&&left===focus)left=focus==='A'?'F':'A';
+ el('options').hidden=!dual;el('all').hidden=!all;el('single').hidden=all;el('open').hidden=all;
+ el('scene').classList.toggle('compare',dual);el('pick').value=left;
+ selected(el('show'),state==='single');selected(el('duo'),dual);selected(el('grid'),state==='all');selected(el('sun'),state==='sun');
+ for(const card of el('all').children){
+  const k=card.dataset.key;
+  card.hidden=state==='sun'?!sunshine.includes(k):sunshine.includes(k);
+  card.style.order=state==='sun'?sunshine.indexOf(k):0
+ }
+ document.querySelectorAll('nav button').forEach(b=>selected(b,!all&&b.dataset.key===focus));
+ el('ref').src=file(left);el('ref').alt=dual?label(left):'';
+ el('focus').src=file(focus);el('focus').alt=label(focus);el('open').href=file(focus);
+ el('name').textContent=dual?label(left)+'　/　'+label(focus):label(focus)+'　·　'+at(focus)[2];
+ el('leftTag').textContent=label(left);el('rightTag').textContent=label(focus);
+ el('summary').textContent=dual&&[left,focus].includes('A')&&[left,focus].includes('F')?'对照门楣下沿、棚布的背面和箱底的短影。':at(focus)[3];
+ history.replaceState(null,'','#'+(all?state:dual?left+'-'+focus:focus));
+}
+for(const [k,n,short,description] of studies){
+ const b=document.createElement('button');b.textContent=label(k);b.dataset.key=k;
+ b.onclick=()=>choose(k);el('tabs').append(b);el('pick').add(new Option(label(k),k));
+ if(k==='base')continue;
+ const card=document.createElement('button');card.dataset.key=k;card.innerHTML='<img alt="" src="'+file(k)+'"><span class="caption"><b><i>'+k+'</i>'+n+'</b><span>'+description+'</span></span>';
+ card.onclick=()=>{choose(k);window.scrollTo(0,0)};el('all').append(card)
+}
+el('sun').onclick=()=>{state='sun';render()};el('show').onclick=()=>{state='single';render()};el('duo').onclick=()=>{state='duo';center();render()};el('grid').onclick=()=>{state='all';render()};
+el('split').oninput=syncSplit;el('reset').onclick=center;el('swap').onclick=swap;
+el('pick').onchange=e=>{if(e.target.value===focus)swap();else{left=e.target.value;render()}};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){state='single';render();return}
+ if(e.target.matches('input,select'))return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const i=studies.findIndex(a=>a[0]===focus);choose(studies[(i+studies.length+(e.key==='ArrowRight'?1:-1))%studies.length][0])}
+});
+function openView(){
+ const [a,b]=location.hash.slice(1).split('-');
+ if(a==='all'||a==='sun')state=a;
+ else if(at(a)&&at(b)){left=a;focus=b;state='duo';center()}
+ else if(at(a)){focus=a;state='single'}
+ else{left='A';focus='base';state='single';center()}
+ render()
+}
+window.addEventListener('hashchange',openView);openView()
+</script></body></html>

@@ -1,6 +1,7 @@
-import { Color, Graphics, instantiate, Node, Rect, UITransform, Vec2, Vec3 } from 'cc';
+import { pigment, inkColor } from '../Palette';
+import { Graphics, instantiate, Node, Rect, UITransform, Vec2, Vec3 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { battleEnemies, intentDamage } from '../../core/content/LabyrinthEnemies';
+import { battleEnemies, intentDamage } from '../../core/queries/BattleQueries';
 import { ActorPresentation } from '../actors/ActorPresentation';
 import { HandPresentation } from '../cards/HandPresentation';
 import { SceneAtmosphere } from '../effects/SceneAtmosphere';
@@ -9,6 +10,8 @@ import { ButtonAction } from './ButtonAction';
 import { UIProgress } from './UIProgress';
 import { UIValue } from './UIValue';
 import { EnemyIntent } from './EnemyIntent';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('TideBattleLayout');
 
 interface EnemyControls { vitals: Node; intent: EnemyIntent; target: Node }
 
@@ -57,7 +60,7 @@ export class TideBattleLayout {
             if (!alive) return;
             for (const value of vitals.getComponentsInChildren(UIValue)) {
                 if (value.key === 'banner/text1') value.setValue(game.scenario.enemies[member.enemy].title +
-                    (members.length > 1 ? (slot === 0 ? ' · 前列' : ' · 后列') : ''));
+                    (members.length > 1 ? (slot === 0 ? say('front') : say('rear')) : ''));
                 if (value.key === 'battle/text5') value.setValue(`${member.hp}/${member.maxHp}`);
             }
             vitals.getComponentInChildren(UIProgress)!.setRatio(member.hp / member.maxHp);
@@ -92,11 +95,11 @@ export class TideBattleLayout {
             this.instrumentIcon.parent = slot;
             this.instrumentIcon.setPosition(oldIcon.position);
             const symbol = this.instrumentIcon.addComponent(Graphics);
-            symbol.strokeColor = new Color(108, 221, 211);
+            symbol.strokeColor = inkColor(pigment.TideBattleLayout.showSymbolStrokeColor);
             symbol.lineWidth = 4;
             symbol.ellipse(0, 2, 18, 12);
             symbol.stroke();
-            symbol.strokeColor = new Color(226, 201, 139);
+            symbol.strokeColor = inkColor(pigment.TideBattleLayout.showSymbolStrokeColor2);
             symbol.lineWidth = 3;
             symbol.moveTo(-10, -9);
             symbol.lineTo(-14, -18);

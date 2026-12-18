@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const load = require('../tools/load-ts.cjs').createLoader();
+const load = require('../tools/load-ts.cjs').createGameLoader();
 const {
     DEFAULT_EXTRACTION_MAP_CONFIG,
     adjacentEdges,
@@ -14,17 +14,10 @@ const {
     minSectorCrossings,
     otherEndpoint,
 } = load(path.join(root, 'assets/game/core/content/ExtractionMap.ts'));
-const {
-    availableSealedGates,
-    breachGate,
-    canChallengeBossAtCurrentNode,
-    canExtractAtCurrentNode,
-    createExtractionProgress,
-    inspectSectorFog,
-    isSectorRevealed,
-    moveToNode,
-    previewGateBreach,
-    resolveCurrentNode,
+const { availableSealedGates, canChallengeBossAtCurrentNode, canExtractAtCurrentNode,
+    inspectSectorFog, isSectorRevealed, previewGateBreach,
+} = load(path.join(root, 'assets/game/core/queries/ExplorationQueries.ts'));
+const { breachGate, createExtractionProgress, moveToNode, resolveCurrentNode,
 } = load(path.join(root, 'assets/game/core/systems/ExtractionMapState.ts'));
 const {
     EARLY_ENCOUNTER_THRESHOLD,
@@ -207,7 +200,7 @@ test('stone gates disclose danger tier with zero erosion, reveal core Boss via s
 
     // Turn 1: only start outer sector revealed; zero erosion; Boss & other sectors hidden in fog.
     assert.deepEqual(progress.revealedSectors, [map.startSectorId]);
-    assert.equal(progress.erodedNodeIds.length, 0);
+    assert.equal('erodedNodeIds' in progress, false);
     const otherOuter = map.sectors.find((s) => s.ring === 'outer' && s.id !== map.startSectorId);
     const fogBefore = inspectSectorFog(progress, otherOuter.id);
     assert.equal(fogBefore.revealed, false);
@@ -241,15 +234,18 @@ test('stone gates disclose danger tier with zero erosion, reveal core Boss via s
     // Preview discloses danger tier and guarantees ZERO erosion targets.
     const preview = previewGateBreach(progress, firstGate.id);
     assert.equal(preview.ok, true);
-    assert.equal(preview.erodeTargets.length, 0);
+    assert.equal('erodeTargets' in preview, false);
+    const beforeOpening = structuredClone(progress);
     assert.equal(preview.targetSectorId, map.startInnerSectorId);
     assert.equal(preview.targetDanger, extractionSectorById(map, map.startInnerSectorId).danger);
 
     // Opening start inner gate reveals BOTH startInnerSectorId AND coreSectorId with zero erosion and no forced move.
     const breached = breachGate(progress, firstGate.id);
     assert.equal(breached.ok, true);
+    assert.deepEqual(progress.clearedNodeIds, beforeOpening.clearedNodeIds);
+    assert.deepEqual(progress.map, beforeOpening.map);
     assert.equal(progress.currentNodeId, startGateNode);
-    assert.equal(progress.erodedNodeIds.length, 0);
+    assert.equal('erodedNodeIds' in progress, false);
     assert.equal(isSectorRevealed(progress, map.startInnerSectorId), true);
     assert.equal(isSectorRevealed(progress, map.coreSectorId), true);
 
@@ -286,7 +282,7 @@ test('stone gates disclose danger tier with zero erosion, reveal core Boss via s
     const passThrough = moveToNode(progress, otherBranchRoot);
     assert.equal(passThrough.ok, true);
     assert.equal(progress.bossDefeated, false);
-    assert.equal(progress.erodedNodeIds.length, 0);
+    assert.equal('erodedNodeIds' in progress, false);
 
     // Free backtracking across Boss still works with zero respawns.
     resolveCurrentNode(progress);
@@ -394,7 +390,7 @@ test('GameSession end-to-end: v2 60-node map persists, pass-through Boss challen
     assert.equal(session.restored, true);
     assert.deepEqual(session.game.exportState(), savedAfterBreach);
     assert.equal(session.view.extractionMap.breachCount, 1);
-    assert.equal(session.view.extractionMap.erodedNodeIds.length, 0);
+    assert.equal('pendingErodedBattle' in session.view.extractionMap, false);
 
     // Walk into Boss: stays in 'map' phase, exposes canChallengeBoss=true, canExtract=false.
     const map = session.view.extractionMap.map;

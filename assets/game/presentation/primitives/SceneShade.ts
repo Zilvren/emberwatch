@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import { _decorator, Color, Component, Graphics, Node, UITransform } from 'cc';
 const { ccclass, property, requireComponent, executeInEditMode } = _decorator;
 /** Soft contrast at the edges keeps the world visible behind the interface. */
@@ -9,7 +10,7 @@ export class SceneShade extends Component {
     @property topDepth = 160;
     @property bottom = 190;
     @property right = 0;
-    @property(Color) tint = new Color(35, 37, 31, 255);
+    @property(Color) tint = inkColor(pigment.SceneShade.tint);
     onEnable(): void {
         this.node.on(Node.EventType.SIZE_CHANGED, this.redraw, this);
         this.redraw();

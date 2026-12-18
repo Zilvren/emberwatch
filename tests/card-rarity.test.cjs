@@ -1,11 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const load = require('../tools/load-ts.cjs').createLoader();
+const load = require('../tools/load-ts.cjs').createGameLoader();
 const from = file => load(path.resolve(__dirname, '../assets/game', file + '.ts'));
 const source = require('../assets/resources/data/cards.json');
 const { installCatalog, validateCatalog } = from('core/content/CardCatalog');
-const { createCardSet } = from('core/content/ContentRegistry');
+const { createGameContent } = from('core/content/ContentRegistry');
 const { ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');
 const { generateAshenLabyrinthMap } = from('core/content/ExpeditionMap');
 const { Random } = from('core/Random');
@@ -15,7 +15,7 @@ const { GameSession } = from('application/GameSession');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { cardViewModel } = from('presentation/cards/CardViewModel');
 
-const content = createCardSet(validateCatalog(source));
+const content = createGameContent(validateCatalog(source));
 
 test('card faces resolve authored grades, legacy defaults and starter or generated cards', () => {
     const rarity = kind => cardViewModel(content.cards[kind], content.cards, '体力', {
@@ -43,8 +43,10 @@ function rolls(layer, sample, set = content, pool = set.catalog.labyrinth.discov
     };
     const random = new Random(1);
     random.next = () => sample;
-    const rules = new RewardRules(state, new RuleFeedback(state), set, undefined,
-        ASHEN_LABYRINTH_SCENARIO, random);
+    const rules = new RewardRules(state, new RuleFeedback(state), set, random, {
+        depth: () => Math.min(1, layer / from('core/content/ExpeditionMap').ASHEN_MAP_LAST_LAYER),
+        finish: () => {},
+    });
     return { state, rules };
 }
 
@@ -78,7 +80,7 @@ test('supply offers use their own grades and sample only within the selected gra
     const draft = structuredClone(source);
     draft.cards.find(card => card.id === 'salvage_rope').rewardWeight = .01;
     draft.cards.find(card => card.id === 'supply_1').rewardWeight = 100;
-    const set = createCardSet(validateCatalog(draft));
+    const set = createGameContent(validateCatalog(draft));
     const early = rolls(1, .04, set), late = rolls(16, .04, set);
     early.rules.collectFieldSupplies('serviceDuct', 2);
     late.rules.collectFieldSupplies('serviceDuct', 2);

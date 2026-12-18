@@ -1,6 +1,9 @@
+import { pigment } from '../Palette';
 import { _decorator, Component, Graphics, Node, Sprite, Color, UIOpacity, UITransform, Vec3 } from 'cc';
 import { ButtonPresentation } from './ButtonPresentation';
 import type { ButtonState } from './ButtonStyle';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('CampTaskJournal');
 const { ccclass, property } = _decorator;
 
 @ccclass('CampTaskJournal')
@@ -49,8 +52,8 @@ export class CampTaskJournal extends Component {
         const g = this.seal;
         this.soundState = this.sound.state;
         const marked = this.soundState !== 'normal';
-        const ink = new Color().fromHEX(marked ? '#963e28' : '#80513a');
-        this.sound.caption!.string = this.muted ? '静音' : '有声';
+        const ink = new Color().fromHEX(marked ? pigment.CampTaskJournal.drawSoundSealInk : pigment.CampTaskJournal.drawSoundSealInk2);
+        this.sound.caption!.string = this.muted ? say('muted') : say('enabled');
         this.sound.caption!.color = ink;
         g.clear();
         g.strokeColor = ink;
@@ -80,9 +83,9 @@ export class CampTaskJournal extends Component {
     private shadeBookmark(): void {
         this.tabState = this.closeTab.state;
         const marked = this.tabState !== 'normal';
-        this.ribbon.color = new Color().fromHEX(marked ? '#ffffff' : '#ebd1bc');
+        this.ribbon.color = new Color().fromHEX(marked ? pigment.CampTaskJournal.shadeBookmarkRibbonColor : pigment.CampTaskJournal.shadeBookmarkRibbonColor2);
         const caption = this.closeTab.caption!;
-        caption.color = new Color().fromHEX(marked ? '#fff0cc' : '#f5d7a4');
+        caption.color = new Color().fromHEX(marked ? pigment.CampTaskJournal.shadeBookmarkCaptionColor : pigment.CampTaskJournal.shadeBookmarkCaptionColor2);
         caption.isUnderline = marked;
         this.closeTab.surface!.setPosition(this.reduced || !marked ? 0 : 4, 0);
     }

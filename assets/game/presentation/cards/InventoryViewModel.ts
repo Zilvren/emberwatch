@@ -1,7 +1,9 @@
 import type { GameReadModel } from '../../core/GameReadModel';
-import type { OwnedCard } from '../../core/SurvivalGame';
+import type { OwnedCard } from '../../core/RulesTypes';
 import { SAFE_BOX_ZONE } from '../../core/RulesTypes';
 import { effectSummary } from '../../core/content/CardCatalog';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('InventoryViewModel');
 
 export type BagFilter = 'all' | 'deck' | 'overflow' | 'found' | 'supplies';
 export type BagSort = 'original' | 'name' | 'cost' | 'weight';
@@ -10,7 +12,7 @@ export function supplyTransferView(card: Readonly<OwnedCard>, game: GameReadMode
     const secure = card.zone === 'base';
     return {
         actionId: secure ? 'secure-supply' : 'unsecure-supply',
-        label: secure ? '放入安全箱' : '移回背包',
+        label: secure ? say('toSafe') : say('toBag'),
         blocked: game.supplyMoveBlocked(card, secure ? SAFE_BOX_ZONE : 'base'),
     };
 }
@@ -55,25 +57,25 @@ export function inventoryCardView(card: Readonly<OwnedCard>, game: GameReadModel
         const canDiscard = game.phase === 'rewards' || game.phase === 'rest';
         return {
             name: definition.name,
-            status: card.zone === SAFE_BOX_ZONE ? '安全箱' : '背包',
+            status: card.zone === SAFE_BOX_ZONE ? say('safe') : say('bag'),
             effect: effectSummary(definition, game.content.cards),
             canToggle: false,
             toggleLabel: '',
             toggleHint: card.zone === SAFE_BOX_ZONE
-                ? '这张物资卡已受保护，探索失败也能带回。'
-                : '成功返营可带回。放入安全箱后，探索失败也能带回。',
+                ? say('protected')
+                : say('vulnerable'),
             canDiscard,
-            discardLabel: canDiscard ? '丢弃物资卡' : '当前仅可查看',
+            discardLabel: canDiscard ? say('discard') : say('readonly'),
         };
     }
     return {
         name: definition.name,
-        status: card.found ? '本次发现' : '基础牌组',
+        status: card.found ? say('found') : say('starter'),
         effect: effectSummary(definition, game.content.cards),
         canToggle: false,
         toggleLabel: '',
-        toggleHint: '整套本局卡组都会进入战斗。',
+        toggleHint: say('entersBattle'),
         canDiscard: false,
-        discardLabel: '当前仅可查看',
+        discardLabel: say('readonly'),
     };
 }

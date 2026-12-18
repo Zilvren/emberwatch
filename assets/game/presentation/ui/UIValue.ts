@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import { _decorator, Color, Component, Label } from 'cc';
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
 const { ccclass, property, requireComponent } = _decorator;
@@ -6,11 +7,11 @@ const { ccclass, property, requireComponent } = _decorator;
 export class UIValue extends Component {
     @property key = '';
     @property format = '{value}';
-    @property(Color) normalColor = new Color(234, 213, 180, 255);
-    @property(Color) alertColor = new Color(204, 121, 92, 255);
+    @property(Color) normalColor = inkColor(pigment.UIValue.normalColor);
+    @property(Color) alertColor = inkColor(pigment.UIValue.alertColor);
     @property(ShapeGraphic) plate: ShapeGraphic | null = null;
-    @property(Color) normalFill = new Color(53, 64, 57, 255);
-    @property(Color) alertFill = new Color(84, 47, 49, 255);
+    @property(Color) normalFill = inkColor(pigment.UIValue.normalFill);
+    @property(Color) alertFill = inkColor(pigment.UIValue.alertFill);
     setAlert(value: boolean): void {
         this.getComponent(Label)!.color = value ? this.alertColor : this.normalColor;
         if (this.plate) {

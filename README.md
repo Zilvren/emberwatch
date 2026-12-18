@@ -1,109 +1,67 @@
-# the end
+# The end
 
-The end 是用 Pink/Cocos 制作的焦土迷宫回合制卡牌游戏。玩家在门前营地整备，从 10 张基础牌起步，进入 17 层焦土迷宫选路探索。战后与指定搜刮点可以补充随行牌组，带回物资卡并在返营后继续下一趟探索。
+Pink/Cocos 回合制探索卡牌游戏。当前新局从焦土迷宫门前营地出发，进入 60 个节点的树状地图。玩家可以搜刮、作战、清理路径后折返，或通过裂隙撤离。抵达中央后可直接穿过，也可主动挑战首领。
 
-## 本地卡牌编辑器
+适用项目为 The end。2026-12-18 更新，状态为本地开发与验证入口。OpenViking 归档于 `viking://~/resources/projects/the-end/docs/README.md`。
+
+## 开始开发
+
+使用 Node 24 和项目锁文件。规则和数据检查不需要启动 Pink。
 
 ```powershell
-npm run cards
+npm ci
+npm run verify:core
 ```
 
-打开 <http://127.0.0.1:7460/?page=rewards>，逐张点牌设置奖励池。卡牌横向成排，可以向下滚动。焦土迷宫的战后或指定搜刮点每次最多抽三张，空池直接结算物资。
-
-首次试玩或修改游戏脚本后先执行 `npm run build:web`。之后修改卡牌数据时，点击「保存并试玩」即可读取最新数据，不需要反复构建；当前对局保持原配置，独立预览与发布版本使用构建中打包的数据。
-
-错误数据和保存冲突不会覆盖文件，每次保存自动备份上一版。操作说明见 `docs/card-editor-usage.md`，设计与验证见 `docs/card-editor-design.md`、`docs/card-editor-verification.md`。
-
-## 在 Pink 中编辑
-
-用 Pink 打开此项目，打开 `assets/TheEnd.scene`。展开 `Canvas/GameRoot`，可以看到已经保存的界面节点：
-
-```text
-GameRoot (GameDirector)
-├─ Screens
-│  ├─ GateCampScreen / CampTaskJournalScreen
-│  ├─ CampSkillsScreen / CampWarehouseScreen / CampRelicShopScreen
-│  ├─ MapScreen
-│  ├─ BattleScreen
-│  ├─ RewardScreen
-│  ├─ RestScreen
-│  └─ ShelterScreen
-├─ HUD
-├─ Popups
-├─ Effects
-├─ DragLayer
-├─ Toast
-└─ DefeatTransition
-```
-
-页面与 HUD 都是真实的 Prefab 实例。双击 `assets/prefabs/screens/` 中的对应 Prefab，修改标题位置、Label 字号、面板颜色、Sprite 图片或按钮尺寸后保存即可。运行时会保留这些布局设置。数值标签由 `UIValue.key` 绑定游戏数据，按钮通过 `ButtonAction.actionId` 绑定操作；改布局时保留这两个标识。
-
-营地内的技能树、仓库与遗物商店分别是 `CampSkillsScreen`、`CampWarehouseScreen`、`CampRelicShopScreen`，对应 `CAMP_PAGES` 的 `camp-skills`、`camp-warehouse`、`camp-keeper` 三页；任务日志沿用 `CampTaskJournalScreen`（`camp-journal`）。
-
-`assets/prefabs/screens/JournalScreen.prefab` 与 `DayTwoScreen.prefab` 是旧日志分支遗留资源，主场景未实例化，也不在 `SCREEN_KEYS` 中。
-
-| 编辑内容 | 原生资源 |
-| --- | --- |
-| 开场、地图、战斗、奖励、休整、结算等页面 | `assets/prefabs/screens/` |
-| 顶栏、背包、帮助、记录、确认弹窗 | `assets/prefabs/ui/` |
-| 手牌和奖励卡面的布局与插画引用 | `assets/prefabs/cards/HandCard.prefab`、`RewardCard.prefab` |
-| 青年求生者与三只迷宫怪物 | `assets/prefabs/actors/`、`assets/ashen-labyrinth/` |
-| 迷宫牌面、营地绘画和 UI 色板 | `assets/ashen-labyrinth/interface/` |
-| 待机、攻击、受击、发牌、出牌和飘字关键帧 | `assets/animations/` |
-| 伤害、格挡、修复、飘字和失败返营过渡 | `assets/prefabs/effects/` |
-| 迷宫场景背景和原生 SpriteFrame | `assets/ashen-labyrinth/`、`assets/ashen-survivor/light-cut-passage.png` |
-
-迷宫四个战斗角色由 Spine 3.8 驱动。主角确认出牌后由独立牌背投射物承接出牌结算。怪物通过 Spine 命中与完成事件结算动作。原生演员和插画的制作命令见 `tools/spine/install-labyrinth-actors.cjs`、`tools/author-labyrinth-interface.py`。`HandPresentation` 负责手牌交互。
-
-`ShapeGraphic` 是保存到 Prefab 的绘图组件，形状、颜色、边框和像素块均可在 Inspector 调整；它重画自己的 Graphics，不生成页面节点。固定界面不再由脚本整页重建。
-
-## 运行
+要运行游戏，用 Pink 打开工程和 `assets/TheEnd.scene`。当前版本取自 `.pink/settings.json`。Windows 默认使用 `C:/software/work/PinK/PinK.exe`，自定义安装位置可设置 `PINK_EXECUTABLE`。
 
 ```powershell
 npm run build:web
 npm run preview
 ```
 
-打开 <http://127.0.0.1:7457/>。桌面版采用 1440×900 设计分辨率，按窗口等比适配。
+[正常入口](http://127.0.0.1:7457/) 使用玩家进度。[独立试玩](http://127.0.0.1:7457/?seed=17&save=off) 固定种子且不保存。[直接进入遭遇](http://127.0.0.1:7457/?seed=17&save=off&preview=encounter) 使用相同的场景和游戏命令。
 
-- 攻击牌：点击选牌再点击敌人，或将牌拖向敌人。
-- 防御、修复和武器牌：点击使用，或拖入战斗场地。
-- 拖出有效区域可以取消。动画结算期间锁定重复操作。
-- 正式新局的物资自动入账。战斗胜利后和指定搜刮点可比较最多三张发现牌，拿一张或略过。选中的牌从下一场开始可抽。
-- 发现牌在本次探索内有效，成功返家后恢复基础牌组。营地恢复护甲并可查阅牌组。
-- 营地里点“日志”可以看任务。首个目标是“进入迷宫”，从石门确认出发可自动获得 3 物资点。左页铃印切换声音，右页“合上”布签返回营地。
-- 长按手牌查看完整说明。正式探索成败都推进一天。旧进度可继续，重开需要确认。
+- 地图支持滚轮缩放、拖拽平移、预览石门和取消。确认开门不强制移动。
+- 可点击选牌再点目标，或拖向有效区域。长按手牌可读详情，战斗中可查看牌堆。
+- 营地“日志”记录任务。首次成功出发自动完成入场任务。正式探索结束过一天，取消出发不扣费，没有每日物资扣除。
+- 当前保存 v6，兼容已登记章节的 v5。遇到不支持的版本请保留原档。重开需要确认。
 
-## 规则与实现
-
-已确认的规则与设计规范保存在 `docs/game-design.md`、`docs/game-systems.md` 与 `docs/production-direction.md`。
-
-修复只支付实际修复费。正式探索失败时恢复初始补给，保留天数、通关次数和已完成任务。
-
-当前实现位于 `assets/game/`：`core/SurvivalGame.ts` 委派各规则模块，`application/GameSession.ts` 执行命令与保存，`infrastructure/SaveRepository.ts` 管理进度存储。营地内容（任务、技能、遗物、入场档位）在 `core/content/CampTasks.ts`、`GateCamp.ts`、`EntryTiers.ts`，对应规则在 `core/systems/TaskRules.ts`、`InventoryRules.ts`、`RewardRules.ts`。`presentation/GameDirector.ts` 协调场景和命中回调，`GameRenderer.ts` 绑定界面，`ui/UiActionRouter.ts` 转换输入意图；卡牌、角色和音效各在对应表现目录。
-
-## CLI 与 MCP
+## 内容编辑
 
 ```powershell
-npm run mcp
-node tools/mcp.cjs list
-node tools/mcp-check.cjs
+npm run cards
 ```
 
-独立 MCP 默认监听 `127.0.0.1:9527`，直接操作当前项目的场景与资源。工具优先发现当前项目的后端；也可设置 `PINK_MCP_URL` 指定已经启动的实例。它与 Pink 窗口中的原生 Agent Tools 是不同入口。
+[本地内容工坊](http://127.0.0.1:7460/)的 16 个页面编辑 13 张表。按 Ctrl+K 切页或查找卡牌、怪物、房间、文案、参数和色值。可直接进入[手牌排版](http://127.0.0.1:7460/theme?tab=layout)、[拳法组合](http://127.0.0.1:7460/limits?tab=combos)或[文案库](http://127.0.0.1:7460/texts)。卡面下方可选对手和搭配牌直接试打，顶部「试玩草稿」可从营地试整局。两者均不写项目或存档。首次试玩和修改游戏脚本后要先构建。
 
-`tools/pink.cjs` 使用 Pink 自带的 Electron 运行时匹配引擎原生模块。默认可执行文件为 `C:/software/work/PinK/PinK.exe`，可通过 `PINK_EXECUTABLE` 修改。引擎版本读取 `.pink/settings.json`。
+在[翻找行囊](http://127.0.0.1:7460/?card=rummage)中，卡面简述和详情均引用 `{handLimit}`。点来源可前往规则表修改。其他自定义说明通过「＋数值」插入引用，顶部「数值联动」可查找使用位置。
 
-## 验证
+卡牌、物资、配方、起手和奖励池共用 `assets/resources/data/cards.json`。怪物数值在同目录的 `enemies.json`。营地、章节、遭遇、地图、掉落、规则上限、文案、资源映射、声音和动效在 `assets/game/core/content/*.json`。原生主题与卡面排版在 `assets/ashen-labyrinth/interface/theme.json`。Ctrl+S 校验整批后只写有变化的表，备份在 `temp/card-editor-backups/`。独立发行前重新构建。详见[工坊手册](docs/card-editor-usage.md)及[工坊验证](docs/card-editor-verification.md)。
 
-```powershell
-npm test
-```
+## 原生资源
 
-用 `npm run typecheck` 检查引擎类型。`node tools/check-labyrinth-browser.cjs` 在独立浏览器中检查焦土迷宫的营地、路线、发现和存档。`?seed=17&save=off` 提供独立的固定种子试玩。
+美术工作先看[全项目美术规范](docs/designs/art-bible.md)与[视觉速查板](docs/designs/ui/project-art-reference.png)。功能决定表现形式。以现有手牌模板的材质、轮廓、信息层级和反馈为参照。整体画风待选。现有主角和卡内插画待重做，画风选型用无人场景和物件。[武器与物资减褶对照](docs/designs/ui/hand-template.html#folds)可分开试配。
 
-焦土迷宫的图文评审见 `docs/vertical-slice.md`。浏览器校验的截图与报告写入 `output/playwright/`，属于可再生的本地产物，不纳入版本控制（2026-12-11 已清理；重跑校验命令即可重新生成）。普通构建直接使用已导入的原生资源。
+`assets/TheEnd.scene` 的 `Canvas/GameRoot` 由 `GameDirector` 组装。场景中挂载的 `GameView.key`、`UIValue.key` 和 `ButtonAction.actionId` 分别承担界面身份、数值绑定和输入意图。改布局时保留标识、UUID 和 Prefab fileId。
 
-原生场景迁移的过程记录已归档到 `docs/archive/native-ui-migration.md`；构建日志写入 `temp/`，同样为可再生产物，不纳入版本控制。
+| 需要修改的内容 | 所有者 |
+| --- | --- |
+| 营地、日志、技能、商店、仓库、地图、战斗、奖励、营火 | `assets/prefabs/screens/` |
+| HUD、背包、工坊、牌堆与弹层 | `assets/prefabs/ui/` |
+| 手牌与奖励卡面 | `assets/prefabs/cards/`、`assets/game/presentation/cards/` |
+| 角色和动作 | `assets/prefabs/actors/`、`assets/ashen-labyrinth/`、`assets/animations/` |
+| 羊皮卷、战斗背景和声音 | `assets/resources/art/`、`assets/resources/audio/` |
+| 动态插图路径 | `assets/game/presentation/IllustrationCatalog.ts` |
 
-焦土迷宫的角色、场景与卡面规范见 `docs/designs/art-bible.md` 与 `docs/designs/production-asset-spec.md`。
+普通构建不重新制作素材和布局。可选的 `npm run mcp` 使用本机 9527 端口，`node tools/mcp.cjs list` 可查看引擎工具。
+
+## 按需验证
+
+- `npm run verify:core` 检查纯规则和表，适合改动过程中频繁运行。
+- `npm run verify` 检查所有数据、原生引用、架构、引擎类型和全部自动测试。
+- 仅在需要完整试玩时运行 `npm run verify:web`。它在前述检查通过后导出，自动启动隔离的本地服务，用真实鼠标操作并回读存档。无需提前启动预览。
+- `npm run test:web` 只对最近一次构建跑浏览器回归。`npm run measure:core` 测量预热后的逻辑会话和内存存档。
+- 检查记录见 `output/verification/`，截图、音频事件和浏览器报告见 `output/playwright/`。二者属于可再生本地产物。
+
+[开发流程与来源](docs/production-workflow.md) · [架构与数据所有权](docs/architecture.md) · [系统和待审项](docs/game-systems.md) · [卡牌工坊](docs/card-editor-usage.md) · [正式方向](docs/production-direction.md) · [当前地图](docs/designs/extraction-onion-map.md) · [美术](docs/designs/art-bible.md) · [验收](docs/vertical-slice.md)

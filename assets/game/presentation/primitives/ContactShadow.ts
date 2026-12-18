@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import {
     _decorator,
     Color,
@@ -17,7 +18,7 @@ const { ccclass, executeInEditMode, property, requireComponent } = _decorator;
 @requireComponent(Graphics)
 export class ContactShadow extends Component {
     @property(Node) target: Node | null = null;
-    @property(Color) tint = new Color(55, 58, 47, 255);
+    @property(Color) tint = inkColor(pigment.ContactShadow.tint);
     @property opacity = 110;
     @property offsetY = -2;
     private readonly point = new Vec3();

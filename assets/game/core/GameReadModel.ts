@@ -1,57 +1,67 @@
-import type { SurvivalGame } from './SurvivalGame';
-/** UI selectors only. Commands and persistence are owned by GameSession. */
-type ReadonlyValue<T> = T extends (...args: any[]) => any
-    ? T
-    : T extends readonly (infer Item)[]
-      ? readonly ReadonlyValue<Item>[]
-      : T extends object
-        ? { readonly [Key in keyof T]: ReadonlyValue<T[Key]> }
-        : T;
+import type { GameState, ReadonlyValue } from './state/GameState';
+import type { GameScenario } from './content/ScenarioTypes';
+import type { GameContent } from './content/ContentRegistry';
+import type { CardConditionState } from './content/CardCatalog';
+import type { CombatCard, OwnedCard } from './RulesTypes';
+import type { CombatEvent } from './state/CombatEvents';
+
+type VisibleState = Pick<
+    GameState,
+    | 'phase'
+    | 'day'
+    | 'mapClears'
+    | 'taskRewards'
+    | 'supplies'
+    | 'campSkills'
+    | 'relicShopSales'
+    | 'storedRelics'
+    | 'carriedRelic'
+    | 'entryTier'
+    | 'health'
+    | 'cards'
+    | 'storedSupplies'
+    | 'route'
+    | 'expeditionMap'
+    | 'extractionMap'
+    | 'fixedDone'
+    | 'pathIndex'
+    | 'visited'
+    | 'discoveryPool'
+    | 'battle'
+    | 'rewards'
+    | 'settlement'
+    | 'failureReason'
+    | 'revision'
+    | 'run'
+>;
+
+/** Independent of the concrete game. Views may read projections and query eligibility, never issue commands here. */
 export type GameReadModel = ReadonlyValue<
-    Pick<
-        SurvivalGame,
-        | 'phase'
-        | 'day'
-        | 'mapClears'
-        | 'taskRewards'
-        | 'supplies'
-        | 'campSkills'
-        | 'relicShopSales'
-        | 'storedRelics'
-        | 'carriedRelic'
-        | 'entryTier'
-        | 'health'
-        | 'maxHealth'
-        | 'lowHealth'
-        | 'cards'
-        | 'carriedCards'
-        | 'supplySlots'
-        | 'storedSupplies'
-        | 'route'
-        | 'expeditionMap'
-        | 'extractionMap'
-        | 'fixedDone'
-        | 'pathIndex'
-        | 'visited'
-        | 'discoveryPool'
-        | 'battle'
-        | 'rewards'
-        | 'settlement'
-        | 'failureReason'
-        | 'revision'
-        | 'run'
-        | 'baseWeight'
-        | 'overflowWeight'
-        | 'usableCards'
-        | 'currentNode'
-        | 'canChooseMapExit'
-        | 'canDescendDeeper'
-        | 'canChallengeBoss'
-        | 'incomingDamage'
-        | 'strength'
-        | 'lastCombatEvents'
-        | 'scenario'
-        | 'content'
-    >
-> &
-    Pick<SurvivalGame, 'cardBlocked' | 'cardConditionState' | 'rewardCardBlocked' | 'rewardZone' | 'supplyMoveBlocked' | 'supplyDropBlocked' | 'attackDamage' | 'cardCost'>;
+    VisibleState & {
+        maxHealth: number;
+        lowHealth: boolean;
+        carriedCards: OwnedCard[];
+        supplySlots: Record<OwnedCard['zone'], (OwnedCard | undefined)[]>;
+        baseWeight: number;
+        overflowWeight: number;
+        usableCards: OwnedCard[];
+        currentNode: string;
+        canChooseMapExit: boolean;
+        canDescendDeeper: boolean;
+        canChallengeBoss: boolean;
+        incomingDamage: number;
+        strength: number;
+        lastCombatEvents: readonly CombatEvent[];
+        scenario: GameScenario;
+        content: GameContent;
+    }
+> & {
+    cardBlocked(card: Readonly<CombatCard>): string;
+    cardConditionState(card: Readonly<CombatCard>): CardConditionState;
+    rewardCardBlocked(kind: string): string;
+    rewardZone(kind: string): OwnedCard['zone'];
+    supplyMoveBlocked(card: Readonly<OwnedCard>, to: OwnedCard['zone']): string;
+    supplyDropBlocked(id: string, to: OwnedCard['zone'], slot: number): string;
+    attackDamage(kind: string): number;
+    cardCost(kind: string): number;
+};

@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import { _decorator, Color, Component, Graphics, Node, Sprite, UITransform } from 'cc';
 const { ccclass, property, requireComponent, executeInEditMode } = _decorator;
 
@@ -6,9 +7,9 @@ const { ccclass, property, requireComponent, executeInEditMode } = _decorator;
 @executeInEditMode
 @requireComponent(Graphics)
 export class PaperPanel extends Component {
-    @property(Color) fill = new Color(242, 234, 219, 255);
-    @property(Color) line = new Color(111, 103, 87, 255);
-    @property(Color) innerLine = new Color(179, 166, 142, 110);
+    @property(Color) fill = inkColor(pigment.PaperPanel.fill);
+    @property(Color) line = inkColor(pigment.PaperPanel.line);
+    @property(Color) innerLine = inkColor(pigment.PaperPanel.innerLine);
     @property lineWidth = 1.2;
     @property corner = 5;
     @property(Sprite) artwork: Sprite | null = null;
@@ -64,7 +65,7 @@ export class PaperPanel extends Component {
             return;
         }
         if (this.fieldStock) {
-            g.strokeColor = new Color(40, 50, 56, 195);
+            g.strokeColor = inkColor(pigment.PaperPanel.redrawGStrokeColor);
             g.lineWidth = 2;
             g.moveTo(-w + 4, h - 29);
             g.lineTo(-w + 4, h - 9);

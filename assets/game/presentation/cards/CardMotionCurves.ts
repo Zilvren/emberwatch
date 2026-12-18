@@ -1,3 +1,4 @@
+import motion from '../../core/content/motion.json';
 export interface Point2D {
     readonly x: number;
     readonly y: number;
@@ -35,13 +36,13 @@ export interface BeamWindow {
 
 export type EndTurnCardFate = 'discard' | 'vanish' | 'retain';
 
-export const DRAW_STAGGER_SECONDS = 0.075;
-export const DRAW_FLIGHT_SECONDS = 0.48;
-export const REFLOW_SECONDS = 0.22;
-export const DISCARD_STAGGER_SECONDS = 0.052;
-export const DISCARD_FLIGHT_SECONDS = 0.42;
-export const VANISH_SECONDS = 0.24;
-export const RESHUFFLE_LEAD_SECONDS = 0.22;
+export const DRAW_STAGGER_SECONDS = motion.flight.drawSpacing;
+export const DRAW_FLIGHT_SECONDS = motion.flight.drawTime;
+export const REFLOW_SECONDS = motion.flight.reflowTime;
+export const DISCARD_STAGGER_SECONDS = motion.flight.discardSpacing;
+export const DISCARD_FLIGHT_SECONDS = motion.flight.discardTime;
+export const VANISH_SECONDS = motion.flight.vanishTime;
+export const RESHUFFLE_LEAD_SECONDS = motion.flight.reshuffleLead;
 
 /** Balanced smooth easing curves shared 1:1 between card transforms and light-beam progression. */
 export function easeFlightProgress(mode: 'draw' | 'discard' | 'reshuffle', normT: number): number {
@@ -102,8 +103,8 @@ export function quadraticBezierTangent(p0: Point2D, p1: Point2D, p2: Point2D, t:
     return { x: dx / len, y: dy / len };
 }
 
-const DRAW_EMERGE_START = 0.4;
-const DISCARD_VANISH_END = 0.52;
+const DRAW_EMERGE_START = motion.flight.drawReveal;
+const DISCARD_VANISH_END = motion.flight.discardHide;
 
 /**
  * Midpoint shrink/emerge morph curve:
@@ -185,19 +186,19 @@ export function drawArcPlan(
     baseDelay = 0
 ): CardFlightPlan {
     const dx = target.x - origin.x;
-    const lift = 98 + Math.min(54, Math.abs(dx) * 0.065);
+    const lift = motion.flight.drawLift + Math.min(54, Math.abs(dx) * 0.065);
     return {
         delay: baseDelay + Math.max(0, staggerIndex) * DRAW_STAGGER_SECONDS,
         duration: DRAW_FLIGHT_SECONDS,
         start: { x: origin.x, y: origin.y },
         control: {
-            x: origin.x + dx * 0.44,
+            x: origin.x + dx * motion.flight.drawArc,
             y: Math.max(origin.y, target.y) + lift,
         },
         end: { x: target.x, y: target.y },
         startScale: 0.04,
         endScale: 1,
-        startAngle: 34,
+        startAngle: motion.flight.turnAngle,
         endAngle: target.angle,
     };
 }
@@ -225,14 +226,14 @@ export function discardArcPlan(
         duration: DISCARD_FLIGHT_SECONDS,
         start: { x: start.x, y: start.y },
         control: {
-            x: start.x + dx * 0.54,
-            y: Math.max(start.y, destination.y) + 52,
+            x: start.x + dx * motion.flight.discardArc,
+            y: Math.max(start.y, destination.y) + motion.flight.discardLift,
         },
         end: { x: destination.x, y: destination.y },
         startScale: 1,
         endScale: 0.04,
         startAngle: start.angle,
-        endAngle: 34,
+        endAngle: motion.flight.turnAngle,
     };
 }
 

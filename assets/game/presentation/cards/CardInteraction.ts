@@ -1,3 +1,4 @@
+import motion from '../../core/content/motion.json';
 import { _decorator, Component, EventTouch, Node, Tween, tween, UITransform, Vec2, Vec3 } from 'cc';
 import { dispatchAction, dispatchCardAim, dispatchCardDrop } from '../ui/UIEvents';
 import { CardPresentation } from './CardPresentation';
@@ -90,10 +91,14 @@ export class CardInteraction extends Component {
         if (!this.visual) return;
         Tween.stopAllByTarget(this.visual);
         const move = lifted && !this.context.reduced();
-        const style = this.card.theme?.json.card;
+        const style = (this.card.labyrinthTheme ?? this.card.theme)?.json?.card;
+        const bounds = this.node.getComponent(UITransform)!;
         const readingScale = Math.max(
             1,
-            (style?.width ?? 224) / Math.max(1, this.node.getComponent(UITransform)!.width)
+            Math.min(
+                (style?.width ?? 224) / Math.max(1, bounds.width),
+                (style?.height ?? 340) / Math.max(1, bounds.height)
+            )
         );
         const scale = this.card.expanded ? readingScale : move ? this.context.zoom() : 1;
         const lift = this.card.expanded
@@ -105,7 +110,7 @@ export class CardInteraction extends Component {
               : 0;
         tween(this.visual)
             .to(
-                this.context.reduced() ? 0 : 0.14,
+                this.context.reduced() ? 0 : motion.cards.hoverTime,
                 {
                     position: new Vec3(this.home.x, this.home.y + lift, this.home.z),
                     scale: new Vec3(
@@ -175,7 +180,7 @@ export class CardInteraction extends Component {
         if (!this.down || !this.context.enabled() || !layer) return;
         const point = event.getUILocation();
         this.lastPoint = point.clone();
-        if (!this.dragging && point.clone().subtract(this.down).length() < 9) return;
+        if (!this.dragging && point.clone().subtract(this.down).length() < motion.cards.dragThreshold) return;
         if (!this.dragging) {
             this.dragging = true;
             this.aiming = !!this.context.targeted?.();
@@ -189,7 +194,7 @@ export class CardInteraction extends Component {
                 const zoom = this.context.zoom();
                 this.visual.setPosition(
                     this.home.x,
-                    this.home.y + this.context.lift() + 18,
+                    this.home.y + this.context.lift() + motion.cards.aimLift,
                     this.home.z
                 );
                 this.visual.setScale(
@@ -212,7 +217,7 @@ export class CardInteraction extends Component {
         const local = layer
             .getComponent(UITransform)!
             .convertToNodeSpaceAR(new Vec3(point.x, point.y));
-        this.node.setPosition(local.x, local.y + 38);
+        this.node.setPosition(local.x, local.y + motion.cards.dragLift);
         this.node.angle = 0;
     }
     private onPointerUp(event?: EventTouch): void {

@@ -1,31 +1,32 @@
 import type { GameReadModel } from '../core/GameReadModel';
-import type { SupplySort } from '../core/systems/SupplySlots';
+import type { SupplySort } from '../core/queries/SupplySlots';
 import { ActionResult, type OwnedCard, SurvivalGame } from '../core/SurvivalGame';
 import {
     Route,
     GameScenario,
     ASHEN_LABYRINTH_SCENARIO,
+    scenarioSnapshot,
 } from '../core/content/GameScenario';
 import { EntryTierId } from '../core/content/EntryTiers';
 import type { CampRelicId } from '../core/content/GateCamp';
 import type { RunPersistence } from './RunPersistence';
+import type { GameContent } from '../core/content/ContentRegistry';
+import { phrases } from '../core/content/GameText';
+const say = phrases('GameSession');
 export type GameCommand =
-    | {
-          type:
-              | 'end-turn'
-              | 'finish-rewards'
-              | 'switch-room-reward'
-              | 'finish-rest'
-              | 'rest'
-              | 'extract-at-rest'
-              | 'retry'
-              | 'challenge-boss'
-              | 'redeem-supplies'
-              | 'open-recipes'
-              | 'close-recipes'
-              | 'undo-synthesis'
-              | 'new-game';
-      }
+    | { type: 'end-turn' }
+    | { type: 'finish-rewards' }
+    | { type: 'switch-room-reward' }
+    | { type: 'finish-rest' }
+    | { type: 'rest' }
+    | { type: 'extract-at-rest' }
+    | { type: 'retry' }
+    | { type: 'challenge-boss' }
+    | { type: 'redeem-supplies' }
+    | { type: 'open-recipes' }
+    | { type: 'close-recipes' }
+    | { type: 'undo-synthesis' }
+    | { type: 'new-game' }
     | { type: 'start'; tier?: EntryTierId; relic?: CampRelicId }
     | { type: 'enter-node'; id?: string }
     | { type: 'breach-gate'; edgeId: string }
@@ -46,7 +47,7 @@ export type GameCommand =
 
 /** Application flow: commands -> pure rules -> persistence. No engine or UI dependencies. */
 export class GameSession {
-    readonly game: SurvivalGame;
+    private readonly game: SurvivalGame;
     readonly restored: boolean;
     readonly startupMessage: string;
     private recipesOpen = false;
@@ -57,21 +58,28 @@ export class GameSession {
         seed?: number,
         private readonly saves?: RunPersistence,
         private readonly defaultScenario: GameScenario = ASHEN_LABYRINTH_SCENARIO,
-        private readonly mapSynthesisUnlocked = false
+        private readonly mapSynthesisUnlocked = false,
+        unsavedContent?: GameContent
     ) {
+        this.defaultScenario = scenarioSnapshot(defaultScenario);
         const loaded = saves?.load();
         this.game = loaded?.state
             ? SurvivalGame.fromState(loaded.state, saves?.content)
-            : new SurvivalGame(seed, this.defaultScenario, saves?.content);
+            : new SurvivalGame(
+                  seed ?? Math.floor(Math.random() * 0xffffffff),
+                  this.defaultScenario,
+                  saves ? saves.content : unsavedContent
+              );
         this.restored = !!loaded?.state;
         if (loaded?.state && this.game.revision !== loaded.state.revision)
             saves?.save(this.game.exportState());
-        this.startupMessage =
-            loaded?.warning ||
-            (this.restored ? '已继续上次的探索进度。' : '');
+        this.startupMessage = loaded?.warning || (this.restored ? say('continued') : '');
     }
     get saveStatus(): string {
-        return this.saves?.status ?? '调试模式 · 不存档';
+        return this.saves?.status ?? say('debug');
+    }
+    get saveIndicator() {
+        return this.saves ? this.saves.indicator : 'unsaved' as const;
     }
     get saveWarning(): string {
         return this.saves?.warning ?? '';
@@ -87,7 +95,7 @@ export class GameSession {
             revision = g.revision;
         if (command.type === 'open-recipes') {
             if (['rest', 'map', 'battle'].indexOf(g.phase) < 0)
-                return { ok: false, message: '当前无法打开配方表。' };
+                return { ok: false, message: say('blockedRecipes') };
             this.recipesOpen = true;
             return { ok: true, message: '' };
         }
@@ -98,7 +106,7 @@ export class GameSession {
         }
         const synthesis = command.type === 'synthesize' || command.type === 'undo-synthesis';
         if (synthesis !== this.recipesOpen)
-            return { ok: false, message: synthesis ? '请先打开配方表。' : '请先关闭配方表。' };
+            return { ok: false, message: synthesis ? say('needRecipes') : say('closeRecipes') };
         let result: ActionResult;
         switch (command.type) {
             case 'synthesize':
@@ -185,10 +193,10 @@ export class GameSession {
             case 'new-game':
                 g.reset(this.defaultScenario);
                 this.saves?.allowNewGame();
-                result = { ok: true, message: '已开始新的探索。' };
+                result = { ok: true, message: say('newRun') };
                 break;
             default:
-                return { ok: false, message: '无法识别的游戏命令。' };
+                return unknownCommand(command);
         }
         if (g.revision !== revision) this.saves?.save(g.exportState());
         return result;
@@ -199,4 +207,9 @@ export class GameSession {
         this.game.advanceTime(seconds);
         if (revision !== this.game.revision) this.saves?.save(this.game.exportState());
     }
+}
+
+/** A newly declared command must have a handler even if no current UI can send it. */
+function unknownCommand(_command: never): ActionResult {
+    return { ok: false, message: say('unknown') };
 }

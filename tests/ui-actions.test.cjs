@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const root = path.resolve(__dirname, '..');
-const load = require('../tools/load-ts.cjs').createLoader();
+const load = require('../tools/load-ts.cjs').createGameLoader();
 load(path.join(root, 'assets/game/core/content/CardCatalog.ts')).installCatalog(
     JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'))
 );

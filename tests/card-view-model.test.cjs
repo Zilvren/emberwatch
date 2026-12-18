@@ -3,7 +3,7 @@ const { test } = require('node:test'),
     fs = require('node:fs'),
     path = require('node:path');
 const root = path.resolve(__dirname, '..'),
-    load = require('../tools/load-ts.cjs').createLoader();
+    load = require('../tools/load-ts.cjs').createGameLoader();
 const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
 const source = JSON.parse(
     fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8')

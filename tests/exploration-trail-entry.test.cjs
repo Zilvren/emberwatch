@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const load = require('../tools/load-ts.cjs').createLoader();
+const load = require('../tools/load-ts.cjs').createGameLoader();
 const from = name => load(path.join(__dirname, '../assets/game', name + '.ts'));
 from('core/content/CardCatalog').installCatalog(require('../assets/resources/data/cards.json'));
 const { GameSession } = from('application/GameSession');

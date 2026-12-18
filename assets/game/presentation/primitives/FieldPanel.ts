@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import { _decorator, Color, Component, Graphics, Node, UITransform } from 'cc';
 const { ccclass, property, requireComponent, executeInEditMode } = _decorator;
 
@@ -6,9 +7,9 @@ const { ccclass, property, requireComponent, executeInEditMode } = _decorator;
 @executeInEditMode
 @requireComponent(Graphics)
 export class FieldPanel extends Component {
-    @property(Color) fill = new Color(38, 49, 40, 248);
-    @property(Color) line = new Color(88, 103, 79, 255);
-    @property(Color) accent = new Color(190, 160, 105, 255);
+    @property(Color) fill = inkColor(pigment.FieldPanel.fill);
+    @property(Color) line = inkColor(pigment.FieldPanel.line);
+    @property(Color) accent = inkColor(pigment.FieldPanel.accent);
     @property edge = 7;
     @property marked = true;
     onEnable(): void {

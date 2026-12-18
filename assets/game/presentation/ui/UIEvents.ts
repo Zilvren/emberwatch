@@ -1,5 +1,5 @@
 import { Event, Node, Vec2 } from 'cc';
-import type { BagZone } from '../../core/systems/SupplySlots';
+import type { BagZone } from '../../core/queries/SupplySlots';
 export const ACTION_EVENT = 'game-ui-action';
 export const CARD_DROP_EVENT = 'game-ui-card-drop';
 export const CARD_AIM_EVENT = 'game-ui-card-aim';

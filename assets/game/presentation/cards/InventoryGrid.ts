@@ -1,3 +1,4 @@
+import { pageSizes } from '../ui/PageSettings';
 import {
     _decorator,
     Component,
@@ -15,6 +16,8 @@ import { inventoryCardView, packedSupplyStacks, supplyTransferView, visibleInven
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { SelectableCard } from './SelectableCard';
 import { missingSynthesisMaterials } from '../../core/content/RecipeCatalog';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('InventoryGrid');
 const { ccclass, property } = _decorator;
 
 @ccclass('InventoryGrid')
@@ -68,10 +71,10 @@ export class InventoryGrid extends Component {
                 this.entries.set(card.id, view);
             }
             view.node.active = true;
-            const row = Math.floor(index / 5);
-            const columns = packing ? Math.min(5, items.length - row * 5) : 5;
-            const top = packing && items.length <= 5 ? 253 : 174;
-            view.node.setPosition(((index % 5) - (columns - 1) / 2) * 224, -top - row * 328);
+            const row = Math.floor(index / pageSizes.columns);
+            const columns = packing ? Math.min(pageSizes.columns, items.length - row * pageSizes.columns) : pageSizes.columns;
+            const top = packing && items.length <= pageSizes.columns ? 253 : 174;
+            view.node.setPosition(((index % pageSizes.columns) - (columns - 1) / 2) * 224, -top - row * 328);
             view.node.setScale(0.84, 0.84, 1);
             const state = inventoryCardView(card, game);
             view.show(
@@ -79,7 +82,7 @@ export class InventoryGrid extends Component {
                 game,
                 'inspect-' + card.id,
                 ui.inspectedCard === card.id,
-                packing ? `${state.status} · ${count} 张` : state.status,
+                packing ? say('count', state.status, count) : state.status,
                 true,
                 '',
                 missing.has(card.kind),
@@ -88,7 +91,7 @@ export class InventoryGrid extends Component {
         });
         this.content.getComponent(UITransform)!.height = Math.max(
             590,
-            Math.ceil(items.length / 5) * 328 + 22
+            Math.ceil(items.length / pageSizes.columns) * 328 + 22
         );
         const key = ui.bagFilter + ':' + ui.bagSort + ':' + ui.deckEdit;
         if (key !== this.filterKey) {
@@ -99,52 +102,52 @@ export class InventoryGrid extends Component {
             if (supplyBag) {
                 const supplies = game.carriedCards;
                 const packed = supplies.filter((card) => card.zone === 'base').length;
-                this.summary.string = `背包 ${packed} 张 · 安全箱 ${supplies.length - packed} 张`;
+                this.summary.string = say('packing', packed, supplies.length - packed);
             } else this.summary.string =
-                `本局战斗牌 ${game.usableCards.length} 张 · 本次发现 ${game.usableCards.filter((card) => card.found).length} 张 · 物资卡 ${game.carriedCards.length} 张`;
+                say('deckSummary', game.usableCards.length, game.usableCards.filter((card) => card.found).length, game.carriedCards.length);
         }
         if (this.hint)
             this.hint.string = supplyBag
-                ? '点选物资可整理安全箱。箱内的物资卡探索失败也能带回。'
-                : '点击查看牌面 · 本次发现保留至返家';
+                ? say('bagHelp')
+                : say('deckHelp');
         if (this.emptyLabel) {
             this.emptyLabel.node.active = cards.length === 0 && !ui.bagReader;
             this.emptyLabel.string =
-                ui.bagFilter === 'overflow' ? '安全箱是空的\n点选背包里的物资卡可以放入'
-                    : supplyBag ? '行囊里还没有物资卡' : ui.bagFilter === 'found'
-                    ? '这次探索还没有拿取发现牌'
-                    : '行囊里暂时没有卡牌';
+                ui.bagFilter === 'overflow' ? say('safeEmpty')
+                    : supplyBag ? say('bagEmpty') : ui.bagFilter === 'found'
+                    ? say('foundEmpty')
+                    : say('deckEmpty');
         }
         if (this.modeButton) {
             this.modeButton.node.active = !packing;
             this.modeButton.actionId = 'bag-filter-supplies';
-            this.modeButton.setText('物资行囊');
+            this.modeButton.setText(say('inventory'));
             this.modeButton.setEnabled(true);
             this.modeButton.setVariant(supplyBag ? 'primary' : 'quiet');
         }
         const title = this.node.getChildByName('InventoryTitle')?.getComponent(Label);
         if (title)
-            title.string = packing ? '整理背包' : supplyBag ? '物资行囊' : '本局战斗牌';
+            title.string = packing ? say('organize') : supplyBag ? say('inventory') : say('deck');
         if (this.sortButton) this.sortButton.node.active = !packing || items.length > 1;
         if (this.footerClose) this.footerClose.active = !packing;
         this.sortButton?.setText(
-            '排序：' +
-                { original: '获得顺序', name: '名称', cost: '费用', weight: '重量' }[ui.bagSort]
+            say('sort') +
+                { original: say('ordered'), name: say('byName'), cost: say('byCost'), weight: say('byWeight') }[ui.bagSort]
         );
         this.filters.forEach((button) => {
             button.node.active = !packing;
             if (button.actionId === 'bag-filter-all')
-                button.setText('全部卡牌');
+                button.setText(say('all'));
             if (
                 button.actionId === 'bag-filter-found' ||
                 button.actionId === 'bag-filter-overflow'
             ) {
                 const discoveries = !supplyBag;
                 button.actionId = discoveries ? 'bag-filter-found' : 'bag-filter-overflow';
-                button.setText(discoveries ? '本次发现' : '安全箱');
+                button.setText(discoveries ? say('found') : say('safe'));
             }
             if (button.actionId === 'bag-filter-deck')
-                button.setText('基础牌');
+                button.setText(say('basic'));
             button.setVariant(
                 button.actionId === 'bag-filter-' + ui.bagFilter ? 'primary' : 'quiet'
             );
@@ -172,7 +175,7 @@ export class InventoryGrid extends Component {
         if (this.readerTitle) this.readerTitle.string = state.name;
         if (this.readerBody)
             this.readerBody.string = game.content.cards[selected.kind].role !== 'supply'
-                ? `${state.status} · ${game.content.cards[selected.kind].cost} 体力\n\n${state.effect}\n${game.content.cards[selected.kind].text}`
+                ? say('details', state.status, game.content.cards[selected.kind].cost, state.effect, game.content.cards[selected.kind].text)
                 : `${state.status}\n\n${state.effect}\n\n${state.toggleHint}`;
         if (this.toggle) {
             const move = game.content.cards[selected.kind].role === 'supply' ? supplyTransferView(selected, game) : null;

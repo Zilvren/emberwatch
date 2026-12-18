@@ -1,3 +1,5 @@
+import { pigment, inkColor } from '../Palette';
+import { roomPainting } from '../IllustrationCatalog';
 import {
     _decorator,
     Color,
@@ -16,17 +18,6 @@ import {
 import type { LabyrinthRegion } from '../../core/content/ExpeditionMap';
 const { ccclass, property } = _decorator;
 
-const roomPaintings = new Map([
-    ['lampCourt', 'sunken-lamp-court'],
-    ['hornCourt', 'horn-court'],
-    ['quarryHall', 'broken-column-quarry'],
-    ['floodedVault', 'flooded-vault'],
-    ['windPerch', 'windworn-perch'],
-    ['galeRoost', 'twin-wind-gallery'],
-    ['ebbWell', 'ebb-well'],
-    ['clashingPass', 'clashing-pass'],
-]);
-const surfaceRoomPaintings = new Set(['hornCourt', 'quarryHall', 'windPerch', 'galeRoost', 'clashingPass']);
 type MazeLook = 'labyrinth' | 'court' | 'surface';
 interface RoomPainting {
     name: string;
@@ -58,12 +49,11 @@ export class SceneAtmosphere extends Component {
     }
 
     setRoom(room: string, fallback: MazeLook = 'labyrinth', region: LabyrinthRegion = 'underground'): void {
-        const painting = roomPaintings.get(room);
-        if (region === 'surface' && !painting) {
+        const name = roomPainting(room, region);
+        if (!name) {
             this.setLook('surface');
             return;
         }
-        const name = region === 'surface' && surfaceRoomPaintings.has(room) ? 'surface-' + painting : painting ?? 'buried-passage';
         if (region === 'surface' && fallback !== 'court') fallback = 'surface';
         if (name === this.roomPainting?.name) return;
         this.setLook(fallback);
@@ -179,10 +169,10 @@ export class SceneAtmosphere extends Component {
         const g = this.dust;
         if (!g) return;
         const colors = (this.dustColors ??= [
-            new Color(219, 199, 157, 18),
-            new Color(219, 199, 157, 22),
-            new Color(219, 199, 157, 26),
-            new Color(219, 199, 157, 30),
+            inkColor(pigment.SceneAtmosphere.drawDustColors),
+            inkColor(pigment.SceneAtmosphere.drawDustColors2),
+            inkColor(pigment.SceneAtmosphere.drawDustColors3),
+            inkColor(pigment.SceneAtmosphere.drawDustColors4),
         ]);
         const size = this.node.getComponent(UITransform)?.contentSize;
         const width = size?.width ?? 1440,

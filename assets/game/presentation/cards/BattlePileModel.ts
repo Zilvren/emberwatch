@@ -1,11 +1,14 @@
+import { pageSizes } from '../ui/PageSettings';
 import type { GameReadModel } from '../../core/GameReadModel';
-import type { CombatCard } from '../../core/SurvivalGame';
+import type { CombatCard } from '../../core/RulesTypes';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('BattlePileModel');
 
 export type BattlePile = 'draw-pile' | 'discard-pile';
 export type CombatPile = BattlePile;
 export const PILE_TITLES: Record<BattlePile, string> = {
-    'draw-pile': '抽牌堆',
-    'discard-pile': '弃牌堆',
+    'draw-pile': say('draw'),
+    'discard-pile': say('discard'),
 };
 export function isCardPile(value: string | null): value is BattlePile {
     return value === 'draw-pile' || value === 'discard-pile';
@@ -15,7 +18,7 @@ export function isCombatPile(value: string | null): value is CombatPile {
 }
 export interface PileEntry { kind: string; count: number; temporary: boolean }
 export interface SupplyStack { kind: string; count: number; packedWeight: number }
-export const PILE_PAGE_SIZE = 3;
+export const PILE_PAGE_SIZE = pageSizes.pile;
 
 export function combatPileCards(game: GameReadModel, pile: CombatPile): Readonly<CombatCard>[] {
     const battle = game.battle;

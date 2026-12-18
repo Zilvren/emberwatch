@@ -1,3 +1,4 @@
+import { pageSizes } from '../ui/PageSettings';
 import { Node, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { nodeTitle } from '../../core/content/GameScenario';
@@ -6,6 +7,8 @@ import { SceneAtmosphere } from '../effects/SceneAtmosphere';
 import type { UiState } from '../ui/UiState';
 import type { NativeViewWriter } from '../ui/NativeViewWriter';
 import { RewardSelection } from './RewardSelection';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('RewardScreenPresenter');
 export class RewardScreenPresenter {
     constructor(
         private readonly game: GameReadModel,
@@ -34,7 +37,7 @@ export class RewardScreenPresenter {
         const b = g.battle;
         const reward = g.rewards;
         const nextKind = reward?.nextCards?.[0];
-        const otherReward = nextKind && (g.content.cards[nextKind].role === 'supply' ? '物资卡' : '战斗牌');
+        const otherReward = nextKind && (g.content.cards[nextKind].role === 'supply' ? say('supply') : say('battle'));
         const context = choice ? choice.mode + ':' + choice.ids.join(',')
             : reward!.source + ':' + reward!.cards.join(',');
         if (this.ui.rewardContext !== context) {
@@ -43,24 +46,24 @@ export class RewardScreenPresenter {
             this.ui.rewardSelection = -1;
         }
         this.view.text(screen, {
-            'rewards/text0': b ? `${g.scenario.enemies[b.enemy].title} · ${b.calm?.deferred ? '行动已暂缓' : b.intent === 'attack' ? '即将攻击 ' + g.incomingDamage : '正在蓄势'}   /   剩余 ${b.stamina} 体力`
-                : `${nodeTitle(g.scenario, reward!.source, g.expeditionMap)} · 已收下 ${reward!.supplies} 物资`,
+            'rewards/text0': b ? say('turn', g.scenario.enemies[b.enemy].title, b.calm?.deferred ? say('deferred') : b.intent === 'attack' ? say('attack') + g.incomingDamage : say('prepare'), b.stamina)
+                : say('received', nodeTitle(g.scenario, reward!.source, g.expeditionMap), reward!.supplies),
         });
-        if (choice && choice.ids.length > 3) {
+        if (choice && choice.ids.length > pageSizes.choices) {
             const previous = screen.getChildByName('claim-supplies')!;
             const next = screen.getChildByName('reward-bag')!;
             previous.active = next.active = true;
-            this.view.button(screen, 'claim-supplies', '上一页', this.ui.rewardPage > 0);
-            this.view.button(screen, 'reward-bag', '下一页', (this.ui.rewardPage + 1) * 3 < choice.ids.length);
+            this.view.button(screen, 'claim-supplies', say('previous'), this.ui.rewardPage > 0);
+            this.view.button(screen, 'reward-bag', say('next'), (this.ui.rewardPage + 1) * pageSizes.choices < choice.ids.length);
         }
         if (nodeDiscovery && otherReward) {
             screen.getChildByName('claim-supplies')!.active = true;
-            this.view.button(screen, 'claim-supplies', `查看${otherReward}`, true);
+            this.view.button(screen, 'claim-supplies', say('view', otherReward), true);
         }
         if (nodeDiscovery && reward?.cards.some((kind) =>
             g.content.cards[kind].role === 'supply' && g.rewardZone(kind) === 'overflow')) {
             screen.getChildByName('reward-bag')!.active = true;
-            this.view.button(screen, 'reward-bag', '整理物资行囊', true);
+            this.view.button(screen, 'reward-bag', say('organize'), true);
         }
         screen.getComponent(RewardSelection)!.refresh(
             g, this.ui.rewardSelection, choice ? this.ui.rewardPage : 0, canReadDetails
@@ -69,7 +72,7 @@ export class RewardScreenPresenter {
         const discoveryChoice = choice?.mode === 'deck-discovery' || choice?.mode === 'fist-discovery';
         const canResume = nodeDiscovery && !!g.expeditionMap;
         this.view.button(screen, 'rewards-done',
-            cancelsPlay ? '取消出牌' : canResume ? '略过 · 可回到当前地点继续选'
-                : !choice || discoveryChoice ? '略过发现' : '略过选择', true, 'secondary');
+            cancelsPlay ? say('cancel') : canResume ? say('skipReturn')
+                : !choice || discoveryChoice ? say('skipDiscovery') : say('skip'), true, 'secondary');
     }
 }

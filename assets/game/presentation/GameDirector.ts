@@ -1,3 +1,7 @@
+import interfaceStyle from '../../ashen-labyrinth/interface/theme.json';
+import motion from '../core/content/motion.json';
+import { installGameContent } from '../core/content/ContentRegistry';
+import { exposeSessionDiagnostics } from './dev/SessionDiagnostics';
 import { bindScene, type SceneBindings } from './ui/GameView';
 import {
     _decorator,
@@ -14,7 +18,6 @@ import {
     Node,
     Prefab,
     ResolutionPolicy,
-    resources,
     SpriteFrame,
     SpriteAtlas,
     sys,
@@ -27,10 +30,10 @@ import {
     view,
 } from 'cc';
 import { GameCommand, GameSession } from '../application/GameSession';
-import { installCatalog } from '../core/content/CardCatalog';
+import { loadGameContent } from '../infrastructure/GameContentLoader';
 import type { GameReadModel } from '../core/GameReadModel';
-import { battleEnemies, intentDamage } from '../core/content/LabyrinthEnemies';
-import { CardKind } from '../core/SurvivalGame';
+import { battleEnemies, intentDamage } from '../core/queries/BattleQueries';
+import type { CardKind } from '../core/content/CardCatalog';
 import { SaveRepository } from '../infrastructure/SaveRepository';
 import { ActorPresentation } from './actors/ActorPresentation';
 import { GameAudio } from './audio/GameAudio';
@@ -56,9 +59,9 @@ import { fitRestSite } from './ui/RestSiteLayout';
 import { SupplyBagPanel } from './cards/SupplyBagPanel';
 import { RecipePanel } from './ui/RecipePanel';
 import { ringImpact } from './effects/TideResonance';
-import { enterEncounterPreview } from './dev/EncounterPreview';
+import { enterEncounterPreview, trialContent } from './dev/EncounterPreview';
 import { RouteMap } from './map/RouteMap';
-import { installLabyrinthInterface } from './ui/LabyrinthInterface';
+import { installLabyrinthInterface, installScreenText } from './ui/LabyrinthInterface';
 import { UiActionRouter } from './ui/UiActionRouter';
 import { atGateCamp } from '../core/content/GateCamp';
 import {
@@ -72,6 +75,8 @@ import {
     CardTooltipInputEvent,
 } from './ui/UIEvents';
 import { initialUiState } from './ui/UiState';
+import { phrases } from '../core/content/GameText';
+const say = phrases('GameDirector');
 const { ccclass, property } = _decorator;
 
 /** Scene controller. All fixed layout, art, controls and clips live in native assets. */
@@ -122,7 +127,7 @@ export class GameDirector extends Component {
                 effect.destroy();
             }
         }
-        this.controls?.refresh();
+        this.controls?.refresh(this.game, this.audio.muted);
         this.cardTooltip?.refresh();
         this.syncSelectedTargetArrow();
         this.syncActorMotionPreference();
@@ -130,7 +135,7 @@ export class GameDirector extends Component {
     }
     private refreshBattle(screen: Node): void {
         this.renderer.renderBattle(screen);
-        this.controls?.refresh();
+        this.controls?.refresh(this.game, this.audio.muted);
     }
     private syncActorMotionPreference(): void {
         for (const actor of this.renderer.activeScreen?.getComponentsInChildren(
@@ -169,6 +174,7 @@ export class GameDirector extends Component {
     @property(SpriteFrame) shelterArtwork: SpriteFrame | null = null;
     private game!: GameReadModel;
     private session!: GameSession;
+    private releaseDiagnostics?: () => void;
     private audio = new GameAudio();
     private toastTime = 0;
     private defeatTween?: Tween<{ opacity: number }>;
@@ -184,44 +190,32 @@ export class GameDirector extends Component {
     private hand: HandPresentation | null = null;
     onLoad(): void {
         this.audio.listenForActivation();
-        this.message('正在读取卡牌配置…');
+        this.message(say('loading'));
         void this.initialize().catch((error) => {
-            this.message(`游戏初始化失败：${String(error)}`);
+            this.message(say('initialization', String(error)));
             this.toastTime = 0;
             console.error('[the end] initialization', error);
         });
     }
     private async initialize(): Promise<void> {
-        const live =
-            typeof location !== 'undefined' &&
-            new URLSearchParams(location.search).get('cards') === 'live';
-        if (live) {
-            const response = await fetch('/api/cards', { cache: 'no-store' });
-            if (!response.ok)
-                throw new Error('本地卡牌编辑器服务不可用，请通过编辑器的试玩入口打开。');
-            installCatalog((await response.json()).catalog);
-        } else {
-            const asset = await new Promise<JsonAsset>((resolve, reject) =>
-                resources.load('data/cards', JsonAsset, (error, asset) =>
-                    error ? reject(error) : resolve(asset)
-                )
-            );
-            installCatalog(asset.json);
-        }
-        if (!this.isValid) return;
-        const seed =
-            typeof location === 'undefined'
-                ? null
-                : new URLSearchParams(location.search).get('seed');
         const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
+        const { cards, enemies } = await loadGameContent(query?.get('cards') === 'live');
+        if (!this.isValid) return;
+        installGameContent(cards, enemies);
+        const seed = query?.get('seed') ?? null;
         const saving =
             query?.get('save') !== 'off' && (seed === null || query?.get('save') === 'on');
         const mapSynthesis = query?.get('save') === 'off' && query?.get('mapCraft') === '1';
+        const trial = !saving && seed !== null && query?.get('cards') === 'live' &&
+            query.has('workshop') && query.get('preview') === 'encounter'
+            ? trialContent(query.getAll('trialCard'))
+            : undefined;
         this.session = new GameSession(
             seed === null ? undefined : Number(seed),
             saving ? new SaveRepository(sys.localStorage) : undefined,
             undefined,
-            mapSynthesis
+            mapSynthesis,
+            trial
         );
         if (!saving && seed !== null && query?.get('preview') === 'encounter')
             enterEncounterPreview(this.session);
@@ -237,15 +231,21 @@ export class GameDirector extends Component {
         engine.frameRate = 120;
         view.setDesignResolutionSize(1440, 900, ResolutionPolicy.SHOW_ALL);
         this.scene = bindScene(this.hud, this.screenRoots, this.popupRoots, this.game.scenario);
+        installScreenText(this.scene, this.defeatTransition);
         this.campLayout = new GateCampLayout(this.scene.screens.camp);
         if (this.controlIcons) this.controls = new PlayerControls(this.node, this.controlIcons);
         this.cardTooltip = new CardHoverTooltip(this.node);
         this.targetArrow = new CardTargetArrowLayer(this.dragLayer ?? this.node);
         this.resolveShowcase = new CardResolveShowcase(this.dragLayer ?? this.node);
-        if (this.interfaceTheme)
+        if (this.interfaceTheme) {
+            // Reuse the native shared JsonAsset. Workshop supplies this exact module for the current run.
+            this.interfaceTheme.json = interfaceStyle;
             installLabyrinthInterface(this.scene, this.interfaceTheme, this.shelterArtwork);
+        }
         this.hand = this.scene.screens.battle.getComponentInChildren(HandPresentation);
         if (this.hand) {
+            const { spacing, fanAngle, fanCurve, hoverLift, hoverScale } = motion.cards;
+            Object.assign(this.hand, { spacing, fanAngle, fanCurve, hoverLift, hoverScale });
             this.hand.dragLayer = this.dragLayer;
             this.hand.drawPileNode = this.scene.screens.battle.getChildByName('drawPile');
             this.hand.discardPileNode = this.scene.screens.battle.getChildByName('discardPile');
@@ -261,7 +261,8 @@ export class GameDirector extends Component {
             () => ({
                 blocked: this.session.synthesisBlocked,
                 canUndo: this.session.canUndoSynthesis,
-            })
+            }),
+            () => this.session.saveIndicator
         );
         this.router = new UiActionRouter(this.session, this.ui, {
             act: (command, sound) => this.act(command, sound),
@@ -273,7 +274,7 @@ export class GameDirector extends Component {
             toggleAudio: () => {
                 this.audio.muted = !this.audio.muted;
             },
-            healEffect: () => this.effect('heal', this.hero, '+血量'),
+            healEffect: () => this.effect('heal', this.hero, say('healed')),
         });
         this.node.on(ACTION_EVENT, this.onActionInput, this);
         this.node.on(CARD_DROP_EVENT, this.onDropInput, this);
@@ -289,12 +290,10 @@ export class GameDirector extends Component {
         view.on('canvas-resize', this.fitHudToWindow, this);
         if (!this.scene.screens.camp.active && !this.defeatTransition.active)
             this.message(this.session.startupMessage, this.session.restored && !this.session.saveWarning);
-        Object.assign(globalThis, {
-            __survivalGame: this.session.game,
-            __emberUI: { snapshot: () => this.snapshot() },
-        });
+        this.releaseDiagnostics = exposeSessionDiagnostics(query, this.game, () => this.snapshot());
     }
     onDestroy(): void {
+        this.releaseDiagnostics?.();
         view.off('canvas-resize', this.fitHudToWindow, this);
         this.node.off(ACTION_EVENT, this.onActionInput, this);
         this.node.off(CARD_DROP_EVENT, this.onDropInput, this);
@@ -367,7 +366,7 @@ export class GameDirector extends Component {
         const previousPhase = this.game.phase;
         if (!this.ui.busy) this.session.advanceTime(dt);
         if (previousPhase === 'map' && this.game.phase === 'shelter')
-            this.message('已返回营地，可以兑换物资卡并整备下一局。');
+            this.message(say('camp'));
         if (this.game.revision !== this.renderer.revision && !this.ui.busy) this.refresh();
         if (this.toastTime > 0) {
             this.toastTime -= dt;
@@ -384,7 +383,7 @@ export class GameDirector extends Component {
         if (routine && this.game.phase === 'map') text = this.session.saveWarning;
         if (this.toastLabel) this.toastLabel.string = text;
         if (this.toastRoot) this.toastRoot.active = !!text;
-        this.toastTime = 2.8;
+        this.toastTime = motion.feedback.toast;
     }
     private drawDefeatCurtain(opacity: number): void {
         const { width, height } = this.defeatTransition.getComponent(UITransform)!;
@@ -426,16 +425,16 @@ export class GameDirector extends Component {
             onUpdate: () => this.drawDefeatCurtain(curtain.opacity),
         };
         const sequence = tween(curtain);
-        if (!startsBlack) sequence.to(0.55, { opacity: 255 }, fadeCurtain);
-        if (!reduced) sequence.then(tween(caption).to(0.4, { opacity: 255 }, { easing: 'sineInOut' }));
-        sequence.delay(1.2);
-        if (!reduced) sequence.then(tween(caption).to(0.25, { opacity: 0 }, { easing: 'sineInOut' }));
+        if (!startsBlack) sequence.to(motion.feedback.defeatFadeIn, { opacity: 255 }, fadeCurtain);
+        if (!reduced) sequence.then(tween(caption).to(motion.feedback.captionIn, { opacity: 255 }, { easing: 'sineInOut' }));
+        sequence.delay(motion.feedback.hold);
+        if (!reduced) sequence.then(tween(caption).to(motion.feedback.captionOut, { opacity: 0 }, { easing: 'sineInOut' }));
         sequence.call(() => {
             caption.opacity = 0;
             this.session.execute({ type: 'retry' });
             this.refresh();
         });
-        if (!reduced) sequence.to(0.6, { opacity: 0 }, fadeCurtain);
+        if (!reduced) sequence.to(motion.feedback.defeatFadeOut, { opacity: 0 }, fadeCurtain);
         this.defeatTween = sequence.call(() => {
             transition.active = false;
             this.defeatTween = undefined;
@@ -734,9 +733,9 @@ export class GameDirector extends Component {
                 );
                 this.effect('attack', actor, `−${dealt}`);
             }
-            if (healed > 0) this.effect('heal', this.hero, `+${healed} 血量`);
-            else if (equipped) this.effect('text', this.hero, '武器就绪');
-            else if (!isAttack && drew) this.effect('text', this.hero, '抽牌');
+            if (healed > 0) this.effect('heal', this.hero, say('healAmount', healed));
+            else if (equipped) this.effect('text', this.hero, say('weaponReady'));
+            else if (!isAttack && drew) this.effect('text', this.hero, say('draw'));
         };
 
         if (killedThisEnemy) {
@@ -813,9 +812,9 @@ export class GameDirector extends Component {
                     this.effect(
                         damage ? 'attack' : 'text',
                         this.hero,
-                        damage ? `−${damage}` : '完全格挡'
+                        damage ? `−${damage}` : say('blocked')
                     );
-                } else this.effect('text', actor, '正在蓄势');
+                } else this.effect('text', actor, say('prepare'));
                 const counterDamage = oldHp - member.hp;
                 counterKill = counterDamage > 0 && member.hp === 0 && g.phase !== 'failure';
                 if (counterDamage > 0) this.effect('attack', actor, `−${counterDamage}`);

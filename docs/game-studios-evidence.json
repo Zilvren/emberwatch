@@ -1,5 +1,1373 @@
 {
   "schemaVersion": 1,
+  "foundation20261217": {
+    "project": "The end",
+    "date": "2026-12-17",
+    "status": "工程技术验收通过，功能提案待评审，未验收发布或最终美术与听感。",
+    "base": "dd05ff0",
+    "branch": "feat/mgq/20261215/mapdesign",
+    "dirty": true,
+    "engine": "4.0.0-beta.1",
+    "node": "v24.19.0",
+    "browser": "159.0.8154.59",
+    "scope": "Windows Web Desktop, assets/TheEnd.scene",
+    "command": "npm run verify:web",
+    "passed": true,
+    "before": {
+      "tests": 249,
+      "passed": 244,
+      "failed": 5,
+      "boot": "主场景绑定失败。已删除指定实验物种与专属用例，保留原有 248 项。"
+    },
+    "steps": [
+      {
+        "script": "check:content",
+        "exit": 0,
+        "durationMs": 865
+      },
+      {
+        "script": "check:assets",
+        "exit": 0,
+        "durationMs": 1091
+      },
+      {
+        "script": "check:architecture",
+        "exit": 0,
+        "durationMs": 2883
+      },
+      {
+        "script": "typecheck:core",
+        "exit": 0,
+        "durationMs": 1626
+      },
+      {
+        "script": "typecheck",
+        "exit": 0,
+        "durationMs": 3236
+      },
+      {
+        "script": "test",
+        "exit": 0,
+        "durationMs": 16350,
+        "counts": {
+          "tests": 263,
+          "pass": 263,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      {
+        "script": "build:web",
+        "exit": 0,
+        "durationMs": 50748,
+        "warnings": [
+          " WARN  Browserslist: browsers data (caniuse-lite) is 14 months old. Please run:"
+        ]
+      },
+      {
+        "script": "test:web",
+        "exit": 0,
+        "durationMs": 287619
+      }
+    ],
+    "architecture": {
+      "files": 156,
+      "sourceEdges": 556,
+      "runtimeEdges": 383,
+      "sourceCycles": 0,
+      "topLevelRuleModules": 7,
+      "crossRuleImports": 0
+    },
+    "data": {
+      "tables": 8,
+      "cards": 79,
+      "recipes": 6,
+      "enemies": 21,
+      "pairs": 3,
+      "rooms": 68
+    },
+    "native": {
+      "metadata": 721,
+      "uuids": 1473,
+      "graphs": 121,
+      "dynamicArt": 28,
+      "actors": 22
+    },
+    "comparison": {
+      "reference": "dd05ff0",
+      "commands": 1352,
+      "routes": 15,
+      "crossReads": 482,
+      "longPath": {
+        "old": 2000,
+        "current": 2021,
+        "cleared": 2
+      },
+      "normalized": "排除已移除的旧图侵蚀空字段。比较命令结果、战斗事件与导出状态。"
+    },
+    "browserRun": {
+      "commands": 266,
+      "canvasClicks": 441,
+      "cases": [
+        "normal URL starts without QA globals",
+        "workshop isolated save, reset, mixed save and live native load",
+        "native draw and discard cues",
+        "music, mute, loop, reload, defeat and victory",
+        "entry cancel is free",
+        "wheel zoom preserves game state",
+        "reload map",
+        "reload rewards",
+        "reload battle",
+        "motion preference at turn boundary",
+        "gate cancel is free",
+        "reload shelter",
+        "boss complete",
+        "reload battle",
+        "reload shelter",
+        "rift complete",
+        "reload shelter",
+        "loss complete"
+      ],
+      "errors": [],
+      "viewports": [
+        [
+          1440,
+          900
+        ],
+        [
+          1024,
+          768
+        ]
+      ],
+      "seeds": {
+        "boss": 17,
+        "rift": 33,
+        "defeat": 19,
+        "audio": 8
+      },
+      "foley": {
+        "opening": 4,
+        "discard": 4,
+        "next": 4
+      },
+      "loopSeconds": 38.4,
+      "staleCues": 0
+    },
+    "performance": {
+      "date": "2026-12-17T11:29:09.912Z",
+      "node": "v24.19.0",
+      "cpu": "12th Gen Intel(R) Core(TM) i5-12400F",
+      "rounds": 9,
+      "scope": "Loaded data. New camp session without save. Export, validate and write v6 with backup to memory. No rendering or disk I/O.",
+      "tests": [
+        {
+          "name": "newSession",
+          "iterations": 1200,
+          "medianMs": 0.00054725,
+          "samplesMs": [
+            0.00054725,
+            0.00054425,
+            0.0005604166666666666,
+            0.0005235,
+            0.0007051666666666667,
+            0.0005201666666666666,
+            0.0012058333333333333,
+            0.0005465833333333334,
+            0.0009813333333333334
+          ],
+          "baselineMs": 0.290562,
+          "baselineSamplesMs": [
+            0.2842395833333333,
+            0.375246,
+            0.29380116666666667,
+            0.28834441666666666,
+            0.32239924999999997,
+            0.29592666666666667,
+            0.290562,
+            0.2881125,
+            0.28873133333333334
+          ],
+          "ratio": 530.949291914116
+        },
+        {
+          "name": "writeCheckpoint",
+          "iterations": 180,
+          "medianMs": 0.6325088888888889,
+          "samplesMs": [
+            0.6325088888888889,
+            0.6199777777777778,
+            0.6244266666666667,
+            0.6391072222222222,
+            0.6414294444444445,
+            0.6356327777777777,
+            0.6161583333333334,
+            0.5912,
+            0.6348138888888889
+          ],
+          "baselineMs": 1.2922394444444445,
+          "baselineSamplesMs": [
+            1.3045916666666668,
+            1.2599755555555556,
+            1.2614538888888889,
+            1.3096227777777778,
+            1.3103272222222222,
+            1.2922394444444445,
+            1.256553888888889,
+            1.2459033333333334,
+            1.8697466666666667
+          ],
+          "ratio": 2.043037603336273
+        }
+      ],
+      "note": "Node 内存测试，使用同机已加载的数据。新建会话不是首屏启动耗时，存档不计硬盘。报告采样早于最后的编解码器调整，不代表最终帧率。"
+    },
+    "corrections": [
+      "移除回响体专属实现，不引入新白模。",
+      "真实启动暴露了编解码器类字段初始化时序问题。构造函数改为显式赋值，加入原生字段顺序检查。"
+    ],
+    "pending": [
+      "勘测底图在新图没有可见提示，入场余额与首次任务奖励需要评审。",
+      "未重做怪物或调整数值。未确认最终视觉、听感、真机表现或发行。"
+    ],
+    "localEvidence": [
+      "output/verification/2026-12-17T11-45-10-838Z/report.json",
+      "output/playwright/production-2026-12-17T11-45-10-838Z/result.json",
+      "output/playwright/production-2026-12-17T11-45-10-838Z/card-motion.webm",
+      "output/production-review-20261217/after/trace-comparison.json",
+      "output/production-review-20261217/after/survey-review.json",
+      "output/production-review-20261217/after/core-bench.json"
+    ]
+  },
+  "campReliefLettering20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "branch": "feat/mgq/202611@10a01ad 工作副本",
+    "scope": "技能印面的浅浮雕、独立等比题字与印缘接线",
+    "editorUrl": "http://localhost:9527/?scene=86d36187-47fe-4fe2-8e38-2e48b58dcf9e",
+    "checks": [
+      {
+        "claim": "实机阅读与体积",
+        "status": "SUPPORTED",
+        "evidence": "同一 9527 场景。1280×800 游戏画布中的远印从宽度的 0.581 高改为 0.811，前排约 0.83。名字在两个轴上等比显示。390 像素宽模拟手机的根技能名由 12.2 增至 18.5 逻辑像素。"
+      },
+      {
+        "claim": "选择与学习",
+        "status": "SUPPORTED",
+        "evidence": "十种宿主窗口、62 次鼠标与模拟触摸输入。在独立桌面和手机会话购买根技能并刷新复核。游戏资源与脚本检查通过，Pink 预览器的 favicon.ico 404 单列。"
+      },
+      {
+        "claim": "构建与回归",
+        "status": "SUPPORTED",
+        "evidence": "活动分支的 Web Desktop 构建、类型检查与架构检查通过。22 项工作台投影、印缘接线、营地和原生绑定专项均通过。"
+      },
+      {
+        "claim": "全量测试",
+        "status": "FAILED",
+        "evidence": "281 项中 265 通过、16 失败。逐项与调整前 temp/workbench-plane-tests.log 对照，失败名称与错误消息相同。"
+      },
+      {
+        "claim": "最终观感",
+        "status": "NEEDS EVIDENCE",
+        "evidence": "执行者已查看同一编辑器入口的桌面与模拟手机实拍，玩家对改后倾角与字重的反馈待试玩。"
+      }
+    ],
+    "buildLog": "temp/builder/log/web-desktop-build-1796040597378.log",
+    "artifacts": [
+      "output/playwright/workbench-relief-9527/readability-comparison.png",
+      "output/playwright/workbench-relief-9527/before-desktop.png",
+      "output/playwright/workbench-relief-9527/after-desktop.png",
+      "output/playwright/workbench-relief-9527/before-phone.png",
+      "output/playwright/workbench-relief-9527/after-phone.png",
+      "output/playwright/workbench-relief-9527/before.json",
+      "output/playwright/workbench-relief-9527/after.json",
+      "output/playwright/workbench-relief-9527/windows/verification.json"
+    ],
+    "archive": "viking://~/resources/projects/the-end/docs/camp-skill-art-20261130/editor-plane/relief-readability.json"
+  },
+  "campEditorSlateProjection20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "scope": "Pink 主场景工作台技能树迁入当前工作树，并将节点贴合石板透视",
+    "branch": "feat/mgq/202611@10a01ad（工作副本）",
+    "editorUrl": "http://localhost:9527/?scene=86d36187-47fe-4fe2-8e38-2e48b58dcf9e",
+    "correction": "此前在桌面 main 的 7457 导出中验收。实际打开 9527 时复现旧铜版，在该预览所属分支合入窄屏取景、预制体和资源，并验证该分支的 16∶10 居中画布。",
+    "checks": [
+      {
+        "claim": "原生接入与投影",
+        "status": "SUPPORTED",
+        "evidence": "Pink 工作树实际编译和导入了 WorkbenchPlane、CampSkillTree 和三个 UISkew。1280×800 游戏画布中后排压缩比 0.581，前排 0.625，近排横向尺度比后排大约 7.6%。墨印、金环、标记与名字共面。"
+      },
+      {
+        "claim": "交互与学习",
+        "status": "SUPPORTED",
+        "evidence": "同一 9527 场景复核十种宿主窗口和 62 次鼠标/模拟触摸输入，包含墨印侧面、名字、旋转、学习扣费。另在原 URL 的独立存档中验证 Tab/Enter、前置、返营与刷新读档。预览器 favicon.ico 的 404 单列，游戏错误为 0。"
+      },
+      {
+        "claim": "构建与专项测试",
+        "status": "SUPPORTED",
+        "evidence": "本工作树 Web Desktop 构建、类型、架构检查通过。4 项投影单测与 12 项营地/原生绑定测试通过。"
+      },
+      {
+        "claim": "全量回归",
+        "status": "FAILED",
+        "evidence": "全套 275 项，259 通过，16 失败。与该分支调整前 temp/single-pile-cards/shared-suite.tap 对比，这 16 项的失败测试名和错误消息完全相同。"
+      },
+      {
+        "claim": "最终观感",
+        "status": "NEEDS EVIDENCE",
+        "evidence": "玩家已确认此前的分支可见性恢复正常，提出新的桌面倾斜要求。执行者已查看倾斜后的编辑器实拍。"
+      }
+    ],
+    "files": [
+      "assets/game/presentation/ui/WorkbenchPlane.ts",
+      "assets/game/presentation/ui/CampSkillTree.ts",
+      "assets/prefabs/screens/CampSkillsScreen.prefab",
+      "tools/author-gate-camp.cjs",
+      "tools/prepare-camp-window-art.cjs",
+      "tests/workbench-plane.test.cjs"
+    ],
+    "captures": [
+      "output/playwright/camp-skill-editor-9527/legacy-etching.png",
+      "output/playwright/camp-skill-editor-9527/upright-footing.png",
+      "output/playwright/camp-skill-editor-9527/tilted-footing.png",
+      "output/playwright/camp-skill-editor-9527/tilted.json",
+      "output/playwright/workbench-plane-9527/detail-390x844.png",
+      "output/playwright/workbench-plane-9527/verification.json"
+    ],
+    "buildLog": "temp/builder/log/web-desktop-build-1796037761186.log",
+    "archive": "viking://~/resources/projects/the-end/docs/camp-skill-art-20261130/editor-plane/verification.json"
+  },
+  "campWindowFit20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "scope": "门前营地与技能工作台的窗口取景、可点区域与图文重排",
+    "platform": "Pink/Cocos 4.0.0-beta.1 · Web Desktop · assets/TheEnd.scene",
+    "base": "main@b9a24b1 工作副本",
+    "build": "temp/builder/log/web-desktop-build-1796034708283.log",
+    "checks": [
+      {
+        "claim": "实际窗口复现与修复",
+        "status": "SUPPORTED",
+        "evidence": "实际可见画布为 970×966，DPR 1.25。新旧营地纵向黑边从上下各 153 个逻辑像素变为 0。技能页灯、左右木边与前沿同时入画。"
+      },
+      {
+        "claim": "交互与适配",
+        "status": "SUPPORTED",
+        "evidence": "10 种窗口、62 次浏览器鼠标及模拟触摸输入。各尺寸四边均 24/24 取样有营地图像。两种指定尺寸实点五个营地入口。检查原生热区、圆印未变形、说明不重叠、旋转保留选择、返营及学习扣费。"
+      },
+      {
+        "claim": "引擎与回归",
+        "status": "SUPPORTED",
+        "evidence": "Web Desktop 构建、类型检查、架构检查通过。营地、原生绑定与进房背景专项 14/14。六张运行图显式再导出的 SHA-256 一致。"
+      },
+      {
+        "claim": "全量单测",
+        "status": "FAILED",
+        "evidence": "261 项中 245 通过。16 项失败和先前的独立 b9a24b1 基线在测试名与失败消息上逐项一致。"
+      },
+      {
+        "claim": "窗口构图审美",
+        "status": "NEEDS EVIDENCE",
+        "evidence": "实际观感待玩家试玩确认。"
+      }
+    ],
+    "screens": [
+      "output/playwright/camp-window-fit-20261130/before-camp-970.png",
+      "output/playwright/camp-window-fit-20261130/camp-970x966.png",
+      "output/playwright/camp-window-fit-20261130/before-detail-970.png",
+      "output/playwright/camp-window-fit-20261130/detail-970x966.png",
+      "output/playwright/camp-window-fit-20261130/detail-390x844.png",
+      "output/playwright/camp-window-fit-20261130/detail-1920x540.png"
+    ],
+    "verification": "output/playwright/camp-window-fit-20261130/verification.json",
+    "openViking": "viking://~/resources/projects/the-end/docs/camp-window-fit-20261130/verification.json"
+  },
+  "campWorkbenchInkSkills20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "scope": "营地工作台石板上的技能树，三个原有技能及其学习详情",
+    "platform": "Pink/Cocos 4.0.0-beta.1 · TheEnd.scene · Web Desktop",
+    "base": "main@b9a24b1，工作副本",
+    "checks": [
+      {
+        "claim": "主游戏原生接入",
+        "status": "SUPPORTED",
+        "evidence": "Pink Web Desktop 最终构建退出 0。CampSkillsScreen.prefab 引用营地图板及已导入的 footing、guard、initiative 与 ink-stroke 帧。类型与架构检查通过。"
+      },
+      {
+        "claim": "版面及输入",
+        "status": "SUPPORTED",
+        "evidence": "在 1440×900、1024×768、687×772、1021×452 和 390×844 核对墨印、费用说明、桌面范围、热区稳定与遮挡。实测鼠标、模拟触摸、Tab / Enter、Escape、学习及返营，浏览器错误为 0。"
+      },
+      {
+        "claim": "学习与读档",
+        "status": "SUPPORTED",
+        "evidence": "10 物资购买 2 点根技能和 6 点分支后剩 2，读档仍保留两项学习记录。前置、已学、物资不足均从训练规则读取。营地与原生绑定专项 12/12 通过。"
+      },
+      {
+        "claim": "全量测试基线",
+        "status": "FAILED",
+        "evidence": "261 项中 245 通过，16 失败。在独立导出的 b9a24b1 规则源码上逐项重跑这 16 项，测试名与失败消息全部相同。"
+      },
+      {
+        "claim": "玩家视觉确认",
+        "status": "NEEDS EVIDENCE",
+        "evidence": "玩家确认保留截图中的节点设计，要求放回工作台。执行者已观察最终实机图，工作台构图待玩家试玩。"
+      }
+    ],
+    "runtimeSha256": {
+      "backdrop": "9c1bd57d54bfafa4d84f066f69acc94ce5f80a0cb7361945d9d4d2c0dbf0de22",
+      "marks": "596452e573452cd8e5307890180c1884eec0aa41bebaa4049831833f8cadcb98",
+      "prefab": "49e9b1c0047e73bf2f9bdf5e6614c271b04c7c95bb30a4be0316733384a1657a"
+    },
+    "artifacts": [
+      "output/playwright/camp-skill-art-20261130/before.png",
+      "output/playwright/camp-skill-art-20261130/overview-1440.png",
+      "output/playwright/camp-skill-art-20261130/learn-footing.png",
+      "output/playwright/camp-skill-art-20261130/detail-390.png",
+      "output/playwright/camp-skill-art-20261130/verification.json"
+    ]
+  },
+  "pinkEditorStartup20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "Pink 编辑器中 TheEnd.scene 的启动与首战交互",
+    "platform": "Pink/Cocos 4.0.0-beta.1，桌面工作副本 main@b9a24b1，1440×900。",
+    "failure": "同一个编辑器预览入口在 TideBattleLayout 构造时抛出 TypeError。缓存把 ./BattleWindowLayout 指向 ButtonAction.ts。两套编译目标各有 4 个项目脚本的 13 处相对导入指错模块。",
+    "repair": "更新下列 4 个脚本的文件修改时间，逐一校验文件内容的 SHA-256，由正在运行的 Pink 重新导入。复查编辑器和预览各自 295 处活动相对导入，均与脚本和生成模块匹配。",
+    "scripts": [
+      "assets/game/presentation/ui/TideBattleLayout.ts",
+      "assets/game/presentation/cards/HandPresentation.ts",
+      "assets/game/presentation/cards/BattlePilePanel.ts",
+      "assets/game/presentation/ui/EnemyIntent.ts"
+    ],
+    "playtest": "使用编辑器端口 9527 和 TheEnd.scene 的 UUID。在关闭存档的独立会话里用原生按钮出营、走过入口、进入许德拉战斗，结束第 1 回合后到达第 2 回合，刷新回到营地。在使用默认存档设置的另一个新会话里走过同一路径，刷新后恢复同一场独眼怪战斗的第 2 回合。两次验证都没有控制台错误或失败请求。",
+    "evidence": [
+      "temp/editor-startup/pink-theend.json",
+      "temp/editor-startup/audit-after.json",
+      "temp/editor-startup/pink-after-reimport.json",
+      "temp/editor-startup/pink-after-reimport-camp.png",
+      "temp/editor-startup/pink-after-reimport-battle.png",
+      "temp/editor-startup/pink-default-saved.json"
+    ]
+  },
+  "roomEntryBackdrop20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "焦土迷宫按需载入背景时的首帧与战斗画面稳定性",
+    "platform": "Pink/Cocos 4.0.0-beta.1，Web Desktop",
+    "paths": [
+      "assets/game/presentation/GameDirector.ts",
+      "assets/game/presentation/GameRenderer.ts",
+      "assets/game/presentation/effects/SceneAtmosphere.ts",
+      "tests/room-backdrops.test.cjs"
+    ],
+    "checks": [
+      {
+        "claim": "复现同场切图",
+        "status": "SUPPORTED",
+        "evidence": "在风蚀栖台延迟 JPEG 响应至少 12 个动画帧。旧版在等待期间已显示战斗与通用石廊，放行后同一场战斗换成风蚀栖台。"
+      },
+      {
+        "claim": "战斗首帧与读档",
+        "status": "SUPPORTED",
+        "evidence": "新版点地图进房时，等待期间保留地图并暂停输入。正常进房和读档恢复的战斗首帧都使用风蚀栖台。实际结束回合、开关地图及改变视窗尺寸后，房间图保持一致。"
+      },
+      {
+        "claim": "贴图失败",
+        "status": "SUPPORTED",
+        "evidence": "模拟房间 JPG 返回 404，等待结束后以同一张通用石廊图完成进场、开关地图与视窗缩放。背景专项测试覆盖重复加载、失效回调和引用回收。"
+      },
+      {
+        "claim": "项目检查",
+        "status": "SUPPORTED",
+        "evidence": "TypeScript、架构检查和 Web Desktop 构建通过。全量测试 245 项通过，16 项失败项目与合并后的基线完全一致。"
+      }
+    ],
+    "reports": [
+      "output/playwright/room-entry-background-20261129/before.json",
+      "output/playwright/room-entry-background-20261129/after.json"
+    ],
+    "screenshots": [
+      "output/playwright/room-entry-background-20261129/before-waiting.png",
+      "output/playwright/room-entry-background-20261129/after-waiting.png",
+      "output/playwright/room-entry-background-20261129/after-battle.png"
+    ]
+  },
+  "labyrinthBossMapExit20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "scope": "地上焦土迷宫、第 17 层独立首领、继续地下探索或返营。",
+    "status": "SUPPORTED for rules, persistence and native button flow; player visual signoff pending.",
+    "boss": "沉灯庭守门者使用垂幡守像外观，68 血、普攻 6、重击 14，预告为蓄势、普攻、蓄势、重击、蓄势。普通与精英池保持独立。",
+    "continue": "1440×900 Web 实机。通过独立测试存档复现首领最后一击，以原生投石击败首领并领取奖励。等待和刷新后选择仍在。点击继续由焦土第 17 层进入地下第 1 层，第 1 天、37 血、24 物资和 13 张牌原样承接；新地图种子和路线改变。再次读档及首间地下战斗背景通过。",
+    "return": "1024×768 Web 实机。略过奖励后地图同时提供补领及两种去向，从等候选择处刷新后点击返营。天数 1 → 2，沿用入库结算，余下奖励过期，重载不重复结算。",
+    "compatibility": "无地图序号的旧 v2 存档继续使用原地下画面。已生成的旧终点普通敌人及待领奖状态仍可读回。已有 v1 路线保留原返营流程。",
+    "checks": "原生命令验证地图一至三的序号、重复点击、存档、血量、牌组、遗物及营地技能。类型、架构及 Web 构建通过。全量 269 项中 253 项通过，16 个失败用例与本次修改前逐名一致。",
+    "screenshots": [
+      "output/playwright/boss-map-exit/boss-exit.png",
+      "output/playwright/boss-map-exit/boss-exit-small.png",
+      "output/playwright/boss-map-exit/underground-after-boss.png",
+      "output/playwright/boss-map-exit/underground-first-battle.png"
+    ]
+  },
+  "flowReview20261129": {
+    "project": "The end · 焦土迷宫",
+    "date": "2026-11-29",
+    "revision": "4e03f4f827dc2d544f51956415e71858d3c7c841",
+    "status": "PIVOT",
+    "scope": "默认桌面新局、连续两次探索、失败重试、当前档与两份历史样本。建议待确认。",
+    "worktree": "评审开始时已有 16 个 .ts.meta 工作区标记。评审仅更新验证与评审文档。",
+    "engine": "Pink/Cocos 4.0.0-beta.1 Web Desktop",
+    "build": {
+      "scene": "db://assets/TheEnd.scene",
+      "path": "temp/flow-review-20261129/web",
+      "exit": 0,
+      "retryLog": "temp/flow-review-20261129/build-retry.log",
+      "firstAttempt": "生成成功，沙箱阻止退出时更新引擎内部索引。重跑后构建正常退出。"
+    },
+    "evidenceRoot": "output/playwright/flow-review-20261129/",
+    "archive": "viking://~/resources/projects/the-end/docs/flow-review-20261129/",
+    "checks": [
+      {
+        "status": "SUPPORTED",
+        "claim": "种子 17，1440×900，两次连续通关直到第 3 天。34 层、18 战、327 次原生点击，捕获的运行或控制台错误为 0。种子 19，1024×768，首战受击失败、恢复和再次出发。",
+        "files": [
+          "repeat.json",
+          "loss.json"
+        ]
+      },
+      {
+        "status": "SUPPORTED",
+        "claim": "当期存档在战斗、略过的奖励、失败、营地和第二次归来刷新后保持一致。卖旧麻绳从 32 点到 34 点。花 2 点学习扎稳脚步，次日 12 场战斗开场格挡均为 1。拾荒磁石在战败恢复 10 点初始补给后保留。",
+        "files": [
+          "repeat.json",
+          "loss.json"
+        ]
+      },
+      {
+        "status": "SUPPORTED",
+        "claim": "标准档 10 张基础牌、略过所有发现、遇伤防守，种子 1 至 64 在含精英的少战路线与战斗最多路线各为 64/64 通关。前者普通 222 场平均 2.13 回合、精英 69 场平均 3.46、终房 64 场平均 2.09。后者取消防守后为 58/64。七种预设各 64 趟，脚本通关数不用于推断真人胜率。",
+        "files": [
+          "rules.json"
+        ]
+      },
+      {
+        "status": "SUPPORTED",
+        "claim": "第 17 层领取的战斗牌没有后续战斗可用。两趟终房分别抽到垂幡守像和斯廷法洛斯鸟。第一次返营时已入库 6 张、暂存遗失 3 张，日志展示战斗牌 0 张。首日及第 3 天手记都显示暂无进行中的任务。",
+        "files": [
+          "run-final-battle.jpg",
+          "run-return.jpg",
+          "repeat-day3-journal.jpg",
+          "repeat.json"
+        ]
+      },
+      {
+        "status": "FAILED",
+        "claim": "留存的盐原 ed07bd2 和合成探索 f4169d9 样本均因牌库签名未能继续。当前加载器保留两份存储数据。全量 npm test 共 261 项，通过 245，失败 16。",
+        "files": [
+          "rules.json"
+        ]
+      },
+      {
+        "status": "NEEDS EVIDENCE",
+        "claim": "首次真人试玩者怎样选档、能否预判路线、是否理解回营所得和再次出发动机。未验收触屏、帧率和最终美术。"
+      }
+    ],
+    "related": [
+      "docs/vertical-slice.md",
+      "docs/designs/ui/ux-review.md",
+      "assets/resources/data/cards.json",
+      "assets/game/core/content/GateCamp.ts",
+      "assets/game/core/content/LabyrinthEnemies.ts",
+      "assets/game/core/systems/RewardRules.ts",
+      "assets/game/core/systems/ShelterRules.ts",
+      "assets/game/infrastructure/SaveRepository.ts"
+    ]
+  },
+  "individualPileCards20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "已验证同一原生组件、完整五列宽度、独立卡位与读牌返回",
+    "scope": "feat/mgq/202611，主游戏背包与两个战斗牌堆。",
+    "behavior": "抽牌堆按牌名排列，弃牌堆按最近弃置在前排列。两者都按战斗卡的实例 ID 使用背包原有的 inspect 操作，每张牌各占一格，临时牌单独标记。",
+    "native": "三个入口共同指向 InventoryPopup 的同一 InventoryGrid、InventoryList、卡牌容器、ScrollView、列表石板和 CardReader。列表石板 1320×840，滚动区域 1240×570，卡牌缩放 0.84，首行横坐标为 −448、−224、0、224 和 448。",
+    "verification": "在 Pink 编辑器、模拟触摸和 Web Desktop 分别比对三个入口的运行时实例标识、尺寸与卡位。种子 1 的三张护住要害和两张投石完整占满第一行，可分别点开。核对五张真实弃牌的逆序、15 张重复及临时牌的滚动和返回、背包筛选与物资背包，浏览前后的战斗快照一致。",
+    "checks": "类型、架构和 Web Desktop 构建通过。全量 271 项通过 255 项，16 项既有失败与改动前一致。",
+    "evidence": [
+      "output/playwright/single-pile-cards/before.json",
+      "output/playwright/single-pile-cards/shared-editor.json",
+      "output/playwright/single-pile-cards/shared-touch.json",
+      "output/playwright/single-pile-cards/shared-export.json"
+    ]
+  },
+  "inventoryTablet20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "已通过原生画面和输入验证",
+    "scope": "feat/mgq/202611，背包卡牌列表、空筛选和共享 CardReader。",
+    "art": "复用抽牌堆和弃牌堆已有的 field-tablet 九宫格 SpriteFrame（73e660f3-11fe-4da7-b3a4-1b7096772029@f9941）及遮罩浓度。背包五列列表使用 1320×840 的石板。三处详情使用 1008×650 的石板，窗口中各自只显示一块。",
+    "native": "背包列表及控件归属 InventoryList。进入大卡时隐藏列表，一并切换底板。共享阅读器在背包中显示自己的底板，在牌堆中使用牌堆已显示的底板。原有 499 个序列化对象的标识均保留。",
+    "verification": "在 Pink 主场景和 Web Desktop 使用独立临时战斗，核对了筛选、排序、滚动、详情切换、Escape、触摸返回、原位恢复、空状态，以及与抽弃牌堆往返。对比详情的五处石纹和边框，RGB 差值均为零。类型检查和 Web 构建通过，271 项测试通过 255 项，16 个已知失败与改动前逐项一致。",
+    "evidence": [
+      "output/playwright/bag-tablet/before.json",
+      "output/playwright/bag-tablet/editor.json",
+      "output/playwright/bag-tablet/touch.json",
+      "output/playwright/bag-tablet/export.json",
+      "output/playwright/bag-tablet/frame-comparison.json"
+    ]
+  },
+  "pileCardReader20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "已通过编辑器、鼠标、模拟触摸及 Web Desktop 验证",
+    "scope": "feat/mgq/202611，战斗中的抽牌堆和弃牌堆。",
+    "native": "两个牌堆共用同一原生纵向 ScrollView。详情直接使用 InventoryPopup 原有 CardReader 节点、大卡、说明及返回按钮。两个预制体原有 fileId 保留。牌堆列表和详情共用 field-tablet 九宫格 SpriteFrame 73e660f3-11fe-4da7-b3a4-1b7096772029@f9941。",
+    "interaction": "在独立会话完成首回合，核对 5 张实际弃牌的倒序和重复项。长列表使用 17 组抽牌和 19 张弃牌，验证鼠标滚轮、模拟触屏滑动、末行大卡、完整说明、返回键和 Escape。关掉大卡回到同一滚动位置，重新打开牌堆回到顶部。往返三处共用同一个阅读节点，战斗快照一致。",
+    "checks": "Pink 类型检查、原生结构及 Web 构建。全量 270 项通过 254 项，16 项失败与改动前逐项相同。",
+    "evidence": [
+      "output/playwright/pile-reader/before.json",
+      "output/playwright/pile-reader/editor.json",
+      "output/playwright/pile-reader/editor-touch.json",
+      "output/playwright/pile-reader/export.json"
+    ]
+  },
+  "drawPileScroll20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "已通过原生滚动和卡牌交互验证",
+    "scope": "feat/mgq/202611 的抽牌堆，在 Pink 编辑器主场景和开发分支 Web Desktop 构建验证。",
+    "implementation": "BattlePilePopup 的 DrawPileViewport 采用与行囊相同的纵向 ScrollView、遮罩和卡面排布。每行最多四组，卡面下显示数量及临时标记。抽牌堆可查看任意有效分组，页面索引仍适用于弃牌堆及物资背包。",
+    "interaction": "在关闭存档的独立战斗放入 18 张目录中的牌，共 17 组。可用滚轮与触摸拖动到最后一组，拖动不会选牌。展开、收起末行详情时保持滚动位置，重新打开回到首行。空牌堆显示「牌堆为空」。核对了普通与临时分组、总数和浏览前后的战斗快照。",
+    "evidence": [
+      "output/playwright/draw-pile-scroll/before-export.json",
+      "output/playwright/draw-pile-scroll/editor-wheel.json",
+      "output/playwright/draw-pile-scroll/editor-touch.json",
+      "output/playwright/draw-pile-scroll/export-wheel.json"
+    ]
+  },
+  "desktopViewport20261130": {
+    "project": "The end",
+    "date": "2026-11-30",
+    "status": "已通过桌面画幅与原生输入验证",
+    "pinkEditor": "2026-11-30 在 Pink 内置 Simple Browser 复现并复核。原窗口连接桌面 main，本次端口为 9527，1906×962 视口中的画布同为 1906×962。另开 feat/mgq/202611 工作区并选择 TheEnd.scene，由顶部运行按钮打开本次端口 9528。相同尺寸下画布为 1280×800，左边距 313、上边距 81。视口缩到 960×600 时画布约为 931×582，恢复宽度后重新居中。在前台编辑器用鼠标点石门打开档位面板，按 Escape 已返回营地。端口由当次编辑器会话分配。",
+    "scope": "feat/mgq/202611，Pink/Cocos 4.0.0-beta.1 Web Desktop，assets/TheEnd.scene。",
+    "cause": "修复前桌面游戏画布随整个窗口变形状，战斗与营地按这个尺寸重新排版。1440×900、1920×1080 和 687×772 三个窗口均从 (0, 0) 绘制到窗口边缘。",
+    "implementation": "主场景的 WebViewport 使用 Cocos 的 PROPORTION_TO_FRAME 和 SHOW_ALL。渲染缓冲、画布局部坐标和鼠标命中共用居中的 16:10 容器。设计坐标 1440×900，桌面默认最大显示尺寸 1280×800 CSS 像素。",
+    "measurements": "1440×900 与 1920×1080 窗口分别从 (80, 50)、(320, 140) 显示 1280×800。1024×768 显示 1002×626.25。687×772 显示 667×416.875。1021×452 显示 704×440。",
+    "input": "五种桌面窗口与重复缩放后的点击均能打开营地入口、按 Escape 返回，点击空白区域无操作。战斗能结束回合。双倍像素密度下原生缓冲为 2560×1600，实测通过营地、地图、首战与第 2 回合。手机模拟的 390×844 和 844×390 两种方向均可触摸进入并退出出发选项。",
+    "files": [
+      "assets/game/presentation/platform/WebViewport.ts",
+      "assets/TheEnd.scene",
+      "assets/game/presentation/GameDirector.ts"
+    ],
+    "evidence": [
+      "output/playwright/desktop-viewport/after-dev-camp.json",
+      "output/playwright/desktop-viewport/after-dev-battle.json",
+      "output/playwright/desktop-viewport/hidpi-flow.json",
+      "output/playwright/desktop-viewport/after-mobile.json",
+      "output/playwright/desktop-viewport/simple-main-before.json",
+      "output/playwright/desktop-viewport/after-simple-dev.json",
+      "output/playwright/desktop-viewport/pink-simple-browser-window.jpg"
+    ]
+  },
+  "undergroundEnemyPacing20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "scope": "开发分支的地下迷宫，50 满血、标准档 3 体力、10 张起始牌。实装 19 种普通怪、3 种双怪编组和独立精英的生命、伤害及行动循环。",
+    "status": "SUPPORTED for native integration, saved HP and seeded pacing; enemy signature mechanics remain design proposals.",
+    "design": "docs/designs/underground-enemy-balance.md",
+    "evidence": "docs/underground-enemy-balance-verification-20261129.json",
+    "ordinary": "22 个普通编组各 1024 次。22139/22528 场在第 4–5 回合清房，均值 4.50，中位数 4。",
+    "elite": "实装生命 58，普攻 6、重击 12，重击后蓄势。898/1024 场在第 8–10 回合清房，均值 8.88，中位数 9。",
+    "draft": "带专属机制的另组模拟，普通均值 4.43，双闩精英 8.15。逐怪配置和分布见对应设计稿。",
+    "native": "Pink Web Desktop 独立导出，实机遇到 31 血的风神皮囊，主角血条以 50/50 开战，3 点普攻击中后为 47/50，重载保持 47/50 和第 3 回合。营地、失败返营、再次出发共通过 78 次浏览器交互。两套独立浏览器检查未报告运行错误。",
+    "ruleControl": "两个起始牌组共 256 场原生命令对照，核对 5331 次操作、57 次镇静暂缓和 211 次蚀血出牌。23 个编组通过正常进房与读档检查。旧战斗保留原敌人伤害和生命。",
+    "regression": "类型检查、架构检查和 Web 构建通过。全量 267 项中 251 项通过，16 项失败与合并基线逐名相同。",
+    "previousSource": "27d5dc0ae5b7e63f6e0cf57735f9d54748551d08（10 血、旧 12 张牌数值稿和原始资源）。"
+  },
+  "stationaryEnemyAttacks20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "scope": "地下迷宫按演员设置原地出手或近身攻击。风神皮囊改为袋内风压从后侧传向前侧，在前侧袋壁绷紧时结算。",
+    "base": "feat/mgq/202611 @ 77e3817 加当前工作区",
+    "scene": "assets/TheEnd.scene",
+    "engine": "Pink/Cocos 4.0.0-beta.1 Web Desktop",
+    "buildLog": "temp/builder/log/web-desktop-build-1795927586782.log",
+    "mainBundleSHA256": "5468e8ab48845fce49d29ead028adbac2fbd382d8e109bdf5ccefc9e4f29f9a7",
+    "stationarySpecies": [
+      "风神皮囊",
+      "炉心三足鼎",
+      "卡律布狄斯",
+      "独眼石巨人",
+      "余烬火蜥",
+      "许德拉",
+      "梭腹织蛛",
+      "相撞双岩",
+      "穹壳岩龟",
+      "垂幡守像",
+      "冥井巨蝎"
+    ],
+    "approachingSpecies": [
+      "灰灯蛾",
+      "钟翼洞蝠",
+      "燧牙山猪",
+      "金角穴鹿",
+      "弥诺陶洛斯",
+      "双首冥犬",
+      "叩石螯",
+      "斯廷法洛斯鸟"
+    ],
+    "changedActorActions": {
+      "cyclops": "站定落拳",
+      "hydra": "盘躯固定，中首探出",
+      "well-scorpion": "原地屈尾甩刺",
+      "spindle-weaver": "后足支撑，原地前钩",
+      "vault-tortoise": "原地缩颈后探头",
+      "bronze-tripod": "两足支撑，前足原地踏地",
+      "ember-newt": "四足停驻，两节尾巴错拍甩动",
+      "bag-of-winds": "袋底与扎口固定，后壁先鼓，前壁绷紧"
+    },
+    "normalFormations": 22,
+    "eliteFormations": 1,
+    "restoredEncounters": 23,
+    "native": {
+      "source": "output/playwright/attack-movement-20261129/case-*.json",
+      "stationaryActorTravel": 0,
+      "stationaryTargetSurfaceQueries": 0,
+      "resolvedActions": 42,
+      "duplicateResolutions": 0,
+      "unexpectedDamage": 0,
+      "enemyProjectiles": 0,
+      "viewport": [
+        [
+          1440,
+          900
+        ],
+        [
+          1024,
+          768
+        ]
+      ],
+      "groupPositions": [
+        {
+          "x": 112,
+          "y": -174,
+          "dx": 0,
+          "dy": 0,
+          "frames": 22
+        },
+        {
+          "x": 407,
+          "y": -146,
+          "dx": 0,
+          "dy": 0,
+          "frames": 24
+        }
+      ],
+      "realGroupVictory": {
+        "phase": "rewards",
+        "feedback": [
+          "0:idle",
+          "1:idle",
+          "0:attack",
+          "1:attack",
+          "1:death",
+          "0:hurt",
+          "0:prepare",
+          "0:death"
+        ],
+        "source": "room-10-3",
+        "targets": [
+          1,
+          0,
+          0
+        ]
+      },
+      "originalMothAndIdol": "在原版 clip 播放结束后检查停止姿势。部分老动作会演到最后一帧。"
+    },
+    "windbag": {
+      "actor": "bag-of-winds",
+      "slots": 11,
+      "bones": 15,
+      "panels": [
+        "belly",
+        "gusset"
+      ],
+      "seconds": 0.84,
+      "cueSeconds": 0.42,
+      "fixedAnchors": [
+        "bottom-fold",
+        "binding"
+      ],
+      "realSurfaceDisplacement": {
+        "frontAtLoad": 7.999999999999986,
+        "backAtLoad": 27.694436729873956,
+        "frontAtImpact": -37.999997488749955,
+        "backAtImpact": -6.462033519370749,
+        "settle": 0,
+        "baseAndKnotDrift": 0
+      },
+      "hit": {
+        "slot": 0,
+        "turn": 2,
+        "kind": "attack",
+        "expected": 1,
+        "hp": [
+          10,
+          9
+        ],
+        "time": 0.4333333373069763,
+        "travel": 0,
+        "error": null
+      },
+      "savedGameCases": [
+        {
+          "reduced": false,
+          "guard": false,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 1
+          },
+          "healthAfter": 9,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0.4554000198841095,
+              "hp": 9,
+              "error": null
+            }
+          ],
+          "effects": [
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        },
+        {
+          "reduced": true,
+          "guard": false,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 1
+          },
+          "healthAfter": 9,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0,
+              "hp": 9,
+              "error": null
+            }
+          ],
+          "effects": [
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        },
+        {
+          "reduced": false,
+          "guard": true,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 0
+          },
+          "healthAfter": 10,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0.4241999685764313,
+              "hp": 10,
+              "error": null
+            }
+          ],
+          "effects": [
+            "BlockBurst",
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        }
+      ],
+      "victory": {
+        "phase": "rewards",
+        "feedback": [
+          "0:idle",
+          "0:hurt",
+          "0:death"
+        ],
+        "source": "room-5-3",
+        "targets": [
+          0,
+          0,
+          0
+        ]
+      },
+      "source": "art-source/ashen-labyrinth/battle-bestiary/bag-of-winds/bag-of-winds.spine",
+      "projectSHA256": "b2ff1a4e8ffd1c40c0f4997ed1eb138c9745096a9353f63c70af6652c4285f61",
+      "runtimeSHA256": "96a9894a7545b9e8c855cc09c1fa5d4f0f63a5ebe3d93c74ea17519aba423073"
+    },
+    "tripodFootHeights": {
+      "frontAtRest": 36.79374999999999,
+      "frontRaised": 69.45968782147817,
+      "frontAtImpact": 0.15734801291112138,
+      "supportDrift": 0
+    },
+    "preservedNonAttackTimelines": 32,
+    "tests": {
+      "targetedPassed": 12,
+      "typecheck": "通过",
+      "architecture": "通过",
+      "webBuild": "通过",
+      "full": {
+        "total": 243,
+        "passed": 227,
+        "failed": 16,
+        "baseline": "本次变更前 242 项中有 16 项失败，失败项目逐一相同。"
+      }
+    },
+    "media": {
+      "bag": "art-source/ashen-labyrinth/battle-bestiary/preview/bag-of-winds-attack.gif",
+      "bagSeconds": 1.36,
+      "bagSHA256": "6e7befc0b147d9e937bdc0057bc0be8e182677a42663a1cc2d1b62058775462a",
+      "reel": "art-source/ashen-labyrinth/battle-bestiary/preview/underground-attacks.gif",
+      "reelSeconds": 8.4,
+      "reelSHA256": "ba134345be0dfde65e3d6d1015d8e7a99bfc3fd5909960e7fd45af63fbb030b8",
+      "sourcePack": "output/playwright/underground-bestiary/地下迷宫-十只怪物-Spine源文件.zip",
+      "sourcePackBytes": 24944934,
+      "sourcePackSHA256": "4649aca0fee29878ac1336d750dc3326ad43554b1637ec9e11835f7d2b08ef3b"
+    },
+    "review": "已查看正式场景、皮囊两个袋壁的实际绘制帧、踏击和混合群怪。风神皮囊的发力与后续玩法感受可在正式试玩入口查看。"
+  },
+  "windbagReplacement20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "actor": "风神皮囊",
+    "actorId": "bag-of-winds",
+    "scope": "风神皮囊接替原有普通遭遇，并以原地袋壁传压出手。",
+    "literarySource": "Homer, Odyssey, Book X: https://classics.mit.edu/Homer/odyssey.10.x.html",
+    "worktreeBase": "feat/mgq/202611 @ 77e3817",
+    "engine": "Pink/Cocos 4.0.0-beta.1 Web Desktop",
+    "launchScene": "assets/TheEnd.scene",
+    "buildLog": "temp/builder/log/web-desktop-build-1795927586782.log",
+    "mainBundleSHA256": "5468e8ab48845fce49d29ead028adbac2fbd382d8e109bdf5ccefc9e4f29f9a7",
+    "art": {
+      "source": "art-source/ashen-labyrinth/battle-bestiary/bag-of-winds/painting.png",
+      "editable": "art-source/ashen-labyrinth/battle-bestiary/bag-of-winds/bag-of-winds.spine",
+      "projectSHA256": "b2ff1a4e8ffd1c40c0f4997ed1eb138c9745096a9353f63c70af6652c4285f61",
+      "runtimeSHA256": "96a9894a7545b9e8c855cc09c1fa5d4f0f63a5ebe3d93c74ea17519aba423073",
+      "spine": "3.8.75",
+      "parts": 11,
+      "bones": 15,
+      "clips": {
+        "idle": 2.64,
+        "prepare": 0.88,
+        "attack": 0.84,
+        "hurt": 0.4,
+        "death": 1.26
+      },
+      "reassembly": {
+        "visiblePixels": 97534,
+        "differentPixels": 0,
+        "missingPixels": 0
+      },
+      "meshParts": [
+        "belly",
+        "gusset"
+      ]
+    },
+    "combat": {
+      "mode": "原地",
+      "authoredImpactSeconds": 0.42,
+      "attackSeconds": 0.84,
+      "stationaryActorTravel": 0,
+      "closedBinding": "binding",
+      "realSurfaceDisplacement": {
+        "frontAtLoad": 7.999999999999986,
+        "backAtLoad": 27.694436729873956,
+        "frontAtImpact": -37.999997488749955,
+        "backAtImpact": -6.462033519370749,
+        "settle": 0,
+        "baseAndKnotDrift": 0
+      },
+      "observedHit": {
+        "slot": 0,
+        "turn": 2,
+        "kind": "attack",
+        "expected": 1,
+        "hp": [
+          10,
+          9
+        ],
+        "time": 0.4333333373069763,
+        "travel": 0,
+        "error": null
+      },
+      "attackEvents": 1,
+      "rangedEffects": 0,
+      "room": "floodedVault",
+      "backdrop": "flooded-vault",
+      "completion": {
+        "phase": "rewards",
+        "feedback": [
+          "0:idle",
+          "0:hurt",
+          "0:death"
+        ],
+        "source": "room-5-3",
+        "targets": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "compatibility": {
+      "replacedId": "spring-hippocamp",
+      "encounterSeed": 26,
+      "startingHp": 10,
+      "ordinaryFormations": 22,
+      "workshop": "旧怪物的自定义行动序列迁移到新 ID。若同时存在两个配置，使用风神皮囊的显式配置。",
+      "nativeSaveChecks": [
+        {
+          "reduced": false,
+          "guard": false,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 1
+          },
+          "healthAfter": 9,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0.4554000198841095,
+              "hp": 9,
+              "error": null
+            }
+          ],
+          "effects": [
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        },
+        {
+          "reduced": true,
+          "guard": false,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 1
+          },
+          "healthAfter": 9,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0,
+              "hp": 9,
+              "error": null
+            }
+          ],
+          "effects": [
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        },
+        {
+          "reduced": false,
+          "guard": true,
+          "start": {
+            "enemy": "bag-of-winds",
+            "name": "风神皮囊",
+            "health": 10,
+            "enemyHp": 6,
+            "turn": 2,
+            "pose": true,
+            "damage": 0
+          },
+          "healthAfter": 10,
+          "actions": [
+            {
+              "slot": 0,
+              "turn": 2,
+              "time": 0.4241999685764313,
+              "hp": 10,
+              "error": null
+            }
+          ],
+          "effects": [
+            "BlockBurst",
+            "FloatingText"
+          ],
+          "travel": 0,
+          "surfaceQueries": 0,
+          "persisted": "bag-of-winds",
+          "errors": []
+        }
+      ],
+      "restoredMapDeckAndBattle": "使用改动前写出的真实存档，逐字段比对恢复状态，保留随机状态、手牌、生命、意图与行动序号。"
+    },
+    "tests": {
+      "targetedPassed": 12,
+      "typecheck": "通过",
+      "architecture": "通过",
+      "webBuild": "通过",
+      "full": {
+        "total": 243,
+        "passed": 227,
+        "failed": 16,
+        "baseline": "本次变更前 242 项中有 16 项失败，失败项目逐一相同。"
+      }
+    },
+    "review": {
+      "movie": "art-source/ashen-labyrinth/battle-bestiary/preview/bag-of-winds-attack.gif",
+      "frames": 25,
+      "seconds": 1.36,
+      "lineup": "art-source/ashen-labyrinth/battle-bestiary/preview/underground-bestiary.jpg",
+      "sourceZip": "output/playwright/underground-bestiary/地下迷宫-十只怪物-Spine源文件.zip",
+      "sourceZipSHA256": "4649aca0fee29878ac1336d750dc3326ad43554b1637ec9e11835f7d2b08ef3b",
+      "preview": "http://127.0.0.1:7489/?seed=26&save=off&preview=encounter",
+      "visual": "已核对原地后壁蓄压、前壁出手、扎口和袋底固定、绳尾回摆、伤害、完全格挡及旧档续接。"
+    }
+  },
+  "undergroundBestiary20261129": {
+    "project": "The end",
+    "date": "2026-11-29",
+    "status": "SUPPORTED",
+    "revision": "feat/mgq/202611 @ 77e3817 加当前工作区",
+    "engine": "Pink/Cocos 4.0.0-beta.1 Web Desktop",
+    "scene": "assets/TheEnd.scene",
+    "buildLog": "temp/builder/log/web-desktop-build-1795927586782.log",
+    "mainBundleSHA256": "5468e8ab48845fce49d29ead028adbac2fbd382d8e109bdf5ccefc9e4f29f9a7",
+    "scope": "地下迷宫地图、十种新普通怪、两种新增双怪编组、原地与近身两类攻击及独立风袋压力动作。",
+    "artists": [
+      {
+        "name": "双首冥犬",
+        "id": "orthros-hound",
+        "attack": "低首前咬，高首错拍虚探",
+        "slots": 10,
+        "bones": 12,
+        "impactSeconds": 0.43,
+        "attackMovement": "近身"
+      },
+      {
+        "name": "金角穴鹿",
+        "id": "gilded-hind",
+        "attack": "折颈压角，向前顶撞",
+        "slots": 9,
+        "bones": 11,
+        "impactSeconds": 0.54,
+        "attackMovement": "近身"
+      },
+      {
+        "name": "燧牙山猪",
+        "id": "flint-boar",
+        "attack": "压低背脊，用獠牙上挑",
+        "slots": 10,
+        "bones": 12,
+        "impactSeconds": 0.51,
+        "attackMovement": "近身"
+      },
+      {
+        "name": "冥井巨蝎",
+        "id": "well-scorpion",
+        "attack": "原地屈尾甩刺",
+        "slots": 11,
+        "bones": 13,
+        "impactSeconds": 0.47,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "风神皮囊",
+        "id": "bag-of-winds",
+        "attack": "袋底与扎口固定，后壁先鼓，前壁绷紧",
+        "slots": 11,
+        "bones": 15,
+        "impactSeconds": 0.42,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "梭腹织蛛",
+        "id": "spindle-weaver",
+        "attack": "后足支撑，原地前钩",
+        "slots": 11,
+        "bones": 13,
+        "impactSeconds": 0.35,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "钟翼洞蝠",
+        "id": "bellwing-bat",
+        "attack": "双翼收拢后俯冲",
+        "slots": 9,
+        "bones": 11,
+        "impactSeconds": 0.36,
+        "attackMovement": "近身"
+      },
+      {
+        "name": "穹壳岩龟",
+        "id": "vault-tortoise",
+        "attack": "原地缩颈后探头",
+        "slots": 9,
+        "bones": 11,
+        "impactSeconds": 0.65,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "炉心三足鼎",
+        "id": "bronze-tripod",
+        "attack": "两足支撑，前足原地踏地",
+        "slots": 11,
+        "bones": 13,
+        "impactSeconds": 0.61,
+        "attackMovement": "原地"
+      },
+      {
+        "name": "余烬火蜥",
+        "id": "ember-newt",
+        "attack": "四足停驻，两节尾巴错拍甩动",
+        "slots": 10,
+        "bones": 12,
+        "impactSeconds": 0.39,
+        "attackMovement": "原地"
+      }
+    ],
+    "art": {
+      "spine": "3.8.75",
+      "actors": 10,
+      "parts": 101,
+      "authorBones": 123,
+      "atlasPages": 10,
+      "clips": 50,
+      "neutralDifferentPixels": 0,
+      "neutralMissingPixels": 0,
+      "source": "ImageGen 原始透明绘画，逐只手工登记部件轮廓、层级、轴点和出手时间。"
+    },
+    "map": {
+      "layers": 17,
+      "sceneTitle": "地下迷宫",
+      "newPaintings": 6,
+      "retainedInteriors": [
+        "沉水窟",
+        "沉潮井",
+        "沉灯庭"
+      ],
+      "uniqueBattleBackgrounds": 9,
+      "routeTexture": [
+        768,
+        2048
+      ],
+      "ordinarySingleSpecies": 19,
+      "ordinaryPairs": [
+        [
+          "stymphalian-bird",
+          "stymphalian-bird"
+        ],
+        [
+          "bellwing-bat",
+          "bellwing-bat"
+        ],
+        [
+          "spindle-weaver",
+          "ember-newt"
+        ]
+      ],
+      "ordinaryFormations": 22,
+      "elite": [
+        "gate-warden"
+      ]
+    },
+    "native": {
+      "cases": 23,
+      "resumedCases": 23,
+      "mediumViewport": [
+        1440,
+        900
+      ],
+      "compactViewport": [
+        1024,
+        768
+      ],
+      "stationaryOrdinarySpecies": 11,
+      "approachingOrdinarySpecies": 8,
+      "stationaryActorTravel": 0,
+      "enemyProjectiles": 0,
+      "evidence": "22 个普通编组与独立精英遭遇均经过原生路线图、敌方行动与读档。风袋、三足鼎与两种双怪还经过实际出牌和战后奖励。",
+      "windbag": "output/playwright/attack-movement-20261129/verification.json"
+    },
+    "verification": {
+      "targetedPassed": 12,
+      "typecheck": "通过",
+      "architecture": "通过",
+      "webBuild": "通过",
+      "unit": {
+        "total": 243,
+        "passed": 227,
+        "failed": 16,
+        "baseline": "本次变更前 242 项中有 16 项失败，失败项目逐一相同。"
+      }
+    },
+    "review": {
+      "lineup": "art-source/ashen-labyrinth/battle-bestiary/preview/underground-bestiary.jpg",
+      "movie": "art-source/ashen-labyrinth/battle-bestiary/preview/underground-attacks.gif",
+      "movieSeconds": 8.4,
+      "movieFrames": 82,
+      "nativeCases": "output/playwright/attack-movement-20261129/case-*.json",
+      "sources": "output/playwright/underground-bestiary/地下迷宫-十只怪物-Spine源文件.zip",
+      "sourceZipBytes": 24944934,
+      "sourceZipSHA256": "4649aca0fee29878ac1336d750dc3326ad43554b1637ec9e11835f7d2b08ef3b",
+      "visualStatus": "已检查正式场景、命中姿势、两种目标布局和地图可读性。玩家对造型、手感和数值的最终评价待试玩。",
+      "windbag": "output/playwright/underground-bestiary/windbag-replacement.json",
+      "attackMovement": "output/playwright/attack-movement-20261129/verification.json"
+    }
+  },
   "mainRelicMerge20261211": {
     "project": "The end / emberwatch",
     "date": "2026-12-11",

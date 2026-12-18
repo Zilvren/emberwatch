@@ -5,10 +5,13 @@ const root = path.resolve(__dirname, '../..');
 const core = (file) => load(path.join(root, 'assets/game/core', file + '.ts'));
 const { Random } = core('Random');
 const { ENTRY_TIERS } = core('content/EntryTiers');
-const { LABYRINTH_ENEMIES, LABYRINTH_GROUP_HEALTH, defaultEnemyPlan, nextEnemyStep, labyrinthEncounterPool } =
+const { LABYRINTH_ENEMIES, labyrinthEncounterPool } =
     core('content/LabyrinthEnemies');
-const { initialCalm, applyLabyrinthEffect, advanceCalmRound, bloodErosionDamage } = core('systems/LabyrinthCombat');
+const { initialCalm, applyLabyrinthEffect, advanceCalmRound } = core('systems/LabyrinthCombat');
+const { nextEnemyStep, bloodErosionDamage } = core('queries/BattleQueries');
 const catalog = require('../../assets/resources/data/cards.json');
+const { activeEnemyPlan, validateEnemyCatalog } = core('content/EnemyCatalog');
+const { plans, formationHealth } = validateEnemyCatalog(require('../../assets/resources/data/enemies.json'));
 const tuning = require('../../docs/designs/underground-enemy-balance.json');
 const fx = tuning.effects;
 const cards = Object.fromEntries(catalog.cards.map((card) => [card.id, card]));
@@ -30,14 +33,13 @@ function intent(enemy) {
 }
 const hitting = (enemy) => ['attack', 'heavy', 'gate'].includes(intent(enemy));
 function member(id, hpOverride, offset, mode) {
-    const old = LABYRINTH_ENEMIES[id],
-        draft = tuning.enemies[id];
-    const plan = catalog.labyrinth.enemyActions?.[id] ?? defaultEnemyPlan(id);
+    const draft = tuning.enemies[id];
+    const plan = activeEnemyPlan(plans[id]);
     const current = mode === 'live',
         trait = mode === 'draft' ? id : '';
     const declared = current ? {} : draft;
     const actions = declared.actions ?? plan.actions,
-        max = hpOverride ?? declared.hp ?? old.hp;
+        max = hpOverride ?? declared.hp ?? plans[id].hp;
     return {
         id,
         trait,
@@ -151,7 +153,7 @@ function start(formation, seed, opts = {}) {
     const { tier = 'standard', profile = 'starter', mode = 'draft' } = opts;
     const rng = new Random(Math.imul(seed, 0x9e3779b1));
     const deck = (profile === 'field' ? fieldDeck : starter).map((kind, id) => ({ kind, id }));
-    const group = (mode === 'live' ? LABYRINTH_GROUP_HEALTH[formation] : tuning.groupHp[formation]) ?? [];
+    const group = (mode === 'live' ? formationHealth[formation] : tuning.groupHp[formation]) ?? [];
     const foes = formation.split('+').map((id, i) => member(id, opts.hp?.[i] ?? group[i], i, mode));
     const state = {
         foes,

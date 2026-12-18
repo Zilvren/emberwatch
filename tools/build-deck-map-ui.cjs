@@ -472,7 +472,7 @@ if (mode === '--entry-popup') {
         const loadout = g.node('RelicLoadout', g.root, 0, 0, 1050, 190);
         const line = g.shape('RelicDivider', 0, -20, 1010, 1, '93876e', 130);
         move(g, line, loadout);
-        const slot = label(g, 'RelicSlot', '遗物槽   0 / 1', 720, 499, 540, 38, 25, 'eee7d8', true, loadout);
+        const slot = label(g, 'RelicSlot', '遗物槽   — / —', 720, 499, 540, 38, 25, 'eee7d8', true, loadout);
         const choices = ['empty', 'one', 'two', 'three'].map((id, index) =>
             action(g, 'entry-relic-' + id, index ? '' : '不带遗物', 330 + index * 260, 560, 230, 54,
                 index ? 'secondary' : 'primary', false, loadout));
@@ -521,7 +521,7 @@ if (mode === '--connect-stamina') {
         const value = label(
                 battle,
                 'StaminaValue',
-                '3/3',
+                '—/—',
                 720,
                 452,
                 86,
@@ -534,7 +534,7 @@ if (mode === '--connect-stamina') {
             hint = label(
                 battle,
                 'StaminaHint',
-                '每回合 3',
+                '每回合 —',
                 720,
                 477,
                 86,
@@ -581,7 +581,7 @@ for (const file of [cardFile, pointFile, mapFile, mapPopupFile]) uuid(file);
         const v = viewport(g, 'CardGridViewport', 720, 490, 1240, 570);
         const hint = label(g, 'GridHint', '', 720, 802, 1100, 26, 16, 'd0cdbf');
         const edit = action(g, 'bag-mode', '整理出战牌', 1035, 852, 210, 44, 'primary');
-        const supply = action(g, 'discard-supply', '丢弃 1 物资', 420, 852, 200, 44, 'secondary');
+        const supply = action(g, 'discard-supply', '丢弃物资', 420, 852, 200, 44, 'secondary');
         const footerClose = action(g, 'modal-close', '返回游戏', 1260, 852, 180, 44, 'secondary');
         const reader = g.node('CardReader', g.root, 0, 0, 1440, 900);
         const readerShade = background(g, 'ReaderScrim', '151d17', 245, reader);

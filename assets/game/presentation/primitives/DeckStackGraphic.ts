@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import { _decorator, Color, Component, Graphics, JsonAsset, Node, Sprite, SpriteFrame, Tween, tween, UITransform, Vec3 } from 'cc';
 const { ccclass, property, requireComponent, executeInEditMode } = _decorator;
 
@@ -54,7 +55,7 @@ export class DeckStackGraphic extends Component {
         this.count = count;
         if (this.rearLeaf) this.rearLeaf.active = count >= 3;
         if (this.middleLeaf) this.middleLeaf.active = count >= 2;
-        if (this.painted) this.painted.color = count ? Color.WHITE : new Color(228, 220, 224);
+        if (this.painted) this.painted.color = count ? Color.WHITE : inkColor(pigment.DeckStackGraphic.setCountPaintedColor);
     }
     onEnable(): void {
         this.node.on(Node.EventType.SIZE_CHANGED, this.redraw, this);
@@ -73,7 +74,7 @@ export class DeckStackGraphic extends Component {
         if (this.painted) return;
         const w = size.width / 2 - 5,
             h = size.height / 2 - 5,
-            colors = this.theme?.json.colors,
+            colors = this.theme?.json?.colors,
             paper = new Color().fromHEX(colors?.paper ?? '#e2dac7'),
             shade = new Color().fromHEX(colors?.paperShade ?? '#c7c1af'),
             ink = new Color().fromHEX(colors?.line ?? '#727263');

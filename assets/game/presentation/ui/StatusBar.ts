@@ -1,3 +1,5 @@
+import artwork from '../../core/content/artwork.json';
+import { pigment, hudStyle } from '../Palette';
 import { _decorator, Color, Component, JsonAsset, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
 import { PaperPanel } from '../primitives/PaperPanel';
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
@@ -25,6 +27,7 @@ export class StatusBar extends Component {
     @property(UIProgress) healthMeter: UIProgress | null = null;
     @property(ButtonAction) rulesNotice: ButtonAction | null = null;
     @property(Node) recipeButton: Node | null = null;
+    private suppliesInk: Color | null = null;
     private input = { ...defaultStatus };
     private values = statusBarView(this.input);
     private geometry = statusBarLayout(1440);
@@ -60,17 +63,22 @@ export class StatusBar extends Component {
             this.round.string = data.round;
             this.round.node.active = !!data.round;
         }
-        if (this.supplies) this.supplies.string = data.supplies;
+        if (this.supplies) {
+            this.supplies.string = data.supplies;
+            if (!this.suppliesInk) this.suppliesInk = this.supplies.color.clone();
+            this.supplies.color = data.suppliesTone === 'warning'
+                ? new Color().fromHEX(hudStyle.warning) : this.suppliesInk;
+        }
         if (this.health) {
             this.health.string = data.health;
-            this.health.color = new Color().fromHEX(data.healthTone === 'danger' ? '#ff9991' : '#f5e6db');
+            this.health.color = new Color().fromHEX(data.healthTone === 'danger' ? pigment.StatusBar.danger : pigment.StatusBar.health);
         }
         const saved = this.sections[0]?.getChildByName('SaveGlyph')?.getComponent(Sprite);
         if (saved && this.icons) {
-            saved.spriteFrame = this.icons.getSpriteFrame('ic-' + data.saveSymbol);
-            saved.color = new Color().fromHEX(data.saveTone === 'danger' ? '#ff9991' : '#cfb897');
+            saved.spriteFrame = this.icons.getSpriteFrame('ic-' + (artwork.controls as Record<string, string>)[data.saveSymbol]);
+            saved.color = new Color().fromHEX(data.saveTone === 'danger' ? pigment.StatusBar.danger : data.saveTone === 'warning' ? hudStyle.warning : pigment.StatusBar.save);
         }
-        this.bag?.getComponent(ButtonAction)?.setText(data.bag);
+        this.bag?.getComponent(ButtonAction)?.setText(data.bag,input.deckCount);
         if (this.rulesNotice) {
             this.rulesNotice.node.active = !!data.rulesNotice;
             this.rulesNotice.setText(data.rulesNotice);
@@ -80,8 +88,8 @@ export class StatusBar extends Component {
             if (action && action.enabled !== input.actionsEnabled) action.setEnabled(input.actionsEnabled);
         }
         if (this.healthMeter) {
-            this.healthMeter.filledColor = new Color().fromHEX('#dc9395');
-            this.healthMeter.emptyColor = new Color().fromHEX('#54444d');
+            this.healthMeter.filledColor = new Color().fromHEX(pigment.StatusBar.healthBar);
+            this.healthMeter.emptyColor = new Color().fromHEX(pigment.StatusBar.emptyBar);
             this.healthMeter.setRatio(data.healthRatio);
         }
     }
@@ -95,6 +103,15 @@ export class StatusBar extends Component {
         if (this.lintel) this.lintel.getComponent(UITransform)?.setContentSize(grid.width - 10, grid.height - 6);
         else this.paper?.redraw();
         const numbers = [null, this.day, this.supplies, this.health];
+        for (const label of [...numbers, this.round]) if (label) label.fontSize = hudStyle.valueSize;
+        for (const section of this.sections) {
+            for (const item of section.children) {
+                const label = item.getComponent(Label);
+                if (!label) continue;
+                if (/Title$/.test(item.name)) label.fontSize = hudStyle.labelSize;
+                else if (/Hint$/.test(item.name)) label.fontSize = hudStyle.hintSize;
+            }
+        }
         this.sections.forEach((section, i) => {
             const slot = grid.sections[i];
             if (!slot.width) return;

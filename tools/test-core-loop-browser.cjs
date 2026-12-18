@@ -1,34 +1,32 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-let playwright;
-const candidates = [process.env.PLAYWRIGHT_MODULE, 'playwright'];
-if (process.env.USERPROFILE) candidates.push(path.join(process.env.USERPROFILE,
-    '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
-for (const candidate of candidates.filter(Boolean)) {
-    try { playwright = require(candidate); break; } catch (error) {
-        if (error.code !== 'MODULE_NOT_FOUND') throw error;
-    }
+const active = new Map([
+    ['browser-core-loop', ''], ['browser-card-foley', 'foley'], ['browser-labyrinth-audio', 'music'],
+]);
+const selected = process.argv[2] || process.env.CORE_LOOP_BROWSER_SCENARIO || 'browser-core-loop';
+if (active.has(selected)) {
+    const result = require('node:child_process').spawnSync(process.execPath,
+        [path.join(__dirname, 'test-production-web.cjs'), active.get(selected)].filter(Boolean), { stdio: 'inherit' });
+    if (result.error) throw result.error;
+    process.exit(result.status ?? 1);
 }
-if (!playwright) throw new Error('Install Playwright or set PLAYWRIGHT_MODULE to the bundled runtime package.');
-const { chromium } = playwright;
+const { chromium } = require('playwright');
 const executable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || [
     'C:/Program Files/Google/Chrome/Application/chrome.exe',
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
 ].find(file => fs.existsSync(file));
-const scenarioName = process.argv[2] || process.env.CORE_LOOP_BROWSER_SCENARIO || 'browser-core-loop';
+const scenarioName = selected;
 if (!/^browser-[a-z0-9-]+$/.test(scenarioName)) throw new Error('Invalid browser scenario name');
 const baseUrl = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:7457/';
-const relativeOutput = 'output/playwright/core-loop' + (scenarioName === 'browser-core-loop' ? '' : '/' + scenarioName);
+const relativeOutput = 'output/playwright/core-loop/' + scenarioName;
 const output = path.join(root, relativeOutput);
 fs.mkdirSync(output, { recursive: true });
 const report = {
     project: 'The end', date: new Date().toISOString(), passed: false,
     platform: 'Pink/Cocos web-desktop', viewports: ['1440x900', '1024x768'],
     scenario: scenarioName,
-    preparation: scenarioName === 'browser-core-loop'
-        ? 'Isolated browser context, completed-map and fatal-damage fixtures, and native buttons for departure, enemy turn and repair. Defeat returns automatically.'
-        : 'Isolated browser context; native regression scenario with real mouse input.',
+    preparation: 'Archived QA scenario using isolated browser storage.',
     runtimeErrors: [], consoleErrors: [],
 };
 (async () => {

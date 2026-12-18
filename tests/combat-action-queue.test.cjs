@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const load = require('../tools/load-ts.cjs').createLoader();
+const load = require('../tools/load-ts.cjs').createGameLoader();
 const { installCatalog, validateCatalog } = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
 const { CombatActionQueue } = load(path.join(root, 'assets/game/core/systems/CombatActionQueue.ts'));
 const { calculateAttackDamage } = load(path.join(root, 'assets/game/core/systems/DamagePipeline.ts'));

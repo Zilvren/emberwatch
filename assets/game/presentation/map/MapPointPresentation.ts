@@ -1,8 +1,11 @@
+import { pigment, inkColor } from '../Palette';
 import { _decorator, Color, Component, Label } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { NodeKind, Route } from '../../core/SurvivalGame';
+import type { NodeKind, Route } from '../../core/RulesTypes';
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { ButtonAction } from '../ui/ButtonAction';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('MapPointPresentation');
 const { ccclass, property } = _decorator;
 @ccclass('MapPointPresentation')
 export class MapPointPresentation extends Component {
@@ -12,11 +15,11 @@ export class MapPointPresentation extends Component {
     @property(Label) status: Label | null = null;
     @property(ShapeGraphic) plate: ShapeGraphic | null = null;
     @property(ButtonAction) action: ButtonAction | null = null;
-    @property(Color) availableFill = new Color(121, 81, 57, 255);
-    @property(Color) visitedFill = new Color(66, 75, 59, 255);
-    @property(Color) lockedFill = new Color(60, 51, 55, 255);
-    @property(Color) availableOutline = new Color(239, 181, 111, 255);
-    @property(Color) normalOutline = new Color(102, 83, 79, 255);
+    @property(Color) availableFill = inkColor(pigment.MapPointPresentation.availableFill);
+    @property(Color) visitedFill = inkColor(pigment.MapPointPresentation.visitedFill);
+    @property(Color) lockedFill = inkColor(pigment.MapPointPresentation.lockedFill);
+    @property(Color) availableOutline = inkColor(pigment.MapPointPresentation.availableOutline);
+    @property(Color) normalOutline = inkColor(pigment.MapPointPresentation.normalOutline);
     refresh(game: GameReadModel): void {
         const kind = this.nodeKind as NodeKind,
             branch = this.branch as Route | '';
@@ -27,14 +30,14 @@ export class MapPointPresentation extends Component {
         if (this.marker) this.marker.string = visited ? '✓' : available ? '▶' : '◆';
         if (this.status)
             this.status.string = visited
-                ? '已完成'
+                ? say('done')
                 : available
-                  ? '点击进入'
+                  ? say('enter')
                   : excluded
-                    ? '另一条路线'
+                    ? say('other')
                     : game.scenario.nodes[kind]?.type === 'rest'
-                      ? '恢复 / 整理 / 丢弃现金'
-                      : '待探索';
+                      ? say('actions')
+                      : say('pending');
         if (this.plate) {
             this.plate.fill = visited
                 ? this.visitedFill

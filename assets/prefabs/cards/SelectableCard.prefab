@@ -1040,7 +1040,7 @@
       "b": 55,
       "a": 255
     },
-    "_string": "2",
+    "_string": "—",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -3720,7 +3720,7 @@
       "b": 84,
       "a": 255
     },
-    "_string": "负重 3",
+    "_string": "负重 —",
     "_horizontalAlign": 2,
     "_verticalAlign": 1,
     "_actualFontSize": 0,

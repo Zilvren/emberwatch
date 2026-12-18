@@ -1,86 +1,25 @@
+import limits from './limits.json';
+import rewards from './rewards.json';
 /** Card catalog schema shared by the game and local editor; no engine dependencies. */
+import { freezeData, snapshotData } from './ImmutableData';
 import { RecipeDefinition, validateRecipes } from './RecipeCatalog';
-import { isFistBattleReward, validateFistCard, validateFistSet, withFistVariants, type FistCard } from './FistCards';
-import { isLabyrinthEnemy, validEnemyActions, type EnemyActionPlan, type LabyrinthEnemyId } from './LabyrinthEnemies';
+import { isFistBattleReward, validateFistCard, validateFistSet, withFistVariants } from './FistCards';
 
-export type CardKind = string;
-export type EffectType = 'damage' | 'block' | 'heal' | 'equip' | 'draw' | 'strength' | 'skill' | 'power' | 'none';
-export type CardRole = 'basic' | 'normal' | 'temporary' | 'cash' | 'supply';
-export const CARD_RARITIES = ['common', 'rare', 'scarce'] as const;
-export type CardRarity = (typeof CARD_RARITIES)[number];
-export const BLOOD_EROSION_PERCENT = 10;
-const LABYRINTH_RULES = {
-    'blood-erosion': ['damage'],
-    calm: ['damage', 'block', 'skill'],
-    'temporary-calm': ['block', 'skill'],
-    'gain-stamina': ['skill'],
-    'next-skill-free': ['skill'],
-    'calm-block': ['block'],
-    'discard-to-top': ['block'],
-    'draw-on-defer': ['power'],
-    'temporary-to-block': ['skill'],
-    'raise-calm-limit': ['power'],
-    'calibrate-attack': ['skill'],
-    'block-per-spent-calm': ['skill'],
-    'deferred-damage': ['damage'],
-    'deferred-draw': ['block'],
-    'retain-hand': ['skill'],
-    'deferred-counter': ['block'],
-} as const;
-export type LabyrinthRule = keyof typeof LABYRINTH_RULES;
-export interface LabyrinthEffect {
-    rule: LabyrinthRule;
-    amount: number;
-    threshold?: number;
-}
-export interface LabyrinthCatalog {
-    starter: Readonly<Record<string, number>>;
-    discoveryPool: readonly string[];
-    enemyActions?: Partial<Record<LabyrinthEnemyId, EnemyActionPlan>>;
-}
-export interface RageEffect {
-    threshold: number;
-    damage?: number;
-    damagePercentMaxHp?: number;
-    copyDefenseTimes?: number;
-}
-export interface CardDefinition {
-    id: string;
-    name: string;
-    tag: string;
-    cost: number;
-    weight: number;
-    text: string;
-    summary?: string;
-    color: string;
-    art: string;
-    role: CardRole;
-    initialCount: number;
-    reward: boolean;
-    rewardWeight?: number;
-    rarity?: CardRarity;
-    weaponSlots?: number;
-    supplyValue?: number;
-    canSynthesize?: boolean;
-    synthesisOnly?: true;
-    oncePerBattle?: true;
-    chapter?: 'ashen-labyrinth';
-    fist?: FistCard;
-    effect: {
-        type: EffectType;
-        amount: number;
-        hits?: number;
-        equippedStrength?: number;
-        generatedCard?: string;
-        generatedCards?: readonly string[];
-        block?: number;
-        bonusWhen?: 'after-attack' | 'behind-cover';
-        bonus?: number;
-        extraDraw?: number;
-        rage?: RageEffect;
-        labyrinth?: LabyrinthEffect;
-    };
-}
+import { CARD_RARITIES, LABYRINTH_RULES, type CardDefinition, type CardKind, type CardRarity,
+    type CardRole, type EffectType, type LabyrinthCatalog, type LabyrinthRule } from './CardTypes';
+import { phrases } from './GameText';
+import { cardValues, displayCard, generatedCards } from './CardText';
+import { textIssues,renderText } from './RuleText';
+const say = phrases('CardCatalog');
+export { CARD_RARITIES } from './CardTypes';
+export type { CardDefinition, CardKind, CardRarity, CardRole, EffectType, LabyrinthCatalog,
+    LabyrinthEffect, LabyrinthRule, RageEffect } from './CardTypes';
+
+export const BLOOD_EROSION_PERCENT = limits.combat.bloodErosionPercent;
+export const RAGE_LIMIT = limits.combat.rageLimit;
+export const FIST_RECOVERY = limits.combat.fistRecovery;
+export const TEMPORARY_FIST_RECOVERY = limits.combat.temporaryFistRecovery;
+const maxWeight = limits.inventory.bagCapacity;
 export interface Catalog {
     version: number;
     fixedReward: string;
@@ -94,12 +33,13 @@ export const LABYRINTH_SPARE_PARTS = 'lab_spare_parts';
 export function runtimeCardDefinitions(catalog: Catalog): CardDefinition[] {
     const cards = withFistVariants(catalog.cards);
     if (catalog.labyrinth) cards.push({
-        id: LABYRINTH_SPARE_PARTS, name: '零件包', tag: '物资', cost: 0,
-        weight: 1, text: '带回营地后可兑换 1 点物资。', color: '#9aaf8c', art: 'cash',
-        role: 'supply', initialCount: 0, reward: false, supplyValue: 1, chapter: 'ashen-labyrinth',
+        ...rewards.spareParts, id: LABYRINTH_SPARE_PARTS, cost: 0,
+        role: 'supply', initialCount: 0, reward: false, chapter: 'ashen-labyrinth',
         effect: { type: 'none', amount: 0 },
     });
-    return cards;
+    const byId:Record<string,CardDefinition>=Object.create(null);
+    for(const card of cards) byId[card.id]=card;
+    return cards.map(card=>displayCard(card,byId));
 }
 export function isBattleCard(card: Pick<CardDefinition, 'role'>): boolean {
     return card.role === 'basic' || card.role === 'normal';
@@ -128,15 +68,15 @@ export function playableCard(card: CardDefinition): CardDefinition {
 }
 export const ART_IDS = ['attack', 'dodge', 'knife', 'evade', 'repair', 'heavy', 'slash', 'cash', 'rope', 'battery'];
 export const EFFECT_NAMES: Record<EffectType, string> = {
-    damage: '伤害',
-    block: '格挡',
-    heal: '修复',
-    equip: '装备',
-    draw: '抽牌',
-    strength: '获得力量',
-    skill: '技能',
-    power: '能力',
-    none: '遗物',
+    damage: say('damage'),
+    block: say('block'),
+    heal: say('heal'),
+    equip: say('equip'),
+    draw: say('draw'),
+    strength: say('strength'),
+    skill: say('skill'),
+    power: say('power'),
+    none: say('none'),
 };
 export const SYSTEM_ROLES: Record<string, CardRole> = {
     attack: 'basic',
@@ -149,12 +89,11 @@ export const REWARD_POOL: CardKind[] = [];
 export const INITIAL_DECK: CardKind[] = [];
 let current: Catalog | null = null;
 
-export function generatedCards(effect: CardDefinition['effect']): string[] {
-    if (effect.generatedCard && Array.isArray(effect.generatedCards) && effect.generatedCards.length === 1 && effect.generatedCards[0] !== effect.generatedCard)
-        return [effect.generatedCard];
-    if (Array.isArray(effect.generatedCards)) return effect.generatedCards.slice();
-    return effect.generatedCard ? [effect.generatedCard] : [];
+/** Explicit overrides let a one-slot weapon enable charge without changing its size. */
+export function chargesRage(card: Pick<CardDefinition, 'weaponSlots' | 'rageWeapon'>): boolean {
+    return card.rageWeapon ?? (card.weaponSlots ?? 1) >= 2;
 }
+export { generatedCards } from './CardText';
 
 export function blockAmount(effect: CardDefinition['effect']): number {
     return effect.type === 'block' ? effect.amount : effect.block ?? 0;
@@ -174,7 +113,7 @@ export class CatalogError extends Error {
 export function validateCatalog(raw: unknown): Catalog {
     const issues: string[] = [];
     if (!raw || typeof raw !== 'object') throw new CatalogError(['卡牌配置必须是对象。']);
-    const input = raw as Record<string, any>;
+    const input = raw as Record<string, unknown>;
     if (input.version !== 1) issues.push('不支持的配置版本。');
     if (!Array.isArray(input.cards) || input.cards.length < 4 || input.cards.length > 200) {
         throw new CatalogError(['卡牌数量必须为 4～200 张。']);
@@ -202,14 +141,14 @@ export function validateCatalog(raw: unknown): Catalog {
         seen.add(card.id);
         if (typeof card.name !== 'string' || !card.name.trim() || card.name.length > 18)
             issues.push(`${label}：名称需为 1～18 个字符。`);
-        if (typeof card.tag !== 'string' || card.tag.length > 32)
+        if (typeof card.tag !== 'string' || card.tag.length > 1024)
             issues.push(`${label}：分类说明不能超过 32 个字符。`);
-        if (typeof card.text !== 'string' || card.text.length > 80)
+        if (typeof card.text !== 'string' || card.text.length > 2048)
             issues.push(`${label}：详细描述需为 80 字以内的文本。`);
         if (card.summary !== undefined && typeof card.summary !== 'string')
             issues.push(`${label}：简述需为文本。`);
         if (!integer(card.cost, 0, 99)) issues.push(`${label}：费用需为 0～99 的整数。`);
-        if (!integer(card.weight, 0, 30)) issues.push(`${label}：重量需为 0～30 的整数。`);
+        if (!integer(card.weight, 0, maxWeight)) issues.push(`${label}：重量需为 0～${maxWeight} 的整数。`);
         if (!integer(card.initialCount, 0, 8)) issues.push(`${label}：初始数量需为 0～8 的整数。`);
         if (typeof card.reward !== 'boolean') issues.push(`${label}：奖励池设置无效。`);
         if (card.rarity !== undefined &&
@@ -219,12 +158,18 @@ export function validateCatalog(raw: unknown): Catalog {
             (typeof card.rewardWeight !== 'number' || !Number.isFinite(card.rewardWeight) ||
                 card.rewardWeight < 0.01 || card.rewardWeight > 100))
             issues.push(`${label}：奖励权重需为 0.01～100 的数值。`);
-        if (card.weaponSlots !== undefined && !integer(card.weaponSlots, 1, 2))
-            issues.push(`${label}：武器槽占用数需为 1～2 的整数。`);
+        if (card.weaponSlots !== undefined && !integer(card.weaponSlots, 1, limits.combat.weaponCapacity))
+            issues.push(`${label}：武器槽占用数需为 1～${limits.combat.weaponCapacity} 的整数。`);
+        if ((card.rageWeapon !== undefined && (card.effect?.type !== 'equip' || typeof card.rageWeapon !== 'boolean')) ||
+            (card.generateEvery !== undefined && (card.effect?.type !== 'equip' || !integer(card.generateEvery, 1, 99))))
+            issues.push(`${label}：武器蓄势开关或生成间隔无效。`);
         if (card.chapter !== undefined && (card.chapter !== 'ashen-labyrinth' || card.initialCount !== 0 ||
             !(card.role === 'supply' || (card.role === 'normal' && !card.reward))))
             issues.push(`${label}：地下迷宫战斗牌通过起手和发现牌组投放，物资卡通过搜刮投放。`);
         if (ART_IDS.indexOf(card.art) < 0) issues.push(`${label}：请选择现有插画。`);
+        if (card.artKey !== undefined &&
+            (typeof card.artKey !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(card.artKey)))
+            issues.push(`${label}：专用插画编号无效。`);
         if (typeof card.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(card.color))
             issues.push(`${label}：颜色格式无效。`);
         if (['basic', 'normal', 'temporary', 'cash', 'supply'].indexOf(card.role) < 0)
@@ -325,8 +270,8 @@ export function validateCatalog(raw: unknown): Catalog {
             issues.push(`${label}：只有普通牌和物资牌能进入奖励池。`);
         if (card.role === 'supply' && (card.initialCount || card.cost || effect.type !== 'none'))
             issues.push(`${label}：物资牌只从搜刮获得，初始数量和费用为 0，效果请选择“无”。`);
-        if (card.role === 'supply' && !integer(card.weight, 1, 30))
-            issues.push(`${label}：物资卡重量需为 1～30 的整数。`);
+        if (card.role === 'supply' && !integer(card.weight, 1, maxWeight))
+            issues.push(`${label}：物资卡重量需为 1～${maxWeight} 的整数。`);
         if (card.role === 'supply' && !integer(card.supplyValue ?? 1, 1, 999))
             issues.push(`${label}：物资牌必须设置 1～999 点兑换值。`);
         if (effect.type === 'none' && card.role !== 'cash' && card.role !== 'supply')
@@ -367,6 +312,7 @@ export function validateCatalog(raw: unknown): Catalog {
                 : {}),
             color: card.color,
             art: card.art,
+            ...(card.artKey ? { artKey: card.artKey } : {}),
             role: card.role,
             initialCount: card.initialCount,
             reward: card.reward,
@@ -375,6 +321,8 @@ export function validateCatalog(raw: unknown): Catalog {
             ...(card.synthesisOnly ? { synthesisOnly: true } : {}),
             ...(card.oncePerBattle ? { oncePerBattle: true } : {}),
             ...(effect.type === 'equip' ? { weaponSlots: card.weaponSlots ?? 1 } : {}),
+            ...(card.rageWeapon !== undefined ? { rageWeapon: card.rageWeapon } : {}),
+            ...(card.generateEvery !== undefined ? { generateEvery: card.generateEvery } : {}),
             ...(card.role === 'supply' ? { supplyValue: card.supplyValue ?? 1 } : {}),
             ...(card.canSynthesize === true ? { canSynthesize: true } : {}),
             ...(card.chapter ? { chapter: card.chapter } : {}),
@@ -409,6 +357,15 @@ export function validateCatalog(raw: unknown): Catalog {
     const definitions: Record<string, CardDefinition> = Object.create(null);
     for (const card of cards) definitions[card.id] = card;
     validateFistSet(cards, issues);
+    for(const card of cards) {
+        const fields=cardValues(card,definitions);
+        for(const [key,label,max] of [['tag','分类标签',32],['text','详细描述',80],['summary','卡面简述',Infinity]] as const){
+            const line=card[key];
+            if(typeof line!=='string')continue;
+            for(const issue of textIssues(line,fields))issues.push(card.name+'：'+label+' · '+issue);
+            if(renderText(line,fields).length>max)issues.push(card.name+'：'+label+'显示长度超过 '+max+' 字。');
+        }
+    }
     for (const card of cards) {
         if (card.effect.type !== 'equip') continue;
         const generated = generatedCards(card.effect);
@@ -427,7 +384,7 @@ export function validateCatalog(raw: unknown): Catalog {
     if (cards.reduce((sum, card) => sum + card.initialCount, 0) > 30)
         issues.push('初始卡牌数量不能超过 30 张。');
     const recipes = validateRecipes(input.recipes, definitions, issues);
-    const rawLabyrinth = input.labyrinth;
+    const rawLabyrinth = input.labyrinth as { starter?: Record<string, number>; discoveryPool?: unknown; enemyActions?: unknown } | undefined;
     let labyrinth: LabyrinthCatalog | undefined;
     if (rawLabyrinth !== undefined) {
         const eligibleStarter = (value: unknown) =>
@@ -445,31 +402,13 @@ export function validateCatalog(raw: unknown): Catalog {
             !discoveryPool.every(eligibleReward))
             issues.push('焦土迷宫奖励池需要引用不同的普通战斗牌。');
         else labyrinth = { starter: { ...starter }, discoveryPool: [...discoveryPool] };
-        const actions = rawLabyrinth?.enemyActions;
-        if (actions !== undefined) {
-            if (!actions || typeof actions !== 'object' || Array.isArray(actions)) {
-                issues.push('地下迷宫的怪物动作配置无效。');
-            } else {
-                const plans: NonNullable<LabyrinthCatalog['enemyActions']> = {};
-                for (const id of Object.keys(actions)) {
-                    const plan = actions[id] as EnemyActionPlan;
-                    const loopStart = plan?.loopStart ?? 0;
-                    if (!isLabyrinthEnemy(id) || !plan || !integer(plan.attack, 0, 100000) ||
-                        !integer(plan.strongAttack, 0, 100000) || !validEnemyActions(plan.actions) ||
-                        !integer(loopStart, 0, plan.actions.length - 1)) {
-                        issues.push(`${id} 的动作或伤害数值无效。`);
-                        continue;
-                    }
-                    plans[id] = { attack: plan.attack, strongAttack: plan.strongAttack, actions: [...plan.actions], loopStart };
-                }
-                if (labyrinth && Object.keys(plans).length) labyrinth.enemyActions = plans;
-            }
-        }
+        if (rawLabyrinth?.enemyActions !== undefined)
+            issues.push('怪物动作已移到 enemies.json，请在怪物动作页单独编辑。');
     }
     if (issues.length) throw new CatalogError(issues);
     return {
         version: 1,
-        fixedReward: input.fixedReward,
+        fixedReward: String(input.fixedReward),
         cards,
         recipes,
         ...(labyrinth ? { labyrinth } : {}),
@@ -477,12 +416,13 @@ export function validateCatalog(raw: unknown): Catalog {
 }
 
 export function installCatalog(raw: unknown): Catalog {
-    const next = validateCatalog(raw);
+    const next = snapshotData(validateCatalog(raw));
+    const definitions = runtimeCardDefinitions(next).map(card => freezeData(playableCard(card)));
     for (const id of Object.keys(CARD)) delete CARD[id];
     REWARD_POOL.length = 0;
     INITIAL_DECK.length = 0;
-    for (const card of runtimeCardDefinitions(next)) {
-        CARD[card.id] = playableCard(card);
+    for (const card of definitions) {
+        CARD[card.id] = card;
         if (card.reward && card.role !== 'supply' && !card.fist) REWARD_POOL.push(card.id);
         for (let count = 0; count < card.initialCount; count++) INITIAL_DECK.push(card.id);
     }
@@ -500,46 +440,48 @@ export function effectSummary(
     const effect = card.effect;
     let primary = '';
     if (effect.type === 'damage') {
-        primary = effect.hits ? `造成 ${effect.amount} 点伤害 ${effect.hits} 次` : `造成 ${effect.amount} 点伤害`;
-        if (effect.block) primary += `，获得 ${effect.block} 点格挡`;
-        if (effect.extraDraw) primary += `，抽 ${effect.extraDraw} 张`;
+        primary = effect.hits ? say('multiHit', effect.amount, effect.hits) : say('hit', effect.amount);
+        if (effect.block) primary += say('gainBlock', effect.block);
+        if (effect.extraDraw) primary += say('extraDraw', effect.extraDraw);
     }
-    if (effect.type === 'draw') primary = `抽 ${effect.amount} 张牌`;
-    if (effect.type === 'block') primary = `获得 ${effect.amount} 点格挡`;
-    if (effect.type === 'strength') primary = `本场获得 ${effect.amount} 点力量`;
-    if (effect.type === 'skill' && card.fist?.type === 'support') return card.text;
+    if (effect.type === 'draw') primary = say('drawAmount', effect.amount);
+    if (effect.type === 'block') primary = say('blockAmount', effect.amount);
+    if (effect.type === 'strength') primary = say('gainStrength', effect.amount);
+    if (effect.type === 'skill' && card.fist?.type === 'support') return displayCard(card,definitions).text;
     if (effect.labyrinth) {
         const { rule, amount, threshold } = effect.labyrinth;
         const effects: Record<LabyrinthRule, string> = {
-            'blood-erosion': `施加 ${amount} 蚀血`,
-            calm: `施加 ${amount} 层镇静`,
-            'temporary-calm': `施加 ${amount} 层临时镇静`,
-            'gain-stamina': `获得 ${amount} 体力，本场消耗`,
-            'next-skill-free': '本回合下一张技能牌免费',
-            'calm-block': `镇静达到 ${threshold} 层时再获得 ${amount} 格挡`,
-            'discard-to-top': '可将一张弃牌放到抽牌堆顶',
-            'draw-on-defer': `本场安排暂缓时抽 ${amount} 张牌`,
-            'temporary-to-block': `消耗所有临时镇静，每层获得 ${amount} 格挡`,
-            'raise-calm-limit': `本场镇静上限及自动暂缓门槛均提高 ${amount}`,
-            'calibrate-attack': '本回合下一张攻击伤害乘以出牌前的镇静层数，并消耗这些层',
-            'block-per-spent-calm': `本回合每消耗一层镇静获得 ${amount} 格挡`,
-            'deferred-damage': `敌人行动已暂缓时额外造成 ${amount} 伤害`,
-            'deferred-draw': `敌人行动已暂缓时抽 ${amount} 张牌`,
-            'retain-hand': '从手牌选一张留到下回合',
-            'deferred-counter': `本回合完全挡住那次暂缓的攻击时反击 ${amount}`,
+            'blood-erosion': say('erosion', amount),
+            calm: say('calm', amount),
+            'temporary-calm': say('temporaryCalm', amount),
+            'gain-stamina': say('stamina', amount),
+            'next-skill-free': say('freeSkill'),
+            'calm-block': say('calmBlock', threshold, amount),
+            'discard-to-top': say('discardToTop'),
+            'draw-on-defer': say('drawOnDefer', amount),
+            'temporary-to-block': say('convertBlock', amount),
+            'raise-calm-limit': say('raiseCalm', amount),
+            'calibrate-attack': say('calibrateAttack'),
+            'block-per-spent-calm': say('blockSpent', amount),
+            'deferred-damage': say('deferAttack', amount),
+            'deferred-draw': say('deferDraw', amount),
+            'retain-hand': say('retainCounter'),
+            'deferred-counter': say('counter', amount),
         };
         return [primary, effects[rule]].filter(Boolean).join('，');
     }
     if (primary) return primary;
-    if (effect.type === 'heal') return `恢复 ${effect.amount} 点血量`;
+    if (effect.type === 'heal') return say('healAmount', effect.amount);
     if (effect.type === 'equip') {
         const generated = generatedCards(effect).map(
             (id) => definitions[id]?.name ?? id
         );
-        const strength = effect.equippedStrength ? `装备时提供 ${effect.equippedStrength} 点力量。` : '';
-        return `${strength}下回合起每回合生成「${generated.join('」「')}」`;
+        const strength = effect.equippedStrength ? say('armedStrength', effect.equippedStrength) : '';
+        const delay = card.generateEvery ?? 1;
+        if (delay > 1) return say('intervalProducts', strength, delay, generated.join('」「'));
+        return say('products', strength, generated.join('」「'));
     }
-    return card.role === 'supply' ? `可兑换 ${card.supplyValue ?? 1} 物资点` : '只能在休整时丢弃';
+    return card.role === 'supply' ? say('redeem', card.supplyValue ?? 1) : say('discardLegacy');
 }
 /** Dark ink derived from the chosen accent keeps names legible on the paper card. */
 export function titleColor(accent: string): string {

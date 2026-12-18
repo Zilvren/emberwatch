@@ -1,7 +1,10 @@
 import { CardSet } from '../content/ContentRegistry';
+import rewards from '../content/rewards.json';
 import { countKinds, recipeAvailability } from '../content/RecipeCatalog';
 import { ActionResult, CardKind, OwnedCard } from '../RulesTypes';
-import { RuleFeedback, SynthesisState } from './RuleContext';
+import type { Feedback, SynthesisState } from './RuleContext';
+import { phrases } from '../content/GameText';
+const say = phrases('SynthesisRules');
 
 export class SynthesisRules {
     private previous?: {
@@ -14,17 +17,17 @@ export class SynthesisRules {
 
     constructor(
         private readonly state: SynthesisState,
-        private readonly feedback: RuleFeedback,
-        private readonly content: CardSet,
+        private readonly feedback: Feedback,
+        private readonly content: Pick<CardSet, 'cards' | 'catalog'>,
         private readonly newCard: (kind: CardKind) => OwnedCard
     ) {}
 
     blocked(mapUnlocked: boolean): string {
         if (this.state.phase === 'rest') return '';
-        if (this.state.phase === 'battle') return '战斗中仅可查看配方。';
+        if (this.state.phase === 'battle') return say('battleOnly');
         if (this.state.phase === 'map')
-            return mapUnlocked ? '' : '解锁对应的局外遗物后可在地图上合成。';
-        return '请在营地合成。';
+            return mapUnlocked ? '' : say('needRelic');
+        return say('location');
     }
 
     get canUndo(): boolean {
@@ -48,7 +51,7 @@ export class SynthesisRules {
             for (const material of next.materials) {
                 if (products.has(material.card) || currentMaterials.has(material.card)) continue;
                 if (this.content.cards[material.card]?.reward)
-                    boosts[material.card] = Math.max(2, boosts[material.card] ?? 1);
+                    boosts[material.card] = Math.max(rewards.synthesisBoost, boosts[material.card] ?? 1);
             }
         }
         boostedRecipes.push(recipeId);
@@ -59,9 +62,9 @@ export class SynthesisRules {
         const blocked = this.blocked(mapUnlocked);
         if (blocked) return this.feedback.result(false, blocked);
         const recipe = this.content.catalog.recipes?.find(({ id }) => id === recipeId);
-        if (!recipe) return this.feedback.result(false, '配方不存在。');
+        if (!recipe) return this.feedback.result(false, say('missingRecipe'));
         if (recipeAvailability(recipe, countKinds(this.state.cards)).status !== 'ready')
-            return this.feedback.result(false, '本局卡组缺少所需材料。');
+            return this.feedback.result(false, say('materialsMissing'));
 
         const needed = new Map(recipe.materials.map(({ card, count }) => [card, count]));
         const previousCards = this.state.cards;
@@ -82,7 +85,7 @@ export class SynthesisRules {
         const products = recipe.products.map(
             ({ card, count }) => `${this.content.cards[card].name} ×${count}`
         );
-        const message = `已合成 ${products.join('、')}，产物已加入本局卡组。`;
+        const message = say('success', products.join('、'));
         const result = this.feedback.result(true, message);
         this.previous = {
             cards: previousCards,
@@ -98,13 +101,13 @@ export class SynthesisRules {
         const blocked = this.blocked(mapUnlocked);
         if (blocked) return this.feedback.result(false, blocked);
         if (!this.previous || !this.canUndo)
-            return this.feedback.result(false, '当前没有可撤销的合成。');
+            return this.feedback.result(false, say('noUndo'));
         this.state.cards = this.previous.cards;
         this.state.synthesisRewardBoosts = this.previous.boosts;
         this.state.synthesisBoostedRecipes = this.previous.boostedRecipes;
         this.state.synthesisMaterialBoostedRecipes = this.previous.materialBoostedRecipes;
         this.close();
-        const message = '已撤销最近一次合成并归还材料。';
+        const message = say('undo');
         return this.feedback.result(true, message);
     }
 }

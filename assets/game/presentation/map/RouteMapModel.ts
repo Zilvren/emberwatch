@@ -1,8 +1,12 @@
+import { LABYRINTH_BOSS_ID } from '../../core/content/LabyrinthEnemies';
+import { SURVEY_SUPPLIES } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
 import { nodeTitle } from '../../core/content/GameScenario';
 import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
 import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('RouteMapModel');
 
 type ExpeditionMapView = NonNullable<GameReadModel['expeditionMap']>;
 
@@ -46,13 +50,13 @@ export interface RouteChoice {
 }
 
 function surveyHint(site?: GameReadModel['scenario']['nodes'][string], version?: number): string | undefined {
-    if (site?.type === 'scavenge' && version === 2) return '物资卡';
-    if (site?.type === 'scavenge') return site.supplyCard ? '物资卡' : site.discover ? '发现战斗牌' : '物资点';
+    if (site?.type === 'scavenge' && version === 2) return say('supply');
+    if (site?.type === 'scavenge') return site.supplyCard ? say('supply') : site.discover ? say('discovery') : say('points');
 }
 
 function labyrinthPointTitle(title: string, icon: MapIcon | 'home', state: RoutePointState, surveyed?: string): string {
     if (!surveyed && (icon === 'supply' || icon === 'scavenge') && state !== 'visited' && state !== 'current')
-        return '未知地点';
+        return say('unknown');
     return title;
 }
 
@@ -112,9 +116,9 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
               : available
                 ? 'available'
                 : 'locked';
-        const title = kind === 'home' ? '营地' : (game.scenario.nodes[kind]?.title ?? kind);
+        const title = kind === 'home' ? say('camp') : (game.scenario.nodes[kind]?.title ?? kind);
         const icon = kind === 'home' ? ('home' as const) : game.scenario.nodes[kind].icon;
-        const surveyed = available && game.carriedRelic === 'survey_map' ? surveyHint(game.scenario.nodes[kind]) : undefined;
+        const surveyed = available && SURVEY_SUPPLIES && game.carriedRelic === 'survey_map' ? surveyHint(game.scenario.nodes[kind]) : undefined;
         const point = {
             id,
             kind,
@@ -184,15 +188,15 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
 }
 
 function mazeChoices(game: GameReadModel, map: ExpeditionMapView, exits: readonly NodeKind[]): RouteChoice[] {
-    const surveyed = game.carriedRelic === 'survey_map';
+    const surveyed = SURVEY_SUPPLIES && game.carriedRelic === 'survey_map';
     return exits.map((id): RouteChoice => {
         const site = game.scenario.nodes[expeditionRoomId(map, id)];
         const icon = id === 'lampCourt' ? 'elite' : site.icon;
-        const title = id === 'lampCourt' ? '首领'
-            : icon === 'elite' ? '精英'
-            : site.type === 'battle' ? '战斗'
-            : site.type === 'rest' ? '休息'
-            : '搜刮';
+        const title = id === 'lampCourt' ? say('boss')
+            : icon === 'elite' ? say('elite')
+            : site.type === 'battle' ? say('battle')
+            : site.type === 'rest' ? say('rest')
+            : say('scavenge');
         let supplyRange: RouteChoice['supplyRange'];
         if (site.type === 'scavenge' && surveyed) {
             const cap = MAX_SUPPLY_POINTS - game.supplies;
@@ -246,7 +250,7 @@ function paintedExpedition(game: GameReadModel, map: ExpeditionMapView): RouteMa
     const edges = path.slice(1).map((id, i) => ({ from: path[i], to: id, visited: true, excluded: false }));
     const choices = mazeChoices(game, map, exits);
     if (game.phase === 'map' && game.currentNode === 'return' && map.deferredRewards)
-        choices.push({ action: 'enter-return', icon: 'home', title: '返回营地', detail: '' });
+        choices.push({ action: 'enter-return', icon: 'home', title: say('returnCamp'), detail: '' });
     return { points, edges, choices, height: 420 + finalLayer * 116, focusY: yAt(here.layer), campfireSteps };
 }
 
@@ -256,7 +260,7 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
     const available = game.phase === 'map' ? nextMapNodes(map, last) : [];
     const resumeRewards = map.deferredRewards?.source;
     const current = map.activeNode ?? (game.phase === 'map' && (available.length || resumeRewards) ? last : undefined);
-    const surveyed = game.carriedRelic === 'survey_map' ? nextMapNodes(map, map.activeNode ?? last) : [];
+    const surveyed = SURVEY_SUPPLIES && game.carriedRelic === 'survey_map' ? nextMapNodes(map, map.activeNode ?? last) : [];
     const visited = new Set(game.visited);
     const remaining = new Set(map.activeNode === null ? nextMapNodes(map, last) : [map.activeNode]);
     const path = map.activeNode === null ? game.visited : [...game.visited, map.activeNode];
@@ -273,7 +277,7 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
         const { id, layer, lane } = point;
         const room = pointRoomId(point);
         const site = game.scenario.nodes[room];
-        const boss = room === 'lampCourt';
+        const boss = id === 'lampCourt';
         let state: RoutePointState = 'excluded';
         if (id === current) state = 'current';
         else if (visited.has(id)) state = 'visited';
@@ -281,12 +285,12 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
         else if (remaining.has(id)) state = 'locked';
         const survey = surveyed.indexOf(id) >= 0 ? surveyHint(site, map.version) : undefined;
         return {
-            id, kind: room, title: boss ? nodeTitle(game.scenario, id, map) + ' · 首领'
+            id, kind: room, title: boss ? nodeTitle(game.scenario, id, map) + say('bossTitle')
                 : labyrinthPointTitle(nodeTitle(game.scenario, id, map), site.icon, state, survey), icon: site.icon, layer,
             x: lane * 196 + (layer > 0 && layer < top ? Math.sin(layer * 5 + lane) * 9 : 0),
             y: -(topMargin + (top - layer) * rowHeight),
             state, action: 'enter-' + id,
-            decisionHint: boss ? '沉灯庭守门者' : survey,
+            decisionHint: boss ? game.scenario.enemies[LABYRINTH_BOSS_ID]?.title : survey,
             ...(id === resumeRewards ? { resumeRewards: true } : {}),
         };
     });

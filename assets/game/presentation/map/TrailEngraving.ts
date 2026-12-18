@@ -1,3 +1,4 @@
+import { pigment } from '../Palette';
 import { Color, Graphics } from 'cc';
 import type { RouteChoice, RoutePointModel } from './RouteMapModel';
 
@@ -27,7 +28,7 @@ function band(g: Graphics, radius: number, width: number, color: Color, gap: num
 }
 
 function groundShadow(g: Graphics, glyphRadius: number): void {
-    g.fillColor = ink('#302938', 23);
+    g.fillColor = ink(pigment.TrailEngraving.groundShadowGFillColor, 23);
     for (const spread of [1, .76, .48]) {
         g.ellipse(glyphRadius * .14, -glyphRadius * .88,
             glyphRadius * .72 * spread, glyphRadius * .14 * spread);
@@ -42,8 +43,8 @@ export function drawChoiceShadow(g: Graphics): void {
 
 export function drawChoiceFocus(g: Graphics): void {
     g.clear();
-    band(g, 70, 4, ink('#37252c'), .22);
-    band(g, 70, 2, ink('#ffe6c5'), .22);
+    band(g, 70, 4, ink(pigment.TrailEngraving.drawChoiceFocusColor), .22);
+    band(g, 70, 2, ink(pigment.TrailEngraving.drawChoiceFocusColor2), .22);
 }
 
 export function drawMapSocket(g: Graphics, point: RoutePointModel): void {
@@ -53,9 +54,9 @@ export function drawMapSocket(g: Graphics, point: RoutePointModel): void {
     groundShadow(g, current || landmark ? 28 : 20);
     if (current) {
         const radius = 33;
-        band(g, radius, 2, ink('#f6d7b9'), .18);
+        band(g, radius, 2, ink(pigment.TrailEngraving.drawMapSocketColor), .18);
         if (point.state === 'current')
-            polygon(g, [-6, radius + 12, 6, radius + 12, 0, radius + 4], '#f6d7b9');
+            polygon(g, [-6, radius + 12, 6, radius + 12, 0, radius + 4], pigment.TrailEngraving.drawMapSocketColor);
     }
 }
 
@@ -71,8 +72,8 @@ export function drawChoiceImprint(g: Graphics, choice: RouteChoice): void {
         const count = Math.max(1, maximum);
         for (let i = 0; i < count; i++) {
             const x = -centerX + (i - (count - 1) / 2) * 11, y = -centerY - 54;
-            g.fillColor = ink(i < minimum ? '#ffdfa2' : '#382e36');
-            g.strokeColor = ink(maximum === 0 ? '#988775' : '#edc88c');
+            g.fillColor = ink(i < minimum ? pigment.TrailEngraving.drawChoiceImprintGFillColor : pigment.TrailEngraving.drawChoiceImprintGFillColor2);
+            g.strokeColor = ink(maximum === 0 ? pigment.TrailEngraving.drawChoiceImprintGStrokeColor : pigment.TrailEngraving.drawChoiceImprintGStrokeColor2);
             g.lineWidth = 1.4;
             g.circle(x, y, 3.5);
             g.fill();
@@ -99,7 +100,7 @@ export function drawFootsteps(g: Graphics, a: RoutePointModel, b: RoutePointMode
         const x = a.x + dx * t + Math.sin(Math.PI * t) * bow + side * ty;
         const y = a.y + dy * t - side * tx;
         // A short heel and wider toe alternate along the local direction of travel.
-        g.strokeColor = ink('#514254', 218);
+        g.strokeColor = ink(pigment.TrailEngraving.drawFootstepsGStrokeColor, 218);
         g.lineWidth = 4.8;
         g.moveTo(x, y);
         g.lineTo(x + tx * 3.6, y + ty * 3.6);
@@ -107,7 +108,7 @@ export function drawFootsteps(g: Graphics, a: RoutePointModel, b: RoutePointMode
         g.fillColor = g.strokeColor;
         g.circle(x - tx * 3.4, y - ty * 3.4, 1.55);
         g.fill();
-        g.strokeColor = ink('#ddbc9e', 224);
+        g.strokeColor = ink(pigment.TrailEngraving.drawFootstepsGStrokeColor2, 224);
         g.lineWidth = 2.2;
         g.moveTo(x - .7, y + .6);
         g.lineTo(x + tx * 3.3 - .7, y + ty * 3.3 + .6);

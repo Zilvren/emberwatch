@@ -3,6 +3,7 @@
   "platform": "web-desktop",
   "buildPath": "project://build",
   "outputName": "web-desktop",
+  "mainBundleCompressionType": "merge_dep",
   "designResolution": {
     "width": 1440,
     "height": 900,

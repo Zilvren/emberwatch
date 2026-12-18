@@ -1,8 +1,10 @@
 import { _decorator, Component, Label, Node } from 'cc';
-import { atGateCamp, campRelic, stockedCampRelics, type CampRelicId } from '../../core/content/GateCamp';
+import { atGateCamp, RELIC_SLOT_COUNT, campRelic, stockedCampRelics, type CampRelicId } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ENTRY_TIER_IDS, ENTRY_TIERS, EntryTierId } from '../../core/content/EntryTiers';
 import { ButtonAction } from './ButtonAction';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('EntrySelection');
 const { ccclass, property } = _decorator;
 
 @ccclass('EntrySelection')
@@ -22,17 +24,17 @@ export class EntrySelection extends Component {
             button.actionId = 'entry-tier-' + tier.id;
             const price =
                 game.supplies < tier.cost
-                    ? `还差 ${tier.cost - game.supplies} 物资`
-                    : `入场 ${tier.cost} 物资`;
-            button.setText(`${tier.name}\n${price}\n每回合 ${tier.stamina} 体力`);
+                    ? say('missing', tier.cost - game.supplies)
+                    : say('price', tier.cost);
+            button.setText(say('tier', tier.name, price, tier.stamina));
             button.setEnabled(game.supplies >= tier.cost);
             button.setVariant(tier.id === selection ? 'primary' : 'secondary');
         });
         const tier = ENTRY_TIERS[selection];
-        if (this.summary) this.summary.string = `营地物资 ${game.supplies} · 物资与战斗体力独立`;
+        if (this.summary) this.summary.string = say('supplies', game.supplies);
         if (this.detail)
-            this.detail.string = `${tier.name}档：入场只扣一次 ${tier.cost} 物资，余下 ${Math.max(0, game.supplies - tier.cost)}。\n每回合体力重置为 ${tier.stamina}，未用部分不累积。`;
-        this.confirm?.setText(`支付 ${tier.cost} 物资 · 出发`);
+            this.detail.string = say('summary', tier.name, tier.cost, Math.max(0, game.supplies - tier.cost), tier.stamina);
+        this.confirm?.setText(say('start', tier.cost), tier.cost);
         this.confirm?.setEnabled(game.supplies >= tier.cost);
         this.refreshRelics(game, selectedRelic);
     }
@@ -46,15 +48,15 @@ export class EntrySelection extends Component {
         if (!show) return;
         const stocked = stockedCampRelics(game.storedRelics);
         const relic = campRelic(selectedRelic);
-        this.relicSlot!.string = `遗物槽   ${relic ? 1 : 0} / 1`;
-        this.relicEffect!.string = relic?.effect ?? (stocked.length ? '' : '仓库暂无遗物');
+        this.relicSlot!.string = say('relicSlot', relic ? 1 : 0, RELIC_SLOT_COUNT);
+        this.relicEffect!.string = relic?.effect ?? (stocked.length ? '' : say('noRelics'));
         this.relicChoices.forEach((button, index) => {
             const item = stocked[index - 1];
             button.node.active = index === 0 || !!item;
             if (!button.node.active) return;
             button.node.setPosition((index - stocked.length / 2) * 260, -110);
             button.payload = item?.id ?? '';
-            button.setText(item ? `${item.name}  ×${game.storedRelics?.[item.id]}` : '不带遗物');
+            button.setText(item ? `${item.name}  ×${game.storedRelics?.[item.id]}` : say('none'));
             button.setVariant(item?.id === selectedRelic ? 'primary' : 'secondary');
         });
     }

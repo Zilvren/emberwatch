@@ -1,0 +1,197 @@
+.value-field {
+    gap: 7px;
+}
+.value-field > span {
+    flex-wrap: wrap;
+    gap: 3px;
+}
+.value-field > span small {
+    margin-left: auto;
+}
+.value-field .add-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--amber);
+    background: transparent;
+    border-radius: 4px;
+    padding: 1px 4px;
+}
+.value-field .add-value:hover {
+    background: var(--wash);
+}
+.value-field.editing :is(input, textarea) {
+    font-family: var(--sans);
+    letter-spacing: 0;
+}
+.value-field .resolved-copy {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--light);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    padding: 4px 0 4px 10px;
+    border-left: 2px solid #bf9d6f77;
+}
+.value-field .resolved-copy.invalid {
+    color: var(--red);
+    border-color: currentColor;
+}
+.value-field :is(.copy-sources:empty, [hidden]),
+.binding-dialog [hidden] {
+    display: none;
+}
+.copy-sources,
+.copy-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+.source-label,
+.copy-chips > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid #8bc9ba38;
+    border-radius: 5px;
+    font-size: 11px;
+    background: #8bc9ba0f;
+    color: #a2d6c6;
+    padding: 4px 7px;
+    max-width: 100%;
+    min-width: 0;
+    text-align: left;
+}
+.source-label:hover {
+    background: #8bc9ba22;
+}
+.source-label b {
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+.copy-chips > span {
+    overflow-wrap: anywhere;
+}
+.binding-dialog {
+    width: min(680px, 95vw);
+    max-height: 84dvh;
+}
+.binding-dialog .modal-body {
+    padding: 18px 22px;
+    scroll-padding: 100px;
+    overscroll-behavior: contain;
+}
+.binding-dialog .search {
+    height: 40px;
+    min-width: 0;
+}
+.binding-dialog .search input {
+    min-width: 0;
+}
+.binding-dialog .hint {
+    margin: 0 0 10px;
+}
+.binding-heading {
+    position: sticky;
+    top: -19px;
+    background: #1b1e25;
+    z-index: 2;
+    padding: 9px 1px 14px;
+}
+.binding-heading + .copy-rows {
+    margin-bottom: 4px;
+}
+.copy-row {
+    border-top: 1px solid var(--line);
+    padding: 15px 0;
+}
+.copy-row h3 small {
+    font-weight: 400;
+    color: var(--muted);
+    margin-inline-start: 9px;
+}
+.copy-row .section-head {
+    margin: 0;
+}
+.copy-row p,
+.copy-reading {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--light);
+    margin: 7px 0 10px;
+}
+.copy-reading:empty {
+    display: none;
+}
+.value-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 14px;
+}
+.value-grid > button {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+    text-align: left;
+    gap: 7px;
+    font-size: 13px;
+    padding: 12px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: #171920;
+    min-width: 0;
+}
+.value-grid > button[data-used='true'] {
+    border-color: #8bc9ba66;
+    background: #8bc9ba0d;
+}
+.value-grid > button:hover {
+    background: var(--wash);
+    border-color: var(--amber);
+}
+.value-grid b {
+    font-variant-numeric: tabular-nums;
+    color: var(--amber);
+    font-size: 14px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.value-grid small {
+    grid-column: 1/-1;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+    .binding-dialog .modal-body {
+        padding: 12px 14px;
+    }
+    .binding-heading {
+        top: -13px;
+    }
+    .value-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .value-field .add-value {
+        min-height: 25px;
+    }
+    .source-label {
+        padding: 6px 7px;
+    }
+}
+
+/* Leave space for the raw reference as well as the resolved category. */
+.base-panel > .fields:has(> .long-tag) {
+    grid-template-columns: minmax(0, 1fr);
+}
+

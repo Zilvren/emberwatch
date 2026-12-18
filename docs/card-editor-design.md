@@ -1,57 +1,76 @@
-# 卡牌 Web 编辑器设计与接入
+# The end 内容工坊设计与接入
 
-- 项目：The end，C:/Users/Knock/Desktop/The end
-- 日期：2026-11-14（Asia/Shanghai）；初稿日期：2026-11-13
-- 状态：已实现并验证。用户明确要求本地网页增删改，并在游戏中生效。
-- 代码：assets/CardCatalog.ts、assets/resources/data/cards.json、assets/SurvivalRules.ts、assets/SurvivalView.ts、assets/CardPresentation.ts、assets/InventoryRowPresentation.ts、tools/card-editor-server.cjs、tools/card-editor/
-- OpenViking：viking://~/resources/projects/the-end/designs/card-editor.md
+2026-12-18 · 已接入。适用于 Pink/Cocos 4.0.0-beta.1 和本地 Web 工坊。页面层级、快捷键、稿件恢复和试牌流程是本轮工程实现，最终使用感与视觉验收待用户确认。归档于 `viking://~/resources/projects/the-end/designs/card-editor.md`。
 
-## 已实现的界面
+## 操作模型
 
-左侧卡牌列表支持搜索、筛选、新增；中间显示实时卡面和卡组统计；右侧编辑属性、已有插画、颜色、效果和投放，支持复制及删除。状态栏显示未保存和保存结果，支持 Ctrl+S、离开提醒和手机宽度。
+用户要求尽可能在网页中编辑已分离或可以分离的数据。工坊用 16 个页面编辑 13 张表，覆盖玩法、文案、资源映射、音频、动效和主题。主入口仍为 `npm run cards`。旧的 `/?page=enemies`、`/?page=rewards`、`/?page=templates`、`/recipes` 和 `/supplies` 继续可用。详细字段和入口见[使用说明](card-editor-usage.md)。
 
-点击试玩后打开真实 COCOS 游戏弹窗。首次构建后，保存卡牌数据并重开试玩即可生效，当前对局保持原配置。测试验证了新增扣费 2 / 伤害 3，修改后扣费 1 / 伤害 4，删除后新对局无该 ID。
+- 顶部保持搜索、修改状态、撤销、重做、试玩和保存。Ctrl+K 可按内容定位，页面之间共享草稿。卡牌页左边找对象，中间查看卡面、说明、试配和版本对比，右边编辑基本属性、战斗效果、投放与引用。窄屏通过抽屉选牌，卡面和表单纵向排列。
+- 旧页面把当前牌和属性列表放在不同的滚动区域，常用伤害、费用和插画很难同时查看。新版把常调参数收进基本属性，具体机制按类型展开。装备改用有名称的临时牌选择和排序。配方树沿用规则层的关系查询，避免另写一套配方逻辑。
+- 卡库与投放页共用起手和奖励名单。普通与稀有用相对权重，罕见按组判定。预览图只解释曲线本身。备用物资、收招优先、候选数量和保底可以调整。怪物的当前方案、基础方案、分位血量和遭遇权重分别表达。双怪的键为前排与后排编号按顺序连接，重复行共享生命和编组权重，概率按相同组合的行数合计。
+- 章节房间与正式地图分开。正式出发从生成图按节点角色进入事件。战斗池和搜刮区间由遭遇与奖励表控制。旧路线、固定房间和地表名继续供兼容流程使用。新图按节点身份区分首领，换首领房间不会将它混入普通遭遇。地图预览调用 `ExtractionMap.ts` 的生成、种子和房间分配函数，按原生纵坐标方向转成 SVG。
+- 信息层级遵循[美术规范](designs/art-bible.md)与[定稿手牌](designs/ui/hand-template-final.png)。卡面用原生图集、已选帘形和缝边。武器及物资的稀有和罕见两色在网页试配。实际牌库插画按项目数据展示，不作为新画风的定稿依据。游戏界面的原生模板与插画重绘另行验收。
 
-## 2026-11-27 · 卡牌编辑页控件
+## 数据边界
 
-《The end》已实装。左栏名称／ID 和卡牌类型两个输入同时筛选。类型候选由共用效果名称、卡牌身份和焦土迷宫章节构成，支持直接输入、点选或用上下键与 Enter 确认。左栏数字显示当前结果数。
+| 文件 | 可调整的内容 | 关键约束 |
+| --- | --- | --- |
+| `assets/resources/data/cards.json` | 卡牌、配方、投放与起手、插画、武器槽占用、产牌周期、蓄势和效果 | 以 `CardCatalog.ts`、`CardTypes.ts`、`FistCards.ts` 和 `RecipeCatalog.ts` 校验。`artKey` 是可选的专用图集帧，`art` 保留回退用途。插画键不参与旧存档的卡牌指纹 |
+| `assets/resources/data/enemies.json` | 基础行动、覆盖方案、生命、编组血量 | `EnemyCatalog.ts` 校验。恢复默认只撤销覆盖，已开战的行动序列留在战斗快照 |
+| `assets/game/core/content/encounters.json` | 物种、原生形象、战后奖励、四类池、编组权重、行动首步和切换场数 | 新物种可复用已绑定的战斗角色。物种、方案、池和编组血量联动 |
+| `camp.json` | 入场与推荐、技能、遗物与加成、任务、仓库分页和对话 | 档位顺序、技能和遗物编号对应原生入口。紧急出发保留免费 |
+| `chapter.json` | 章节初值、房间、首层别名和兼容路线 | 已有存档身份和兼容地图引用受保护 |
+| `extraction.json` | 生成参数、区域风险、叶端序列、几何偏好、特殊节点、旧图配额与房间 | 使用真实生成器校验 48～72 个节点、3～4 条首领分支、1～2 个额外裂隙、1～8 处营火预算 |
+| `rewards.json` | 深度、品级权重与概率、搜刮点数和候选数、配套材料倍率、备用物资 | 随机抽样与保底仍由 `RewardRules.ts` 执行。合成奖励倍率保存在当趟进度 |
+| `limits.json` | 战斗与容量上限、蚀血、暂缓、蓄势、掩护、武器槽、拳法组合与候选池、预警 | 伤害、条件提示和读档校验使用同一份数据。背包按实际容量向上取整行数，默认格数不变 |
+| `texts.json` | 624 条游戏文案与 67 个原生标签 | `GameText.ts` 按组读取，`LabyrinthInterface.ts` 以界面预制体为起点，按子节点路径设置静态标签。若场景外层宿主名为预制体名加 `Host` 且只有这一个子节点，先进入预制体。重名标签按同一路径的出现序号区分。占位符按原生调用参数校验，保存状态图标使用独立的信号 |
+| `artwork.json` | 房间背景、层级选择、地图图集、插画别名、技能、行囊、遗物和控件图标 | 只允许现有原生资源。图集矩形、纹理、骨骼与资源标识归引擎与美术源文件管理 |
+| `sound.json` | 营火和配乐、交叉淡化、入场物种、翻牌变化、合成短音效 | `GameAudio.ts`、`LabyrinthAudio.ts` 和 `CampfireLoop.ts` 读取。网页试听独立于游戏的静音设置 |
+| `motion.json` | 手牌扇形、悬停、抽弃牌、结算展示、地图交互和过场 | `HandPresentation.ts`、`CardMotionCurves.ts` 和各原生表现组件使用。网页能预览节奏，骨骼与命中表现保留原生播放 |
+| `assets/ashen-labyrinth/interface/theme.json` | 卡面文字与挂点、按钮、弹窗、状态栏、页面容量、基础色和 35 组组件色板 | `Palette.ts` 提供颜色与尺寸。原生组件保留各自的自定义图标和特殊尺寸。旧模板中的悬停参考不覆盖动效页 |
 
-焦土迷宫卡牌的奖励池状态位于属性区顶部，整行可勾选。插画使用名称下拉框，右侧显示当前选中图的小缩略图。带专用图的卡牌把该字段标为「备用插画」，专用图用于中栏卡面。实现位于 `tools/card-editor/index.html`、`tools/card-editor/editor.js` 和 `tools/card-editor/editor.css`。
+未单列目录的表位于 `assets/game/core/content/`。保留原玩法数值和手牌默认挂点。主题中与实际界面不同的旧参考值按当前展示尺寸对齐，低物资提示使用状态栏警示色。以旧档为边界的编号、版本、原生绑定、可执行效果种类、命令语义和地图算法继续由程序管理。网页不写场景、骨骼、素材、运行态或玩家进度。调低上限、移动编组、改动卡组或删除对象可能使既有存档与新配置不兼容。兼容检查仍由 `RunSaveCodec.ts`、`SaveValidation.ts`、`MapSaveValidation.ts` 和 `BattleSaveValidation.ts` 执行。
 
-## 2026-11-27 · 奖励池编辑页
+## 本次检查与边界
 
-《The end》已实装。卡牌工坊的「奖励池」页配置正式地图焦土迷宫，沿用游戏行囊的整卡网格。桌面每行五张，窄屏自动减列。卡牌区可纵向滚动，加入状态筛选和保存操作留在上方。点卡牌或用键盘切换加入状态。「卡牌编辑」右侧和奖励池页共用同一份待存配置。工坊各页试玩进入焦土迷宫。
+- 拳法按基础招式的固定顺序匹配，不依赖打出顺序。18 种合法组合、补招和发现池、换架配对可配置。重复出拳和直拳与招架互斥仍按战斗逻辑处理。正式武器按装备回合分别计算下次生成，装备容量、蓄势资格和间隔可独立设置。
+- 前期、后期、精英与首领池默认按行等概率，全部权重为 1 时沿用原取样步骤。区域密度和分布修改通过同一生成器进入预览与新地图，已保存地图按原图校验。十七层路线保留固定编号，以配置绑定的房间加载事件。
+- `PageSettings.ts` 统一控制战斗选牌、牌堆、商店、配方与行囊的分页。翻页按钮与卡牌索引使用同一份容量。旧仓库页和商店页彼此独立。`PlayerControls.ts`、`RecipeCardView.ts` 与 `StatusBar.ts` 读取控件图标，页面只展示可用的原生图集帧。
+- 排版页按 224 × 340 设计坐标定位。`card-layout.js` 用指针捕获完成拖动，预览移动不逐帧写草稿，松开一次提交一条可撤销操作。`CardPresentation.ts` 和 `SupplyCardFace.ts` 将相同参数应用到实际卡面。手牌模板的美术验收不随工程改动而改变。
+- 工坊管理可复用的数据和资源引用。添加全新命令、技能行为、怪物骨骼、原生节点或地图算法仍需代码或原生资源接入。旧评审场景专用的样例、图集裁切坐标、引擎标识、存档校验和诊断错误不纳入正式玩法表。
 
-焦土迷宫使用 `labyrinth.discoveryPool` 存储单一奖励池，允许空名单。旧配置读取时合并先前已启用牌组中的卡牌，按原顺序去重，保存时写入新格式。远征出发时复制当前名单，已出发的存档按其中的快照恢复。规则见 `assets/game/core/content/CardCatalog.ts`、`assets/game/core/content/ContentRegistry.ts`、`assets/game/core/systems/ExplorationRules.ts`。历史卡牌的 `reward` 字段供兼容存档读取。
+## 2026-12-18 · 数值引用
 
-## 2026-11-27 · 怪物动作编辑页
+用户确认规则数值只在配置中维护一次，相关文案随配置变化。已接入网页、原生展示和存档兼容。当前数据在 28 张卡的 45 个字段和另外 8 处文案中使用 33 种命名引用，共 82 个引用位置。命名引用覆盖卡牌标签、简述、详情、营地技能与遗物、旧路线说明、备用物资和界面文案。临时战斗状态仍由调用端传参。
 
-《The end》已实装。工坊可为焦土迷宫的三只怪物配置现有三种动作的顺序、循环起点和两种攻击伤害。页面入口为 `/?page=enemies`，配置位于 `labyrinth.enemyActions`。默认值取自 `assets/game/core/content/LabyrinthEnemies.ts`，同一模块提供游戏与网页共用的怪物信息。
+- `assets/game/core/content/RuleText.ts` 把允许引用的全局配置列为字典，`CardText.ts` 和 `WorldText.ts` 加入对应卡牌、技能、遗物和路线的局部字段。数值按用途区分，哪怕两处相等也独立读取。百分比转为百分数，组合长度从实际连击路径统计，产牌时间从各件武器的间隔计算。
+- `GameText.ts` 同时处理运行时位置标记与命名引用。单次替换，结果不再插值。禁止表达式和任意属性路径。`CardCatalog.ts` 在生成运行时卡库时解析文字，持久化的定义保留模板。`CardViewModel.ts` 为网页、玩家手牌和说明生成一致的展示内容，比较模式左右分别取基准和草稿。
+- `tools/card-editor/value-fields.js` 负责选择来源、插入、预览、跳转和搜索。`auto-links.mjs` 只对有明确依据的输入和旧稿短语执行转换。`word-examples.js` 以现有设置和实际卡牌作为文案库示例。专名、叙事数字和未知句式不靠数字相等推测关系。
+- 原生预制体里 33 个数值样例改为无具体数值的占位或用途文字。体力、生命、费用、库存和回合显示取局内实际值，按钮数量单独传给 `ButtonAction`，允许重新排列标题而不误读数字。旧控件的显隐状态保持原样。
+- 纯文案修改不应破坏存档。`RunSaveCodec.ts` 新增排除卡牌标签、简述和详情的规则指纹，旧版指纹按既有目录前缀与实际物资、拳法引用复原。修改卡牌机制或稳定身份仍受兼容检查约束。
 
-战斗开始时把已配动作复制到战斗状态。实际执行后推进步骤。镇静暂缓期间保留当前步骤与意图。原无序列的战斗继续按开场普攻、后续蓄势与重击交替运行。游戏表现层根据战斗意图播放已有攻击和蓄势动画。`CombatRules.ts` 执行动作，`GameState.ts` 验证已保存序列，`GameRenderer.ts` 显示下一招。
+## 草稿和保存流程
 
-## 2026-11-28 · 普通战斗牌共用焦土迷宫奖励池
+`tools/card-editor/editor.js` 处理导航与事件，`workshop.js` 维护基准、修订号、草稿、最多 60 步撤销和按字段合并。`forms.js` 是控件层。卡牌与卡面、奖励、配方、怪物和世界数据分别由 `cards.js`、`faces.js`、`rewards.js`、`recipes.js`、`encounters.js` 和 `world.js` 维护。`proofread.js` 展示命名引用与当前值，并能按字段定位对应句子。`review.js` 展示差异，恢复和导入均经过预览。旧八表导出保留本次新增的字段和表。`author.js` 协调新增页面与全局搜索，`wording.js`、`visuals.js`、`sounds.js`、`distribution.js` 分别管理文案、视觉、声音和玩法配置。
 
-《The end》已实装。奖励池编辑以普通战斗牌身份校验投放资格。23 张迁入牌采用原 ID 和原效果，工坊统一编辑 `labyrinth.discoveryPool`。存档记录当趟名单，支持原先只校验焦土迷宫原生牌定义的存档签名。新版签名加入可用普通牌及其战斗临时牌定义。相关实现位于 `assets/game/core/content/CardCatalog.ts`、`assets/game/infrastructure/SaveRepository.ts` 及 `tools/card-editor/editor.js`。
+`tools/card-editor-server.cjs` 只接受本机访问，写入检查来源与 JSON 类型。文件和可共享脚本使用明确的允许列表。`tools/check-content.cjs` 和 `tools/load-ts.cjs` 将待提交的 11 张静态表注入隔离的规则模块图。这样同一批修改里的背包容量与物资重量、怪物编组与分位血量都按候选值一起验证。只缓存转译代码，不复用上次的定义实例。
 
-## 数据来源与规则
+| 接口 | 行为 |
+| --- | --- |
+| `GET /api/workshop`、`GET /api/<表名>` | 读取整批或单表及相应 SHA-256 修订号 |
+| `POST /api/validate`、`POST /api/inspect` | 校验变动与其余表的组合。后者还返回规范化结果，供导入和恢复对比 |
+| `PUT /api/<表名>`、`PUT /api/workshop` | 单表或多表写回。只发送已修改的表。修订冲突返回 409，内容错误返回 422 |
+| `GET /api/backups` | 列出本地备份批次。按已知批次编号读取原内容，浏览器不能指定磁盘路径 |
+| `GET /api/authoring`、`GET /media/…` | 可调参数的范围和单位、允许选择的原生资源与本地预览。`authoring.cjs` 在写回与命令行检查使用同一套限制 |
+| `POST /api/preview` | 验证后建立独立试玩快照，不写项目或备份 |
 
-原有八种 ID、数值、初始卡组、奖励池和装备生成关系曾写在规则代码里，卡面另有一份效果说明。本次将它们统一到 assets/resources/data/cards.json，避免只改文案而不改变效果。
+`catalog-store.cjs` 在落盘前验证整批和修订号。备份位于 `temp/card-editor-backups/`，临时文件与原文件同目录。逐个替换时重新核对磁盘内容。中途失败逆序恢复之前的替换，保留备份并报告需要人工核对的文件。文件系统不提供跨文件的断电原子性。相同标签页刷新可从会话存储恢复，浏览器关闭前可主动导出。发生外部更新时合并无冲突字段，同一字段和结构变化须选取版本。
 
-根节点保存 version、fixedReward、cards。每张牌保存 id、name、tag、cost、weight、text、color、art、role、initialCount、reward、effect。effect 支持 damage、block、heal、equip、none；装备引用已有临时牌的 ID。
+## 原生试玩
 
-CardCatalog.ts 是游戏、保存服务和网页共用的纯 TypeScript 模块，负责校验、效果说明、引用查询和配置安装。初始卡组由 initialCount 展开，奖励池由 reward 标志生成。SurvivalRules 按效果类型与参数执行；展示和交互按配置选名称、费用、重量、插画、目标与反馈。固定奖励提示和现金重量说明也绑定数据。现有卡牌 Prefab 与原生角色动画继续使用。
+`preview.cjs` 检查当前导出的 SystemJS 命名模块，对本次 HTTP 响应中的11 个 JSON 模块提供快照，构建目录保持原样。若导出结构变化导致无法精确定位全部模块，会停止试玩并报错。`GameContentLoader.ts` 按同一试玩编号加载卡牌与怪物，`GameDirector.ts` 安装整批定义。普通构建仍在编译时导入 11 张表并加载原生 JsonAsset。工坊最多保留最近 12 个启动快照，已加载的会话持有自己的定义。
 
-基础攻击、基础躲避、现金和系统挥砍保留系统身份与必要约束。基础能力免费、零重量并至少初始一张，现金初始一张。临时牌重量为 0，不进入初始卡组或奖励池。初始负重包含 10 点物资且不超过 30，奖励池至少保留一张普通牌。已保存 ID 保持稳定，避免引用失效。
+整局试玩从营地开始。指定怪物时只在快照中固定前期第一战。单牌试用通过 `presentation/dev/EncounterPreview.ts` 生成临时牌组，限定已存在的战斗牌。`GameSession.ts` 只在没有存档适配器的会话使用传入的试牌内容。首战继续走出发、地图和战斗的原生命令，正式起手表和存档均不变。试配颜色不会影响原生游戏数据。
 
-普通牌删除时连同初始和奖励池投放一起移除；固定奖励、装备生成关系仍引用的卡牌需先更换引用。中毒、召唤等新机制需要先扩展规则，不通过自由文本自动生成。默认八张牌与原有教学规则保持一致。
-
-## 本地服务与生效方式
-
-npm run cards 启动 tools/card-editor-server.cjs，只监听 127.0.0.1，默认端口 7460。GET /api/cards 返回配置和内容修订号；PUT /api/cards 验证全部配置、检查冲突、备份上一版后原子替换 JSON。错误或并发冲突不覆盖文件，备份在 temp/card-editor-backups/。
-
-服务提供编辑页面、现有插画、共享模块的浏览器转译版本和 /play/ 游戏入口。编辑器试玩以 cards=live 参数从同源接口读取最新保存的配置。普通游戏启动通过 resources.load 读取构建打包的 JsonAsset。初始化完成后才接受操作，读取失败明确报错。首次或游戏代码变更需要构建，单纯卡牌数据调整的本地试玩无需再次构建。
-
-## 验证与资料
-
-40 条规则与接口测试、网页 CRUD、实时游戏效果、删除保护、并发冲突、备份、手机布局及 A/B 路线回归通过。测试牌已清理，原始定义恢复。详见 docs/card-editor-verification.md、output/card-editor-verification.json；使用说明见 docs/card-editor-usage.md。本次更新复用初稿的 OpenViking URI。
+[回归与视觉记录](card-editor-verification.md) · [项目架构](architecture.md) · [开发流程](production-workflow.md)

@@ -1,7 +1,10 @@
 import { _decorator, Component, Node } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { intentDamage, nextEnemyAction, type EnemyView } from '../../core/content/LabyrinthEnemies';
+import { intentDamage, nextEnemyAction } from '../../core/queries/BattleQueries';
+import type { EnemyView } from '../../core/state/EnemyState';
 import { UIValue } from './UIValue';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('EnemyIntent');
 const { ccclass, property } = _decorator;
 
 @ccclass('EnemyIntent')
@@ -40,11 +43,11 @@ export class EnemyIntent extends Component {
         this.amount.setAlert(attacking);
         const damage = Math.max(0, incoming - availableBlock);
         let detail: string;
-        if (delayed) detail = '行动暂缓 · 你将获得一个额外回合';
-        else if (!attacking) detail = following === 'prepare' ? '下次继续蓄势' : `蓄势 · 下次攻击 ${nextDamage}`;
-        else if (!damage) detail = '已完全格挡';
-        else if (damage >= game.health) detail = '结束回合将失守';
-        else detail = `结束回合将受伤 ${damage}`;
+        if (delayed) detail = say('deferred');
+        else if (!attacking) detail = following === 'prepare' ? say('preparing') : say('charged', nextDamage);
+        else if (!damage) detail = say('blocked');
+        else if (damage >= game.health) detail = say('death');
+        else detail = say('hurt', damage);
         this.description.setValue(detail);
         this.enabled = canInspect;
     }

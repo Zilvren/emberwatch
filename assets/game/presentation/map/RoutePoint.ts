@@ -1,3 +1,4 @@
+import { pigment } from '../Palette';
 import { _decorator, Color, Component, Graphics, Node, Sprite, SpriteFrame, UITransform } from 'cc';
 import { ButtonAction } from '../ui/ButtonAction';
 import type { RoutePointModel } from './RouteMapModel';
@@ -77,15 +78,15 @@ export class RoutePoint extends Component {
         g.clear();
         if (this.labyrinth) {
             drawMapSocket(g, d);
-            if (this.glyph) this.glyph.color = new Color().fromHEX(active ? '#ffffff' :
-                visited ? '#bcb3ae' : d.state === 'excluded' ? '#817880' : '#e1cfb7');
+            if (this.glyph) this.glyph.color = new Color().fromHEX(active ? pigment.RoutePoint.drawGlyphColor :
+                visited ? pigment.RoutePoint.drawGlyphColor2 : d.state === 'excluded' ? pigment.RoutePoint.drawGlyphColor3 : pigment.RoutePoint.drawGlyphColor4);
             return;
         }
-        const ink = active ? '#6f5a34' : '#9c8799';
+        const ink = active ? pigment.RoutePoint.drawInk : pigment.RoutePoint.drawInk2;
         g.strokeColor = new Color().fromHEX(ink);
         g.lineWidth = active || this.hovering ? 2.2 : 1.7;
         if (active || visited || this.hovering) {
-            g.strokeColor = new Color().fromHEX(active ? '#a48a53' : '#858c70');
+            g.strokeColor = new Color().fromHEX(active ? pigment.RoutePoint.drawGStrokeColor : pigment.RoutePoint.drawGStrokeColor2);
             for (let i = 0; i <= 36; i++) {
                 const a = (i / 36) * Math.PI * 2,
                     r = 38 + Math.sin(a * 3 + 0.7) * 1.3;
@@ -97,7 +98,7 @@ export class RoutePoint extends Component {
             g.stroke();
         }
         g.strokeColor = new Color().fromHEX(ink);
-        g.fillColor = new Color().fromHEX(active ? '#c7b47f' : '#b8bba2');
+        g.fillColor = new Color().fromHEX(active ? pigment.RoutePoint.drawGFillColor : pigment.RoutePoint.drawGFillColor2);
         const line = (points: number[]) => {
             g.moveTo(points[0], points[1]);
             for (let i = 2; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
@@ -111,10 +112,10 @@ export class RoutePoint extends Component {
             g.fill();
             g.stroke();
         };
-        const paper = active ? '#cfbf98' : '#b9a6ba';
+        const paper = active ? pigment.RoutePoint.drawPaper : pigment.RoutePoint.drawPaper2;
         if (d.fieldSymbol === 'buoy') {
-            shape([-29, 5, -17, 17, 13, 18, 29, 5, 21, -8, -20, -8], '#a4bab0');
-            g.fillColor = new Color().fromHEX('#826236');
+            shape([-29, 5, -17, 17, 13, 18, 29, 5, 21, -8, -20, -8], pigment.RoutePoint.drawColor);
+            g.fillColor = new Color().fromHEX(pigment.RoutePoint.drawGFillColor3);
             g.circle(-17, 5, 4);
             g.fill();
             line([-17, -7, -24, -19, -31, -20]);
@@ -128,7 +129,7 @@ export class RoutePoint extends Component {
                 g.arc(0, 0, 25, a, a + 1.52, false);
                 g.stroke();
             }
-            g.fillColor = new Color().fromHEX('#61897d');
+            g.fillColor = new Color().fromHEX(pigment.RoutePoint.drawGFillColor4);
             g.circle(0, 0, 8);
             g.fill();
             g.lineWidth = 2;
@@ -136,7 +137,7 @@ export class RoutePoint extends Component {
         } else if (d.icon === 'battle' || d.icon === 'elite') {
             if (d.icon === 'elite') {
                 shape([-24, 24, 14, 29, 26, 18, 27, -18, 0, -28, -27, -18], paper);
-                shape([14, 29, 24, 35, 34, 22, 26, 18], '#aa947e');
+                shape([14, 29, 24, 35, 34, 22, 26, 18], pigment.RoutePoint.drawColor2);
                 g.fillColor = new Color().fromHEX(ink);
                 g.rect(-16, 5, 31, 9);
                 g.fill();
@@ -162,21 +163,21 @@ export class RoutePoint extends Component {
                 for (const x of [-5, 2, 8]) line([x, -15, x, -24]);
             }
         } else if (d.icon === 'rest') {
-            shape([-25, -24, -22, -16, 24, -25, 22, -31], '#aa947e');
-            shape([-25, -28, -23, -21, 22, -14, 25, -20], '#aa947e');
+            shape([-25, -24, -22, -16, 24, -25, 22, -31], pigment.RoutePoint.drawColor2);
+            shape([-25, -28, -23, -21, 22, -14, 25, -20], pigment.RoutePoint.drawColor2);
             shape(
                 [-17, -9, -22, 6, -9, 20, -3, 34, 12, 21, 21, 4, 13, -10],
-                active ? '#c2a16b' : '#bca982'
+                active ? pigment.RoutePoint.drawColor3 : pigment.RoutePoint.drawColor4
             );
-            shape([-5, -9, -8, 3, 3, 16, 9, 2, 4, -10], '#e2dac7');
+            shape([-5, -9, -8, 3, 3, 16, 9, 2, 4, -10], pigment.RoutePoint.drawColor5);
         } else if (d.icon === 'home') {
             shape([-22, 1, -22, -26, 23, -26, 23, 1], paper);
-            shape([-31, 0, -1, 30, 31, 1, 27, -4, -1, 21, -27, -5], '#8c927a');
-            shape([-8, -26, -8, -7, 8, -7, 8, -26], '#aa947e');
+            shape([-31, 0, -1, 30, 31, 1, 27, -4, -1, 21, -27, -5], pigment.RoutePoint.drawColor6);
+            shape([-8, -26, -8, -7, 8, -7, 8, -26], pigment.RoutePoint.drawColor2);
             line([-18, -10, -12, -10]);
         } else if (this.glyph) this.glyph.color = new Color().fromHEX(ink);
         if (visited) {
-            g.strokeColor = new Color().fromHEX('#687651');
+            g.strokeColor = new Color().fromHEX(pigment.RoutePoint.drawGStrokeColor3);
             g.lineWidth = 3;
             line([23, 29, 29, 22, 42, 37]);
         }

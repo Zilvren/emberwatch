@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import {
     _decorator, Color, Component, Graphics, instantiate, Label, Node, Prefab,
     ScrollView, Sprite, tween, Tween, UITransform, Vec2, Vec3, view,
@@ -8,6 +9,8 @@ import { visibleRouteMap, type RouteChoice, type RouteMapModel } from './RouteMa
 import { RoutePoint } from './RoutePoint';
 import { ParchmentOnionMap } from './ParchmentOnionMap';
 import { drawChoiceFocus, drawChoiceImprint, drawChoiceShadow, drawFootsteps } from './TrailEngraving';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('RouteMap');
 const { ccclass, property } = _decorator;
 
 @ccclass('RouteMap')
@@ -96,20 +99,20 @@ export class RouteMap extends Component {
         const canReturn = chooseExit || (canResume && game.currentNode === 'return');
         if (this.title) {
             this.title.node.active = !this.labyrinth;
-            this.title.string = '第 ' + game.day + ' 天 · ' + game.scenario.title;
+            this.title.string = say('day') + game.day + say('daySuffix') + game.scenario.title;
         }
         if (this.hint) {
             this.hint.node.active = !this.labyrinth && readonly;
-            this.hint.string = '滚动查看路线 · 关闭后继续探索';
+            this.hint.string = say('scroll');
         }
         if (this.close) this.close.node.active = readonly;
         if (this.enter) {
             this.enter.node.active = !readonly && (!this.labyrinth || canReturn);
             this.enter.setVariant(chooseExit ? 'secondary' : 'primary');
             this.enter.setText(
-                canReturn ? '返回营地' : game.currentNode === 'choice'
-                    ? '先选择一条路径'
-                    : '前往 · ' + (next?.title ?? '营地')
+                canReturn ? say('returnCamp') : game.currentNode === 'choice'
+                    ? say('choose')
+                    : say('travel') + (next?.title ?? say('camp'))
             );
             this.enter.setEnabled(
                 canReturn || (!!next && game.currentNode !== 'choice' && game.currentNode !== 'return')
@@ -119,8 +122,8 @@ export class RouteMap extends Component {
         if (this.exitSummary) {
             this.exitSummary.node.active = chooseExit;
             this.exitSummary.string = canResume
-                ? '奖励待领 · 点击当前地点可领取，离开本图会放弃余下奖励。'
-                : '下一张 · 地下迷宫，携带现有血量、牌组与物资。';
+                ? say('pending')
+                : say('descend');
         }
         for (const name of ['RoutePaper', 'RouteLegend']) {
             const node = this.node.getChildByName(name);
@@ -129,7 +132,7 @@ export class RouteMap extends Component {
         if (this.distance) {
             this.distance.node.active = model.campfireSteps !== undefined;
             if (model.campfireSteps !== undefined) this.distance.string = model.campfireSteps === 0
-                ? '下一步到篝火' : '距篝火 ' + model.campfireSteps + ' 步';
+                ? say('nextRest') : say('distance') + model.campfireSteps + say('steps');
         }
         const options: RouteChoice[] = model.choices ?? model.points.filter(p => p.state === 'available' && p.action)
             .map(p => ({ action: p.action, icon: p.icon, title: p.title, detail: p.decisionHint ?? '' }));
@@ -268,8 +271,8 @@ export class RouteMap extends Component {
                 continue;
             }
             g.fillColor = new Color().fromHEX(this.labyrinth ?
-                edge.available ? '#e8c99d' : edge.excluded ? '#776a72' : '#b8a593' :
-                edge.visited ? '#586e4b' : edge.excluded ? '#bab8a1' : field ? '#816e4c' : '#8b9177');
+                edge.available ? pigment.RouteMap.drawPathsGFillColor : edge.excluded ? pigment.RouteMap.drawPathsGFillColor2 : pigment.RouteMap.drawPathsGFillColor3 :
+                edge.visited ? pigment.RouteMap.drawPathsGFillColor4 : edge.excluded ? pigment.RouteMap.drawPathsGFillColor5 : field ? pigment.RouteMap.drawPathsGFillColor6 : pigment.RouteMap.drawPathsGFillColor7);
             const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 12);
             for (let i = 1; i < steps; i++) {
                 const t = i / steps;
@@ -282,7 +285,7 @@ export class RouteMap extends Component {
     private drawTideLines(g: Graphics, height: number): void {
         // Former shorelines and gauge ticks stay outside the playable routes.
         for (const side of [-1, 1]) {
-            g.strokeColor = new Color(69, 107, 104, 59);
+            g.strokeColor = inkColor(pigment.RouteMap.drawTideLinesGStrokeColor);
             for (let band = 0; band < 3; band++) {
                 g.lineWidth = band ? 1 : 2;
                 for (let y = 0; y <= height; y += 32) {

@@ -17,7 +17,7 @@ for (const [actor, definition] of Object.entries(manifest.actors)) {
             if (!entry) throw Error('Frame was not imported: ' + frame.name);
             frame.uuid = entry.uuid;
         }
-        const graph = read('assets/animations/PlayerUnarmedAttack.anim');
+        const graph = read('tools/editor-authoring/templates/actor-clip.json');
         const curve = graph.find(object => object.__type__ === 'cc.ObjectCurve');
         curve._times = sheet.frames.map(frame => frame.time); curve._values = sheet.frames.map(frame => asset(frame.uuid, 'cc.SpriteFrame'));
         if (action === 'idle') {
@@ -33,7 +33,7 @@ for (const [actor, definition] of Object.entries(manifest.actors)) {
             const hierarchy = add({ __type__: 'cc.animation.HierarchyPath', path: 'Visual' });
             const component = add({ __type__: 'cc.animation.ComponentPath', component: 'StableActorSprite' });
             const trackPath = add({ __type__: 'cc.animation.TrackPath', _paths: [ref(hierarchy), ref(component), 'breath'] });
-            const keyTemplate = read('assets/animations/PlayerUnarmedIdle.anim').find(object => object.__type__ === 'cc.RealCurve')._values[0];
+            const keyTemplate = graph.find(object => object.__type__ === 'cc.RealCurve')._values[0];
             const motionCurve = add({ __type__: 'cc.RealCurve', _times: Array.from({ length: 24 }, (_, i) => 3 * i / 23), _values: Array.from({ length: 24 }, (_, i) => ({ ...copy(keyTemplate), value: (1 - Math.cos(Math.PI * 2 * i / 23)) / 2 })), preExtrapolation: 1, postExtrapolation: 1 });
             const channel = add({ __type__: 'cc.animation.Channel', _curve: ref(motionCurve) });
             const track = add({ __type__: 'cc.animation.RealTrack', _binding: { __type__: 'cc.animation.TrackBinding', path: ref(trackPath) }, _channel: ref(channel) });

@@ -1,5 +1,8 @@
+import { pageSizes } from './PageSettings';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { countKinds, recipeAvailability } from '../../core/content/RecipeCatalog';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('RecipePanelModel');
 
 export type RecipeFilter = 'all' | 'ready' | 'partial';
 export interface RecipeBrowseState {
@@ -10,7 +13,7 @@ export interface RecipeBrowseState {
     recipeId: string;
     card: string;
 }
-export const recipePageSize = 6;
+export const recipePageSize = pageSizes.recipes;
 
 export function initialRecipeBrowse(): RecipeBrowseState {
     return { filter: 'all', category: '', byName: false, page: 0, recipeId: '', card: '' };
@@ -21,7 +24,7 @@ export function recipeBrowse(game: GameReadModel, browse: Readonly<RecipeBrowseS
     const counts = countKinds(game.cards);
     const recipes = game.content.catalog.recipes.map((recipe) => {
         const categories = recipe.products.map(
-            ({ card }) => definitions[card].tag.split('·')[0].trim() || '未分类'
+            ({ card }) => definitions[card].tag.split('·')[0].trim() || say('other')
         );
         const title = recipe.products
             .map(({ card, count }) => `${definitions[card].name}${count > 1 ? ` ×${count}` : ''}`)

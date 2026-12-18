@@ -1,3 +1,4 @@
+import sound from '../../core/content/sound.json';
 import { loadCampfireLoop } from './CampfireLoop';
 import { LabyrinthAudio } from './LabyrinthAudio';
 
@@ -104,7 +105,7 @@ export class GameAudio {
         source.connect(gain);
         gain.connect(ctx.destination);
         gain.gain.setValueAtTime(0, ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(0.021, ctx.currentTime + 2);
+        gain.gain.linearRampToValueAtTime(sound.campfire.volume, ctx.currentTime + sound.campfire.fadeIn);
         this.fire = source;
         this.fireGain = gain;
         source.start();
@@ -139,23 +140,16 @@ export class GameAudio {
                 gain = ctx.createGain();
             osc.connect(gain);
             gain.connect(this.effects);
-            const values = {
-                tap: [440, 320, 0.055],
-                attack: [180, 55, 0.14],
-                block: [620, 220, 0.13],
-                heal: [520, 880, 0.22],
-                loot: [660, 1050, 0.14],
-                enemy: [105, 42, 0.22],
-            }[kind];
-            osc.type = kind === 'attack' || kind === 'enemy' ? 'triangle' : 'sine';
+            const tone = sound.tones[kind];
+            osc.type = tone.wave as OscillatorType;
             const now = ctx.currentTime;
-            osc.frequency.setValueAtTime(values[0], now);
-            osc.frequency.exponentialRampToValueAtTime(values[1], now + values[2]);
+            osc.frequency.setValueAtTime(tone.start, now);
+            osc.frequency.exponentialRampToValueAtTime(tone.end, now + tone.seconds);
             gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.exponentialRampToValueAtTime(0.055, now + 0.008);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + values[2]);
+            gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, tone.peak), now + tone.attack);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + tone.seconds);
             osc.start(now);
-            osc.stop(now + values[2] + 0.01);
+            osc.stop(now + tone.seconds + 0.01);
         } catch {
             /* Browser audio restrictions must never block a game action. */
         }
@@ -165,7 +159,7 @@ export class GameAudio {
         if (!this.effects) return;
         if (!this.noiseBuffer || this.noiseBuffer.sampleRate !== ctx.sampleRate) {
             // Warm pink-shaped fallback noise (used only if draw-cards.wav is unavailable).
-            const length = Math.max(1, Math.floor(ctx.sampleRate * 0.18));
+            const length = Math.max(1, Math.floor(ctx.sampleRate * Math.max(0.18, sound.fallback.draw.seconds, sound.fallback.discard.seconds)));
             const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
             const data = buffer.getChannelData(0);
             let b0 = 0, b1 = 0, b2 = 0;
@@ -201,11 +195,8 @@ export class GameAudio {
             source.start(now + offset);
             source.stop(now + offset + duration + 0.015);
         };
-        if (kind === 'card-draw') {
-            burst(0, 260, 620, 0.13, 0.065);
-        } else {
-            burst(0, 560, 240, 0.105, 0.048);
-        }
+        const fallback = kind === 'card-draw' ? sound.fallback.draw : sound.fallback.discard;
+        if (fallback.peak > 0) burst(0, fallback.start, fallback.end, fallback.seconds, fallback.peak);
     }
     dispose(): void {
         this.labyrinth.dispose();

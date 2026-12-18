@@ -1,0 +1,85 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 营地白模</title>
+<style>
+*{box-sizing:border-box}body{background:#191919;color:#ededed;margin:0;font:14px/1.6 "Microsoft YaHei",sans-serif}main{max-width:1536px;margin:auto;padding:18px clamp(12px,3vw,42px)}
+header,nav,.bar,.row,footer,.toggles,.versions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:2px 0 13px}h1{font:600 25px "Noto Serif SC",serif;margin:0}h1 span{font:600 14px Georgia;letter-spacing:4px;margin-right:20px}nav{gap:5px}
+select{font:inherit;border:1px solid #555;color:#ddd;background:#222;padding:5px 8px;margin:0 0 0 12px;order:6}button,a{color:inherit;cursor:pointer;border:0;font:inherit;background:none}button{border:1px solid transparent;border-radius:2px;padding:4px 10px}a{color:#ccc;text-underline-offset:4px}button:hover{background:#383838}nav button[data-key^=F]{color:#bbb;border-color:#454545}nav button[data-key^=F][aria-pressed=true]{color:#121212}button:focus-visible,a:focus-visible{outline:1px solid white;outline-offset:3px}
+button[aria-pressed=true]{background:#eee;color:#171717}
+nav button b{font:italic 17px Georgia;margin-right:8px}nav span{color:#aaa;font-size:12px;margin-left:10px}
+#scene{isolation:isolate;position:relative;background:#282828;aspect-ratio:16/10;overflow:hidden;max-height:calc(100vh - 225px);min-height:100px;margin:auto;max-width:100%}
+#scene svg{display:block;width:100%;height:100%;user-select:none}#scene image{pointer-events:none}
+#tools{gap:4px}.bar{padding:11px 0;border-top:1px solid #454545}.bar button,.versions button{font-size:13px}
+section{min-height:70px;border-bottom:1px solid #484848;padding:13px 0 12px}h2{font:600 20px 'Noto Serif SC',serif;margin:0 0 4px}p{margin:0;color:#bebebe}footer{padding:12px 0;font-size:13px;color:#aaa}.versions{gap:3px}
+.hit{stroke:none;fill:transparent;cursor:pointer;outline:none}
+[data-layer=areas] .hit{stroke:#fff;stroke-width:2.5;stroke-dasharray:8 5;fill:#111;fill-opacity:.2}
+.hit:focus-visible,.hit.active{stroke:#fff;stroke-width:4;fill:#111;fill-opacity:.16}
+[data-layer=names] .hit:hover{stroke:#fff;stroke-width:2}
+.pin{pointer-events:none;display:none}
+.pin rect{fill:#191919;fill-opacity:.88;stroke:#eee;stroke-width:1}
+.pin text{fill:#fff;font:600 23px 'Noto Serif SC',serif;text-anchor:middle}
+[data-layer=names] .pin,[data-layer=areas] .pin,.pin.active{display:block}
+#scene[data-before=true] .hit,#scene[data-before=true] .pin{display:none}
+[hidden]{display:none!important}
+@media(max-width:1100px){header{gap:9px}nav button{padding:2px 5px}#scene{max-height:none}.bar{gap:5px}nav span{margin-left:2px}}
+@media(max-width:670px){button{padding:4px 6px}h1{font-size:20px}main{padding:10px}nav span{display:none}nav{gap:3px}select{font-size:12px;margin:0}nav button b{margin-right:4px}nav button{font-size:12px}footer{font-size:11px}#scene{min-height:0}.bar button,.versions button{font-size:12px}}
+</style><main>
+<header><h1><span>THE END</span>营地白模</h1><nav id="choices" aria-label="方案"><select id="archive" aria-label="早期方案"><option value="">早期布局</option></select></nav></header>
+<div class="bar"><div class="toggles" id="tools"><button data-layer="plain">无字白模</button><button data-layer="names">入口名称</button><button data-layer="areas">点击范围</button></div>
+<div class="versions"><button id="before">评审前</button><button id="after">评审后</button>　<button id="wide">16∶10</button><button id="tall">4∶3</button></div></div>
+<div id="scene"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 96 1536 960" preserveAspectRatio="xMidYMid meet"><image id="model" width="1536" height="1152"/><g id="paths"></g><g id="pins"></g></svg></div>
+<section class="row"><div aria-live="polite"><h2 id="title"></h2><p id="summary"></p></div><a id="open" target="_blank" rel="noopener">打开原尺寸 ↗</a></section>
+<footer><span id="info">选择物件查看用途　·　Esc 取消　·　← → 切换场景</span><span>已选布局　02 · 两段宽阶　 /　 不执行入场，不写入存档</span></footer>
+</main>
+<script src="layout.js"></script><script>
+const el=id=>document.getElementById(id);
+const board=el('scene'),svg=board.querySelector('svg'),keys=['F1','01','02','03','F2',...Object.keys(variants).filter(k=>!['01','02','03','F1','F2'].includes(k))];
+const mark=(b,v)=>b.setAttribute('aria-pressed',String(v));
+let active=keys.includes(location.hash.slice(1))?location.hash.slice(1):'02',before=false,tall=false,layer='plain',chosen=-1;
+function describe(index=-1){
+ chosen=index;const [title,caption,changes]=variants[active];
+ el('title').textContent=index<0?active+'　'+title+'　 /　 '+(before?'评审前':active==='02'?'已选布局':'对照方案'):actions[index][1];
+ el('summary').textContent=index<0?(before?caption:changes):actions[index][2];
+ [el('paths'),el('pins')].forEach(g=>[...g.children].forEach((n,i)=>n.classList.toggle('active',index===i)));
+}
+function ui(){
+ const data=variants[active],photo=active+(before?'-before':'')+'.png';
+ el('model').setAttribute('href',photo);el('open').href=photo;
+ svg.setAttribute('viewBox',tall?'0 0 1536 1152':'0 96 1536 960');board.style.aspectRatio=tall?'4/3':'16/10';
+ board.dataset.before=before;board.dataset.layer=layer;
+ el('archive').value=keys.indexOf(active)>=5?active:'';
+ el('choices').querySelectorAll('button').forEach(b=>mark(b,b.dataset.key===active));
+ el('tools').querySelectorAll('button').forEach(b=>{mark(b,b.dataset.layer===layer&&!before);b.disabled=before});
+ mark(el('before'),before);mark(el('after'),!before);mark(el('wide'),!tall);mark(el('tall'),tall);
+ el('info').textContent=before?'评审前原图　·　返回评审后可查看入口':'点物件或入口看用途　·　Esc 取消　·　← → 切换方案';
+ el('paths').replaceChildren();el('pins').replaceChildren();
+ actions.forEach(([id,name],i)=>{
+  const v=data[3+i];let x,y,shape;
+  if(v.ellipse){const [cx,cy,rx,ry]=v.ellipse;x=cx;y=cy;shape='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'"'}
+  else if(Array.isArray(v[0])){
+   x=(Math.min(...v.map(p=>p[0]))+Math.max(...v.map(p=>p[0])))/2;y=(Math.min(...v.map(p=>p[1]))+Math.max(...v.map(p=>p[1])))/2;
+   if(i===0){x=(v[0][0]+v[1][0])/2;y=v[0][1]+90}
+   shape='<polygon points="'+v.map(p=>p.join(',')).join(' ')+'"'
+  }else{x=v[0]+v[2]*.5;y=v[1]+v[3]*.5;shape='<rect x="'+v[0]+'" y="'+v[1]+'" width="'+v[2]+'" height="'+v[3]+'"'}
+  el('paths').insertAdjacentHTML('beforeend',shape+' class="hit" data-id="'+id+'" role="button" tabindex="0" aria-label="'+name+'"/>');
+  const hit=el('paths').lastElementChild;
+  hit.onclick=()=>describe(chosen===i?-1:i);
+  hit.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();hit.onclick()}};
+  const w=name.length*26+34;
+  el('pins').insertAdjacentHTML('beforeend','<g class="pin" transform="translate('+x+' '+y+')"><rect x="'+(-w/2)+'" y="-22" width="'+w+'" height="44" rx="2"/><text y="8">'+name+'</text></g>');
+ });
+ describe()
+}
+function go(k){active=k;history.replaceState(null,'','#'+k);ui()}
+keys.forEach(k=>{
+ if(keys.indexOf(k)>=5){el('archive').add(new Option(k+'　'+variants[k][0],k));return;}
+ const b=document.createElement('button');b.dataset.key=k;b.innerHTML='<b>'+k+'</b>'+(['F1','F2'].includes(k)?'原稿':variants[k][0])+(k==='02'?' · 已选':'');b.title=variants[k][0];b.onclick=()=>go(k);el('choices').append(b)
+});
+el('archive').onchange=e=>{if(e.target.value)go(e.target.value)};
+el('tools').querySelectorAll('button').forEach(b=>b.onclick=()=>{layer=b.dataset.layer;ui()});
+el('before').onclick=()=>{before=true;ui()};el('after').onclick=()=>{before=false;ui()};
+el('wide').onclick=()=>{tall=false;ui()};el('tall').onclick=()=>{tall=true;ui()};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='Escape')describe();if(e.key==='ArrowLeft'||e.key==='ArrowRight')go(keys[(keys.indexOf(active)+(e.key==='ArrowLeft'?-1:1)+keys.length)%keys.length])});
+svg.onclick=e=>{if(e.target===svg)describe()};ui();
+</script></html>

@@ -1,7 +1,7 @@
 // Compare the card loop to real GameSession commands before checking the draft-only mechanics.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const engine = require('../load-ts.cjs').createLoader();
+const engine = require('../load-ts.cjs').createGameLoader();
 const src = (name) => engine(path.resolve(__dirname, '../../assets/game', name + '.ts'));
 const { installCatalog } = src('core/content/CardCatalog');
 const liveCatalog = require('../../assets/resources/data/cards.json');

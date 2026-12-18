@@ -1,7 +1,9 @@
 import type { CardDefinition, RageEffect } from '../content/CardCatalog';
-import type { BattleEnemy } from '../content/LabyrinthEnemies';
+import limits from '../content/limits.json';
+import type { BattleEnemy } from '../state/EnemyState';
 import type { Battle } from '../RulesTypes';
-import { bloodErosionDamage, labyrinthDamage } from './LabyrinthCombat';
+import { bloodErosionDamage } from '../queries/BattleQueries';
+import { labyrinthDamage } from './LabyrinthCombat';
 
 export interface DamageCalculationInput {
     readonly card: CardDefinition;
@@ -53,7 +55,7 @@ export function calculateAttackDamage(input: DamageCalculationInput): DamageBrea
     const triggered =
         effect.bonusWhen === 'after-attack'
             ? !!battle?.attackedThisTurn
-            : effect.bonusWhen === 'behind-cover' && (battle?.block ?? 0) >= 4;
+            : effect.bonusWhen === 'behind-cover' && (battle?.block ?? 0) >= limits.combat.coverBlock;
     const conditionalBonus = !rage?.damage && triggered ? (effect.bonus ?? 0) : 0;
     const base = rage?.damage ?? effect.amount + conditionalBonus;
 

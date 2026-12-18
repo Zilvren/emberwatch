@@ -1,3 +1,8 @@
+import chapter from '../../core/content/chapter.json';
+import type { SaveIndicator } from '../../application/RunPersistence';
+import limits from '../../core/content/limits.json';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('StatusBarModel');
 export type StatusTone = 'normal' | 'warning' | 'danger';
 export interface StatusBarInput {
     day: number;
@@ -6,6 +11,7 @@ export interface StatusBarInput {
     healthMax: number;
     deckCount: number;
     saveStatus: string;
+    saveIndicator?: SaveIndicator;
     muted: boolean;
     actionsEnabled: boolean;
     healthVisible?: boolean;
@@ -14,22 +20,26 @@ export interface StatusBarInput {
     recipesVisible?: boolean;
 }
 export const defaultStatus: StatusBarInput = {
-    day: 1, supplies: 10, health: 10, healthMax: 10, deckCount: 7,
-    saveStatus: '自动保存', muted: false, actionsEnabled: true,
+    day: chapter.initialDay, supplies: chapter.initialSupplies, health: chapter.initialHealth,
+    healthMax: chapter.maxHealth, deckCount: 0,
+    saveStatus: say('saved'), muted: false, actionsEnabled: true,
 };
 export function statusBarView(input: Readonly<StatusBarInput>) {
     const save = input.saveStatus;
-    const saveTone: StatusTone = /失败|原存档/.test(save) ? 'danger' : /备份/.test(save) ? 'warning' : 'normal';
-    const healthTone: StatusTone = input.health <= 2 ? 'danger' : 'normal';
+    // Live play uses the storage signal. Standalone component previews still pass a caption only.
+    const indicator = input.saveIndicator ?? (/失败|原存档/.test(save) ? 'danger'
+        : /备份/.test(save) ? 'warning' : /不存档|不保存/.test(save) ? 'unsaved' : 'normal');
+    const saveTone: StatusTone = indicator === 'unsaved' ? 'normal' : indicator;
+    const healthTone: StatusTone = input.health <= limits.warnings.health ? 'danger' : 'normal';
     return {
-        day: `第 ${input.day} 天`, round: input.round ? `第 ${input.round} 回合` : '',
+        day: say('day', input.day), round: input.round ? say('turn', input.round) : '',
         supplies: String(input.supplies),
-        suppliesTone: (input.supplies <= 1 ? 'warning' : 'normal') as StatusTone,
+        suppliesTone: (input.supplies <= limits.warnings.supplies ? 'warning' : 'normal') as StatusTone,
         health: `${input.health} / ${input.healthMax}`, healthTone,
         healthRatio: input.healthMax ? Math.max(0, Math.min(1, input.health / input.healthMax)) : 0,
-        bag: `牌组 · ${input.deckCount} 张`, save, saveTone,
-        saveSymbol: saveTone === 'danger' ? 'warning' : /不存档|不保存/.test(save) ? 'unsaved' : 'saved',
-        audio: input.muted ? '声音关' : '声音开', actionsEnabled: input.actionsEnabled,
+        bag: say('deck', input.deckCount), save, saveTone,
+        saveSymbol: saveTone === 'danger' ? 'warning' : indicator === 'unsaved' ? 'unsaved' : 'saved',
+        audio: input.muted ? say('muted') : say('sound'), actionsEnabled: input.actionsEnabled,
         rulesNotice: input.rulesNotice ?? '',
     };
 }

@@ -1,15 +1,12 @@
-import { BLOOD_EROSION_PERCENT, type CardDefinition } from '../content/CardCatalog';
-import type { BattleEnemy } from '../content/LabyrinthEnemies';
+import limits from '../content/limits.json';
+import type { CardDefinition } from '../content/CardCatalog';
+import type { BattleEnemy } from '../state/EnemyState';
 import type { Battle, CalmBattle } from '../RulesTypes';
 
-export const CALM_LIMIT = 4;
-export const CALM_PER_TURN = 3;
-export const MAX_CALM_LIMIT = 12;
-export const MAX_BONUS_STAMINA = 99;
-
-export function bloodErosionDamage(target: Pick<BattleEnemy, 'hp' | 'bloodErosionTurns'>, hp = target.hp): number {
-    return target.bloodErosionTurns && hp > 0 ? Math.ceil(hp * BLOOD_EROSION_PERCENT / 100) : 0;
-}
+export const CALM_LIMIT = limits.combat.calmLimit;
+export const CALM_PER_TURN = limits.combat.calmPerTurn;
+export const MAX_CALM_LIMIT = limits.combat.maxCalmLimit;
+export const MAX_BONUS_STAMINA = limits.combat.maxStamina;
 
 export function initialCalm(): CalmBattle {
     return {
@@ -92,7 +89,7 @@ export function applyLabyrinthEffect(
             if (calm.persistent + calm.temporary >= effect.threshold!) battle.block += amount;
             break;
         case 'draw-on-defer':
-            calm.drawOnDefer = Math.min(6, calm.drawOnDefer + amount);
+            calm.drawOnDefer = Math.min(limits.combat.drawOnDeferLimit, calm.drawOnDefer + amount);
             break;
         case 'temporary-to-block':
             if (!calm.deferred) {

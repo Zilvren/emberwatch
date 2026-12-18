@@ -5,6 +5,8 @@ import { ButtonAction } from './ButtonAction';
 import { fitCampRoom, place } from './CampRoomLayout';
 import { RecipeCardView, type RecipeTile } from './RecipeCardView';
 import { recipeBrowse, type RecipeBrowseState } from './RecipePanelModel';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('RecipePanel');
 const { ccclass, property } = _decorator;
 
 interface CardStrip {
@@ -68,7 +70,7 @@ export class RecipePanel extends Component {
             this.markTool(filter, filter.payload === browse.filter);
         this.markTool(this.sort, browse.byName);
         this.markTool(this.category, !!browse.category);
-        this.category.setText(browse.category || '所有分类');
+        this.category.setText(browse.category || say('all'));
         this.category.setEnabled(model.categories.length > 0);
         this.prev.node.active = this.next.node.active = model.totalPages > 1;
         this.prev.setEnabled(model.page > 0);
@@ -97,7 +99,7 @@ export class RecipePanel extends Component {
         } else if (selected) {
             upper = selected.materials.map(need => ({
                 card: defs[need.card], action: 'recipe-card', payload: need.card,
-                description: `${defs[need.card].name} ×${need.count} · 持有 ${need.owned}${need.missing ? ' · 还缺 ' + need.missing : ''}`,
+                description: say('owned', defs[need.card].name, need.count, need.owned, need.missing ? say('shortage') + need.missing : ''),
                 quantity: `${need.owned}/${need.count}`, mark: need.missing ? 'missing' : 'ready',
             }));
             lower = selected.recipe.products.map(product => ({

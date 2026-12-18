@@ -1,3 +1,4 @@
+import { rgba, pigment } from '../Palette';
 import { Color, Graphics, Node, UITransform } from 'cc';
 import {
     beamWindow,
@@ -23,28 +24,28 @@ interface BeamPalette {
 // - discard / reshuffle: weathered dark charcoal-slate gray beam
 const PALETTES: Record<LightBeamTone, BeamPalette> = {
     draw: {
-        halo: [176, 174, 182, 42],
-        mid: [206, 204, 210, 120],
-        core: [228, 226, 224, 202],
-        head: [226, 224, 222, 152],
-        mote: [216, 214, 214, 138],
-        ripple: [206, 204, 210, 96],
+        halo: rgba(pigment.drawBeam.halo),
+        mid: rgba(pigment.drawBeam.mid),
+        core: rgba(pigment.drawBeam.core),
+        head: rgba(pigment.drawBeam.head),
+        mote: rgba(pigment.drawBeam.mote),
+        ripple: rgba(pigment.drawBeam.ripple),
     },
     discard: {
-        halo: [74, 72, 82, 64],
-        mid: [118, 116, 126, 126],
-        core: [158, 156, 164, 194],
-        head: [152, 150, 158, 138],
-        mote: [138, 136, 144, 132],
-        ripple: [136, 134, 144, 92],
+        halo: rgba(pigment.discardBeam.halo),
+        mid: rgba(pigment.discardBeam.mid),
+        core: rgba(pigment.discardBeam.core),
+        head: rgba(pigment.discardBeam.head),
+        mote: rgba(pigment.discardBeam.mote),
+        ripple: rgba(pigment.discardBeam.ripple),
     },
     reshuffle: {
-        halo: [84, 82, 92, 56],
-        mid: [132, 130, 140, 118],
-        core: [176, 174, 182, 186],
-        head: [170, 168, 176, 130],
-        mote: [154, 152, 160, 124],
-        ripple: [156, 154, 162, 88],
+        halo: rgba(pigment.reshuffleBeam.halo),
+        mid: rgba(pigment.reshuffleBeam.mid),
+        core: rgba(pigment.reshuffleBeam.core),
+        head: rgba(pigment.reshuffleBeam.head),
+        mote: rgba(pigment.reshuffleBeam.mote),
+        ripple: rgba(pigment.reshuffleBeam.ripple),
     },
 };
 

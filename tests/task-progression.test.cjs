@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const load = require('../tools/load-ts.cjs').createLoader();
+const load = require('../tools/load-ts.cjs').createGameLoader();
 const source = (file) => load(path.resolve(__dirname, '../assets/game', file + '.ts'));
 source('core/content/CardCatalog').installCatalog(require('../assets/resources/data/cards.json'));
 const { GameSession } = source('application/GameSession');
@@ -9,7 +9,7 @@ const { SurvivalGame, MAX_SUPPLY_POINTS } = source('core/SurvivalGame');
 const { ASHEN_LABYRINTH_SCENARIO } = source('core/content/GameScenario');
 const { SaveRepository } = source('infrastructure/SaveRepository');
 const { campJournalPage } = source('presentation/ui/CampViewModel');
-const { validateGameState } = source('core/state/GameState');
+const { validateGameState } = source('core/state/SaveValidation');
 const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');
 const ok = (result) => assert.ok(result.ok, result.message);
 const receipt = { 'enter-labyrinth': 3 };

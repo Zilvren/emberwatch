@@ -2,7 +2,7 @@ const { test } = require('node:test'),
     assert = require('node:assert/strict'),
     fs = require('node:fs'),
     path = require('node:path');
-const load = require('../tools/load-ts.cjs').createLoader(),
+const load = require('../tools/load-ts.cjs').createGameLoader(),
     root = path.resolve(__dirname, '..');
 const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
 const original = JSON.parse(
@@ -272,5 +272,6 @@ test('scenario enemy definitions are copied per game instance without mutating t
     g.route = 'A';
     ok(g.enterNode());
     assert.equal(g.battle.hp, 8);
-    assert.equal(ASHEN_LABYRINTH_SCENARIO.enemies['ash-moth'].hp, 20);
+    assert.equal(g.content.enemies.plans['ash-moth'].hp, 20);
+    assert.equal(new SurvivalGame(3).scenario.enemies['ash-moth'].hp, undefined);
 });

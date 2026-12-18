@@ -50,9 +50,29 @@ export class ButtonPresentation extends Component {
     private reduced = false;
     private motionQuery: MediaQueryList | null = null;
     private captionOutline = false;
+    private metricsApplied = false;
+
+    /** Keep custom signboards and HUD icons on their authored sizes. Only change standard controls. */
+    applyThemeMetrics(): void {
+        const style = this.theme?.json;
+        if (this.metricsApplied || style?.name !== 'ashen-labyrinth') return;
+        this.metricsApplied = true;
+        const button = style.button;
+        if (this.panel && this.panel.lineWidth === 1.1) this.panel.lineWidth = button.lineWidth;
+        if (this.caption && this.caption.fontSize === 18) {
+            this.caption.fontSize = button.fontSize;
+            this.caption.lineHeight = Math.max(button.fontSize, this.caption.lineHeight);
+        }
+        const box = this.getComponent(UITransform);
+        if (!box) return;
+        const height = box.height === 48 ? button.height : box.height === 38
+            ? button.compactHeight : box.height === 54 ? button.largeHeight : undefined;
+        if (height && (height !== box.height || button.paddingX !== 16)) this.resize(box.width, height);
+    }
     onLoad(): void {
         this.getComponent(Button)!.transition = Button.Transition.NONE;
         this.captionOutline = this.caption?.enableOutline ?? false;
+        this.applyThemeMetrics();
         if (this.surface) {
             this.home = this.surface.position.clone();
             this.baseScale = this.surface.scale.clone();
@@ -97,9 +117,10 @@ export class ButtonPresentation extends Component {
         this.surface?.getComponent(UITransform)?.setContentSize(width, height);
         this.paintedSurface?.getComponent(UITransform)?.setContentSize(width, height);
         this.focusRing?.getComponent(UITransform)?.setContentSize(width + 8, height + 8);
+        const padding = this.theme?.json?.name === 'ashen-labyrinth' ? this.theme.json.button.paddingX : 16;
         this.caption
             ?.getComponent(UITransform)
-            ?.setContentSize(width - (width <= 64 ? 8 : 32), height - 10);
+            ?.setContentSize(Math.max(12, width - (width <= 64 ? 8 : padding * 2)), height - 10);
         this.panel?.redraw();
         this.focusRing?.redraw();
     }
@@ -183,7 +204,7 @@ export class ButtonPresentation extends Component {
         this.render();
     }
     private render(instant = false): void {
-        if (!this.theme || !this.panel) return;
+        if (!this.theme?.json || !this.panel) return;
         const state = this.state,
             style = this.theme.json.button,
             palette = buttonColors(this.theme.json, this.variant, state, this.darkSurface);

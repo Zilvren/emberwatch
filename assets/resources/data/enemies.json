@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "plans": {
+    "ash-moth": {
+      "hp": 20,
+      "attack": 2,
+      "strongAttack": 4,
+      "actions": [
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 1,
+      "override": {
+        "attack": 2,
+        "strongAttack": 4,
+        "actions": [
+          "attack",
+          "heavy"
+        ],
+        "loopStart": 1
+      }
+    },
+    "stone-claw": {
+      "hp": 24,
+      "attack": 4,
+      "strongAttack": 7,
+      "actions": [
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 1
+    },
+    "veil-idol": {
+      "hp": 17,
+      "attack": 4,
+      "strongAttack": 8,
+      "actions": [
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 1,
+      "override": {
+        "attack": 4,
+        "strongAttack": 8,
+        "actions": [
+          "attack",
+          "heavy",
+          "attack"
+        ],
+        "loopStart": 1
+      }
+    },
+    "gate-warden": {
+      "hp": 58,
+      "attack": 6,
+      "strongAttack": 12,
+      "actions": [
+        "attack",
+        "prepare",
+        "heavy",
+        "prepare"
+      ],
+      "loopStart": 0
+    },
+    "lamp-court-warden": {
+      "hp": 68,
+      "attack": 6,
+      "strongAttack": 14,
+      "actions": [
+        "prepare",
+        "attack",
+        "prepare",
+        "heavy",
+        "prepare"
+      ],
+      "loopStart": 0
+    },
+    "stymphalian-bird": {
+      "hp": 27,
+      "attack": 2,
+      "strongAttack": 5,
+      "actions": [
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 0
+    },
+    "cyclops": {
+      "hp": 26,
+      "attack": 4,
+      "strongAttack": 9,
+      "actions": [
+        "prepare",
+        "heavy",
+        "prepare",
+        "attack"
+      ],
+      "loopStart": 0
+    },
+    "minotaur": {
+      "hp": 24,
+      "attack": 4,
+      "strongAttack": 9,
+      "actions": [
+        "attack",
+        "prepare",
+        "heavy",
+        "prepare"
+      ],
+      "loopStart": 0
+    },
+    "hydra": {
+      "hp": 26,
+      "attack": 3,
+      "strongAttack": 6,
+      "actions": [
+        "attack",
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 0
+    },
+    "charybdis": {
+      "hp": 26,
+      "attack": 3,
+      "strongAttack": 6,
+      "actions": [
+        "prepare",
+        "heavy",
+        "attack"
+      ],
+      "loopStart": 0
+    },
+    "symplegades": {
+      "hp": 32,
+      "attack": 4,
+      "strongAttack": 8,
+      "actions": [
+        "prepare",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 0
+    },
+    "orthros-hound": {
+      "hp": 26,
+      "attack": 3,
+      "strongAttack": 6,
+      "actions": [
+        "attack",
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 0
+    },
+    "gilded-hind": {
+      "hp": 29,
+      "attack": 3,
+      "strongAttack": 6,
+      "actions": [
+        "prepare",
+        "heavy",
+        "attack",
+        "prepare"
+      ],
+      "loopStart": 0
+    },
+    "flint-boar": {
+      "hp": 23,
+      "attack": 4,
+      "strongAttack": 8,
+      "actions": [
+        "prepare",
+        "heavy",
+        "attack"
+      ],
+      "loopStart": 0
+    },
+    "well-scorpion": {
+      "hp": 25,
+      "attack": 3,
+      "strongAttack": 6,
+      "actions": [
+        "attack",
+        "prepare",
+        "heavy",
+        "prepare"
+      ],
+      "loopStart": 0
+    },
+    "bag-of-winds": {
+      "hp": 31,
+      "attack": 3,
+      "strongAttack": 6,
+      "actions": [
+        "prepare",
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 0
+    },
+    "spindle-weaver": {
+      "hp": 28,
+      "attack": 2,
+      "strongAttack": 4,
+      "actions": [
+        "prepare",
+        "attack",
+        "attack"
+      ],
+      "loopStart": 0
+    },
+    "bellwing-bat": {
+      "hp": 25,
+      "attack": 2,
+      "strongAttack": 4,
+      "actions": [
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 0
+    },
+    "vault-tortoise": {
+      "hp": 31,
+      "attack": 3,
+      "strongAttack": 8,
+      "actions": [
+        "prepare",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 0
+    },
+    "bronze-tripod": {
+      "hp": 22,
+      "attack": 4,
+      "strongAttack": 8,
+      "actions": [
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 0
+    },
+    "ember-newt": {
+      "hp": 26,
+      "attack": 2,
+      "strongAttack": 4,
+      "actions": [
+        "attack",
+        "attack",
+        "prepare",
+        "heavy"
+      ],
+      "loopStart": 0
+    }
+  },
+  "formationHealth": {
+    "stymphalian-bird+stymphalian-bird": [
+      12,
+      12
+    ],
+    "bellwing-bat+bellwing-bat": [
+      12,
+      12
+    ],
+    "spindle-weaver+ember-newt": [
+      12,
+      10
+    ]
+  }
+}

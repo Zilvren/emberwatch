@@ -1,9 +1,11 @@
+import motion from '../../core/content/motion.json';
+import { pigment } from '../Palette';
 import { _decorator, Color, Component, EventTouch, Graphics, instantiate, Label, Node, Sprite, SpriteAtlas,
     SpriteFrame, UIOpacity, UITransform, Vec3 } from 'cc';
 import { ART_IDS, type CardDefinition } from '../../core/content/CardCatalog';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { OwnedCard } from '../../core/RulesTypes';
-import { SLOT_COUNT } from '../../core/systems/SupplySlots';
+import { SLOT_COUNT } from '../../core/queries/SupplySlots';
 import { ButtonAction } from '../ui/ButtonAction';
 import { ButtonPresentation } from '../ui/ButtonPresentation';
 import { dispatchAction } from '../ui/UIEvents';
@@ -12,6 +14,8 @@ import { place } from '../ui/CampRoomLayout';
 import { supplyTransferView } from './InventoryViewModel';
 import { cardIllustration } from './CardPresentation';
 import { type BagCell, layoutSupplyBag } from './SupplyBagLayout';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('SupplyBagPanel');
 const { ccclass, property } = _decorator;
 
 function fitArt(sprite: Sprite, frame: SpriteFrame, w: number, h: number): void {
@@ -34,19 +38,21 @@ class SupplyTile {
         this.outline = this.surface.getChildByName('Selection')!;
     }
     show(card: Readonly<OwnedCard>, name: string, frame: SpriteFrame, cell: BagCell, selected: boolean): void {
-        const w = cell.width - 7, h = cell.height - 7;
+        const w = Math.max(1, cell.width - 7), h = Math.max(1, cell.height - 7);
         place(this.node, cell.x, cell.y, w, h);
         this.surface.getComponent(UITransform)!.setContentSize(w, h);
         this.node.getChildByName('KeyboardFocus')!.getComponent(UITransform)!.setContentSize(w + 2, h + 2);
-        this.outline.getComponent(UITransform)!.setContentSize(w - 2, h - 2);
+        this.outline.getComponent(UITransform)!.setContentSize(Math.max(1, w - 2), Math.max(1, h - 2));
         this.outline.active = selected;
         this.action.payload = card.id;
         this.action.setText(name);
         const caption = this.action.caption!;
+        const compact = w < 64 || h < 62;
+        caption.node.active = !compact;
         caption.fontSize = cell.height < 90 ? 21 : 18;
-        place(caption.node, 0, -h / 2 + 14, w - 7, 25);
-        this.art.node.setPosition(0, 11);
-        fitArt(this.art, frame, w - 12, h - 32);
+        if (!compact) place(caption.node, 0, -h / 2 + 14, w - 7, 25);
+        this.art.node.setPosition(0, compact ? 0 : 11);
+        fitArt(this.art, frame, Math.max(1, w - 12), Math.max(1, h - (compact ? 8 : 32)));
     }
 }
 interface Gesture { pointer: number; id: string; tile: SupplyTile; home: BagCell; start: Vec3; dragging: boolean }
@@ -96,7 +102,7 @@ export class SupplyBagPanel extends Component {
         if (this.game && this.ui && this.node.activeInHierarchy) this.render(this.game, this.ui);
     }
     private art(card: CardDefinition): SpriteFrame {
-        return cardIllustration(this.illustrations, this.cardArt, card.id, card.art, ART_IDS.indexOf(card.art), this.craftArt).frame ?? this.satchel;
+        return cardIllustration(this.illustrations, this.cardArt, card.artKey ?? card.id, card.art, ART_IDS.indexOf(card.art), this.craftArt).frame ?? this.satchel;
     }
     render(game: GameReadModel, ui: UiState): void {
         if (!this.cells.length) this.fitWindow(1440, 900);
@@ -104,13 +110,13 @@ export class SupplyBagPanel extends Component {
         this.game = game;
         this.ui = ui;
         const slots = game.supplySlots, rest = game.phase === 'rest';
-        this.title.string = rest ? '整理背包' : '物资背包';
-        this.advice = rest ? '拖动物资换位或跨区收纳，拖到另一张上可交换。' : '点选物资可查看详情，或移入另一收纳区。';
+        this.title.string = rest ? say('organize') : say('bag');
+        this.advice = rest ? say('dragHint') : say('tapHint');
         this.hint.string = this.advice;
-        this.zones[0].getChildByName('Load')!.getComponent(Label)!.string = '负重 ' + game.baseWeight + ' / ' + SLOT_COUNT.base;
-        this.zones[1].getChildByName('Load')!.getComponent(Label)!.string = '负重 ' + game.overflowWeight + ' / ' + SLOT_COUNT.overflow;
+        this.zones[0].getChildByName('Load')!.getComponent(Label)!.string = say('weight') + game.baseWeight + ' / ' + SLOT_COUNT.base;
+        this.zones[1].getChildByName('Load')!.getComponent(Label)!.string = say('weight') + game.overflowWeight + ' / ' + SLOT_COUNT.overflow;
         this.sort.node.active = rest;
-        this.sort.setText(ui.bagSort === 'original' ? '按名称整理' : ui.bagSort === 'name' ? '按重量整理' : '按获得顺序整理');
+        this.sort.setText(ui.bagSort === 'original' ? say('sortName') : ui.bagSort === 'name' ? say('sortWeight') : say('sortOrder'));
         const present = new Set<string>();
         for (const cell of this.cells) {
             const card = slots[cell.zone][cell.slot];
@@ -135,9 +141,9 @@ export class SupplyBagPanel extends Component {
         const card = present.has(ui.inspectedCard) ? game.cards.find(c => c.id === ui.inspectedCard) : undefined;
         const def = card && game.content.cards[card.kind];
         fitArt(this.illustration, def ? this.art(def) : this.satchel, 108, 104);
-        this.itemName.string = def?.name ?? (present.size ? '物资详情' : '行囊为空');
-        this.itemStats.string = card && def ? '负重 ' + (card.packedWeight ?? def.weight) + '　·　价值 ' + (def.supplyValue ?? 1) + ' 物资点'
-            : present.size ? '点选一张物资卡' : '尚未携带物资卡';
+        this.itemName.string = def?.name ?? (present.size ? say('details') : say('empty'));
+        this.itemStats.string = card && def ? say('weight') + (card.packedWeight ?? def.weight) + say('value') + (def.supplyValue ?? 1) + say('unit')
+            : present.size ? say('choose') : say('noItems');
         this.itemText.string = def?.text ?? '';
         this.transfer.node.active = !!card && game.phase !== 'failure' && game.phase !== 'shelter';
         this.discard.node.active = !!card && (rest || game.phase === 'rewards');
@@ -160,32 +166,33 @@ export class SupplyBagPanel extends Component {
         if (this.gesture || !this.game) return;
         const start = this.point(event), home = this.at(start);
         const card = home && this.game.supplySlots[home.zone][home.slot];
-        if (!home || !card) return;
+        const pointer = event.getID();
+        if (!home || !card || pointer === null) return;
         const tile = this.tiles.get(card.id)!;
-        this.gesture = { pointer: event.getID(), id: card.id, tile, home, start, dragging: false };
+        this.gesture = { pointer, id: card.id, tile, home, start, dragging: false };
     }
     private move(event: EventTouch): void {
         const hold = this.gesture;
         if (!hold || event.getID() !== hold.pointer || this.game?.phase !== 'rest') return;
         const p = this.point(event);
-        if (!hold.dragging && Vec3.distance(p, hold.start) < 8) return;
+        if (!hold.dragging && Vec3.distance(p, hold.start) < motion.cards.stockThreshold) return;
         if (!hold.dragging) {
             hold.dragging = true;
             hold.tile.node.setSiblingIndex(-1);
             hold.tile.node.getComponent(UIOpacity)!.opacity = 185;
         }
-        hold.tile.node.setPosition(p.x + hold.home.x - hold.start.x, p.y + hold.home.y - hold.start.y + 9);
+        hold.tile.node.setPosition(p.x + hold.home.x - hold.start.x, p.y + hold.home.y - hold.start.y + motion.cards.stockLift);
         const cell = this.at(p);
         this.highlight.clear();
-        if (!cell) { this.hint.string = '松开以放回原位'; return; }
+        if (!cell) { this.hint.string = say('cancel'); return; }
         const reason = this.game!.supplyDropBlocked(hold.id, cell.zone, cell.slot);
-        this.highlight.strokeColor = new Color().fromHEX(reason ? '#f2a294' : '#f7d18b');
+        this.highlight.strokeColor = new Color().fromHEX(reason ? pigment.SupplyBagPanel.moveHighlightStrokeColor : pigment.SupplyBagPanel.moveHighlightStrokeColor2);
         this.highlight.lineWidth = 4;
         this.highlight.rect(cell.x - cell.width / 2 + 2, cell.y - cell.height / 2 + 2, cell.width - 4, cell.height - 4);
         this.highlight.stroke();
         const target = this.game!.supplySlots[cell.zone][cell.slot];
-        this.hint.string = reason || (target && target.id !== hold.id ? '松开以交换两张物资的位置' :
-            cell.zone === 'base' ? '松开放入常规背包' : '松开放入安全箱');
+        this.hint.string = reason || (target && target.id !== hold.id ? say('swap') :
+            cell.zone === 'base' ? say('store') : say('safe'));
     }
     private release(event: EventTouch): void {
         const hold = this.gesture;

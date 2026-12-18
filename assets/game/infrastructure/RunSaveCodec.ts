@@ -1,0 +1,156 @@
+import { phrases } from '../core/content/GameText';
+import type { GameContent } from '../core/content/ContentRegistry';
+import { getScenario } from '../core/content/GameScenario';
+import { GAME_STATE_VERSION, V6_VISIT_WINDOW, type GameState } from '../core/state/GameState';
+import { validateGameState } from '../core/state/SaveValidation';
+const say = phrases('RunSaveCodec');
+
+function hash(text: string, initial = 2166136261): string {
+    let value = initial;
+    for (let i = 0; i < text.length; i++) value = Math.imul(value ^ text.charCodeAt(i), 16777619);
+    return (value >>> 0).toString(16);
+}
+
+/** An unsupported version or content set is not proof that the player's data is damaged. */
+export class IncompatibleSave extends Error {}
+
+function restoreEarlierVisits(state: GameState, prefix: unknown): void {
+    const nodes = state.extractionMap?.map?.nodes;
+    if (
+        state.schemaVersion !== GAME_STATE_VERSION ||
+        !Array.isArray(nodes) ||
+        !Array.isArray(state.visited) ||
+        state.visited.length !== V6_VISIT_WINDOW ||
+        !Array.isArray(prefix) ||
+        prefix.length + state.visited.length > state.revision ||
+        !prefix.every((index) => Number.isInteger(index) && index >= 0 && index < nodes.length)
+    )
+        throw new Error('存档字段无效：earlierVisits。');
+    state.visited = prefix.map((index) => nodes[index].id).concat(state.visited);
+}
+
+/** Only the wire format knows about checksums, content fingerprints and retired v6 fields. */
+export class RunSaveCodec {
+    private readonly rulesPrefix: number;
+    private readonly renderedPrefix: number;
+    private readonly publishedPrefix: number;
+    private readonly fistRules: string;
+    private readonly fistRendered: string;
+
+    constructor(private readonly content: GameContent) {
+        // Cache only the immutable catalog fragments. Supplies and fist participation depend on this save.
+        const { version, labyrinth, cards } = content.catalog;
+        const rendered = cards.map(({ summary, rarity, rewardWeight, artKey, ...card }) => {
+            const displayed = content.cards[card.id];
+            return { ...card, tag: displayed.tag, text: displayed.text };
+        });
+        const rules = rendered.map(({ text, tag, ...card }) => card);
+        const prefix = (entries: typeof rules) =>
+            parseInt(
+                hash(
+                    JSON.stringify({
+                        version,
+                        starter: labyrinth?.starter,
+                        cards: entries.filter(
+                            (card) =>
+                                !card.fist && (card.role === 'normal' || card.role === 'temporary')
+                        ),
+                    }).slice(0, -1)
+                ),
+                16
+            );
+        this.rulesPrefix = prefix(rules);
+        this.renderedPrefix = prefix(rendered);
+        // v6 originally included display strings in its checksum. This mapping identifies the
+        // 2026-12-18 catalog before its obsolete hand-limit wording was corrected. The payload
+        // of that old card never needs to be retained as a second copy of its description.
+        this.publishedPrefix = this.rulesPrefix === 0x7f11e7ec ? 0x1d251d73 : this.renderedPrefix;
+        this.fistRules = JSON.stringify(rules.filter((card) => !!card.fist));
+        this.fistRendered = JSON.stringify(rendered.filter((card) => !!card.fist));
+    }
+
+    private fingerprints(state: GameState) {
+        const carried = new Map(
+            state.cards.map((card) => [
+                card.kind,
+                card.packedWeight ?? this.content.cards[card.kind]?.weight,
+            ])
+        );
+        const referenced = new Set([
+            ...carried.keys(),
+            ...Object.keys(state.storedSupplies ?? {}),
+            ...(state.rewards?.cards ?? []),
+        ]);
+        const supplies = [...referenced]
+            .filter((id) => this.content.cards[id]?.role === 'supply')
+            .sort()
+            .map((id) => (carried.has(id) ? [id, carried.get(id)] : [id]));
+        const usesFistCards = [
+            ...referenced,
+            ...(state.discoveryPool ?? []),
+            ...(state.fistUnlocks ?? []),
+        ].some((kind) => !!this.content.cards[kind]?.fist);
+        const inventory = supplies.length ? ',"supplies":' + JSON.stringify(supplies) : '';
+        const suffix = (fists: string) =>
+            inventory + (usesFistCards ? ',"fistCards":' + fists : '') + '}';
+        const legacy = suffix(this.fistRendered);
+        return {
+            rules: hash(suffix(this.fistRules), this.rulesPrefix),
+            published: hash(legacy, this.publishedPrefix),
+            rendered: hash(legacy, this.renderedPrefix),
+        };
+    }
+
+    encode(raw: GameState, savedAt: string): string {
+        const state = validateGameState(raw, this.content.cards);
+        const map = state.extractionMap;
+        let earlierVisits: number[] | undefined;
+        if (map && state.visited.length > V6_VISIT_WINDOW) {
+            const indices = new Map(map.map.nodes.map((node, index) => [node.id, index] as const));
+            earlierVisits = state.visited.slice(0, -V6_VISIT_WINDOW).map((id) => indices.get(id)!);
+            state.visited = state.visited.slice(-V6_VISIT_WINDOW);
+        }
+        const fingerprints = this.fingerprints(state);
+        const body = {
+            format: 'the-end-save',
+            version: GAME_STATE_VERSION,
+            savedAt,
+            // Older readers still check catalogHash. Current readers sign gameplay fields separately.
+            catalogHash: fingerprints.published,
+            rulesHash: fingerprints.rules,
+            // Keep the previous build able to resume the same current room, inventory and recent path.
+            state: map
+                ? {
+                      ...state,
+                      extractionMap: { ...map, pendingErodedBattle: false, erodedNodeIds: [] },
+                  }
+                : state,
+            ...(earlierVisits ? { earlierVisits } : {}),
+        };
+        return JSON.stringify({ ...body, checksum: hash(JSON.stringify(body)) });
+    }
+
+    decode(text: string): GameState {
+        const envelope = JSON.parse(text);
+        if (envelope?.format !== 'the-end-save') throw new Error('存档格式无效。');
+        if (envelope.version !== 5 && envelope.version !== GAME_STATE_VERSION)
+            throw new IncompatibleSave(say('future'));
+        const { checksum, ...body } = envelope;
+        if (checksum !== hash(JSON.stringify(body))) throw new Error('存档完整性校验失败。');
+        const state = body.state;
+        try {
+            getScenario(state?.scenarioId, state?.scenarioVersion);
+        } catch {
+            throw new IncompatibleSave(say('chapter'));
+        }
+        const fingerprints = this.fingerprints(state);
+        const compatible =
+            body.rulesHash !== undefined
+                ? body.rulesHash === fingerprints.rules
+                : body.catalogHash === fingerprints.published ||
+                  body.catalogHash === fingerprints.rendered;
+        if (!compatible) throw new IncompatibleSave(say('changed'));
+        if (body.earlierVisits !== undefined) restoreEarlierVisits(state, body.earlierVisits);
+        return validateGameState(state, this.content.cards);
+    }
+}

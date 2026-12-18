@@ -1,5 +1,19 @@
 # 卡牌组件设计
 
+## 2026-12-18 · 原生卡面与内容工坊
+
+适用项目为 The end。本节为当前工程接入状态，下方日期较早的美术记录供追溯。最新视觉规范见[全项目美术规范](../art-bible.md)与[定稿手牌](hand-template-final.png)。
+
+工坊预览由 `tools/card-editor/faces.js` 和 `card-component.css` 绘制，名称、费用、效果、衍生牌说明与规则词条使用 `assets/game/presentation/cards/CardViewModel.ts`。网页的「试配」可比较帘色、造型和条件反馈，不写入卡牌。攻击和防御保留原帘形，武器与物资按 05 B、02 B、暗灰布面和 02 缝边预览。稀有和罕见两色为网页试配。原生帘布成品与卡内插画重绘需另行验收。
+
+自 2026-12-18 起，卡面和完整说明引用同一份规则值。`assets/game/core/content/CardText.ts` 处理分类、简述、详情和衍生牌的命名引用。网页聚焦文本框可编辑模板，移开后显示实际句子。比如[翻找行囊](http://127.0.0.1:7460/?card=rummage)的抽牌量读本卡效果，上限读 `limits.combat.handLimit`。这次清理了手牌、物资卡、奖励卡等原生预制体里的旧数字样例，保留挂点、字体、图层、帘形、受光和原生节点。
+
+[卡面排版](http://127.0.0.1:7460/theme?tab=layout)使用 `tools/card-editor/card-layout.js` 预览。手牌的设计坐标为 224 × 340，从左上角起算。可拖动或数值微调插画、帘布与徽章、分隔纹、标题和规则文字。徽章带动同一横向挂点上的帘布，单独拖帘布只调整下垂量。`assets/ashen-labyrinth/interface/theme.json` 保存排版与颜色，`CardPresentation.ts` 和 `SupplyCardFace.ts` 按原生尺寸应用。悬停、飞行和出牌节奏从 `assets/game/core/content/motion.json` 读取。本轮保留定稿默认值，网页改动与最终美术验收分开记录。
+
+在[内容工坊](../../card-editor-usage.md)选择图集插画可写入可选 `artKey`。未指定时依照 `assets/game/core/content/artwork.json` 的别名、同名图和 `art` 备用图解析。原生卡面、背包和配方缩略图读取指定图。原有图片与原生资源不由工坊改写。界面验证见[工坊记录](../../card-editor-verification.md)。
+
+## 历史接入记录
+
 - 项目：The end。
 - 日期：2026-12-13，Asia/Shanghai（修订自 2026-12-09 悬停全文/抽弃流光束版、2026-12-07 全满画/M1 版、2026-12-06 短垂帘版、2026-12-05 竖签版、2026-12-04 草案与 2026-11-14 初稿）。
 - 状态：焦土迷宫「全满画统一 × M1 极简双弦微菱拱 × 实拍风化深石板底 × 悬停 >1.5s 方案 2 素净全文框 × 雾白/暗灰流光束抽弃动效 × 手牌统一捕获态悬停判定」正式实装版（已通过类型检查、244/244 单元测试与 `web-desktop` 构建；悬停修复待用户实机刷新确认）。

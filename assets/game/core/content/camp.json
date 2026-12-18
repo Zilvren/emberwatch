@@ -1,0 +1,100 @@
+{
+    "version": 1,
+    "entryTiers": {
+        "emergency": {
+            "name": "紧急",
+            "cost": 0,
+            "stamina": 1
+        },
+        "low": {
+            "name": "低投入",
+            "cost": 4,
+            "stamina": 2
+        },
+        "standard": {
+            "name": "标准",
+            "cost": 8,
+            "stamina": 3
+        },
+        "high": {
+            "name": "高投入",
+            "cost": 14,
+            "stamina": 4
+        }
+    },
+    "skills": [
+        {
+            "id": "footing",
+            "name": "扎稳脚步",
+            "cost": 2,
+            "effect": "每场战斗开始时获得 {openingBlock} 点格挡。",
+            "openingBlock": 1
+        },
+        {
+            "id": "guard",
+            "name": "固守",
+            "cost": 6,
+            "requires": "footing",
+            "effect": "每场战斗开始时额外获得 {openingBlock} 点格挡{prerequisite}。",
+            "openingBlock": 2
+        },
+        {
+            "id": "initiative",
+            "name": "先机",
+            "cost": 8,
+            "requires": "footing",
+            "effect": "每场战斗的起手多抽 {openingDraw} 张牌。",
+            "openingDraw": 1
+        }
+    ],
+    "relics": {
+        "survey_map": {
+            "name": "勘测底图",
+            "price": 6,
+            "initialStock": 3,
+            "effect": "勘明下一步的搜刮地点，显示可获得的物资点范围。",
+            "revealSupplies": true
+        },
+        "salvage_magnet": {
+            "name": "拾荒磁石",
+            "bonusSupplies": 1,
+            "price": 10,
+            "initialStock": 3,
+            "effect": "每次搜刮地点，额外获得 {bonusSupplies} 物资点。"
+        },
+        "keeper_watch": {
+            "name": "止动怀表",
+            "price": 16,
+            "initialStock": 3,
+            "effect": "每场战斗的首回合，打出的第一张技能牌免费。",
+            "freeSkill": true
+        }
+    },
+    "tasks": {
+        "enter-labyrinth": {
+            "title": "进入迷宫",
+            "instruction": "点击营地的石门，确认出发。",
+            "rewardSupplies": 3
+        }
+    },
+    "autoEntry": [
+        "standard",
+        "low",
+        "emergency"
+    ],
+    "dialogue": [
+        {
+            "line": "“换来的遗物先存在仓库。每次进门带上一件，走完这一趟，它的用处也就尽了。”",
+            "next": "问问练功的事"
+        },
+        {
+            "line": "“左边那盏灯是给练功的人留的。牌能丢，自己学会的本事，门收不走。”",
+            "next": "问问仓库的事"
+        },
+        {
+            "line": "“右边的仓库分开放物资卡和遗物。缺物资点时，可以在那儿卖物资卡。”",
+            "next": "问问遗物的事"
+        }
+    ],
+    "shelfSize": 6
+}

@@ -1278,7 +1278,7 @@
       "b": 216,
       "a": 255
     },
-    "_string": "第 1 天",
+    "_string": "第 — 天",
     "_horizontalAlign": 0,
     "_verticalAlign": 1,
     "_actualFontSize": 24,
@@ -1828,7 +1828,7 @@
       "b": 216,
       "a": 255
     },
-    "_string": "10",
+    "_string": "—",
     "_horizontalAlign": 0,
     "_verticalAlign": 1,
     "_actualFontSize": 22,
@@ -2531,7 +2531,7 @@
       "b": 216,
       "a": 255
     },
-    "_string": "10 / 10",
+    "_string": "— / —",
     "_horizontalAlign": 0,
     "_verticalAlign": 1,
     "_actualFontSize": 20,
@@ -5162,7 +5162,7 @@
       "b": 216,
       "a": 255
     },
-    "_string": "背包 27 / 30",
+    "_string": "牌组",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 20,
@@ -5702,7 +5702,7 @@
       "b": 216,
       "a": 255
     },
-    "_string": "剩余 3 负重",
+    "_string": "",
     "_horizontalAlign": 0,
     "_verticalAlign": 1,
     "_actualFontSize": 17,
@@ -9916,7 +9916,7 @@
       "b": 181,
       "a": 255
     },
-    "_string": "第 1 回合",
+    "_string": "第 — 回合",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,

@@ -24,6 +24,6 @@ test('screen and popup order can change; missing, duplicate and unknown identiti
 });
 test('domain context and read-model permissions are enforced by TypeScript',()=>{
  const {ts}=require('../tools/load-ts.cjs');
- const program=ts.createProgram([path.join(__dirname,'domain-contexts.types.ts')],{noEmit:true,target:ts.ScriptTarget.ES2015,module:ts.ModuleKind.CommonJS,skipLibCheck:true,types:[]});
+ const program=ts.createProgram([path.join(__dirname,'domain-contexts.types.ts')],{noEmit:true,target:ts.ScriptTarget.ES2015,module:ts.ModuleKind.CommonJS,resolveJsonModule:true,esModuleInterop:true,skipLibCheck:true,types:[]});
  const diagnostics=ts.getPreEmitDiagnostics(program);assert.deepEqual(diagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,'\n')),[]);
 });

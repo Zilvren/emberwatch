@@ -46,7 +46,7 @@ for(const [name,width,height]of [['HandCard',156,242],['RewardCard',236,345]]){
  const title=label('Title',visual,'菜刀',-18,142,148,34,20,C.ink,true);
  const tag=label('Type',visual,'装备',-26,114,140,20,12,C.muted);
  const costBadge=panel('CostBadge',visual,80,134,38,46,'#e4e1d2',C.lineSoft,.85);g.graph[costBadge.panel].innerLine=color(hex(C.paper),0);
- const cost=label('Cost',costBadge.node,'2',0,10,34,25,22,C.ink,true,1);
+ const cost=label('Cost',costBadge.node,'—',0,10,34,25,22,C.ink,true,1);
  const costUnit=label('CostUnit',costBadge.node,'体力',0,-10,34,13,11,C.ink,false,1,13);
  const front=node('FrontContent',visual,0,0,224,270);
  const art=node('Artwork',front,0,44,132,132);
@@ -61,7 +61,7 @@ for(const [name,width,height]of [['HandCard',156,242],['RewardCard',236,345]]){
  const detail=label('Description',front,'占用唯一武器槽。',0,-105,188,44,15,C.muted,false,0,18);
  const divider=node('FooterRule',visual,0,-135,188,.8);g.component(divider,'cc.Graphics',cleanComponent(graphicTemplate));g.component(divider,script('ShapeGraphic'),{shape:0,fill:color(hex(C.lineSoft),100),outlineWidth:0,points:[],tiles:[],palette:[],tileColors:[]});
  const status=label('Status',visual,'点击 / 拖动',-45,-151,105,20,12,C.muted,false,0,15);
- const weight=label('Weight',visual,'负重 3',62,-151,72,20,13,C.muted,false,2,16);
+ const weight=label('Weight',visual,'负重 —',62,-151,72,20,13,C.muted,false,2,16);
  const viewport=node('DetailsViewport',visual,0,-10,188,218);g.graph[viewport]._active=false;
  const full=label('FullDescription',viewport,'',0,109,188,218,16,C.ink,false,0,22);
  const fullTransform=g.graph[full.node]._components.map(r=>g.graph[r.__id__]).find(o=>o.__type__==='cc.UITransform');fullTransform._anchorPoint={__type__:'cc.Vec2',x:.5,y:1};g.graph[full.label]._overflow=3;g.graph[full.label]._verticalAlign=0;

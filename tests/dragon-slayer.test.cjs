@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const load = require('../tools/load-ts.cjs').createLoader();
+const load = require('../tools/load-ts.cjs').createGameLoader();
 const from = (file) => load(path.join(__dirname, '../assets/game', file + '.ts'));
 const { installCatalog, effectSummary } = from('core/content/CardCatalog');
-const { createCardSet } = from('core/content/ContentRegistry');
+const { createGameContent } = from('core/content/ContentRegistry');
 const { ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');
 const { SurvivalGame } = from('core/SurvivalGame');
 const { GameSession } = from('application/GameSession');
@@ -21,7 +21,7 @@ const steps = [
     ['forge_dragon_slayer', ['honed_knife', 'whetstone_3', 'dragon_blood'], 'dragon_slayer'],
 ];
 
-function battle(kinds, cardSet = createCardSet()) {
+function battle(kinds, cardSet = createGameContent()) {
     const game = new SurvivalGame(7, ASHEN_LABYRINTH_SCENARIO, cardSet);
     ok(game.start('standard'));
     game.expeditionMap = null;
@@ -159,7 +159,7 @@ test('each stone and dragon blood can be used once, survives the run, and restor
 test('strength affects each direct hit but leaves block and the shield-spear percent bonus unchanged', () => {
     const authored = structuredClone(catalog);
     authored.cards.find(({ id }) => id === 'attack').effect.hits = 3;
-    const game = battle(['whetstone_3', 'shield_spear', 'shield_spear_charge', 'attack', 'dodge'], createCardSet(authored));
+    const game = battle(['whetstone_3', 'shield_spear', 'shield_spear_charge', 'attack', 'dodge'], createGameContent(authored));
     play(game, 'whetstone_3');
     play(game, 'shield_spear');
     game.endTurn();

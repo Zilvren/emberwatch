@@ -27,13 +27,16 @@ export class ButtonAction extends Component {
         button.interactable = enabled;
         const opacity = this.getComponent(UIOpacity) ?? this.addComponent(UIOpacity);
         const presentation = this.getComponent(ButtonPresentation);
-        opacity.opacity = presentation || enabled ? 255 : this.disabledOpacity;
+        if (opacity) opacity.opacity = presentation || enabled ? 255 : this.disabledOpacity;
         presentation?.refreshInteractable();
     }
     setVariant(variant: ButtonVariant): void {
         this.getComponent(ButtonPresentation)?.setVariant(variant);
     }
-    setText(value: string): void {
+    // Quantities are independent of the language and placeholder order of a caption.
+    quantity?: number;
+    setText(value: string, quantity?: number): void {
+        this.quantity=quantity;
         if (this.caption && this.caption.string !== value) this.caption.string = value;
     }
     get enabled(): boolean {

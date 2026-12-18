@@ -2025,7 +2025,7 @@
       "b": 216,
       "a": 255
     },
-    "_string": "ENCOUNTER / ROUND 2",
+    "_string": "ENCOUNTER / ROUND —",
     "_horizontalAlign": 0,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -2891,7 +2891,7 @@
       "b": 174,
       "a": 255
     },
-    "_string": "1",
+    "_string": "—",
     "_horizontalAlign": 0,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -4094,7 +4094,7 @@
       "b": 220,
       "a": 255
     },
-    "_string": "血量 0/10",
+    "_string": "血量 —/—",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -4429,7 +4429,7 @@
       "b": 255,
       "a": 255
     },
-    "_string": "格挡 0",
+    "_string": "格挡 —",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -5156,7 +5156,7 @@
       "b": 220,
       "a": 255
     },
-    "_string": "敌人血量 10/10",
+    "_string": "敌人血量 —/—",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -6509,7 +6509,7 @@
       "b": 220,
       "a": 255
     },
-    "_string": "1",
+    "_string": "—",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -7924,7 +7924,7 @@
       "b": 220,
       "a": 255
     },
-    "_string": "0",
+    "_string": "—",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -13050,7 +13050,7 @@
       "b": 220,
       "a": 255
     },
-    "_string": "3/3",
+    "_string": "—/—",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -13236,7 +13236,7 @@
       "b": 79,
       "a": 255
     },
-    "_string": "每回合 3",
+    "_string": "每回合 —",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,

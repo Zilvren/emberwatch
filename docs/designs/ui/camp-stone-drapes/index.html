@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 石肋与长幔</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191919;color:#f2f2f2;font:15px/1.5 "Microsoft YaHei",sans-serif}main{max-width:1616px;margin:auto;padding:24px clamp(12px,2.8vw,40px)}
+header,nav,footer,.tools,.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+h1,h2,p,figure{margin:0}h1{font:600 26px "Noto Serif SC",SimSun,serif}h1 i{font:600 15px Georgia;letter-spacing:4px;margin-right:22px;vertical-align:middle}
+button{border:1px solid #505050;border-radius:3px;background:none;padding:5px 13px;font:inherit;color:inherit;cursor:pointer}
+button:hover{border-color:#eee}button[aria-pressed=true]{color:#161616;background:#eee}button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+small,footer{color:#bbb;font-size:14px}.tools{gap:6px}nav{justify-content:flex-start}.row{border-top:1px solid #444;margin:16px 0;padding-top:16px}
+#single{position:relative}#single img{display:block;width:100%;object-fit:cover;object-position:center;aspect-ratio:16/10}
+#single.wide img{aspect-ratio:4/3}#single{margin:auto;width:min(100%,max(62vw,(100vh - 290px) * 1.6))}#single.wide{width:min(100%,max(61vw,(100vh - 290px) * 1.333))}
+h2{font:600 23px "Noto Serif SC",SimSun,serif}figcaption{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 0}
+a{font-size:14px;color:#eee;text-underline-offset:4px}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}#grid button{border:0;border-radius:0;display:block;text-align:left;padding:0 0 9px;overflow:hidden;background:#232323}#grid button:hover{background:#333}
+#grid img{display:block;aspect-ratio:16/10;object-position:50% 50%;object-fit:cover;width:100%}
+#grid span{display:block;padding:11px 16px 2px;font-size:15px;color:#ccc}#grid b{font:600 19px "Noto Serif SC",SimSun,serif;color:white;margin-right:14px}
+[hidden]{display:none!important}footer{padding:12px 0 0;border-top:1px solid #444;margin-top:16px}
+@media(max-width:850px){#grid{grid-template-columns:1fr}#single,#single.wide{width:100%}h1{font-size:21px}button{padding:4px 8px}#grid span{font-size:14px}#grid b{display:block}}
+.crop,#grid .crop{position:relative;overflow:hidden}body.near #grid .crop,body.near #single .crop{aspect-ratio:1.6}body.near .crop img{position:absolute;top:0;left:0;width:191%!important;height:auto!important;aspect-ratio:4/3!important;transform:translate(-41.5%,-15.2%)}body.near #single.wide .crop{aspect-ratio:4/3}body.near #single.wide .crop img{transform:translate(-41.5%,-11%)}@media(max-width:700px){#grid span{font-size:13px}.tools{gap:3px}button{font-size:14px}}</style>
+<main><header><h1><i>THE END</i>石肋与长幔</h1><small>营地 02　 /　 A2 门洞　 /　 同机位白模</small></header>
+<div class="row"><nav id="tabs" aria-label="选择入口造型"></nav><div class="tools"><button aria-pressed="false" id="closer">看挂点</button><button id="shape">切至 4∶3</button><button id="multi">一起看</button></div></div>
+<figure id="single"><div class="crop"><img id="scene"></div><figcaption><div><h2 id="label"></h2><p id="desc"></p></div><a id="raw" target="_blank" rel="noopener">原图 ↗</a></figcaption></figure>
+<div id="grid"></div>
+<footer><span>左右方向键切换　·　空格键对照原稿　·　点击小图放大</span><span><a href="../camp-wall-details/index.html#all">装饰原稿 ↗</a>　　 <a href="../camp-whitebox/index.html#02">回到 02 布局 ↗</a></span></footer></main>
+<script>
+const studies=[
+ ['02','石肋原稿','门两边各有一道石肋，下端变宽。'],
+ ['04','长幔原稿','两幅无字长幔挂在素墙上。'],
+ ['M1','外侧挂','布向两侧展开，门边留出的墙面最多。'],
+ ['M2','内侧挂','长幔靠近入口，完整露出两道石肋。'],
+ ['M3','正面窄挂','窄幔居中，石肋两侧和底座都露在外面。'],
+ ['M4','正面宽挂','宽幔覆盖石肋中段，上下留出石材。']
+];
+const el=id=>document.getElementById(id);
+const file=k=>k+'.png';
+let n=studies.findIndex(a=>a[0]===location.hash.slice(1)),last=n>1?n:5,ref=n===1?1:0;
+function show(i){n=i;const many=i<0;el('single').hidden=many;el('grid').hidden=!many;el('shape').hidden=many;el('multi').setAttribute('aria-pressed',many);
+ el('tabs').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(!many){const [k,t,d]=studies[i];el('scene').src=el('raw').href=file(k);el('scene').alt=t;el('label').textContent=k+'　'+t;el('desc').textContent=d;if(i>1)last=i;else ref=i}
+ history.replaceState(null,'',many?'#all':'#'+studies[n][0])}
+studies.forEach(([k,t,d],i)=>{const b=document.createElement('button');b.textContent=i>1?k:k+' 原稿';b.title=t;b.onclick=()=>show(i);el('tabs').append(b);
+ const c=document.createElement('button');c.innerHTML='<div class="crop"><img alt="" src="'+file(k)+'"></div><span><b>'+k+'　'+t+'</b>'+d+'</span>';c.onclick=()=>show(i);if(i>1)el('grid').append(c)});
+el('closer').onclick=()=>{const near=document.body.classList.toggle('near');el('closer').textContent=near?'看全景':'看挂点';el('closer').setAttribute('aria-pressed',near)};
+el('multi').onclick=()=>show(n<0?last:-1);el('shape').onclick=()=>{el('shape').textContent=el('single').classList.toggle('wide')?'切至 16∶10':'切至 4∶3'};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(n<0?last:(n+studies.length+(e.key==='ArrowLeft'?-1:1))%studies.length)}if(e.key===' '){e.preventDefault();show(n===ref?last:ref)}if(e.key==='Escape')show(-1)});
+show(n);
+</script></html>

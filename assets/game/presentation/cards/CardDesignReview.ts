@@ -19,7 +19,8 @@ export class CardDesignReview extends Component {
     private longText = false;
     onLoad(): void {
         view.setDesignResolutionSize(1440, 900, ResolutionPolicy.SHOW_ALL);
-        this.references = this.referenceCards!.json.cards;
+        if (!this.referenceCards?.json) throw new Error('缺少评审卡牌配置。');
+        this.references = this.referenceCards.json.cards;
         const card = this.cards[0].getComponent(CardPresentation)!;
         const reduced =
             typeof matchMedia !== 'undefined' &&

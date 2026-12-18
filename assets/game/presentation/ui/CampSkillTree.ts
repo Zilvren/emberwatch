@@ -1,17 +1,21 @@
-import { _decorator, Color, Component, Graphics, Label, Node, Sprite, SpriteAtlas, SpriteFrame, UIOpacity, UISkew, UITransform } from 'cc';
+import { pigment, inkColor } from '../Palette';
+import artwork from '../../core/content/artwork.json';
+import { _decorator, Component, Graphics, Label, Node, Sprite, SpriteAtlas, SpriteFrame, UIOpacity, UISkew, UITransform } from 'cc';
 import { CAMP_SKILLS, trainingBlocked } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from './ButtonAction';
 import { place, roomBody } from './CampRoomLayout';
 import { sealRelief, WorkbenchPlane, type WorkbenchFormat } from './WorkbenchPlane';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('CampSkillTree');
 const { ccclass, property } = _decorator;
 
 const chalkColors = {
-    learned: new Color(239, 194, 127),
-    open: new Color(232, 217, 194),
-    locked: new Color(172, 157, 160, 176),
+    learned: inkColor(pigment.CampSkillTree.learned),
+    open: inkColor(pigment.CampSkillTree.open),
+    locked: inkColor(pigment.CampSkillTree.locked),
 };
-const studyFrames: Record<string, string> = { footing: 'lab_step', guard: 'lab_steady', initiative: 'lab_open' };
+const studyFrames: Record<string, string> = artwork.skillFrames;
 interface InkAnchor {
     button: ButtonAction;
     x: number;
@@ -179,10 +183,10 @@ export class CampSkillTree extends Component {
         if (!skill) return;
         this.skillName.string = skill.name;
         this.study.spriteFrame = this.illustrations.getSpriteFrame(studyFrames[skill.id]);
-        this.fee.string = `耗费 ${skill.cost} 物资　·　持有 ${game.supplies}`;
+        this.fee.string = say('cost', skill.cost, game.supplies);
         this.effect.string = skill.effect;
         const reason = trainingBlocked(skill, learned, game.supplies);
-        this.learn.setText(reason || '学习');
+        this.learn.setText(reason || say('learn'));
         this.learn.setEnabled(!reason);
         this.learn.node.getChildByName('ButtonSurface')!.active = !reason;
         this.trainingStatus.node.active = !!reason;

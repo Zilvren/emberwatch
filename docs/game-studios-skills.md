@@ -1,4 +1,8 @@
-# The end 六个游戏开发技能安装与首次应用
+# The end 项目工具与历史技能记录
+
+**2026-12-17 · 已移除仓库维护的六套技能及其安装入口。** 项目继续使用原生资源与既有设计文档。资源盘点和网页试玩可独立运行，命令见下文。以[开发流程](production-workflow.md)为准。
+
+## 2026-11-15 · 历史记录
 
 - 项目：The end，Pink/Cocos 4.0.0-beta.1，Windows。
 - 日期：2026-11-15，Asia/Shanghai。
@@ -10,9 +14,7 @@
 
 `art-bible`、`asset-spec`、`ux-design`、`ux-review`、`vertical-slice`、`test-evidence-review` 已通过官方 skill-installer 下载固定版本，再按 skill-creator 的格式要求编写为独立的 Codex/Pink 适配包。原版下载留在临时目录；没有安装原版的全套 studio、agents、hooks、CLAUDE.md 或 project.yaml。
 
-项目维护源为 `tools/game-studios/skills/<name>/`。每个包包含 SKILL.md、agents/openai.yaml、SOURCE.md 和 MIT LICENSE；SOURCE.md 保留原文件路径、提交与适配范围。安装位置默认是 `$CODEX_HOME/skills/<name>`，此机器实际为 `C:/Users/Knock/.codex/skills/<name>`。
-
-安装后下一条消息起可由 Codex 重新发现并自动选择，也可以显式输入 `$art-bible` 等名称。本轮已直接读取适配包并用于本项目，无需等下一轮才能应用。项目 AGENTS.md 同时指向维护源，避免依赖某台电脑的全局安装副本。
+当时由仓库维护六套适配包，安装记录及来源仅用于追溯。
 
 ## 适配内容
 
@@ -41,7 +43,6 @@
 ## 可复用命令
 
 ```powershell
-npm run skills:check
 npm run skills:inspect -- --out temp/game-studios-inspection.json
 npm test
 npm run typecheck
@@ -50,15 +51,13 @@ npm run preview
 npm run skills:playtest
 ```
 
-`skills:check` 对比全部安装文件与项目源，包含 UI 元数据、来源和许可证。`skills:inspect` 只读盘点与哈希；报告仅允许输出到 temp 或 output/playwright。`typecheck` 使用已安装 Pink SDK 的 TypeScript，不要求另装不同版本的编译器。
+`skills:inspect` 只读盘点与哈希；报告仅允许输出到 temp 或 output/playwright。`typecheck` 使用已安装 Pink SDK 的 TypeScript，不要求另装不同版本的编译器。
 
-`skills:playtest` 复用现有 9 组原生 Canvas 场景，用独立 QA 会话和新的证据目录。预览服务需已启动；若已有服务，先确认它确实提供当前 build/web-desktop，避免关闭用户服务。CLI 优先使用 PLAYWRIGHT_CLI，再寻找本地/现有 npm 缓存中的 @playwright/cli；缺少时明确报错，不在验证时偷偷安装依赖。浏览器测试含专用 QA 存档，不碰用户浏览器资料。
+2026-12-17 更新，适用于 The end。`skills:playtest` 现在使用 `tools/test-production-web.cjs`，在随机本机端口读取 Web Desktop 构建。测试使用临时工坊副本和隔离的浏览器上下文，无需提前启动预览，也不会清空玩家存档。Playwright 与 TypeScript 版本由项目锁文件记录。旧教学路线记录保留作历史参考。日常和完整流程见[开发流程](production-workflow.md)。
 
 在受限 Windows 沙箱中，Pink 构建可能需要写 SDK 的 AppData 缓存，Chromium 也可能无法启动。本轮均通过工具的单次提升权限运行已授权命令，没有删除锁、改 ACL 或关闭用户进程。记录最终运行结果，不把首次环境失败写成产品通过。
 
-重新安装命令为 `npm run skills:install`。安装器先检查所有目标：相同内容重复执行为无操作；已有不同技能会报错，必须先检查差异再更新，不自动覆盖。换电脑时从项目维护源安装并验证即可。
-
-## 交付边界
+## 历史交付记录
 
 技能负责生产与验收方法，安装不会自动重画素材或让人物动作变流畅。本次已实际用于规格整理和原生流程检查，画面像素与运行规则保持。后续改进依据这些规范逐项实施，最终视觉认可继续明确保留。
 

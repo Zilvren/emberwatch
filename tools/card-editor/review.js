@@ -1,0 +1,404 @@
+import { upgradeWording } from './auto-links.mjs';
+import { work, ui, tables, request, changes, mutate, differences, copy } from './workshop.js';
+import { esc, icon, btn, note, modal, disabled } from './forms.js';
+import { grades } from './faces.js';
+
+const fields = {
+    cards: '卡牌',
+    recipes: '配方',
+    count: '数量',
+    materials: '材料',
+    products: '产物',
+    name: '名称',
+    title: '名称',
+    id: '编号',
+    tag: '分类',
+    cost: '费用',
+    text: '说明',
+    summary: '简述',
+    weight: '重量',
+    supplyValue: '兑换价值',
+    fixedReward: '固定奖励',
+    initialCount: '旧版初始数量',
+    synthesisOnly: '合成专用',
+    canSynthesize: '可作材料',
+    starter: '起手',
+    discoveryPool: '战斗奖励池',
+    rarity: '稀有度',
+    rewardWeight: '奖励权重',
+    reward: '投放',
+    oncePerBattle: '每场限用',
+    art: '备用插画',
+    artKey: '指定插画',
+    color: '标识色',
+    weaponSlots: '武器槽',
+    effect: '效果',
+    type: '类型',
+    role: '身份',
+    labyrinth: '迷宫',
+    amount: '数值',
+    hits: '段数',
+    block: '格挡',
+    rule: '规则',
+    rage: '蓄势',
+    damage: '伤害',
+    threshold: '门槛',
+    extraDraw: '追加抽牌',
+    equippedStrength: '装备力量',
+    bonus: '加成',
+    bonusWhen: '触发条件',
+    fist: '拳法',
+    generatedCards: '生成牌',
+    attack: '普攻',
+    strongAttack: '重击',
+    hp: '生命',
+    actions: '动作',
+    loopStart: '循环起点',
+    override: '覆盖',
+    formationHealth: '编组生命',
+    rewardSupplies: '物资点奖励',
+    rewardChoices: '战后候选数',
+    actorId: '战斗形象',
+    early: '前期',
+    late: '后期',
+    elite: '精英',
+    boss: '首领',
+    earlyThreshold: '前期场数',
+    relics: '遗物',
+    skills: '技能',
+    tasks: '任务',
+    entryTiers: '入场',
+    price: '单价',
+    initialStock: '初始库存',
+    bonusSupplies: '额外物资',
+    openingBlock: '开场格挡',
+    openingDraw: '起手多抽',
+    requires: '前置技能',
+    stamina: '体力',
+    instruction: '目标',
+    initialSupplies: '初始物资',
+    initialDay: '初始天数',
+    initialHealth: '初始生命',
+    maxHealth: '生命上限',
+    surfaceTitles: '地表名',
+    restoreHealth: '恢复生命',
+    companions: '同行',
+    supplies: '物资',
+    enemyId: '怪物',
+    cardReward: '卡牌奖励',
+    routes: '路线',
+    routeDescriptions: '路线说明',
+    fixedNodeId: '起点',
+    icon: '图标',
+    config: '生成',
+    totalNodes: '节点总数',
+    bossDegreeMax: '首领最多分支',
+    bossDegreeMin: '首领最少分支',
+    campfireBudget: '营火预算',
+    extraRiftCount: '额外裂隙',
+    rooms: '节点房间',
+    battleRooms: '战斗房间',
+    grades: '稀有度',
+    fieldSupplies: '搜刮物资点',
+    fieldChoices: '搜刮候选数',
+    depth: '深度',
+    spareParts: '备用物资',
+    synthesisBoost: '材料倍率',
+    battle: '战斗',
+    supply: '物资',
+    combat: '战斗',
+    inventory: '库存',
+    drawPerTurn: '每回合抽牌',
+    handLimit: '手牌上限',
+    maxStamina: '体力上限',
+    calmLimit: '镇静上限',
+    maxCalmLimit: '最大镇静上限',
+    calmPerTurn: '每回合镇静',
+    bloodErosionPercent: '蚀血比例',
+    rageLimit: '蓄势上限',
+    ragePerAttack: '每次攻击蓄势',
+    coverBlock: '掩护门槛',
+    comboChoices: '连击候选数',
+    fistRecovery: '换气回复',
+    temporaryFistRecovery: '临时换气回复',
+    drawOnDeferLimit: '暂缓抽牌上限',
+    bagCapacity: '背包',
+    safeBoxCapacity: '安全箱',
+    ...grades,
+};
+function names() {
+    const data = [work.base, work.data];
+    return Object.fromEntries(
+        data.flatMap(({ cards, chapter, camp, encounters }) => [
+            ...cards.cards.map((c) => [c.id, c.name]),
+            ...camp.skills.map((s) => [s.id, s.name]),
+            ...[
+                encounters.enemies,
+                chapter.nodes,
+                camp.relics,
+                camp.entryTiers,
+                camp.tasks,
+            ].flatMap((obj) => Object.entries(obj).map(([id, c]) => [id, c.title ?? c.name])),
+            ...cards.recipes.map((r) => [
+                r.id,
+                cards.cards.find((c) => c.id === r.products[0]?.card)?.name ?? r.id,
+            ]),
+        ])
+    );
+}
+function label(path, lookup) {
+    const parts = path.split('.');
+    const items = parts.map((v, i) => {
+        if (!i && ['plans', 'enemies', 'nodes', 'cards'].includes(v)) return '';
+        if (parts[i - 1] === 'formationHealth')
+            return v
+                .split('+')
+                .map((id) => lookup[id] ?? id)
+                .join(' + ');
+        if (parts[i - 1] === 'grades') return fields[v] ?? v;
+        if (i && /^\d+$/.test(v))
+            return parts[0] === 'grades' ? (v === '0' ? '浅层' : '深层') : '#' + (Number(v) + 1);
+        if (
+            i &&
+            [
+                'cards',
+                'plans',
+                'enemies',
+                'nodes',
+                'entryTiers',
+                'skills',
+                'tasks',
+                'recipes',
+                'starter',
+                'relics',
+                'surfaceTitles',
+            ].includes(parts[i - 1])
+        )
+            return lookup[v] ?? v;
+        return fields[v] ?? v;
+    });
+    return items.filter(Boolean).join(' · ') || path;
+}
+export function valueHtml(v, lookup = {}) {
+    if (v === undefined) return '<em>无</em>';
+    if (typeof v === 'boolean') return v ? '是' : '否';
+    if (Array.isArray(v)) return v.map((k) => valueHtml(k, lookup)).join('、') || '空';
+    if (typeof v === 'object' && v) return esc(v.name ?? v.title ?? v.id ?? JSON.stringify(v));
+    if (typeof v === 'string' && Object.hasOwn(lookup, v)) return esc(lookup[v]);
+    return esc(v === '' ? '空文本' : (v ?? '待填写'));
+}
+export function diffView(base, data, keys, canRevert = true) {
+    const lookup = names();
+    return keys
+        .map((key) => {
+            const rows = differences(base[key], data[key]);
+            if (!rows.length) return '';
+            return `<section class="diff"><div class="section-head"><h3>${tables[key]} <small>${key}.json · ${rows.length} 项</small></h3>
+            ${canRevert ? btn('还原此表', 'revert', 'undo', key) : ''}</div>
+            ${rows
+                .map(({ path, from, to }) => {
+                    if (
+                        path === 'labyrinth.discoveryPool' &&
+                        Array.isArray(from) &&
+                        Array.isArray(to)
+                    ) {
+                        const added = to.filter((id) => !from.includes(id)),
+                            removed = from.filter((id) => !to.includes(id));
+                        if (added.length || removed.length)
+                            return `<div class="diff-row"><span>战斗奖励池</span><del>${removed.length ? '移出 ' + valueHtml(removed, lookup) : '—'}</del>${icon('arrow', 14)}<ins>${added.length ? '加入 ' + valueHtml(added, lookup) : '—'}</ins></div>`;
+                    }
+                    const refs =
+                        /artKey|art$|generated|actorId|enemyId|companions|routes|battleRooms|rooms|fixedReward|requires|^late|^early|^elite|^boss|rarity/.test(
+                            path
+                        );
+                    const values = refs ? { ...lookup, ...grades } : {};
+                    const display = (v) =>
+                        path.endsWith('loopStart') && typeof v === 'number'
+                            ? '第 ' + (v + 1) + ' 步'
+                            : valueHtml(v, values);
+                    return `<div class="diff-row"><span title="${esc(path)}">${esc(label(path, lookup))}</span><del>${display(from)}</del>${icon('arrow', 14)}<ins>${display(to)}</ins></div>`;
+                })
+                .join('')}</section>`;
+        })
+        .join('');
+}
+
+let pending;
+export async function backups() {
+    const batches = await request('/api/backups');
+    const rows = batches
+        .map(
+            ({ names, time, id }) => `<div class="backup-row">
+        <div><strong>${esc(new Date(time).toLocaleString('zh-CN', { hour12: false }))}</strong>
+        <small>${names.map((n) => esc(tables[n])).join(' · ')}</small></div>
+        ${btn('查看差异', 'backup', 'compare', id)}</div>`
+        )
+        .join('');
+    modal(
+        '项目备份',
+        note('按保存时间查看上一个版本。载入时只修改草稿，保存后才会替换项目文件。') +
+            (rows || note('还没有备份。首次保存时自动创建。')),
+        btn('返回更改记录', 'review', 'left'),
+        'review-dialog'
+    );
+}
+export async function inspectDraft(input, title) {
+    if (
+        !input ||
+        Array.isArray(input) ||
+        typeof input !== 'object' ||
+        !Object.keys(input).length ||
+        Object.keys(input).some((key) => !Object.hasOwn(tables, key))
+    )
+        throw new Error('请使用本工坊导出的数据表。');
+    upgradeWording(input, work.data);
+    // Old exports have no weapon cadence/charging controls. Preserve these for matching weapons.
+    if (
+        input.limits?.combat &&
+        !Object.hasOwn(input.limits.combat, 'weaponCapacity') &&
+        Array.isArray(input.cards?.cards)
+    ) {
+        const byId = new Map(work.data.cards.cards.map((card) => [card.id, card]));
+        for (const card of input.cards.cards) {
+            const prev = byId.get(card?.id);
+            if (prev?.effect?.type !== 'equip' || card.effect?.type !== 'equip') continue;
+            for (const key of ['rageWeapon', 'generateEvery'])
+                if (Object.hasOwn(prev, key) && !Object.hasOwn(card, key)) card[key] = prev[key];
+        }
+    }
+    // A legacy eight-table export / backup should not erase additions it could not express.
+    for (const path of [
+        'theme.pages',
+        'artwork.controls',
+        'artwork.relicFrames',
+        'motion.cards.dragThreshold',
+        'motion.cards.dragLift',
+        'motion.cards.aimLift',
+        'motion.cards.stockThreshold',
+        'motion.cards.stockLift',
+        'chapter.undergroundTitle',
+        'camp.autoEntry',
+        'camp.dialogue',
+        'camp.shelfSize',
+        'camp.relics.salvage_magnet.bonusSupplies',
+        'camp.relics.survey_map.revealSupplies',
+        'camp.relics.keeper_watch.freeSkill',
+        'limits.combat.weaponCapacity',
+        'limits.finishers',
+        'limits.fist',
+        'limits.warnings',
+        'limits.returnSeconds',
+        'rewards.supplyChoices',
+        'rewards.guaranteeFinisher',
+        'rewards.stockFallback',
+        'rewards.battleMinimum',
+        'encounters.initialSteps',
+        'encounters.weights',
+        'extraction.placement',
+        'extraction.legacy',
+    ]) {
+        const keys = path.split('.'),
+            leaf = keys.pop();
+        const target = keys.reduce((v, k) => v?.[k], input);
+        const current = keys.reduce((v, k) => v?.[k], work.data);
+        if (target && typeof target === 'object' && !Object.hasOwn(target, leaf))
+            target[leaf] = copy(current[leaf]);
+    }
+    const keys = Object.keys(input);
+    const batch = changes();
+    for (const key of keys) batch[key] = { catalog: input[key], revision: work.revisions[key] };
+    const canonical = await request('/api/inspect', 'POST', { changes: batch });
+    const data = { ...work.data };
+    for (const key of keys) data[key] = canonical[key].catalog;
+    const diff = diffView(work.data, data, keys, false);
+    pending = { keys, data };
+    modal(
+        title,
+        note('对比当前草稿与将要载入的内容。载入后仍可撤销。') + (diff || note('内容与草稿一致。')),
+        btn('取消', 'review') +
+            btn('载入草稿', 'apply-draft', 'check', '', 'primary', disabled(!diff)),
+        'review-dialog'
+    );
+}
+export function applyDraft() {
+    if (!pending) return;
+    mutate('载入草稿', () => {
+        for (const key of pending.keys) work.data[key] = copy(pending.data[key]);
+    });
+    pending = null;
+    ui.preview = {};
+}
+export function fileImport() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = async () => {
+        const [file] = input.files;
+        if (!file) return;
+        try {
+            if (file.size > 1024 * 1024) throw new Error('请选择 1 MB 以内的工坊数据。');
+            await inspectDraft(
+                JSON.parse((await file.text()).replace(/^\uFEFF/, '')),
+                '导入工坊数据'
+            );
+        } catch (error) {
+            showImportFailure(error);
+        }
+    };
+    input.click();
+}
+export function showImportFailure(error) {
+    modal(
+        '无法载入这份数据',
+        note('当前草稿与项目文件均未改变。') + `<p>${esc(error.message)}</p>`,
+        btn('返回更改记录', 'review', 'left')
+    );
+}
+
+export function issueDestination(message) {
+    const path = message.split(' ')[0],
+        [table, key, id] = path.split('.');
+    if (table === 'texts') return { page: 'texts', target: path.slice(6) };
+    if (
+        table === 'limits' ||
+        table === 'motion' ||
+        table === 'sound' ||
+        table === 'extraction' ||
+        table === 'theme'
+    )
+        return { page: table, target: path };
+    if (table === 'cards') {
+        const card = work.data.cards.cards.find(
+            (c) => c.id === key || message.startsWith('cards · ' + c.name + '：')
+        );
+        if (card) return { page: card.role === 'supply' ? 'supplies' : 'cards', target: card.id };
+        const recipe = work.data.cards.recipes.find((r) =>
+            message.includes('配方「' + r.id + '」')
+        );
+        if (recipe) return { page: 'recipes', target: recipe.id };
+        if (message.includes('基础牌组')) return { page: 'rewards', target: 'starter' };
+    }
+    if (table === 'enemies') {
+        const enemy = Object.keys(work.data.enemies.plans).find((k) => message.includes(k));
+        return { page: message.includes('编组') ? 'encounters' : 'enemies', target: enemy };
+    }
+    if (table === 'encounters' && key === 'enemies') return { page: 'enemies', target: id };
+    if (table === 'chapter') {
+        if (key === 'nodes' || key === 'surfaceTitles') return { page: 'chapter', target: id };
+        if (message.includes('route')) return { page: 'chapter', target: 'routes' };
+        return { page: 'chapter', target: 'initial' };
+    }
+    if (table === 'camp') return { page: 'camp', target: key };
+    if (table === 'rewards') return { page: 'rewards', target: 'rules' };
+    if (Object.hasOwn(tables, table)) return { page: table };
+    return null;
+}
+export function problemText(msg) {
+    const [path, ...parts] = msg.split(' · ');
+    const key = path.split('.')[0];
+    if (!Object.hasOwn(tables, key)) return msg;
+    const labelText = path === key ? '' : label(path.slice(key.length + 1), names());
+    return [tables[key], labelText, parts.join(' · ') || '请检查取值与引用']
+        .filter(Boolean)
+        .join(' · ');
+}

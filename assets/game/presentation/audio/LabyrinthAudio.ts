@@ -1,22 +1,14 @@
+import sound from '../../core/content/sound.json';
 import { assetManager, resources } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 
-const files = {
-    exploration: 'labyrinth-exploration.ogg',
-    battle: 'labyrinth-battle.ogg',
-    draw: 'draw-cards.wav',
-    discard: 'discard-cards.wav',
-    moth: 'ash-moth-arrival.wav',
-};
+const files = sound.files;
 type Clip = keyof typeof files;
 type Score = 'exploration' | 'battle';
 export type CardFoleyKind = 'card-draw' | 'card-discard';
 const cardClip: Record<CardFoleyKind, 'draw' | 'discard'> = { 'card-draw': 'draw', 'card-discard': 'discard' };
-/** Loudness of the recorded page turns. Cards played in a quick run fade by CARD_RUN_FADE for each card. */
-const cardVolume: Record<CardFoleyKind, number> = { 'card-draw': 0.156, 'card-discard': 0.15 };
-const CARD_RUN_FADE = 0.86;
-const volume: Record<Score | 'moth', number> = { exploration: 0.21, battle: 0.15, moth: 0.2 };
-const crossfade = 0.65;
+const volume = sound.mix;
+const crossfade = volume.crossfade;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 async function loadClip(context: AudioContext, clip: Clip): Promise<AudioBuffer> {
@@ -70,7 +62,7 @@ export class LabyrinthAudio {
         this.encounter = battle;
         this.sync();
         if (!battle) return;
-        if (entered && !restoring && battle.enemy === 'ash-moth') this.playCue('moth');
+        if (entered && !restoring && sound.arrivals.indexOf(battle.enemy) >= 0) this.playCue('moth');
     }
 
     /**
@@ -91,7 +83,7 @@ export class LabyrinthAudio {
         const triggered = context.currentTime;
         void this.buffer(context, clip).then((loaded) => {
             if (generation !== this.generation || context.state !== 'running') return;
-            if (context.currentTime - triggered < 0.22) {
+            if (context.currentTime - triggered < volume.cardWindow) {
                 this.triggerCardBuffer(context, loaded, kind);
             }
         }).catch(() => onUnavailable?.());
@@ -138,7 +130,7 @@ export class LabyrinthAudio {
         const triggered = context.currentTime;
         void this.buffer(context, clip).then((buffer) => {
             if (generation !== this.generation || encounter !== this.encounter || turn !== encounter?.turn) return;
-            if (context.currentTime - triggered < 0.7) this.start(context, buffer, clip);
+            if (context.currentTime - triggered < volume.cueWindow) this.start(context, buffer, clip);
         }).catch((error) => console.warn('[the end] Labyrinth cue unavailable', error));
     }
 
@@ -162,32 +154,25 @@ export class LabyrinthAudio {
         // Cards that follow quickly form a run: each is slightly lighter and drifts across the stereo
         // field, so overlapping page turns stay readable instead of stacking into one loud noise.
         const run = this.cardRun(kind, now);
-        const gain = cardVolume[kind] * Math.pow(CARD_RUN_FADE, run);
-        const jitter = 1 + (Math.random() * 2 - 1) * 0.02;
-        if (kind === 'card-draw') {
-            this.startProcessed(context, buffer, {
-                when: now,
-                rate: (0.97 + run * 0.015) * jitter,
-                gain,
-                pan: clamp(-0.12 + run * 0.08, -0.2, 0.2),
-            });
-            return;
-        }
+        const tuning = sound[cardClip[kind]];
+        const gain = tuning.volume * Math.pow(volume.runFade, run);
+        const jitter = 1 + (Math.random() * 2 - 1) * volume.pitchJitter;
+        const rate = tuning.rate + run * tuning.rateStep;
         this.startProcessed(context, buffer, {
             when: now,
-            rate: Math.max(0.88, 0.98 - run * 0.02) * jitter,
+            rate: Math.max(kind === 'card-discard' ? sound.discard.rateMin : 0.1, rate) * jitter,
             gain,
-            pan: clamp(0.05 + run * 0.05, -0.2, 0.3),
+            pan: clamp(tuning.pan + run * tuning.panStep, tuning.panMin, tuning.panMax),
         });
     }
 
     private cardRun(kind: CardFoleyKind, now: number): number {
         if (kind === 'card-draw') {
-            this.drawStreak = now - this.lastDrawAt <= 0.36 ? (this.drawStreak + 1) % 6 : 0;
+            this.drawStreak = now - this.lastDrawAt <= sound.draw.runWindow ? (this.drawStreak + 1) % volume.runLength : 0;
             this.lastDrawAt = now;
             return this.drawStreak;
         }
-        this.discardStreak = now - this.lastDiscardAt <= 0.3 ? (this.discardStreak + 1) % 6 : 0;
+        this.discardStreak = now - this.lastDiscardAt <= sound.discard.runWindow ? (this.discardStreak + 1) % volume.runLength : 0;
         this.lastDiscardAt = now;
         return this.discardStreak;
     }

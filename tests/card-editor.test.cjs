@@ -4,13 +4,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
-const { createLoader } = require('../tools/load-ts.cjs');
+const { createGameLoader } = require('../tools/load-ts.cjs');
 const { createEditorServer } = require('../tools/card-editor-server.cjs');
 const root = path.resolve(__dirname, '..');
 const base = () => JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'));
-const schema = createLoader()(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
+const schema = createGameLoader()(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
 function gameWith(catalog) {
-    const load = createLoader();
+    const load = createGameLoader();
     load(path.join(root, 'assets/game/core/content/CardCatalog.ts')).installCatalog(catalog);
     return load(path.join(root, 'assets/game/core/SurvivalGame.ts'));
 }
@@ -137,7 +137,7 @@ test('invalid definitions, dangling references and deleting system cards are rej
     }
 });
 test('invalid install does not replace the last valid catalog', () => {
-    const load = createLoader(),
+    const load = createGameLoader(),
         catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
     const valid = catalog.installCatalog(base());
     const expectedPoolLength = catalog.REWARD_POOL.length;

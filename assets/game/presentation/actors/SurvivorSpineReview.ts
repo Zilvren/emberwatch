@@ -150,12 +150,12 @@ export class SurvivorSpineReview extends Component {
         const main = s.getCurrent(0), flight = s.getCurrent(1);
         if (!main) return;
         if (flight && flight.trackTime >= flightEnd - releaseAt) {
-            s.clearTrack(1); s.findSlot('flight-card')?.setAttachment(null);
+            s.clearTrack(1); clearAttachment(s.findSlot('flight-card'));
         }
         if (this.carry) {
             const finger = s.findBone('AttackTip'), mouth = s.findBone('CardMouth');
             if (finger && mouth && Math.hypot(finger.worldX - mouth.worldX, finger.worldY - mouth.worldY) < 5.5 && main.trackTime > .08) {
-                s.clearTrack(2); s.findSlot('held-card')?.setAttachment(null); this.carry = false;
+                s.clearTrack(2); clearAttachment(s.findSlot('held-card')); this.carry = false;
             }
         }
         const t = main.trackTime, duration = main.animation?.duration ?? 0;
@@ -181,4 +181,9 @@ export class SurvivorSpineReview extends Component {
         if (!s || !this.fixedClock || this.frozen) return;
         s.paused = false; s.updateAnimation(dt); s.paused = true; this.afterPose(dt);
     }
+}
+
+// Spine uses null to clear a slot. Pink's Slot declaration omits this overload.
+function clearAttachment(slot: { setAttachment(attachment: sp.spine.Attachment | null): void } | null): void {
+    slot?.setAttachment(null);
 }

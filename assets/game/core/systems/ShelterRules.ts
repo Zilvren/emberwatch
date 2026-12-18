@@ -1,14 +1,41 @@
+import { atGateCamp, campRelic, CAMP_SKILLS, relicPurchaseBlocked, relicShopRemaining, trainingBlocked } from '../content/GateCamp';
 import { CardSet } from '../content/ContentRegistry';
-import { GameScenario, currentNodeId, hasId } from '../content/GameScenario';
+import { currentNodeId, hasId } from '../content/GameScenario';
 import { ActionResult, MAX_SUPPLY_POINTS, OwnedCard } from '../RulesTypes';
-import { RuleFeedback, ShelterState } from './RuleContext';
+import type { Feedback, ShelterState } from './RuleContext';
+import { phrases } from '../content/GameText';
+const say = phrases('ShelterRules');
 export class ShelterRules {
     constructor(
         private readonly state: ShelterState,
-        private readonly feedback: RuleFeedback,
-        private readonly content: CardSet,
-        private readonly scenario: GameScenario
+        private readonly feedback: Feedback,
+        private readonly content: Pick<CardSet, 'cards'>
     ) {}
+    learnCampSkill(id: string): ActionResult {
+        if (!atGateCamp(this.state)) return this.feedback.result(false, say('skillLocation'));
+        const skill = CAMP_SKILLS.find(candidate => candidate.id === id);
+        if (!skill) return this.feedback.result(false, say('missingSkill'));
+        const learned = this.state.campSkills ?? [];
+        const blocked = trainingBlocked(skill, learned, this.state.supplies);
+        if (blocked) return this.feedback.result(false, blocked);
+        this.state.supplies -= skill.cost;
+        this.state.campSkills = [...learned, skill.id];
+        return this.feedback.result(true, say('learned', skill.name));
+    }
+    buyCampRelic(id: string): ActionResult {
+        if (!atGateCamp(this.state)) return this.feedback.result(false, say('location'));
+        const relic = campRelic(id);
+        if (!relic) return this.feedback.result(false, say('missingRelic'));
+        const remaining = relicShopRemaining(relic, this.state.relicShopSales);
+        const blocked = relicPurchaseBlocked(relic, remaining, this.state.storedRelics, this.state.supplies);
+        if (blocked) return this.feedback.result(false, blocked);
+        this.state.supplies -= relic.price;
+        const sales = this.state.relicShopSales ?? (this.state.relicShopSales = {});
+        sales[relic.id] = (sales[relic.id] ?? 0) + 1;
+        const stock = this.state.storedRelics ?? (this.state.storedRelics = {});
+        stock[relic.id] = (stock[relic.id] ?? 0) + 1;
+        return this.feedback.result(true, say('bought', relic.name, stock[relic.id]));
+    }
     returnToShelter(): void {
         const extractionClear =
             this.state.phase === 'map' &&
@@ -18,20 +45,20 @@ export class ShelterRules {
         if (
             !extractionClear &&
             (this.state.phase !== 'map' ||
-                currentNodeId(this.state, this.scenario) !== 'return')
+                currentNodeId(this.state, this.state.scenario) !== 'return')
         )
             return;
         this.finishReturn('clear');
     }
     extractAtRest(): ActionResult {
-        if (this.state.phase !== 'rest') return this.feedback.result(false, '请在休息点撤离。');
+        if (this.state.phase !== 'rest') return this.feedback.result(false, say('restExit'));
         return this.finishReturn('extract');
     }
     extractAtRift(): ActionResult {
         const extraction = this.state.extractionMap;
         const current = extraction?.map.nodes.find((n) => n.id === extraction.currentNodeId);
         if (this.state.phase !== 'map' || current?.role !== 'rift')
-            return this.feedback.result(false, '请抵达折光裂隙后再撤离。');
+            return this.feedback.result(false, say('needRift'));
         return this.finishReturn('extract');
     }
     storeSupplyCards(cards: readonly OwnedCard[]): number {
@@ -89,15 +116,15 @@ export class ShelterRules {
                 this.state.extractionMap = null;
                 this.state.visited = [];
             }
-            const id = this.scenario.id;
+            const id = this.state.scenario.id;
             this.state.mapClears[id] = (hasId(this.state.mapClears, id) ? this.state.mapClears[id] : 0) + 1;
         }
         return this.feedback.result(true, extracting
-            ? `已撤离，${returnedCards} 张物资卡已带回营地。` : '已返回营地。');
+            ? say('extracted', returnedCards) : say('home'));
     }
     redeemSupplies(kind?: string): ActionResult {
         if (this.state.phase !== 'shelter')
-            return this.feedback.result(false, '请回营地兑换物资卡。');
+            return this.feedback.result(false, say('sellHere'));
         const stored = this.state.storedSupplies ?? {};
         let cards = 0;
         let value = 0;
@@ -109,16 +136,16 @@ export class ShelterRules {
             cards += count;
             value += count * (definition.supplyValue ?? 1);
         }
-        if (!cards) return this.feedback.result(false, '仓库里没有可兑换的物资卡。');
+        if (!cards) return this.feedback.result(false, say('empty'));
         if (value > MAX_SUPPLY_POINTS - this.state.supplies)
-            return this.feedback.result(false, '物资点储备空间不足，请先使用物资点。');
+            return this.feedback.result(false, say('walletFull'));
         this.state.supplies += value;
         if (kind === undefined) this.state.storedSupplies = {};
         else if (--stored[kind] === 0) delete stored[kind];
-        const item = kind === undefined ? `${cards} 张物资卡` : this.content.cards[kind].name;
+        const item = kind === undefined ? say('count', cards) : this.content.cards[kind].name;
         const message = kind !== undefined
-            ? `已售出「${item}」，获得 ${value} 物资点。`
-            : `已兑换${item}，获得 ${value} 点物资。`;
+            ? say('sold', item, value)
+            : say('redeemed', item, value);
         return this.feedback.result(true, message);
     }
 }

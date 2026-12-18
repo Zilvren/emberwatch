@@ -1,8 +1,10 @@
 import { _decorator, Component, EventMouse, Label, Node, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import type { CardKind } from '../../core/SurvivalGame';
+import type { CardKind } from '../../core/RulesTypes';
 import { ButtonAction } from '../ui/ButtonAction';
 import { CardPresentation } from './CardPresentation';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('SelectableCard');
 const { ccclass, property } = _decorator;
 
 /** A full native card with one explicit selection intent. Full text opens via 1.5s hover tooltip. */
@@ -50,7 +52,7 @@ export class SelectableCard extends Component {
             '',
             id,
             game.content.cards,
-            '体力',
+            say('costUnit'),
             {
                 field: true,
                 labyrinth: true,

@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 营地门楣精修</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eee;background:#191919;font:14px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(1586px,95vw);margin:auto;padding:20px 0}
+header,nav,footer,#links{display:flex;flex-wrap:wrap;align-items:center;gap:8px}header,footer{justify-content:space-between}
+h1,h2{font:600 22px "Noto Serif SC","SimSun",serif;margin:0}
+h1 i{font:600 14px Georgia;letter-spacing:4px;margin-right:20px}
+button{font:inherit;color:inherit;background:transparent;border:1px solid #545454;border-radius:3px;padding:5px 10px;cursor:pointer}
+button:hover{background:#333}button[aria-pressed=true]{color:#181818;background:#eee}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#view{width:min(100%,max(65vw,(100vh - 215px)*1.6));height:auto;aspect-ratio:1.6;position:relative;overflow:hidden;margin:18px auto}
+#view img{position:absolute;display:block;width:100%;height:100%;object-fit:cover}
+#view img.strip{height:auto;top:var(--y);transform:translateY(calc(-1 * var(--y)))}
+section{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:8px 18px}section p{margin:0;color:#ddd}footer{margin-top:16px;border-top:1px solid #444;padding-top:12px;color:#bdbdbd;font-size:13px}a{color:#dfdfdf;text-underline-offset:3px}#links{gap:16px}
+@media(max-width:800px){#view{width:100%}button{padding:5px 8px}section{justify-content:start}h2{font-size:18px}}
+
+#view{margin:14px auto;aspect-ratio:1.6;position:relative;width:min(100%,max(52vw,(100vh - 246px)*1.6))}
+#view img{object-fit:cover}
+section{min-height:48px}#note{font-size:14px}#parts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px auto 12px}#parts[hidden],#view[hidden]{display:none}
+#parts button{border:1px solid #4b4b4b;overflow:hidden;padding:0;display:block;text-align:left}
+#parts .slice{display:block;aspect-ratio:1.05;overflow:hidden;position:relative}
+.slice img{display:block;width:213%;height:auto;position:absolute;left:50%;transform:translateX(-50%);top:var(--start)}
+#parts strong{font:600 20px "Noto Serif SC",SimSun,serif;margin-right:10px}
+#parts .caption{padding:12px;display:block;color:#bbb;background:#252525}
+#parts strong{color:white}
+#parts button:hover{border-color:#eee}
+@media(max-width:960px){#parts{grid-template-columns:repeat(2,minmax(0,1fr))}#view{width:100%}#parts strong{font-size:16px}#parts .caption{padding:8px}nav{gap:5px}nav button{padding:5px 7px}section{justify-content:start}}
+</style>
+<main><header><h1><i>THE END</i>营地　/　短门楣</h1><nav aria-label="营地门楣稿"></nav></header>
+<div id="view"><img id="drawing" alt=""></div>
+<div id="parts" hidden></div>
+<section aria-live="polite"><h2 id="title"></h2><p id="note"></p></section>
+<footer><span>左右键切换　·　空格对照原稿　·　已选 L3 厚重门楣</span><div id="links"><a href="weight-study.png">三张初稿</a><a href="refined.png">整屏修订对照</a><a href="../camp-whitebox/index.html#02">02 布局</a></div></footer>
+</main><script>
+const items=[
+ ['source','原稿','短门楣原稿','你偏好的第一张。三块楔形石集中在门顶。','../camp-line-study/variants.png',0],
+ ['L1','L1 轻薄','L1　轻薄门楣','三块楔形石齐平，底部保留窄缝。','weight-study.png',0],
+ ['L2','L2 适中','L2　适中','中间石块稍微凸出，两端贴近墙面。','weight-study.png',50],
+ ['L3','L3 厚重','L3　厚重门楣 · 已选','中央楔形石加厚，两侧外挑，下沿投影更深。台阶沿用 02 布局的两段宽阶和中间平台。','weight-study.png',100],
+ ['before','L3 初稿','厚版初稿　/　历史对照','两翼缩短，门楣下方的深度和台阶仍需调整。','before.png'],
+ ['refined','L3 修订','厚版修订　/　历史对照','两端落在门洞转角，顶部补出内侧暗面，宽阶分成上下两段。','refined.png'],
+ ['all','门顶对照','同一处门顶','点击任意一格查看整屏。留意门楣的厚度、下沿和投影。']
+];
+const id=n=>document.getElementById(n);
+const selected=items.findIndex(([key])=>key==='L3');
+let current=selected,last=selected;
+function select(i){
+ current=i;if(i)last=i;
+ const [hash,,title,note,src,offset]=items[i],im=id('drawing'),grid=!src;
+ id('parts').hidden=!grid;id('view').hidden=grid;
+ if(src){im.src=src;im.alt=title;im.classList.toggle('strip',offset!=null);im.style.setProperty('--y',(offset||0)+'%')}
+ id('title').textContent=title;id('note').textContent=note;
+ document.querySelectorAll('nav button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));history.replaceState(null,'','#'+hash);
+}
+items.forEach(([hash,name,title,note,src,offset],i)=>{
+ const b=document.createElement('button');b.textContent=i===selected?name+' · 已选':name;b.onclick=()=>select(i);document.querySelector('nav').append(b);
+ if(i===4||i===6)return;
+ const c=document.createElement('button');
+ c.innerHTML='<span class="slice" style="--start:'+(-1-(offset||0)*2.8)+'%"><img alt="" src="'+src+'"></span><span class="caption"><strong>'+(i===5?'L3 修订':name)+'</strong>'+(i===selected?'已选':['第一版','浅石缝','小幅凸出','加厚压顶','','两端内收'][i])+'</span>';
+ c.onclick=()=>select(i);id('parts').append(c);
+});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();select((current+(e.key==='ArrowRight'?1:items.length-1))%items.length)}if(e.key===' '){e.preventDefault();select(current?0:last)}});
+const ix=items.findIndex(it=>it[0]===location.hash.substring(1));select(ix<0?selected:ix);
+</script></html>

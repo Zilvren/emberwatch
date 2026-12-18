@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const load = require('../tools/load-ts.cjs').createLoader();
+const load = require('../tools/load-ts.cjs').createGameLoader();
 const from = (file) => load(path.join(root, 'assets/game', file + '.ts'));
 const catalog = from('core/content/CardCatalog');
 const { ASHEN_LABYRINTH_SCENARIO, MAX_HEALTH, nodeTitle } = from('core/content/GameScenario');
@@ -17,8 +17,12 @@ const source = require('../assets/resources/data/cards.json');
 const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');
 const ok = (value) => assert.ok(value.ok, value.message);
 
-function install(discoveryPool) {
+// These older scenarios rely on the erosion card and the shuffle of the original ten-card deck.
+// Pin only that input, so the workshop can publish a different starter without losing coverage.
+const erosionStarter = {lab_throw_stone: 5, lab_guard_vitals: 4, lab_blood_erosion: 1};
+function install(discoveryPool, starter) {
     const next = catalog.validateCatalog(source);
+    if (starter) next.labyrinth.starter = { ...starter };
     if (discoveryPool) next.labyrinth.discoveryPool = [...discoveryPool];
     return catalog.installCatalog(next);
 }
@@ -115,8 +119,8 @@ function resolveRoom(s) {
     }
 }
 
-function enterBirdPair() {
-    install();
+function enterBirdPair(starter) {
+    install(undefined, starter);
     for (let seed = 1; seed <= 512; seed++) {
         const disk = store();
         const session = startSavedRoute(new GameSession(seed, new SaveRepository(disk)));
@@ -160,7 +164,7 @@ test('both targets have independent health, survive reload and grant a single ro
 });
 
 test('blood erosion follows the selected flock member through a save and an enemy turn', () => {
-    const {session, disk} = enterBirdPair();
+    const {session, disk} = enterBirdPair(erosionStarter);
     const battle = session.game.battle, rear = battle.companions[0];
     battle.hp = battle.maxHp = 20;
     rear.hp = rear.maxHp = 32;
@@ -228,7 +232,7 @@ test('a deferred flock keeps both intents and spends the player guard only once 
 });
 
 test('new expeditions project pre-generated branches into fog choices, ink only the walked path and finish normally', () => {
-    install(['lab_probe', 'lab_bypass', 'lab_bracelet']);
+    install(['lab_probe', 'lab_bypass', 'lab_bracelet'], erosionStarter);
     for (const preferred of ['battle', 'scavenge']) {
         const disk = store();
         let session = new GameSession(17, new SaveRepository(disk));
@@ -500,7 +504,7 @@ test('retuning or retiring loot preserves packed copies and pending offers acros
 });
 
 test('blood erosion applies after the hit, survives reload and expires after two player turns', () => {
-    install();
+    install(undefined, erosionStarter);
     const disk = store();
     const session = startSavedRoute(new GameSession(22, new SaveRepository(disk)));
     enter(session, 'battle');
@@ -573,7 +577,7 @@ test('counter cards trigger blood erosion on damage and a copied counter does no
 });
 
 test('saved lower-risk and combat-heavy routes clear all seventeen layers and a new day rolls a fresh map', () => {
-    install(['lab_opening', 'lab_press', 'lab_screen']);
+    install(['lab_opening', 'lab_press', 'lab_screen'], erosionStarter);
     const scores = [];
     for (const risk of [1, -1]) {
         const s = new GameSession(17);
@@ -952,10 +956,12 @@ test('an open offer and the in-progress pool resume when the editor selection ch
 });
 
 test('each enemy uses its configured sequence and the current step survives deferral and catalog changes', () => {
-    const configured = install();
-    const plan = { attack: 1, strongAttack: 3, actions: ['heavy', 'prepare', 'prepare', 'attack'], loopStart: 1 };
-    configured.labyrinth.enemyActions = { 'ash-moth': plan };
-    catalog.installCatalog(configured);
+    install();
+    const { installGameContent } = from('core/content/ContentRegistry');
+    const configured = structuredClone(require('../assets/resources/data/enemies.json'));
+    const plan = { hp: 20, attack: 1, strongAttack: 3, actions: ['heavy', 'prepare', 'prepare', 'attack'], loopStart: 1 };
+    configured.plans['ash-moth'] = plan;
+    installGameContent(source, configured);
     let disk, mothSeed, session;
     for (let seed = 1; seed <= 512; seed++) {
         disk = store();
@@ -980,8 +986,8 @@ test('each enemy uses its configured sequence and the current step survives defe
     assert.equal(session.view.health, MAX_HEALTH - 3);
     const saved = session.game.exportState();
 
-    configured.labyrinth.enemyActions['ash-moth'] = { attack: 2, strongAttack: 4, actions: ['attack'], loopStart: 0 };
-    catalog.installCatalog(configured);
+    configured.plans['ash-moth'] = { hp: 20, attack: 2, strongAttack: 4, actions: ['attack'], loopStart: 0 };
+    installGameContent(source, configured);
     const resumed = new GameSession(18, new SaveRepository(disk));
     assert.ok(resumed.restored, resumed.startupMessage);
     assert.deepEqual(resumed.game.exportState(), saved);
@@ -998,8 +1004,9 @@ test('each enemy uses its configured sequence and the current step survives defe
     enter(fresh, 'battle');
     assert.equal(fresh.view.incomingDamage, 2);
     assert.deepEqual(fresh.view.battle.enemySequence.actions, ['attack']);
-    configured.labyrinth.enemyActions['ash-moth'].actions = [];
-    assert.throws(() => catalog.validateCatalog(configured), /动作或伤害数值无效/);
+    configured.plans['ash-moth'].actions = [];
+    assert.throws(() => installGameContent(source, configured), /动作或伤害数值无效/);
+    installGameContent(source, require('../assets/resources/data/enemies.json'));
 });
 
 test('temporary and persistent calm share the cap, preserve the original intent and grant one extra turn', () => {
@@ -1084,5 +1091,5 @@ test('choice effects keep card instances intact and lock the turn until the choi
     assert.equal(b.hand[0].id, 'slash-101');
     assert.equal(b.hand[1].id, 'slash-103');
     assert.equal(b.hand.filter((c) => c.id === 'slash-101').length, 1);
-    assert.equal(ASHEN_LABYRINTH_SCENARIO.enemies['veil-idol'].strongAttack, 8);
+    assert.equal(s.view.content.enemies.plans['veil-idol'].strongAttack, 8);
 });

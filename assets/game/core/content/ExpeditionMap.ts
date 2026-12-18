@@ -1,5 +1,7 @@
+import chapter from './chapter.json';
+import layout from './extraction.json';
 import { Random } from '../Random';
-import type { NodeDefinition, NodeKind } from './GameScenario';
+import type { NodeDefinition, NodeKind } from './ScenarioTypes';
 import type { Rewards } from '../RulesTypes';
 
 export interface ExpeditionMapPoint {
@@ -28,15 +30,16 @@ export function nextMapNodes(map: Pick<ExpeditionMap, 'points'>, from?: NodeKind
 
 export const ASHEN_MAP_LAST_LAYER = 16;
 export const ASHEN_MAP_OUTER_LANE = 2;
-export const ASHEN_SALVAGE_ROOM = 'labyrinthSalvage';
-export const ASHEN_ROOM_TARGETS = { rest: 3, elite: 3, salvage: 10 } as const;
+const legacy = layout.legacy;
+export const ASHEN_SALVAGE_ROOM = legacy.salvageRoom;
+export const ASHEN_ROOM_TARGETS = { rest: legacy.rest, elite: legacy.elite, salvage: legacy.salvage } as const;
 
 export type LabyrinthRegion = 'surface' | 'underground';
 export function labyrinthRegion(map: Pick<ExpeditionMap, 'stage'> | null): LabyrinthRegion {
     // Untagged maps already on disk keep the underground presentation they were playing.
     return map?.stage === 1 ? 'surface' : 'underground';
 }
-export const LABYRINTH_REGION_TITLES = { surface: '焦土迷宫', underground: '地下迷宫' } as const;
+export const LABYRINTH_REGION_TITLES = { surface: chapter.title, underground: chapter.undergroundTitle } as const;
 
 export function pointRoomId(point: ExpeditionMapPoint): NodeKind {
     return point.room ?? point.id;
@@ -111,8 +114,8 @@ function placeSpecialRooms(
     for (const point of cells) for (const next of point.next) parents.get(next)!.push(point);
     const options = cells.filter((point) => !fixed.has(point));
     const special: Record<SpecialRoom, RoomPlacement> = {
-        rest: { type: 'rest', room: 'warmAlcove' },
-        elite: { type: 'elite', room: 'sealedGuard' },
+        rest: { type: 'rest', room: legacy.restRoom },
+        elite: { type: 'elite', room: legacy.eliteRoom },
         salvage: { type: 'salvage', room: ASHEN_SALVAGE_ROOM },
     };
     const types = Object.keys(ASHEN_ROOM_TARGETS) as SpecialRoom[];
@@ -125,8 +128,8 @@ function placeSpecialRooms(
             let remaining = ASHEN_ROOM_TARGETS[type];
             for (const point of random.shuffle(options)) {
                 if (!remaining) break;
-                if (rooms.has(point) || (type === 'rest' && (point.layer < 3 || point.layer > 13)) ||
-                    (type === 'elite' && point.layer < 5)) continue;
+                if (rooms.has(point) || (type === 'rest' && (point.layer < legacy.restFrom || point.layer > legacy.restUntil)) ||
+                    (type === 'elite' && point.layer < legacy.eliteFrom)) continue;
                 const incoming = parents.get(point)!;
                 if (incoming.some((parent) => parent.next.some((sibling) => rooms.get(sibling)?.type === type))) continue;
                 if (type !== 'salvage' &&
@@ -152,8 +155,8 @@ export function generateAshenLabyrinthMap(
     const random = new Random(seed);
     const entrance = cell(0, 0);
     const cells = [entrance];
-    const fixed = new Map<MapCell, RoomPlacement>([[entrance, { type: 'salvage', room: 'threshold' }]]);
-    const ids = new Map<MapCell, NodeKind>([[entrance, 'threshold']]);
+    const fixed = new Map<MapCell, RoomPlacement>([[entrance, { type: 'salvage', room: chapter.fixedNodeId }]]);
+    const ids = new Map<MapCell, NodeKind>([[entrance, chapter.fixedNodeId]]);
     let start = entrance;
     for (const endLayer of [5, 10, 15]) {
         const end = cell(endLayer, 0);
@@ -163,27 +166,28 @@ export function generateAshenLabyrinthMap(
         for (const row of rows) cells.push(...row);
         cells.push(exit, end);
         if (start === entrance) {
-            for (const point of rows[0]) fixed.set(point, { type: 'battle', room: 'lampPassage' });
+            for (const point of rows[0]) fixed.set(point, { type: 'battle', room: legacy.firstBattleRoom });
             ids.set(rows[0][0], 'lampPassage');
         }
         if (endLayer >= 10) {
-            const room = endLayer === 10 ? 'leeAlcove' : 'innerAlcove';
+            // IDs belong to the saved route. The bound room may change independently.
+            const key = endLayer === 10 ? 'leeAlcove' : 'innerAlcove';
+            const room = endLayer === 10 ? legacy.midRestRoom : legacy.lastRestRoom;
             fixed.set(end, { type: 'rest', room });
-            ids.set(end, room);
+            ids.set(end, key);
         }
         start = end;
     }
     const destination = cell(ASHEN_MAP_LAST_LAYER, 0);
     start.next.push(destination);
     cells.push(destination);
-    fixed.set(destination, { type: 'battle', room: 'lampCourt' });
+    fixed.set(destination, { type: 'battle', room: legacy.bossRoom });
     ids.set(destination, 'lampCourt');
     for (const point of cells)
         if (!ids.has(point)) ids.set(point, `room-${point.layer + 1}-${point.lane + ASHEN_MAP_OUTER_LANE + 1}`);
 
     const rooms = placeSpecialRooms(cells, fixed, random);
-    const battleRooms = ['lightCut', 'shutterGap', 'windPerch', 'hoistBridge', 'returnBridge',
-        'quarryHall', 'hornCourt', 'floodedVault', 'galeRoost', 'ebbWell', 'clashingPass']
+    const battleRooms = legacy.battleRooms
         .filter(id => definitions[id]?.type === 'battle');
     const points: ExpeditionMapPoint[] = cells.map((point) => {
         const id = ids.get(point)!;

@@ -11,14 +11,14 @@ import {
 import {
     canChallengeBossAtCurrentNode,
     canExtractAtCurrentNode,
-    ExtractionMapProgress,
     inspectSectorFog,
     isNodeCleared,
-    isNodeEroded,
     isNodeExplored,
     isSectorRevealed,
     previewGateBreach,
-} from '../../core/systems/ExtractionMapState';
+} from '../../core/queries/ExplorationQueries';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('ExtractionMapViewModel');
 
 export interface ParchmentNodeView {
     readonly id: string;
@@ -32,7 +32,6 @@ export interface ParchmentNodeView {
     readonly current: boolean;
     readonly explored: boolean;
     readonly cleared: boolean;
-    readonly eroded: boolean;
     readonly reachable: boolean;
     readonly warning: boolean;
     readonly actionId: string;
@@ -48,7 +47,7 @@ export interface ParchmentEdgeView {
     readonly toMargin: number;
     readonly crossSector: boolean;
     readonly danger: SectorDanger;
-    readonly state: 'explored' | 'revealed' | 'eroded';
+    readonly state: 'explored' | 'revealed';
 }
 
 export interface ParchmentGateView {
@@ -189,7 +188,7 @@ export function buildParchmentMapView(
     viewportHeight: number,
     readonly = false
 ): ParchmentMapViewModel | null {
-    const ext = game.extractionMap as ExtractionMapProgress | null | undefined;
+    const ext = game.extractionMap;
     if (!ext) return null;
 
     const vw = Math.max(640, viewportWidth);
@@ -218,7 +217,6 @@ export function buildParchmentMapView(
         const current = node.id === ext.currentNodeId;
         const explored = isNodeExplored(ext, node.id);
         const cleared = isNodeCleared(ext, node.id);
-        const eroded = isNodeEroded(ext, node.id);
         const reachable =
             !readonly &&
             game.phase === 'map' &&
@@ -237,7 +235,6 @@ export function buildParchmentMapView(
             current,
             explored,
             cleared,
-            eroded,
             reachable,
             warning: false,
             actionId: reachable ? `enter-${node.id}` : '',
@@ -430,14 +427,14 @@ export function buildParchmentMapView(
                 gateY: gate.y,
                 x: px,
                 y: py,
-                title: '开启区域石门',
-                badgeText: isHigh ? '高危连战区' : '低危发育区',
+                title: say('gate'),
+                badgeText: isHigh ? say('high') : say('low'),
                 summary: isHigh
-                    ? '连续遇怪 · 精英镇守主干 · 无营火'
-                    : '怪物较稀疏 · 可能藏有营火与古石匣',
+                    ? say('highDetail')
+                    : say('lowDetail'),
                 warningLine: isHigh
-                    ? '高稀有度战斗牌掉落权重更高（开雾无侵蚀）'
-                    : '驱散该区迷雾无侵蚀代价，可随时折返',
+                    ? say('highPrompt')
+                    : say('lowPrompt'),
                 confirmActionId: `gate-breach-${preview.edgeId}`,
                 cancelActionId: 'gate-cancel',
             };

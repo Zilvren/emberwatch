@@ -1,5 +1,6 @@
+import { pigment } from '../Palette';
 import { Graphics, Color, Label, Node, UITransform } from 'cc';
-import { BAG_ZONES, SLOT_COUNT, type BagZone } from '../../core/systems/SupplySlots';
+import { BAG_ZONES, SLOT_COUNT, type BagZone } from '../../core/queries/SupplySlots';
 import { place } from '../ui/CampRoomLayout';
 
 export interface BagCell { zone: BagZone; slot: number; x: number; y: number; width: number; height: number }
@@ -39,12 +40,19 @@ export function layoutSupplyBag(panel: Node, zones: Node[], detail: Node, width:
         place(section.getChildByName('Load')!, sw / 2 - 104, top - 35, 166, 38);
         place(section.getChildByName('Policy')!, 0, top - 72, sw - inset * 2, 30);
         place(section.getChildByName('Rule')!, 0, top - 95, sw - inset * 2, 2);
-        const columns = i === 0 ? 6 : 5, rows = SLOT_COUNT[zone] / columns;
+        const count = SLOT_COUNT[zone];
+        const baseColumns = i === 0 ? 6 : 5;
+        const aspect = (sw - inset * 2) / (sh - 105 - inset);
+        // Preserve the native 30/10 grids. Keep partial rows inside the panel for custom capacities.
+        const columns = count <= (i === 0 ? 30 : 10)
+            ? baseColumns
+            : Math.max(baseColumns, Math.ceil(Math.sqrt(count * aspect)));
+        const rows = Math.ceil(count / columns);
         const cw = (sw - inset * 2) / columns, ch = (sh - 105 - inset) / rows;
         const grid = section.getChildByName('Cells')!.getComponent(Graphics)!;
         grid.clear();
-        grid.fillColor = new Color().fromHEX(i === 0 ? '#23292d' : '#332e27');
-        grid.strokeColor = new Color().fromHEX(i === 0 ? '#4c5457' : '#6c5b42');
+        grid.fillColor = new Color().fromHEX(i === 0 ? pigment.SupplyBagLayout.layoutSupplyBagGridFillColor : pigment.SupplyBagLayout.layoutSupplyBagGridFillColor2);
+        grid.strokeColor = new Color().fromHEX(i === 0 ? pigment.SupplyBagLayout.layoutSupplyBagGridStrokeColor : pigment.SupplyBagLayout.layoutSupplyBagGridStrokeColor2);
         grid.lineWidth = 1.25;
         for (let slot = 0; slot < SLOT_COUNT[zone]; slot++) {
             const x = left + inset + (slot % columns + .5) * cw;

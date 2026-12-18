@@ -1,4 +1,5 @@
-import { Color, Graphics, Node, UIOpacity, Vec3, tween } from 'cc';
+import { pigment, inkColor } from '../Palette';
+import { Graphics, Node, UIOpacity, Vec3, tween } from 'cc';
 
 function mark(layer: Node, name: string, position: Vec3): Graphics {
     const node = new Node(name);
@@ -6,7 +7,7 @@ function mark(layer: Node, name: string, position: Vec3): Graphics {
     node.parent = layer;
     node.setPosition(position);
     const ink = node.addComponent(Graphics);
-    ink.strokeColor = new Color(100, 238, 224, 255);
+    ink.strokeColor = inkColor(pigment.TideResonance.markInkStrokeColor);
     return ink;
 }
 export function ringImpact(layer: Node, at: Vec3, reduced: boolean): void {
@@ -17,7 +18,7 @@ export function ringImpact(layer: Node, at: Vec3, reduced: boolean): void {
         ink.arc(0, 0, 24, angle, angle + 1.52, false);
         ink.stroke();
     }
-    ink.strokeColor = new Color(243, 242, 206, 240);
+    ink.strokeColor = inkColor(pigment.TideResonance.ringImpactInkStrokeColor);
     ink.lineWidth = 2;
     ink.circle(0, 0, 9);
     ink.stroke();

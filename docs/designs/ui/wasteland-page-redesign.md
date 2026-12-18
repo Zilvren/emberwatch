@@ -1,5 +1,53 @@
 # The end 焦土迷宫整页与交互设计
 
+## 2026-12-18 · 门前营地的日志、仓库与铺地（已选 P3＋G2）
+
+The end 的营地首屏沿用 L3 门楣与 02 悬牌。以[原稿](camp-stations/preview.png)为参照，[物件 P1–P3](camp-foreground/index.html#props)按周边用具由少到多排列，[铺地 G1–G3](camp-foreground/index.html#ground)依次比较大块错缝、两侧折边和弧形拼接。用户确认[整屏组合](camp-foreground/index.html#final)采用 P3 成组物件与 G2 两侧折边铺地。P2＋G1 仅作历史对照。
+
+- 左前景整张书桌、羽笔、书签、书页、散页和桌下书册指向 `camp-journal`。任务与进度仅在玩家主动翻开日志后显示，主页面不显示任务正文。
+- 右前景主箱、锁扣、提环、箱座垂布、周转箱与卷毯指向 `camp-warehouse`。锁孔不表示功能受限。保留原有物资卡和遗物分页，不显示箱内具体内容。
+- 主入口覆盖门洞和两段台阶，中央地面不触发出发。左右摊位与前景分开。保留现有入场选择、交易、学习、保存逻辑。
+
+[坐标数据](camp-foreground/layout.js)以 1586 × 992 评审图为基准，供[离线预览](camp-foreground/index.html)使用。正式接入时按 `assets/prefabs/screens/GateCampScreen.prefab`、`assets/game/presentation/ui/GateCampLayout.ts` 和 `UiActionRouter.ts` 校准节点与输入，不将预览坐标写入游戏状态。
+
+## 2026-12-18 · 营地摊位（已选 02 悬牌）
+
+用户明确要求营地主页面不放实际商品和实际技能。主页面也不放具体商品或技能图标、价签、真实技能连线、数量、库存与学习状态。整座摊位为单一入口。左侧进入技能树，右侧进入遗物商店，进店后仍可交谈。打开各自页面之后才按现有规则显示具体内容。保留 02 前庭与 L3 门楣。用户选定[02 悬牌](camp-stations/index.html#study)。左侧直檐配树形标记，右侧弧形布棚配天平悬牌。
+
+[底图](camp-stations/clean.png)独立于标记，离线预览不读取技能、商品或存档数据。原生接入时需分别核对 `GateCampScreen.prefab`、`GateCampLayout.ts` 的显示位置和感应范围，沿用 `assets/game/presentation/ui/UiActionRouter.ts` 的 `camp-skills`、`camp-keeper`。不增加主页面交易或学习操作。
+
+## 2026-12-17 · 迷宫外庭，F1 石坪与 F2 宽阶组合（已选 02 · 两段宽阶）
+
+玩家确认采用 [02 · 两段宽阶](camp-whitebox/02.png) 的评审后白模。保留低视角巨墙、开阔石坪和两侧营地物件。两段宽阶各 10 级，中间一处平台，集中在迷宫入口前。后续建筑和画风设计以此布局为基准，正式贴图与游戏接入另行评审。
+
+The end 营地主页面。用户要求保留 F1 的开阔感，宽阶只放在靠近迷宫入口处。三版锁定低视角、巨墙与营地四件物品，连续石坪上不设桥梁或狭窄边栏。全部为未染色 Blender 白模。门洞、台阶和点击范围随几何同步变化。
+
+[交互评审页](camp-whitebox/index.html#02) · [同机位局部对照](camp-whitebox/threshold-detail.png) · [F1 原稿](camp-whitebox/F1.png) · [F2 原稿](camp-whitebox/F2.png)
+
+| 方案 | 门前几何 | 主要取舍 |
+| --- | --- | --- |
+| [01 一段浅阶](camp-whitebox/01.png) | 12 级，贴近入口 | 石坪最开阔，巨门与地面的距离最短 |
+| [02 两段宽阶](camp-whitebox/02.png) | 两段各 10 级，一处平台 | 保留 F1 的大块前庭，门前有明确高差。已选为后续布局基准 |
+| [03 三段高阶](camp-whitebox/03.png) | 三段各 8 级，两处平台 | 入口更高，台阶更醒目，前庭仍可横向通行 |
+
+选择入口先展示入场方案。主热区覆盖门洞与阶面，前庭平地保持空白，不触发操作。白模评审页仅展示用途。门前几何由 Blender 投影到 1536 × 1152 的原图，再写入 [layout.js](camp-whitebox/layout.js)。游戏原生接入仍需独立确认。既有场景、数值、卡牌、地图与五个操作语义保持不变。
+
+## 2026-12-17 · 迷宫外营地白模（早期对照）
+
+适用 The end 的门前营地主页面。保留低视角巨墙，玩家位于迷宫之外。用户要求比较取消独木桥后的构图，全部用无贴图、无染色灰阶白模。前景中央不放菜单。玩家看见门内退深的空间，左右分别看见技能分支、遗物商摊，近处是可翻阅的日志和带锁的仓箱。
+
+[三版交互对照](camp-whitebox/index.html#F2) · [F1 石坪](camp-whitebox/F1.png) · [F2 宽阶](camp-whitebox/F2.png) · [F3 前庭](camp-whitebox/F3.png)
+
+| 方案 | 设计与取舍 |
+| --- | --- |
+| F1 开阔石坪 | 地面连到门槛，营地最开阔。中间大片石坪留白，点击仅到门槛和门洞 |
+| F2 层叠宽阶 | 台阶向两侧展开，平台分段。两侧小拱表现巨墙尺度。推荐先看这一版，未定稿 |
+| F3 收拢前庭 | 低矮侧墙指向门洞，入场方向更明确。注意避免把开阔的前庭再次压成窄道 |
+
+主入口以门洞和可见台阶的并集为准，止于第一阶，前景铺路留空。点击进入原有入场选择，确认前不入场、不扣费。其余四处保持原有目的地。任务仍由玩家主动翻看，商人没有出现在白模中，保留交谈功能。白模点击仅展示用途，不执行游戏逻辑。F 有桥原稿及 A–E、G、H 作为历史对照。
+
+Blender 4.5.15 透视白模，源图 1536 × 1152。4∶3 显示全图，16∶10 居中显示纵向第 96 至 1055 行。入口数据位于 [layout.js](camp-whitebox/layout.js)，显示在 [index.html](camp-whitebox/index.html)。移入原生工程时需重定入口和灯光坐标，核对 `assets/prefabs/screens/GateCampScreen.prefab`、`assets/game/presentation/ui/GateCampLayout.ts`、`assets/game/presentation/effects/CampAtmosphere.ts`、`assets/game/presentation/ui/UiActionRouter.ts` 与 `assets/ashen-labyrinth/interface/gate-camp.effect`。本次未替换游戏资源、未改规则。美术选择、引擎接入和实际游玩验收分别记录。
+
 ## 2026-12-07 · 预生成 1~3 岔路图 + 迷雾大类选择（已确认实装）
 
 - 项目：The end

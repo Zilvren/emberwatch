@@ -2,6 +2,12 @@
 
 《The end》 · 2026-12-09（首次版本） · 2026-12-11（抽牌与弃牌改用真实翻书页录音，移除洗牌声） · Pink/Cocos Web Desktop
 
+## 2026-12-18 · 内容工坊接入
+
+适用于 The end。已在本地工程接入[声音页](http://127.0.0.1:7460/sound)，听感仍待玩家确认。声音素材保持原样，`assets/game/core/content/sound.json` 统一管理已接入录音的映射、营火与配乐音量、交叉淡化、怪物入场触发、连续抽弃牌的音高与声像、备用合成声和短音效。`assets/game/core/content/motion.json` 提供抽弃牌节拍。播放器分别见 `assets/game/presentation/audio/` 下的 `CampfireLoop.ts`、`LabyrinthAudio.ts` 和 `GameAudio.ts`。网页的 `tools/card-editor/sounds.js` 支持单次、连续试听和停止。正式听感请进入原生试玩核对。下方原数值用于默认版本对照。
+
+## 原始接入与默认听感
+
 用户已确认直接接入游戏，制作范围限于新增声音与抽牌音效重做。主界面和门前营地沿用原有环境声。以下编曲、音色和相对音量是当前版本，听感待玩家最终确认。
 
 | 游戏时机 | 播放内容 | 原生资源 |
@@ -32,6 +38,10 @@
 
 制作源文件为 `art-source/ashen-labyrinth/audio/compose-labyrinth.py`（配乐与扑翼）、`art-source/ashen-labyrinth/audio/render-card-foley.py`（抽牌与弃牌采样）和它读取的音源 `art-source/ashen-labyrinth/audio/source/book-page-flip-485954.wav`。运行 `python art-source/ashen-labyrinth/audio/render-card-foley.py` 可直接复现 `assets/resources/audio/draw-cards.wav` 与 `assets/resources/audio/discard-cards.wav`。原先合成抽牌的 `render-draw-sfx.py` 已被替换并删除。音源制作独立于普通游戏构建。
 
-原生回归场景是 `tools/browser-labyrinth-audio.js.txt`，运行命令为 `node tools/test-core-loop-browser.cjs browser-labyrinth-audio`；抽牌与弃牌的逐张播放、音量上限和洗牌静默由 `tools/browser-card-foley.js.txt` 检查，运行命令为 `node tools/test-core-loop-browser.cjs browser-card-foley`。首次进入迷宫会先弹出物资奖励页，两个场景的路线都包含确认该奖励。历史运行结果见 `docs/game-studios-evidence.json` 的 `labyrinthAudio20261129` 与 `cardFoley20261211`。
+## 2026-12-17 真实输入回归
 
-状态：设计和实现已由用户确认接入，听感待玩家在游戏内最终确认。OpenViking 同步待补（2026-12-11 本地服务未运行，本文档当前内容尚未远程保存）。
+适用于 The end 本地 Web Desktop。沿用玩家调整的原始音频、逐张触发、变速和连续衰减参数。本轮只迁移测试入口。`tools/qa/card-foley.cjs` 和 `tools/qa/labyrinth-audio.cjs` 在独立浏览器上下文走种子 8 的 60 格地图，经过未知节点进入灰灯蛾遭遇。运行 `node tools/test-production-web.cjs foley` 和 `node tools/test-production-web.cjs music`，或使用 `npm run verify:web` 重新构建并完整复核。
+
+常规动态效果下，实测开场 4 次抽牌、轮末 4 次弃牌、下轮 4 次抽牌。减少动态效果时，开场和下一手分别触发一次抽牌声。38.4 秒音乐循环、切换、静音后延迟加载、读档不重播、战败返营和胜利切回探索曲均有专门断言。技术通过不能代替听感认可。当前证据在 `docs/game-studios-evidence.json`，历史记录 `labyrinthAudio20261129` 与 `cardFoley20261211` 保留。
+
+归档于 `viking://~/resources/projects/the-end/designs/labyrinth-audio.md`。

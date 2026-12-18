@@ -1,9 +1,11 @@
+import { pageSizes } from './PageSettings';
+import chapter from '../../core/content/chapter.json';
 import { ButtonAction } from './ButtonAction';
 import type { Node } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { UiState } from './UiState';
 import type { PopupKey } from './ViewBindings';
-import { popupKey } from './ViewBindings';
+import { popupKey, POPUP_KEYS } from './ViewBindings';
 import type { NativeViewWriter } from './NativeViewWriter';
 import type { ButtonVariant } from './ButtonStyle';
 import { InventoryGrid } from '../cards/InventoryGrid';
@@ -15,6 +17,8 @@ import { CampStationPanel } from './CampStationPanel';
 import { BattlePilePanel } from '../cards/BattlePilePanel';
 import { SupplyBagPanel } from '../cards/SupplyBagPanel';
 import { isCardPile } from '../cards/BattlePileModel';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('PopupPresenter');
 /** Overlay projection only; input decisions are owned by UiActionRouter. */
 export class PopupPresenter {
     constructor(
@@ -28,8 +32,8 @@ export class PopupPresenter {
     render(): void {
         const g = this.game;
         const key = popupKey(this.ui.overlay);
-        for (const id of Object.keys(this.popups)) this.popups[id].active = id === key;
-        if (key === 'settings') this.view.button(this.popups.settings, 'audio', this.isMuted() ? '声音关' : '声音开');
+        for (const id of POPUP_KEYS) this.popups[id].active = id === key;
+        if (key === 'settings') this.view.button(this.popups.settings, 'audio', this.isMuted() ? say('muted') : say('sound'));
         if (key === 'battle-pile' && isCardPile(this.ui.overlay))
             this.popups[key].getComponentInChildren(BattlePilePanel)?.render(g, this.ui.overlay, this.ui.pilePage, this.ui.pileSelection);
         if (key === 'supply-bag') this.popups[key].getComponentInChildren(SupplyBagPanel)!.render(g, this.ui);
@@ -39,19 +43,19 @@ export class PopupPresenter {
         }
         if (key === 'inventory') {
             const popup = this.popups.inventory,
-                max = Math.max(0, Math.ceil(g.cards.length / 6) - 1);
+                max = Math.max(0, Math.ceil(g.cards.length / pageSizes.inventory) - 1);
             this.ui.page = Math.max(0, Math.min(this.ui.page, max));
             this.view.text(popup, {
-                'bag/text1': `本次探索 · ${g.usableCards.length} 张战斗牌`,
+                'bag/text1': say('deck', g.usableCards.length),
                 'bag/text20': `${this.ui.page + 1} / ${max + 1}`,
-                'bag/text21': '物资卡带回仓库，战斗牌进入本局卡组。',
+                'bag/text21': say('help'),
             });
             const grid = popup.getComponent(InventoryGrid);
             if (grid) grid.refresh(g, this.ui);
             else
                 popup
                     .getComponentsInChildren(InventoryRowPresentation)
-                    .forEach((row, i) => row.refresh(g.cards[this.ui.page * 6 + i], g));
+                    .forEach((row, i) => row.refresh(i < pageSizes.inventory ? g.cards[this.ui.page * pageSizes.inventory + i] : undefined, g));
             this.view.button(popup, 'bag-prev', undefined, this.ui.page > 0);
             this.view.button(popup, 'bag-next', undefined, this.ui.page < max);
             for (const action of popup.getComponentsInChildren(ButtonAction))
@@ -70,37 +74,37 @@ export class PopupPresenter {
         if (key === 'help')
             this.view.text(this.popups.help, {
                 'modal/text1':
-                    '发现的战斗牌从下一场开始抽取，返营恢复基础牌组。点背包里的物资卡可以放入安全箱。撤离或通关时，全部物资卡入库。探索失败时，只有安全箱里的物资卡入库。\n\n普通镇静跨回合保留，临时镇静在回合结束时清除。叠至门槛会暂缓敌人动作，你先获得一个额外回合，那次动作会在额外回合结束时结算。\n\n攻击牌选敌或拖向敌人，其余牌点击使用。点牌堆可以查看其中的卡牌。体力每回合刷新，格挡清空。血量归零立即探索失败。',
+                    say('inventoryHint'),
             });
         if (key === 'confirmation') {
             const c = g.cards.find((c) => c.id === this.ui.discardId);
             let title = '',
                 body = '',
-                confirm = '确认',
-                cancel = '取消',
+                confirm = say('confirm'),
+                cancel = say('cancel'),
                 variant: ButtonVariant = 'primary';
             if (this.ui.overlay === 'restart') {
-                title = '重新开始第 1 天？';
+                title = say('restartTitle', chapter.initialDay);
                 body =
-                    '累计天数、任务记录和当前探索进度将重置。\n初始物资、血量和卡牌恢复，随机内容重新生成。\n仓库里的物资卡和遗物会清空，商店恢复初始库存。' +
-                    (g.campSkills?.length ? '\n已学会的营地技能也会清空。' : '');
-                confirm = '重新开始';
+                    say('restartBody') +
+                    (g.campSkills?.length ? say('clearSkills') : '');
+                confirm = say('restart');
                 variant = 'danger';
             } else if (this.ui.overlay === 'discard') {
-                title = `丢弃${c ? this.game.content.cards[c.kind].name : '卡牌'}？`;
-                body = '确认后，这张牌会从本次探索中永久移除。';
-                confirm = '永久丢弃';
+                title = say('discardTitle', c ? this.game.content.cards[c.kind].name : say('card'));
+                body = say('discardBody');
+                confirm = say('discard');
                 variant = 'danger';
             } else if (this.ui.overlay === 'reward-leave') {
                 const r = g.rewards!,
                     pending = [
-                        !r.supplyTaken && r.supplies > 0 ? `${r.supplies} 点物资` : '',
-                        !r.cardTaken && r.cards.length ? '1 次选牌机会' : '',
+                        !r.supplyTaken && r.supplies > 0 ? say('supplies', r.supplies) : '',
+                        !r.cardTaken && r.cards.length ? say('choice', [r.cards, r.nextCards].filter(offer=>offer?.length).length) : '',
                     ].filter(Boolean);
-                title = '放弃余下奖励，继续前进？';
-                body = `尚未领取：${pending.join('、')}。\n\n离开后无法返回领取。你也可以先整理背包，再决定带走什么。`;
-                confirm = '放弃并离开';
-                cancel = '返回领取';
+                title = say('forfeitTitle');
+                body = say('forfeitBody', pending.join('、'));
+                confirm = say('forfeit');
+                cancel = say('returnClaim');
                 variant = 'danger';
             }
             this.view.text(this.popups.confirmation, { 'modal/text0': title, 'modal/text1': body });

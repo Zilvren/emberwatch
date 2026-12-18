@@ -1,161 +1,113 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17251e">
-  <title>the end · 卡牌工坊</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317251e'/%3E%3Cpath d='M9 7h14v18H9z' fill='%23dcb775'/%3E%3Cpath d='M14 12h4v8h-4zM12 14h8v4h-8z' fill='%2317251e'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/editor.css">
-  <link rel="stylesheet" href="/card-component.css">
-</head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="the end 卡牌工坊首页"><span class="brand-symbol" aria-hidden="true">▰</span><span><strong>the end<span class="brand-separator">/</span>卡牌工坊</strong></span></a>
-    <div class="toolbar"><span id="save-state" class="save-state" role="status">正在连接…</span><button id="reload" class="button quiet">重新载入</button><button id="play" class="button outline" disabled>▷ 试玩游戏</button><button id="save" class="button primary" disabled>保存到项目 <kbd>Ctrl S</kbd></button></div>
-  </header>
-  <nav class="workshop-nav" aria-label="工坊页面">
-    <a href="/" data-page="cards">卡牌编辑</a>
-    <a href="/supplies" data-page="supplies">物资卡</a>
-    <a href="/?page=templates" data-page="templates">12 组模板</a>
-    <a href="/recipes" data-page="recipes">配方编辑</a>
-    <a href="/?page=rewards" data-page="rewards">奖励池</a>
-    <a href="/?page=enemies" data-page="enemies">怪物动作</a>
-  </nav>
-  <main id="workspace" class="workspace" aria-busy="true">
-    <aside class="library" aria-label="卡牌库">
-      <div class="library-header">
-        <span class="eyebrow">COLLECTION</span>
-        <div class="section-line">
-          <h1><span id="library-title">卡牌库</span> <span id="card-count" class="count" aria-live="polite">0</span></h1>
-          <div class="library-actions">
-            <button id="add" class="icon-button" aria-label="新增卡牌" title="新增普通卡牌">＋</button>
-            <button id="add-supply" class="button quiet supply-add" aria-label="新增物资卡" title="新增物资卡">＋物资卡</button>
-          </div>
-        </div>
-        <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="搜索卡牌" placeholder="搜索名称或 ID" autocomplete="off"></label>
-        <div class="card-type-filter">
-          <label class="search card-type-search">
-            <span aria-hidden="true">⌕</span>
-            <input id="type-search" type="search" role="combobox" aria-label="搜索卡牌类型" placeholder="搜索卡牌类型"
-              autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="type-options">
-          </label>
-          <div id="type-options" class="type-options" role="listbox" aria-label="卡牌类型" hidden></div>
-        </div>
-      </div>
-      <div id="card-list" class="card-list" role="list" aria-label="卡牌列表"></div>
-      <div class="library-footer"><span class="connection-dot"></span> 本地项目已连接<span id="library-note">项目配置</span></div>
-    </aside>
-    <section class="preview-area" aria-label="卡面预览">
-      <div class="preview-heading"><div><h2>卡面预览</h2></div></div>
-      <div class="preview-stage">
-        <div class="card-shadow"></div>
-        <article class="game-card" id="preview-card" aria-label="当前卡牌预览">
-          <div class="card-illustration art-crop" id="preview-art"></div>
-          <span class="card-ready-aura" id="preview-ready-aura" aria-hidden="true"></span>
-          <span class="card-curtain" id="preview-curtain" aria-hidden="true"></span>
-          <div class="card-top"><div class="card-cost"><span id="preview-cost">0</span><small id="preview-unit">体力</small></div><div class="card-title"><span id="preview-tag">生存卡牌</span><h3 id="preview-name">正在载入</h3><span id="preview-supply-value" hidden></span></div></div>
-          <div id="preview-weight-mark" role="img" hidden><span aria-hidden="true"></span></div>
-          <div id="preview-keywords" class="card-keywords"></div>
-          <span class="card-divider" id="preview-divider" aria-hidden="true"><span class="card-condition-gem" id="preview-condition-gem" aria-hidden="true"></span></span>
-          <div class="card-body"><span id="preview-type" class="card-type">攻击</span><p id="preview-effect" class="card-effect">正在读取卡牌数据</p><p id="preview-description" class="card-description"></p></div>
-          <div id="preview-details" class="card-details" hidden><p id="preview-full-description"></p></div>
-          <div class="card-bottom"><button id="preview-detail-toggle" type="button" aria-expanded="false">查看说明</button><span id="preview-weight"></span><span id="preview-role" class="card-sr-only">普通牌</span></div>
-        </article>
-        <div class="preview-caption"><span id="preview-id">—</span><span>编辑器预览 · 效果与游戏共用</span></div>
-        <div id="template-quick-switch" class="template-quick-switch" aria-label="12 组基础模板快速试穿">
-          <div class="quick-switch-row" data-switch-group="rarity">
-            <span class="quick-switch-label">稀有度色</span>
-            <button type="button" class="quick-chip" data-preview-rarity="common"><i class="swatch common"></i>普通 · 烟灰</button>
-            <button type="button" class="quick-chip" data-preview-rarity="rare"><i class="swatch rare"></i>稀有 · 雾蓝</button>
-            <button type="button" class="quick-chip" data-preview-rarity="scarce"><i class="swatch scarce"></i>罕见 · 古金</button>
-          </div>
-          <div class="quick-switch-row" data-switch-group="type">
-            <span class="quick-switch-label">帘布造型</span>
-            <button type="button" class="quick-chip" data-preview-type="attack">攻击 · 结布</button>
-            <button type="button" class="quick-chip" data-preview-type="skill">技能 · 圆弧</button>
-            <button type="button" class="quick-chip" data-preview-type="weapon">武器 · 燕尾</button>
-            <button type="button" class="quick-chip" data-preview-type="supply">物资 · 束带</button>
-            <button type="button" class="quick-chip reset" id="preview-override-reset" hidden>还原</button>
-          </div>
-          <div class="quick-switch-row" id="preview-condition-row" data-switch-group="condition" hidden>
-            <span class="quick-switch-label">前置条件</span>
-            <button type="button" class="quick-chip" data-preview-condition="unmet">未触发 · 暗槽</button>
-            <button type="button" class="quick-chip" data-preview-condition="ready">已就绪 · 沉灯金辉</button>
-          </div>
-        </div>
-        <p id="preview-asset-note" class="preview-asset-note" role="status" hidden>部分卡面资源暂不可用。可继续配置牌组，或点击「重新载入」恢复预览。</p>
-      </div>
-      <div class="deck-summary"><div><span id="starter-label">基础牌组</span><strong id="deck-count">—</strong></div><div><span id="middle-label">卡牌</span><strong id="deck-weight">—</strong></div><div><span id="pool-label">奖励池</span><strong id="reward-count">—</strong></div></div>
-      <p class="preview-hint">保存后重新打开试玩，即可使用新的卡牌配置。当前对局会保持原样。</p>
-    </section>
-    <aside class="inspector" aria-label="卡牌属性编辑">
-      <div class="inspector-heading"><div><h2>卡牌属性</h2></div><div class="card-actions"><button id="duplicate" class="icon-button" aria-label="复制卡牌" title="复制卡牌">⧉</button><button id="delete" class="icon-button danger" aria-label="删除卡牌" title="删除卡牌">⌫</button></div></div>
-      <div id="inspector-content" class="inspector-content"></div>
-    </aside>
-  </main>
-  <main id="template-workspace" class="template-workspace" aria-labelledby="template-title" hidden>
-    <div class="template-toolbar">
-      <div>
-        <h1 id="template-title">12 组卡牌基础模板</h1>
-        <p class="template-subtitle">严格双编码：全品级统一原图古铜外框，仅用<strong>帘布颜色区分稀有度</strong>（烟灰＝普通 · 雾青蓝＝稀有 · 沉灯古金＝罕见），<strong>帘布造型区分卡牌类型</strong>（结布＝攻击 · 圆弧＝技能 · 燕尾＝武器 · 束带＝物资）。点击任意模板可直接应用到对应示例卡查看。</p>
-      </div>
-      <div class="template-legend">
-        <span class="legend-pill"><i class="swatch common"></i>普通 · Common</span>
-        <span class="legend-pill"><i class="swatch rare"></i>稀有 · Rare</span>
-        <span class="legend-pill"><i class="swatch scarce"></i>罕见 · Scarce</span>
-      </div>
-    </div>
-    <div id="template-matrix" class="template-matrix"></div>
-  </main>
-  <main id="recipe-workspace" class="recipe-workspace" hidden>
-    <aside class="recipe-library" aria-label="配方列表">
-      <div class="recipe-heading"><h1>配方</h1><button id="add-recipe" class="button primary" type="button">＋ 新建配方</button></div>
-      <div id="recipe-list"></div>
-    </aside>
-    <section class="recipe-editor" aria-label="配方表单">
-      <div id="recipe-form"></div>
-      <p id="recipe-validation" class="validation" role="status"></p>
-    </section>
-    <section class="recipe-preview" aria-label="关系树预览">
-      <h2>关系树</h2>
-      <div id="recipe-tree"></div>
-    </section>
-  </main>
-  <main id="reward-workspace" class="reward-workspace" aria-labelledby="reward-title" aria-busy="true" hidden>
-    <div class="reward-toolbar">
-      <div class="reward-heading">
-        <h1 id="reward-title">地下迷宫奖励池</h1>
-        <p id="reward-pool-count" role="status"></p>
-      </div>
-      <div class="reward-filters">
-        <label class="reward-filter">
-          <span class="sr-only">加入状态</span>
-          <select id="reward-filter" disabled>
-            <option value="all">全部卡牌</option>
-            <option value="included">已加入</option>
-            <option value="excluded">未加入</option>
-          </select>
-        </label>
-      </div>
-      <p id="reward-validation" class="validation reward-validation" role="status" hidden></p>
-    </div>
-    <div id="reward-scroll" class="reward-scroll" role="region" aria-label="奖励池卡牌" tabindex="0">
-      <div id="reward-grid" class="reward-grid"></div>
-      <p id="reward-empty" class="reward-empty">正在载入卡牌…</p>
-    </div>
-  </main>
-  <main id="enemy-workspace" class="enemy-workspace" aria-labelledby="enemy-title" aria-busy="true" hidden>
-    <div class="enemy-toolbar">
-      <h1 id="enemy-title">怪物动作</h1>
-      <label class="field enemy-selector"><span>地下迷宫怪物</span><select id="enemy-selector" disabled></select></label>
-    </div>
-    <section id="enemy-editor" class="enemy-editor" aria-label="怪物动作配置"><p class="field-note">正在载入配置…</p></section>
-    <p id="enemy-validation" class="validation" role="status" hidden></p>
-  </main>
-  <div id="notice" class="notice" role="status" hidden></div>
-  <dialog id="confirm-dialog"><form method="dialog"><span class="eyebrow">CONFIRM CHANGE</span><h2 id="confirm-title"></h2><p id="confirm-body"></p><div class="dialog-actions"><button value="cancel" class="button outline">取消</button><button value="confirm" id="confirm-action" class="button primary">确认</button></div></form></dialog>
-  <dialog id="game-dialog" class="game-dialog"><div class="game-dialog-header"><strong>the end <span>游戏试玩</span></strong><div><button id="reload-game" class="button outline">重新载入</button><button id="close-game" class="button quiet">关闭试玩 ×</button></div></div><iframe id="game-frame" title="游戏试玩" allow="autoplay; fullscreen"></iframe></dialog>
-  <script type="module" src="/editor.js"></script>
-</body>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+        <meta name="theme-color" content="#15171d" />
+        <title>The end · 内容工坊</title>
+        <link
+            rel="icon"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317191f'/%3E%3Cpath d='M16 3 26 16 16 29 6 16z' stroke='%23eaca8d' fill='none'/%3E%3Cpath d='M16 9 20 16 16 23 12 16z' fill='%23eaca8d'/%3E%3C/svg%3E"
+        />
+        <link rel="stylesheet" href="/editor.css" />
+        <link rel="stylesheet" href="/card-component.css" />
+        <link rel="stylesheet" href="/studio.css" />
+        <link rel="stylesheet" href="/pages.css" />
+        <link rel="stylesheet" href="/author.css" />
+        <link rel="stylesheet" href="/bindings.css" />
+    </head>
+    <body>
+        <!-- Approved seam paths from docs/designs/ui/hand-template.html -->
+        <svg class="hemSymbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient
+                    id="hemThread"
+                    gradientUnits="userSpaceOnUse"
+                    x1="0"
+                    y1="12"
+                    x2="0"
+                    y2="116"
+                >
+                    <stop stop-color="#eee5d9" stop-opacity=".16" />
+                    <stop offset=".46" stop-color="#e9dfd4" stop-opacity=".56" />
+                    <stop offset=".75" stop-color="#f3e9de" />
+                    <stop offset="1" stop-color="#e9dfd4" stop-opacity=".93" />
+                </linearGradient>
+                <g
+                    id="hem05"
+                    fill="none"
+                    stroke="url(#hemThread)"
+                    stroke-linecap="round"
+                    stroke-width="1.05"
+                >
+                    <path
+                        d="M14 14 C14.2 42 13.7 62 11.5 88 Q10.4 102 10 110 C10.6 121 21.4 116 23 109"
+                    />
+                    <path d="M21.2 95 C26 90.5 29 80.8 35.6 80.8 C41.2 80.8 46 90.6 50 94.8" />
+                    <path
+                        opacity=".78"
+                        d="M45.4 109 C48 116.2 57.5 120 58 111 C57.3 93 55.6 73 55.2 51 L54.4 15"
+                    />
+                </g>
+                <g
+                    id="hem02"
+                    fill="none"
+                    stroke="url(#hemThread)"
+                    stroke-linecap="round"
+                    stroke-width="1.05"
+                >
+                    <path
+                        d="M14.2 13 C14.6 34 15 53 12.1 62.5 Q13.4 68.2 12.6 74.9 C17.4 79.8 20.4 86.1 25.6 90.6 C31.6 96.1 37.2 102.3 42.2 102.7 Q45.2 102.8 46.2 104.5"
+                    />
+                    <path
+                        opacity=".78"
+                        d="M40.2 112 C43.5 118.4 55.4 118 54.9 109.5 C54 80 54.8 55 53.7 13"
+                    />
+                </g>
+            </defs>
+        </svg>
+        <header class="topbar">
+            <a class="brand" href="/" data-page="cards" aria-label="The end 内容工坊首页">
+                <svg
+                    viewBox="0 0 44 44"
+                    width="40"
+                    height="40"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="m10 11-7 4 8 22 7-2m16-24 7 4-8 22-7-2" stroke-width="1.6" />
+                    <path d="M12 8h5l5-5 5 5h5v27h-6l-4 5-4-5h-6z" stroke-width="1.8" />
+                    <path d="M15 12v19m14-19v19M19 8h6m-6 27h6" opacity=".62" />
+                    <path
+                        d="M22 10c0 7 1 9 6 11-5 2-6 4-6 11 0-7-1-9-6-11 5-2 6-4 6-11"
+                        fill="currentColor"
+                    />
+                </svg>
+                <strong>THE END</strong><span>内容工坊</span>
+            </a>
+            <div id="toolbar"></div>
+        </header>
+        <nav class="workshop-nav" aria-label="工坊页面"></nav>
+        <div id="warning" hidden></div>
+        <main id="main" aria-busy="true">
+            <div class="loading"><i></i>正在读取项目数据…</div>
+        </main>
+        <div id="notice" role="status" aria-live="polite" hidden></div>
+        <dialog id="modal" aria-labelledby="modal-title"></dialog>
+        <dialog id="game-dialog" aria-label="原生游戏试玩">
+            <header>
+                <h2>游戏试玩</h2>
+                <span id="play-label"></span>
+                <label class="seed"
+                    >种子<input id="play-seed" type="number" min="1" max="4294967295" value="17"
+                /></label>
+                <button id="reload-game" class="btn subtle">重新开局</button>
+                <button id="close-game" class="btn primary">结束试玩</button>
+            </header>
+            <iframe id="game-frame" title="游戏试玩" allow="autoplay; fullscreen"></iframe>
+        </dialog>
+        <script type="module" src="/editor.js"></script>
+    </body>
 </html>

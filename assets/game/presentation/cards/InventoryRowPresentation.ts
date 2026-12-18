@@ -1,10 +1,14 @@
+import { pigment } from '../Palette';
+import artwork from '../../core/content/artwork.json';
 import { _decorator, Color, Component, Label, Node, Sprite, SpriteFrame, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { CardKind, OwnedCard } from '../../core/SurvivalGame';
+import type { CardKind, OwnedCard } from '../../core/RulesTypes';
 import { ButtonAction } from '../ui/ButtonAction';
 import { effectSummary } from '../../core/content/CardCatalog';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('InventoryRowPresentation');
 const { ccclass, property } = _decorator;
-const order: CardKind[] = ['attack', 'dodge', 'knife', 'evade', 'repair', 'heavy', 'slash', 'cash'];
+const order: CardKind[] = artwork.inventoryOrder;
 @ccclass('InventoryRowPresentation')
 export class InventoryRowPresentation extends Component {
     @property(Label) nameLabel: Label | null = null;
@@ -28,12 +32,12 @@ export class InventoryRowPresentation extends Component {
         if (this.statusLabel)
             this.statusLabel.string =
                 definition.role === 'supply'
-                    ? (card.zone === 'base' ? '背包' : '安全箱 · 失败可带回')
+                    ? (card.zone === 'base' ? say('bag') : say('safe'))
                     : card.kind === 'cash'
-                      ? '不进入抽牌'
+                      ? say('notDrawn')
                       : card.selected
-                        ? '已入卡组'
-                        : '携带 / 不抽取';
+                        ? say('selected')
+                        : say('carried');
         if (this.artwork) {
             this.artwork.node.active = true;
             this.artwork.spriteFrame =
@@ -49,24 +53,24 @@ export class InventoryRowPresentation extends Component {
         if (this.cashGlyph) this.cashGlyph.active = false;
         if (this.statusLabel)
             this.statusLabel.color = new Color().fromHEX(
-                card.zone === 'overflow' ? '#8c5547' : card.selected ? '#4c5d3d' : '#555d47'
+                card.zone === 'overflow' ? pigment.InventoryRowPresentation.refreshStatusLabelColor : card.selected ? pigment.InventoryRowPresentation.refreshStatusLabelColor2 : pigment.InventoryRowPresentation.refreshStatusLabelColor3
             );
         if (this.toggle) {
             this.toggle.node.active = game.phase === 'rest' && card.kind !== 'cash' && definition.role !== 'supply';
             this.toggle.actionId = 'toggle-' + card.id;
-            this.toggle.setText(card.selected ? '移出战斗' : '加入战斗');
+            this.toggle.setText(card.selected ? say('deselect') : say('select'));
             this.toggle.setEnabled(card.zone === 'base');
         }
         if (this.discard) {
             this.discard.actionId = 'discard-' + card.id;
             this.discard.setText(
                 card.kind === 'attack' || card.kind === 'dodge'
-                    ? '基础保留'
+                    ? say('required')
                     : card.kind === 'cash' && game.phase !== 'rest'
-                      ? '仅营地丢弃'
+                      ? say('campOnly')
                       : game.phase !== 'rest' && game.phase !== 'rewards'
-                        ? '仅可查看'
-                        : '丢弃'
+                        ? say('readonly')
+                        : say('discard')
             );
             this.discard.setEnabled(
                 (game.phase === 'rest' || game.phase === 'rewards') &&

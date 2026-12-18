@@ -1,33 +1,32 @@
-import { Color, Graphics, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
+import artwork from '../../core/content/artwork.json';
+import { pigment, inkColor } from '../Palette';
+import type { GameReadModel } from '../../core/GameReadModel';
+import { phrases } from '../../core/content/GameText';
+import { Graphics, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
 import { entryTier } from '../../core/content/EntryTiers';
 import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
 
-const symbols: Record<string, string> = {
-    settings: 'settings', help: 'help', 'rules-help': 'info', restart: 'restart',
-    map: 'map', bag: 'cards', 'supply-bag': 'bag', 'recipe-open': 'craft',
-    'entry-confirm': 'check',
-    'modal-cancel': 'back', 'modal-close': 'close', 'modal-confirm': 'check',
-    'map-enter': 'go', 'shelter-done': 'go', 'reward-confirm': 'check',
-    'discover-confirm': 'check', 'resolve-choice-confirm': 'check',
-    'draw-pile': 'draw', 'discard-pile': 'discard', 'pile-prev': 'prev', 'pile-next': 'next',
-    'bag-prev': 'prev', 'bag-next': 'next', 'bag-reader-close': 'back', 'bag-details': 'detail',
-    'bag-filter-all': 'inventory', 'bag-filter-deck': 'cards', 'bag-filter-found': 'gift',
-    'bag-filter-overflow': 'bag', 'bag-filter-supplies': 'bag', 'bag-mode': 'bookmark',
-    'discard-supply': 'drop',
-};
+const symbols: Readonly<Record<string, string>> = artwork.controls;
 
-function symbolFor(action: ButtonAction, caption: string): string | undefined {
+const routeText = phrases('RouteMap');
+const itemText = phrases('InventoryRowPresentation');
+
+function symbolFor(action: ButtonAction, caption: string, game: GameReadModel, muted: boolean): string | undefined {
     const id = action.actionId;
-    if (id === 'map-enter' && caption === '返回营地') return undefined;
-    if (id === 'audio') return /关闭|声音关|已静音/.test(caption) ? 'muted' : 'sound';
-    if (id === 'shelter-repair') return caption.indexOf('兑换') >= 0 ? 'coins' : 'heal';
-    if (id === 'rewards-done') return caption === '取消出牌' ? 'back' : /略过|放弃/.test(caption) ? 'skip' : 'next';
-    if (id === 'claim-supplies') return caption.startsWith('查看') ? undefined : caption === '上一页' ? 'prev' : 'supplies';
-    if (id === 'reward-bag') return caption === '下一页' ? 'next' : 'bag';
-    if (id.startsWith('claim-card-')) return 'check';
-    if (id.startsWith('toggle-')) return /移出/.test(caption) ? 'remove' : 'add';
-    if (id.startsWith('discard-') && id !== 'discard-pile') return 'drop';
+    if (id === 'map-enter' && caption === routeText('returnCamp')) return undefined;
+    if (id === 'draw-pile' || id === 'discard-pile') return 'native';
+    if (id === 'audio') return symbols[muted ? 'audio-off' : 'audio-on'];
+    if (id === 'shelter-repair') return symbols[id];
+    if (id === 'rewards-done') {
+        const mode = game.battle?.cardChoice?.mode;
+        return mode === 'switch-stance' || mode === 'recover-stamina' ? symbols['choice-back'] : symbols['choice-skip'];
+    }
+    if (id === 'claim-supplies') return game.battle?.cardChoice ? symbols['choice-prev'] : game.rewards?.nextCards ? undefined : symbols[id];
+    if (id === 'reward-bag') return game.battle?.cardChoice ? symbols['choice-next'] : symbols[id];
+    if (id.startsWith('claim-card-')) return symbols['claim-card'];
+    if (id.startsWith('toggle-')) return caption === itemText('deselect') ? symbols['toggle-remove'] : symbols['toggle-add'];
+    if (id.startsWith('discard-') && id !== 'discard-pile') return symbols['discard-item'];
     return symbols[id];
 }
 
@@ -57,7 +56,7 @@ export class PlayerControls {
         this.tipText.fontFamily = 'Microsoft YaHei';
         this.tipText.fontSize = 17;
         this.tipText.lineHeight = 22;
-        this.tipText.color = new Color(249, 235, 212);
+        this.tipText.color = inkColor(pigment.PlayerControls.tipTextColor);
         this.tipText.overflow = Label.Overflow.SHRINK;
         this.tipText.horizontalAlign = Label.HorizontalAlign.CENTER;
         this.tipText.verticalAlign = Label.VerticalAlign.CENTER;
@@ -82,14 +81,14 @@ export class PlayerControls {
         return result;
     }
 
-    refresh(): void {
+    refresh(game: GameReadModel, muted: boolean): void {
         if (this.tipOwner && !this.tipOwner.node.activeInHierarchy)
             this.hide(this.tipOwner);
         for (const action of this.root.getComponentsInChildren(ButtonAction)) {
             if (!action.node.activeInHierarchy || !action.caption?.node.active) continue;
             const caption = action.caption.string;
             const tier = action.actionId.startsWith('entry-tier-') ? entryTier(action.actionId.slice(11)) : undefined;
-            const key = tier ? 'supplies' : symbolFor(action, caption);
+            const key = tier ? symbols['tier-cost'] : symbolFor(action, caption, game, muted);
             let visual = this.visuals.get(action);
             if (!key) {
                 if (visual) {
@@ -109,7 +108,7 @@ export class PlayerControls {
                 if (visual.painted) {
                     number.enableOutline = true;
                     number.outlineWidth = 2;
-                    number.outlineColor = new Color(60, 48, 66);
+                    number.outlineColor = inkColor(pigment.PlayerControls.refreshNumberOutlineColor);
                 }
                 this.visuals.set(action, visual);
                 action.node.on(Node.EventType.MOUSE_ENTER, () => this.hint(action), this);
@@ -120,16 +119,19 @@ export class PlayerControls {
             const {surface, icon, number} = visual;
             action.caption.enabled = false;
             icon.node.active = true;
-            if (!visual.painted) {
-                const frame = this.atlas.getSpriteFrame('ic-' + key);
+            const frameName = visual.painted && action.actionId === 'recipe-open'
+                ? symbols['painted-recipe'] : visual.painted && action.actionId === 'modal-close'
+                  ? symbols['painted-close'] : key;
+            if (frameName !== 'native') {
+                const frame = this.atlas.getSpriteFrame('ic-' + frameName);
                 if (icon.spriteFrame !== frame) icon.spriteFrame = frame;
-                icon.color = action.caption.color;
+                if (!visual.painted) icon.color = action.caption.color;
             }
             if (tier) {
                 if (!visual.energy) {
                     const glyph = this.child(surface, 'EnergyGlyph').addComponent(Sprite);
                     glyph.sizeMode = Sprite.SizeMode.CUSTOM;
-                    glyph.spriteFrame = this.atlas.getSpriteFrame('ic-energy');
+                    glyph.spriteFrame = this.atlas.getSpriteFrame('ic-' + symbols['tier-energy']);
                     visual.energy = { icon: glyph, number: this.number(surface, 'EnergyQuantity') };
                 }
                 const energy = visual.energy;
@@ -147,8 +149,7 @@ export class PlayerControls {
                 place(energy.icon, energy.number, -16, tier.stamina);
                 continue;
             }
-            const quantity = ['bag', 'entry-confirm', 'shelter-repair'].indexOf(action.actionId) >= 0
-                ? caption.match(/\d+/)?.[0] ?? '' : '';
+            const quantity = action.quantity === undefined ? '' : String(action.quantity);
             const size = surface.getComponent(UITransform)!;
             const pile = action.actionId === 'draw-pile' || action.actionId === 'discard-pile';
             // The illustrated covers carry the pile symbol. Keep the native caption for hover and focus.
@@ -206,8 +207,8 @@ export class PlayerControls {
         this.tipText.node.getComponent(UITransform)!.setContentSize(width - 14, 31);
         this.tipText.string = label;
         this.tipPaper.clear();
-        this.tipPaper.fillColor = new Color(35, 28, 42, 248);
-        this.tipPaper.strokeColor = new Color(173, 139, 111);
+        this.tipPaper.fillColor = inkColor(pigment.PlayerControls.hintTipPaperFillColor);
+        this.tipPaper.strokeColor = inkColor(pigment.PlayerControls.hintTipPaperStrokeColor);
         this.tipPaper.lineWidth = 1;
         this.tipPaper.roundRect(-width / 2, -16, width, 32, 5);
         this.tipPaper.fill();

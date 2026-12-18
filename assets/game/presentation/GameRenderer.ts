@@ -1,3 +1,6 @@
+import type { SaveIndicator } from '../application/RunPersistence';
+import artwork from '../core/content/artwork.json';
+import { SCREEN_KEYS } from './ui/ViewBindings';
 import { instantiate, Node, Rect, Vec2 } from 'cc';
 import { NativeViewWriter } from './ui/NativeViewWriter';
 import { PopupPresenter } from './ui/PopupPresenter';
@@ -6,7 +9,7 @@ import type { GameReadModel } from '../core/GameReadModel';
 import { nodeDefinition } from '../core/content/GameScenario';
 import { expeditionRoomId } from '../core/content/ExpeditionMap';
 import { extractionRoomId } from '../core/content/ExtractionMap';
-import { battleEnemies } from '../core/content/LabyrinthEnemies';
+import { battleEnemies } from '../core/queries/BattleQueries';
 import type { SceneBindings } from './ui/GameView';
 import { ActorPresentation } from './actors/ActorPresentation';
 import { HandPresentation } from './cards/HandPresentation';
@@ -21,13 +24,15 @@ import { SceneAtmosphere } from './effects/SceneAtmosphere';
 import { TideBattleLayout } from './ui/TideBattleLayout';
 import type { battleWindowLayout } from './ui/BattleWindowLayout';
 import { DeckStackGraphic } from './primitives/DeckStackGraphic';
-import { generatedCards } from '../core/content/CardCatalog';
+import { chargesRage, generatedCards, RAGE_LIMIT } from '../core/content/CardCatalog';
 import { atGateCamp, campJournalPage, warehousePage } from './ui/CampViewModel';
 import { CampSkillTree } from './ui/CampSkillTree';
 import { CampRelicShop } from './ui/CampRelicShop';
 import { CampWarehouse } from './ui/CampWarehouse';
 import { CampTaskJournal } from './ui/CampTaskJournal';
 import { CampAtmosphere } from './effects/CampAtmosphere';
+import { phrases } from '../core/content/GameText';
+const say = phrases('GameRenderer');
 /** Native view binding only. No game commands, storage or input subscriptions. */
 export class GameRenderer extends NativeViewWriter {
     private readonly popups: PopupPresenter;
@@ -56,7 +61,8 @@ export class GameRenderer extends NativeViewWriter {
         synthesisView: () => { blocked: string; canUndo: boolean } = () => ({
             blocked: '',
             canUndo: false,
-        })
+        }),
+        private readonly saveIndicator: () => SaveIndicator | undefined = () => undefined
     ) {
         super(game);
         this.battleLayout = new TideBattleLayout(scene.screens.battle);
@@ -76,7 +82,7 @@ export class GameRenderer extends NativeViewWriter {
         const discovery = !!g.battle?.cardChoice;
         if (!this.lookApplied) {
             this.lookApplied = true;
-            for (const key of Object.keys(this.scene.screens)) {
+            for (const key of SCREEN_KEYS) {
                 const root = this.scene.screens[key];
                 root.getComponentInChildren(SceneAtmosphere)?.setLook('labyrinth');
                 for (const actor of root.getComponentsInChildren(ActorPresentation)) actor.setLook('labyrinth');
@@ -95,7 +101,7 @@ export class GameRenderer extends NativeViewWriter {
             this.ui.rewardPage = 0;
         }
         const previous = this.activeScreen;
-        for (const phase of Object.keys(this.scene.screens))
+        for (const phase of SCREEN_KEYS)
             this.scene.screens[phase].active =
                 phase === screenKey || (discovery && phase === 'battle');
         this.activeScreen = this.scene.screens[screenKey];
@@ -139,22 +145,22 @@ export class GameRenderer extends NativeViewWriter {
             const fee = initial.type === 'scavenge' ? initial.cost : 0;
             const salvage =
                 initial.type === 'scavenge'
-                    ? `${initial.supplies[0] === initial.supplies[1] ? initial.supplies[0] : initial.supplies.join('–')} 物资`
+                    ? say('supplies', initial.supplies[0] === initial.supplies[1] ? initial.supplies[0] : initial.supplies.join('–'))
                     : '';
             this.text(screen, {
                 'banner/text2':
                     g.canChooseMapExit
-                        ? '关底已清。可以继续探索，或携带战利品返回营地。'
+                        ? say('cleared')
                     : g.currentNode === 'return'
                         ? g.expeditionMap?.deferredRewards
-                            ? '可以回到当前地点领取奖励，也可以返回营地。'
-                            : '路已走完。正在自动返回营地……'
+                            ? say('deferred')
+                            : say('returning')
                         : g.expeditionMap
-                          ? '选择下一步行动，走过的路会记在地图上。'
-                          : '前往亮起的地点。休息点可以撤离返营。',
-                'map/text0': `已走过 ${g.visited.length} 处 · 本局战斗牌 ${g.usableCards.length} 张`,
-                'map/text1': '战后或搜刮时可以发现卡牌。',
-                'map/fixedReward': `${fee ? `支付 ${fee} 物资 → ` : ''}${salvage}\n完成固定搜刮后，才能选择后续路线。`,
+                          ? say('choosePath')
+                          : say('lightedPath'),
+                'map/text0': say('progress', g.visited.length, g.usableCards.length),
+                'map/text1': say('discovery'),
+                'map/fixedReward': say('fixedNode', fee ? say('fee', fee) : '', salvage),
             });
             const map = screen.getComponentInChildren(RouteMap);
             if (map) map.refresh(g, false, this.ui.selectedGateEdgeId);
@@ -184,19 +190,19 @@ export class GameRenderer extends NativeViewWriter {
             const packed = g.cards.filter(card => card.zone === 'base' && g.content.cards[card.kind].role === 'supply').length;
             const secured = g.cards.filter(card => card.zone === 'overflow').length;
             this.text(screen, {
-                'rest/title': room?.title ?? '休息点',
-                'rest/day': `第 ${g.day} 天 · 休息点`,
-                'rest/health': `血量  ${g.health} / ${g.maxHealth}`,
-                'rest/recovery': g.health === g.maxHealth ? '血量已满' : `恢复 ${Math.min(g.maxHealth - g.health, room?.type === 'rest' ? room.restoreHealth : 0)} 点血量`,
-                'rest/pack': `背包 ${packed} 张 · 安全箱 ${secured} 张`,
-                'rest/extraction': `结束本局 · 带回 ${packed + secured} 张物资卡`,
+                'rest/title': room?.title ?? say('rest'),
+                'rest/day': say('restDay', g.day),
+                'rest/health': say('health', g.health, g.maxHealth),
+                'rest/recovery': g.health === g.maxHealth ? say('fullHealth') : say('restore', Math.min(g.maxHealth - g.health, room?.type === 'rest' ? room.restoreHealth : 0)),
+                'rest/pack': say('packing', packed, secured),
+                'rest/extraction': say('leave', packed + secured),
             });
             screen.getChildByName('RestControls')!.active = !this.ui.overlay;
         }
         if (g.phase === 'shelter') {
             const summary = shelterSummary(g);
             this.text(screen, summary.values);
-            this.button(screen, 'shelter-repair', summary.repairCaption, summary.repairEnabled);
+            this.button(screen, 'shelter-repair', summary.repairCaption, summary.repairEnabled,undefined,summary.exchangeValue);
             for (const action of screen.getComponentsInChildren(ButtonAction))
                 if (action.actionId === 'shelter-repair')
                     action.node.active = summary.repairVisible;
@@ -217,6 +223,7 @@ export class GameRenderer extends NativeViewWriter {
             round: g.phase === 'battle' && !g.battle?.cardChoice ? g.battle?.turn : undefined,
             deckCount: g.usableCards.length,
             saveStatus: this.saveStatus(),
+            saveIndicator: this.saveIndicator(),
             muted: this.isMuted(),
             actionsEnabled: !this.ui.busy && !this.ui.overlay,
             recipesVisible: g.phase === 'map' || g.phase === 'battle',
@@ -228,14 +235,17 @@ export class GameRenderer extends NativeViewWriter {
         const g = this.game,
             b = g.battle!,
             world = screen.getChildByName('World')!;
-        const shieldSpearEquipped = (b.weapons ?? (b.weapon ? [b.weapon] : []))
-            .some((weapon) => (g.content.cards[weapon.kind].weaponSlots ?? 1) === 2);
+        const rageWeaponEquipped = (b.weapons ?? (b.weapon ? [b.weapon] : []))
+            .some((weapon) => chargesRage(g.content.cards[weapon.kind]));
         const gauge = screen.getChildByName('StaminaGauge');
         if (gauge) gauge.active = true;
         const room = g.extractionMap
             ? extractionRoomId(g.extractionMap.map, g.currentNode)
             : expeditionRoomId(g.expeditionMap, g.currentNode);
-        world.getComponent(SceneAtmosphere)?.setRoom(room, room === 'lampCourt' ? 'court' : 'labyrinth');
+        const firstLayer = (g.extractionMap?.stage ?? g.expeditionMap?.stage) === 1;
+        const region = firstLayer && artwork.firstLayer === 'surface' ? 'surface' : 'underground';
+        const boss = g.extractionMap ? g.currentNode === g.extractionMap.map.bossNodeId : g.currentNode === 'lampCourt';
+        world.getComponent(SceneAtmosphere)?.setRoom(room, boss ? 'court' : 'labyrinth', region);
         const actors = world.getComponentsInChildren(ActorPresentation);
         const members = battleEnemies(b);
         const formation: ActorPresentation[] = [];
@@ -267,18 +277,20 @@ export class GameRenderer extends NativeViewWriter {
         const status = [
             ...members.map((member, slot) => {
                 if (!member.hp || !member.bloodErosionTurns) return '';
-                const name = members.length === 1 ? '敌方' : slot === 0 ? '前排' : '后排';
-                return `${name}蚀血 ${member.bloodErosionTurns} 回合`;
+                const name = members.length === 1 ? say('enemy') : slot === 0 ? say('front') : say('rear');
+                return say('erosion', name, member.bloodErosionTurns);
             }),
-            calm?.freeSkill ? '下张技能免费' : '',
-            calm?.calibrated ? '已校准' : '',
-            shieldSpearEquipped && b.rage !== undefined
-                ? `盾矛蓄势 ${'●'.repeat(b.rage)}${'○'.repeat(5 - b.rage)}`
+            calm?.freeSkill ? say('freeSkill') : '',
+            calm?.calibrated ? say('calibrated') : '',
+            rageWeaponEquipped && b.rage !== undefined
+                ? RAGE_LIMIT > 8
+                    ? say('rageCount', b.rage, RAGE_LIMIT)
+                    : say('rageMeter', '●'.repeat(b.rage), '○'.repeat(Math.max(0, RAGE_LIMIT - b.rage)))
                 : '',
-            strength ? `力量 +${strength}` : '',
-            fists?.damageBonus ? `拳伤 +${fists.damageBonus}/段` : '',
-            fists?.blockBonus ? `拳牌格挡 +${fists.blockBonus}/张` : '',
-            fists?.counters.length ? `待反击 ${fists.counters.length} 次` : '',
+            strength ? say('strength', strength) : '',
+            fists?.damageBonus ? say('fistDamage', fists.damageBonus) : '',
+            fists?.blockBonus ? say('fistBlock', fists.blockBonus) : '',
+            fists?.counters.length ? say('counters', fists.counters.length) : '',
         ].filter(Boolean).join(' · ');
         const statusLabel = screen.getChildByName('banner-text2');
         if (statusLabel) {
@@ -289,13 +301,14 @@ export class GameRenderer extends NativeViewWriter {
         this.text(screen, {
             'banner/text0': `ENCOUNTER / ROUND ${b.turn}`,
             'banner/text2': status,
-            'battle/text2': '点击敌人 · 打出攻击',
+            'battle/text2': say('target'),
             'battle/text3': `${g.health}/${g.maxHealth}`,
             'battle/text4': String(b.block),
-            'battle/text6': '血量偏低',
-            'battle/text8': b.turn === b.equippedTurn ? '下回合生成挥砍' : '每回合生成挥砍',
+            'battle/text6': say('lowHealth'),
+            'battle/text8': '',
             'drawPile/text0': b.draw.length,
             'discardPile/text0': b.discard.length,
+            'battle/stamina-hint':say('staminaHint',b.maxStamina),
             'battle/stamina-value': `${b.stamina}/${b.maxStamina}`,
         });
         screen.getChildByName('PlayerVitals')!.getChildByName('CriticalWarning')!.active = g.lowHealth;
@@ -304,13 +317,20 @@ export class GameRenderer extends NativeViewWriter {
         screen.getChildByName('WeaponSlot')!.active = !!b.weapon;
         if (b.weapon) {
             const equipped = b.weapons ?? [b.weapon];
-            const names = equipped.map((weapon) => {
+            const weapons = equipped.map((weapon) => {
                 const definition = this.game.content.cards[weapon.kind];
-                return `${definition.name}：${generatedCards(definition.effect).map((id) => this.game.content.cards[id].name).join('、')}`;
+                const products = generatedCards(definition.effect).map(id => this.game.content.cards[id].name).join('、');
+                const interval = definition.generateEvery ?? 1;
+                const start = b.weaponTurns?.[weapon.id] ?? b.equippedTurn;
+                const remaining = interval - ((b.turn - start) % interval);
+                return { name: definition.name, products, interval, remaining };
             });
+            const pattern = weapons.every(item => item.interval === 1)
+                ? (b.turn === b.equippedTurn ? say('nextGeneration') : say('everyTurn')) + weapons.map(item => item.products).join(' · ')
+                : weapons.map(item => say('countdown', item.remaining, item.products)).join(' · ');
             this.text(screen, {
-                'battle/text7': names.join(' · '),
-                'battle/text8': `${b.turn === b.equippedTurn ? '下回合起生成' : '每回合生成'}${names.map((name) => name.split('：')[1] ?? '').join(' · ')}`,
+                'battle/text7': weapons.map(item => `${item.name}：${item.products}`).join(' · '),
+                'battle/text8': pattern,
             });
         }
         screen.getChildByName('TargetGuide')!.active = !!this.ui.selectedCard;
@@ -323,10 +343,10 @@ export class GameRenderer extends NativeViewWriter {
             this.ui.reduced,
             restoring
         );
-        this.button(screen, 'end-turn', calm?.deferred === 'scheduled' ? '进入额外回合' : '结束回合',
+        this.button(screen, 'end-turn', calm?.deferred === 'scheduled' ? say('bonusTurn') : say('endTurn'),
             !this.ui.busy && !this.ui.overlay && !b.cardChoice);
         const canReadPiles = !this.ui.busy && !this.ui.overlay && !b.cardChoice;
-        this.button(screen, 'draw-pile', '查看抽牌堆', canReadPiles);
-        this.button(screen, 'discard-pile', '查看弃牌堆', canReadPiles);
+        this.button(screen, 'draw-pile', say('drawPile'), canReadPiles);
+        this.button(screen, 'discard-pile', say('discardPile'), canReadPiles);
     }
 }

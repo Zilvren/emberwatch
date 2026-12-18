@@ -17,11 +17,12 @@ export class NativeViewWriter {
         id: string,
         caption?: string,
         enabled?: boolean,
-        variant?: ButtonVariant
+        variant?: ButtonVariant,
+        quantity?: number
     ): void {
         for (const action of root.getComponentsInChildren(ButtonAction))
             if (action.actionId === id) {
-                if (caption !== undefined) action.setText(caption);
+                if (caption !== undefined) action.setText(caption,quantity);
                 if (enabled !== undefined) action.setEnabled(enabled);
                 if (variant !== undefined) action.setVariant(variant);
             }

@@ -4,7 +4,7 @@ const { test } = require('node:test'),
     path = require('node:path'),
     fs = require('node:fs');
 const root = path.resolve(__dirname, '..'),
-    load = require('../tools/load-ts.cjs').createLoader();
+    load = require('../tools/load-ts.cjs').createGameLoader();
 const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
 catalog.installCatalog(
     JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'))
@@ -12,7 +12,7 @@ catalog.installCatalog(
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
 const { ENTRY_TIERS } = load(path.join(root, 'assets/game/core/content/EntryTiers.ts'));
 const { SaveRepository } = load(path.join(root, 'assets/game/infrastructure/SaveRepository.ts'));
-const { validateGameState } = load(path.join(root, 'assets/game/core/state/GameState.ts'));
+const { validateGameState } = load(path.join(root, 'assets/game/core/state/SaveValidation.ts'));
 const ok = (result) => assert.equal(result.ok, true, result.message);
 const storage = () => {
     const values = new Map();

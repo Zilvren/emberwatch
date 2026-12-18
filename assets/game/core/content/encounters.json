@@ -1,0 +1,61 @@
+{
+    "version": 1,
+    "enemies": {
+        "ash-moth": {"title":"灰灯蛾","actorId":"ash-moth","rewardSupplies":1,"rewardChoices":3},
+        "stone-claw": {"title":"叩石螯","actorId":"stone-claw","rewardSupplies":2,"rewardChoices":3},
+        "veil-idol": {"title":"垂幡守像","actorId":"veil-idol","rewardSupplies":3,"rewardChoices":3},
+        "gate-warden": {"title":"镇闸石螯","actorId":"stone-claw","rewardSupplies":4,"rewardChoices":3},
+        "lamp-court-warden": {"title":"沉灯庭守门者","actorId":"veil-idol","rewardSupplies":5,"rewardChoices":3},
+        "stymphalian-bird": {"title":"斯廷法洛斯鸟","actorId":"stymphalian-bird","rewardSupplies":2,"rewardChoices":3},
+        "cyclops": {"title":"独眼石巨人","actorId":"cyclops","rewardSupplies":2,"rewardChoices":3},
+        "minotaur": {"title":"弥诺陶洛斯","actorId":"minotaur","rewardSupplies":3,"rewardChoices":3},
+        "hydra": {"title":"许德拉","actorId":"hydra","rewardSupplies":2,"rewardChoices":3},
+        "charybdis": {"title":"卡律布狄斯","actorId":"charybdis","rewardSupplies":2,"rewardChoices":3},
+        "symplegades": {"title":"相撞双岩","actorId":"symplegades","rewardSupplies":2,"rewardChoices":3},
+        "orthros-hound": {"title":"双首冥犬","actorId":"orthros-hound","rewardSupplies":2,"rewardChoices":3},
+        "gilded-hind": {"title":"金角穴鹿","actorId":"gilded-hind","rewardSupplies":2,"rewardChoices":3},
+        "flint-boar": {"title":"燧牙山猪","actorId":"flint-boar","rewardSupplies":3,"rewardChoices":3},
+        "well-scorpion": {"title":"冥井巨蝎","actorId":"well-scorpion","rewardSupplies":2,"rewardChoices":3},
+        "bag-of-winds": {"title":"风神皮囊","actorId":"bag-of-winds","rewardSupplies":2,"rewardChoices":3},
+        "spindle-weaver": {"title":"梭腹织蛛","actorId":"spindle-weaver","rewardSupplies":2,"rewardChoices":3},
+        "bellwing-bat": {"title":"钟翼洞蝠","actorId":"bellwing-bat","rewardSupplies":2,"rewardChoices":3},
+        "vault-tortoise": {"title":"穹壳岩龟","actorId":"vault-tortoise","rewardSupplies":3,"rewardChoices":3},
+        "bronze-tripod": {"title":"炉心三足鼎","actorId":"bronze-tripod","rewardSupplies":2,"rewardChoices":3},
+        "ember-newt": {"title":"余烬火蜥","actorId":"ember-newt","rewardSupplies":2,"rewardChoices":3}
+    },
+    "earlyThreshold": 3,
+    "initialSteps": { "front": 1, "rear": 2 },
+    "weights": { "early": {}, "late": {}, "elite": {}, "boss": {} },
+    "early": [
+        ["ash-moth"],
+        ["stone-claw"],
+        ["veil-idol"],
+        ["hydra"],
+        ["orthros-hound"],
+        ["flint-boar"],
+        ["well-scorpion"],
+        ["bellwing-bat"],
+        ["bronze-tripod"],
+        ["ember-newt"]
+    ],
+    "late": [
+        ["stymphalian-bird"],
+        ["cyclops"],
+        ["minotaur"],
+        ["charybdis"],
+        ["symplegades"],
+        ["gilded-hind"],
+        ["bag-of-winds"],
+        ["spindle-weaver"],
+        ["vault-tortoise"],
+        ["stymphalian-bird", "stymphalian-bird"],
+        ["bellwing-bat", "bellwing-bat"],
+        ["spindle-weaver", "ember-newt"]
+    ],
+    "elite": [
+        ["gate-warden"]
+    ],
+    "boss": [
+        ["lamp-court-warden"]
+    ]
+}

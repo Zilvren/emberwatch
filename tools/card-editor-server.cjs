@@ -1,133 +1,313 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
-const { createLoader, ts } = require('./load-ts.cjs');
+const { createCatalogStore, problem } = require('./card-editor/catalog-store.cjs');
+const { files, tableNames, compileTables, parameters } = require('./check-content.cjs');
+const { workshopAssets } = require('./card-editor/assets.cjs');
+const { createPreviews } = require('./card-editor/preview.cjs');
+const { sharedSource } = require('./card-editor/shared.cjs');
+const { upgradeCopy } = require('./card-editor/auto-links.mjs');
+
 const project = path.resolve(__dirname, '..');
-const schemaPath = path.join(project, 'assets/game/core/content/CardCatalog.ts');
-const { validateCatalog, CatalogError } = createLoader()(schemaPath);
-const sharedCardModules = {
-    '/shared/catalog.js': 'CardCatalog',
-    '/shared/recipes.js': 'RecipeCatalog',
-    '/shared/fist-cards.js': 'FistCards',
-    '/shared/labyrinth-enemies.js': 'LabyrinthEnemies',
+const editor = path.join(__dirname, 'card-editor');
+const art = path.join(project, 'assets/ashen-labyrinth/interface');
+const itemArt = path.join(project, 'assets/resources/ui/cards');
+const mime = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.svg': 'image/svg+xml',
+    '.wasm': 'application/wasm',
+    '.ttf': 'font/ttf',
+    '.ico': 'image/x-icon',
+    '.webp': 'image/webp',
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
+    '.ogg': 'audio/ogg',
 };
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.ico': 'image/x-icon' };
+const routes = new Set([
+    '/',
+    '/cards',
+    '/supplies',
+    '/recipes',
+    '/templates',
+    '/rewards',
+    '/enemies',
+    '/encounters',
+    '/camp',
+    '/chapter',
+    '/extraction',
+    '/limits',
+    '/texts',
+    '/motion',
+    '/sound',
+    '/artwork',
+    '/theme',
+]);
+const staticFiles = new Map([
+    ['/shared/ui-theme.json', path.join(art, 'theme.json')],
+    ['/shared/ui-art.json', path.join(art, 'illustrations.json')],
+    ['/shared/item-art.json', path.join(itemArt, 'items-manifest.json')],
+    ['/art/materials.png', path.join(itemArt, 'materials.png')],
+    ['/art/labyrinth-cards.png', path.join(art, 'illustrations.png')],
+    ['/art/labyrinth-shelter.jpg', path.join(art, 'shelter.jpg')],
+]);
+for (const file of [
+    'craft-items',
+    'card-back',
+    'weight-mark',
+    'card-rarity',
+    'card-stock',
+    'card-press',
+    'card-vellum',
+    'stamina-seal',
+    'skill-objects',
+    'relic-objects',
+    'control-icons',
+])
+    staticFiles.set('/art/' + file + '.png', path.join(art, file + '.png'));
+for (const role of [
+    'monster',
+    'boss',
+    'elite',
+    'chest',
+    'campfire',
+    'unknown',
+    'start',
+    'hero',
+    'gate',
+])
+    staticFiles.set(
+        '/art/map-' + role + '.png',
+        path.join(project, 'assets/resources/art/onion-map/medallion-' + role + '.png')
+    );
+staticFiles.set(
+    '/art/map-rift.png',
+    path.join(project, 'assets/resources/art/onion-map/rift-crystal.png')
+);
+for (const file of ['hand-curtain-options', 'curtain-reduction'])
+    staticFiles.set('/art/' + file + '.png', path.join(project, 'docs/designs/ui', file + '.png'));
+for (const file of [
+    'editor.js',
+    'editor.css',
+    'card-component.css',
+    'cards.js',
+    'faces.js',
+    'card-layout.js',
+    'forms.js',
+    'encounters.js',
+    'recipes.js',
+    'world.js',
+    'rewards.js',
+    'workshop.js',
+    'icons.js',
+    'pages.css',
+    'studio.css',
+    'proofread.js',
+    'auto-links.mjs',
+    'value-fields.js',
+    'word-examples.js',
+    'bindings.css',
+    'review.js',
+    'author.js',
+    'author.css',
+    'sounds.js',
+    'wording.js',
+    'visuals.js',
+    'distribution.js',
+])
+    staticFiles.set('/' + file, path.join(editor, file));
+
+function send(response, status, type, data) {
+    response.writeHead(status, {
+        'Content-Type': mime[type] ?? 'application/octet-stream',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+    });
+    if (data !== undefined) response.end(data);
+}
+const json = (response, status, data) => send(response, status, '.json', JSON.stringify(data));
+function sendFile(response, file) {
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile()) throw problem(404, '文件不存在。');
+    send(response, 200, path.extname(file));
+    fs.createReadStream(file)
+        .on('error', () => response.destroy())
+        .pipe(response);
+}
+async function readInput(request) {
+    if (!(request.headers['content-type'] ?? '').toLowerCase().startsWith('application/json'))
+        throw problem(415, '请使用 JSON 保存。');
+    let size = 0;
+    const chunks = [];
+    for await (const chunk of request) {
+        size += chunk.length;
+        if (size > 1024 * 1024) throw problem(413, '配置不能超过 1 MB。');
+        chunks.push(chunk);
+    }
+    try {
+        return JSON.parse(Buffer.concat(chunks).toString('utf8'), (key, value) => {
+            if (['__proto__', 'constructor', 'prototype'].includes(key)) throw new Error('保留字');
+            return value;
+        });
+    } catch {
+        throw problem(400, '请求内容不是合法的配置 JSON。');
+    }
+}
 
 function createEditorServer(options = {}) {
-    const catalogFile = options.catalogFile ?? path.join(project, 'assets/resources/data/cards.json');
-    const backupDirectory = options.backupDirectory ?? path.join(project, 'temp/card-editor-backups');
     const build = path.resolve(options.buildDirectory ?? path.join(project, 'build/web-desktop'));
-    const revision = data => crypto.createHash('sha256').update(data).digest('hex');
-    const read = () => {
-        const text = fs.readFileSync(catalogFile, 'utf8');
-        return { catalog: validateCatalog(JSON.parse(text)), revision: revision(text) };
-    };
-    const json = (response, status, data) => {
-        response.writeHead(status, { 'Content-Type': mime['.json'], 'Cache-Control': 'no-store' });
-        response.end(JSON.stringify(data));
-    };
-    const sendFile = (response, file) => {
-        if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return json(response, 404, { error: '文件不存在。' });
-        response.writeHead(200, { 'Content-Type': mime[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
-        fs.createReadStream(file).on('error', () => response.destroy()).pipe(response);
-    };
-    const body = request => new Promise((resolve, reject) => {
-        let size = 0, text = '';
-        request.setEncoding('utf8');
-        request.on('data', chunk => { size += Buffer.byteLength(chunk); if (size > 512 * 1024) { reject(Object.assign(new Error('配置不能超过 512 KB。'), { status: 413 })); request.destroy(); } else text += chunk; });
-        request.on('end', () => { try { resolve(JSON.parse(text)); } catch { reject(Object.assign(new Error('请求内容不是合法 JSON。'), { status: 400 })); } });
-        request.on('error', reject);
+    const backups = options.backupDirectory ?? path.join(project, 'temp/card-editor-backups');
+    const custom = { ...options.files };
+    if (options.catalogFile) custom.cards = options.catalogFile;
+    if (options.enemyFile) custom.enemies = options.enemyFile;
+    if (options.contentDirectory)
+        for (const name of tableNames)
+            custom[name] = path.join(options.contentDirectory, name + '.json');
+    const isolated = Object.keys(custom).length > 0;
+    const resources = Object.fromEntries(
+        Object.entries(files).map(([name, file]) => [
+            name,
+            {
+                file: custom[name] ?? file,
+                readOnly: isolated && !custom[name],
+                indent: tableNames.includes(name) ? 4 : 2,
+            },
+        ])
+    );
+    const artAssets = workshopAssets();
+    const media = new Map();
+    for (const [key, files] of Object.entries(artAssets.media))
+        for (const file of files)
+            media.set(
+                '/media/' + key + '/' + file,
+                path.join(
+                    project,
+                    'assets/resources',
+                    { rooms: 'art/battle-rooms', icons: 'art/onion-map', sound: 'audio' }[key],
+                    file
+                )
+            );
+    const portraits = new Map(
+        artAssets.actorIds.map((id) => [
+            '/portraits/' + id + '.png',
+            path.join(project, 'art-source/ashen-labyrinth/battle-bestiary', id, 'setup.png'),
+        ])
+    );
+    const store = createCatalogStore(resources, backups, fs, (tables) => {
+        const { failures, catalogs } = compileTables(upgradeCopy(tables), artAssets);
+        if (failures.length) throw problem(422, failures.join('\n'), failures);
+        return catalogs;
     });
+    const previews = createPreviews(build);
+    const catalogs = new Map(Object.keys(files).map((name) => ['/api/' + name, name]));
     return http.createServer(async (request, response) => {
         try {
             const host = request.headers.host ?? '';
-            const address = new URL(request.url, `http://${host}`);
-            if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)) return json(response, 403, { error: '仅支持本机访问。' });
-            if (request.headers.origin && request.headers.origin !== address.origin) return json(response, 403, { error: '请从本地编辑器页面保存。' });
-            if (address.pathname === '/api/cards') {
-                if (request.method === 'GET') return json(response, 200, read());
-                if (request.method !== 'PUT') return json(response, 405, { error: '不支持此操作。' });
-                if (!(request.headers['content-type'] ?? '').startsWith('application/json')) return json(response, 415, { error: '请使用 JSON 保存。' });
-                const input = await body(request);
-                const next = validateCatalog(input.catalog);
-                const previousText = fs.readFileSync(catalogFile, 'utf8');
-                if (input.revision !== revision(previousText)) return json(response, 409, { error: '磁盘配置已被其他页面或编辑器修改，请重新载入后合并修改。' });
-                fs.mkdirSync(backupDirectory, { recursive: true });
-                const backup = `${new Date().toISOString().replace(/[:.]/g, '-')}-${crypto.randomUUID()}.json`;
-                fs.writeFileSync(path.join(backupDirectory, backup), previousText, { encoding: 'utf8', flag: 'wx' });
-                const temporary = path.join(path.dirname(catalogFile), `.${path.basename(catalogFile)}.${crypto.randomUUID()}.tmp`);
-                try {
-                    fs.writeFileSync(temporary, JSON.stringify(next, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
-                    fs.renameSync(temporary, catalogFile);
-                } finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
-                return json(response, 200, { ...read(), savedAt: new Date().toISOString(), backup });
+            if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host))
+                throw problem(403, '仅支持本机访问。');
+            const origin = 'http://' + host;
+            const address = new URL(request.url, origin);
+            if (
+                address.origin !== origin ||
+                (request.headers.origin && request.headers.origin !== origin)
+            )
+                throw problem(403, '请从本地工坊页面保存。');
+            const url = address.pathname;
+            const method = request.method;
+            const resource = catalogs.get(url);
+            if (method === 'GET' && url === '/api/backups') {
+                const id = address.searchParams.get('batch');
+                return json(response, 200, id ? store.backup(id) : store.history());
             }
-            if (request.method !== 'GET' && request.method !== 'HEAD') return json(response, 405, { error: '不支持此操作。' });
-            if (address.pathname === '/favicon.ico') return sendFile(response, path.join(build, 'favicon.ico'));
-            if (address.pathname === '/api/status') return json(response, 200, { gameBuilt: fs.existsSync(path.join(build, 'application.js')) });
-            const sharedModule = sharedCardModules[address.pathname];
-            if (sharedModule) {
-                const file = path.join(path.dirname(schemaPath), sharedModule + '.ts');
-                const source = fs.readFileSync(file, 'utf8')
-                    .replace(/from ['"]\.\/RecipeCatalog['"]/g, "from '/shared/recipes.js'")
-                    .replace(/from ['"]\.\/FistCards['"]/g, "from '/shared/fist-cards.js'")
-                    .replace(/from ['"]\.\/LabyrinthEnemies['"]/g, "from '/shared/labyrinth-enemies.js'");
-                response.writeHead(200, { 'Content-Type': mime['.js'], 'Cache-Control': 'no-store' });
-                return response.end(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ES2020 } }).outputText);
+            if (method === 'POST' && url === '/api/inspect') {
+                const staged = store.snapshot((await readInput(request))?.changes ?? {});
+                return json(response, 200, staged);
             }
-            if (address.pathname === '/shared/card-view.js') {
-                const source = fs.readFileSync(path.join(project, 'assets/game/presentation/cards/CardViewModel.ts'), 'utf8').replace(/from ['"][^'"]*CardCatalog['"]/g, "from '/shared/catalog.js'");
-                response.writeHead(200, { 'Content-Type': mime['.js'], 'Cache-Control': 'no-store' });
-                return response.end(ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ES2020 } }).outputText);
-            }
-            const interfaceArt = path.join(project, 'assets/ashen-labyrinth/interface');
-            if (address.pathname === '/shared/ui-theme.json') return sendFile(response, path.join(interfaceArt, 'theme.json'));
-            if (address.pathname === '/shared/ui-art.json') return sendFile(response, path.join(interfaceArt, 'illustrations.json'));
-            if (address.pathname === '/shared/craft-art.json') {
-                const plist = fs.readFileSync(path.join(interfaceArt, 'craft-items.plist'), 'utf8');
-                const frames = {};
-                const re = /<key>([a-z0-9_]+)<\/key>\s*<dict><key>frame<\/key><string>\{\{(\d+),(\d+)\},\{(\d+),(\d+)\}\}<\/string>/g;
-                for (let m; (m = re.exec(plist)); ) frames[m[1]] = [Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])];
-                return json(response, 200, { width: 1024, height: 1024, cards: frames });
-            }
-            if (address.pathname === '/art/labyrinth-cards.png') return sendFile(response, path.join(interfaceArt, 'illustrations.png'));
-            if (address.pathname === '/art/craft-items.png') return sendFile(response, path.join(interfaceArt, 'craft-items.png'));
-            if (address.pathname === '/art/card-back.png') return sendFile(response, path.join(interfaceArt, 'card-back.png'));
-            const itemArt = path.join(project, 'assets/resources/ui/cards');
-            if (address.pathname === '/shared/item-art.json') return sendFile(response, path.join(itemArt, 'items-manifest.json'));
-            if (address.pathname === '/art/materials.png') return sendFile(response, path.join(itemArt, 'materials.png'));
-            if (address.pathname === '/art/weight-mark.png') return sendFile(response, path.join(interfaceArt, 'weight-mark.png'));
-            if (address.pathname === '/art/card-rarity.png') return sendFile(response, path.join(interfaceArt, 'card-rarity.png'));
-            if (address.pathname === '/art/card-stock.png') return sendFile(response, path.join(interfaceArt, 'card-stock.png'));
-            if (address.pathname === '/art/card-press.png') return sendFile(response, path.join(interfaceArt, 'card-press.png'));
-            if (address.pathname === '/art/card-vellum.png') return sendFile(response, path.join(interfaceArt, 'card-vellum.png'));
-            if (address.pathname === '/art/stamina-seal.png') return sendFile(response, path.join(interfaceArt, 'stamina-seal.png'));
-            if (address.pathname === '/art/labyrinth-shelter.jpg') return sendFile(response, path.join(interfaceArt, 'shelter.jpg'));
-            if (address.pathname === '/play') { response.writeHead(302, { Location: '/play/?cards=live' }); return response.end(); }
-            if (address.pathname.startsWith('/play/')) {
-                const file = path.resolve(build, '.' + decodeURIComponent(address.pathname.slice(5) || '/index.html'));
-                const resolved = address.pathname === '/play/' ? path.join(build, 'index.html') : file;
-                if (!resolved.startsWith(build + path.sep)) return json(response, 403, { error: '无效路径。' });
-                if (!fs.existsSync(path.join(build, 'application.js'))) {
-                    response.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
-                    return response.end('<html lang="zh-CN"><meta charset="utf-8"><title>首次试玩准备</title><body style="background:#181b1a;color:#e3d9c5;font:20px system-ui;padding:64px"><h1>首次试玩需要构建游戏</h1><p>在项目目录运行 <code>npm run build:web</code>，完成后重新打开试玩。</p><p>之后通过本编辑器修改卡牌，只需保存并重新打开试玩。</p></body></html>');
+            if (resource || url === '/api/workshop') {
+                if (method === 'GET') {
+                    const run = address.searchParams.get('workshop');
+                    const snapshot = run ? previews.get(run).snapshot : store.snapshot();
+                    return json(response, 200, resource ? snapshot[resource] : snapshot);
                 }
+                if (method !== 'PUT') throw problem(405, '不支持此操作。');
+                const input = await readInput(request);
+                const result = store.write(resource ? { [resource]: input } : input);
+                return json(response, 200, resource ? result[resource] : result);
+            }
+            if (method === 'POST' && (url === '/api/validate' || url === '/api/preview')) {
+                const input = await readInput(request);
+                const snapshot = store.snapshot(input?.changes ?? {});
+                if (url === '/api/validate') return json(response, 200, { valid: true });
+                return json(
+                    response,
+                    200,
+                    previews.start(snapshot, input?.seed ?? 17, input?.enemy, input?.hand)
+                );
+            }
+            if (method !== 'GET' && method !== 'HEAD') throw problem(405, '不支持此操作。');
+            if (media.has(url)) return sendFile(response, media.get(url));
+            if (url === '/api/authoring')
+                return json(response, 200, {
+                    parameters,
+                    media: artAssets.media,
+                    atlas: artAssets.atlas,
+                    nativeIcons: artAssets.nativeIcons,
+                });
+            if (url === '/api/status')
+                return json(response, 200, {
+                    gameBuilt: previews.ready(),
+                    actorIds: artAssets.actorIds,
+                });
+            if (url === '/favicon.ico') return sendFile(response, path.join(build, 'favicon.ico'));
+            if (url === '/shared/craft-art.json') return json(response, 200, artAssets.craft);
+            if (staticFiles.has(url)) return sendFile(response, staticFiles.get(url));
+            if (portraits.has(url)) return sendFile(response, portraits.get(url));
+            if (url.startsWith('/shared/')) {
+                const source = sharedSource(url, resources);
+                if (source) return send(response, 200, '.js', source);
+            }
+            if (routes.has(url)) return sendFile(response, path.join(editor, 'index.html'));
+            if (url === '/play') {
+                response.writeHead(302, { Location: '/play/?cards=live&save=off' });
+                return response.end();
+            }
+            if (url.startsWith('/play/')) {
+                if (!previews.ready()) throw problem(503, '首次试玩请先运行 npm run build:web。');
+                const match = url.match(/^\/play\/session\/([a-f0-9-]+)\//);
+                const preview = match && previews.get(match[1]);
+                const relative =
+                    decodeURIComponent(url.slice(match ? match[0].length : 6)) || 'index.html';
+                if (preview && relative === 'src/chunks/bundle.js')
+                    return send(response, 200, '.js', preview.source);
+                const resolved = path.resolve(build, relative);
+                if (!resolved.startsWith(build + path.sep)) throw problem(403, '无效路径。');
                 return sendFile(response, resolved);
             }
-            const staticFiles = { '/': 'index.html', '/supplies': 'index.html', '/recipes': 'index.html', '/templates': 'index.html', '/editor.css': 'editor.css', '/card-component.css': 'card-component.css', '/editor.js': 'editor.js', '/recipes.js': 'recipes.js' };
-            const name = staticFiles[address.pathname];
-            if (name) return sendFile(response, path.join(project, 'tools/card-editor', name));
-            return json(response, 404, { error: '页面不存在。' });
+            throw problem(404, '页面不存在。');
         } catch (error) {
-            json(response, error instanceof CatalogError ? 422 : error.status ?? 500, { error: error.message, issues: error.issues });
+            json(response, error.status ?? 500, { error: error.message, issues: error.issues });
         }
     });
 }
+
 if (require.main === module) {
     const port = Number(process.env.CARD_EDITOR_PORT ?? 7460);
     const server = createEditorServer({ buildDirectory: process.env.CARD_EDITOR_BUILD_DIR });
-    server.listen(port, '127.0.0.1', () => console.log(`the end 卡牌编辑器: http://127.0.0.1:${port}/`));
-    server.on('error', error => { console.error(error.code === 'EADDRINUSE' ? `端口 ${port} 已被占用。请使用已运行的编辑器，或设置 CARD_EDITOR_PORT。` : error.message); process.exitCode = 1; });
+    server.listen(port, '127.0.0.1', () =>
+        console.log('The end · 内容工坊 http://127.0.0.1:' + port + '/')
+    );
+    server.on('error', (error) => {
+        console.error(
+            error.code === 'EADDRINUSE'
+                ? '端口 ' + port + ' 已被占用。可设置 CARD_EDITOR_PORT。'
+                : error.message
+        );
+        process.exitCode = 1;
+    });
 }
 module.exports = { createEditorServer };

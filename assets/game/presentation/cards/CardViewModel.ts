@@ -1,30 +1,38 @@
+import limits from '../../core/content/limits.json';
+import { displayCard, fetchNames, moveNames,cardValues } from '../../core/content/CardText';
+import artwork from '../../core/content/artwork.json';
+import motion from '../../core/content/motion.json';
 import { ART_IDS, BLOOD_EROSION_PERCENT, CARD, CardDefinition, effectSummary, generatedCards, hasCardCondition, labyrinthCardRarity, playableCard, type CardConditionState, type CardRarity, type LabyrinthCatalog } from '../../core/content/CardCatalog';
 import type { CardDesignReference } from './CardDesignReference';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('CardViewModel');
+
+/** Explicit card-id -> atlas frame bindings so every card resolves to fitting native art (never mismatched fallbacks). */
+export const CARD_ART_ALIASES: Readonly<Record<string, string>> = artwork.aliases;
 
 export const CARD_ART_IDS = ART_IDS;
 const keywordLabels: Record<string, string> = {
-    'blood-erosion': '蚀血',
-    basic: '基础牌',
-    weapon: '武器',
-    consumable: '消耗品',
-    fist: '拳流派',
-    combo: '连击',
-    temporary: '本场临时',
-    supply: '物资卡',
-    synthesis: '可作为合成材料',
-    'synthesis-needed': '已有搭配 · 缺此材料',
+    get 'blood-erosion'() { return say('erosion'); },
+    get basic() { return say('basic'); },
+    get weapon() { return say('weapon'); },
+    get consumable() { return say('consumable'); },
+    get fist() { return say('fist'); },
+    get combo() { return say('combo'); },
+    get temporary() { return say('temporary'); },
+    get supply() { return say('supply'); },
+    get synthesis() { return say('synthesis'); },
+    get 'synthesis-needed'() { return say('needed'); },
 };
 const keywordDescriptions: Record<string, string> = {
-    'blood-erosion': `每张对目标造成伤害的牌附加其受击前生命值 ${BLOOD_EROSION_PERCENT}% 的真实伤害，向上取整。重复施加延长回合。`,
-    basic: '可在初始卡组中获得。',
-    weapon: '打出后进入武器槽，并按武器规则生成攻击牌。',
-    consumable: '使用并结算效果后永久消失。',
-    fist: '基础招式可连续打出组成连段，拳流派牌享受本场叠加效果。',
-    combo: '本回合已出牌时触发发现。上一张也是拳流派牌时，发现临时基础招式。',
-    temporary: '打出后移出本场。未打出的牌随手牌进入弃牌堆，可再次抽到。',
-    supply: '带回营地后，可以兑换成物资点。',
-    synthesis: '可以按配方使用本局卡组中的卡牌进行合成。',
-    'synthesis-needed': '本局卡组中已有这条配方的一部分材料，仍需要这张卡。',
+    get basic() { return say('basicTip'); },
+    get weapon() { return say('weaponTip'); },
+    get consumable() { return say('consumableTip'); },
+    get fist() { return say('fistTip'); },
+    get combo() { return say('comboTip'); },
+    get temporary() { return say('temporaryTip'); },
+    get supply() { return say('supplyTip'); },
+    get synthesis() { return say('synthesisTip'); },
+    get 'synthesis-needed'() { return say('neededTip'); },
 };
 export type CardFrameType = 'attack' | 'skill' | 'weapon' | 'supply';
 
@@ -60,11 +68,16 @@ interface DisplayInput {
     keywords: string[];
     tooltips: CardTooltipEntry[];
 }
-function displayModel(input: DisplayInput) {
+function keywordDescription(id: string, erosionPercent = BLOOD_EROSION_PERCENT) {
+    return id === 'blood-erosion'
+        ? say('erosionTip', erosionPercent)
+        : keywordDescriptions[id] ?? '';
+}
+function displayModel(input: DisplayInput, erosionPercent?: number) {
     const index = CARD_ART_IDS.indexOf(input.art);
     const labels = input.keywords.map((id) => keywordLabels[id] ?? id);
     const keywordText = input.keywords
-        .map((id) => `${keywordLabels[id] ?? id}：${keywordDescriptions[id] ?? ''}`)
+        .map((id) => `${keywordLabels[id] ?? id}：${keywordDescription(id, erosionPercent)}`)
         .join('\n');
     return {
         ...input,
@@ -77,6 +90,7 @@ function displayModel(input: DisplayInput) {
         longDescription: input.title.length > 7 || input.description.length > 24,
         art: index < 0 ? 'knife' : input.art,
         artIndex: index < 0 ? 2 : index,
+        keywordIds: input.keywords,
         keywords: labels,
     };
 }
@@ -95,6 +109,9 @@ export function supplyPictureLayout(description: string, artRatio: number, block
 }
 
 export interface CardViewOptions {
+    /** Draft percent in the workshop. A live session reads its compiled limit. */
+    bloodErosionPercent?: number;
+    textRules?:typeof limits;
     field?: boolean;
     labyrinth?: boolean;
     labyrinthCatalog?: Pick<LabyrinthCatalog, 'starter' | 'discoveryPool'>;
@@ -112,43 +129,49 @@ export interface CardViewOptions {
 export function cardViewModel(
     data: CardDefinition,
     definitions: Readonly<Record<string, CardDefinition>> = CARD,
-    costUnit = '体力',
+    costUnit = say('costUnit'),
     options: CardViewOptions = {}
 ): CardDisplayModel {
-    data = playableCard(data);
+    const textRules=options.textRules ?? limits;
+    data = playableCard(displayCard(data,definitions,undefined,textRules));
     const { labyrinth = true, damage, cost } = options;
     const effect = effectSummary(data, definitions);
-    const [lead, ...continuation] = data.text.split('。');
-    const detail = lead.replace(/\s/g, '') === effect.replace(/\s/g, '')
-        ? continuation.join('。').trim()
-        : data.text;
+    // Manual notes may include the legacy equipment list. The generated effect already
+    // includes both its interval and its products, so remove only that identical sentence.
+    const equipment=data.effect.type==='equip'?cardValues(data,definitions,undefined,textRules):undefined;
+    const productLine=equipment?String(equipment.generation)+'生成'+equipment.generatedNames:undefined;
+    const detailLines=data.text.split('。').filter(line=>line.trim()!==productLine);
+    if(detailLines[0]?.replace(/\s/g, '')===effect.replace(/\s/g,''))detailLines.shift();
+    const detail=data.text===effect?'':detailLines.join('。').trim();
     const [baseEffect, ...additional] = data.effect.labyrinth ? effect.split('，') : [effect];
     const generated = generatedCards(data.effect).map((id) => definitions[id]?.name ?? id);
     const hits = data.effect.hits ?? 1;
     const erosion = damage === undefined ? 0 : options.bloodErosionDamage ?? 0;
     const currentDamage = (damage ?? data.effect.amount * hits) - erosion;
-    const attack = hits === 1 ? `造成 ${currentDamage} 点伤害`
-        : damage === undefined || data.fist ? `造成 ${currentDamage / hits} 点伤害 ${hits} 次`
-        : `造成 ${currentDamage} 点总伤害（${hits} 段）`;
+    const attack = hits === 1 ? say('damage', currentDamage)
+        : damage === undefined || data.fist ? say('multiDamage', currentDamage / hits, hits)
+        : say('totalDamage', currentDamage, hits);
     const supportHeadline = data.fist?.type === 'support' && data.effect.type === 'skill' ? {
-        'fetch-hook': '补一张缺少的勾拳',
-        'switch-stance': '互换直拳和招架',
-        'recover-stamina': '移出招式以回复体力',
+        'fetch-hook': say('fetchHook',fetchNames(definitions,textRules.fist.fetch)),
+        'switch-stance': say('switchStance',moveNames(definitions,textRules.fist.stance,'和')),
+        'recover-stamina': say('recoverStamina'),
         'after-finisher': '',
     }[data.fist.action] : '';
+    const abbreviate = baseEffect.length > 21 && !!data.effect.labyrinth;
     const primary =
         data.effect.type === 'equip'
-            ? `生成「${generated.join('」「')}」`
+            ? say('generated', generated.join('」「'))
               : data.effect.type === 'damage'
-                ? attack + (erosion ? ` + ${erosion} 真伤` : '') + (data.effect.block ? `，获得 ${data.effect.block} 点格挡` : '') +
-                    (data.effect.extraDraw ? `，抽 ${data.effect.extraDraw} 张` : '')
-              : supportHeadline || (baseEffect.length > 21 && data.effect.labyrinth ? '查看效果说明' : baseEffect);
-    const once = data.oncePerBattle ? '每张每场限用一次' : '';
-    const context = [once, additional.join('，'), supportHeadline || primary === '查看效果说明' ? baseEffect : '', detail]
+                ? attack + (erosion ? say('trueDamage', erosion) : '') + (data.effect.block ? say('getBlock', data.effect.block) : '') +
+                    (data.effect.extraDraw ? say('extraDraw', data.effect.extraDraw) : '')
+              : supportHeadline || (abbreviate ? say('details') : baseEffect);
+    const once = data.oncePerBattle ? say('once') : '';
+    const context = [once, additional.join('，'), supportHeadline || abbreviate ? baseEffect : '', detail]
         .filter(Boolean).join('。');
     const weaponDescription = data.effect.type === 'equip'
-        ? (data.effect.equippedStrength ? `装备时提供 ${data.effect.equippedStrength} 点力量。` : '') +
-            (generated.length === 1 ? '从下回合起，每回合 1 张。' : '从下回合起，每回合各 1 张。')
+        ? (data.effect.equippedStrength ? say('equippedStrength', data.effect.equippedStrength) : '') +
+            ((data.generateEvery ?? 1) > 1 ? say('interval', data.generateEvery) :
+                generated.length === 1 ? say('eachOne',generated.length) : say('eachMany',generated.length))
         : '';
     const keywords =
         data.role === 'supply'
@@ -179,22 +202,22 @@ export function cardViewModel(
                 : 'skill';
     const plaqueLabel =
         data.role === 'supply'
-            ? '物资'
+            ? say('item')
             : data.role === 'cash'
-              ? '遗物'
+              ? say('relic')
               : data.effect.type === 'equip'
-                ? '武器'
+                ? say('weapon')
                 : data.effect.type === 'power'
-                  ? '能力'
+                  ? say('power')
                   : data.effect.type === 'damage'
-                    ? '攻击'
-                    : '技能';
+                    ? say('attack')
+                    : say('skill');
     const conditionState = options.conditionState ?? (hasCardCondition(data) ? 'unmet' : 'none');
-    const primaryEffect = data.role === 'supply' ? `价值 ${data.supplyValue ?? 1} 物资点` : primary;
+    const primaryEffect = data.role === 'supply' ? say('supplyValue', data.supplyValue ?? 1) : primary;
     const shortDescription =
         data.role === 'supply' ? data.text : data.summary ??
         (temporaryWeaponCard
-            ? '打出或回合结束时消失。'
+            ? say('dispose')
             : weaponDescription + context);
 
     // Scheme 2 split tooltip stack: ALWAYS starts with the card's full-text main plaque,
@@ -203,7 +226,7 @@ export function cardViewModel(
     const compact = (text: string) => text.replace(/[\s。，、,.「」]/g, '');
     const mainMeta =
         data.role === 'supply'
-            ? `负重 ${options.packedWeight ?? data.weight} · ${plaqueLabel}`
+            ? say('weight', options.packedWeight ?? data.weight, plaqueLabel)
             : data.role === 'cash'
               ? plaqueLabel
               : `${cost ?? data.cost} ${costUnit} · ${plaqueLabel}`;
@@ -223,14 +246,14 @@ export function cardViewModel(
         const cleanDetailSentences = detail
             .split('。')
             .map((s) => s.trim())
-            .filter((s) => s && !compact(leadEffect).includes(compact(s)) && !(data.effect.type === 'equip' && s.includes('下回合起每回合生成')))
+            .filter((s) => s && !compact(leadEffect).includes(compact(s)) )
             .map((s) => s + '。')
             .join('');
         const bodyLines = [
             leadEffect,
             once,
             cleanDetailSentences,
-            temporaryWeaponCard ? '打出或回合结束时消失。' : '',
+            temporaryWeaponCard ? say('dispose') : '',
         ].filter(Boolean);
         tooltips.push({
             kind: 'detail',
@@ -238,7 +261,7 @@ export function cardViewModel(
             meta: mainMeta,
             ...(conditionState !== 'none'
                 ? {
-                      status: conditionState === 'ready' ? '前置条件：已就绪' : '前置条件：未触发',
+                      status: conditionState === 'ready' ? say('ready') : say('unmet'),
                       statusTone: conditionState,
                   }
                 : {}),
@@ -251,16 +274,16 @@ export function cardViewModel(
     for (const genId of generatedCards(data.effect)) {
         if (seenGenerated.has(genId)) continue;
         seenGenerated.add(genId);
-        const gen = definitions[genId];
-        if (!gen) continue;
+        if (!definitions[genId]) continue;
+        const gen=displayCard(definitions[genId],definitions,undefined,textRules);
         const genEffect = effectSummary(gen, definitions);
         const [genLead, ...genRest] = gen.text.split('。');
         const genDetail = compact(genLead) === compact(genEffect) ? genRest.join('。').trim() : gen.text;
-        const genType = gen.effect.type === 'damage' ? '攻击' : gen.effect.type === 'equip' ? '武器' : '技能';
+        const genType = gen.effect.type === 'damage' ? say('attack') : gen.effect.type === 'equip' ? say('weapon') : say('skill');
         tooltips.push({
             kind: 'generated',
-            title: `衍生牌 · ${gen.name}`,
-            meta: `${gen.cost} ${costUnit} · ${gen.role === 'temporary' ? '临时' : genType}`,
+            title: say('derivative', gen.name),
+            meta: `${gen.cost} ${costUnit} · ${gen.role === 'temporary' ? say('temporaryLabel') : genType}`,
             body: [genEffect, genDetail && !compact(genEffect).includes(compact(genDetail)) ? genDetail : '']
                 .filter(Boolean)
                 .join('\n'),
@@ -275,7 +298,7 @@ export function cardViewModel(
         if (kw === 'synthesis' && hasNeededSynthesis) continue;
         if (seenKeywords.has(kw)) continue;
         seenKeywords.add(kw);
-        const desc = keywordDescriptions[kw];
+        const desc = keywordDescription(kw, options.bloodErosionPercent);
         if (!desc) continue;
         tooltips.push({
             kind: 'keyword',
@@ -298,19 +321,19 @@ export function cardViewModel(
         fullDescription:
             effect +
             (temporaryWeaponCard
-                ? '\n\n打出或回合结束时消失。'
+                ? say('temporaryDetails')
                 : [once, detail].filter(Boolean).map((line) => '\n\n' + line).join('')),
-        weight: data.role === 'temporary' ? '本场临时' : '',
+        weight: data.role === 'temporary' ? say('temporary') : '',
         ...(data.role === 'supply' ? { supplyWeight: options.packedWeight ?? data.weight } : {}),
         art: data.art,
         rarity: labyrinth ? labyrinthCardRarity(data, options.labyrinthCatalog) : undefined,
-        ...(data.fist && data.role === 'temporary' ? { artKey: data.id.replace(/_temp$/, '') } : {}),
+        ...(data.artKey ? { artKey: data.artKey } : data.fist && data.role === 'temporary' ? { artKey: data.id.replace(/_temp$/, '') } : {}),
         accent: data.color,
         temporary: data.role === 'temporary',
         conditionState,
         keywords,
-        tooltips: tooltips.slice(0, 4),
-    });
+        tooltips: tooltips.slice(0, motion.cards.tooltipCount),
+    }, options.bloodErosionPercent);
 }
 
 /** Formal design preview. Missing spreadsheet costs remain missing rather than becoming zero. */

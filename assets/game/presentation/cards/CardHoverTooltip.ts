@@ -1,16 +1,18 @@
+import { pigment, inkColor } from '../Palette';
+import motion from '../../core/content/motion.json';
 import { Color, Graphics, Label, Node, Tween, tween, UITransform, Vec2, Vec3 } from 'cc';
 import type { CardTooltipItem, CardTooltipRequest } from '../ui/UIEvents';
 
 /** Seconds of continuous hover before the full-text inspection stack reveals beside a card. */
-export const CARD_TOOLTIP_DELAY = 1.5;
+export const CARD_TOOLTIP_DELAY = motion.cards.tooltipDelay;
 
 const TOOLTIP_FONT = '"Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif';
-const MAX_TOOLTIP_BOXES = 4;
-const BOX_WIDTH = 264;
+const MAX_TOOLTIP_BOXES = motion.cards.tooltipCount;
+const BOX_WIDTH = motion.cards.tooltipWidth;
 const BOX_PAD_X = 15;
 const BOX_PAD_Y = 12;
-const BOX_GAP = 7;
-const ANCHOR_GAP = 16;
+const BOX_GAP = motion.cards.boxGap;
+const ANCHOR_GAP = motion.cards.anchorGap;
 const CORNER_RADIUS = 5;
 
 interface TooltipBoxView {
@@ -109,19 +111,19 @@ export class CardHoverTooltip {
             label.verticalAlign = Label.VerticalAlign.TOP;
             label.enableWrapText = true;
             label.overflow = Label.Overflow.RESIZE_HEIGHT;
-            label.shadowColor = new Color(6, 5, 10, 160);
+            label.shadowColor = inkColor(pigment.CardHoverTooltip.createBoxLabelShadowColor);
             label.shadowOffset = new Vec2(0, -1);
             label.shadowBlur = 1.5;
             label.enableShadow = true;
             return label;
         };
 
-        const title = makeLabel('Title', 15, 21, true, new Color().fromHEX('#f1e9dc'), 'left');
-        const meta = makeLabel('Meta', 12, 17, false, new Color().fromHEX('#b5aea6'), 'right');
+        const title = makeLabel('Title', 15, 21, true, new Color().fromHEX(pigment.CardHoverTooltip.createBoxTitle), 'left');
+        const meta = makeLabel('Meta', 12, 17, false, new Color().fromHEX(pigment.CardHoverTooltip.createBoxMeta), 'right');
         meta.enableWrapText = false;
         meta.overflow = Label.Overflow.NONE;
-        const status = makeLabel('Status', 12, 17, false, new Color().fromHEX('#a39e99'), 'left');
-        const body = makeLabel('Body', 14, 20, false, new Color().fromHEX('#e2dbd0'), 'left');
+        const status = makeLabel('Status', 12, 17, false, new Color().fromHEX(pigment.CardHoverTooltip.createBoxStatus), 'left');
+        const body = makeLabel('Body', 14, 20, false, new Color().fromHEX(pigment.CardHoverTooltip.createBoxBody), 'left');
         node.active = false;
         return { node, bg, title, meta, status, body };
     }
@@ -285,7 +287,7 @@ export class CardHoverTooltip {
             let metaReserve = 0;
             if (hasMeta) {
                 box.meta.string = entry.meta!;
-                box.meta.color = new Color().fromHEX(isMain ? '#b5aea6' : '#a8a29c');
+                box.meta.color = new Color().fromHEX(isMain ? pigment.CardHoverTooltip.createBoxMeta : pigment.CardHoverTooltip.layoutBoxesMetaColor);
                 try {
                     box.meta.updateRenderData(true);
                 } catch {
@@ -298,7 +300,7 @@ export class CardHoverTooltip {
             const titleMaxW = Math.max(88, innerW - metaReserve);
             box.title.fontSize = titleFontSize;
             box.title.lineHeight = titleLineH;
-            box.title.color = new Color().fromHEX(isMain ? '#f2eadc' : '#eadec8');
+            box.title.color = new Color().fromHEX(isMain ? pigment.CardHoverTooltip.layoutBoxesTitleColor : pigment.CardHoverTooltip.layoutBoxesTitleColor2);
             box.title.string = entry.title;
             const titleUt = box.title.node.getComponent(UITransform)!;
             titleUt.width = titleMaxW;
@@ -316,14 +318,14 @@ export class CardHoverTooltip {
             let statusH = 0;
             if (hasStatus) {
                 box.status.string = entry.status!;
-                box.status.color = new Color().fromHEX(entry.statusTone === 'ready' ? '#e3c07c' : '#a39e99');
+                box.status.color = new Color().fromHEX(entry.statusTone === 'ready' ? pigment.CardHoverTooltip.layoutBoxesStatusColor : pigment.CardHoverTooltip.createBoxStatus);
                 box.status.node.getComponent(UITransform)!.setContentSize(innerW, 17);
                 statusH = 17;
             }
 
             box.body.fontSize = bodyFontSize;
             box.body.lineHeight = bodyLineH;
-            box.body.color = new Color().fromHEX(isMain ? '#e2dbd0' : '#d2ccc4');
+            box.body.color = new Color().fromHEX(isMain ? pigment.CardHoverTooltip.createBoxBody : pigment.CardHoverTooltip.layoutBoxesBodyColor);
             box.body.string = entry.body;
             const bodyUt = box.body.node.getComponent(UITransform)!;
             bodyUt.width = innerW;
@@ -411,13 +413,13 @@ export class CardHoverTooltip {
         g.clear();
 
         // Soft grounding shadow
-        g.fillColor = new Color(0, 0, 0, 148);
+        g.fillColor = inkColor(pigment.CardHoverTooltip.drawQuietBoxGFillColor);
         g.roundRect(-hw + 1, -hh - 3, w, h, r + 1);
         g.fill();
 
         // Quiet matte dark slate body + single crisp 1.15px muted antique bronze outline
-        g.fillColor = new Color(28, 27, 34, 248);
-        g.strokeColor = new Color(168, 152, 130, 158);
+        g.fillColor = inkColor(pigment.CardHoverTooltip.drawQuietBoxGFillColor2);
+        g.strokeColor = inkColor(pigment.CardHoverTooltip.drawQuietBoxGStrokeColor);
         g.lineWidth = 1.15;
         g.roundRect(-hw, -hh, w, h, r);
         g.fill();

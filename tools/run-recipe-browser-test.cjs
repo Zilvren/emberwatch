@@ -77,7 +77,7 @@ function gameControls(page) {
 }
 
 function legacyMapSave(catalogFile) {
-    const load = require('./load-ts.cjs').createLoader();
+    const load = require('./load-ts.cjs').createGameLoader();
     const from = name => load(path.resolve(__dirname, '../assets/game', name + '.ts'));
     from('core/content/CardCatalog').installCatalog(JSON.parse(fs.readFileSync(catalogFile, 'utf8')));
     const { GameSession } = from('application/GameSession');

@@ -50,16 +50,16 @@ g.component(shade, N.script('SceneShade'), { top: 115, topDepth: 200, bottom: 20
     right: 0, tint: N.color('241b27') });
 const controls = g.node('RestControls', g.root);
 const header = g.node('Heading', controls, -650, 340, 380, 100);
-ink(header, 'Day', '第 1 天 · 休息点', 'rest/day', 152, 37, 304, 28, 19, 'e3c69c', 0);
+ink(header, 'Day', '第 — 天 · 休息点', 'rest/day', 152, 37, 304, 28, 19, 'e3c69c', 0);
 ink(header, 'Location', '余温壁炉', 'rest/title', 208, -9, 416, 72, 54, 'ffebcb', 0);
-ink(controls, 'Health', '血量  10 / 10', 'rest/health', 566, 370, 190, 40, 25, 'f5dfc3', 2);
+ink(controls, 'Health', '血量  — / —', 'rest/health', 566, 370, 190, 40, 25, 'f5dfc3', 2);
 
 const choices = g.node('Choices', controls, 0, -271, 1096, 190);
 const options = [
-    ['rest-heal', '休息', 'rest-bedroll.png', 130, 83, '恢复 2 点血量', 'rest/recovery'],
+    ['rest-heal', '休息', 'rest-bedroll.png', 130, 83, '恢复 — 点血量', 'rest/recovery'],
     ['rest-synthesis', '合成', 'nav-recipes.png', 115, 97, '按配方制作卡牌', ''],
-    ['rest-bag', '整理背包', 'nav-satchel.png', 100, 101, '背包 0 张 · 安全箱 0 张', 'rest/pack'],
-    ['rest-extract', '撤离', 'draw-gate.png', 79, 106, '结束本局 · 带回 0 张物资卡', 'rest/extraction'],
+    ['rest-bag', '整理背包', 'nav-satchel.png', 100, 101, '背包 — 张 · 安全箱 — 张', 'rest/pack'],
+    ['rest-extract', '撤离', 'draw-gate.png', 79, 106, '结束本局 · 带回 — 张物资卡', 'rest/extraction'],
 ];
 for (const [index, [id, caption, image, w, h, hint, key]] of options.entries()) {
     const item = button(choices, id, caption, (index - 1.5) * 270, 0, 246, 196);

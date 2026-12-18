@@ -1,0 +1,77 @@
+{
+    "version": 1,
+    "combat": {
+        "handLimit": 10,
+        "drawPerTurn": 4,
+        "calmLimit": 4,
+        "calmPerTurn": 3,
+        "maxCalmLimit": 12,
+        "drawOnDeferLimit": 6,
+        "rageLimit": 5,
+        "ragePerAttack": 1,
+        "coverBlock": 4,
+        "comboChoices": 3,
+        "maxStamina": 99,
+        "fistRecovery": 1,
+        "temporaryFistRecovery": 2,
+        "bloodErosionPercent": 10,
+        "weaponCapacity": 2
+    },
+    "inventory": {
+        "supplies": 1000000000,
+        "bagCapacity": 30,
+        "safeBoxCapacity": 10
+    },
+    "warnings": {
+        "health": 2,
+        "supplies": 1
+    },
+    "returnSeconds": 0.8,
+    "finishers": {
+        "strike-two": 2,
+        "parry-two": 2,
+        "hooks-three": 3,
+        "straight-three": 3,
+        "parry-three": 3,
+        "straight-four": 4,
+        "parry-four": 4
+    },
+    "fist": {
+        "fetch": [
+            "left-hook",
+            "right-hook",
+            "uppercut"
+        ],
+        "discovery": [
+            "left-hook",
+            "right-hook",
+            "uppercut",
+            "straight",
+            "parry"
+        ],
+        "stance": [
+            "straight",
+            "parry"
+        ],
+        "combos": {
+            "left-hook+right-hook": "strike-two",
+            "left-hook+uppercut": "strike-two",
+            "right-hook+uppercut": "strike-two",
+            "left-hook+straight": "strike-two",
+            "right-hook+straight": "strike-two",
+            "uppercut+straight": "strike-two",
+            "left-hook+parry": "parry-two",
+            "right-hook+parry": "parry-two",
+            "uppercut+parry": "parry-two",
+            "left-hook+right-hook+uppercut": "hooks-three",
+            "left-hook+right-hook+straight": "straight-three",
+            "left-hook+uppercut+straight": "straight-three",
+            "right-hook+uppercut+straight": "straight-three",
+            "left-hook+right-hook+parry": "parry-three",
+            "left-hook+uppercut+parry": "parry-three",
+            "right-hook+uppercut+parry": "parry-three",
+            "left-hook+right-hook+uppercut+straight": "straight-four",
+            "left-hook+right-hook+uppercut+parry": "parry-four"
+        }
+    }
+}

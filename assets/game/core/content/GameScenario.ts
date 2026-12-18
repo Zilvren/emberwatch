@@ -1,151 +1,34 @@
-import { ASHEN_SALVAGE_ROOM, expeditionRoomId, labyrinthRegion, nextMapNodes, type ExpeditionMap } from './ExpeditionMap';
+import { renderText } from './RuleText';
+import { routeValues } from './WorldText';
+import chapter from './chapter.json';
+import { snapshotData } from './ImmutableData';
+import {
+    expeditionRoomId,
+    labyrinthRegion,
+    nextMapNodes,
+    type ExpeditionMap,
+} from './ExpeditionMap';
 import { extractionRoomId, type ExtractionMap } from './ExtractionMap';
-import { LABYRINTH_ENEMIES } from './LabyrinthEnemies';
+import { isLabyrinthEnemy, LABYRINTH_ENEMIES } from './LabyrinthEnemies';
 
-/** Stable authored IDs also appear in saves. Display names and behavior belong to definitions. */
-export type Route = string;
-export type NodeKind = string;
-export type EnemyId = string;
-export const MAX_HEALTH = 50;
-export type MapIcon = 'scavenge' | 'supply' | 'battle' | 'elite' | 'rest';
-export interface EnemyDefinition {
-    title: string;
-    actorId: string;
-    hp: number;
-    attack: number;
-    strongAttack: number;
-    rewardSupplies: number;
-    rewardChoices: number;
-}
-interface NodeDefinitionBase {
-    title: string;
-    icon: MapIcon;
-}
-export type NodeDefinition = NodeDefinitionBase &
-    (
-        | { type: 'battle'; enemyId: EnemyId; companions?: readonly EnemyId[] }
-        | { type: 'rest'; restoreHealth: number }
-        | {
-              type: 'scavenge';
-              cost: number;
-              supplies: readonly [number, number];
-              cardReward: 'fixed' | 'random';
-              discover?: boolean;
-              supplyCard?: true;
-          }
-    );
-export interface GameScenario {
-    id: string;
-    version: number;
-    title: string;
-    initialDay: number;
-    initialSupplies: number;
-    initialHealth: number;
-    maxHealth?: number;
-    fixedNodeId: NodeKind;
-    nodes: Record<NodeKind, NodeDefinition>;
-    routes: Record<Route, NodeKind[]>;
-    routeDescriptions?: Record<Route, string>;
-    enemies: Record<EnemyId, EnemyDefinition>;
-}
+import type { GameScenario, NodeKind, Route } from './ScenarioTypes';
+export type {
+    EnemyDefinition,
+    EnemyId,
+    GameScenario,
+    MapIcon,
+    NodeDefinition,
+    NodeKind,
+    Route,
+} from './ScenarioTypes';
 
+export const MAX_HEALTH = chapter.maxHealth;
 export function playerMaxHealth(scenario: Pick<GameScenario, 'maxHealth'>): number {
     return scenario.maxHealth === undefined ? MAX_HEALTH : scenario.maxHealth;
 }
 
-function ashenScavengeSites(titles: Readonly<Record<string, string>>, discover: boolean): Record<NodeKind, NodeDefinition> {
-    const sites: Record<NodeKind, NodeDefinition> = {};
-    for (const id of Object.keys(titles)) {
-        sites[id] = {
-            type: 'scavenge', title: titles[id], icon: discover ? 'scavenge' : 'supply',
-            cost: 0, supplies: discover ? [0, 1] : [1, 2], cardReward: 'random', discover,
-            ...(discover ? {} : { supplyCard: true }),
-        };
-    }
-    return sites;
-}
-
-function ashenBattleSites(enemyId: EnemyId, titles: Record<string, string>): Record<NodeKind, NodeDefinition> {
-    const sites: Record<NodeKind, NodeDefinition> = {};
-    for (const id of Object.keys(titles)) sites[id] = { type: 'battle', icon: 'battle', title: titles[id], enemyId };
-    return sites;
-}
-
-export const ASHEN_LABYRINTH_SCENARIO: GameScenario = {
-    id: 'ashen-labyrinth',
-    version: 1,
-    title: '焦土迷宫',
-    initialDay: 1,
-    initialSupplies: 10,
-    initialHealth: MAX_HEALTH,
-    maxHealth: MAX_HEALTH,
-    fixedNodeId: 'threshold',
-    nodes: {
-        threshold: { type: 'scavenge', title: '地井补给', icon: 'scavenge', cost: 0, supplies: [2, 2], cardReward: 'random' },
-        lampPassage: { type: 'battle', title: '下潜石廊', icon: 'battle', enemyId: 'ash-moth' },
-        fallenShelves: { type: 'scavenge', title: '倒架储室', icon: 'scavenge', cost: 0, supplies: [2, 3], cardReward: 'random', discover: true },
-        ashGallery: { type: 'battle', title: '地脉长廊', icon: 'battle', enemyId: 'stone-claw' },
-        serviceDuct: { type: 'scavenge', title: '检修暗槽', icon: 'scavenge', cost: 0, supplies: [1, 2], cardReward: 'random', supplyCard: true },
-        abandonedStall: { type: 'scavenge', title: '空置货摊', icon: 'supply', cost: 0, supplies: [2, 2], cardReward: 'random', discover: true },
-        edgeCache: { type: 'scavenge', title: '门缝暗格', icon: 'scavenge', cost: 0, supplies: [0, 1], cardReward: 'random', discover: true },
-        tinLocker: { type: 'scavenge', title: '铁皮储柜', icon: 'supply', cost: 0, supplies: [1, 2], cardReward: 'random', discover: true },
-        splitHopper: { type: 'scavenge', title: '裂口料斗', icon: 'scavenge', cost: 0, supplies: [0, 1], cardReward: 'random', discover: true },
-        cinderBench: { type: 'scavenge', title: '积灰工台', icon: 'scavenge', cost: 0, supplies: [1, 2], cardReward: 'random', discover: true },
-        scatteredCrates: { type: 'scavenge', title: '散落货箱', icon: 'supply', cost: 0, supplies: [1, 2], cardReward: 'random', discover: true },
-        sealedShaft: { type: 'scavenge', title: '封阀井口', icon: 'scavenge', cost: 0, supplies: [1, 1], cardReward: 'random', discover: true },
-        lightCut: { type: 'battle', title: '凿岩回廊', icon: 'battle', enemyId: 'ash-moth' },
-        hoistBridge: { type: 'battle', title: '悬轮桥', icon: 'battle', enemyId: 'stone-claw' },
-        shutterGap: { type: 'battle', title: '碎闸狭口', icon: 'battle', enemyId: 'ash-moth' },
-        returnBridge: { type: 'battle', title: '回声窄桥', icon: 'battle', enemyId: 'stone-claw' },
-        sealedGuard: { type: 'battle', title: '封闸守卫', icon: 'elite', enemyId: 'gate-warden' },
-        windPerch: { type: 'battle', title: '钟乳栖洞', icon: 'battle', enemyId: 'stymphalian-bird' },
-        quarryHall: { type: 'battle', title: '地底采石场', icon: 'battle', enemyId: 'cyclops' },
-        hornCourt: { type: 'battle', title: '分岔拱厅', icon: 'battle', enemyId: 'minotaur' },
-        floodedVault: { type: 'battle', title: '沉水窟', icon: 'battle', enemyId: 'hydra' },
-        galeRoost: { type: 'battle', title: '双孔风道', icon: 'battle', enemyId: 'stymphalian-bird', companions: ['stymphalian-bird'] },
-        ebbWell: { type: 'battle', title: '沉潮井', icon: 'battle', enemyId: 'charybdis' },
-        clashingPass: { type: 'battle', title: '断层隘口', icon: 'battle', enemyId: 'symplegades' },
-        warmAlcove: { type: 'rest', title: '矿道壁炉', icon: 'rest', restoreHealth: 2 },
-        leeAlcove: { type: 'rest', title: '背风壁龛', icon: 'rest', restoreHealth: 2 },
-        innerAlcove: { type: 'rest', title: '沉灯前室', icon: 'rest', restoreHealth: 2 },
-        copperChest: { type: 'scavenge', title: '旧铜匣', icon: 'scavenge', cost: 0, supplies: [1, 2], cardReward: 'random', discover: true },
-        [ASHEN_SALVAGE_ROOM]: {
-            type: 'scavenge', title: '迷宫搜刮', icon: 'scavenge',
-            cost: 0, supplies: [1, 2], cardReward: 'random', discover: true, supplyCard: true,
-        },
-        lampCourt: { type: 'battle', title: '沉灯庭', icon: 'battle', enemyId: 'veil-idol' },
-        ...ashenScavengeSites({
-            chartRoom: '旧测绘间', fallenTrestle: '断裂栈台', patchBay: '接线台', coldKiln: '冷却窑',
-            siltedGate: '塞灰闸槽', signalCabinet: '信号柜', stampedDrawer: '编号抽屉',
-        }, true),
-        ...ashenScavengeSites({
-            pipeRack: '弯管货架', dustyPails: '积灰桶列', lowerCache: '矮墙储格', coalChute: '落炭滑槽',
-            freightBench: '货运平台', rivetedStore: '铆接储间', winchShed: '绞盘棚', drainWell: '下沉水槽',
-            pipeBend: '弯管缺口', filterPress: '废旧滤机', waterShelf: '冷凝水架', stackLocker: '叠放货柜',
-            railStop: '断轨端头',
-        }, false),
-        // Twelve ordinary steps can all be battles. Each enemy family has enough distinct locations for a full run.
-        ...ashenBattleSites('ash-moth', {
-            wickRoom: '灯芯房', sootArch: '熏黑拱廊', flueWalk: '烟道栈桥',
-            oilPassage: '油灯甬道', crackedLantern: '裂灯台', wickDryer: '烘芯间',
-            amberVent: '琥珀风井', chimneyStair: '烟囱旋梯', sootVault: '烟灰穹室',
-        }),
-        ...ashenBattleSites('stone-claw', {
-            slagPit: '炉渣坑', ballastHall: '压石厅', oreSteps: '矿石阶',
-            stoneSluice: '石闸渠', brokenWinch: '断索井', quarryArch: '采石拱门',
-            hammerRoom: '锻锤间', sunkenTrack: '沉轨道', rubbleLanding: '碎岩平台',
-        }),
-    },
-    routes: {
-        A: ['lampPassage', 'fallenShelves', 'ashGallery', 'lightCut', 'leeAlcove', 'copperChest', 'lampCourt'],
-        B: ['serviceDuct', 'abandonedStall', 'lightCut', 'leeAlcove', 'copperChest', 'lampCourt'],
-    },
-    routeDescriptions: {
-        A: '悬灯道 · 多两场战斗，可多发现两次',
-        B: '检修道 · 绕开前段战斗，先搜刮补给',
-    },
-    enemies: LABYRINTH_ENEMIES,
-};
+const { surfaceTitles, ...definition } = chapter;
+const SURFACE_ROOM_TITLES: Readonly<Record<string, string>> = surfaceTitles;
 export function hasId(definitions: Readonly<Record<string, unknown>>, id: unknown): id is string {
     return typeof id === 'string' && Object.prototype.hasOwnProperty.call(definitions, id);
 }
@@ -163,25 +46,28 @@ export function nodeTitle(
     scenario: { readonly nodes: Readonly<Record<NodeKind, { readonly title: string }>> },
     id: NodeKind,
     map: Pick<ExpeditionMap, 'points' | 'stage'> | null = null,
-    extraction: { readonly map: Pick<ExtractionMap, 'seed' | 'nodes'>; readonly stage?: number } | null | undefined = null
+    extraction:
+        | { readonly map: Pick<ExtractionMap, 'seed' | 'nodes'>; readonly stage?: number }
+        | null
+        | undefined = null
 ): string {
     const room = extraction ? extractionRoomId(extraction.map, id) : expeditionRoomId(map, id);
-    if (extraction && (extraction.stage ?? 1) === 1 && SURFACE_ROOM_TITLES[room]) return SURFACE_ROOM_TITLES[room];
-    if (map && labyrinthRegion(map) === 'surface' && SURFACE_ROOM_TITLES[room]) return SURFACE_ROOM_TITLES[room];
+    if (extraction && (extraction.stage ?? 1) === 1 && SURFACE_ROOM_TITLES[room])
+        return SURFACE_ROOM_TITLES[room];
+    if (map && labyrinthRegion(map) === 'surface' && SURFACE_ROOM_TITLES[room])
+        return SURFACE_ROOM_TITLES[room];
     return scenario.nodes[room]?.title ?? id;
 }
-const SURFACE_ROOM_TITLES: Readonly<Record<string, string>> = {
-    threshold: '门槛补给', lampPassage: '悬灯窄道', ashGallery: '灰烬长廊', lightCut: '折光回廊',
-    returnBridge: '回风窄桥', windPerch: '风蚀栖台', quarryHall: '断柱石场', hornCourt: '岔角庭',
-    galeRoost: '双翼风廊', clashingPass: '合岩隘口', warmAlcove: '余温壁炉',
-};
 export interface RouteProgress {
     readonly fixedDone: boolean;
     readonly route: Route | null;
     readonly pathIndex: number;
     readonly visited: readonly NodeKind[];
     readonly expeditionMap: Readonly<ExpeditionMap> | null;
-    readonly extractionMap?: { readonly currentNodeId: string; readonly activeNode: string | null } | null;
+    readonly extractionMap?: {
+        readonly currentNodeId: string;
+        readonly activeNode: string | null;
+    } | null;
 }
 export function currentNodeId(
     progress: RouteProgress,
@@ -195,7 +81,7 @@ export function currentNodeId(
     if (map) {
         if (map.activeNode !== null) return map.activeNode;
         const next = nextMapNodes(map, progress.visited[progress.visited.length - 1]);
-        return next.length > 1 ? 'choice' : next[0] ?? 'return';
+        return next.length > 1 ? 'choice' : (next[0] ?? 'return');
     }
     if (!progress.fixedDone) return scenario.fixedNodeId;
     if (!progress.route) return 'choice';
@@ -204,35 +90,47 @@ export function currentNodeId(
 function assertContent(valid: boolean, field: string): void {
     if (!valid) throw new Error('章节配置无效：' + field);
 }
-export function validateScenario(s: GameScenario): void {
+export function validateScenario(raw: unknown): asserts raw is GameScenario {
+    assertContent(!!raw && typeof raw === 'object' && !Array.isArray(raw), 'root');
+    const s = raw as GameScenario;
     const id = (v: unknown) =>
         typeof v === 'string' &&
         /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(v) &&
         ['__proto__', 'prototype', 'constructor', 'choice', 'return', 'home'].indexOf(v) < 0;
     const number = (v: unknown, min = 0, max = 100000) =>
         typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
-    assertContent(id(s.id) && number(s.version, 1), 'identity');
+    assertContent(
+        id(s.id) && number(s.version, 1) && typeof s.title === 'string' && !!s.title.trim(),
+        'identity'
+    );
     assertContent(number(s.initialDay, 1), 'initial day');
     const healthLimit = playerMaxHealth(s);
-    assertContent(number(healthLimit, 1) && number(s.initialSupplies) && number(s.initialHealth, 1, healthLimit), 'initial resources');
     assertContent(
-        !!s.nodes && !!s.routes && !!s.enemies && hasId(s.nodes, s.fixedNodeId),
+        number(healthLimit, 1) &&
+            number(s.initialSupplies) &&
+            number(s.initialHealth, 1, healthLimit),
+        'initial resources'
+    );
+    assertContent(
+        [s.nodes, s.routes, s.enemies].every(
+            (value) => !!value && typeof value === 'object' && !Array.isArray(value)
+        ) && hasId(s.nodes, s.fixedNodeId),
         'definitions'
     );
     assertContent(
-        s.nodes[s.fixedNodeId].type === 'scavenge',
+        s.nodes[s.fixedNodeId]?.type === 'scavenge',
         'initial node must complete through rewards'
     );
     assertContent(Object.keys(s.routes).length > 0, 'routes');
     for (const key of Object.keys(s.routes)) {
         const steps = s.routes[key];
         assertContent(
-            new Set(steps).size === steps.length,
-            'node IDs must identify unique route steps: ' + key
-        );
-        assertContent(
             id(key) && Array.isArray(steps) && steps.length > 0 && steps.length <= 99,
             'route ' + key
+        );
+        assertContent(
+            new Set(steps).size === steps.length,
+            'node IDs must identify unique route steps: ' + key
         );
         assertContent(
             steps.every((n) => hasId(s.nodes, n) && n !== s.fixedNodeId),
@@ -241,11 +139,19 @@ export function validateScenario(s: GameScenario): void {
     }
     for (const key of Object.keys(s.enemies)) {
         const enemy = s.enemies[key];
-        assertContent(id(key) && id(enemy.actorId) && !!enemy.title, 'enemy ' + key);
         assertContent(
-            number(enemy.hp, 1) &&
-                number(enemy.attack) &&
-                number(enemy.strongAttack) &&
+            id(key) &&
+                id(enemy?.actorId) &&
+                typeof enemy.title === 'string' &&
+                !!enemy.title.trim(),
+            'enemy ' + key
+        );
+        assertContent(
+            ((isLabyrinthEnemy(key) &&
+                enemy.hp === undefined &&
+                enemy.attack === undefined &&
+                enemy.strongAttack === undefined) ||
+                (number(enemy.hp, 1) && number(enemy.attack) && number(enemy.strongAttack))) &&
                 number(enemy.rewardSupplies) &&
                 number(enemy.rewardChoices, 0, 3),
             'enemy values ' + key
@@ -255,7 +161,8 @@ export function validateScenario(s: GameScenario): void {
         const node = s.nodes[key];
         assertContent(
             id(key) &&
-                !!node.title &&
+                typeof node?.title === 'string' &&
+                !!node.title.trim() &&
                 ['scavenge', 'supply', 'battle', 'elite', 'rest'].indexOf(node.icon) >= 0,
             'node ' + key
         );
@@ -263,11 +170,14 @@ export function validateScenario(s: GameScenario): void {
             assertContent(hasId(s.enemies, node.enemyId), 'enemy reference ' + key);
             if (node.companions) {
                 const ids = [node.enemyId, ...node.companions];
-                assertContent(node.companions.length === 1 &&
-                    ids.every(id => hasId(s.enemies, id)), 'enemy pair ' + key);
+                assertContent(
+                    Array.isArray(node.companions) &&
+                        node.companions.length === 1 &&
+                        ids.every((id) => hasId(s.enemies, id)),
+                    'enemy pair ' + key
+                );
             }
-        }
-        else if (node.type === 'rest')
+        } else if (node.type === 'rest')
             assertContent(number(node.restoreHealth, 0, healthLimit), 'rest ' + key);
         else if (node.type === 'scavenge') {
             assertContent(
@@ -285,16 +195,10 @@ export function validateScenario(s: GameScenario): void {
         } else assertContent(false, 'node type ' + key);
     }
 }
-function freeze<T>(value: T): T {
-    if (value && typeof value === 'object') {
-        for (const key of Object.keys(value)) freeze(value[key]);
-        Object.freeze(value);
-    }
-    return value;
-}
 const scenarios = new Map<string, GameScenario>();
+const snapshots = new WeakSet<GameScenario>();
 /** A shipped ID/version cannot silently acquire new rules underneath an existing save. */
-export function registerScenario(scenario: GameScenario): GameScenario {
+export function registerScenario(scenario: unknown): GameScenario {
     validateScenario(scenario);
     const key = scenario.id + '@' + scenario.version,
         existing = scenarios.get(key);
@@ -305,11 +209,29 @@ export function registerScenario(scenario: GameScenario): GameScenario {
         );
         return existing;
     }
-    const snapshot = freeze(JSON.parse(JSON.stringify(scenario)) as GameScenario);
+    const snapshot = snapshotData(scenario);
+    snapshots.add(snapshot);
     scenarios.set(key, snapshot);
     return snapshot;
 }
-registerScenario(ASHEN_LABYRINTH_SCENARIO);
+const routeDescriptions: Record<string,string> = {};
+for (const id of Object.keys(chapter.routes) as (keyof typeof chapter.routes)[]) {
+    routeDescriptions[id]=renderText(chapter.routeDescriptions[id],routeValues(chapter.routes[id],chapter.nodes));
+}
+export const ASHEN_LABYRINTH_SCENARIO = registerScenario({
+    ...definition,
+    routeDescriptions,
+    enemies: LABYRINTH_ENEMIES,
+});
+/** Registered scenarios are already immutable. Standalone test scenarios still get their own snapshot. */
+export function scenarioSnapshot(scenario: GameScenario): GameScenario {
+    if (snapshots.has(scenario)) return scenario;
+    validateScenario(scenario);
+    const snapshot = snapshotData(scenario);
+    snapshots.add(snapshot);
+    return snapshot;
+}
+
 export function getScenario(id: string, version: number): GameScenario {
     const scenario = scenarios.get(id + '@' + version);
     if (!scenario) throw new Error('此存档使用的章节版本尚不受支持，已保留原存档。');

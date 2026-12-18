@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The end · 营地配色　/　历史试稿</title>
+<style>
+:root{color-scheme:dark;--paper:#f4ebd9;--brass:#d9ba82;--ash:#b9afa5;--line:#544a42;--serif:"Noto Serif SC",SimSun,serif}
+*{box-sizing:border-box}body{margin:0;background:#1a191e;color:var(--paper);font:14px/1.65 "Microsoft YaHei",sans-serif}
+main{width:min(96%,1740px);margin:0 auto;padding:21px 0}
+header,nav,.controls,.caption,footer,.title,.links{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}
+h1,h2,p{margin:0}h1,h2{font:600 24px var(--serif)}.title b{font:600 17px Georgia;letter-spacing:.21em;color:var(--brass);border-right:1px solid #75604b;margin-right:10px;padding-right:20px}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+nav,.controls{justify-content:start;gap:6px}button,a{font:inherit;color:inherit}a{text-underline-offset:4px}
+button{cursor:pointer;background:none;border:1px solid var(--line);padding:6px 13px;border-radius:3px}
+button:hover{background:#352f2b}button[aria-pressed=true]{background:#3a3129;border-color:var(--brass);color:#ffe0ac}
+button:focus-visible,a:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+#stage{display:grid;grid-template-columns:1fr minmax(165px,17%);gap:16px;align-items:center;margin:18px auto;max-width:min(100%,max(70vw,(100vh - 226px)*1.94))}
+#scene{position:relative;aspect-ratio:1.6;overflow:hidden;isolation:isolate}
+#scene img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#scene .split{display:none}
+#scene.compare .split{display:block}
+#scene.compare #paint{clip-path:inset(0 0 0 var(--pos,50%))}
+#slider{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:none}
+#divider{position:absolute;top:0;bottom:0;left:var(--pos,50%);width:2px;background:#fff3d3;box-shadow:0 0 3px #251c14;pointer-events:none}
+#divider:after{content:'‹　›';position:absolute;top:48%;left:1px;transform:translate(-50%,-50%);font:18px/38px Georgia;text-align:center;border:1px solid var(--brass);width:38px;background:#222027e6;border-radius:50%}
+#slider:focus-visible+#divider:after{outline:2px solid white;outline-offset:2px}
+.tag{position:absolute;top:10px;padding:4px 10px;background:#1d181add;color:#fff;pointer-events:none;font-size:13px}#left{left:10px}#right{right:10px}
+aside{margin:auto;text-align:center;width:100%;padding:10px;background:#222127;border:1px solid #3c3736}
+aside p{font-size:14px;color:var(--brass);font-family:var(--serif);letter-spacing:2px}
+#card{width:min(95%,245px);aspect-ratio:346/532;margin:13px auto;background:url(../hand-template-final.png) 3.38% 37% / 459.54% auto no-repeat}
+aside .controls{justify-content:center;gap:4px}
+aside button{padding:4px 9px;font-size:12px}
+.caption{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:13px 0}
+h2{font-size:20px}.caption p{color:#d4cac0}footer{padding-top:15px;color:var(--ash);font-size:13px}.links{gap:16px}
+#all{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:17px 0}
+#all button{border:0;background:#242228;padding:0;display:block;text-align:left;overflow:hidden}#all button:hover{outline:1px solid var(--brass)}
+#all img{display:block;width:100%;aspect-ratio:1.6;object-fit:cover}
+.strip{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 19px;padding:10px 16px 14px;color:#cfc5b8}
+.strip b{color:var(--paper);font:600 20px var(--serif)}.strip i{color:var(--brass);font:italic 21px Georgia;margin-right:10px}
+[hidden]{display:none!important}
+@media(max-width:990px){button{padding:4px 8px}#stage{grid-template-columns:1fr 19%;gap:6px}aside{padding:3px}aside button{padding:3px 5px}aside p{font-size:12px}.strip{padding:7px 12px}#card{margin:4px auto}#all{gap:8px}}
+@media(max-width:700px){header{gap:14px}#all,#stage{grid-template-columns:1fr}h1{font-size:20px}nav button{font-size:12px}aside{display:grid;grid-template-columns:94px 1fr;gap:6px}#card{grid-column:1;grid-row:1/3;width:90px}aside .controls{align-self:start}aside p{align-self:end}main{padding:14px 0}#stage{margin:12px auto}.tag{font-size:11px}.strip b{font-size:17px}}
+</style>
+<main>
+<header><div class="title"><b>THE END</b><h1>营地配色　/　历史试稿</h1></div><nav></nav></header>
+<div id="all"></div>
+<div id="stage">
+<div id="scene"><img id="gray" class="split" alt="Y2 灰阶原稿" src="../camp-lighting/Y2.png"><img id="paint" alt="营地配色">
+<span class="tag split" id="left">Y2 灰阶</span><span class="tag split" id="right"></span>
+<input type="range" min="0" max="100" value="50" id="slider" class="split" aria-label="拖动查看灰阶和彩稿"><i class="split" id="divider"></i></div>
+<aside><p>手牌模板　·　定稿</p><div id="card" role="img" aria-label="手牌模板"></div><div id="cards" class="controls"></div></aside>
+</div>
+<div class="caption"><h2></h2><p id="hint"></p><div class="controls"><button id="split">灰阶对照</button><a id="full" target="_blank" rel="noopener">打开原图 ↗</a></div></div>
+<footer><span>← → 切换　/　空格对照灰阶　·　历史稿仅供对照，未选定配色</span><div class="links"><a href="sheet.png">配色合页</a><a href="../hand-template-final.png">手牌模板</a></div></footer>
+</main><script>
+const options=[
+ ['Y2','灰阶原稿','临时参照，光照和配色均未定稿。','../camp-lighting/Y2.png'],
+ ['K1','斜照','左上方的阳光斜穿巨墙，落在书桌一侧。','K1.png'],
+ ['K2','柔和金光','门楣接住柔和金光，浅石坪和旧铜件都有亮度。','K2.png'],
+ ['K3','顶光','从上方落下的光束聚在门楣和石阶上。','K3.png']
+];
+const el=id=>document.getElementById(id),toggle=(el,on)=>el.setAttribute('aria-pressed',String(on));
+let curr=0,stored=1,split=false;
+function show(index){
+ curr=index;if(index>0)stored=index;
+ const all=index===-1, [key,title,note,file]=options[all?stored:index];
+ el('all').hidden=!all;el('stage').hidden=all;
+ el('paint').src=file;el('paint').alt=title;el('full').href=file;el('full').hidden=all;
+ el('split').hidden=curr<1;el('right').textContent=key+' '+title;
+ el('scene').classList.toggle('compare',split&&index>0);toggle(el('split'),split&&index>0);
+ document.querySelector('h2').textContent=all?'四图对照':key+'　'+title;
+ el('hint').textContent=all?'点选画面，放大并与定稿手牌同屏比较。':note;
+ document.querySelectorAll('nav button').forEach((b,i)=>toggle(b,i===(all?options.length:index)));
+ history.replaceState(null,'','#'+(all?'all':key))
+}
+function card(i){
+ const n=['攻击','防御','武器','物资'][i];
+ el('card').style.backgroundPosition=[3.38,34.45,65.45,96.55][i]+'% 37%';el('card').setAttribute('aria-label',n+'手牌模板');
+ el('cards').querySelectorAll('button').forEach((b,j)=>toggle(b,i===j))
+}
+for(const [i,[key,title,note,file]] of options.entries()){
+ const b=document.createElement('button');b.textContent=key+' '+title;b.onclick=()=>show(i);document.querySelector('nav').append(b);
+ const a=document.createElement('button');a.innerHTML='<img src="'+file+'" alt=""><span class="strip"><b><i>'+key+'</i>'+title+'</b><span>'+note+'</span></span>';a.onclick=()=>{show(i);window.scrollTo(0,0)};el('all').append(a);
+ const c=document.createElement('button');c.textContent=['攻击','防御','武器','物资'][i];c.onclick=()=>card(i);el('cards').append(c)
+}
+const multi=document.createElement('button');multi.textContent='四图对照';multi.onclick=()=>show(-1);document.querySelector('nav').append(multi);
+el('split').onclick=()=>{split=!split;show(curr)};
+el('slider').oninput=e=>el('scene').style.setProperty('--pos',e.target.value+'%');
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input'))return;
+ if(e.key===' '){e.preventDefault();show(curr===0?stored:0)}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(curr<0?stored:(curr+(e.key==='ArrowLeft'?3:1))%4)}
+});
+const hash=location.hash.slice(1),i=options.findIndex(o=>o[0]===hash);
+show(hash==='all'?-1:i<0?0:i);card(2);
+</script></html>

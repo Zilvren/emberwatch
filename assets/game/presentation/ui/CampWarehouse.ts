@@ -1,3 +1,5 @@
+import artwork from '../../core/content/artwork.json';
+import { pigment } from '../Palette';
 import { _decorator, Color, Component, instantiate, Label, Node, Prefab, Sprite, SpriteAtlas, SpriteFrame, UITransform } from 'cc';
 import { campRelic } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
@@ -6,6 +8,8 @@ import { SelectableCard } from '../cards/SelectableCard';
 import { ButtonAction } from './ButtonAction';
 import type { warehousePage, WarehouseTab } from './CampViewModel';
 import { place, placeDetail, placeLedges, placePager, roomLayout, shelfSlots } from './CampRoomLayout';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('CampWarehouse');
 const { ccclass, property } = _decorator;
 
 @ccclass('CampWarehouse')
@@ -65,13 +69,13 @@ export class CampWarehouse extends Component {
             this.empty.setScale(scale, scale, 1);
             const prop = this.empty.getChildByName('Satchel')!;
             prop.getComponent(Sprite)!.spriteFrame = showingRelics
-                ? this.relicArtwork.getSpriteFrame('keeper_watch') ?? this.supplyArtwork
+                ? this.relicArtwork.getSpriteFrame(artwork.relicFrames.emptyShelf) ?? this.supplyArtwork
                 : this.supplyArtwork;
             place(prop, frame.side ? -170 : 0, 58, showingRelics ? 122 : 142, 122);
             place(this.empty.getChildByName('InventoryTag')!, labelX, labelY);
             const title = this.empty.getChildByName('EmptyTitle')!;
             place(title, labelX, labelY);
-            title.getComponent(Label)!.string = showingRelics ? '尚未存入遗物' : '尚未存入物资卡';
+            title.getComponent(Label)!.string = showingRelics ? say('noRelics') : say('noCards');
             return;
         }
         if (showingRelics) {
@@ -84,8 +88,8 @@ export class CampWarehouse extends Component {
             const canSell = price <= MAX_SUPPLY_POINTS - game.supplies;
             this.nameLabel.string = definition.name;
             this.description.string = definition.text;
-            this.value.string = `库存 ${stock[selected]} 张`;
-            this.sell.setText(canSell ? `出售一张 · +${price} 物资点` : '物资点空间不足');
+            this.value.string = say('cards', stock[selected]);
+            this.sell.setText(canSell ? say('price', price) : say('full'));
             this.sell.setEnabled(canSell);
             placeDetail(desk, frame.detail, frame.side);
         }
@@ -128,7 +132,7 @@ export class CampWarehouse extends Component {
             ticket.fontSize = 21 / scale;
             ticket.lineHeight = 27 / scale;
             ticket.isBold = false;
-            ticket.color = new Color().fromHEX(entry === selected ? '#ffdb94' : '#f0ddc4');
+            ticket.color = new Color().fromHEX(entry === selected ? pigment.CampWarehouse.renderTicketColor : pigment.CampWarehouse.renderTicketColor2);
             ticket.enableOutline = false;
             card.node.getComponent(UITransform)!.setContentSize(Math.max(236, ticketWidth), 406 + 60 / scale);
         });
@@ -160,16 +164,16 @@ export class CampWarehouse extends Component {
             button.setText(relic.name);
             const count = game.storedRelics?.[relic.id] ?? 0;
             const surface = button.node.getChildByName('ButtonSurface')!;
-            const art = this.relicArtwork.getSpriteFrame(relic.id) ?? this.supplyArtwork;
+            const art = this.relicArtwork.getSpriteFrame(artwork.relicFrames[relic.id]) ?? this.supplyArtwork;
             surface.getChildByName('Object')!.getComponent(Sprite)!.spriteFrame = art;
-            surface.getChildByName('Price')!.getComponent(Label)!.string = `库存 ×${count}`;
+            surface.getChildByName('Price')!.getComponent(Label)!.string = say('owned', count);
             surface.getChildByName('SelectionMark')!.active = selected === relic.id;
             place(button.node, grid.x(index), grid.y(index));
             button.node.setScale(scale, scale, 1);
             if (selected === relic.id) {
                 this.nameLabel.string = relic.name;
                 this.description.string = relic.effect;
-                this.value.string = `库存 ${count} 件`;
+                this.value.string = say('count', count);
                 placeDetail(desk, frame.detail, frame.side);
                 desk.getChildByName('Emblem')!.getComponent(Sprite)!.spriteFrame = art;
             }

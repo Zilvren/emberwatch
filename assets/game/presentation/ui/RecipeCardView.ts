@@ -1,3 +1,5 @@
+import artwork from '../../core/content/artwork.json';
+import { pigment } from '../Palette';
 import { _decorator, Color, Component, Label, Node, Sprite, SpriteAtlas } from 'cc';
 import type { CardDefinition } from '../../core/content/CardCatalog';
 import { ButtonAction } from './ButtonAction';
@@ -14,15 +16,15 @@ export interface RecipeTile {
 }
 
 const badge = {
-    ready: ['ic-check', '#b8ddbb'],
-    partial: ['ic-warning', '#f5cc85'],
-    missing: ['ic-close', '#ffaaa0'],
-    crafted: ['ic-check', '#ffe29c'],
+    ready: ['ic-' + artwork.controls['recipe-ready'], pigment.RecipeCardView.ready],
+    partial: ['ic-' + artwork.controls['recipe-partial'], pigment.RecipeCardView.partial],
+    missing: ['ic-' + artwork.controls['recipe-missing'], pigment.RecipeCardView.missing],
+    crafted: ['ic-' + artwork.controls['recipe-crafted'], pigment.RecipeCardView.crafted],
 };
 const grades = {
-    common: { tint: '#ded1bd', marks: 1, frame: 'common' },
-    rare: { tint: '#c4cfd4', marks: 2, frame: 'rare' },
-    scarce: { tint: '#e4cfac', marks: 3, frame: 'legendary' },
+    common: { tint: pigment.RecipeCardView.tint, marks: 1, frame: 'common' },
+    rare: { tint: pigment.RecipeCardView.tint2, marks: 2, frame: 'rare' },
+    scarce: { tint: pigment.RecipeCardView.tint3, marks: 3, frame: 'legendary' },
 };
 
 @ccclass('RecipeCardView')
@@ -48,7 +50,10 @@ export class RecipeCardView extends Component {
         action.payload = tile.payload;
         action.setText(tile.description);
         const { card } = tile;
-        this.artwork.spriteFrame = this.items.getSpriteFrame(card.id) ??
+        const chosen = card.artKey
+            ? this.originalArt.getSpriteFrame(card.artKey) ?? this.items.getSpriteFrame(card.artKey)
+            : null;
+        this.artwork.spriteFrame = chosen ?? this.items.getSpriteFrame(card.id) ??
             this.originalArt.getSpriteFrame(card.id) ?? this.originalArt.getSpriteFrame(card.art) ??
             this.originalArt.getSpriteFrame('rummage');
         const rarity = card.rarity ?? 'common';
@@ -65,7 +70,7 @@ export class RecipeCardView extends Component {
         this.selection.active = !!tile.selected;
         this.counter.active = !!tile.quantity;
         this.quantity.string = tile.quantity ?? '';
-        this.quantity.color = new Color().fromHEX(tile.mark === 'missing' ? '#ffb8aa' : '#fff0ce');
+        this.quantity.color = new Color().fromHEX(tile.mark === 'missing' ? pigment.RecipeCardView.showQuantityColor : pigment.RecipeCardView.showQuantityColor2);
         this.markSeal.active = !!tile.mark;
         if (tile.mark) {
             const [symbol, tint] = badge[tile.mark];

@@ -1,0 +1,144 @@
+{
+    "version": 1,
+    "rooms": {
+        "lampCourt": {
+            "surface": "sunken-lamp-court",
+            "underground": "sunken-lamp-court"
+        },
+        "hornCourt": {
+            "surface": "surface-horn-court",
+            "underground": "horn-court"
+        },
+        "quarryHall": {
+            "surface": "surface-broken-column-quarry",
+            "underground": "broken-column-quarry"
+        },
+        "floodedVault": {
+            "surface": "flooded-vault",
+            "underground": "flooded-vault"
+        },
+        "windPerch": {
+            "surface": "surface-windworn-perch",
+            "underground": "windworn-perch"
+        },
+        "galeRoost": {
+            "surface": "surface-twin-wind-gallery",
+            "underground": "twin-wind-gallery"
+        },
+        "ebbWell": {
+            "surface": "ebb-well",
+            "underground": "ebb-well"
+        },
+        "clashingPass": {
+            "surface": "surface-clashing-pass",
+            "underground": "clashing-pass"
+        }
+    },
+    "defaultRoom": "buried-passage",
+    "firstLayer": "underground",
+    "mapIcons": {
+        "scrollBg": "scroll-bg",
+        "fogCloud": "fog-cloud",
+        "fogWisp": "fog-wisp",
+        "riftCrystal": "rift-crystal",
+        "moteGlow": "mote-glow",
+        "boss": "medallion-boss",
+        "hero": "medallion-hero",
+        "gate": "medallion-gate",
+        "monster": "medallion-monster",
+        "elite": "medallion-elite",
+        "chest": "medallion-chest",
+        "campfire": "medallion-campfire",
+        "unknown": "medallion-unknown",
+        "start": "medallion-start"
+    },
+    "aliases": {
+        "club_hit": "long_wood_stick",
+        "cover": "metal_guard",
+        "thrust": "scrap_blade",
+        "fist_breath": "lab_vent",
+        "fist_stance": "lab_calibration",
+        "fist_switch": "lab_step",
+        "fist_follow": "lab_opening",
+        "fist_parry": "lab_bracelet",
+        "fist_parry_counter": "lab_return_shield",
+        "fist_chain_counter": "lab_return_shield",
+        "fist_parry_four": "lab_crust"
+    },
+    "skillFrames": {
+        "footing": "lab_step",
+        "guard": "lab_steady",
+        "initiative": "lab_open"
+    },
+    "inventoryOrder": [
+        "attack",
+        "dodge",
+        "knife",
+        "evade",
+        "repair",
+        "heavy",
+        "slash",
+        "cash"
+    ],
+    "controls": {
+        "settings": "native",
+        "help": "help",
+        "rules-help": "info",
+        "restart": "restart",
+        "map": "native",
+        "bag": "native",
+        "supply-bag": "native",
+        "recipe-open": "craft",
+        "entry-confirm": "check",
+        "modal-cancel": "back",
+        "modal-close": "close",
+        "modal-confirm": "check",
+        "map-enter": "go",
+        "shelter-done": "go",
+        "reward-confirm": "check",
+        "discover-confirm": "check",
+        "resolve-choice-confirm": "check",
+        "pile-prev": "prev",
+        "pile-next": "next",
+        "bag-prev": "prev",
+        "bag-next": "next",
+        "bag-reader-close": "back",
+        "bag-details": "detail",
+        "bag-filter-all": "inventory",
+        "bag-filter-deck": "cards",
+        "bag-filter-found": "gift",
+        "bag-filter-overflow": "bag",
+        "bag-filter-supplies": "bag",
+        "bag-mode": "bookmark",
+        "audio-on": "sound",
+        "audio-off": "muted",
+        "shelter-repair": "coins",
+        "choice-back": "back",
+        "choice-skip": "skip",
+        "choice-prev": "prev",
+        "choice-next": "next",
+        "claim-supplies": "supplies",
+        "reward-bag": "bag",
+        "claim-card": "check",
+        "toggle-remove": "remove",
+        "toggle-add": "add",
+        "discard-item": "drop",
+        "tier-cost": "supplies",
+        "tier-energy": "energy",
+        "saved": "saved",
+        "unsaved": "unsaved",
+        "warning": "warning",
+        "recipe-ready": "check",
+        "recipe-partial": "warning",
+        "recipe-missing": "close",
+        "recipe-crafted": "check",
+        "painted-recipe": "native",
+        "painted-close": "native"
+    },
+    "relicFrames": {
+        "survey_map": "survey_map",
+        "salvage_magnet": "salvage_magnet",
+        "keeper_watch": "keeper_watch",
+        "emptyShelf": "keeper_watch"
+    }
+}

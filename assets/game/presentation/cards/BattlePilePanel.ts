@@ -1,8 +1,11 @@
+import motion from '../../core/content/motion.json';
 import { _decorator, Component, instantiate, Label, Node, Prefab } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from '../ui/ButtonAction';
 import { SelectableCard } from './SelectableCard';
 import { BattlePile, battlePileEntries, PILE_PAGE_SIZE } from './BattlePileModel';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('BattlePilePanel');
 const { ccclass, property } = _decorator;
 
 @ccclass('BattlePilePanel')
@@ -23,9 +26,9 @@ export class BattlePilePanel extends Component {
         const draw = pile === 'draw-pile';
         const count = entries.reduce((sum, entry) => sum + entry.count, 0);
         const visibleCards = Math.min(entries.length - current * PILE_PAGE_SIZE, PILE_PAGE_SIZE);
-        if (this.title) this.title.string = (draw ? '抽牌堆' : '弃牌堆') + '　' + count;
-        if (this.hint) this.hint.string = !count ? '牌堆为空' :
-            (draw ? '同名牌归组 · 悬停超过 1.5 秒查看完整说明' : '按弃置顺序排列 · 悬停超过 1.5 秒查看完整说明');
+        if (this.title) this.title.string = (draw ? say('draw') : say('discard')) + '　' + count;
+        if (this.hint) this.hint.string = !count ? say('empty') :
+            (draw ? say('orderDraw', motion.cards.tooltipDelay) : say('orderDiscard', motion.cards.tooltipDelay));
         if (this.pageLabel) this.pageLabel.string = pages > 1 ? `${current + 1} / ${pages}` : '';
         for (const button of [this.previous, this.next]) {
             if (button) button.node.active = pages > 1;
@@ -33,7 +36,7 @@ export class BattlePilePanel extends Component {
         this.previous?.setEnabled(current > 0);
         this.next?.setEnabled(current + 1 < pages);
         for (let i = 0; i < this.holders.length; i++) {
-            const index = current * PILE_PAGE_SIZE + i, entry = entries[index];
+            const index = current * PILE_PAGE_SIZE + i, entry = i < visibleCards ? entries[index] : undefined;
             const host = this.holders[i];
             host.active = !!entry;
             if (!entry) continue;
@@ -44,7 +47,7 @@ export class BattlePilePanel extends Component {
                 this.cards[i] = node.getComponent(SelectableCard)!;
             }
             const view = this.cards[i];
-            const badge = [draw ? '×' + entry.count : '', entry.temporary ? '临时' : ''].filter(Boolean).join(' · ');
+            const badge = [draw ? '×' + entry.count : '', entry.temporary ? say('temporary') : ''].filter(Boolean).join(' · ');
             view.show(entry.kind, game, 'pile-inspect-' + index, index === selection, badge, true);
         }
     }

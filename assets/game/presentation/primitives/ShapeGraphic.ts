@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import { _decorator, Color, Component, Enum, Graphics, Node, UITransform, Vec2, Vec4 } from 'cc';
 import { EDITOR } from 'cc/env';
 const { ccclass, property, executeInEditMode, requireComponent } = _decorator;
@@ -15,8 +16,8 @@ export enum GraphicShape {
 @requireComponent(Graphics)
 export class ShapeGraphic extends Component {
     @property({ type: Enum(GraphicShape) }) shape = GraphicShape.Rectangle;
-    @property(Color) fill = new Color(48, 42, 49, 255);
-    @property(Color) outline = new Color(102, 83, 79, 255);
+    @property(Color) fill = inkColor(pigment.ShapeGraphic.fill);
+    @property(Color) outline = inkColor(pigment.ShapeGraphic.outline);
     @property outlineWidth = 0;
     @property({ type: [Vec2] }) points: Vec2[] = [];
     @property({ type: [Vec4] }) tiles: Vec4[] = [];

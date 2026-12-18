@@ -1,3 +1,4 @@
+import { pigment, inkColor } from '../Palette';
 import { _decorator, Color, Component, Node, UITransform, Vec3 } from 'cc';
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
 const { ccclass, property } = _decorator;
@@ -7,8 +8,8 @@ export class UIProgress extends Component {
     @property(UITransform) track: UITransform | null = null;
     @property(UITransform) fill: UITransform | null = null;
     @property({ type: [Node] }) ticks: Node[] = [];
-    @property(Color) filledColor = new Color(141, 154, 121, 255);
-    @property(Color) emptyColor = new Color(102, 83, 79, 255);
+    @property(Color) filledColor = inkColor(pigment.UIProgress.filledColor);
+    @property(Color) emptyColor = inkColor(pigment.UIProgress.emptyColor);
     setRatio(value: number): void {
         this.ticks.forEach((node, i) => {
             const graphic = node.getComponent(ShapeGraphic);

@@ -1,0 +1,67 @@
+{
+    "version": 1,
+    "cards": {
+        "tooltipDelay": 1.5,
+        "tooltipCount": 4,
+        "tooltipWidth": 264,
+        "anchorGap": 16,
+        "boxGap": 7,
+        "spacing": 5,
+        "fanCurve": 6,
+        "fanAngle": 2.2,
+        "hoverLift": 28,
+        "hoverScale": 1.08,
+        "hoverTime": 0.14,
+        "dragThreshold": 9,
+        "dragLift": 38,
+        "aimLift": 18,
+        "stockThreshold": 8,
+        "stockLift": 9
+    },
+    "flight": {
+        "drawSpacing": 0.075,
+        "drawTime": 0.48,
+        "reflowTime": 0.22,
+        "discardSpacing": 0.052,
+        "discardTime": 0.42,
+        "vanishTime": 0.24,
+        "reshuffleLead": 0.22,
+        "reshuffleTime": 0.24,
+        "reshuffleGap": 0.036,
+        "drawReveal": 0.4,
+        "discardHide": 0.52,
+        "drawLift": 98,
+        "discardLift": 52,
+        "drawArc": 0.44,
+        "discardArc": 0.54,
+        "turnAngle": 34
+    },
+    "resolve": {
+        "enter": 0.13,
+        "hold": 0.28,
+        "discard": 0.38,
+        "equip": 0.22,
+        "exhaust": 0.2,
+        "quick": 0.12,
+        "centerY": 46,
+        "scale": 1.14
+    },
+    "camera": {
+        "zoom": 1,
+        "zoomMax": 1.8,
+        "wheelStep": 0.12,
+        "buttonStep": 0.22,
+        "zoomSpeed": 3.8,
+        "panSpeed": 1500,
+        "dragThreshold": 7,
+        "bossBias": 0.24
+    },
+    "feedback": {
+        "toast": 2.8,
+        "defeatFadeIn": 0.55,
+        "captionIn": 0.4,
+        "hold": 1.2,
+        "captionOut": 0.25,
+        "defeatFadeOut": 0.6
+    }
+}

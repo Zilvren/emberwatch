@@ -1,6 +1,12 @@
-import type { GameReadModel } from '../GameReadModel';
+import { skillValues,relicDescription } from './WorldText';
+import { renderText } from './RuleText';
+import type { Phase } from '../state/GamePhase';
+import camp from './camp.json';
+import { freezeData } from './ImmutableData';
+import { phrases } from './GameText';
+const say = phrases('GateCamp');
 
-export function atGateCamp(game: Pick<GameReadModel, 'phase'>): boolean {
+export function atGateCamp(game: { readonly phase: Phase }): boolean {
     return game.phase === 'shelter';
 }
 
@@ -14,42 +20,61 @@ export interface CampSkill {
     openingDraw?: number;
 }
 
-export const CAMP_SKILLS: readonly CampSkill[] = [
-    { id: 'footing', name: '扎稳脚步', cost: 2, effect: '每场战斗开始时获得 1 点格挡。', openingBlock: 1 },
-    { id: 'guard', name: '固守', cost: 6, requires: 'footing', effect: '每场战斗开始时额外获得 2 点格挡，与「扎稳脚步」叠加。', openingBlock: 2 },
-    { id: 'initiative', name: '先机', cost: 8, requires: 'footing', effect: '每场战斗的起手多抽 1 张牌。', openingDraw: 1 },
-];
+export const CAMP_SKILLS: readonly CampSkill[] = freezeData(camp.skills.map(skill=>({
+    ...skill, effect:renderText(skill.effect,skillValues(skill,camp.skills))
+})));
 
-export function trainingBlocked(skill: CampSkill, learned: readonly string[], supplies: number): string {
-    if (learned.indexOf(skill.id) >= 0) return '已学会';
+export function trainingBlocked(
+    skill: CampSkill,
+    learned: readonly string[],
+    supplies: number
+): string {
+    if (learned.indexOf(skill.id) >= 0) return say('learned');
     if (skill.requires && learned.indexOf(skill.requires) < 0)
-        return `先学「${CAMP_SKILLS.find(node => node.id === skill.requires)!.name}」`;
-    return supplies < skill.cost ? `还差 ${skill.cost - supplies} 物资` : '';
+        return say('needs', CAMP_SKILLS.find((node) => node.id === skill.requires)!.name);
+    return supplies < skill.cost ? say('missing', skill.cost - supplies) : '';
 }
 
-export const CAMP_RELICS = [
-    { id: 'survey_map', name: '勘测底图', price: 6, initialStock: 3, effect: '勘明下一步的搜刮地点，显示可获得的物资点范围。' },
-    { id: 'salvage_magnet', name: '拾荒磁石', price: 10, initialStock: 3, effect: '每次搜刮地点，额外获得 1 物资点。' },
-    { id: 'keeper_watch', name: '止动怀表', price: 16, initialStock: 3, effect: '每场战斗的首回合，打出的第一张技能牌消耗 0 体力。' },
-] as const;
-export type CampRelic = typeof CAMP_RELICS[number];
-export type CampRelicId = CampRelic['id'];
+// The saved loadout holds one optional relic, independent of warehouse capacity.
+export const RELIC_SLOT_COUNT = 1;
+export type CampRelicId = keyof typeof camp.relics;
+export const SALVAGE_BONUS = camp.relics.salvage_magnet.bonusSupplies;
+export const OPENING_FREE_SKILL = camp.relics.keeper_watch.freeSkill;
+export const SURVEY_SUPPLIES = camp.relics.survey_map.revealSupplies;
+export type CampRelic = Readonly<{
+    id: CampRelicId;
+    name: string;
+    price: number;
+    initialStock: number;
+    effect: string;
+}>;
+export const CAMP_RELICS: readonly CampRelic[] = freezeData(
+    (Object.keys(camp.relics) as CampRelicId[]).map((id) => ({ id, ...camp.relics[id],effect:relicDescription(camp.relics[id]) }))
+);
 export type CampRelicStock = Partial<Record<CampRelicId, number>>;
 
 export function campRelic(id: unknown): CampRelic | undefined {
-    return CAMP_RELICS.find(relic => relic.id === id);
+    return CAMP_RELICS.find((relic) => relic.id === id);
 }
 
 export function stockedCampRelics(stock: Readonly<CampRelicStock> | undefined): CampRelic[] {
-    return CAMP_RELICS.filter(relic => (stock?.[relic.id] ?? 0) > 0);
+    return CAMP_RELICS.filter((relic) => (stock?.[relic.id] ?? 0) > 0);
 }
 
-export function relicShopRemaining(relic: CampRelic, sales: Readonly<CampRelicStock> | undefined): number {
+export function relicShopRemaining(
+    relic: CampRelic,
+    sales: Readonly<CampRelicStock> | undefined
+): number {
     return Math.max(0, relic.initialStock - (sales?.[relic.id] ?? 0));
 }
 
-export function relicPurchaseBlocked(relic: CampRelic, remaining: number, warehouse: Readonly<CampRelicStock> | undefined, points: number): string {
-    if (remaining === 0) return '已售罄';
-    if (warehouse?.[relic.id] === Number.MAX_SAFE_INTEGER) return '库存已满';
-    return points < relic.price ? `还差 ${relic.price - points} 物资点` : '';
+export function relicPurchaseBlocked(
+    relic: CampRelic,
+    remaining: number,
+    warehouse: Readonly<CampRelicStock> | undefined,
+    points: number
+): string {
+    if (remaining === 0) return say('soldOut');
+    if (warehouse?.[relic.id] === Number.MAX_SAFE_INTEGER) return say('full');
+    return points < relic.price ? say('insufficient', relic.price - points) : '';
 }

@@ -1,11 +1,16 @@
-export const ENTER_LABYRINTH = {
-    id: 'enter-labyrinth',
-    title: '进入迷宫',
-    instruction: '点击营地的石门，确认出发。',
-    rewardSupplies: 3,
-} as const;
+import { gameValues, renderText } from './RuleText';
+import camp from './camp.json';
+import { freezeData } from './ImmutableData';
 
-export const CAMP_TASKS = [ENTER_LABYRINTH] as const;
+type TaskId = keyof typeof camp.tasks;
+export const CAMP_TASKS = freezeData(
+    (Object.keys(camp.tasks) as TaskId[]).map((id) => {
+        const task=camp.tasks[id];
+        const fields={...gameValues,rewardSupplies:task.rewardSupplies};
+        return {id,...task,instruction:renderText(task.instruction,fields)};
+    })
+);
+export const ENTER_LABYRINTH = CAMP_TASKS.find((task) => task.id === 'enter-labyrinth')!;
 export type CampTask = (typeof CAMP_TASKS)[number];
 /** A receipt stores the actual points credited, including zero at the wallet limit. */
 export type TaskRewards = Partial<Record<CampTask['id'], number>>;

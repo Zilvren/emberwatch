@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 同一营地，五种迷宫入口</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191919;color:#f2f2f2;font:15px/1.5 "Microsoft YaHei",sans-serif}main{max-width:1616px;margin:auto;padding:24px clamp(12px,2.8vw,40px)}
+header,nav,footer,.tools,.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+h1,h2,p,figure{margin:0}h1{font:600 26px "Noto Serif SC",SimSun,serif}h1 i{font:600 15px Georgia;letter-spacing:4px;margin-right:22px;vertical-align:middle}
+button{border:1px solid #505050;border-radius:3px;background:none;padding:5px 13px;font:inherit;color:inherit;cursor:pointer}
+button:hover{border-color:#eee}button[aria-pressed=true]{color:#161616;background:#eee}button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+small,footer{color:#bbb;font-size:14px}.tools{gap:6px}nav{justify-content:flex-start}.row{border-top:1px solid #444;margin:16px 0;padding-top:16px}
+#single{position:relative}#single img{display:block;width:100%;object-fit:cover;object-position:center;aspect-ratio:16/10}
+#single.wide img{aspect-ratio:4/3}#single{margin:auto;width:min(100%,max(62vw,(100vh - 290px) * 1.6))}#single.wide{width:min(100%,max(61vw,(100vh - 290px) * 1.333))}
+h2{font:600 23px "Noto Serif SC",SimSun,serif}figcaption{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 0}
+a{font-size:14px;color:#eee;text-underline-offset:4px}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}#grid button{border:0;border-radius:0;display:block;text-align:left;padding:0 0 9px;overflow:hidden;background:#232323}#grid button:hover{background:#333}
+#grid img{display:block;aspect-ratio:16/9;object-position:50% 25%;object-fit:cover;width:100%}
+#grid span{display:block;padding:11px 16px 2px;font-size:15px;color:#ccc}#grid b{font:600 19px "Noto Serif SC",SimSun,serif;color:white;margin-right:14px}
+[hidden]{display:none!important}footer{padding:12px 0 0;border-top:1px solid #444;margin-top:16px}
+@media(max-width:850px){#grid{grid-template-columns:1fr}#single,#single.wide{width:100%}h1{font-size:21px}button{padding:4px 8px}#grid span{font-size:14px}#grid b{display:block}}
+</style>
+<main><header><h1><i>THE END</i>迷宫入口　·　素墙与门洞</h1><small>02 两段宽阶　 /　 同机位对照　 /　 待选</small></header>
+<div class="row"><nav id="tabs" aria-label="选择入口造型"></nav><div class="tools"><button id="shape">切至 4∶3</button><button id="multi">一起看</button></div></div>
+<figure id="single"><img id="scene"><figcaption><div><h2 id="label"></h2><p id="desc"></p></div><a id="raw" target="_blank" rel="noopener">原图 ↗</a></figcaption></figure>
+<div id="grid"></div>
+<footer><span>左右方向键切换　·　空格键对照原稿　·　点击小图放大</span><span><a href="previous.html">早期方案 ↗</a>　　 <a href="../camp-whitebox/index.html#02">回到 02 布局 ↗</a></span></footer></main>
+<script>
+const studies=[
+ ['A','原稿','保留整面墙，只有中央开一道门。'],
+ ['A1','浅切','只露出窄窄一圈门边。'],
+ ['A2','内收','门边向内收，能看清一侧受光、一侧背光。'],
+ ['A3','深切','外口最宽，两侧斜面一直延伸到门内。']
+];
+const el=id=>document.getElementById(id);
+const file=k=>k+'.png';
+let n=studies.findIndex(a=>a[0]===location.hash.slice(1)),last=n>0?n:2;
+function show(i){n=i;const many=i<0;el('single').hidden=many;el('grid').hidden=!many;el('shape').hidden=many;el('multi').setAttribute('aria-pressed',many);
+ el('tabs').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ if(!many){const [k,t,d]=studies[i];el('scene').src=el('raw').href=file(k);el('scene').alt=t;el('label').textContent=k+'　'+t;el('desc').textContent=d;if(i>0)last=i}
+ history.replaceState(null,'',many?'#all':'#'+studies[n][0])}
+studies.forEach(([k,t,d],i)=>{const b=document.createElement('button');b.textContent=i?k:'A 原稿';b.title=t;b.onclick=()=>show(i);el('tabs').append(b);
+ const c=document.createElement('button');c.innerHTML='<img alt="" src="'+file(k)+'"><span><b>'+k+'　'+t+'</b>'+d+'</span>';c.onclick=()=>show(i);el('grid').append(c)});
+el('multi').onclick=()=>show(n<0?last:-1);el('shape').onclick=()=>{el('shape').textContent=el('single').classList.toggle('wide')?'切至 16∶10':'切至 4∶3'};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(n<0?last:(n+studies.length+(e.key==='ArrowLeft'?-1:1))%studies.length)}if(e.key===' '){e.preventDefault();show(n===0?last:0)}if(e.key==='Escape')show(-1)});
+show(n);
+</script></html>

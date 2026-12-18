@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 手牌模板参照</title>
+<style>
+:root{color-scheme:dark;--base:#16151a;--text:#e4dcd0;--sub:#b2aaa2;--gold:#d9ba82;--line:#484144;--atlas:url("../../../assets/ashen-labyrinth/interface/card-rarity.png");--serif:"Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--text);font:15px/1.62 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1060px,92vw);margin:auto;padding-block:32px 52px}
+header,footer,.heading{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+header,footer{color:var(--sub);font-size:12px;letter-spacing:.08em}
+header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+header strong{font:600 17px Georgia,serif;letter-spacing:.2em;color:var(--gold)}
+h1,h2,h3{font-family:var(--serif);color:#f4ebd9;margin:0}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.35;margin:24px 0 6px}
+h2{font-size:20px}p{margin:0;color:var(--sub)}header span{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:42% auto;margin-top:25px;border-block:1px solid var(--line)}
+figure{margin:0;display:grid;align-content:center;justify-items:center;background:radial-gradient(ellipse at center,#39323b,#201e24 75%);padding:32px 14px 20px}
+.mat{width:280px;height:425px;display:grid;place-items:center}
+.card{width:224px;height:340px;position:relative;isolation:isolate;border-radius:9px;background:#252328;box-shadow:0 10px 24px #0007;transform:scale(1.25);font-family:var(--serif);text-align:center}
+.card>*{position:absolute;display:block}
+.frame,.stone{inset:0;background:var(--atlas) -16px -44px / 1024px 800px no-repeat}
+.stone{background-position:-16px -444px}
+.art{top:3px;left:4px;right:4px;height:209px;display:grid;place-content:center;padding-left:24px;gap:3px;color:#a8a1a2;background:linear-gradient(170deg,#35323a,transparent);border-radius:7px;font:12px/1.7 system-ui,sans-serif;letter-spacing:.12em}
+.art small{color:#969197;font:10px Georgia,serif}
+.cloth{background:var(--atlas) var(--x,54.23729%) var(--y,0%) / 1280% 625% no-repeat;width:68px;height:126px;left:-1px;top:49px}
+.badge{width:82px;height:92px;left:-8px;top:-12px;background:var(--atlas) 57.14286% 78.04878% / 800% 555.55556% no-repeat;display:grid;place-items:center;padding-top:12px;font:700 28px Arial,sans-serif;color:#f8eed9;text-shadow:0 1px 2px #100b09,0 0 4px #000}
+.blocked .badge{background-position:71.42857% 78.04878%;color:#b2aaa2}
+.supply .badge{left:0;top:1px;width:66px;height:66px;padding:0;background:var(--atlas) 57.14286% 97.61905% / 800% 625% no-repeat}
+.divider{width:212px;height:155px;top:195px;left:6px;background:var(--atlas) 71.42857% 92.91785% / 800% 851.06383% no-repeat}
+.gem{width:44px;height:44px;left:90px;top:193px;display:none}
+.unmet .gem,.ready .gem,.blocked .gem{display:block;background:var(--atlas) 64.51613% 97.91667% / 3200% 2500% no-repeat}
+.ready .gem,.blocked .gem{background-position:67.74194% 97.91667%}
+.ready{box-shadow:0 0 0 1px #d9ba82,0 0 14px #ecae5577,0 10px 24px #0007}
+.blocked .gem{opacity:.58;filter:saturate(.3)}
+.card .title,.card .type,.card .effect{left:0;right:0;line-height:1.2}
+.title{top:224px;font-size:20.5px;font-weight:700;color:#f4ebd9;text-shadow:0 2px 3px #000}
+.type{top:248px;font-size:11.4px;color:var(--rarity,#bcb4ab)}
+.effect{top:271px;font-size:14.5px;color:#e4dcd0}
+figcaption{margin-top:24px;color:var(--gold);font-size:13px;text-align:center}
+.settings{padding:24px 0 26px clamp(22px,4vw,46px)}
+.heading small{color:var(--sub)}
+table{border-collapse:collapse;width:100%;table-layout:fixed;margin:12px 0 20px}
+th{font-weight:500;color:var(--sub);font-size:13px}
+th:first-child{text-align:left;width:26%}th small{display:block;font-size:11px;color:#a59da0}
+td,th{padding:3px}
+button{font:inherit;color:var(--text);background:transparent;cursor:pointer;border:1px solid var(--line);border-radius:4px}
+button:hover{background:#322d30}button:focus-visible{outline:2px solid #f4ebd9;outline-offset:2px}
+button[aria-pressed=true]{background:#332e2a;border-color:var(--gold);color:var(--gold)}
+button:disabled{cursor:default;opacity:.4}
+td button{display:grid;place-items:center;padding:3px;width:100%;height:56px}
+td .cloth{position:static;width:31px;height:49px;display:block}
+.states{display:flex;gap:6px;margin:11px 0;flex-wrap:wrap}
+.states button{min-height:36px;padding:4px 12px;font-size:13px}
+#stateText,.legend{font-size:13px;min-height:42px}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:24px 0}
+h3{font-size:17px;margin-bottom:5px}.notes p{font-size:14px}
+footer{border-top:1px solid var(--line);padding-top:15px;letter-spacing:0}
+a{color:var(--gold)}
+@media(max-width:820px){.grid,.notes{grid-template-columns:1fr}.settings{padding:20px 0}.notes{gap:16px}}
+@media(max-width:355px){.mat{width:224px;height:340px}.card{transform:none}}
+.jump{color:var(--gold)}.study{padding-bottom:25px}
+#choices{padding:24px 26px;background:#201e25;border:1px solid var(--line);color:#e4dcd0}
+#choices .heading{padding:0 0 5px}#choices h2{font-size:25px}
+#choices .rule{font-size:14px;margin:0 0 17px}
+.try,.selectionGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.try{padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.try .ref,.try button{height:117px;display:flex;align-items:center;justify-content:center;text-align:left;gap:14px;font-size:16px;font-weight:500}
+.try small{display:block;font-size:13px;color:#bfb4a6;margin-top:3px}
+.try .cloth{flex:none;display:block;width:64px;height:102.4px}
+.selectionGrid button{display:flex;align-items:center;justify-content:flex-start;flex-direction:column;padding:11px 2px 12px;gap:7px;border:1px solid #4b454c;background:linear-gradient(135deg,#323035,#242128);position:relative}
+.selectionGrid button:hover,.selectionGrid button[aria-pressed=true]{border-color:#cfaf79;background:#342f2c}
+.selectionGrid strong{font:600 16px/1.35 var(--serif);color:#f4ebd9}
+.selectionGrid b{font:600 16px/1.3 Georgia;color:#d9ba82;margin-right:9px}
+.selectionGrid small{color:#c6bbb2;font-size:12px}
+.swatch{display:block;background-image:url(hand-curtain-options.png);background-repeat:no-repeat;background-size:435.416667% auto;aspect-ratio:288/524;background-position:var(--px) var(--py);width:88px;filter:drop-shadow(0 3px 3px #14131799)}
+.mini{width:58px;height:104px;position:relative;display:block}
+.mini .swatch{position:absolute;left:9px;top:31px;width:40px}
+.mini .badge{position:absolute;left:4px;top:-5px;width:50px;height:56px;padding-top:6px;font-size:18px}
+#goods .badge{left:8px;top:2px;width:42px;height:42px;background:var(--atlas) 57.14286% 97.61905% / 800% 625% no-repeat;padding:0}
+.guide{margin-top:17px;font-size:14px;color:var(--gold)}
+.compareControls{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0 12px}
+.compareControls button{padding:7px 14px;font-size:13px}
+.study p{font-size:13px;margin-top:9px}
+@media(max-width:760px){.try,.selectionGrid{grid-template-columns:repeat(2,1fr)}.try .ref,.try button{gap:3px;font-size:14px}#choices{padding:14px 10px}.selectionGrid small{font-size:11px}}
+#selected{margin:24px 0;padding:22px 18px 17px;background:#232127;border:1px solid #453e42}
+#selected .heading{padding:0 8px}#selected .heading small{color:var(--gold);letter-spacing:.05em}
+.lineup{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 8px;margin:26px 0 16px}
+.sample{text-align:center}.sample .card{margin:auto;transform:none}
+.card .drape{left:-1px;top:49px;width:68px;height:126px;--base-x:3.10559%;--base-y:91.36986%;background:url(hand-curtain-options.png) var(--base-x) var(--base-y) / 435.416667% auto no-repeat;filter:drop-shadow(0 3px 3px #14131799)}
+.card.supply .drape{--base-x:34.47205%;--base-y:10.41096%}
+.drape:not([data-grade=ref])::after{content:"";position:absolute;inset:0;background:url(curtain-reduction.png) var(--fold-x) -3.5px / 383.5px 126.4px no-repeat;mask-image:url(hand-curtain-options.png),linear-gradient(transparent 6%,#000 17%,#000 56%,transparent 66%);mask-position:var(--base-x) var(--base-y),0 0;mask-size:435.416667% auto,100% 100%;mask-repeat:no-repeat;mask-composite:intersect}
+.card.supply .drape:not([data-grade=ref])::after{mask-image:url(hand-curtain-options.png),linear-gradient(transparent 6%,#000 17%,#000 66%,transparent 79%)}
+.drape[data-grade=A]{--fold-x:39.84%}.drape[data-grade=B]{--fold-x:39.84%}.drape[data-grade=C]{--fold-x:80.4%}
+.card.supply .drape[data-grade=A],.card.supply .drape[data-grade=B]{--fold-x:60.15%}.card.supply .drape[data-grade=C]{--fold-x:100.74%}
+.drape[data-grade=A]::after{opacity:.43}.drape[data-grade=B]::after{opacity:.78}
+body[data-muted=true] .drape:not([data-grade=ref]){filter:brightness(.855) drop-shadow(0 3px 3px #14131799)}
+.foldTone{display:flex;gap:6px}.foldTone button{font-size:13px;padding:5px 12px}
+#folds{padding:23px 26px 17px;margin-top:24px;background:#232127;border:1px solid #453e42}
+#folds .heading{padding-bottom:18px;border-bottom:1px solid var(--line)}
+#folds h2{font-size:24px}#folds small{color:var(--gold);font-size:13px}
+.foldGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 12px;margin:20px 0}
+.foldGrid>*{display:flex;align-items:center;gap:16px;justify-content:center;height:230px;padding:0 14px 0 0;position:relative;background:linear-gradient(135deg,#332f37,#242128);border:1px solid #4b454c;border-radius:5px;overflow:hidden;text-align:left}
+.foldGrid button:hover{border-color:#a99482}
+.foldGrid button[aria-pressed=true]{border-color:var(--gold);background:linear-gradient(145deg,#403934,#252228)}
+.foldGrid button[aria-pressed=true]::after{content:attr(data-mark);font-size:12px;color:var(--gold);position:absolute;right:12px;top:10px}
+.corner{width:103px;height:214px;position:relative;overflow:hidden;display:block;flex:none;mask-image:linear-gradient(90deg,#000 75%,transparent),linear-gradient(#000 96%,transparent);mask-composite:intersect}
+.corner .card{display:block;position:absolute;top:17px;left:11px;transform-origin:left top;transform:scale(1.09)}
+.foldLabel{width:98px;display:grid;gap:2px}
+.foldLabel b{font:500 24px/1.45 Georgia,var(--serif);color:var(--gold)}
+.foldLabel strong{font:600 18px/1.6 var(--serif);color:#f4ebd9}
+.foldLabel em{font:13px/1.6 "Microsoft YaHei",sans-serif;color:#c0b6ad}
+#folds .note{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media(max-width:1070px){.foldGrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:588px){#folds{padding:14px 10px}.foldGrid>*{height:auto;flex-direction:column;gap:2px;padding:0 0 14px}.foldLabel{text-align:center}.foldGrid button[aria-pressed=true]::after{top:auto;bottom:75px;right:6px}}
+.sample h3{margin:16px 0 2px;font-size:17px}.sample p{color:var(--gold);font-size:14px}
+.note{font-size:13px;margin:0;text-align:center;border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:1070px){.lineup{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:555px){.lineup{grid-template-columns:1fr}}
+#journal{border-top:1px solid var(--line);padding:22px 0 24px}#journal .heading{margin-bottom:16px}.still{display:grid;grid-template-columns:158px 1fr;gap:24px;align-items:center}.still .card{transform:scale(.665);transform-origin:left top}.still .blank{width:149px;height:226px;justify-self:center}.still img{width:100%;display:block}.edges{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;color:var(--text);font-size:14px;margin-top:10px}.still a{display:block}#journal p{font-size:13px;margin-top:16px}
+@media(max-width:800px){.still{grid-template-columns:1fr}.edges{font-size:12px}}
+/* The seam is a separate preview layer. It never brightens the cloth underneath. */
+.hemSymbols{position:absolute;width:0;height:0;overflow:hidden}
+.card .hem{width:68px;height:126px;top:49px;left:-1px;pointer-events:none;opacity:var(--hem,0);filter:blur(.21px)}
+[data-hem="0"]{--hem:0}[data-hem="1"]{--hem:.13}[data-hem="2"]{--hem:.245}[data-hem="3"]{--hem:.41}
+#hems{margin-top:24px;padding:22px 24px 18px;background:#232127;border:1px solid #453e42}
+#hems h2{font-size:24px}#hems small{color:var(--gold);font-size:13px}
+.hemGrid{display:grid;grid-template-columns:.62fr repeat(4,minmax(0,1fr));gap:9px;margin:18px 0 17px}
+.hemGrid>*,.hemGrid button[aria-pressed=true],.hemGrid button:hover{color:var(--text);display:grid;justify-items:center;align-content:start;min-width:0;padding:13px 0 12px;border:1px solid #504951;border-radius:4px;background:linear-gradient(#322f37,#252329)}
+.hemGrid button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.hemGrid button:hover{border-color:#d9ba82}
+.hemGrid strong{font:600 17px var(--serif);color:#f4ebd9}
+.hemGrid strong b{color:var(--gold);font:italic 19px Georgia;margin-right:10px}
+.hemPair{display:flex;justify-content:center;gap:8px;margin-top:13px}
+.hemItem{width:90px;display:grid;justify-items:center;gap:6px;color:#c6bdb3;font-size:13px}
+.hemItem .card{width:68px;height:173px;transform:none;background:none;box-shadow:none}
+.hemItem .cloth,.hemItem .drape,.hemItem .hem{left:0}
+.hemItem .badge{left:-7px}.hemItem .supply .badge{left:1px}
+#hems .note{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+@media(max-width:1100px){.hemGrid{grid-template-columns:1fr 1fr}.hemGrid>div{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:18px}.hemGrid>div .hemPair{margin:0}}
+@media(max-width:540px){#hems{padding:14px 8px}.hemItem{width:69px;font-size:12px}.hemPair{gap:3px}.hemGrid{gap:6px}.hemGrid strong{font-size:15px}}
+@media(max-width:372px){.hemGrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>THE END</strong><a class="jump" href="#journal">查看画风试稿 ↓</a><a class="jump" href="#proposals">比较其他挂法 ↓</a><span>美术规范　/　手牌模板　·　2026.12.17</span></header>
+<h1>功能决定表现形式</h1>
+<p>先看左上角判断代价，再看垂帘辨别类型和稀有度。需要判断前置条件时，看中央菱形。</p>
+<svg class="hemSymbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="hemThread" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="116">
+<stop stop-color="#eee5d9" stop-opacity=".16"/><stop offset=".46" stop-color="#e9dfd4" stop-opacity=".56"/><stop offset=".75" stop-color="#f3e9de"/><stop offset="1" stop-color="#e9dfd4" stop-opacity=".93"/>
+</linearGradient>
+<g id="hem05" fill="none" stroke="url(#hemThread)" stroke-linecap="round" stroke-width="1.05">
+<path d="M14 14 C14.2 42 13.7 62 11.5 88 Q10.4 102 10 110 C10.6 121 21.4 116 23 109"/>
+<path d="M21.2 95 C26 90.5 29 80.8 35.6 80.8 C41.2 80.8 46 90.6 50 94.8"/>
+<path opacity=".78" d="M45.4 109 C48 116.2 57.5 120 58 111 C57.3 93 55.6 73 55.2 51 L54.4 15"/>
+</g>
+<g id="hem02" fill="none" stroke="url(#hemThread)" stroke-linecap="round" stroke-width="1.05">
+<path d="M14.2 13 C14.6 34 15 53 12.1 62.5 Q13.4 68.2 12.6 74.9 C17.4 79.8 20.4 86.1 25.6 90.6 C31.6 96.1 37.2 102.3 42.2 102.7 Q45.2 102.8 46.2 104.5"/>
+<path opacity=".78" d="M40.2 112 C43.5 118.4 55.4 118 54.9 109.5 C54 80 54.8 55 53.7 13"/>
+</g>
+</defs>
+</svg>
+<section id="selected">
+<div class="heading"><h2>手牌模板　·　<span id="templateState">定稿</span></h2><small>普通灰　 /　 2026.12.17　 <button type="button" id="resetTemplate" hidden>恢复定稿</button></small></div>
+<div class="lineup"><div class="sample">
+<div class="card">
+<span class="stone"></span><span class="art">插画位留空</span><span class="frame"></span>
+<span class="cloth" style="--y:0%"></span>
+<span class="badge">1</span><span class="divider"></span>
+<span class="title">卡牌名称</span><span class="type">攻击</span><span class="effect">效果说明</span>
+</div>
+<h3>攻击</h3><p>保留　交叉束紧</p>
+</div><div class="sample">
+<div class="card">
+<span class="stone"></span><span class="art">插画位留空</span><span class="frame"></span>
+<span class="cloth" style="--y:19.047619%"></span>
+<span class="badge">1</span><span class="divider"></span>
+<span class="title">卡牌名称</span><span class="type">技能</span><span class="effect">效果说明</span>
+</div>
+<h3>防御 / 技能</h3><p>保留　自然垂弧</p>
+</div><div class="sample">
+<div class="card">
+<span class="stone"></span><span class="art">插画位留空</span><span class="frame"></span>
+<i class="drape" id="approved2" data-grade="B"></i>
+<span class="badge">1</span><span class="divider"></span>
+<span class="title">卡牌名称</span><span class="type">武器</span><span class="effect">效果说明</span>
+</div>
+<h3>武器 / 能力</h3><p>05　中央提帘</p>
+</div><div class="sample">
+<div class="card supply">
+<span class="stone"></span><span class="art">插画位留空</span><span class="frame"></span>
+<i class="drape" id="approved3" data-grade="B"></i>
+<span class="badge">4</span><span class="divider"></span>
+<span class="title">卡牌名称</span><span class="type">物资</span><span class="effect">物资价值</span>
+</div>
+<h3>物资</h3><p>02　左提斜垂</p>
+</div></div>
+<p class="note" id="fabricNote" aria-live="polite"></p>
+</section>
+<section id="hems">
+<div class="heading"><h2>历史对照　·　缝边明暗</h2><small>定稿　武器 05 B　 /　 物资 02 B　 /　 缝边 02</small></div>
+<div class="hemGrid" id="hemGrid"></div>
+<div class="note"><span>以防御帘的浅色缝线为参照。只提亮两侧和下摆的缝边，保持卷边内侧的阴影。</span><a href="#selected">返回整牌 ↑</a></div>
+</section>
+<section id="folds">
+<div class="heading"><h2>历史对照　·　逐档减褶</h2><small>已选　武器 05 B　 /　 物资 02 B</small><div class="foldTone" role="group" aria-label="调整新帘布的布面亮度"><button id="muted" aria-pressed="true">暗灰布面</button><button id="normal" aria-pressed="false">原亮布面</button></div></div>
+<div class="foldGrid" id="foldGrid"></div>
+<div class="note"><span>左列固定为第一稿。向右依次减褶，亮度单独预览。</span><button id="restoreFolds" type="button" hidden>恢复已选组合</button><a href="#selected">返回整牌 ↑</a></div>
+</section>
+
+<div class="heading"><h2>现行游戏模板</h2><small>下方为替换前的图集，供比较</small></div>
+<div class="grid">
+<figure>
+<div class="mat"><div class="card" id="card" aria-label="留空插画的模板示意">
+<span class="stone"></span><span class="art">插画位留空<small>218 × 230</small></span><span class="frame"></span>
+<span class="cloth"></span><span class="badge" id="badge">1</span><span class="divider"></span><span class="gem"></span>
+<span class="title">卡牌名称</span><span class="type" id="kind">攻击</span><span class="effect" id="effect">效果说明</span>
+</div></div>
+<figcaption id="selection" aria-live="polite"></figcaption>
+</figure>
+<div class="settings">
+<div class="heading"><h2>轮廓分类型，帘色分稀有度</h2><small>现行 12 组 · 点选对照</small></div>
+<table aria-label="四类三档短垂帘">
+<thead><tr><th>帘形</th><th style="color:#bcb4ab">普通</th><th style="color:#96b8ce">稀有</th><th style="color:#d6ba78">罕见</th></tr></thead>
+<tbody id="matrix"></tbody></table>
+<h2>条件是否成立？现在能用吗？</h2>
+<div id="states" class="states" role="group" aria-label="条件与可用状态"></div>
+<p id="stateText" aria-live="polite"></p>
+</div>
+</div>
+<div class="notes">
+<section><h3>代价要能一眼读出</h3><p>火焰表示体力，铜环表示重量。数字与底形连成一个整体，左上角留给它们。</p></section>
+<section><h3>信息之间只留一处分界</h3><p>铜线中央的菱形兼作条件提示。卡名、类型、效果依靠字级和间距分层，省去重复装饰线。</p></section>
+<section><h3>光亮代表可行动的变化</h3><p>同步亮起的菱形与外沿表示条件满足且可用。稀有度留在垂帘与类型字上，避免混淆。</p></section>
+</div>
+<section class="study" id="proposals">
+<div id="choices">
+<div class="heading"><h2>同一幅窗帘，八种挂法</h2><small>THE END　·　普通灰　/　造型评审</small></div>
+<p class="rule">此处保留首轮八种挂法的原试稿。武器 05 和物资 02 的减褶稿见上方<a href="#folds">布面对照</a>。</p>
+<div class="try">
+<div class="ref"><span class="cloth" style="--y:0%"></span><div>攻击<small>交叉束紧</small></div></div>
+<div class="ref"><span class="cloth" style="--y:19.047619%"></span><div>防御 / 技能<small>自然垂弧</small></div></div>
+<button id="wear" type="button" aria-pressed="true"><span class="mini"><i class="swatch" id="chosenA"></i><span class="badge">1</span></span><span>武器 / 能力<small id="wearLabel">选择帘形</small></span></button>
+<button id="goods" type="button" aria-pressed="false"><span class="mini"><i class="swatch" id="chosenB"></i><span class="badge">4</span></span><span>物资<small id="goodsLabel">选择帘形</small></span></button>
+</div>
+<div class="selectionGrid" id="variants"></div>
+<div class="guide" id="choiceGuide" aria-live="polite"></div>
+</div>
+<div class="compareControls">
+<button type="button" id="pair1">恢复已选　05 ＋ 02</button><button type="button" id="pair2">试配　03 ＋ 07</button><button type="button" id="pair3">试配　04 ＋ 08</button><button id="clearPair" type="button">清空选择</button>
+</div>
+<p>本次选定武器 05、物资 02。先选上方用途，再点任一款。两类可以自由组合，选择只保留在当前页面。右上小图显示当前搭配，数字只作尺寸参照。</p>
+<p>八种挂法保留选型时的原稿。上方三档减褶使用相同的下摆和挂点，亮度可独立切换。试配只在本页生效。</p>
+</section>
+<section id="journal">
+<div class="heading"><h2>画风试稿　·　同一处石台与日志</h2><small>无人场景　 /　 仅比较边缘处理　 /　 待选</small></div>
+<div class="still"><div class="blank" aria-label="空白手牌模板"></div><div><a href="journal-study.png"><img src="journal-study.png" width="2172" height="724" style="height:auto" loading="lazy" alt="无人石廊中同一本日志的三种边缘处理，从柔和过渡到明显块面"></a>
+<div class="edges"><span>01　柔和过渡</span><span>02　局部收紧</span><span>03　块面分明</span></div></div></div>
+<p>先看铜扣、书脊与背景拱门能否分开，再看石面的细节是否抢眼。点击上图可以放大。整体画风、人物和卡内插画另行评审。</p>
+</section>
+<footer><span>模板静态示意　·　设计尺寸 224 × 340　·　数字仅供排版　·　插画待重做</span><a href="../art-bible.md">查看规范原文 ↗</a></footer>
+</main>
+<script>
+const types=['攻击','防御 / 技能','武器 / 能力','物资'], shapes=['交结双尾','圆弧垂布','铆钉燕尾','束带短帘'];
+const rarity=['普通','稀有','罕见'], colors=['#bcb4ab','#96b8ce','#d6ba78'];
+const phases=['无条件','未满足','就绪可用','就绪但受限'];
+const text=['菱形中空，外框保持常态。','菱形显示暗槽，等待前置条件。','菱形点亮，外沿同步高亮。这里展示静态状态。','以体力不足为例。费用徽章转灰，菱形降亮，外沿停止发光。'];
+const get=id=>document.getElementById(id);
+let row=0,col=0,phase=0;
+function update(){
+ const card=get('card'),supply=row===3;
+ card.className='card '+(supply?'supply':['','unmet','ready','blocked'][phase]);
+ card.style.setProperty('--x',(1024+160*col)/1888*100+'%');
+ card.style.setProperty('--y',row*256/1344*100+'%');
+ card.style.setProperty('--rarity',colors[col]);
+ get('kind').textContent=['攻击','技能','武器','物资'][row];
+ get('badge').textContent=supply?'4':'1';
+ get('effect').textContent=supply?'物资价值':'效果说明';
+ get('selection').textContent=types[row]+'　·　'+rarity[col]+'　·　'+(supply?'重量铜环':'体力火焰')+'　/　'+(row<2?'保留':'现行旧帘形');
+ get('stateText').textContent=supply?'物资卡显示重量和价值，不参与战斗前置条件判定。':text[phase];
+ get('matrix').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===row*3+col));
+ get('states').querySelectorAll('button').forEach((b,i)=>{b.disabled=supply;b.setAttribute('aria-pressed',i===(supply?0:phase))});
+
+}
+types.forEach((type,r)=>{
+ const tr=get('matrix').insertRow();
+ const th=document.createElement('th'); th.scope='row'; th.innerHTML=type+'<small>'+shapes[r]+'</small>'; tr.append(th);
+ rarity.forEach((label,c)=>{
+  const b=document.createElement('button'); b.setAttribute('aria-label',type+' · '+label);
+  b.style.setProperty('--x',(1024+160*c)/1888*100+'%');
+  b.style.setProperty('--y',256*r/1344*100+'%');
+  b.innerHTML='<span class="cloth"></span>';
+  b.onclick=()=>{row=r;col=c;update()};tr.insertCell().append(b);
+ });
+});
+phases.forEach((name,i)=>{const b=document.createElement('button'); b.textContent=name;b.onclick=()=>{phase=i;update()};get('states').append(b)});
+update();
+const drapeRows=[
+ {name:'武器',number:'05',options:['淡化碎褶','收浅副褶','保留主弧']},
+ {name:'物资',number:'02',options:['淡化碎褶','收浅副褶','保留主褶']}
+];
+const grades=['A','B','C'];
+document.querySelector('#journal .blank').append(document.querySelector('#selected .card').cloneNode(true));
+const approvedGrades=drapeRows.map((_,row)=>get('approved'+(row+2)).dataset.grade);
+const activeGrades=[...approvedGrades];
+get('restoreFolds').onclick=()=>{activeGrades.splice(0,activeGrades.length,...approvedGrades);showFolds()};
+function setTone(muted){
+ document.body.dataset.muted=String(muted);
+ get('muted').setAttribute('aria-pressed',String(muted));
+ get('normal').setAttribute('aria-pressed',String(!muted));
+}
+get('muted').onclick=()=>{setTone(true);showFolds()};
+get('normal').onclick=()=>{setTone(false);showFolds()};
+setTone(true);
+const hemNames=['原稿','轻微','适中','明显'];
+const finalHem=2;
+const selectedGroup=document.querySelector('#selected .lineup');
+const selectedCards=[...selectedGroup.querySelectorAll('.card')];
+function setHem(index){
+ selectedGroup.dataset.hem=index;
+ get('hemGrid').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hem===String(index))));
+ showFolds();
+}
+function showFolds(){
+ activeGrades.forEach((grade,row)=>get('approved'+(row+2)).dataset.grade=grade);
+ get('foldGrid').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.grade===activeGrades[b.dataset.row])));
+ const approved=activeGrades.every((grade,row)=>grade===approvedGrades[row]);
+ get('restoreFolds').hidden=approved;
+ const muted=document.body.dataset.muted==='true';
+ const hem=Number(selectedGroup.dataset.hem);
+ const final=approved&&muted&&hem===finalHem;
+ get('templateState').textContent=final?'定稿':'临时对照';
+ get('resetTemplate').hidden=final;
+ get('fabricNote').textContent='武器 05 '+activeGrades[0]+'　 /　 物资 02 '+activeGrades[1]+'　　·　　'+(muted?'暗灰布面':'原亮布面')+'　 /　 缝边 '+(hem?'0'+hem:'原稿')+'　　·　　插画位留空，数字仅供排版';
+}
+drapeRows.forEach(({name,number,options},row)=>{
+ ['ref',...grades].forEach((grade,i)=>{
+  const ref=i===0;
+  const cell=document.createElement(ref?'div':'button');
+  const sample=document.querySelectorAll('#selected .card')[row+2].cloneNode(true);
+  sample.setAttribute('aria-hidden','true');
+  sample.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+  sample.querySelectorAll('.art,.divider,.title,.type,.effect').forEach(el=>el.remove());
+  sample.querySelector('.drape').dataset.grade=grade;
+  if(!ref){
+   cell.dataset.row=row;cell.dataset.grade=grade;cell.dataset.mark=grade===approvedGrades[row]?'已选':'试配';cell.type='button';
+   cell.onclick=()=>{activeGrades[row]=grade;showFolds()};
+  }
+  const copy=ref?['原稿',name+' '+number,'初始褶皱']:[grade,name+' '+number,options[i-1]];
+  cell.innerHTML='<div class="corner"></div><span class="foldLabel"><b>'+copy[0]+'</b><strong>'+copy[1]+'</strong><em>'+copy[2]+'</em></span>';
+  cell.querySelector('.corner').append(sample);
+  get('foldGrid').append(cell);
+ });
+});
+// Build the fold history before adding the optional seam overlay.
+selectedCards.slice(2).forEach((card,i)=>{
+ card.querySelector('.drape').insertAdjacentHTML('afterend','<svg class="hem" aria-hidden="true" viewBox="0 0 68 126"><use href="#hem'+drapeRows[i].number+'"/></svg>');
+});
+['防御原件',...hemNames].forEach((name,pos)=>{
+ const ref=pos===0;
+ const entry=document.createElement(ref?'div':'button');
+ if(!ref){
+  entry.type='button';entry.dataset.hem=pos-1;entry.onclick=()=>setHem(pos-1);
+ }
+ entry.innerHTML='<strong>'+(pos>1?'<b>0'+(pos-1)+'</b>':'')+name+'</strong><span class="hemPair"></span>';
+ for(const i of ref?[1]:[2,3]){
+  const sample=selectedCards[i].cloneNode(true);
+  sample.setAttribute('aria-hidden','true');
+  sample.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+  sample.querySelectorAll('.stone,.art,.frame,.divider,.title,.type,.effect').forEach(el=>el.remove());
+  const item=document.createElement('span');item.className='hemItem';
+  item.append(sample,['','参照','武器','物资'][i]);
+  entry.querySelector('.hemPair').append(item);
+ }
+ get('hemGrid').append(entry);
+});
+get('resetTemplate').onclick=()=>{
+ activeGrades.splice(0,activeGrades.length,...approvedGrades);
+ setTone(true);
+ setHem(finalHem);
+};
+setHem(finalHem);
+const labels=['偏右收帘','左提斜垂','扭转垂帘','高位聚褶','中央提帘','层叠垂弧','直褶波边','侧角翻帘'];
+const descriptions=['褶皱在右侧汇合','左边上提，右端垂长','中段旋转，下摆偏左','上部捏拢，下部散开','中段上提，两侧垂落','横向褶弧层层下落','纵向布褶直落到底','右边翻起，露出里布'];
+const chosen=[4,1];
+let pair=[...chosen],target=0;
+const num=i=>String(i+1).padStart(2,'0');
+function swatch(el,i){
+ el.style.visibility=i==null?'hidden':'visible';
+ if(i==null)return;
+ const left=[30,333,634,936][i%4];
+ el.style.setProperty('--px',left/(1254-288)*100+'%');
+ el.style.setProperty('--py',(i<4?76:667)/(1254-524)*100+'%');
+}
+
+function refreshPair(){
+ ['wear','goods'].forEach((id,j)=>{
+  const choice=pair[j];
+  get(id).setAttribute('aria-pressed',target===j);
+  get(id+'Label').textContent=choice==null?'待选':num(choice)+' '+labels[choice];
+  swatch(get(j?'chosenB':'chosenA'),choice);
+ });
+ get('variants').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===pair[target]));
+ get('choiceGuide').textContent='当前选择用途　'+(target?'物资':'武器 / 能力')+'　　·　　'+(pair[0]===pair[1]&&pair[0]!=null?'两类使用相同帘形，缩小后将难以区分。':'点击上方用途可切换，八款均可试配。');
+}
+labels.forEach((title,i)=>{
+ const b=document.createElement('button');b.type='button';
+ b.innerHTML='<i class="swatch"></i><strong><b>'+num(i)+'</b>'+title+'</strong><small>'+descriptions[i]+'</small>';
+ swatch(b.querySelector('i'),i);b.onclick=()=>{pair[target]=i;refreshPair()};get('variants').append(b);
+});
+get('wear').onclick=()=>{target=0;refreshPair()};get('goods').onclick=()=>{target=1;refreshPair()};
+get('pair1').onclick=()=>{pair=[...chosen];refreshPair()};
+get('pair2').onclick=()=>{pair=[2,6];refreshPair()};
+get('pair3').onclick=()=>{pair=[3,7];refreshPair()};
+get('clearPair').onclick=()=>{pair=[null,null];refreshPair()};
+refreshPair();
+</script>
+</body></html>

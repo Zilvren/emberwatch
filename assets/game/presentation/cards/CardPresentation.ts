@@ -1,3 +1,4 @@
+import { pigment, inkColor, cardLayout as layout, cardStyle } from '../Palette';
 import {
     _decorator,
     Animation,
@@ -32,6 +33,7 @@ import { CARD, CardDefinition, CardKind, titleColor, type CardConditionState, ty
 import { PaperPanel } from '../primitives/PaperPanel';
 import { SupplyCardFace } from './SupplyCardFace';
 import {
+    CARD_ART_ALIASES,
     CARD_READING_START,
     CARD_RULES_START,
     cardReferenceViewModel,
@@ -43,6 +45,8 @@ import {
 } from './CardViewModel';
 import { dispatchCardTooltip } from '../ui/UIEvents';
 import type { CardDesignReference } from './CardDesignReference';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('CardPresentation');
 const { ccclass, property } = _decorator;
 
 const FRAME_TYPES: readonly CardFrameType[] = ['attack', 'skill', 'weapon', 'supply'];
@@ -52,9 +56,9 @@ const CARD_SERIF_FONT = '"Noto Serif SC", "Source Han Serif SC", "STSong", "SimS
 const CARD_NUMERAL_FONT = '"Arial Rounded MT", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif';
 
 const RARITY_LABEL_INK: Record<CardRarity, string> = {
-    common: '#bcb4ab',
-    rare: '#96b8ce',
-    scarce: '#d6ba78',
+    common: pigment.CardPresentation.common,
+    rare: pigment.CardPresentation.rare,
+    scarce: pigment.CardPresentation.scarce,
 };
 
 function applySerifFont(label: Label | null, fontFamily = CARD_SERIF_FONT): void {
@@ -128,21 +132,6 @@ function atlasFrameNameForRarity(rarity?: CardRarity): string {
     if (rarity === 'scarce') return 'legendary';
     return rarity ?? 'common';
 }
-
-/** Explicit card-id -> atlas frame bindings so every card resolves to fitting native art (never mismatched fallbacks). */
-const CARD_ART_ALIASES: Readonly<Record<string, string>> = {
-    club_hit: 'long_wood_stick',
-    cover: 'metal_guard',
-    thrust: 'scrap_blade',
-    fist_breath: 'lab_vent',
-    fist_stance: 'lab_calibration',
-    fist_switch: 'lab_step',
-    fist_follow: 'lab_opening',
-    fist_parry: 'lab_bracelet',
-    fist_parry_counter: 'lab_return_shield',
-    fist_chain_counter: 'lab_return_shield',
-    fist_parry_four: 'lab_crust',
-};
 
 export function cardIllustration(
     atlas: SpriteAtlas | null,
@@ -229,8 +218,8 @@ export class CardPresentation extends Component {
     illustrations: SpriteFrame[] = [];
     @property(AnimationClip) drawClip: AnimationClip | null = null;
     @property(AnimationClip) playClip: AnimationClip | null = null;
-    @property(Color) normalText = new Color(182, 170, 160, 255);
-    @property(Color) blockedText = new Color(216, 138, 124, 255);
+    @property(Color) normalText = inkColor(pigment.CardPresentation.normalText);
+    @property(Color) blockedText = inkColor(pigment.CardPresentation.blockedText);
     cardId = '';
     kind: CardKind = 'attack';
     private impact: (() => void) | null = null;
@@ -297,10 +286,10 @@ export class CardPresentation extends Component {
     configure(
         kind: CardKind,
         blocked = '',
-        caption = '点击 / 拖动',
+        caption = say('interact'),
         id = '',
         definitions: Readonly<Record<string, CardDefinition>> = CARD,
-        costUnit = '物资',
+        costUnit = say('supply'),
         options: CardViewOptions & { expandedHint?: string; reduced?: boolean } = {}
     ): void {
         this.fieldFace = !!options.field;
@@ -318,7 +307,7 @@ export class CardPresentation extends Component {
     configureReference(
         data: CardDesignReference,
         blocked = '',
-        caption = '点击 / 拖动',
+        caption = say('interact'),
         id = ''
     ): void {
         this.fieldFace = false;
@@ -383,7 +372,7 @@ export class CardPresentation extends Component {
         this.blocked = blocked;
         this.tooltipEntries = model.tooltips;
         this.caption =
-            painted && caption === '点击 / 拖动'
+            painted && caption === say('interact')
                 ? ''
                 : caption;
         this.rulesStart = painted ? 0.71 : CARD_RULES_START;
@@ -397,7 +386,7 @@ export class CardPresentation extends Component {
         const effectiveRarity: CardRarity = model.rarity ?? 'common';
         if (this.titleLabel) {
             this.titleLabel.string = model.displayTitle;
-            this.titleLabel.color = new Color().fromHEX(painted ? '#f4ebd9' : (material?.colors.ink ?? '#454238'));
+            this.titleLabel.color = new Color().fromHEX(painted ? pigment.CardPresentation.title : (material?.colors.ink ?? '#454238'));
         }
         if (this.typeLabel) {
             this.typeLabel.string = painted ? model.plaqueLabel : model.tag;
@@ -410,9 +399,9 @@ export class CardPresentation extends Component {
             const faceSize = this.panel?.getComponent(UITransform);
             if (painted && faceSize) {
                 const w = faceSize.width, h = faceSize.height;
-                this.effectLabel.node.setPosition(0, -h * (model.description ? 0.322 : 0.354));
+                this.effectLabel.node.setPosition(0, -h * ((model.description ? 0.322 : 0.354) + layout.effectOffset / 340));
                 this.effectLabel.node.getComponent(UITransform)?.setContentSize(
-                    w - 28,
+                    w - cardStyle.padding * 2,
                     h * (model.description ? 0.085 : 0.140)
                 );
             } else if (this.rulePaperMaterial && faceSize) {
@@ -426,7 +415,7 @@ export class CardPresentation extends Component {
             this.descriptionLabel.overflow = Label.Overflow.SHRINK;
             if (painted) {
                 // Combat secondary rules lines ("施加 2 蚀血", "下回合少抽 1 张") share readable warm-ivory ink with primary effect!
-                this.descriptionLabel.color = new Color().fromHEX(supply ? '#968e88' : '#dad2c8');
+                this.descriptionLabel.color = new Color().fromHEX(supply ? pigment.CardPresentation.supplyDescription : pigment.CardPresentation.description);
             }
         }
         if (this.statusLabel) this.statusLabel.color = blocked ? this.blockedText : this.normalText;
@@ -448,23 +437,24 @@ export class CardPresentation extends Component {
                     const fw = faceBounds.width, fh = faceBounds.height;
                     if (cutout) {
                         const sz = Math.round(fw * 0.64);
-                        this.artwork.node.setPosition(fw * (14 / 224), fh * (46 / 340), 0);
+                        this.artwork.node.setPosition(fw * (14 / 224), fh * ((46 - layout.artOffset) / 340), 0);
                         this.artwork.node.getComponent(UITransform)?.setContentSize(sz, sz);
                     } else {
-                        this.artwork.node.setPosition(0, fh * (53 / 340), 0);
-                        this.artwork.node.getComponent(UITransform)?.setContentSize(fw - 6, fh * (230 / 340));
+                        this.artwork.node.setPosition(0, fh * ((53 - layout.artOffset) / 340), 0);
+                        this.artwork.node.getComponent(UITransform)?.setContentSize(fw - 6, fh * (layout.artHeight / 340));
                     }
                 }
             }
             if (this.illustrationEffect)
-                this.artwork.color = blocked ? new Color(158, 146, 158) : Color.WHITE;
+                this.artwork.color = blocked ? inkColor(pigment.CardPresentation.showModelArtworkColor) : Color.WHITE;
         }
 
-        const keywords = model.keywords.filter((word) => {
-            if (word === '本场临时') return this.compact;
-            if (word === '拳流派' || word === '连击') return this.compact || model.tag.indexOf(word) < 0;
+        const keywords = model.keywords.filter((word, index) => {
+            const id = model.keywordIds[index];
+            if (id === 'temporary') return this.compact;
+            if (id === 'fist' || id === 'combo') return this.compact || model.tag.indexOf(word) < 0;
             return !this.compact && !this.labyrinthTheme ||
-                word === '可作为合成材料' || word === '已有搭配 · 缺此材料';
+                id === 'synthesis' || id === 'synthesis-needed';
         });
         this.showKeywords(keywords);
 
@@ -475,11 +465,11 @@ export class CardPresentation extends Component {
             this.sideTabNode.active = showTab;
             if (sprites && faceSize) {
                 const w = faceSize.width, h = faceSize.height;
-                const tabW = w * (68 / 224);
-                const tabH = h * (126 / 340);
+                const tabW = w * (layout.curtainWidth / 224);
+                const tabH = h * (layout.curtainHeight / 340);
                 this.sideTabSprite.spriteFrame = sprites.sideTabs[model.frameType][effectiveRarity];
                 // All 4 compact cloth curtains tuck seamlessly BEHIND the top-left flame / weight badge (zero gap!).
-                this.sideTabNode.setPosition(-w * (79 / 224), h * (58 / 340), 0);
+                this.sideTabNode.setPosition(w * ((layout.badgeX - 112) / 224), h * ((170 - layout.badgeY - layout.curtainDrop) / 340), 0);
                 this.sideTabNode.getComponent(UITransform)?.setContentSize(tabW, tabH);
                 if (this.sideTabLabel) {
                     this.sideTabLabel.node.active = false;
@@ -507,7 +497,7 @@ export class CardPresentation extends Component {
             );
             if (this.labyrinthTheme) {
                 face.description.color = this.normalText;
-                face.valueLabel.color = new Color().fromHEX(material.card.rules?.ink ?? '#e2dad0');
+                face.valueLabel.color = new Color().fromHEX(material?.card.rules?.ink ?? '#e2dad0');
                 if (this.rulePaperMaterial) face.status.color = this.blockedText;
             }
         }
@@ -566,7 +556,7 @@ export class CardPresentation extends Component {
         node.active = true;
         if (this.conditionState === 'unmet') {
             sprite.spriteFrame = sprites.conditionUnmet;
-            sprite.color = blocked ? new Color(175, 170, 182, 255) : Color.WHITE;
+            sprite.color = blocked ? inkColor(pigment.CardPresentation.updateConditionGemSpriteColor) : Color.WHITE;
             node.setScale(1, 1, 1);
             if (uiOpacity) uiOpacity.opacity = blocked ? 175 : 238;
             hideGlow();
@@ -575,7 +565,7 @@ export class CardPresentation extends Component {
 
         sprite.spriteFrame = sprites.conditionReady;
         if (blocked) {
-            sprite.color = new Color(214, 196, 174, 255);
+            sprite.color = inkColor(pigment.CardPresentation.updateConditionGemSpriteColor2);
             node.setScale(0.95, 0.95, 1);
             if (uiOpacity) uiOpacity.opacity = 152;
             hideGlow();
@@ -667,7 +657,7 @@ export class CardPresentation extends Component {
             this.costSealSprite.spriteFrame = blocked ? sprites.flameBlocked : sprites.flameActive;
             this.costSealSprite.color = Color.WHITE;
         } else {
-            this.costSealSprite.color = blocked ? new Color(138, 134, 144) : new Color(255, 224, 181);
+            this.costSealSprite.color = blocked ? inkColor(pigment.CardPresentation.updateCostFlameCostSealSpriteColor) : inkColor(pigment.CardPresentation.updateCostFlameCostSealSpriteColor2);
         }
     }
 
@@ -777,7 +767,7 @@ export class CardPresentation extends Component {
 
         if (this.faceSurface) {
             this.faceSurface.paper.spriteFrame = paper ?? null;
-            if (stock && this.rulePaperEffect && this.labyrinthTheme?.json.card.rules) {
+            if (stock && this.rulePaperEffect && this.labyrinthTheme?.json?.card.rules) {
                 if (!this.rulePaperMaterial) {
                     this.rulePaperMaterial = new Material();
                     this.rulePaperMaterial.initialize({
@@ -831,8 +821,8 @@ export class CardPresentation extends Component {
     }
 
     private updateRulePaper(): void {
-        if (!this.rulePaperMaterial) return;
-        const tone = new Color().fromHEX(this.labyrinthTheme!.json.card.rules.paper);
+        if (!this.rulePaperMaterial || !this.labyrinthTheme?.json) return;
+        const tone = new Color().fromHEX(this.labyrinthTheme.json.card.rules.paper);
         const start = this.expanded ? CARD_READING_START : this.rulesStart;
         const join = start === 1 ? 1 : 0.11 + 0.85 * start;
         this.rulePaperMaterial.setProperty('rulePaper', new Vec4(tone.r / 255, tone.g / 255, tone.b / 255, join));
@@ -840,14 +830,14 @@ export class CardPresentation extends Component {
 
     private layoutPaintedFace(): void {
         const panel = this.panel, size = panel?.getComponent(UITransform);
-        const material = this.labyrinthTheme!.json;
+        const material = this.labyrinthTheme?.json;
+        if (!panel || !size || !material) return;
         const palette = material.colors;
-        if (!panel || !size) return;
 
         panel.metalTrim = true;
-        panel.lineWidth = 1.2;
-        panel.corner = 8;
-        panel.innerLine = new Color().fromHEX('#62506a');
+        panel.lineWidth = cardStyle.lineWidth;
+        panel.corner = cardStyle.radius;
+        panel.innerLine = new Color().fromHEX(pigment.CardPresentation.layoutPaintedFacePanelInnerLine);
 
         const place = (node: Node | undefined, x: number, y: number, w: number, h: number) => {
             node?.setPosition(x, y, 0);
@@ -880,7 +870,7 @@ export class CardPresentation extends Component {
             this.sideTabLabel = lbl;
         }
         if (this.sideTabNode) {
-            place(this.sideTabNode, -w * (79 / 224), h * (58 / 340), w * (68 / 224), h * (126 / 340));
+            place(this.sideTabNode, w * ((layout.badgeX - 112) / 224), h * ((170 - layout.badgeY - layout.curtainDrop) / 340), w * (layout.curtainWidth / 224), h * (layout.curtainHeight / 340));
             if (this.sideTabLabel) this.sideTabLabel.node.active = false;
         }
 
@@ -917,8 +907,8 @@ export class CardPresentation extends Component {
             this.titleDividerSprite = sp;
         }
         if (this.titleDividerNode) {
-            const divW = w * (212 / 224), divH = h * (155 / 340);
-            place(this.titleDividerNode, 0, -h * (102.5 / 340), divW, divH);
+            const divW = w * (layout.dividerWidth / 224), divH = h * (155 / 340);
+            place(this.titleDividerNode, 0, h * ((170 - layout.dividerY) / 340), divW, divH);
             if (!this.conditionGemNode) {
                 const gem = new Node('CardConditionGem');
                 gem.layer = this.titleDividerNode.layer;
@@ -932,7 +922,7 @@ export class CardPresentation extends Component {
                 this.conditionGemSprite = gsp;
                 this.conditionGemOpacity = gop;
             }
-            const gemSize = w * (44 / 224);
+            const gemSize = w * (layout.gemSize / 224);
             place(this.conditionGemNode, 0, divH * (0.5 - 24.5 / 188), gemSize, gemSize);
         }
 
@@ -940,8 +930,8 @@ export class CardPresentation extends Component {
         if (this.artwork) {
             this.artwork.sizeMode = Sprite.SizeMode.CUSTOM;
             const artW = w - 6;
-            const artH = h * (230 / 340);
-            const artY = h * (53 / 340);
+            const artH = h * (layout.artHeight / 340);
+            const artY = h * ((53 - layout.artOffset) / 340);
             place(this.artwork.node, 0, artY, artW, artH);
             place(this.disabledOverlay ?? undefined, 0, artY, artW, artH);
         }
@@ -952,14 +942,14 @@ export class CardPresentation extends Component {
             this.titleLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.titleLabel.verticalAlign = Label.VerticalAlign.CENTER;
             this.titleLabel.isBold = true;
-            this.titleLabel.fontSize = this.compact ? 17.5 : 20.5;
+            this.titleLabel.fontSize = this.compact ? cardStyle.compactTitle : cardStyle.titleSize;
             this.titleLabel.lineHeight = this.compact ? 21 : 24;
             this.titleLabel.overflow = Label.Overflow.SHRINK;
-            this.titleLabel.outlineColor = new Color(8, 6, 12, 130);
+            this.titleLabel.outlineColor = inkColor(pigment.CardPresentation.layoutPaintedFaceTitleLabelOutlineColor);
             this.titleLabel.outlineWidth = 0.6;
             this.titleLabel.enableOutline = true;
-            place(this.titleLabel.node, 0, -h * (66 / 340), w * 0.84, h * 0.092);
-            this.titleLabel.shadowColor = new Color(4, 3, 8, 245);
+            place(this.titleLabel.node, 0, h * ((170 - layout.titleY) / 340), w * 0.84, h * 0.092);
+            this.titleLabel.shadowColor = inkColor(pigment.CardPresentation.layoutPaintedFaceTitleLabelShadowColor);
             this.titleLabel.shadowOffset = new Vec2(0, -1.6);
             this.titleLabel.shadowBlur = 4;
             this.titleLabel.enableShadow = true;
@@ -971,10 +961,10 @@ export class CardPresentation extends Component {
             this.typeLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.typeLabel.verticalAlign = Label.VerticalAlign.CENTER;
             this.typeLabel.isBold = false;
-            this.typeLabel.fontSize = this.compact ? 9.8 : 11.4;
+            this.typeLabel.fontSize = this.compact ? cardStyle.compactType : cardStyle.smallSize;
             this.typeLabel.lineHeight = this.compact ? 12 : 13.5;
             this.typeLabel.overflow = Label.Overflow.NONE;
-            place(this.typeLabel.node, 0, -h * (84.5 / 340), w * 0.28, h * 0.048);
+            place(this.typeLabel.node, 0, h * ((170 - layout.typeY) / 340), w * 0.28, h * 0.048);
             this.inkShadow(this.typeLabel, 200);
             this.typeLabel.node.active = true;
         }
@@ -995,32 +985,32 @@ export class CardPresentation extends Component {
             this.effectLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.effectLabel.verticalAlign = Label.VerticalAlign.CENTER;
             this.effectLabel.isBold = false;
-            this.effectLabel.fontSize = this.compact ? 13.4 : 14.5;
+            this.effectLabel.fontSize = this.compact ? cardStyle.compactBody : cardStyle.bodySize;
             this.effectLabel.lineHeight = this.compact ? 17 : 19;
             this.effectLabel.overflow = Label.Overflow.SHRINK;
             this.effectLabel.color = new Color().fromHEX(rules?.ink ?? '#e2dad0');
-            place(this.effectLabel.node, 0, -h * 0.322, w - 28, h * 0.085);
+            place(this.effectLabel.node, 0, -h * (0.322 + layout.effectOffset / 340), w - cardStyle.padding * 2, h * 0.085);
             this.inkShadow(this.effectLabel, 195);
         }
         if (this.descriptionLabel) {
             applySerifFont(this.descriptionLabel);
             this.descriptionLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.descriptionLabel.verticalAlign = Label.VerticalAlign.CENTER;
-            this.descriptionLabel.fontSize = this.compact ? 12.2 : 13.2;
+            this.descriptionLabel.fontSize = this.compact ? cardStyle.compactDescription : cardStyle.descriptionSize;
             this.descriptionLabel.lineHeight = this.compact ? 15.5 : 17;
             this.descriptionLabel.overflow = Label.Overflow.SHRINK;
-            this.descriptionLabel.color = new Color().fromHEX('#dad2c8');
-            place(this.descriptionLabel.node, 0, -h * 0.3955, w - 28, h * 0.095);
+            this.descriptionLabel.color = new Color().fromHEX(pigment.CardPresentation.description);
+            place(this.descriptionLabel.node, 0, -h * (0.3955 + layout.detailOffset / 340), w - cardStyle.padding * 2, h * 0.095);
             this.inkShadow(this.descriptionLabel, 185);
         }
         if (this.statusLabel) {
             applySerifFont(this.statusLabel);
             this.statusLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.statusLabel.verticalAlign = Label.VerticalAlign.CENTER;
-            this.statusLabel.fontSize = this.compact ? 9.5 : 11;
+            this.statusLabel.fontSize = this.compact ? cardStyle.compactStatus : cardStyle.statusSize;
             this.statusLabel.lineHeight = this.compact ? 12 : 14;
             this.statusLabel.overflow = Label.Overflow.SHRINK;
-            place(this.statusLabel.node, 0, -h * 0.456, w - 28, h * 0.050);
+            place(this.statusLabel.node, 0, -h * 0.456, w - cardStyle.padding * 2, h * 0.050);
         }
         if (this.weightLabel) this.weightLabel.color = this.normalText;
         if (this.detailsViewport) {
@@ -1052,9 +1042,9 @@ export class CardPresentation extends Component {
         if (!badge || !plate || !bounds) return;
 
         // Top-left protruding original oil-painted lantern flame with forged iron cradle (256x288) biting cleanly onto the curtain top!
-        const badgeW = Math.round(faceWidth * (82 / 224));
+        const badgeW = Math.round(faceWidth * (layout.flameWidth / 224));
         const badgeH = Math.round(badgeW * (288 / 256));
-        badge.setPosition(-faceWidth * (79 / 224), faceHeight * (136 / 340), 0);
+        badge.setPosition(faceWidth * ((layout.badgeX - 112) / 224), faceHeight * ((170 - layout.badgeY) / 340), 0);
         bounds.setContentSize(badgeW, badgeH);
 
         let seal = badge.getChildByName('CostSeal');
@@ -1086,7 +1076,7 @@ export class CardPresentation extends Component {
             this.costLabel.fontSize = Math.round(badgeW * 0.34);
             this.costLabel.lineHeight = Math.round(badgeW * 0.40);
             this.costLabel.overflow = Label.Overflow.SHRINK;
-            this.costLabel.outlineColor = new Color(24, 16, 12, 220);
+            this.costLabel.outlineColor = inkColor(pigment.CardPresentation.layoutCostSealCostLabelOutlineColor);
             this.costLabel.outlineWidth = 2.0;
             this.costLabel.enableOutline = true;
             this.inkShadow(this.costLabel, 240);
@@ -1112,7 +1102,7 @@ export class CardPresentation extends Component {
                 label.string = shown[index];
                 label.fontSize = Math.max(9, Math.round(10 * scale));
                 label.lineHeight = Math.max(11, Math.round(13 * scale));
-                label.color = new Color().fromHEX('#dfd0bc');
+                label.color = new Color().fromHEX(pigment.CardPresentation.keyword);
                 const pillW = Math.max(30, shown[index].length * 10.5 + 12) * scale;
                 const pillH = 17 * scale;
                 if (plate) {
@@ -1121,9 +1111,9 @@ export class CardPresentation extends Component {
                     plate.setPosition(rightEdge - pillW / 2, pillY);
                     const pp = plate.getComponent(PaperPanel);
                     if (pp) {
-                        pp.fill = new Color(20, 15, 27, 212);
-                        pp.line = new Color(156, 130, 96, 165);
-                        pp.innerLine = new Color(0, 0, 0, 0);
+                        pp.fill = inkColor(pigment.CardPresentation.showKeywordsPpFill);
+                        pp.line = inkColor(pigment.CardPresentation.showKeywordsPpLine);
+                        pp.innerLine = inkColor(pigment.CardPresentation.showKeywordsPpInnerLine);
                         pp.lineWidth = 1;
                         pp.corner = 3;
                         pp.redraw();
@@ -1167,7 +1157,7 @@ export class CardPresentation extends Component {
         }
     }
 
-    setExpanded(value: boolean, expandedHint = '点击收起说明'): void {
+    setExpanded(value: boolean, expandedHint = say('collapse')): void {
         const changed = this.expanded !== value;
         this.expanded = value;
         const supply = !!this.supplyFace?.node.active;
@@ -1183,7 +1173,7 @@ export class CardPresentation extends Component {
                 this.titleLabel.node.setPosition(w * 0.08, h * 0.395, 0);
                 this.titleLabel.node.getComponent(UITransform)?.setContentSize(w * 0.68, h * 0.105);
             } else {
-                this.titleLabel.node.setPosition(0, -h * (66 / 340), 0);
+                this.titleLabel.node.setPosition(0, h * ((170 - layout.titleY) / 340), 0);
                 this.titleLabel.node.getComponent(UITransform)?.setContentSize(w * 0.84, h * 0.092);
             }
         }
@@ -1258,19 +1248,19 @@ export class CardPresentation extends Component {
             if (this.vellumMap) this.rulePaperMaterial?.setProperty('vellumLift', light);
 
             const rimTint = this.blocked
-                ? new Color(172, 162, 174)
+                ? inkColor(pigment.CardPresentation.applyAppearanceRimTint)
                 : this.rageReady
-                  ? new Color(238, 176, 154)
+                  ? inkColor(pigment.CardPresentation.applyAppearanceRimTint2)
                   : this.conditionState === 'ready'
-                    ? new Color(255, 240, 198)
+                    ? inkColor(pigment.CardPresentation.applyAppearanceRimTint3)
                     : selected
-                      ? new Color(255, 240, 206)
+                      ? inkColor(pigment.CardPresentation.applyAppearanceRimTint4)
                       : this.hovered
-                        ? new Color(248, 236, 212)
+                        ? inkColor(pigment.CardPresentation.applyAppearanceRimTint5)
                         : Color.WHITE;
             if (this.faceSurface.trim.node.active) this.faceSurface.trim.color = rimTint;
             if (this.sideTabSprite) {
-                this.sideTabSprite.color = this.blocked ? new Color(180, 174, 184) : Color.WHITE;
+                this.sideTabSprite.color = this.blocked ? inkColor(pigment.CardPresentation.applyAppearanceSideTabSpriteColor) : Color.WHITE;
             }
 
             const picture = this.supplyFace?.node.active ? this.supplyFace.picture.getComponent(PaperPanel) : null;
@@ -1283,28 +1273,28 @@ export class CardPresentation extends Component {
         if (this.panel?.node.active) {
             if (this.labyrinthTheme) {
                 this.panel.fill = paperTint ?? new Color().fromHEX(selected ? colors.paperSelected : colors.paper);
-                this.panel.line = new Color().fromHEX(this.rageReady ? '#b44f45' : this.selected || this.hovered ? colors.ochre : colors.line);
+                this.panel.line = new Color().fromHEX(this.rageReady ? pigment.CardPresentation.rage : this.selected || this.hovered ? colors.ochre : colors.line);
                 this.panel.fieldStock = false;
                 this.panel.redraw();
             } else {
                 this.panel.fill = new Color().fromHEX(
                     this.selected && !this.blocked
                         ? this.fieldFace
-                            ? '#C9DECA'
+                            ? pigment.CardPresentation.applyAppearancePanelFill
                             : (colors?.paperSelected ?? '#ece0ca')
                         : this.fieldFace
-                          ? '#D8D3C0'
+                          ? pigment.CardPresentation.applyAppearancePanelFill2
                           : (colors?.paper ?? '#f2eadb')
                 );
                 this.panel.line = new Color().fromHEX(
                     this.rageReady
-                        ? '#b44f45'
+                        ? pigment.CardPresentation.rage
                         : this.blocked
                           ? (colors?.lineSoft ?? '#b3a68e')
                           : this.hovered
                             ? (colors?.ochre ?? '#bb9b6d')
                             : this.fieldFace
-                              ? '#333941'
+                              ? pigment.CardPresentation.applyAppearancePanelLine
                               : (colors?.line ?? '#6f6757')
                 );
                 this.panel.fieldStock = this.fieldFace;
@@ -1315,10 +1305,10 @@ export class CardPresentation extends Component {
             this.costLabel.color = new Color().fromHEX(
                 painted
                     ? this.blocked
-                        ? '#a4a0ac'
+                        ? pigment.CardPresentation.applyAppearanceCostLabelColor
                         : this.rageReady
-                          ? '#f0b89e'
-                          : '#f5ecc8'
+                          ? pigment.CardPresentation.applyAppearanceCostLabelColor2
+                          : pigment.CardPresentation.applyAppearanceCostLabelColor3
                     : this.blocked || this.rageReady
                       ? (colors?.danger ?? '#9a6455')
                       : (colors?.ink ?? '#454238')
@@ -1367,6 +1357,7 @@ export class CardPresentation extends Component {
 
     private play(clip: AnimationClip): void {
         const a = this.getComponent(Animation) ?? this.addComponent(Animation);
+        if (!a) return;
         if (!a.getState(clip.name)) a.addClip(clip);
         a.play(clip.name);
     }

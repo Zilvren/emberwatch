@@ -1,3 +1,5 @@
+import layout from './extraction.json';
+import { freezeData } from './ImmutableData';
 import { Random } from '../Random';
 
 export type RingLayer = 'outer' | 'middle' | 'core';
@@ -71,13 +73,7 @@ export interface ExtractionMap {
     readonly edges: readonly ExtractionEdge[];
 }
 
-export const DEFAULT_EXTRACTION_MAP_CONFIG: ExtractionMapConfig = {
-    totalNodes: 60,
-    bossDegreeMin: 3,
-    bossDegreeMax: 4,
-    extraRiftCount: 2,
-    campfireBudget: 4,
-};
+export const DEFAULT_EXTRACTION_MAP_CONFIG: ExtractionMapConfig = freezeData(layout.config);
 
 interface LocalTreeNode {
     local: number;
@@ -149,19 +145,7 @@ const RELAX_RY = 530;
 const CORE_SECTOR_ID: SectorId = 'core';
 const BOSS_NODE_ID = 'core-boss';
 
-const EXTRACTION_BATTLE_ROOMS: readonly string[] = [
-    'lightCut',
-    'shutterGap',
-    'windPerch',
-    'hoistBridge',
-    'returnBridge',
-    'quarryHall',
-    'hornCourt',
-    'floodedVault',
-    'galeRoost',
-    'ebbWell',
-    'clashingPass',
-];
+const defaultRooms = freezeData({ rooms: layout.rooms, battleRooms: layout.battleRooms });
 
 export function extractionStageSeed(campaignSeed: number, day: number, stage = 1): number {
     return (
@@ -171,21 +155,18 @@ export function extractionStageSeed(campaignSeed: number, day: number, stage = 1
 
 export function extractionRoomId(
     map: Pick<ExtractionMap, 'seed' | 'nodes'> | null | undefined,
-    nodeId: string
+    nodeId: string,
+    placement: typeof defaultRooms = defaultRooms
 ): string {
     if (!map) return nodeId;
     const node = map.nodes.find((item) => item.id === nodeId);
     if (!node) return nodeId;
-    if (node.role === 'boss') return 'lampCourt';
-    if (node.role === 'elite') return 'sealedGuard';
-    if (node.role === 'campfire') return 'warmAlcove';
-    if (node.role === 'chest' || node.role === 'unknown') return 'labyrinthSalvage';
-    if (node.role === 'start' || node.role === 'rift') return 'threshold';
+    if (node.role !== 'monster') return placement.rooms[node.role];
     let hash = map.seed >>> 0;
     for (let i = 0; i < node.id.length; i++) {
         hash = (Math.imul(hash, 31) + node.id.charCodeAt(i)) >>> 0;
     }
-    return EXTRACTION_BATTLE_ROOMS[hash % EXTRACTION_BATTLE_ROOMS.length];
+    return placement.battleRooms[hash % placement.battleRooms.length];
 }
 
 function edgeKey(a: string, b: string): string {
@@ -340,7 +321,8 @@ function buildBranchTree(
     innerCount: number,
     outerSpecs: readonly OuterSpec[],
     aStart: number,
-    aEnd: number
+    aEnd: number,
+    branchChance: number
 ): { nodes: LocalTreeNode[]; edges: Array<readonly [number, number]> } {
     const nodes: LocalTreeNode[] = [];
     const edges: Array<readonly [number, number]> = [];
@@ -374,7 +356,7 @@ function buildBranchTree(
     while (nodes.filter((n) => n.tier === 'inner').length < innerCount) {
         const inObjs = nodes.filter((n) => n.tier === 'inner');
         const d1Kids = nodes[rootIn].children.length;
-        if (d1Kids < Math.max(3, k + 1) && random.next() < 0.65) {
+        if (d1Kids < Math.max(3, k + 1) && random.next() < branchChance) {
             addInner(2, rootIn);
         } else {
             let cands = inObjs.filter(
@@ -607,7 +589,8 @@ function mixSeed(seed: number): number {
 
 export function generateExtractionMap(
     seed: number,
-    configOverride?: Partial<ExtractionMapConfig>
+    configOverride?: Partial<ExtractionMapConfig>,
+    rules: typeof layout.placement = layout.placement
 ): ExtractionMap {
     const config = validateConfig(configOverride);
     const normalizedSeed = seed >>> 0 || 1;
@@ -617,10 +600,12 @@ export function generateExtractionMap(
         config.bossDegreeMin === config.bossDegreeMax
             ? config.bossDegreeMin
             : random.int(config.bossDegreeMin, config.bossDegreeMax);
-    const rot = ((random.next() * 2 - 1) * 22) * DEG;
+    const rot = ((random.next() * 2 - 1) * rules.rotationDegrees) * DEG;
 
     const totalNonBoss = config.totalNodes - 1;
-    const innerPerBranch = Math.max(4, Math.min(6, Math.floor((totalNonBoss * 0.36) / bossDegree)));
+    // Reserve enough outer nodes for every branch even at the smallest authored size.
+    const innerLimit = Math.floor((totalNonBoss - (bossDegree === 4 ? 24 : 30)) / bossDegree);
+    const innerPerBranch = Math.max(4, Math.min(6, innerLimit, Math.floor((totalNonBoss * rules.innerShare) / bossDegree)));
     const totalInner = innerPerBranch * bossDegree;
     const totalOuter = totalNonBoss - totalInner;
 
@@ -668,7 +653,7 @@ export function generateExtractionMap(
     } else {
         // bossDegree === 3 -> 3 Inner + 6 Forked Outer = 9 Subregions
         const outCounts = distributeCounts(totalOuter, 6, 5);
-        const flip = random.next() < 0.5;
+        const flip = random.next() < rules.mirrorChance;
         if (!flip) {
             rawBranches.push(
                 {
@@ -795,7 +780,7 @@ export function generateExtractionMap(
 
     // Randomly assign High-Danger vs Low-Danger across BOTH inner & outer subregions (Start Outer locked Low).
     const nonStart = subregions.filter((s) => !s.isStartRegion);
-    const highQuota = Math.max(2, Math.round(nonStart.length * 0.45));
+    const highQuota = Math.max(rules.highMinimum, Math.round(nonStart.length * rules.highShare));
     const inCands = nonStart.filter((s) => s.ring === 'middle');
     const outCands = nonStart.filter((s) => s.ring === 'outer');
     const pickedHigh = new Set<SectorId>([
@@ -839,7 +824,7 @@ export function generateExtractionMap(
     allNodes.push(bossNode);
 
     for (const b of branchDefs) {
-        const built = buildBranchTree(random, b.inRid, b.inCount, b.outerSpecs, b.a0, b.a1);
+        const built = buildBranchTree(random, b.inRid, b.inCount, b.outerSpecs, b.a0, b.a1, rules.branchChance);
         const created: MutableNode[] = [];
         for (const ln of built.nodes) {
             const sub = subById.get(ln.subId)!;
@@ -894,7 +879,7 @@ export function generateExtractionMap(
             let minAng = Infinity;
             for (const ua of usedAngles) minAng = Math.min(minAng, angularDistance(mid, ua));
             const score =
-                minAng + (s.branchKind === 'side' ? 0.18 : 0) + (random.next() - 0.5) * 0.16;
+                minAng + (s.branchKind === 'side' ? rules.riftSideBias : 0) + (random.next() - 0.5) * rules.riftJitter;
             if (score > bestScore) {
                 bestScore = score;
                 bestIdx = i;
@@ -913,7 +898,7 @@ export function generateExtractionMap(
         if (leaves.length) leaves[0].role = 'rift';
     }
 
-    relaxPositions(allNodes, 92);
+    relaxPositions(allNodes, rules.minSpacing);
 
     // Assign room roles per High-Danger vs Low-Danger rules.
     const diamSet = new Set(diamPath);
@@ -923,39 +908,32 @@ export function generateExtractionMap(
     for (const s of subregions) {
         const free = nodesByReg.get(s.id)!.filter((n) => n.role === 'monster');
         if (s.danger === 'high') {
-            // High-Danger: dense consecutive combat + 1 Elite on trunk, 0 campfires, 1-2 chest/unknown on leaves.
+            // Fill the trunk first. Only spill the quota to leaves when the trunk is too short.
             const trunk = random.shuffle(free.filter((n) => !n.isLeaf));
             const leaves = random.shuffle(free.filter((n) => n.isLeaf));
-            for (let i = 0; i < trunk.length; i++) {
-                trunk[i].role = i === 0 ? 'elite' : 'monster';
-            }
-            let leafStart = 0;
-            if (!trunk.length && leaves.length) {
-                leaves[0].role = 'elite';
-                leafStart = 1;
-            }
-            const leafPool: ExtractionNodeRole[] = ['monster', 'chest', 'monster', 'unknown', 'monster'];
+            for (const node of trunk.slice(0, rules.elitePerHigh)) node.role = 'elite';
+            const leafStart = Math.min(leaves.length, Math.max(0, rules.elitePerHigh - trunk.length));
+            for (const node of leaves.slice(0, leafStart)) node.role = 'elite';
+            const leafPool = rules.highLeaves as ExtractionNodeRole[];
             for (let i = leafStart; i < leaves.length; i++) {
                 leaves[i].role = leafPool[(i - leafStart) % leafPool.length];
             }
         } else {
             const hasFire = campfireSubs.has(s.id);
             if (s.isStartRegion) {
-                // Start Outer: guarantee 2 monsters along the diameter path toward the 1st Stone Gate,
-                // at least 1 chest, and at most 1 campfire (never duplicating via modulo wrap).
                 const spine = free.filter((n) => diamSet.has(n.id));
                 const rest = random.shuffle(free.filter((n) => !diamSet.has(n.id)));
                 for (let i = 0; i < spine.length; i++) {
-                    spine[i].role = i < 2 ? 'monster' : 'unknown';
+                    spine[i].role = i < rules.startBattles ? 'monster' : rules.startAfterBattles as ExtractionNodeRole;
                 }
                 let cursor = 0;
-                if (cursor < rest.length) {
+                while (cursor < rest.length && cursor < rules.startChests) {
                     rest[cursor++].role = 'chest';
                 }
                 if (hasFire && cursor < rest.length) {
                     rest[cursor++].role = 'campfire';
                 }
-                const tailPool: ExtractionNodeRole[] = ['unknown', 'monster', 'chest', 'unknown', 'monster'];
+                const tailPool = rules.startSide as ExtractionNodeRole[];
                 for (let i = cursor; i < rest.length; i++) {
                     rest[i].role = tailPool[(i - cursor) % tailPool.length];
                 }
@@ -965,15 +943,7 @@ export function generateExtractionMap(
                 if (hasFire && cursor < shuffled.length) {
                     shuffled[cursor++].role = 'campfire';
                 }
-                const tailPool: ExtractionNodeRole[] = [
-                    'monster',
-                    'chest',
-                    'unknown',
-                    'monster',
-                    'unknown',
-                    'chest',
-                    'monster',
-                ];
+                const tailPool = rules.lowPattern as ExtractionNodeRole[];
                 for (let i = cursor; i < shuffled.length; i++) {
                     shuffled[i].role = tailPool[(i - cursor) % tailPool.length];
                 }

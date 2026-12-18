@@ -1,5 +1,7 @@
+
+import motion from '../../core/content/motion.json';
 import { Color, Graphics, Node, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
-import type { CardDisposalDestination } from '../../core/systems/CombatActionQueue';
+import type { CardDisposalDestination } from '../../core/state/CombatEvents';
 import { CardInteraction } from './CardInteraction';
 import { CardLightBeamLayer } from './CardLightBeamLayer';
 import {
@@ -59,14 +61,14 @@ interface ExitingShowcaseCard {
     wasVisible: boolean;
 }
 
-const ENTER_SECONDS = 0.13;
-const HOLD_SECONDS = 0.28;
-const DISCARD_BEAM_SECONDS = 0.38;
-const EQUIP_EXIT_SECONDS = 0.22;
-const EXHAUST_EXIT_SECONDS = 0.2;
-const QUICK_EXIT_SECONDS = 0.12;
-const CENTER_Y = 46;
-const CENTER_SCALE = 1.14;
+const ENTER_SECONDS = motion.resolve.enter;
+const HOLD_SECONDS = motion.resolve.hold;
+const DISCARD_BEAM_SECONDS = motion.resolve.discard;
+const EQUIP_EXIT_SECONDS = motion.resolve.equip;
+const EXHAUST_EXIT_SECONDS = motion.resolve.exhaust;
+const QUICK_EXIT_SECONDS = motion.resolve.quick;
+const CENTER_Y = motion.resolve.centerY;
+const CENTER_SCALE = motion.resolve.scale;
 const MAX_STEP = 0.033;
 
 /**

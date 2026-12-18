@@ -1,0 +1,114 @@
+{
+    "version": 1,
+    "files": {
+        "exploration": "labyrinth-exploration.ogg",
+        "battle": "labyrinth-battle.ogg",
+        "draw": "draw-cards.wav",
+        "discard": "discard-cards.wav",
+        "moth": "ash-moth-arrival.wav"
+    },
+    "campfire": {
+        "file": "campfire.wav",
+        "volume": 0.021,
+        "fadeIn": 2
+    },
+    "mix": {
+        "exploration": 0.21,
+        "battle": 0.15,
+        "moth": 0.2,
+        "crossfade": 0.65,
+        "cueWindow": 0.7,
+        "cardWindow": 0.22,
+        "runFade": 0.86,
+        "pitchJitter": 0.02,
+        "runLength": 6
+    },
+    "arrivals": [
+        "ash-moth"
+    ],
+    "draw": {
+        "volume": 0.156,
+        "runWindow": 0.36,
+        "rate": 0.97,
+        "rateStep": 0.015,
+        "pan": -0.12,
+        "panStep": 0.08,
+        "panMin": -0.2,
+        "panMax": 0.2
+    },
+    "discard": {
+        "volume": 0.15,
+        "runWindow": 0.3,
+        "rate": 0.98,
+        "rateStep": -0.02,
+        "rateMin": 0.88,
+        "pan": 0.05,
+        "panStep": 0.05,
+        "panMin": -0.2,
+        "panMax": 0.3
+    },
+    "tones": {
+        "tap": {
+            "start": 440,
+            "end": 320,
+            "seconds": 0.055,
+            "wave": "sine",
+            "peak": 0.055,
+            "attack": 0.008
+        },
+        "attack": {
+            "start": 180,
+            "end": 55,
+            "seconds": 0.14,
+            "wave": "triangle",
+            "peak": 0.055,
+            "attack": 0.008
+        },
+        "block": {
+            "start": 620,
+            "end": 220,
+            "seconds": 0.13,
+            "wave": "sine",
+            "peak": 0.055,
+            "attack": 0.008
+        },
+        "heal": {
+            "start": 520,
+            "end": 880,
+            "seconds": 0.22,
+            "wave": "sine",
+            "peak": 0.055,
+            "attack": 0.008
+        },
+        "loot": {
+            "start": 660,
+            "end": 1050,
+            "seconds": 0.14,
+            "wave": "sine",
+            "peak": 0.055,
+            "attack": 0.008
+        },
+        "enemy": {
+            "start": 105,
+            "end": 42,
+            "seconds": 0.22,
+            "wave": "triangle",
+            "peak": 0.055,
+            "attack": 0.008
+        }
+    },
+    "fallback": {
+        "draw": {
+            "start": 260,
+            "end": 620,
+            "seconds": 0.13,
+            "peak": 0.065
+        },
+        "discard": {
+            "start": 560,
+            "end": 240,
+            "seconds": 0.105,
+            "peak": 0.048
+        }
+    }
+}

@@ -1,8 +1,10 @@
 import { _decorator, Component, Node } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { CardKind } from '../../core/SurvivalGame';
+import type { CardKind } from '../../core/RulesTypes';
 import { ButtonAction } from '../ui/ButtonAction';
 import { CardPresentation } from './CardPresentation';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('RewardChoice');
 const { ccclass, property } = _decorator;
 @ccclass('RewardChoice')
 export class RewardChoice extends Component {
@@ -17,11 +19,11 @@ export class RewardChoice extends Component {
             ?.getComponent(CardPresentation)
             ?.configure(
                 kind,
-                taken ? '奖励已处理' : blocked,
+                taken ? say('taken') : blocked,
                 '',
                 '',
                 game.content.cards,
-                '体力',
+                say('costUnit'),
                 {
                     field: true,
                     labyrinth: true,
@@ -32,10 +34,10 @@ export class RewardChoice extends Component {
             this.claim.actionId = 'claim-card-' + index;
             this.claim.setText(
                 taken
-                    ? '卡牌已领取'
+                    ? say('cardTaken')
                     : game.rewardZone(kind) === 'overflow'
-                      ? '领取 · 安全箱'
-                      : '选择这张卡'
+                      ? say('safe')
+                      : say('select')
             );
             this.claim.setEnabled(!taken && !blocked);
         }

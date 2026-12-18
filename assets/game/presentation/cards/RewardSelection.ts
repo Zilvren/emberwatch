@@ -1,8 +1,13 @@
+import { pageSizes } from '../ui/PageSettings';
+import motion from '../../core/content/motion.json';
 import { _decorator, Component, EventMouse, game as engine, Label, Node } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
+import { FIST_RECOVERY, TEMPORARY_FIST_RECOVERY } from '../../core/content/CardCatalog';
 import { ButtonAction } from '../ui/ButtonAction';
 import { missingSynthesisMaterials } from '../../core/content/RecipeCatalog';
 import { SelectableCard } from './SelectableCard';
+import { phrases } from '../../core/content/GameText';
+const say = phrases('RewardSelection');
 const { ccclass, property } = _decorator;
 
 @ccclass('RewardSelection')
@@ -55,25 +60,25 @@ export class RewardSelection extends Component {
             : mode === 'discard-to-top' ? battle?.discard
             : mode === 'deck-discovery' ? [...battle!.draw, ...battle!.discard] : battle?.hand;
         const cards = battleChoice
-            ? battleChoice.ids.slice(page * 3, page * 3 + 3).map((id) =>
+            ? battleChoice.ids.slice(page * pageSizes.choices, (page + 1) * pageSizes.choices).map((id) =>
                 mode === 'fist-discovery' ? id : pile!.find((card) => card.id === id)!.kind)
             : game.rewards?.cards ?? [];
         const taken = !!game.rewards?.cardTaken;
         const supplyOffer = !battleChoice && game.content.cards[cards[0]]?.role === 'supply';
         const choiceTitle = {
-            'retain-hand': '保留到下回合',
-            'replace-weapon': '选择替换的武器',
-            'discard-to-top': '放回抽牌堆顶',
-            'deck-discovery': '连击 · 牌组发现',
-            'fist-discovery': '连击 · 特殊发现',
-            'switch-stance': '变招 · 选择要弃掉的招式',
-            'recover-stamina': '换气 · 选择要移出的招式',
+            'retain-hand': say('retain'),
+            'replace-weapon': say('replace'),
+            'discard-to-top': say('top'),
+            'deck-discovery': say('deckCombo'),
+            'fist-discovery': say('specialCombo'),
+            'switch-stance': say('change'),
+            'recover-stamina': say('recover'),
         };
         if (this.heading)
             this.heading.string = mode ? choiceTitle[mode]
-                : supplyOffer ? '物资卡奖励' : '战斗牌奖励';
+                : supplyOffer ? say('supply') : say('fight');
         this.cardHolders.forEach((holder, slot) => {
-            const index = (cards.length === 1 ? 0 : slot) + page * 3;
+            const index = (cards.length === 1 ? 0 : slot) + page * pageSizes.choices;
             const kind = cards.length === 1 ? (slot === 1 ? cards[0] : undefined) : cards[slot];
             holder.active = !!kind;
             if (!kind) return;
@@ -90,41 +95,41 @@ export class RewardSelection extends Component {
                 missing.has(kind)
             );
         });
-        const kind = cards[selection - page * 3],
+        const kind = cards[selection - page * pageSizes.choices],
             reason = kind && !battleChoice ? game.rewardCardBlocked(kind) : '';
         const stock = supplyOffer ? kind ?? cards[0] : undefined;
-        const pages = battleChoice ? Math.ceil(battleChoice.ids.length / 3) : 1;
-        const choiceHint = mode === 'switch-stance' ? '弃掉这张牌，获得另一种招式的临时牌。'
-            : mode === 'recover-stamina' ? '从本场移出这张牌。正式招式回 1 体力，临时招式回 2 体力。'
-            : mode === 'deck-discovery' ? '选一张已有的牌入手。手牌满时放到抽牌堆顶。'
-            : mode === 'fist-discovery' ? '选一张临时招式继续连段。手牌满时放到抽牌堆顶。'
-            : '可以略过。';
+        const pages = battleChoice ? Math.ceil(battleChoice.ids.length / pageSizes.choices) : 1;
+        const choiceHint = mode === 'switch-stance' ? say('changeHint')
+            : mode === 'recover-stamina' ? say('recoverHint', FIST_RECOVERY, TEMPORARY_FIST_RECOVERY)
+            : mode === 'deck-discovery' ? say('deckHint')
+            : mode === 'fist-discovery' ? say('fistHint')
+            : say('skipHint');
         const unlocked = game.rewards?.guaranteedFinisher;
         const unlockHint = unlocked && cards.indexOf(unlocked) >= 0 && !taken && !kind
-            ? `本场解锁「${game.content.cards[unlocked].name}」的奖励版。` : '';
+            ? say('unlock', game.content.cards[unlocked].name) : '';
         const selected = kind && game.content.cards[kind];
         const selectedRules = selected && selected.fist && !taken ? selected.text : '';
         if (this.confirm) {
             this.confirm.actionId = battleChoice ? 'resolve-choice-confirm' : 'discover-confirm';
             this.confirm.setText(
                 taken
-                    ? '卡牌已收下'
+                    ? say('taken')
                     : kind
-                      ? (mode === 'recover-stamina' ? '移出 · ' : mode === 'switch-stance' ? '弃掉 · '
-                          : '拿取 · ')
+                      ? (mode === 'recover-stamina' ? say('remove') : mode === 'switch-stance' ? say('discard')
+                          : say('take'))
                           + game.content.cards[kind].name
-                      : '先选择一张卡'
+                      : say('choose')
             );
             this.confirm.setEnabled(!!kind && !taken && !reason);
         }
         if (this.hint)
             this.hint.string = battleChoice
-                ? (pages > 1 ? `第 ${page + 1} / ${pages} 页 · ` : '') + choiceHint
-                : stock ? game.rewardCardBlocked(stock) ? '背包和安全箱都放不下这张卡，可以先整理背包。'
+                ? (pages > 1 ? say('page', page + 1, pages) : '') + choiceHint
+                : stock ? game.rewardCardBlocked(stock) ? say('noSpace')
                     : (game.rewardZone(stock) === 'overflow'
-                    ? '领取后放入安全箱，探索失败也能带回。'
-                    : '领取后放入背包。可点背包里的物资卡，将它放入安全箱。')
-                : unlockHint || selectedRules || (kind ? '收下后加入本趟牌组，从下一场战斗开始可抽到。'
-                    : '悬停超过 1.5 秒查看完整说明，左键选中后确认领取。');
+                    ? say('safe')
+                    : say('bag'))
+                : unlockHint || selectedRules || (kind ? say('deck')
+                    : say('hover', motion.cards.tooltipDelay));
     }
 }

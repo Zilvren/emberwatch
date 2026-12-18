@@ -1,13 +1,14 @@
+import theme from '../../../ashen-labyrinth/interface/theme.json';
 export interface StatusSlot { x: number; y: number; width: number; height: number }
-export function statusBarLayout(width: number, presentation: 'strip' | 'floating' = 'strip', recipesVisible = false, healthVisible = true) {
-    const narrow = width < 820;
+export function statusBarLayout(width: number, presentation: 'strip' | 'floating' = 'strip', recipesVisible = false, healthVisible = true, style = theme.hud) {
+    const narrow = width < style.compactMin;
     const padding = narrow ? 12 : Math.min(66, Math.round(width * .047));
-    const height = narrow ? 112 : 76;
-    const mode = narrow ? 'narrow' : width < 1180 ? 'compact' : 'wide';
+    const height = narrow ? Math.max(style.narrowHeight, 56 + Math.max(style.buttonHeight, style.floatingButtonHeight)) : style.height;
+    const mode = narrow ? 'narrow' : width < style.wideMin ? 'compact' : 'wide';
     const count = recipesVisible ? 4 : 3;
     const gap = narrow ? 6 : mode === 'compact' ? 10 : 18;
     const button = narrow ? 44 : mode === 'compact' ? 48 : 58;
-    const buttonHeight = presentation === 'floating' ? 50 : 42;
+    const buttonHeight = presentation === 'floating' ? style.floatingButtonHeight : style.buttonHeight;
     const bagWidth = narrow ? 62 : mode === 'compact' ? 72 : 84;
     const menu = bagWidth + count * (button + gap);
     const roundWidth = healthVisible ? 0 : narrow ? 90 : mode === 'compact' ? 126 : 180;

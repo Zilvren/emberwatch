@@ -1,33 +1,10 @@
-import type { CardDefinition, CardKind } from './CardCatalog';
-
-export const FIST_MOVES = ['left-hook', 'right-hook', 'uppercut', 'straight', 'parry'] as const;
-export type FistMove = (typeof FIST_MOVES)[number];
-export const FIST_HOOKS: readonly FistMove[] = ['left-hook', 'right-hook', 'uppercut'];
-const FINISHER_TIERS = {
-    'strike-two': 2,
-    'parry-two': 2,
-    'hooks-three': 3,
-    'straight-three': 3,
-    'parry-three': 3,
-    'straight-four': 4,
-    'parry-four': 4,
-} as const;
-export type FistFinisher = keyof typeof FINISHER_TIERS;
-const SUPPORT_ACTIONS = ['fetch-hook', 'switch-stance', 'after-finisher', 'recover-stamina'] as const;
-export type FistSupport = (typeof SUPPORT_ACTIONS)[number];
-export type FistTargetAction = 'switch-stance' | 'recover-stamina';
-
-export type FistCard =
-    | { type: 'move'; move: FistMove }
-    | {
-          type: 'finisher';
-          combo: FistFinisher;
-          temporaryCost: number;
-          counter?: { partial: number; extra: number };
-          damagePerHit?: number;
-          blockPerCard?: number;
-      }
-    | { type: 'support'; action: FistSupport };
+import limits from './limits.json';
+import { phrases } from './GameText';
+import { FIST_MOVES, FINISHER_TIERS, SUPPORT_ACTIONS, type CardDefinition, type CardKind,
+    type FistMove, type FistFinisher, type FistCard, type FistSupport, type FistTargetAction } from './CardTypes';
+const say = phrases('FistCards');
+export { FIST_MOVES, FIST_HOOKS } from './CardTypes';
+export type { FistMove, FistFinisher, FistSupport, FistTargetAction, FistCard } from './CardTypes';
 
 export function fistFinisherTier(card: CardDefinition): number {
     return card.fist?.type === 'finisher' ? FINISHER_TIERS[card.fist.combo] : 0;
@@ -43,15 +20,14 @@ export function fistSupport(card: CardDefinition): FistSupport | undefined {
 
 export function fistTargetMatches(action: FistTargetAction, card: CardDefinition): boolean {
     const move = fistMove(card);
-    return action === 'recover-stamina' ? move !== undefined : move === 'straight' || move === 'parry';
+    return !!move && (action === 'recover-stamina' || limits.fist.stance.indexOf(move) >= 0);
 }
 
 export function fistFinisherFor(moves: readonly FistMove[]): FistFinisher | undefined {
-    const parry = moves.indexOf('parry') >= 0, straight = moves.indexOf('straight') >= 0;
-    if (moves.length === 2) return parry ? 'parry-two' : 'strike-two';
-    if (moves.length === 3) return parry ? 'parry-three' : straight ? 'straight-three' : 'hooks-three';
-    if (moves.length === 4) return parry ? 'parry-four' : 'straight-four';
-    return undefined;
+    const unique = FIST_MOVES.filter((id) => moves.indexOf(id) >= 0);
+    if (unique.length !== moves.length) return undefined;
+    const combos = limits.fist.combos as Record<string, FistFinisher>;
+    return combos[unique.join('+')];
 }
 
 export function fistTemporaryKind(kind: CardKind): CardKind {
@@ -71,7 +47,7 @@ export function withFistVariants(cards: readonly CardDefinition[]): CardDefiniti
         variants.push({
             ...base,
             id: fistTemporaryKind(card.id),
-            tag: card.tag.replace(' · 连击', ''),
+            tag: card.tag.replace(say('comboTag'), ''),
             role: 'temporary',
             reward: false,
             cost: fist.type === 'finisher' ? fist.temporaryCost : card.cost,

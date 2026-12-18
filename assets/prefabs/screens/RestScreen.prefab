@@ -590,7 +590,7 @@
       "b": 156,
       "a": 255
     },
-    "_string": "第 1 天 · 休息点",
+    "_string": "第 — 天 · 休息点",
     "_horizontalAlign": 0,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -986,7 +986,7 @@
       "b": 195,
       "a": 255
     },
-    "_string": "血量  10 / 10",
+    "_string": "血量  — / —",
     "_horizontalAlign": 2,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -1964,7 +1964,7 @@
       "b": 203,
       "a": 255
     },
-    "_string": "恢复 2 点血量",
+    "_string": "恢复 — 点血量",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -4377,7 +4377,7 @@
       "b": 203,
       "a": 255
     },
-    "_string": "背包 0 张 · 安全箱 0 张",
+    "_string": "背包 — 张 · 安全箱 — 张",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -5595,7 +5595,7 @@
       "b": 203,
       "a": 255
     },
-    "_string": "结束本局 · 带回 0 张物资卡",
+    "_string": "结束本局 · 带回 — 张物资卡",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,

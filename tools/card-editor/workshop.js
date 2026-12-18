@@ -1,0 +1,320 @@
+// A project is edited as one draft. Never send an unchanged table in a save.
+export const tables = {
+    cards: '卡牌与配方',
+    enemies: '怪物数值',
+    encounters: '遭遇编组',
+    camp: '营地',
+    chapter: '章节与房间',
+    extraction: '地图生成',
+    rewards: '奖励规则',
+    limits: '数值上限',
+    sound: '声音',
+    texts: '文案库',
+    motion: '动效与交互',
+    artwork: '美术资源',
+    theme: '界面主题',
+};
+export const ui = {
+    page: 'cards',
+    card: 0,
+    supply: 0,
+    tab: 'basic',
+    filter: '',
+    type: '',
+    scope: 'all',
+    pool: 'battle',
+    rewardFilter: 'all',
+    rewardSearch: '',
+    enemy: '',
+    enemyTab: 'active',
+    poolGroup: 'early',
+    recipe: 0,
+    focusCard: '',
+    room: '',
+    roomFilter: '',
+    roomType: '',
+    chapterTab: 'rooms',
+    campTab: 'entryTiers',
+    mapTab: 'config',
+    limitsTab: 'basic',
+    placementTab: 'density',
+    soundTab: 'mix',
+    motionTab: 'cards',
+    wordingTab: 'groups',
+    textGroup: 'CardViewModel',
+    textKey: 'erosionTip',
+    textFilter: '',
+    toneCard: 'lab_anchor',
+    themeTab: 'card',
+    tintGroup: 'CardPresentation',
+    artworkTab: 'rooms',
+    controlKey: 'entry-confirm',
+    artRoom: 'hornCourt',
+    seed: 17,
+    mapSeed: 17,
+    preview: {},
+    art: {},
+    actorIds: [],
+    ready: false,
+    saving: false,
+    issues: [],
+};
+export const work = {
+    data: {},
+    base: {},
+    revisions: {},
+    locked: [],
+    dirty: [],
+    undo: [],
+    redo: [],
+};
+export const copy = (value) => structuredClone(value);
+const cacheKey = 'the-end:workshop:draft-v2';
+const entries = (object, transform) =>
+    Object.fromEntries(Object.entries(object).map(([key, row]) => [key, transform(row)]));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export const published = (snapshot) => entries(snapshot, (row) => row.catalog);
+export const revisions = (snapshot) => entries(snapshot, (row) => row.revision);
+export function install(snapshot) {
+    work.base = published(snapshot);
+    work.data = copy(work.base);
+    work.revisions = revisions(snapshot);
+    work.locked = Object.keys(snapshot).filter((key) => snapshot[key].readOnly);
+    work.undo = [];
+    work.redo = [];
+    work.dirty = [];
+    ui.issues = [];
+    ui.ready = true;
+}
+export async function request(url, method = 'GET', data) {
+    const response = await fetch(url, {
+        method,
+        cache: 'no-store',
+        ...(data === undefined
+            ? {}
+            : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }),
+    });
+    const result = await response.json();
+    if (!response.ok)
+        throw Object.assign(new Error(result.error), {
+            status: response.status,
+            issues: result.issues,
+        });
+    return result;
+}
+export function changes() {
+    return Object.fromEntries(
+        work.dirty.map((key) => [key, { catalog: work.data[key], revision: work.revisions[key] }])
+    );
+}
+export async function saveChanges() {
+    const keys = work.dirty;
+    const one = keys.length === 1 ? keys[0] : '';
+    const payload = changes();
+    const result = await request(
+        '/api/' + (one || 'workshop'),
+        'PUT',
+        one ? payload[one] : payload
+    );
+    const saved = one ? { [one]: result } : result;
+    for (const key of keys) {
+        work.base[key] = saved[key].catalog;
+        work.data[key] = copy(saved[key].catalog);
+        work.revisions[key] = saved[key].revision;
+    }
+    endGroup();
+    refreshDirty();
+    return keys;
+}
+export const at = (path, source = work.data) =>
+    path.split('.').reduce((row, key) => row?.[key], source);
+export function put(path, value, source = work.data) {
+    const pieces = path.split('.');
+    const key = pieces.pop();
+    const row = pieces.reduce((obj, key) => {
+        if (!obj || !Object.hasOwn(obj, key)) throw new Error('找不到字段 ' + path);
+        return obj[key];
+    }, source);
+    if (['__proto__', 'constructor', 'prototype'].includes(key))
+        throw new Error('不可使用保留名称');
+    if (value === undefined) delete row[key];
+    else row[key] = value;
+}
+export function refreshDirty() {
+    work.dirty = Object.keys(tables).filter((key) => !same(work.base[key], work.data[key]));
+    try {
+        if (work.dirty.length)
+            sessionStorage.setItem(
+                cacheKey,
+                JSON.stringify({
+                    base: Object.fromEntries(work.dirty.map((key) => [key, work.base[key]])),
+                    changes: changes(),
+                })
+            );
+        else sessionStorage.removeItem(cacheKey);
+        ui.storageError = false;
+    } catch {
+        ui.storageError = true;
+    }
+}
+export function cachedDraft() {
+    try {
+        return JSON.parse(sessionStorage.getItem(cacheKey));
+    } catch {
+        return null;
+    }
+}
+let group = null;
+export function endGroup() {
+    group = null;
+}
+function checkpoint(label) {
+    const {
+        page,
+        card,
+        supply,
+        tab,
+        pool,
+        recipe,
+        enemy,
+        enemyTab,
+        room,
+        chapterTab,
+        campTab,
+        mapTab,
+        poolGroup,
+    } = ui;
+    return {
+        label,
+        data: copy(work.data),
+        view: {
+            page,
+            card,
+            supply,
+            tab,
+            pool,
+            recipe,
+            enemy,
+            enemyTab,
+            room,
+            chapterTab,
+            campTab,
+            mapTab,
+            poolGroup,
+            ...Object.fromEntries(
+                [
+                    'placementTab',
+                    'limitsTab',
+                    'toneCard',
+                    'soundTab',
+                    'motionTab',
+                    'wordingTab',
+                    'textGroup',
+                    'textKey',
+                    'themeTab',
+                    'tintGroup',
+                    'artworkTab',
+                    'controlKey',
+                    'artRoom',
+                ].map((k) => [k, ui[k]])
+            ),
+        },
+    };
+}
+export function mutate(label, fn, mergeKey) {
+    const before = checkpoint(label);
+    try {
+        fn(work.data);
+    } catch (error) {
+        work.data = before.data;
+        throw error;
+    }
+    if (same(before.data, work.data)) return;
+    if (!mergeKey || mergeKey !== group) {
+        work.undo.push(before);
+        if (work.undo.length > 60) work.undo.shift();
+    }
+    group = mergeKey;
+    work.redo = [];
+    refreshDirty();
+}
+export function travel(direction) {
+    const target = work[direction].pop();
+    if (!target) return;
+    work[direction === 'undo' ? 'redo' : 'undo'].push(checkpoint(target.label));
+    work.data = target.data;
+    Object.assign(ui, target.view, { preview: {} });
+    endGroup();
+    refreshDirty();
+    return target.label;
+}
+
+// Arrays whose members have stable IDs can merge independent edits without relying on row positions.
+// A concurrent reorder, removal, or primitive list change remains a single explicit decision.
+const record = (v) => v && typeof v === 'object' && !Array.isArray(v);
+function merge(base, mine, disk, path, conflicts) {
+    if (same(mine, base)) return disk;
+    if (same(disk, base) || same(disk, mine)) return mine;
+    if ([base, mine, disk].every(record)) {
+        const result = {};
+        for (const key of new Set([
+            ...Object.keys(disk),
+            ...Object.keys(mine),
+            ...Object.keys(base),
+        ])) {
+            const value = merge(base[key], mine[key], disk[key], path + '.' + key, conflicts);
+            if (value !== undefined) result[key] = value;
+        }
+        return result;
+    }
+    if (
+        [base, mine, disk].every(Array.isArray) &&
+        base.every((v) => v?.id) &&
+        [mine, disk].every((list) =>
+            same(
+                list.map((v) => v?.id),
+                base.map((v) => v.id)
+            )
+        )
+    ) {
+        return base.map((v, i) => merge(v, mine[i], disk[i], path + '.' + i, conflicts));
+    }
+    conflicts.push({ path, mine, disk });
+    return mine;
+}
+export function reconcile(snapshot, local = { base: work.base, changes: changes() }) {
+    const disk = published(snapshot);
+    const data = copy(disk);
+    const conflicts = [];
+    for (const [key, row] of Object.entries(local.changes)) {
+        if (Object.hasOwn(tables, key))
+            data[key] = merge(local.base[key], row.catalog, disk[key], key, conflicts);
+    }
+    return { data: copy(data), conflicts };
+}
+export function differences(a, b, path = '', rows = []) {
+    if (same(a, b)) return rows;
+    if (record(a) && record(b)) {
+        for (const key of new Set([...Object.keys(a), ...Object.keys(b)]))
+            differences(a[key], b[key], path ? path + '.' + key : key, rows);
+    } else if (Array.isArray(a) && Array.isArray(b)) {
+        if (
+            [...a, ...b].every((row) => row?.id) &&
+            new Set(b.map((row) => row.id)).size === b.length
+        ) {
+            const ids = (list) => Object.fromEntries(list.map((row) => [row.id, row]));
+            differences(ids(a), ids(b), path, rows);
+            if (
+                same(a.map((v) => v.id).sort(), b.map((v) => v.id).sort()) &&
+                !same(
+                    a.map((v) => v.id),
+                    b.map((v) => v.id)
+                )
+            )
+                rows.push({ path, from: a.map((v) => v.id), to: b.map((v) => v.id) });
+        } else if (a.length === b.length) {
+            a.forEach((v, i) => differences(v, b[i], path + '.' + i, rows));
+        } else rows.push({ path, from: a, to: b });
+    } else rows.push({ path, from: a, to: b });
+    return rows;
+}

@@ -421,7 +421,7 @@
       "b": 213,
       "a": 255
     },
-    "_string": "1",
+    "_string": "—",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
@@ -1318,7 +1318,7 @@
       "b": 145,
       "a": 255
     },
-    "_string": "价值 1 物资点",
+    "_string": "价值 — 物资点",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,

@@ -1,10 +1,94 @@
-# 本地卡牌编辑器验证记录
+# The end 内容工坊验证记录
 
-- 项目：The end，C:/Users/Knock/Desktop/The end
-- 日期：2026-11-14（Asia/Shanghai）
-- 状态：已实现并验证
-- 代码：assets/CardCatalog.ts、assets/SurvivalRules.ts、assets/SurvivalView.ts、tools/card-editor-server.cjs、tools/card-editor/
-- OpenViking：viking://~/resources/projects/the-end/docs/card-editor-verification.md
+2026-12-18 · 技术检查通过，完成桌面和窄屏的界面观察。最终视觉与工作流体验待用户确认。适用版本为当前工作区的 Pink/Cocos 4.0.0-beta.1。归档于 `viking://~/resources/projects/the-end/docs/card-editor-verification.md`。
+
+实现入口为 `tools/card-editor-server.cjs`、`tools/card-editor/`、`tools/check-content.cjs`、`assets/game/core/content/`、`assets/game/infrastructure/GameContentLoader.ts` 和 `assets/game/presentation/dev/EncounterPreview.ts`。[使用说明](card-editor-usage.md) · [接入设计](card-editor-design.md)
+
+## 2026-12-18 · 数值与文案自动联动
+
+已接入本地工程并通过 `npm run verify:web`。本节取代下方旧版手工校对说明。[全量报告](../output/verification/2026-12-18T05-50-51-432Z/report.json) · [原生回归](../output/playwright/production-2026-12-18T05-50-51-432Z/result.json) · [工坊浏览器回归](../output/playwright/production-2026-12-18T05-50-51-432Z/workshop/result.json) · [本机逐卡结果](../output/playwright/value-links-20261218/live.json)
+
+| 验证内容 | 结果 |
+| --- | --- |
+| 数据来源 | [字段清单](../output/playwright/value-links-20261218/binding-audit.json)含 53 处文案、33 种命名引用，合计 82 个引用位置。28 张卡共 45 处，营地 4 处、兼容路线 2 处、备用物资 1 处、界面文案 1 处。检查 13 张表中含汉字的文本，去除占位符后没有残留阿拉伯数字。专名中的中文数词按名称保留 |
+| 真实联动 | 「翻找行囊」草稿上限从 10 调到 13，简述和详情、悬停与原生手牌同步显示 13。只有规则表待保存。已保存版本保持 10。测试还调整技能开场格挡、拾荒磁石、备用物资、拳法与蓄势，核对渲染、保存、重载和导入 |
+| 旧文案与存档 | [迁移前后同种子对照](../output/playwright/value-links-20261218/save-parity.json)覆盖首领、撤离与失败，逐步比较 257 次状态，旧写新读 257 次、新写旧读 257 次均一致。默认卡牌文字仅翻找行囊由过时的 6 改成规则值 10，卡牌效果、起手和配方未变。更改卡牌伤害仍会触发兼容性检查 |
+| 工程与引擎 | 内容、资源、架构、两项类型检查、Pink Web Desktop 导出、293 项测试通过。实际游戏 18 组检查，257 条命令和 438 次画布输入通过。构建器仍提示 Browserslist 数据较旧，未更新依赖 |
+| 编辑界面 | 16 组浏览器检查，48 张截图。216 个登记数值、691 条文案与标签、320 个颜色项无缺项。原生标签逐项替换命中 67/67。桌面及窄视口、旧稿导入和冲突合并通过。正式入口另查 79 张牌，未发现未解析标记和输入溢出 |
+| 资源范围 | 12 个预制体仅改动 33 个动态标签的 `_string` 占位文本，结构、布局和资源引用不变。已确认存在的旧生成脚本同步移除样例数值。实际值仍由界面组件按游戏状态投影 |
+
+关键实现位于 `assets/game/core/content/{RuleText,CardText,WorldText,GameText}.ts`、`assets/game/infrastructure/RunSaveCodec.ts`、`tools/card-editor/{auto-links.mjs,value-fields.js,word-examples.js,proofread.js}`。回归入口为 `tests/value-text.test.cjs` 和 `tools/test-workshop-web.cjs`。自动识别只覆盖语义明确的短语，新句式与有歧义的数值可用「＋数值」选择来源。未测试全部自定义文案、手机真机或所有历史自建卡库。
+
+[正式卡面](../output/playwright/value-links-20261218/live-hand.png) · [编辑与来源](../output/playwright/value-links-20261218/live-field.png) · [数值选择](../output/playwright/value-links-20261218/live-picker.png) · [联动查询](../output/playwright/value-links-20261218/live-list.png) · [10 与 13 的对照](../output/playwright/value-links-20261218/linked-limit-comparison.png) · [实际战斗手牌](../output/playwright/value-links-20261218/linked-limit-native.png) · [移动视口](../output/playwright/value-links-20261218/live-mobile.png)
+
+归档沿用 `viking://~/resources/projects/the-end/docs/card-editor-controls-20261218/`。本轮结果为 `linked-workshop`、`binding-audit`、`save-parity`、`live` 和对应界面截图。
+
+## 2026-12-18 · 13 表与 16 页早期记录
+
+该阶段 `npm run verify:web` 全通过。[全量报告](../output/verification/2026-12-18T05-02-45-346Z/report.json) · [原生操作](../output/playwright/production-2026-12-18T05-02-45-346Z/result.json) · [工坊操作与截图](../output/playwright/production-2026-12-18T05-02-45-346Z/workshop/result.json) · [本机正式入口](../output/playwright/authoring-20261218/live-final.json)
+
+| 检查项 | 结果 |
+| --- | --- |
+| 工程与规则 | 13 张数据表，79 张卡、6 条配方、21 种怪物、68 个房间。资源、架构、规则类型和引擎类型检查通过。`284/284` 项自动测试通过，含 `tests/authoring.test.cjs` 的换架、出牌周期、奖励、多组极值地图、存档、图集、分页和替换标记校验 |
+| Pink 导出与原生操作 | Web Desktop 成功，构建时提示 Browserslist 数据较旧。原生回归 18 组，257 条游戏命令、438 次画布输入。普通入口、读取内容表、音效与配乐、首领、裂隙撤离、失败重试和读档通过 |
+| 工坊 | 15 组浏览器检查、46 张截图，1440 × 900、1024 × 768、390 × 844、360 × 760 下 16 页均未检测到表单横向溢出。验证原生试玩、跨表保存、逐表备份、旧八表导入、撤销重做、重载、冲突和移动抽屉 |
+| 输入覆盖 | `tools/test-workshop-web.cjs` 在页面逐项找到了 216 个登记数值参数、679 条文案与原生标签、320 个颜色项，未找到缺失控件或无效默认值。数值计数只包含 `tools/card-editor/authoring.cjs` 登记的通用参数，不含每张牌、配方、房间和怪物各自的表单 |
+| 真实显示 | 独立改变文字、存档图标、手牌悬停、出牌时长、主题、首步、房间背景与对话，通过真实引擎组件、运行时数据和试牌伤害观察结果。原生静态标签在一次性预览中逐一换成唯一标记，67/67 在导出场景中找到，磁盘修订号不变 |
+| 现有数据 | 本轮工作前的八张表逐字段核对，旧值未变化。正式 `cards.json` 与 `enemies.json` 文件逐字节一致，起手保留 4 张投石和 4 张护住要害。旧主题中部分历史尺寸改用实际原生显示值。正式美术、骨骼、场景和玩家进度未被网页改写 |
+
+### 交叉检查
+
+- [重构前后对照](../output/playwright/authoring-20261218/gameplay-parity.json)使用重构前的本地源码与同一套牌。种子 17 的首领线 116 步，33 的撤离线 121 步，19 的失败线 20 步。逐步检查游戏状态与命令结果，并让两个版本双向读档。共 257 步一致，240 个种子的默认地图一致。92 个卡面模型增加了 `keywordIds` 供展示逻辑识别语义，其他可见字段一致。此结果仅覆盖默认值与所选样例，调整稳定编号、槽位和上限仍可能影响旧存档。
+- [地图压力检查](../output/playwright/authoring-20261218/map-sweep.json)采用 48、49、56、60、71、72 个节点，3 和 4 条首领分支，原值与两端极值各 80 个种子，2,880 张均通过真实地图存档校验，起始区都有战斗。1,840 张未放满营火预算，预算受可用低危地点限制，预览显示实际数与预算。
+- [逐行核对](../output/playwright/authoring-20261218/authoring-coverage.json)覆盖 79 张牌、21 个物种、68 个房间与 6 条配方。网页控件、卡名和已有默认卡面未检测到缺项或裁切。实际本机服务逐一核对 53 项图标绑定，供选图集含 56 枚图标。
+- [原文差异](../output/playwright/authoring-20261218/copy-review.png)集中在「翻找行囊」。简述与详情写着上限 6 张，`limits.combat.handLimit` 为 10，`CombatRules.ts` 按后者抽牌。该阶段保留原数据。后续已切换为 `{handLimit}`，见文首最新验证。
+- [原生标签复核](../output/playwright/authoring-20261218/native-labels.json)首次发现工作台和入场弹窗包含额外宿主，12 条文案未写入。`LabyrinthInterface.ts` 改为先定位宿主内的预制体，保留直挂节点和同名标签的序号。已将全量替换测试加入工坊回归。同时修复了快捷搜索回车触发颜色选择器的问题，冲突测试等待实际合并界面出现后再检查行数。
+
+### 可视复核
+
+[卡牌主界面](../output/playwright/authoring-20261218/live-cards.png) · [卡面排版](../output/playwright/authoring-20261218/live-layout.png) · [拳法组合](../output/playwright/authoring-20261218/live-combos.png) · [文案](../output/playwright/authoring-20261218/live-texts.png) · [图标选择](../output/playwright/authoring-20261218/live-controls.png) · [换图](../output/playwright/authoring-20261218/live-artwork.png) · [试听](../output/playwright/authoring-20261218/live-sound.png) · [动效](../output/playwright/authoring-20261218/live-motion.png) · [窄屏](../output/playwright/authoring-20261218/live-mobile-layout.png)
+
+界面观察基于桌面 Chrome 和窄视口。没有覆盖手机真机、所有浏览器或断电情况下的跨文件替换。试听与动效节奏示意不能代替游戏内主观验收。现有美术定稿与待验收内容仍按项目美术规范区分。验证资料沿用 `viking://~/resources/projects/the-end/docs/card-editor-controls-20261218/`，其中 `live-layout`、`live-controls`、`live-combos`、`live-texts`、`live-sound`、`live-motion`、`live-artwork`、`live-mobile-layout` 为本轮界面观察。
+
+## 早期八表版本记录
+
+`npm run verify:web` 在 2026-12-18 02:09 至 02:15（Asia/Shanghai）完成。[全量报告](../output/verification/2026-12-17T18-09-11-891Z/report.json) · [原生浏览器结果](../output/playwright/production-2026-12-17T18-09-11-891Z/result.json) · [工坊验证与截图清单](../output/playwright/production-2026-12-17T18-09-11-891Z/workshop/result.json)
+
+| 检查项 | 结果 |
+| --- | --- |
+| 配置、资源、架构、核心和引擎类型 | 全通过。工坊首次检查读取 8 张表、79 张牌、6 条配方、21 种怪物、68 个房间 |
+| 自动测试 | 273/273，含 `tests/workshop.test.cjs` 新增 10 项。覆盖第八张表替换失败后逆序回滚、修订冲突、无关表保护、图集帧、试牌隔离、修改首领房间后的原生规则与存档往返 |
+| Pink 导出 | Web Desktop 构建成功，构建器报告 Browserslist 的 caniuse-lite 数据已过期。未升级引擎依赖 |
+| 既有原生回归 | `tools/test-production-web.cjs` 完成普通启动、卡库和怪物分表、音效与音乐、种子 17 首领、33 裂隙和 19 战败。257 条对照命令、438 次画布输入，报告错误列表为空 |
+| 内容工坊 | `tools/test-workshop-web.cjs` 通过 10 组浏览器检查，记录 32 张图。覆盖 1440×900、1024×768、390×844、360×760 的 11 页表单宽度，含抽屉选牌、快捷键、恢复、冲突选择、备份、导入和导出 |
+| 本地正式数据 | 工坊测试的所有写入均使用临时副本。正式卡库另有一次独立保存，已保留最新 8 张起手。怪物、章节、遭遇和生成地图的文件摘要与工作前一致。营地、上限和奖励表新增可调参数，原有字段数值未改 |
+
+## 起手配置变更与复测
+
+首轮 [01:53 的验证](../output/verification/2026-12-17T17-53-34-870Z/report.json) 启动时，卡库为 5 张投石、4 张护住要害、1 张蚀血。01:55 检测到独立保存。与该次备份逐项对比，投石由 5 张调为 4 张，蚀血从起手移出。卡库仍保留蚀血定义。新一轮按这一版八张牌构建并验证，前后卡库文件摘要一致。
+
+复测时，旧脚本中 7 项依赖特定洗牌、固定牌数或弃选战斗牌的操作。现在 `tests/ashen-labyrinth.test.cjs` 只在需要原蚀血起手的机制和十七层兼容路径中固定该组输入。`tests/shelter-summary.test.cjs` 按当前配置逐张核对返营后的起手。`tests/fixtures/campaign.cjs` 在缺少初始蚀血的情况下，会通过真实奖励命令选取低费直接攻击。现行主线没有注入旧牌组、强制胜利或跳过双怪读档。种子 17 的旧操作跳过所有战斗奖励会战败，新操作获得重击后可通关。此结果仅验证给定种子的可玩流程。
+
+## 验证如何判定
+
+1. 在独立的八表副本同时调牌、改图、改起手、配方、怪物、双怪分位生命、营地、房间、地图和限制。故意令回合抽牌超过手牌上限，确认保存被拦截。改回合法值，查看八表差异。保存前后分别核对所有磁盘文件和备份。
+2. 在「试牌」给沉锚搭配追击和基础躲避，对手选独眼石巨人。通过原生画布点击出牌和目标，实际扣血 19，体力从 5 减到 3。附加镇静 4，按当回合上限实际生效 3 层。切到「试玩此怪物」后恢复完整起手配置，验证临时手牌不会串入下一次试玩。
+3. 八表草稿进入灰灯蛾首战。核对初始生命 39、56 节点、灰灯蛾生命 26 和普攻 6、沉锚起手 3 张、每回合抽 3 张、体力 5、基础伤害 19、指定盾矛插画、备用物资价值 7 与战胜奖励 9。均为临时测试值。试玩后没有写文件或备份。显式保存后生成八份备份，重读一致。
+4. 在另一轮测试中同时运行两份不同的临时快照，核对初始生命和物资点、怪物生命与奖励、起手数、备用物资价值互不干扰。重复编组修改一行血量，另一行即时同步。验证外部文件变动与草稿可按字段合并。
+5. 此次早期测试中「翻找行囊」的简述和详细描述仍写 6 张，手牌上限配置为 10 张。实测校对显示两条建议且不会自动改写。接受建议后可撤销。校对仅处理可识别的数字短语。
+
+## 界面观察与边界
+
+[改版前](../output/playwright/workshop-20261218/before.png) · [新版卡牌页](../output/playwright/workshop-20261218/current/studio.png) · [手机宽度](../output/playwright/workshop-20261218/current/live-390.png) · [怪物方案](../output/playwright/workshop-20261218/current/live-enemies.png) · [掉落分布](../output/playwright/workshop-20261218/current/live-drops.png) · [地图预览](../output/playwright/workshop-20261218/current/live-extraction.png) · [原生试牌](../output/playwright/production-2026-12-17T18-09-11-891Z/workshop/trial-hand.png) · [更改记录](../output/playwright/production-2026-12-17T18-09-11-891Z/workshop/changes.png)
+
+通过 7460 本机入口只读遍历 79 张卡的表单、21 种怪物、68 个房间和 6 条配方。修复长文本被裁和衍生牌名跨行拆分后，1440×900 下未发现标题和效果容器越界。极长文案仍会折叠，完整文字可在「说明」查看。桌面主编辑页同时显示当前牌、常调数值和卡库选中行。奖励池宽屏为五列，390 像素为两列。地图图标调整了深色背景下的对比度。网页使用已选帘形预览，稀有与罕见两色尚待原生成品验收。窄屏结果来自桌面 Chrome 的视口测试，未覆盖手机真机或所有浏览器。跨文件替换有失败恢复和备份，不能保证断电原子性。
+
+首轮界面与浏览器记录归档目录为 `viking://~/resources/projects/the-end/docs/card-editor-controls-20261218/`。归档中的首轮截图用于对照，本轮 13 表验证见文首的最新报告。
+
+---
+
+<details>
+<summary>2026-11 历史记录，旧入口和旧规则仅供追溯</summary>
 
 ## 2026-11-27 · 类型搜索、奖励与插画控件
 
@@ -63,3 +147,5 @@ Pink/Cocos Web Desktop 构建、类型和架构检查通过。种子 17 原生�
 | 清理 | 测试牌已删除，原始八张定义与固定奖励恢复 |
 
 完整记录：output/card-editor-verification.json。截图：output/playwright/card-editor-*.png。浏览器驱动：tools/browser-card-editor.js.txt；规则和接口测试：tests/card-editor.test.cjs、tests/survival.test.cjs。
+
+</details>
