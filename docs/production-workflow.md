@@ -1,5 +1,9 @@
 # The end 开发与交付流程
 
+## 2026-12-20 · 四面骰发布分支
+
+新增 `npm run check:suits`、`npm run test:suits`、`npm run balance:suits -- 256`，分别检查四张规则表、聚焦回归与战斗录数。`npm run check:content` 同时检查原有表和四面骰表。`npm run build:web` 使用原生 Pink 导出及项目级桌面视口设置，完成后用 `npm run test:suits:web` 验证新局。新分支触点与场景证据见[验证记录](four-suit-verification.md)。
+
 2026-12-18，适用于 Pink/Cocos 4.0.0-beta.1 项目。状态为本地工程流程已接入，玩法、画面和发行决策仍需单独确认。归档于 `viking://~/resources/projects/the-end/docs/production-workflow.md`。
 
 ## 如何选检查

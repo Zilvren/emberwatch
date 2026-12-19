@@ -1,5 +1,7 @@
 # 四面骰 · 第三主流派的六套候选
 
+**2026-12-20 · 分支实施记录。** 重做版采用对子流的 17 个位置，与染牌、轮转并存。基础牌留有同名伙伴，抓牌和删牌都改变配对机会。其他五套保留为备选。下文为选型时的概念稿，现行数字见[牌表](../../assets/game/core/content/four-suit-cards.json)和[同牌数测试](../four-suit-verification.md)。
+
 项目《The end》 · 2026-12-20（Asia/Shanghai） · V2.6 选型草案
 
 [交互对照与数值试算](four-suit-die-third-archetype-options.html) · [职业卡池与 12 张起手](four-suit-die-card-pool.md) · [染牌与轮转评审页](four-suit-die-card-pool-review.html#starter)

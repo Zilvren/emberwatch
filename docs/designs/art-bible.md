@@ -1,5 +1,7 @@
 # The end 全项目美术规范
 
+**2026-12-20 · 四面骰分支实装。** [营地](../../assets/ashen-labyrinth/interface/starlit-camp.png)以 D1 外墙和 1＋ 门高为准，星光外墙保持冷色，方尖碑照亮书、天平与箱包。[冷光对照](ui/camp-oblique/cool-silver.png)供回看。触屏竖向、近方形及超宽画面分别有独立构图，见 `GateCampLayout` 与 `CampFraming`。战斗采用 C 越肩，主角和 30 种敌人均为原生二维无色白模。手牌模板保留既有帘形和稀有度，原花色、染色、当令和敌方警示分开标记。76 张功能插画与对应升级版共用。所有新画稿仍待玩家视觉验收。见[实装范围](four-suit-rebuild.md)。
+
 **正式执行 · 第一版 · 2026-12-17**
 
 适用范围包括游戏内全部画面、动画、特效、图标、卡牌、插画，以及对外展示游戏内容的视觉素材。归档于 `viking://~/resources/projects/the-end/designs/art-bible.md`。

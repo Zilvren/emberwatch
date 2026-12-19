@@ -1,5 +1,7 @@
 # The end 素材生产与原生接入规格
 
+**2026-12-20 · 四面骰资源更新。** 营地改用 `assets/ashen-labyrinth/interface/starlit-*.png`、`keeper-stars.png` 与 `skill-slate*.png`。旧火光材质、拼接扩边和旧图已从新分支撤下。战场原画及白模在 `assets/resources/art/shoulder/`，卡内画在 `assets/resources/art/suit-paintings/`。使用 Pink 原生 `.meta`、预加载和分帧。见[本版规格](four-suit-rebuild.md)。
+
 ## 2026-12-17 · 手牌模板与窗帘交付
 
 适用项目为 The end，现行模板参数取自原生实现，用户确认[手牌模板定稿](ui/hand-template-final.png)。武器 05 B、物资 02 B，暗灰布面与 02 缝边。成品纹理待制作。首要原则见[美术规范](art-bible.md)。插画内容待重做，模板与插画应可独立替换。

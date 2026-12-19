@@ -1,5 +1,11 @@
 # The end 游戏架构
 
+## 2026-12-20 · 四面骰分支
+
+`GameDirector` 在组合根选择 `FOUR_SUIT_SCENARIO` 与 `FourSuitSaves`。常规 Web 新旅程走 v2。兼容模式和旧工坊试牌显式使用 v1。历史程序接口直接构造 `SurvivalGame` 或 `GameSession` 保留旧章节默认参数，测试新章节时显式传入 `FOUR_SUIT_SCENARIO`。
+
+`SurvivalGame` 按章节选择不可变内容视图，顶层规则类继续通过端口协作。战斗命令由 `CombatRules` 交给 `SuitBattleFlow`，后者绑定 `SuitCombat` 的玩家事件与 `EncounterEngine` 的怪物反应。命令结束后续算任务、待选项、已行动敌人、骰面与实例牌状态保存在 `Battle`。UI 读取 `GameReadModel` 与纯查询。四张新增表、预览与独立存档详见[重做设计](designs/four-suit-rebuild.md)。
+
 适用项目为 The end，Pink/Cocos 4.0.0-beta.1。更新于 2026-12-18。当前状态为工程实现，产品改动另行评审。归档于 `viking://~/resources/projects/the-end/docs/architecture.md`。
 
 ## 先看一次操作

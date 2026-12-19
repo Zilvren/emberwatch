@@ -1,5 +1,7 @@
 # 四面骰职业卡池 V2.6 · 初始牌组与构筑评审
 
+**2026-12-20 · 分支实施记录。** 保留本稿作为 V2.6 来源。重做分支将 17 个位置用于对子，补完 15 个通用位置，实装 72 张奖励及升级。实现以[新职业说明](four-suit-rebuild.md)及[正式牌表](../../assets/game/core/content/four-suit-cards.json)为准。下文待选与历史牌面不直接作为实机参数。
+
 《The end》 · 2026-12-20（Asia/Shanghai） · 设计评审稿
 
 [查看起手和卡表](four-suit-die-card-pool-review.html#starter) · [第三主流派备选](four-suit-die-third-archetype-options.md) · [混色轮转 19+4 确认卡表](../../output/design/four-suit-die-mixed-rotation-confirmed-20261220.md) · [历次评审与测算](four-suit-die-class-review.md)

@@ -1,0 +1,1071 @@
+{
+  "project": "The end",
+  "date": "2026-12-20",
+  "revision": "2d53ceadcf591247d754c38b7a4328a216b98d06",
+  "command": "node tools/balance/suit-builds.cjs 64 --live",
+  "cases": 19648,
+  "count": 64,
+  "notes": [
+    "New standard full-health run for every encounter, no upgrades, relics, camp skills or carryover. Same seeds for every deck.",
+    "Each main +6 has 4 common and 2 rare, with 2 attacks, 3 skills and 1 power. Swaps are single-slot tests.",
+    "Sequence estimates the next visible action, immediate uses only the current action. Race lowers defense weight. Trials cannot draw or access the live RNG.",
+    "Invest raises the valuation of all early powers equally. Position only changes B12 by projecting one additional visible step. These are sensitivity checks.",
+    "First payoff: dyed 21, 12 after a dyed-on-suit play, or 04 with a dyed match; enhanced 05/22 or spent 49 credit; 10 with pair or 14 chase; starter on-suit B3.",
+    "Loss capped at initial health on death. Early wins shorten trigger windows. Results describe these policies and lists, not acquisition odds or human win rates."
+  ],
+  "seeds": [
+    2654435769,
+    1013904242,
+    3668340011,
+    2027808484,
+    387276957,
+    3041712726,
+    1401181199,
+    4055616968,
+    2415085441,
+    774553914,
+    3428989683,
+    1788458156,
+    147926629,
+    2802362398,
+    1161830871,
+    3816266640,
+    2175735113,
+    535203586,
+    3189639355,
+    1549107828,
+    4203543597,
+    2563012070,
+    922480543,
+    3576916312,
+    1936384785,
+    295853258,
+    2950289027,
+    1309757500,
+    3964193269,
+    2323661742,
+    683130215,
+    3337565984,
+    1697034457,
+    56502930,
+    2710938699,
+    1070407172,
+    3724842941,
+    2084311414,
+    443779887,
+    3098215656,
+    1457684129,
+    4112119898,
+    2471588371,
+    831056844,
+    3485492613,
+    1844961086,
+    204429559,
+    2858865328,
+    1218333801,
+    3872769570,
+    2232238043,
+    591706516,
+    3246142285,
+    1605610758,
+    4260046527,
+    2619515000,
+    978983473,
+    3633419242,
+    1992887715,
+    352356188,
+    3006791957,
+    1366260430,
+    4020696199,
+    2380164672
+  ],
+  "decks": {
+    "starter": [],
+    "dye": [
+      "04",
+      "21",
+      "40",
+      "56",
+      "12",
+      "66"
+    ],
+    "rotation": [
+      "05",
+      "22",
+      "37",
+      "38",
+      "43",
+      "49"
+    ],
+    "pairs": [
+      "01",
+      "20",
+      "23",
+      "59",
+      "10",
+      "14"
+    ],
+    "mixed": [
+      "04",
+      "21",
+      "37",
+      "56",
+      "43",
+      "49"
+    ],
+    "dye50": [
+      "04",
+      "21",
+      "40",
+      "56",
+      "12",
+      "50"
+    ],
+    "rotation42": [
+      "05",
+      "22",
+      "37",
+      "38",
+      "42",
+      "49"
+    ],
+    "pairs03": [
+      "01",
+      "20",
+      "23",
+      "03",
+      "10",
+      "14"
+    ],
+    "dyeEngines": [
+      "04",
+      "21",
+      "40",
+      "56",
+      "50",
+      "66"
+    ],
+    "rotationEngines": [
+      "05",
+      "22",
+      "37",
+      "38",
+      "30",
+      "49"
+    ],
+    "pairEngines": [
+      "01",
+      "20",
+      "23",
+      "59",
+      "27",
+      "14"
+    ],
+    "pairs27": [
+      "01",
+      "20",
+      "23",
+      "59",
+      "10",
+      "27"
+    ]
+  },
+  "results": {
+    "sequence": {
+      "b12": {
+        "starter": {
+          "cases": 64,
+          "meanLoss": 62.53,
+          "medianLoss": 64,
+          "survivedPct": 12.5,
+          "turns": 10.69
+        },
+        "dye": {
+          "cases": 64,
+          "meanLoss": 52.98,
+          "medianLoss": 55,
+          "survivedPct": 71.88,
+          "turns": 9.27
+        },
+        "rotation": {
+          "cases": 64,
+          "meanLoss": 59.11,
+          "medianLoss": 64,
+          "survivedPct": 46.88,
+          "turns": 9.72
+        },
+        "pairs": {
+          "cases": 64,
+          "meanLoss": 44,
+          "medianLoss": 44,
+          "survivedPct": 98.44,
+          "turns": 8.38
+        },
+        "mixed": {
+          "cases": 64,
+          "meanLoss": 52.92,
+          "medianLoss": 53,
+          "survivedPct": 78.13,
+          "turns": 9.3
+        },
+        "dye50": {
+          "cases": 64,
+          "meanLoss": 59.63,
+          "medianLoss": 64,
+          "survivedPct": 46.88,
+          "turns": 10.03
+        },
+        "rotation42": {
+          "cases": 64,
+          "meanLoss": 53.03,
+          "medianLoss": 55,
+          "survivedPct": 79.69,
+          "turns": 8.77
+        },
+        "pairs03": {
+          "cases": 64,
+          "meanLoss": 45.69,
+          "medianLoss": 45,
+          "survivedPct": 96.88,
+          "turns": 8.38
+        },
+        "dyeEngines": {
+          "cases": 64,
+          "meanLoss": 54.56,
+          "medianLoss": 55,
+          "survivedPct": 71.88,
+          "turns": 9.52
+        },
+        "rotationEngines": {
+          "cases": 64,
+          "meanLoss": 46.61,
+          "medianLoss": 47,
+          "survivedPct": 92.19,
+          "turns": 9.23
+        },
+        "pairEngines": {
+          "cases": 64,
+          "meanLoss": 44.02,
+          "medianLoss": 44,
+          "survivedPct": 98.44,
+          "turns": 8.94
+        },
+        "pairs27": {
+          "cases": 64,
+          "meanLoss": 46.42,
+          "medianLoss": 46,
+          "survivedPct": 95.31,
+          "turns": 9.36
+        }
+      },
+      "normal": {
+        "starter": {
+          "cases": 192,
+          "meanLoss": 3.3,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.58
+        },
+        "dye": {
+          "cases": 192,
+          "meanLoss": 3.23,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.45
+        },
+        "rotation": {
+          "cases": 192,
+          "meanLoss": 3.15,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.4
+        },
+        "pairs": {
+          "cases": 192,
+          "meanLoss": 3.35,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.35
+        },
+        "mixed": {
+          "cases": 192,
+          "meanLoss": 3.31,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.45
+        },
+        "dye50": {
+          "cases": 192,
+          "meanLoss": 4.22,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.63
+        },
+        "rotation42": {
+          "cases": 192,
+          "meanLoss": 2.99,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.33
+        },
+        "pairs03": {
+          "cases": 192,
+          "meanLoss": 3.62,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.28
+        },
+        "dyeEngines": {
+          "cases": 192,
+          "meanLoss": 3.69,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.74
+        },
+        "rotationEngines": {
+          "cases": 192,
+          "meanLoss": 3.19,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.54
+        },
+        "pairEngines": {
+          "cases": 192,
+          "meanLoss": 3.5,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.6
+        },
+        "pairs27": {
+          "cases": 192,
+          "meanLoss": 3.28,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.49
+        }
+      },
+      "elite": {
+        "starter": {
+          "cases": 192,
+          "meanLoss": 12.14,
+          "medianLoss": 11,
+          "survivedPct": 100,
+          "turns": 5.24
+        },
+        "dye": {
+          "cases": 192,
+          "meanLoss": 13.68,
+          "medianLoss": 14,
+          "survivedPct": 100,
+          "turns": 5.05
+        },
+        "rotation": {
+          "cases": 192,
+          "meanLoss": 13.96,
+          "medianLoss": 15,
+          "survivedPct": 100,
+          "turns": 4.93
+        },
+        "pairs": {
+          "cases": 192,
+          "meanLoss": 11.52,
+          "medianLoss": 11,
+          "survivedPct": 100,
+          "turns": 4.55
+        },
+        "mixed": {
+          "cases": 192,
+          "meanLoss": 13.99,
+          "medianLoss": 15,
+          "survivedPct": 100,
+          "turns": 4.88
+        },
+        "dye50": {
+          "cases": 192,
+          "meanLoss": 15.85,
+          "medianLoss": 16,
+          "survivedPct": 100,
+          "turns": 5.38
+        },
+        "rotation42": {
+          "cases": 192,
+          "meanLoss": 13.04,
+          "medianLoss": 13,
+          "survivedPct": 100,
+          "turns": 4.66
+        },
+        "pairs03": {
+          "cases": 192,
+          "meanLoss": 11.98,
+          "medianLoss": 12,
+          "survivedPct": 100,
+          "turns": 4.54
+        },
+        "dyeEngines": {
+          "cases": 192,
+          "meanLoss": 15.07,
+          "medianLoss": 15,
+          "survivedPct": 100,
+          "turns": 5.27
+        },
+        "rotationEngines": {
+          "cases": 192,
+          "meanLoss": 12.98,
+          "medianLoss": 13,
+          "survivedPct": 100,
+          "turns": 5.01
+        },
+        "pairEngines": {
+          "cases": 192,
+          "meanLoss": 11.32,
+          "medianLoss": 11,
+          "survivedPct": 100,
+          "turns": 4.89
+        },
+        "pairs27": {
+          "cases": 192,
+          "meanLoss": 10.07,
+          "medianLoss": 9,
+          "survivedPct": 100,
+          "turns": 4.94
+        }
+      },
+      "boss": {
+        "starter": {
+          "cases": 320,
+          "meanLoss": 43.05,
+          "medianLoss": 42,
+          "survivedPct": 77.81,
+          "turns": 9.8
+        },
+        "dye": {
+          "cases": 320,
+          "meanLoss": 38.94,
+          "medianLoss": 38,
+          "survivedPct": 93.75,
+          "turns": 8.29
+        },
+        "rotation": {
+          "cases": 320,
+          "meanLoss": 41.41,
+          "medianLoss": 40,
+          "survivedPct": 89.38,
+          "turns": 8.23
+        },
+        "pairs": {
+          "cases": 320,
+          "meanLoss": 33.52,
+          "medianLoss": 33,
+          "survivedPct": 99.69,
+          "turns": 7.44
+        },
+        "mixed": {
+          "cases": 320,
+          "meanLoss": 38.34,
+          "medianLoss": 38,
+          "survivedPct": 95.31,
+          "turns": 8.27
+        },
+        "dye50": {
+          "cases": 320,
+          "meanLoss": 43.75,
+          "medianLoss": 43,
+          "survivedPct": 87.81,
+          "turns": 8.95
+        },
+        "rotation42": {
+          "cases": 320,
+          "meanLoss": 37.6,
+          "medianLoss": 38,
+          "survivedPct": 95.94,
+          "turns": 7.67
+        },
+        "pairs03": {
+          "cases": 320,
+          "meanLoss": 34.48,
+          "medianLoss": 33,
+          "survivedPct": 99.38,
+          "turns": 7.44
+        },
+        "dyeEngines": {
+          "cases": 320,
+          "meanLoss": 40.17,
+          "medianLoss": 39,
+          "survivedPct": 93.44,
+          "turns": 8.16
+        },
+        "rotationEngines": {
+          "cases": 320,
+          "meanLoss": 35.01,
+          "medianLoss": 35,
+          "survivedPct": 98.44,
+          "turns": 8.42
+        },
+        "pairEngines": {
+          "cases": 320,
+          "meanLoss": 33.11,
+          "medianLoss": 34,
+          "survivedPct": 99.69,
+          "turns": 7.94
+        },
+        "pairs27": {
+          "cases": 320,
+          "meanLoss": 35.43,
+          "medianLoss": 35,
+          "survivedPct": 99.06,
+          "turns": 8.38
+        }
+      }
+    },
+    "immediate": {
+      "b12": {
+        "starter": {
+          "cases": 64,
+          "meanLoss": 64,
+          "medianLoss": 64,
+          "survivedPct": 0,
+          "turns": 11.44
+        },
+        "dye": {
+          "cases": 64,
+          "meanLoss": 62.36,
+          "medianLoss": 64,
+          "survivedPct": 14.06,
+          "turns": 10.61
+        },
+        "rotation": {
+          "cases": 64,
+          "meanLoss": 62.16,
+          "medianLoss": 64,
+          "survivedPct": 18.75,
+          "turns": 8.95
+        },
+        "pairs": {
+          "cases": 64,
+          "meanLoss": 61.47,
+          "medianLoss": 64,
+          "survivedPct": 25,
+          "turns": 11.3
+        },
+        "mixed": {
+          "cases": 64,
+          "meanLoss": 62.97,
+          "medianLoss": 64,
+          "survivedPct": 14.06,
+          "turns": 10.06
+        }
+      },
+      "normal": {
+        "starter": {
+          "cases": 192,
+          "meanLoss": 3.28,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.65
+        },
+        "dye": {
+          "cases": 192,
+          "meanLoss": 2.98,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.63
+        },
+        "rotation": {
+          "cases": 192,
+          "meanLoss": 3.27,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.5
+        },
+        "pairs": {
+          "cases": 192,
+          "meanLoss": 2.7,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.54
+        },
+        "mixed": {
+          "cases": 192,
+          "meanLoss": 3.06,
+          "medianLoss": 3,
+          "survivedPct": 100,
+          "turns": 3.67
+        }
+      },
+      "elite": {
+        "starter": {
+          "cases": 192,
+          "meanLoss": 12.44,
+          "medianLoss": 11,
+          "survivedPct": 100,
+          "turns": 5.64
+        },
+        "dye": {
+          "cases": 192,
+          "meanLoss": 13.92,
+          "medianLoss": 15,
+          "survivedPct": 100,
+          "turns": 5.25
+        },
+        "rotation": {
+          "cases": 192,
+          "meanLoss": 15.89,
+          "medianLoss": 16,
+          "survivedPct": 100,
+          "turns": 4.84
+        },
+        "pairs": {
+          "cases": 192,
+          "meanLoss": 11.66,
+          "medianLoss": 11,
+          "survivedPct": 100,
+          "turns": 4.81
+        },
+        "mixed": {
+          "cases": 192,
+          "meanLoss": 15.54,
+          "medianLoss": 16,
+          "survivedPct": 100,
+          "turns": 5.07
+        }
+      },
+      "boss": {
+        "starter": {
+          "cases": 320,
+          "meanLoss": 45.32,
+          "medianLoss": 47,
+          "survivedPct": 69.38,
+          "turns": 10.34
+        },
+        "dye": {
+          "cases": 320,
+          "meanLoss": 42.31,
+          "medianLoss": 41,
+          "survivedPct": 81.56,
+          "turns": 9.02
+        },
+        "rotation": {
+          "cases": 320,
+          "meanLoss": 43.72,
+          "medianLoss": 43,
+          "survivedPct": 83.44,
+          "turns": 8.08
+        },
+        "pairs": {
+          "cases": 320,
+          "meanLoss": 38.79,
+          "medianLoss": 37,
+          "survivedPct": 85,
+          "turns": 8.56
+        },
+        "mixed": {
+          "cases": 320,
+          "meanLoss": 40.42,
+          "medianLoss": 38,
+          "survivedPct": 82.5,
+          "turns": 8.65
+        }
+      }
+    },
+    "race": {
+      "b12": {
+        "starter": {
+          "cases": 64,
+          "meanLoss": 60.5,
+          "medianLoss": 64,
+          "survivedPct": 48.44,
+          "turns": 7.33
+        },
+        "dye": {
+          "cases": 64,
+          "meanLoss": 56.42,
+          "medianLoss": 58,
+          "survivedPct": 70.31,
+          "turns": 6.28
+        },
+        "rotation": {
+          "cases": 64,
+          "meanLoss": 53.52,
+          "medianLoss": 55,
+          "survivedPct": 73.44,
+          "turns": 6.33
+        },
+        "pairs": {
+          "cases": 64,
+          "meanLoss": 53.31,
+          "medianLoss": 55,
+          "survivedPct": 95.31,
+          "turns": 6.11
+        },
+        "mixed": {
+          "cases": 64,
+          "meanLoss": 50.44,
+          "medianLoss": 52,
+          "survivedPct": 81.25,
+          "turns": 6.66
+        }
+      },
+      "normal": {
+        "starter": {
+          "cases": 192,
+          "meanLoss": 8.2,
+          "medianLoss": 7,
+          "survivedPct": 100,
+          "turns": 3.08
+        },
+        "dye": {
+          "cases": 192,
+          "meanLoss": 8.43,
+          "medianLoss": 10,
+          "survivedPct": 100,
+          "turns": 3.1
+        },
+        "rotation": {
+          "cases": 192,
+          "meanLoss": 8.05,
+          "medianLoss": 7,
+          "survivedPct": 100,
+          "turns": 3.08
+        },
+        "pairs": {
+          "cases": 192,
+          "meanLoss": 7.81,
+          "medianLoss": 7,
+          "survivedPct": 100,
+          "turns": 3.11
+        },
+        "mixed": {
+          "cases": 192,
+          "meanLoss": 7.25,
+          "medianLoss": 7,
+          "survivedPct": 100,
+          "turns": 3.16
+        }
+      },
+      "elite": {
+        "starter": {
+          "cases": 192,
+          "meanLoss": 24.1,
+          "medianLoss": 24,
+          "survivedPct": 100,
+          "turns": 4.02
+        },
+        "dye": {
+          "cases": 192,
+          "meanLoss": 24.59,
+          "medianLoss": 24,
+          "survivedPct": 100,
+          "turns": 4.1
+        },
+        "rotation": {
+          "cases": 192,
+          "meanLoss": 22.8,
+          "medianLoss": 22,
+          "survivedPct": 100,
+          "turns": 3.99
+        },
+        "pairs": {
+          "cases": 192,
+          "meanLoss": 21.47,
+          "medianLoss": 22,
+          "survivedPct": 100,
+          "turns": 3.99
+        },
+        "mixed": {
+          "cases": 192,
+          "meanLoss": 21.93,
+          "medianLoss": 22,
+          "survivedPct": 100,
+          "turns": 4.12
+        }
+      },
+      "boss": {
+        "starter": {
+          "cases": 320,
+          "meanLoss": 50.79,
+          "medianLoss": 53,
+          "survivedPct": 89.38,
+          "turns": 6.54
+        },
+        "dye": {
+          "cases": 320,
+          "meanLoss": 48.46,
+          "medianLoss": 49,
+          "survivedPct": 92.81,
+          "turns": 6.21
+        },
+        "rotation": {
+          "cases": 320,
+          "meanLoss": 46.49,
+          "medianLoss": 45,
+          "survivedPct": 90.94,
+          "turns": 6.05
+        },
+        "pairs": {
+          "cases": 320,
+          "meanLoss": 43.97,
+          "medianLoss": 43,
+          "survivedPct": 99.06,
+          "turns": 5.85
+        },
+        "mixed": {
+          "cases": 320,
+          "meanLoss": 44.07,
+          "medianLoss": 43,
+          "survivedPct": 94.69,
+          "turns": 6.37
+        }
+      }
+    },
+    "invest": {
+      "b12": {
+        "starter": {
+          "cases": 64,
+          "meanLoss": 62.53,
+          "medianLoss": 64,
+          "survivedPct": 12.5,
+          "turns": 10.69
+        },
+        "dye": {
+          "cases": 64,
+          "meanLoss": 53.52,
+          "medianLoss": 54,
+          "survivedPct": 68.75,
+          "turns": 9.3
+        },
+        "rotation": {
+          "cases": 64,
+          "meanLoss": 52.14,
+          "medianLoss": 54,
+          "survivedPct": 76.56,
+          "turns": 8.86
+        },
+        "pairs": {
+          "cases": 64,
+          "meanLoss": 45.13,
+          "medianLoss": 45,
+          "survivedPct": 96.88,
+          "turns": 8.56
+        },
+        "mixed": {
+          "cases": 64,
+          "meanLoss": 48.47,
+          "medianLoss": 47,
+          "survivedPct": 85.94,
+          "turns": 8.89
+        },
+        "dye50": {
+          "cases": 64,
+          "meanLoss": 61.67,
+          "medianLoss": 64,
+          "survivedPct": 34.38,
+          "turns": 9.86
+        },
+        "rotation42": {
+          "cases": 64,
+          "meanLoss": 48.66,
+          "medianLoss": 48,
+          "survivedPct": 85.94,
+          "turns": 8.36
+        },
+        "pairs03": {
+          "cases": 64,
+          "meanLoss": 46.86,
+          "medianLoss": 46,
+          "survivedPct": 95.31,
+          "turns": 8.47
+        },
+        "dyeEngines": {
+          "cases": 64,
+          "meanLoss": 49.47,
+          "medianLoss": 49,
+          "survivedPct": 90.63,
+          "turns": 8.14
+        },
+        "rotationEngines": {
+          "cases": 64,
+          "meanLoss": 41.84,
+          "medianLoss": 42,
+          "survivedPct": 96.88,
+          "turns": 8.39
+        },
+        "pairEngines": {
+          "cases": 64,
+          "meanLoss": 46.13,
+          "medianLoss": 47,
+          "survivedPct": 98.44,
+          "turns": 9.23
+        },
+        "pairs27": {
+          "cases": 64,
+          "meanLoss": 47.84,
+          "medianLoss": 48,
+          "survivedPct": 90.63,
+          "turns": 9.59
+        }
+      },
+      "boss": {
+        "starter": {
+          "cases": 320,
+          "meanLoss": 43.05,
+          "medianLoss": 42,
+          "survivedPct": 77.81,
+          "turns": 9.8
+        },
+        "dye": {
+          "cases": 320,
+          "meanLoss": 39.04,
+          "medianLoss": 38,
+          "survivedPct": 93.44,
+          "turns": 8.09
+        },
+        "rotation": {
+          "cases": 320,
+          "meanLoss": 37.99,
+          "medianLoss": 38,
+          "survivedPct": 95.31,
+          "turns": 7.69
+        },
+        "pairs": {
+          "cases": 320,
+          "meanLoss": 33.81,
+          "medianLoss": 33,
+          "survivedPct": 99.38,
+          "turns": 7.45
+        },
+        "mixed": {
+          "cases": 320,
+          "meanLoss": 36.84,
+          "medianLoss": 37,
+          "survivedPct": 97.19,
+          "turns": 7.98
+        },
+        "dye50": {
+          "cases": 320,
+          "meanLoss": 44.73,
+          "medianLoss": 43,
+          "survivedPct": 85.31,
+          "turns": 8.93
+        },
+        "rotation42": {
+          "cases": 320,
+          "meanLoss": 36.32,
+          "medianLoss": 36,
+          "survivedPct": 97.19,
+          "turns": 7.45
+        },
+        "pairs03": {
+          "cases": 320,
+          "meanLoss": 34.73,
+          "medianLoss": 33,
+          "survivedPct": 99.06,
+          "turns": 7.45
+        },
+        "dyeEngines": {
+          "cases": 320,
+          "meanLoss": 38.6,
+          "medianLoss": 38,
+          "survivedPct": 98.13,
+          "turns": 7.27
+        },
+        "rotationEngines": {
+          "cases": 320,
+          "meanLoss": 32.83,
+          "medianLoss": 32,
+          "survivedPct": 99.38,
+          "turns": 7.87
+        },
+        "pairEngines": {
+          "cases": 320,
+          "meanLoss": 33.7,
+          "medianLoss": 34,
+          "survivedPct": 99.69,
+          "turns": 7.99
+        },
+        "pairs27": {
+          "cases": 320,
+          "meanLoss": 36.04,
+          "medianLoss": 35,
+          "survivedPct": 98.13,
+          "turns": 8.41
+        }
+      }
+    },
+    "position": {
+      "b12": {
+        "starter": {
+          "cases": 64,
+          "meanLoss": 52.19,
+          "medianLoss": 53,
+          "survivedPct": 87.5,
+          "turns": 9.45
+        },
+        "dye": {
+          "cases": 64,
+          "meanLoss": 42.55,
+          "medianLoss": 41,
+          "survivedPct": 100,
+          "turns": 8.19
+        },
+        "rotation": {
+          "cases": 64,
+          "meanLoss": 44,
+          "medianLoss": 43,
+          "survivedPct": 95.31,
+          "turns": 8.14
+        },
+        "pairs": {
+          "cases": 64,
+          "meanLoss": 37.34,
+          "medianLoss": 37,
+          "survivedPct": 98.44,
+          "turns": 7.64
+        },
+        "mixed": {
+          "cases": 64,
+          "meanLoss": 43.03,
+          "medianLoss": 43,
+          "survivedPct": 100,
+          "turns": 8.19
+        }
+      },
+      "boss": {
+        "starter": {
+          "cases": 64,
+          "meanLoss": 52.19,
+          "medianLoss": 53,
+          "survivedPct": 87.5,
+          "turns": 9.45
+        },
+        "dye": {
+          "cases": 64,
+          "meanLoss": 42.55,
+          "medianLoss": 41,
+          "survivedPct": 100,
+          "turns": 8.19
+        },
+        "rotation": {
+          "cases": 64,
+          "meanLoss": 44,
+          "medianLoss": 43,
+          "survivedPct": 95.31,
+          "turns": 8.14
+        },
+        "pairs": {
+          "cases": 64,
+          "meanLoss": 37.34,
+          "medianLoss": 37,
+          "survivedPct": 98.44,
+          "turns": 7.64
+        },
+        "mixed": {
+          "cases": 64,
+          "meanLoss": 43.03,
+          "medianLoss": 43,
+          "survivedPct": 100,
+          "turns": 8.19
+        }
+      }
+    }
+  }
+}

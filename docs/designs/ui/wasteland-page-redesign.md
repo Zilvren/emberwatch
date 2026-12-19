@@ -1,5 +1,9 @@
 # The end 焦土迷宫整页与交互设计
 
+## 2026-12-20 · 四面骰分支接入
+
+D1 外墙、1＋ 门高与星空已接入 `GateCampScreen.prefab`，照明保留方尖碑内光。采用暖色仅照近处物件的 B 稿。技能板随窗口比例切换，商店窗外与营地同为星夜。入口绑定保留五个原有动作。画面、控件和验证范围见[分支说明](../four-suit-rebuild.md)。下文的未接入状态仅指当轮记录。
+
 ## 2026-12-20 · 入口选定 1＋（构图已确认）
 
 The end · 营地主界面。用户确认 D1 外墙高度与[1＋ 门洞](camp-oblique/door/h1b.png)组合。左上保留夜空，远处首道石梁仍可见，门内转角留一线光，方尖碑自身发光。以[灰阶星空](camp-oblique/door/n1b.png)作试光参照。接入时对应 `assets/prefabs/screens/GateCampScreen.prefab` 和 `assets/game/presentation/ui/GateCampLayout.ts`。下方旧版本保留作设计过程记录。

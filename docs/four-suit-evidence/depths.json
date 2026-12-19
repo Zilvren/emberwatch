@@ -1,0 +1,1942 @@
+{
+  "project": "The end",
+  "date": "2026-12-20",
+  "revision": "2d53ceadcf591247d754c38b7a4328a216b98d06",
+  "command": "node tools/balance/suit-depths.cjs 256",
+  "n": 256,
+  "seedRange": [
+    1,
+    256
+  ],
+  "tier": "standard",
+  "mapGeneration": "native",
+  "sourceDigest": "64beaa3282521662e0322c1b9d93304a8863669dd7f8e3209afa778eb3ceca4c",
+  "unchangedSources": true,
+  "parameters": {
+    "startingHealth": 64,
+    "initialSupplies": 10,
+    "recovery": 22,
+    "emergencyStamina": 2,
+    "lowEntryBonus": 1,
+    "lowBonusInterval": 2,
+    "vulnerablePercent": 150,
+    "rareOffer": [
+      0.08,
+      0.25
+    ],
+    "bossRareChance": 1
+  },
+  "firstPlans": {
+    "rush": [
+      "rush",
+      "direct"
+    ],
+    "balanced": [
+      "balanced",
+      "direct"
+    ],
+    "careful": [
+      "careful",
+      "direct"
+    ],
+    "both": [
+      "careful",
+      "detour"
+    ],
+    "post": [
+      "careful",
+      "direct",
+      true
+    ],
+    "postOnce": [
+      "careful",
+      "direct",
+      "once"
+    ],
+    "allFires": [
+      "careful",
+      "detour",
+      true
+    ],
+    "guard": [
+      "guard",
+      "direct"
+    ]
+  },
+  "plans": {
+    "rush": {
+      "from": "rush",
+      "style": "rush",
+      "fires": "direct",
+      "name": "进取直达"
+    },
+    "balanced": {
+      "from": "balanced",
+      "style": "balanced",
+      "fires": "direct",
+      "name": "均衡直达"
+    },
+    "careful": {
+      "from": "careful",
+      "style": "careful",
+      "fires": "direct",
+      "name": "谨慎直达"
+    },
+    "neverHeal": {
+      "from": "careful",
+      "style": "careful",
+      "fires": "never",
+      "name": "二层营火只升级"
+    },
+    "detour": {
+      "from": "careful",
+      "style": "careful",
+      "fires": "detour",
+      "name": "只在二层绕营火"
+    },
+    "both": {
+      "from": "both",
+      "style": "careful",
+      "fires": "detour",
+      "name": "两层均绕营火"
+    },
+    "informed": {
+      "from": "careful",
+      "style": "informed",
+      "fires": "direct",
+      "name": "直达并应对二层首领机制"
+    },
+    "guided": {
+      "from": "careful",
+      "style": "informed",
+      "fires": "detour",
+      "name": "二层绕营火并应对机制"
+    },
+    "guidedBoth": {
+      "from": "both",
+      "style": "informed",
+      "fires": "detour",
+      "name": "两层绕营火并应对机制"
+    },
+    "guard": {
+      "from": "guard",
+      "style": "guard",
+      "fires": "direct",
+      "name": "优先格挡直达"
+    },
+    "post": {
+      "from": "post",
+      "style": "informed",
+      "fires": "detour",
+      "name": "战后折返多处营火，二层绕路并避险"
+    },
+    "postOnce": {
+      "from": "postOnce",
+      "style": "informed",
+      "fires": "detour",
+      "name": "战后折返一处营火，二层绕路并避险"
+    },
+    "postStraight": {
+      "from": "postOnce",
+      "style": "informed",
+      "fires": "direct",
+      "name": "战后折返一处营火，二层直达并避险"
+    },
+    "allFires": {
+      "from": "allFires",
+      "style": "informed",
+      "fires": "detour",
+      "name": "首层战前战后均绕路，二层绕路并避险"
+    },
+    "min12": {
+      "from": "careful",
+      "style": "informed",
+      "fires": "detour",
+      "floor": 12,
+      "name": "假设入层最低 12 血"
+    },
+    "min16": {
+      "from": "careful",
+      "style": "informed",
+      "fires": "detour",
+      "floor": 16,
+      "name": "假设入层最低 16 血"
+    },
+    "min22": {
+      "from": "careful",
+      "style": "informed",
+      "fires": "detour",
+      "floor": 22,
+      "name": "假设入层最低 22 血"
+    },
+    "halfFire": {
+      "from": "careful",
+      "style": "informed",
+      "fires": "detour",
+      "bonus": 11,
+      "name": "假设入层回半次营火"
+    },
+    "oneFire": {
+      "from": "careful",
+      "style": "informed",
+      "fires": "detour",
+      "bonus": 22,
+      "name": "假设入层回一次营火"
+    },
+    "full": {
+      "from": "careful",
+      "style": "informed",
+      "fires": "detour",
+      "bonus": 64,
+      "name": "假设入层回满"
+    }
+  },
+  "first": {
+    "rush": {
+      "entered": 256,
+      "returned": 103,
+      "rate": 40.23,
+      "fromStart": 40.23,
+      "reachedBoss": 256,
+      "starting": {
+        "mean": 64,
+        "min": 64,
+        "p10": 64,
+        "median": 64,
+        "p90": 64,
+        "max": 64
+      },
+      "bossEntry": {
+        "mean": 41.79,
+        "min": 7,
+        "p10": 22,
+        "median": 44,
+        "p90": 57,
+        "max": 64
+      },
+      "hpOnSuccess": {
+        "mean": 11.35,
+        "min": 1,
+        "p10": 3,
+        "median": 11,
+        "p90": 20,
+        "max": 29
+      },
+      "afterBoss": {
+        "mean": 11.35,
+        "min": 1,
+        "p10": 3,
+        "median": 11,
+        "p90": 20,
+        "max": 29
+      },
+      "postBossHealed": 0,
+      "postBossSteps": null,
+      "withinFourSteps": 0,
+      "withinEightSteps": 0
+    },
+    "balanced": {
+      "entered": 256,
+      "returned": 210,
+      "rate": 82.03,
+      "fromStart": 82.03,
+      "reachedBoss": 256,
+      "starting": {
+        "mean": 64,
+        "min": 64,
+        "p10": 64,
+        "median": 64,
+        "p90": 64,
+        "max": 64
+      },
+      "bossEntry": {
+        "mean": 49.45,
+        "min": 22,
+        "p10": 37,
+        "median": 51,
+        "p90": 59,
+        "max": 64
+      },
+      "hpOnSuccess": {
+        "mean": 16.53,
+        "min": 1,
+        "p10": 4,
+        "median": 15,
+        "p90": 30,
+        "max": 49
+      },
+      "afterBoss": {
+        "mean": 16.53,
+        "min": 1,
+        "p10": 4,
+        "median": 15,
+        "p90": 30,
+        "max": 49
+      },
+      "postBossHealed": 0,
+      "postBossSteps": null,
+      "withinFourSteps": 0,
+      "withinEightSteps": 0
+    },
+    "careful": {
+      "entered": 256,
+      "returned": 229,
+      "rate": 89.45,
+      "fromStart": 89.45,
+      "reachedBoss": 256,
+      "starting": {
+        "mean": 64,
+        "min": 64,
+        "p10": 64,
+        "median": 64,
+        "p90": 64,
+        "max": 64
+      },
+      "bossEntry": {
+        "mean": 49.39,
+        "min": 22,
+        "p10": 37,
+        "median": 51,
+        "p90": 59,
+        "max": 64
+      },
+      "hpOnSuccess": {
+        "mean": 20.83,
+        "min": 1,
+        "p10": 8,
+        "median": 20,
+        "p90": 35,
+        "max": 49
+      },
+      "afterBoss": {
+        "mean": 20.83,
+        "min": 1,
+        "p10": 8,
+        "median": 20,
+        "p90": 35,
+        "max": 49
+      },
+      "postBossHealed": 0,
+      "postBossSteps": null,
+      "withinFourSteps": 0,
+      "withinEightSteps": 0
+    },
+    "both": {
+      "entered": 256,
+      "returned": 249,
+      "rate": 97.27,
+      "fromStart": 97.27,
+      "reachedBoss": 256,
+      "starting": {
+        "mean": 64,
+        "min": 64,
+        "p10": 64,
+        "median": 64,
+        "p90": 64,
+        "max": 64
+      },
+      "bossEntry": {
+        "mean": 58.64,
+        "min": 25,
+        "p10": 53,
+        "median": 59,
+        "p90": 64,
+        "max": 64
+      },
+      "hpOnSuccess": {
+        "mean": 28.47,
+        "min": 2,
+        "p10": 12,
+        "median": 30,
+        "p90": 43,
+        "max": 54
+      },
+      "afterBoss": {
+        "mean": 28.47,
+        "min": 2,
+        "p10": 12,
+        "median": 30,
+        "p90": 43,
+        "max": 54
+      },
+      "postBossHealed": 0,
+      "postBossSteps": null,
+      "withinFourSteps": 0,
+      "withinEightSteps": 0
+    },
+    "post": {
+      "entered": 256,
+      "returned": 229,
+      "rate": 89.45,
+      "fromStart": 89.45,
+      "reachedBoss": 256,
+      "starting": {
+        "mean": 64,
+        "min": 64,
+        "p10": 64,
+        "median": 64,
+        "p90": 64,
+        "max": 64
+      },
+      "bossEntry": {
+        "mean": 49.39,
+        "min": 22,
+        "p10": 37,
+        "median": 51,
+        "p90": 59,
+        "max": 64
+      },
+      "hpOnSuccess": {
+        "mean": 50.51,
+        "min": 2,
+        "p10": 30,
+        "median": 54,
+        "p90": 64,
+        "max": 64
+      },
+      "afterBoss": {
+        "mean": 20.83,
+        "min": 1,
+        "p10": 8,
+        "median": 20,
+        "p90": 35,
+        "max": 49
+      },
+      "postBossHealed": 219,
+      "postBossSteps": {
+        "mean": 8.93,
+        "min": 2,
+        "p10": 4,
+        "median": 10,
+        "p90": 14,
+        "max": 18
+      },
+      "withinFourSteps": 37,
+      "withinEightSteps": 94
+    },
+    "postOnce": {
+      "entered": 256,
+      "returned": 229,
+      "rate": 89.45,
+      "fromStart": 89.45,
+      "reachedBoss": 256,
+      "starting": {
+        "mean": 64,
+        "min": 64,
+        "p10": 64,
+        "median": 64,
+        "p90": 64,
+        "max": 64
+      },
+      "bossEntry": {
+        "mean": 49.39,
+        "min": 22,
+        "p10": 37,
+        "median": 51,
+        "p90": 59,
+        "max": 64
+      },
+      "hpOnSuccess": {
+        "mean": 41.77,
+        "min": 2,
+        "p10": 28,
+        "median": 42,
+        "p90": 57,
+        "max": 64
+      },
+      "afterBoss": {
+        "mean": 20.83,
+        "min": 1,
+        "p10": 8,
+        "median": 20,
+        "p90": 35,
+        "max": 49
+      },
+      "postBossHealed": 219,
+      "postBossSteps": {
+        "mean": 5.73,
+        "min": 2,
+        "p10": 2,
+        "median": 4,
+        "p90": 10,
+        "max": 10
+      },
+      "withinFourSteps": 117,
+      "withinEightSteps": 164
+    },
+    "allFires": {
+      "entered": 256,
+      "returned": 249,
+      "rate": 97.27,
+      "fromStart": 97.27,
+      "reachedBoss": 256,
+      "starting": {
+        "mean": 64,
+        "min": 64,
+        "p10": 64,
+        "median": 64,
+        "p90": 64,
+        "max": 64
+      },
+      "bossEntry": {
+        "mean": 58.64,
+        "min": 25,
+        "p10": 53,
+        "median": 59,
+        "p90": 64,
+        "max": 64
+      },
+      "hpOnSuccess": {
+        "mean": 47.02,
+        "min": 2,
+        "p10": 24,
+        "median": 52,
+        "p90": 64,
+        "max": 64
+      },
+      "afterBoss": {
+        "mean": 28.47,
+        "min": 2,
+        "p10": 12,
+        "median": 30,
+        "p90": 43,
+        "max": 54
+      },
+      "postBossHealed": 176,
+      "postBossSteps": {
+        "mean": 6.91,
+        "min": 2,
+        "p10": 2,
+        "median": 6,
+        "p90": 12,
+        "max": 16
+      },
+      "withinFourSteps": 73,
+      "withinEightSteps": 116
+    },
+    "guard": {
+      "entered": 256,
+      "returned": 248,
+      "rate": 96.88,
+      "fromStart": 96.88,
+      "reachedBoss": 256,
+      "starting": {
+        "mean": 64,
+        "min": 64,
+        "p10": 64,
+        "median": 64,
+        "p90": 64,
+        "max": 64
+      },
+      "bossEntry": {
+        "mean": 57.26,
+        "min": 32,
+        "p10": 49,
+        "median": 59,
+        "p90": 63,
+        "max": 64
+      },
+      "hpOnSuccess": {
+        "mean": 21.65,
+        "min": 1,
+        "p10": 8,
+        "median": 21,
+        "p90": 36,
+        "max": 50
+      },
+      "afterBoss": {
+        "mean": 21.65,
+        "min": 1,
+        "p10": 8,
+        "median": 21,
+        "p90": 36,
+        "max": 50
+      },
+      "postBossHealed": 0,
+      "postBossSteps": null,
+      "withinFourSteps": 0,
+      "withinEightSteps": 0
+    }
+  },
+  "second": {
+    "rush": {
+      "rift": {
+        "entered": 103,
+        "returned": 11,
+        "rate": 10.68,
+        "fromStart": 4.3,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 11.35,
+          "min": 1,
+          "p10": 3,
+          "median": 11,
+          "p90": 20,
+          "max": 29
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 24.45,
+          "min": 6,
+          "p10": 10,
+          "median": 21,
+          "p90": 42,
+          "max": 48
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 103,
+        "returned": 0,
+        "rate": 0,
+        "fromStart": 0,
+        "reachedBoss": 22,
+        "starting": {
+          "mean": 11.35,
+          "min": 1,
+          "p10": 3,
+          "median": 11,
+          "p90": 20,
+          "max": 29
+        },
+        "bossEntry": {
+          "mean": 12.64,
+          "min": 1,
+          "p10": 2,
+          "median": 10,
+          "p90": 30,
+          "max": 38
+        },
+        "hpOnSuccess": null,
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "balanced": {
+      "rift": {
+        "entered": 210,
+        "returned": 66,
+        "rate": 31.43,
+        "fromStart": 25.78,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 16.53,
+          "min": 1,
+          "p10": 4,
+          "median": 15,
+          "p90": 30,
+          "max": 49
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 25.23,
+          "min": 1,
+          "p10": 4,
+          "median": 25,
+          "p90": 45,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 210,
+        "returned": 8,
+        "rate": 3.81,
+        "fromStart": 3.13,
+        "reachedBoss": 101,
+        "starting": {
+          "mean": 16.53,
+          "min": 1,
+          "p10": 4,
+          "median": 15,
+          "p90": 30,
+          "max": 49
+        },
+        "bossEntry": {
+          "mean": 16.36,
+          "min": 1,
+          "p10": 2,
+          "median": 13,
+          "p90": 37,
+          "max": 61
+        },
+        "hpOnSuccess": {
+          "mean": 10.25,
+          "min": 1,
+          "p10": 1,
+          "median": 7,
+          "p90": 27,
+          "max": 27
+        },
+        "afterBoss": {
+          "mean": 10.25,
+          "min": 1,
+          "p10": 1,
+          "median": 7,
+          "p90": 27,
+          "max": 27
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "careful": {
+      "rift": {
+        "entered": 229,
+        "returned": 93,
+        "rate": 40.61,
+        "fromStart": 36.33,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 8,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 27.92,
+          "min": 2,
+          "p10": 4,
+          "median": 28,
+          "p90": 52,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 21,
+        "rate": 9.17,
+        "fromStart": 8.2,
+        "reachedBoss": 133,
+        "starting": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 8,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": {
+          "mean": 18.54,
+          "min": 1,
+          "p10": 3,
+          "median": 14,
+          "p90": 40,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 11.29,
+          "min": 1,
+          "p10": 2,
+          "median": 10,
+          "p90": 24,
+          "max": 27
+        },
+        "afterBoss": {
+          "mean": 11.29,
+          "min": 1,
+          "p10": 2,
+          "median": 10,
+          "p90": 24,
+          "max": 27
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "neverHeal": {
+      "rift": {
+        "entered": 229,
+        "returned": 69,
+        "rate": 30.13,
+        "fromStart": 26.95,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 8,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 11.07,
+          "min": 1,
+          "p10": 3,
+          "median": 9,
+          "p90": 25,
+          "max": 36
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 9,
+        "rate": 3.93,
+        "fromStart": 3.52,
+        "reachedBoss": 132,
+        "starting": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 8,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": {
+          "mean": 13.24,
+          "min": 1,
+          "p10": 3,
+          "median": 12,
+          "p90": 26,
+          "max": 44
+        },
+        "hpOnSuccess": {
+          "mean": 6.67,
+          "min": 1,
+          "p10": 1,
+          "median": 5,
+          "p90": 17,
+          "max": 17
+        },
+        "afterBoss": {
+          "mean": 6.67,
+          "min": 1,
+          "p10": 1,
+          "median": 5,
+          "p90": 17,
+          "max": 17
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "detour": {
+      "rift": {
+        "entered": 229,
+        "returned": 174,
+        "rate": 75.98,
+        "fromStart": 67.97,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 8,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 46.05,
+          "min": 1,
+          "p10": 22,
+          "median": 50,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 109,
+        "rate": 47.6,
+        "fromStart": 42.58,
+        "reachedBoss": 188,
+        "starting": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 8,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": {
+          "mean": 44.54,
+          "min": 1,
+          "p10": 19,
+          "median": 51,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 18.96,
+          "min": 1,
+          "p10": 5,
+          "median": 18,
+          "p90": 34,
+          "max": 44
+        },
+        "afterBoss": {
+          "mean": 18.96,
+          "min": 1,
+          "p10": 5,
+          "median": 18,
+          "p90": 34,
+          "max": 44
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "both": {
+      "rift": {
+        "entered": 249,
+        "returned": 219,
+        "rate": 87.95,
+        "fromStart": 85.55,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 28.47,
+          "min": 2,
+          "p10": 12,
+          "median": 30,
+          "p90": 43,
+          "max": 54
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 47.34,
+          "min": 6,
+          "p10": 25,
+          "median": 53,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 249,
+        "returned": 133,
+        "rate": 53.41,
+        "fromStart": 51.95,
+        "reachedBoss": 229,
+        "starting": {
+          "mean": 28.47,
+          "min": 2,
+          "p10": 12,
+          "median": 30,
+          "p90": 43,
+          "max": 54
+        },
+        "bossEntry": {
+          "mean": 47.4,
+          "min": 1,
+          "p10": 25,
+          "median": 53,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 20.07,
+          "min": 1,
+          "p10": 5,
+          "median": 21,
+          "p90": 34,
+          "max": 46
+        },
+        "afterBoss": {
+          "mean": 20.07,
+          "min": 1,
+          "p10": 5,
+          "median": 21,
+          "p90": 34,
+          "max": 46
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "informed": {
+      "boss": {
+        "entered": 229,
+        "returned": 28,
+        "rate": 12.23,
+        "fromStart": 10.94,
+        "reachedBoss": 133,
+        "starting": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 8,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": {
+          "mean": 18.54,
+          "min": 1,
+          "p10": 3,
+          "median": 14,
+          "p90": 40,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 12.43,
+          "min": 1,
+          "p10": 1,
+          "median": 10,
+          "p90": 24,
+          "max": 43
+        },
+        "afterBoss": {
+          "mean": 12.43,
+          "min": 1,
+          "p10": 1,
+          "median": 10,
+          "p90": 24,
+          "max": 43
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "guided": {
+      "boss": {
+        "entered": 229,
+        "returned": 147,
+        "rate": 64.19,
+        "fromStart": 57.42,
+        "reachedBoss": 188,
+        "starting": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 8,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": {
+          "mean": 44.54,
+          "min": 1,
+          "p10": 19,
+          "median": 51,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 19.9,
+          "min": 1,
+          "p10": 4,
+          "median": 20,
+          "p90": 33,
+          "max": 42
+        },
+        "afterBoss": {
+          "mean": 19.9,
+          "min": 1,
+          "p10": 4,
+          "median": 20,
+          "p90": 33,
+          "max": 42
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "guidedBoth": {
+      "boss": {
+        "entered": 249,
+        "returned": 187,
+        "rate": 75.1,
+        "fromStart": 73.05,
+        "reachedBoss": 229,
+        "starting": {
+          "mean": 28.47,
+          "min": 2,
+          "p10": 12,
+          "median": 30,
+          "p90": 43,
+          "max": 54
+        },
+        "bossEntry": {
+          "mean": 47.4,
+          "min": 1,
+          "p10": 25,
+          "median": 53,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 5,
+          "median": 22,
+          "p90": 34,
+          "max": 42
+        },
+        "afterBoss": {
+          "mean": 20.83,
+          "min": 1,
+          "p10": 5,
+          "median": 22,
+          "p90": 34,
+          "max": 42
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "guard": {
+      "rift": {
+        "entered": 248,
+        "returned": 177,
+        "rate": 71.37,
+        "fromStart": 69.14,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 21.65,
+          "min": 1,
+          "p10": 8,
+          "median": 21,
+          "p90": 36,
+          "max": 50
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 28.07,
+          "min": 1,
+          "p10": 4,
+          "median": 27,
+          "p90": 54,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 248,
+        "returned": 19,
+        "rate": 7.66,
+        "fromStart": 7.42,
+        "reachedBoss": 199,
+        "starting": {
+          "mean": 21.65,
+          "min": 1,
+          "p10": 8,
+          "median": 21,
+          "p90": 36,
+          "max": 50
+        },
+        "bossEntry": {
+          "mean": 21.16,
+          "min": 1,
+          "p10": 4,
+          "median": 19,
+          "p90": 41,
+          "max": 61
+        },
+        "hpOnSuccess": {
+          "mean": 10.42,
+          "min": 1,
+          "p10": 1,
+          "median": 10,
+          "p90": 19,
+          "max": 26
+        },
+        "afterBoss": {
+          "mean": 10.42,
+          "min": 1,
+          "p10": 1,
+          "median": 10,
+          "p90": 19,
+          "max": 26
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "post": {
+      "rift": {
+        "entered": 229,
+        "returned": 224,
+        "rate": 97.82,
+        "fromStart": 87.5,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 50.51,
+          "min": 2,
+          "p10": 30,
+          "median": 54,
+          "p90": 64,
+          "max": 64
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 52.75,
+          "min": 7,
+          "p10": 37,
+          "median": 56,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 207,
+        "rate": 90.39,
+        "fromStart": 80.86,
+        "reachedBoss": 227,
+        "starting": {
+          "mean": 50.51,
+          "min": 2,
+          "p10": 30,
+          "median": 54,
+          "p90": 64,
+          "max": 64
+        },
+        "bossEntry": {
+          "mean": 54.8,
+          "min": 2,
+          "p10": 35,
+          "median": 59,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 25.3,
+          "min": 2,
+          "p10": 11,
+          "median": 27,
+          "p90": 37,
+          "max": 47
+        },
+        "afterBoss": {
+          "mean": 25.3,
+          "min": 2,
+          "p10": 11,
+          "median": 27,
+          "p90": 37,
+          "max": 47
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "postOnce": {
+      "rift": {
+        "entered": 229,
+        "returned": 220,
+        "rate": 96.07,
+        "fromStart": 85.94,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 41.77,
+          "min": 2,
+          "p10": 28,
+          "median": 42,
+          "p90": 57,
+          "max": 64
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 50.99,
+          "min": 5,
+          "p10": 31,
+          "median": 55,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 193,
+        "rate": 84.28,
+        "fromStart": 75.39,
+        "reachedBoss": 225,
+        "starting": {
+          "mean": 41.77,
+          "min": 2,
+          "p10": 28,
+          "median": 42,
+          "p90": 57,
+          "max": 64
+        },
+        "bossEntry": {
+          "mean": 52.26,
+          "min": 2,
+          "p10": 31,
+          "median": 56,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 23.8,
+          "min": 1,
+          "p10": 7,
+          "median": 25,
+          "p90": 36,
+          "max": 45
+        },
+        "afterBoss": {
+          "mean": 23.8,
+          "min": 1,
+          "p10": 7,
+          "median": 25,
+          "p90": 36,
+          "max": 45
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "postStraight": {
+      "rift": {
+        "entered": 229,
+        "returned": 186,
+        "rate": 81.22,
+        "fromStart": 72.66,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 41.77,
+          "min": 2,
+          "p10": 28,
+          "median": 42,
+          "p90": 57,
+          "max": 64
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 32.13,
+          "min": 1,
+          "p10": 7,
+          "median": 32,
+          "p90": 58,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 95,
+        "rate": 41.48,
+        "fromStart": 37.11,
+        "reachedBoss": 218,
+        "starting": {
+          "mean": 41.77,
+          "min": 2,
+          "p10": 28,
+          "median": 42,
+          "p90": 57,
+          "max": 64
+        },
+        "bossEntry": {
+          "mean": 29.63,
+          "min": 1,
+          "p10": 9,
+          "median": 29,
+          "p90": 54,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 14.36,
+          "min": 1,
+          "p10": 2,
+          "median": 12,
+          "p90": 32,
+          "max": 40
+        },
+        "afterBoss": {
+          "mean": 14.36,
+          "min": 1,
+          "p10": 2,
+          "median": 12,
+          "p90": 32,
+          "max": 40
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "allFires": {
+      "rift": {
+        "entered": 249,
+        "returned": 238,
+        "rate": 95.58,
+        "fromStart": 92.97,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 47.02,
+          "min": 2,
+          "p10": 24,
+          "median": 52,
+          "p90": 64,
+          "max": 64
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 52.04,
+          "min": 7,
+          "p10": 34,
+          "median": 55,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 249,
+        "returned": 217,
+        "rate": 87.15,
+        "fromStart": 84.77,
+        "reachedBoss": 241,
+        "starting": {
+          "mean": 47.02,
+          "min": 2,
+          "p10": 24,
+          "median": 52,
+          "p90": 64,
+          "max": 64
+        },
+        "bossEntry": {
+          "mean": 54.61,
+          "min": 16,
+          "p10": 34,
+          "median": 59,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 24.87,
+          "min": 1,
+          "p10": 10,
+          "median": 27,
+          "p90": 38,
+          "max": 47
+        },
+        "afterBoss": {
+          "mean": 24.87,
+          "min": 1,
+          "p10": 10,
+          "median": 27,
+          "p90": 38,
+          "max": 47
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "min12": {
+      "rift": {
+        "entered": 229,
+        "returned": 191,
+        "rate": 83.41,
+        "fromStart": 74.61,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 21.8,
+          "min": 12,
+          "p10": 12,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 45.04,
+          "min": 1,
+          "p10": 19,
+          "median": 50,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 153,
+        "rate": 66.81,
+        "fromStart": 59.77,
+        "reachedBoss": 203,
+        "starting": {
+          "mean": 21.8,
+          "min": 12,
+          "p10": 12,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": {
+          "mean": 44.08,
+          "min": 1,
+          "p10": 19,
+          "median": 48,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 20.16,
+          "min": 1,
+          "p10": 5,
+          "median": 20,
+          "p90": 33,
+          "max": 42
+        },
+        "afterBoss": {
+          "mean": 20.16,
+          "min": 1,
+          "p10": 5,
+          "median": 20,
+          "p90": 33,
+          "max": 42
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "min16": {
+      "rift": {
+        "entered": 229,
+        "returned": 198,
+        "rate": 86.46,
+        "fromStart": 77.34,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 23.05,
+          "min": 16,
+          "p10": 16,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 45.43,
+          "min": 5,
+          "p10": 20,
+          "median": 50,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 167,
+        "rate": 72.93,
+        "fromStart": 65.23,
+        "reachedBoss": 213,
+        "starting": {
+          "mean": 23.05,
+          "min": 16,
+          "p10": 16,
+          "median": 20,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": {
+          "mean": 44.19,
+          "min": 1,
+          "p10": 22,
+          "median": 48,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 18.93,
+          "min": 1,
+          "p10": 3,
+          "median": 19,
+          "p90": 33,
+          "max": 42
+        },
+        "afterBoss": {
+          "mean": 18.93,
+          "min": 1,
+          "p10": 3,
+          "median": 19,
+          "p90": 33,
+          "max": 42
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "min22": {
+      "rift": {
+        "entered": 229,
+        "returned": 206,
+        "rate": 89.96,
+        "fromStart": 80.47,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 25.87,
+          "min": 22,
+          "p10": 22,
+          "median": 22,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 45.67,
+          "min": 2,
+          "p10": 21,
+          "median": 52,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 177,
+        "rate": 77.29,
+        "fromStart": 69.14,
+        "reachedBoss": 219,
+        "starting": {
+          "mean": 25.87,
+          "min": 22,
+          "p10": 22,
+          "median": 22,
+          "p90": 35,
+          "max": 49
+        },
+        "bossEntry": {
+          "mean": 45.25,
+          "min": 1,
+          "p10": 22,
+          "median": 51,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 18.82,
+          "min": 1,
+          "p10": 3,
+          "median": 19,
+          "p90": 33,
+          "max": 45
+        },
+        "afterBoss": {
+          "mean": 18.82,
+          "min": 1,
+          "p10": 3,
+          "median": 19,
+          "p90": 33,
+          "max": 45
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "halfFire": {
+      "rift": {
+        "entered": 229,
+        "returned": 214,
+        "rate": 93.45,
+        "fromStart": 83.59,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 31.83,
+          "min": 12,
+          "p10": 19,
+          "median": 31,
+          "p90": 46,
+          "max": 60
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 47.43,
+          "min": 5,
+          "p10": 24,
+          "median": 53,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 180,
+        "rate": 78.6,
+        "fromStart": 70.31,
+        "reachedBoss": 220,
+        "starting": {
+          "mean": 31.83,
+          "min": 12,
+          "p10": 19,
+          "median": 31,
+          "p90": 46,
+          "max": 60
+        },
+        "bossEntry": {
+          "mean": 48.49,
+          "min": 1,
+          "p10": 25,
+          "median": 53,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 22.25,
+          "min": 1,
+          "p10": 7,
+          "median": 23,
+          "p90": 35,
+          "max": 45
+        },
+        "afterBoss": {
+          "mean": 22.25,
+          "min": 1,
+          "p10": 7,
+          "median": 23,
+          "p90": 35,
+          "max": 45
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "oneFire": {
+      "rift": {
+        "entered": 229,
+        "returned": 224,
+        "rate": 97.82,
+        "fromStart": 87.5,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 42.73,
+          "min": 23,
+          "p10": 30,
+          "median": 42,
+          "p90": 57,
+          "max": 64
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 51.21,
+          "min": 2,
+          "p10": 30,
+          "median": 56,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 197,
+        "rate": 86.03,
+        "fromStart": 76.95,
+        "reachedBoss": 228,
+        "starting": {
+          "mean": 42.73,
+          "min": 23,
+          "p10": 30,
+          "median": 42,
+          "p90": 57,
+          "max": 64
+        },
+        "bossEntry": {
+          "mean": 52.32,
+          "min": 2,
+          "p10": 31,
+          "median": 57,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 23.91,
+          "min": 1,
+          "p10": 9,
+          "median": 25,
+          "p90": 37,
+          "max": 42
+        },
+        "afterBoss": {
+          "mean": 23.91,
+          "min": 1,
+          "p10": 9,
+          "median": 25,
+          "p90": 37,
+          "max": 42
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    },
+    "full": {
+      "rift": {
+        "entered": 229,
+        "returned": 229,
+        "rate": 100,
+        "fromStart": 89.45,
+        "reachedBoss": 0,
+        "starting": {
+          "mean": 64,
+          "min": 64,
+          "p10": 64,
+          "median": 64,
+          "p90": 64,
+          "max": 64
+        },
+        "bossEntry": null,
+        "hpOnSuccess": {
+          "mean": 56.55,
+          "min": 25,
+          "p10": 45,
+          "median": 58,
+          "p90": 64,
+          "max": 64
+        },
+        "afterBoss": null,
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      },
+      "boss": {
+        "entered": 229,
+        "returned": 227,
+        "rate": 99.13,
+        "fromStart": 88.67,
+        "reachedBoss": 229,
+        "starting": {
+          "mean": 64,
+          "min": 64,
+          "p10": 64,
+          "median": 64,
+          "p90": 64,
+          "max": 64
+        },
+        "bossEntry": {
+          "mean": 58.1,
+          "min": 32,
+          "p10": 53,
+          "median": 59,
+          "p90": 64,
+          "max": 64
+        },
+        "hpOnSuccess": {
+          "mean": 25.53,
+          "min": 2,
+          "p10": 14,
+          "median": 25,
+          "p90": 36,
+          "max": 49
+        },
+        "afterBoss": {
+          "mean": 25.53,
+          "min": 2,
+          "p10": 14,
+          "median": 25,
+          "p90": 36,
+          "max": 49
+        },
+        "postBossHealed": 0,
+        "postBossSteps": null,
+        "withinFourSteps": 0,
+        "withinEightSteps": 0
+      }
+    }
+  }
+}

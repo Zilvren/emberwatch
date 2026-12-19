@@ -1,5 +1,7 @@
 # The end 进入档位与战斗体力
 
+**2026-12-20 · 四面骰章节。** 旧章节的档位和存档约定保留在下文。四面骰沿用 0 / 4 / 8 / 14 物资的入场费。紧急档每轮 2 体力，低投入每战从 3 开始、按 3 与 2 交替，标准 3，高投入 4。专属参数见 [suit-expedition.json](../../assets/game/core/content/suit-expedition.json)，跨版本读档方式见[四面骰重做版](four-suit-rebuild.md)。
+
 - 项目：The end，Pink/Cocos 4.0.0-beta.1，Web desktop。
 - 日期：2026-11-15，Asia/Shanghai。
 - 状态：已按用户要求实现；数值来自正式系统简表的已确定条目与数值基线。本次不扩大为全部正式系统迁移。

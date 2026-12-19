@@ -1,0 +1,756 @@
+{
+  "project": "The end",
+  "date": "2026-12-20",
+  "revision": "2d53ceadcf591247d754c38b7a4328a216b98d06",
+  "command": "node tools/balance/four-suit.cjs 256",
+  "seeds": 256,
+  "hp": 64,
+  "probes": {
+    "s01": {
+      "name": "薄壳螺",
+      "hp": 26,
+      "turns": {
+        "mean": 2.32,
+        "p10": 2,
+        "median": 2,
+        "p90": 3
+      },
+      "loss": {
+        "mean": 0.5,
+        "p10": 0,
+        "median": 0,
+        "p90": 4
+      },
+      "survived": 256
+    },
+    "s02": {
+      "name": "探路犬",
+      "hp": 28,
+      "turns": {
+        "mean": 2.06,
+        "p10": 2,
+        "median": 2,
+        "p90": 2
+      },
+      "loss": {
+        "mean": 3.31,
+        "p10": 0,
+        "median": 4,
+        "p90": 4
+      },
+      "survived": 256
+    },
+    "s03": {
+      "name": "咬线虫",
+      "hp": 27,
+      "turns": {
+        "mean": 2.2,
+        "p10": 2,
+        "median": 2,
+        "p90": 3
+      },
+      "loss": {
+        "mean": 1.13,
+        "p10": 0,
+        "median": 0,
+        "p90": 3
+      },
+      "survived": 256
+    },
+    "s04": {
+      "name": "偷灰鸦",
+      "hp": 29,
+      "turns": {
+        "mean": 2.19,
+        "p10": 2,
+        "median": 2,
+        "p90": 3
+      },
+      "loss": {
+        "mean": 2.56,
+        "p10": 0,
+        "median": 3,
+        "p90": 3
+      },
+      "survived": 256
+    },
+    "s05": {
+      "name": "埋砂蜥",
+      "hp": 30,
+      "turns": {
+        "mean": 2.47,
+        "p10": 2,
+        "median": 2,
+        "p90": 3
+      },
+      "loss": {
+        "mean": 2.12,
+        "p10": 0,
+        "median": 2,
+        "p90": 4
+      },
+      "survived": 256
+    },
+    "s06": {
+      "name": "缺齿兽",
+      "hp": 37,
+      "turns": {
+        "mean": 3.05,
+        "p10": 3,
+        "median": 3,
+        "p90": 3
+      },
+      "loss": {
+        "mean": 4.26,
+        "p10": 1,
+        "median": 5,
+        "p90": 5
+      },
+      "survived": 256
+    },
+    "s07": {
+      "name": "脊骨蛙",
+      "hp": 38,
+      "turns": {
+        "mean": 3.55,
+        "p10": 3,
+        "median": 4,
+        "p90": 4
+      },
+      "loss": {
+        "mean": 1.48,
+        "p10": 1,
+        "median": 1,
+        "p90": 2
+      },
+      "survived": 256
+    },
+    "s08": {
+      "name": "刮盾螯",
+      "hp": 40,
+      "turns": {
+        "mean": 3.17,
+        "p10": 3,
+        "median": 3,
+        "p90": 4
+      },
+      "loss": {
+        "mean": 6.11,
+        "p10": 3,
+        "median": 7,
+        "p90": 7
+      },
+      "survived": 256
+    },
+    "s09": {
+      "name": "灰耳蝠",
+      "hp": 37,
+      "turns": {
+        "mean": 3.15,
+        "p10": 3,
+        "median": 3,
+        "p90": 4
+      },
+      "loss": {
+        "mean": 4.4,
+        "p10": 2,
+        "median": 5,
+        "p90": 5
+      },
+      "survived": 256
+    },
+    "s10": {
+      "name": "漏砂偶",
+      "hp": 41,
+      "turns": {
+        "mean": 3.4,
+        "p10": 3,
+        "median": 3,
+        "p90": 4
+      },
+      "loss": {
+        "mean": 5.2,
+        "p10": 2,
+        "median": 6,
+        "p90": 6
+      },
+      "survived": 256
+    },
+    "s11": {
+      "name": "叼钉鼠",
+      "hp": 43,
+      "turns": {
+        "mean": 3.73,
+        "p10": 3,
+        "median": 4,
+        "p90": 4
+      },
+      "loss": {
+        "mean": 5.82,
+        "p10": 4,
+        "median": 4,
+        "p90": 8
+      },
+      "survived": 256
+    },
+    "s12": {
+      "name": "绕指蛇",
+      "hp": 43,
+      "turns": {
+        "mean": 3.84,
+        "p10": 3,
+        "median": 4,
+        "p90": 4
+      },
+      "loss": {
+        "mean": 4.08,
+        "p10": 0,
+        "median": 3,
+        "p90": 8
+      },
+      "survived": 256
+    },
+    "s13": {
+      "name": "回砂壶",
+      "hp": 45,
+      "turns": {
+        "mean": 3.82,
+        "p10": 3,
+        "median": 4,
+        "p90": 4
+      },
+      "loss": {
+        "mean": 4.94,
+        "p10": 3,
+        "median": 5,
+        "p90": 7
+      },
+      "survived": 256
+    },
+    "s14": {
+      "name": "石轨兽",
+      "hp": 46,
+      "turns": {
+        "mean": 4.02,
+        "p10": 4,
+        "median": 4,
+        "p90": 4
+      },
+      "loss": {
+        "mean": 2.01,
+        "p10": 2,
+        "median": 2,
+        "p90": 2
+      },
+      "survived": 256
+    },
+    "s15": {
+      "name": "压灯鬼",
+      "hp": 44,
+      "turns": {
+        "mean": 3.81,
+        "p10": 3,
+        "median": 4,
+        "p90": 4
+      },
+      "loss": {
+        "mean": 4.89,
+        "p10": 3,
+        "median": 5,
+        "p90": 7
+      },
+      "survived": 256
+    },
+    "e01": {
+      "name": "抢拍拳师",
+      "hp": 54,
+      "turns": {
+        "mean": 4.64,
+        "p10": 4,
+        "median": 5,
+        "p90": 5
+      },
+      "loss": {
+        "mean": 15.98,
+        "p10": 15,
+        "median": 15,
+        "p90": 17
+      },
+      "survived": 256
+    },
+    "e02": {
+      "name": "刻印师",
+      "hp": 57,
+      "turns": {
+        "mean": 5.57,
+        "p10": 5,
+        "median": 6,
+        "p90": 6
+      },
+      "loss": {
+        "mean": 9.43,
+        "p10": 7,
+        "median": 8,
+        "p90": 13
+      },
+      "survived": 256
+    },
+    "e03": {
+      "name": "锻锁兵",
+      "hp": 58,
+      "turns": {
+        "mean": 5.75,
+        "p10": 5,
+        "median": 6,
+        "p90": 7
+      },
+      "loss": {
+        "mean": 8.35,
+        "p10": 6,
+        "median": 6,
+        "p90": 13
+      },
+      "survived": 256
+    },
+    "e04": {
+      "name": "盯梢客",
+      "hp": 60,
+      "turns": {
+        "mean": 5.88,
+        "p10": 5,
+        "median": 6,
+        "p90": 6
+      },
+      "loss": {
+        "mean": 12.3,
+        "p10": 9,
+        "median": 10,
+        "p90": 21
+      },
+      "survived": 256
+    },
+    "e06": {
+      "name": "分列守军",
+      "hp": 62,
+      "turns": {
+        "mean": 7.95,
+        "p10": 7,
+        "median": 8,
+        "p90": 9
+      },
+      "loss": {
+        "mean": 12.39,
+        "p10": 10,
+        "median": 13,
+        "p90": 15
+      },
+      "survived": 256
+    },
+    "e07": {
+      "name": "熔盔武士",
+      "hp": 63,
+      "turns": {
+        "mean": 6.45,
+        "p10": 6,
+        "median": 6,
+        "p90": 7
+      },
+      "loss": {
+        "mean": 12.61,
+        "p10": 10,
+        "median": 12,
+        "p90": 15
+      },
+      "survived": 256
+    },
+    "e08": {
+      "name": "缄口人",
+      "hp": 61,
+      "turns": {
+        "mean": 5.56,
+        "p10": 5,
+        "median": 6,
+        "p90": 6
+      },
+      "loss": {
+        "mean": 13.8,
+        "p10": 10,
+        "median": 13,
+        "p90": 16
+      },
+      "survived": 256
+    },
+    "e11": {
+      "name": "折骨使",
+      "hp": 60,
+      "turns": {
+        "mean": 6.04,
+        "p10": 5,
+        "median": 6,
+        "p90": 7
+      },
+      "loss": {
+        "mean": 18.82,
+        "p10": 13,
+        "median": 19,
+        "p90": 24
+      },
+      "survived": 256
+    },
+    "e14": {
+      "name": "掷签令使",
+      "hp": 52,
+      "turns": {
+        "mean": 6.63,
+        "p10": 5,
+        "median": 7,
+        "p90": 8
+      },
+      "loss": {
+        "mean": 19.49,
+        "p10": 15,
+        "median": 19,
+        "p90": 25
+      },
+      "survived": 256
+    },
+    "e15": {
+      "name": "双钺执刑者",
+      "hp": 64,
+      "turns": {
+        "mean": 6.47,
+        "p10": 6,
+        "median": 7,
+        "p90": 7
+      },
+      "loss": {
+        "mean": 12.98,
+        "p10": 6,
+        "median": 11,
+        "p90": 19
+      },
+      "survived": 256
+    },
+    "b01": {
+      "name": "长廊狱主",
+      "hp": 104,
+      "turns": {
+        "mean": 13.05,
+        "p10": 11,
+        "median": 13,
+        "p90": 15
+      },
+      "loss": {
+        "mean": 50.03,
+        "p10": 42,
+        "median": 50,
+        "p90": 58
+      },
+      "survived": 254
+    },
+    "b05": {
+      "name": "悬盘圣像",
+      "hp": 98,
+      "turns": {
+        "mean": 9.72,
+        "p10": 8,
+        "median": 10,
+        "p90": 11
+      },
+      "loss": {
+        "mean": 47.41,
+        "p10": 40,
+        "median": 47,
+        "p90": 55
+      },
+      "survived": 255
+    },
+    "b07": {
+      "name": "巨钟铸师",
+      "hp": 104,
+      "turns": {
+        "mean": 11.36,
+        "p10": 10,
+        "median": 11,
+        "p90": 13
+      },
+      "loss": {
+        "mean": 35.63,
+        "p10": 26,
+        "median": 35,
+        "p90": 44
+      },
+      "survived": 256
+    },
+    "b10": {
+      "name": "井底双声",
+      "hp": 86,
+      "turns": {
+        "mean": 9.79,
+        "p10": 9,
+        "median": 9,
+        "p90": 12
+      },
+      "loss": {
+        "mean": 59.95,
+        "p10": 51,
+        "median": 64,
+        "p90": 64
+      },
+      "survived": 125
+    },
+    "b12": {
+      "name": "白骨弈者",
+      "hp": 92,
+      "turns": {
+        "mean": 9.09,
+        "p10": 8,
+        "median": 9,
+        "p90": 10
+      },
+      "loss": {
+        "mean": 63.7,
+        "p10": 64,
+        "median": 64,
+        "p90": 64
+      },
+      "survived": 10
+    }
+  },
+  "routes": [
+    {
+      "style": "rush",
+      "tier": "standard",
+      "goal": "boss",
+      "returned": 103,
+      "health": {
+        "mean": 4.57,
+        "p10": 0,
+        "median": 0,
+        "p90": 16
+      },
+      "picks": {
+        "mean": 4.97,
+        "p10": 4,
+        "median": 5,
+        "p90": 6
+      },
+      "battles": {
+        "mean": 4.3,
+        "p10": 3,
+        "median": 4,
+        "p90": 5
+      }
+    },
+    {
+      "style": "balanced",
+      "tier": "standard",
+      "goal": "boss",
+      "returned": 210,
+      "health": {
+        "mean": 13.56,
+        "p10": 0,
+        "median": 13,
+        "p90": 29
+      },
+      "picks": {
+        "mean": 5.39,
+        "p10": 5,
+        "median": 5,
+        "p90": 6
+      },
+      "battles": {
+        "mean": 4.3,
+        "p10": 3,
+        "median": 4,
+        "p90": 5
+      }
+    },
+    {
+      "style": "guard",
+      "tier": "standard",
+      "goal": "boss",
+      "returned": 248,
+      "health": {
+        "mean": 20.98,
+        "p10": 6,
+        "median": 21,
+        "p90": 36
+      },
+      "picks": {
+        "mean": 5.54,
+        "p10": 5,
+        "median": 6,
+        "p90": 6
+      },
+      "battles": {
+        "mean": 4.3,
+        "p10": 3,
+        "median": 4,
+        "p90": 5
+      }
+    },
+    {
+      "style": "careful",
+      "tier": "standard",
+      "goal": "boss",
+      "returned": 229,
+      "health": {
+        "mean": 18.63,
+        "p10": 0,
+        "median": 18,
+        "p90": 35
+      },
+      "picks": {
+        "mean": 5.46,
+        "p10": 5,
+        "median": 6,
+        "p90": 6
+      },
+      "battles": {
+        "mean": 4.3,
+        "p10": 3,
+        "median": 4,
+        "p90": 5
+      }
+    },
+    {
+      "style": "balanced",
+      "tier": "high",
+      "goal": "boss",
+      "returned": 256,
+      "health": {
+        "mean": 34.57,
+        "p10": 23,
+        "median": 35,
+        "p90": 46
+      },
+      "picks": {
+        "mean": 5.57,
+        "p10": 5,
+        "median": 6,
+        "p90": 6
+      },
+      "battles": {
+        "mean": 4.3,
+        "p10": 3,
+        "median": 4,
+        "p90": 5
+      }
+    },
+    {
+      "style": "balanced",
+      "tier": "standard",
+      "goal": "rift",
+      "returned": 256,
+      "health": {
+        "mean": 47.04,
+        "p10": 29,
+        "median": 49,
+        "p90": 64
+      },
+      "picks": {
+        "mean": 7.41,
+        "p10": 6,
+        "median": 7,
+        "p90": 9
+      },
+      "battles": {
+        "mean": 5.06,
+        "p10": 4,
+        "median": 5,
+        "p90": 6
+      }
+    },
+    {
+      "style": "balanced",
+      "tier": "emergency",
+      "goal": "rift",
+      "returned": 213,
+      "health": {
+        "mean": 30.04,
+        "p10": 0,
+        "median": 32,
+        "p90": 56
+      },
+      "picks": {
+        "mean": 7.1,
+        "p10": 6,
+        "median": 7,
+        "p90": 8
+      },
+      "battles": {
+        "mean": 5,
+        "p10": 4,
+        "median": 5,
+        "p90": 6
+      }
+    },
+    {
+      "style": "balanced",
+      "tier": "low",
+      "goal": "boss",
+      "returned": 121,
+      "health": {
+        "mean": 4.85,
+        "p10": 0,
+        "median": 0,
+        "p90": 16
+      },
+      "picks": {
+        "mean": 5.04,
+        "p10": 4,
+        "median": 5,
+        "p90": 6
+      },
+      "battles": {
+        "mean": 4.3,
+        "p10": 3,
+        "median": 4,
+        "p90": 5
+      }
+    }
+  ],
+  "gateResults": {
+    "balanced": {
+      "b01": {
+        "runs": 82,
+        "wins": 62,
+        "totalLoss": 3233,
+        "turns": 664
+      },
+      "b07": {
+        "runs": 90,
+        "wins": 80,
+        "totalLoss": 2924,
+        "turns": 712
+      },
+      "b05": {
+        "runs": 84,
+        "wins": 68,
+        "totalLoss": 3030,
+        "turns": 600
+      }
+    },
+    "careful": {
+      "b01": {
+        "runs": 82,
+        "wins": 82,
+        "totalLoss": 1950,
+        "turns": 647
+      },
+      "b07": {
+        "runs": 91,
+        "wins": 80,
+        "totalLoss": 2949,
+        "turns": 717
+      },
+      "b05": {
+        "runs": 83,
+        "wins": 67,
+        "totalLoss": 2976,
+        "turns": 592
+      }
+    }
+  }
+}

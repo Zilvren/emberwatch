@@ -1,5 +1,16 @@
 # The end
 
+## 四面骰 · 可玩重做分支
+
+2026-12-20，`codex/four-suit-rebuild`。从主线快照 `5a7e1ea` 建立。默认 Web 入口已经是 64 血四面骰、12 张起手、72 张奖励牌、30 种怪物及越肩白模战斗。查看[玩法与数据表](docs/designs/four-suit-rebuild.md)和[验证范围](docs/four-suit-verification.md)。旧版表、工坊和前代存档继续兼容。
+
+- `npm run build:web` 导出，再用 `npm run preview` 进入[星空营地](http://127.0.0.1:7457/)。
+- [直接试打](http://127.0.0.1:7457/?seed=17&save=off&preview=encounter)使用隔离局。可指定 `enemy=b01` 或 `enemy=s01&partner=s02`。旧版保存的旅程使用 [classic 入口](http://127.0.0.1:7457/?campaign=classic)。
+- `npm run cards` 启动[四面骰数值工坊](http://127.0.0.1:7460/four-suit)。`npm run test:suits` 跑规则与内容回归，`npm run test:suits:web` 核对最近导出的原生界面。
+- 默认存档键 `the-end.run.four-suit.v1` 和原来的 `the-end.run.v1` 分开。需要沿用营地进度时，请在原来的浏览器与地址打开。
+
+## 项目基础与旧版开发入口
+
 Pink/Cocos 回合制探索卡牌游戏。当前新局从焦土迷宫门前营地出发，进入 60 个节点的树状地图。玩家可以搜刮、作战、清理路径后折返，或通过裂隙撤离。抵达中央后可直接穿过，也可主动挑战首领。
 
 适用项目为 The end。2026-12-18 更新，状态为本地开发与验证入口。OpenViking 归档于 `viking://~/resources/projects/the-end/docs/README.md`。

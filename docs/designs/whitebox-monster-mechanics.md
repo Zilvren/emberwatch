@@ -1,5 +1,7 @@
 # 白模怪物机制选集 · 45 套新方案
 
+**2026-12-20 · 分支实施记录。** 从本选集中采用 15 个普通、10 个精英及 5 个首领，按 12 张起手校准生命、出手与成长。未选的 15 个方案仍为候选。原型回响体已从重做分支删除。实际行为和表路径见[新章节](four-suit-rebuild.md)。
+
 《The end》 · 2026-12-20（北京时间） · 战斗设计草案 · Boss 战内成长修订版，待选择与试玩
 
 归档位置为 `viking://~/resources/projects/the-end/designs/whitebox-monster-mechanics.md`。

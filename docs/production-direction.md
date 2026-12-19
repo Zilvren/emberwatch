@@ -1,5 +1,9 @@
 # The end 正式开发方向与当前边界
 
+## 2026-12-20 · 玩家已授权重做
+
+本文件以下“本轮范围”是 12 月 17 日的历史边界。当前 `codex/four-suit-rebuild` 按主线已确认的花色机制、越肩 C、D1 外墙和 1＋ 入口重做，主角与敌方为无色白模。玩家授权代选未决事项与数值设计。代选部分仍需真人试玩，见[四面骰实现](designs/four-suit-rebuild.md)。
+
 2026-12-17 更新。适用项目为 The end。状态为当前范围已确认，后续方案待评审。归档于 `viking://~/resources/projects/the-end/designs/production-direction.md`。
 
 ## 本轮范围
