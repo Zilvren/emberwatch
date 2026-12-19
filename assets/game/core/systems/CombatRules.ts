@@ -3,9 +3,10 @@ import limits from '../content/limits.json';
 import { GameContent } from '../content/ContentRegistry';
 import { playerMaxHealth } from '../content/GameScenario';
 import { fistFinisherFor, fistTargetMatches } from '../content/FistCards';
-import { battleEnemies, bloodErosionDamage, hasLivingEnemy, intentDamage } from '../queries/BattleQueries';
+import { battleEnemies, bloodErosionDamage, hasLivingEnemy, intentDamage, intentPerHitDamage } from '../queries/BattleQueries';
 import type { BattleEnemy } from '../state/EnemyState';
-import { advanceEnemyIntent, spawnFormation } from './EnemyTurn';
+import { resolveEnemySpec } from '../content/LabyrinthEnemies';
+import { advanceEnemyIntent, applyEnemySameTurnEcho, spawnFormation } from './EnemyTurn';
 import { Random } from '../Random';
 import { ActionResult, CardKind, CombatCard, OwnedCard } from '../RulesTypes';
 import {
@@ -151,11 +152,17 @@ export class CombatRules {
         b: NonNullable<CombatState['battle']>,
         target: BattleEnemy,
         consumeDamageBuff = true
-    ): void {
-        target.hp = Math.max(0, target.hp - amount);
+    ): { hpLoss: number; armorBlocked: number } {
+        const armor = target.armor ?? 0;
+        const armorBlocked = Math.min(armor, amount);
+        if (armorBlocked > 0) target.armor = armor - armorBlocked;
+        const hpDamage = Math.max(0, amount - armorBlocked);
+        const before = target.hp;
+        target.hp = Math.max(0, target.hp - hpDamage);
         this.addRage(b);
         if (consumeDamageBuff) consumeCalibration(b);
         b.attackedThisTurn = true;
+        return { hpLoss: before - target.hp, armorBlocked };
     }
     private applyBlock(amount: number, b: NonNullable<CombatState['battle']>): void {
         b.block += amount;
@@ -467,6 +474,7 @@ export class CombatRules {
         }
         queue.addToBottom({ type: 'dispose-played-card', card, definition });
         queue.addToBottom({ type: 'check-battle-resolution', primaryEnemySlot: enemySlot });
+        queue.addToBottom({ type: 'enemy-live-echo', cardEffectType: effect.type });
 
         this.runQueue(queue, outcome);
         return this.feedback.result(true, outcome.message);
@@ -504,6 +512,11 @@ export class CombatRules {
             }
             if (member.intent === 'attack') {
                 queue.addToBottom({ type: 'enemy-attack', enemySlot: index });
+            } else if (
+                member.intent === 'prepare' &&
+                ((member.intentArmor ?? 0) > 0 || (member.intentGrowth ?? 0) > 0)
+            ) {
+                queue.addToBottom({ type: 'enemy-prepare-action', enemySlot: index });
             }
             queue.addToBottom({ type: 'advance-enemy-intent', enemySlot: index });
         }
@@ -560,12 +573,17 @@ export class CombatRules {
             }
             case 'damage-enemy': {
                 const target = enemyAt(action.enemySlot);
-                const before = target.hp;
-                this.applyDamage(action.amount, b, target, action.consumeCalibration);
+                const { hpLoss, armorBlocked } = this.applyDamage(
+                    action.amount,
+                    b,
+                    target,
+                    action.consumeCalibration
+                );
                 ctx.emit({
                     type: 'damage-enemy',
                     enemySlot: action.enemySlot,
-                    amount: before - target.hp,
+                    amount: hpLoss,
+                    ...(armorBlocked > 0 ? { armorBlocked } : {}),
                     remainingHp: target.hp,
                     sourceCardKind: action.sourceCardKind,
                     copied: action.copied,
@@ -773,7 +791,7 @@ export class CombatRules {
             case 'check-battle-resolution': {
                 const primary = enemyAt(action.primaryEnemySlot);
                 if (!hasLivingEnemy(b)) {
-                    const enemyDef = this.state.scenario.enemies[b.enemy];
+                    const enemyDef = resolveEnemySpec(this.state.scenario.enemies, b.enemy);
                     this.winBattle();
                     outcome.message = say('winBonus', enemyDef.title, enemyDef.rewardSupplies);
                     outcome.finishedEarly = true;
@@ -784,12 +802,29 @@ export class CombatRules {
                     });
                     ctx.stop();
                 } else if (primary.hp === 0) {
-                    outcome.message = say('win', this.state.scenario.enemies[primary.enemy].title);
+                    outcome.message = say('win', resolveEnemySpec(this.state.scenario.enemies, primary.enemy).title);
                     ctx.emit({
                         type: 'enemy-defeated',
                         enemySlot: action.primaryEnemySlot,
                         enemy: primary.enemy,
                     });
+                }
+                return;
+            }
+            case 'enemy-live-echo': {
+                for (let slot = 0; slot < members.length; slot++) {
+                    const member = members[slot];
+                    if (!member || member.hp <= 0 || !member.echo) continue;
+                    if (applyEnemySameTurnEcho(member, action.cardEffectType)) {
+                        ctx.emit({
+                            type: 'enemy-echo-shift',
+                            enemySlot: slot,
+                            intent: member.intent,
+                            hits: Math.max(1, member.hits ?? 1),
+                            intentArmor: member.intentArmor ?? 0,
+                            intentGrowth: member.intentGrowth ?? 0,
+                        });
+                    }
                 }
                 return;
             }
@@ -814,17 +849,27 @@ export class CombatRules {
             case 'enemy-attack': {
                 const member = members[action.enemySlot];
                 if (!member || !member.hp) return;
-                const incoming = intentDamage(member);
-                const damage = Math.max(0, incoming - b.block);
-                const blocked = incoming - damage;
-                b.block = Math.max(0, b.block - incoming);
-                this.state.health = Math.max(0, this.state.health - damage);
+                if (member.armor) member.armor = 0;
+                const hits = Math.max(1, member.hits ?? 1);
+                const perHit = intentPerHitDamage(member);
+                const incoming = perHit * hits;
+                let blocked = 0;
+                let damage = 0;
+                for (let i = 0; i < hits; i++) {
+                    const hitDamage = Math.max(0, perHit - b.block);
+                    blocked += perHit - hitDamage;
+                    b.block = Math.max(0, b.block - perHit);
+                    this.state.health = Math.max(0, this.state.health - hitDamage);
+                    damage += hitDamage;
+                    if (this.state.health === 0) break;
+                }
                 ctx.emit({
                     type: 'enemy-attack',
                     enemySlot: action.enemySlot,
                     incoming,
                     blocked,
                     hpLoss: damage,
+                    ...(hits > 1 ? { hits } : {}),
                 });
                 if (this.state.health === 0) {
                     const reason = say('dead');
@@ -851,20 +896,43 @@ export class CombatRules {
                 }
                 return;
             }
+            case 'enemy-prepare-action': {
+                const member = members[action.enemySlot];
+                if (!member || !member.hp) return;
+                const armorGained = member.intentArmor ?? 0;
+                const attackGained = member.intentGrowth ?? 0;
+                member.armor = armorGained;
+                if (attackGained > 0) {
+                    member.attack += attackGained;
+                    member.strongAttack += attackGained;
+                }
+                ctx.emit({
+                    type: 'enemy-prepare-action',
+                    enemySlot: action.enemySlot,
+                    armorGained,
+                    attackGained,
+                });
+                return;
+            }
             case 'counter-damage': {
                 const member = members[action.enemySlot];
                 if (!member || !member.hp) return;
                 outcome.counterDamage += action.amount;
-                member.hp = Math.max(0, member.hp - action.amount);
+                const armor = member.armor ?? 0;
+                const armorBlocked = Math.min(armor, action.amount);
+                if (armorBlocked > 0) member.armor = armor - armorBlocked;
+                const hpDamage = Math.max(0, action.amount - armorBlocked);
+                member.hp = Math.max(0, member.hp - hpDamage);
                 ctx.emit({
                     type: 'counter-damage',
                     enemySlot: action.enemySlot,
                     amount: action.amount,
+                    ...(armorBlocked > 0 ? { armorBlocked } : {}),
                     remainingHp: member.hp,
                     fromFist: action.fromFist,
                 });
                 if (!hasLivingEnemy(b)) {
-                    const enemyDef = this.state.scenario.enemies[b.enemy];
+                    const enemyDef = resolveEnemySpec(this.state.scenario.enemies, b.enemy);
                     this.winBattle();
                     outcome.message = action.fromFist
                         ? say('counterKill', outcome.counterDamage)
@@ -888,7 +956,7 @@ export class CombatRules {
             case 'pause-enemy-phase': {
                 const nextMember = members[action.nextEnemySlot];
                 b.pendingEnemy = action.nextEnemySlot;
-                outcome.message = say('enemyTurn', this.state.scenario.enemies[nextMember.enemy].title);
+                outcome.message = say('enemyTurn', resolveEnemySpec(this.state.scenario.enemies, nextMember.enemy).title);
                 outcome.finishedEarly = true;
                 ctx.stop();
                 return;
@@ -949,7 +1017,8 @@ export class CombatRules {
         }
     }
     winBattle(): void {
-        const battle = this.state.battle!, definition = this.state.scenario.enemies[battle.enemy];
+        const battle = this.state.battle!,
+            definition = resolveEnemySpec(this.state.scenario.enemies, battle.enemy);
         this.state.battle = null;
         this.ports.win(definition.rewardSupplies, definition.rewardChoices,
             battle.fist?.unlockedHere ?? []);

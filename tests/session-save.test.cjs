@@ -95,6 +95,30 @@ test('older battle checkpoints discard unknown fields while retaining the deck a
     ok(resumed.endTurn());
     assert.deepEqual(resumed.exportState(), game.exportState());
 });
+test('a saved four-card turn resumes exactly and the next turn draws five without losing cards', () => {
+    const state = battle(17).exportState();
+    assert.equal(state.battle.hand.length, 5);
+    // Reconstruct a first turn saved under the previous four-card draw rule.
+    state.battle.draw.unshift(state.battle.hand.pop());
+    const resumed = SurvivalGame.fromState(state);
+    assert.deepEqual(resumed.exportState(), state);
+    assert.equal(resumed.battle.hand.length, 4);
+    const ids = [...state.battle.hand, ...state.battle.draw, ...state.battle.discard]
+        .map((card) => card.id)
+        .sort();
+    ok(resumed.endTurn());
+    assert.equal(resumed.battle.hand.length, 5);
+    assert.deepEqual(
+        [...resumed.battle.hand, ...resumed.battle.draw, ...resumed.battle.discard]
+            .map((card) => card.id)
+            .sort(),
+        ids
+    );
+    const draw = resumed.lastCombatEvents.find((event) => event.type === 'draw-cards');
+    assert.equal(draw.requested, 5);
+    assert.equal(draw.drawn, 5);
+    assert.equal(draw.reshuffled, state.battle.draw.length < 5);
+});
 test('equipped weapons and generated temporary card ids survive restore without duplicates', () => {
     const g = battle(17);
     const ownedKnife = g.inventoryRules.addDiscovery('knife');

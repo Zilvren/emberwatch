@@ -1,0 +1,1039 @@
+{
+  "project": "The end",
+  "date": "2026-12-19",
+  "design": "four-suit die V2.1",
+  "state": "paper audit, no runtime or win-rate claim",
+  "applied": [
+    {
+      "id": "05",
+      "normal": "14 damage, on-suit after another distinct on-suit card 20",
+      "upgrade": "18 damage, condition 26",
+      "cost": 2
+    },
+    {
+      "id": "22",
+      "normal": "5 block, on-suit after another distinct on-suit card +8",
+      "upgrade": "7 block, condition +10",
+      "cost": 1,
+      "balanceCorrection": "The previously approved +5/+6 was strictly lower than card 19's on-suit block even under the additional requirement. Base and confirmed trigger rule kept."
+    }
+  ],
+  "draft": {
+    "assumptions": {
+      "lowDepth": 0.22,
+      "weightsWithinRarity": "equal",
+      "offerSize": 3,
+      "atMostOnePickPerOffer": true,
+      "roleAcquisition": "one distinct additional trigger/control and one payoff, optimal missing slot selection, no competition from survival picks"
+    },
+    "sets": {
+      "同花": {
+        "enable": [
+          40,
+          56,
+          58,
+          63,
+          66,
+          71
+        ],
+        "pay": [
+          4,
+          7,
+          12,
+          16,
+          26,
+          31,
+          34,
+          45
+        ]
+      },
+      "混色": {
+        "enable": [
+          28,
+          37,
+          38,
+          39,
+          42,
+          44,
+          47,
+          54,
+          57,
+          65,
+          68,
+          69
+        ],
+        "pay": [
+          5,
+          13,
+          22,
+          35,
+          36,
+          62,
+          67,
+          72
+        ]
+      },
+      "轮盘": {
+        "enable": [
+          37,
+          38,
+          42,
+          43,
+          44,
+          47,
+          53,
+          54,
+          57
+        ],
+        "pay": [
+          9,
+          14,
+          17,
+          25,
+          30,
+          35,
+          48,
+          52
+        ]
+      }
+    },
+    "results": {
+      "同花": {
+        "roleCounts": [
+          [
+            16,
+            3,
+            1
+          ],
+          [
+            29,
+            2,
+            5
+          ],
+          [
+            13,
+            1,
+            2
+          ]
+        ],
+        "offerMasks": [
+          0.5044286483681423,
+          0.2776447259650099,
+          0.16504809600325565,
+          0.052878529663592314
+        ],
+        "payPerOffer": 0.21792662566684795,
+        "enablePerOffer": 0.3305232556286022,
+        "low3": 0.294933508347203,
+        "low5": 0.5729736339555103,
+        "low8": 0.8123000625419379,
+        "low10": 0.8919269397424091,
+        "noGold5": 0.5726057227640551,
+        "noGold8": 0.8117150239707698
+      },
+      "混色": {
+        "roleCounts": [
+          [
+            14,
+            4,
+            2
+          ],
+          [
+            27,
+            6,
+            3
+          ],
+          [
+            11,
+            2,
+            3
+          ]
+        ],
+        "offerMasks": [
+          0.3525419167164231,
+          0.38007214914593446,
+          0.16889711288938525,
+          0.09848882124825716
+        ],
+        "payPerOffer": 0.2673859341376424,
+        "enablePerOffer": 0.4785609703941916,
+        "low3": 0.45170143723751255,
+        "low5": 0.736546982728934,
+        "low8": 0.9087397253987766,
+        "low10": 0.9531540919879811,
+        "noGold5": 0.7348317417699919,
+        "noGold8": 0.9074175827332854
+      },
+      "轮盘": {
+        "roleCounts": [
+          [
+            17,
+            3,
+            0
+          ],
+          [
+            27,
+            4,
+            5
+          ],
+          [
+            11,
+            2,
+            3
+          ]
+        ],
+        "offerMasks": [
+          0.5401262763557809,
+          0.33626566654516227,
+          0.090618044306352,
+          0.032990012792704845
+        ],
+        "payPerOffer": 0.12360805709905684,
+        "enablePerOffer": 0.3692556793378671,
+        "low3": 0.19952792883364584,
+        "low5": 0.4095288823945985,
+        "low8": 0.6277035383301407,
+        "low10": 0.7219973847406826,
+        "noGold5": 0.40205244479820135,
+        "noGold8": 0.6184504646209636
+      },
+      "混色before": {
+        "roleCounts": [
+          [
+            16,
+            4,
+            0
+          ],
+          [
+            27,
+            6,
+            3
+          ],
+          [
+            11,
+            2,
+            3
+          ]
+        ],
+        "low3": 0.15686363599971073,
+        "low5": 0.30692655118469303,
+        "low8": 0.46903233283134277,
+        "payPerOffer": 0.07710110311555014
+      }
+    }
+  },
+  "turn": {
+    "assumptions": {
+      "samplesPerStage": 128,
+      "stages": 4,
+      "samplesPerDeck": 512,
+      "beamWidth": 48,
+      "maxPlays": 12,
+      "incoming": 12,
+      "enemy": "single high-health enemy; no starting debuffs",
+      "early": "15-card decks, 3 white + 2 blue rewards, first stage starts with the class relic",
+      "middle": "20-card decks, 3 white + 7 blue rewards, three installed powers at 1 cost each, stage 1 natural settlement",
+      "criterion": "maximize immediate damage among outcomes with protection >= 8; otherwise maximize protection then damage",
+      "limitations": "seeded draws and dice lookahead, optimistic bounded one-turn comparison, no enemy progression, no rarity/upgrades or runtime class implementation"
+    },
+    "cases": {
+      "early_same": {
+        "add": [
+          "04",
+          "40",
+          "56",
+          "07",
+          "31"
+        ],
+        "installed": [],
+        "all": {
+          "damage": 21.19140625,
+          "protection": 8.513671875,
+          "balancedD": 9.73046875,
+          "balancedP": 7.896484375,
+          "threshold": 0.7109375,
+          "match2": 0.830078125,
+          "repeat2": 0.814453125,
+          "distinct2": 0.33203125,
+          "distinct3": 0,
+          "full": 0.103515625,
+          "activeFull": 0.103515625,
+          "forward2": 0,
+          "samePay": 0.62109375,
+          "mixPay": 0,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 229.00390625
+        }
+      },
+      "early_mixed": {
+        "add": [
+          "05",
+          "22",
+          "37",
+          "10",
+          "13"
+        ],
+        "installed": [],
+        "all": {
+          "damage": 20.23828125,
+          "protection": 8.771484375,
+          "balancedD": 12.451171875,
+          "balancedP": 8.431640625,
+          "threshold": 0.685546875,
+          "match2": 0.6953125,
+          "repeat2": 0.654296875,
+          "distinct2": 0.458984375,
+          "distinct3": 0.029296875,
+          "full": 0.14453125,
+          "activeFull": 0.14453125,
+          "forward2": 0.10546875,
+          "samePay": 0,
+          "mixPay": 0.232421875,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 194.771484375
+        }
+      },
+      "early_mixed_control": {
+        "add": [
+          "05",
+          "22",
+          "37",
+          "42",
+          "13"
+        ],
+        "installed": [],
+        "all": {
+          "damage": 19.439453125,
+          "protection": 8.84375,
+          "balancedD": 11.71484375,
+          "balancedP": 8.5,
+          "threshold": 0.69140625,
+          "match2": 0.703125,
+          "repeat2": 0.65625,
+          "distinct2": 0.5,
+          "distinct3": 0.095703125,
+          "full": 0.181640625,
+          "activeFull": 0.181640625,
+          "forward2": 0.24609375,
+          "samePay": 0,
+          "mixPay": 0.26171875,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 197.15625
+        }
+      },
+      "early_wheel": {
+        "add": [
+          "23",
+          "37",
+          "38",
+          "09",
+          "14"
+        ],
+        "installed": [],
+        "all": {
+          "damage": 18.953125,
+          "protection": 8.3359375,
+          "balancedD": 13.47265625,
+          "balancedP": 7.8125,
+          "threshold": 0.666015625,
+          "match2": 0.8515625,
+          "repeat2": 0.77734375,
+          "distinct2": 0.701171875,
+          "distinct3": 0.166015625,
+          "full": 0.337890625,
+          "activeFull": 0.337890625,
+          "forward2": 0.4921875,
+          "samePay": 0,
+          "mixPay": 0,
+          "wheelPay": 0.22265625,
+          "cap": 0,
+          "options": 264.9921875
+        }
+      },
+      "mid_same": {
+        "add": [
+          "04",
+          "40",
+          "56",
+          "07",
+          "31",
+          "26",
+          "66",
+          "45",
+          "50",
+          "12"
+        ],
+        "installed": [
+          "31",
+          "66",
+          "50"
+        ],
+        "all": {
+          "damage": 23.666015625,
+          "protection": 11.078125,
+          "balancedD": 14.603515625,
+          "balancedP": 9.6796875,
+          "threshold": 0.90234375,
+          "match2": 0.93359375,
+          "repeat2": 0.9296875,
+          "distinct2": 0.2734375,
+          "distinct3": 0,
+          "full": 0.3671875,
+          "activeFull": 0.1171875,
+          "forward2": 0,
+          "samePay": 0.94140625,
+          "mixPay": 0,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 250.337890625
+        }
+      },
+      "mid_mixed": {
+        "add": [
+          "05",
+          "22",
+          "37",
+          "10",
+          "13",
+          "27",
+          "62",
+          "67",
+          "68",
+          "42"
+        ],
+        "installed": [
+          "13",
+          "67",
+          "68"
+        ],
+        "all": {
+          "damage": 32.041015625,
+          "protection": 10.455078125,
+          "balancedD": 27.021484375,
+          "balancedP": 9.591796875,
+          "threshold": 0.900390625,
+          "match2": 0.9296875,
+          "repeat2": 0.626953125,
+          "distinct2": 0.921875,
+          "distinct3": 0.50390625,
+          "full": 0.47265625,
+          "activeFull": 0.22265625,
+          "forward2": 0.232421875,
+          "samePay": 0,
+          "mixPay": 0.94140625,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 240.904296875
+        }
+      },
+      "mid_wheel": {
+        "add": [
+          "23",
+          "37",
+          "38",
+          "09",
+          "14",
+          "43",
+          "25",
+          "30",
+          "48",
+          "42"
+        ],
+        "installed": [
+          "14",
+          "30",
+          "48"
+        ],
+        "all": {
+          "damage": 27.14453125,
+          "protection": 11.623046875,
+          "balancedD": 25.955078125,
+          "balancedP": 10.6171875,
+          "threshold": 0.978515625,
+          "match2": 0.90234375,
+          "repeat2": 0.84375,
+          "distinct2": 0.826171875,
+          "distinct3": 0.4453125,
+          "full": 0.72265625,
+          "activeFull": 0.564453125,
+          "forward2": 0.740234375,
+          "samePay": 0,
+          "mixPay": 0,
+          "wheelPay": 0.642578125,
+          "cap": 0,
+          "options": 523.142578125
+        }
+      },
+      "hybrid_same_mixed": {
+        "add": [
+          "56",
+          "05",
+          "37",
+          "07",
+          "26",
+          "10",
+          "31",
+          "13",
+          "68",
+          "27"
+        ],
+        "installed": [
+          "31",
+          "13",
+          "68"
+        ],
+        "all": {
+          "damage": 28.048828125,
+          "protection": 10.7578125,
+          "balancedD": 19.16015625,
+          "balancedP": 10.083984375,
+          "threshold": 0.861328125,
+          "match2": 0.919921875,
+          "repeat2": 0.708984375,
+          "distinct2": 0.919921875,
+          "distinct3": 0.359375,
+          "full": 0.41015625,
+          "activeFull": 0.16015625,
+          "forward2": 0.0859375,
+          "samePay": 0.720703125,
+          "mixPay": 0.919921875,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 213.046875
+        }
+      },
+      "hybrid_same_wheel": {
+        "add": [
+          "04",
+          "56",
+          "37",
+          "07",
+          "26",
+          "09",
+          "43",
+          "31",
+          "14",
+          "48"
+        ],
+        "installed": [
+          "31",
+          "14",
+          "48"
+        ],
+        "all": {
+          "damage": 29.505859375,
+          "protection": 10.669921875,
+          "balancedD": 19.2265625,
+          "balancedP": 9.7734375,
+          "threshold": 0.85546875,
+          "match2": 0.873046875,
+          "repeat2": 0.837890625,
+          "distinct2": 0.673828125,
+          "distinct3": 0.16796875,
+          "full": 0.59375,
+          "activeFull": 0.384765625,
+          "forward2": 0.51171875,
+          "samePay": 0.837890625,
+          "mixPay": 0,
+          "wheelPay": 0.384765625,
+          "cap": 0,
+          "options": 397.2421875
+        }
+      },
+      "hybrid_mixed_wheel": {
+        "add": [
+          "05",
+          "22",
+          "37",
+          "09",
+          "43",
+          "42",
+          "25",
+          "13",
+          "14",
+          "30"
+        ],
+        "installed": [
+          "13",
+          "14",
+          "30"
+        ],
+        "all": {
+          "damage": 29.2734375,
+          "protection": 11.234375,
+          "balancedD": 26.515625,
+          "balancedP": 10.109375,
+          "threshold": 0.9609375,
+          "match2": 0.8203125,
+          "repeat2": 0.73046875,
+          "distinct2": 0.716796875,
+          "distinct3": 0.27734375,
+          "full": 0.666015625,
+          "activeFull": 0.451171875,
+          "forward2": 0.595703125,
+          "samePay": 0,
+          "mixPay": 0.716796875,
+          "wheelPay": 0.53125,
+          "cap": 0,
+          "options": 295.673828125
+        }
+      }
+    },
+    "attackSensitivity": {
+      "mid_same_attack": {
+        "add": [
+          "04",
+          "40",
+          "56",
+          "07",
+          "31",
+          "26",
+          "66",
+          "03",
+          "50",
+          "06"
+        ],
+        "installed": [
+          "31",
+          "66",
+          "50"
+        ],
+        "all": {
+          "damage": 27.88671875,
+          "protection": 11.08984375,
+          "balancedD": 19.369140625,
+          "balancedP": 9.630859375,
+          "threshold": 0.91015625,
+          "match2": 0.919921875,
+          "repeat2": 0.912109375,
+          "distinct2": 0.2578125,
+          "distinct3": 0,
+          "full": 0.345703125,
+          "activeFull": 0.095703125,
+          "forward2": 0,
+          "samePay": 0.912109375,
+          "mixPay": 0,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 303.76953125
+        }
+      }
+    },
+    "beam96": {
+      "mid_same": {
+        "add": [
+          "04",
+          "40",
+          "56",
+          "07",
+          "31",
+          "26",
+          "66",
+          "45",
+          "50",
+          "12"
+        ],
+        "installed": [
+          "31",
+          "66",
+          "50"
+        ],
+        "all": {
+          "damage": 23.685546875,
+          "protection": 11.078125,
+          "balancedD": 14.634765625,
+          "balancedP": 9.671875,
+          "threshold": 0.90234375,
+          "match2": 0.93359375,
+          "repeat2": 0.9296875,
+          "distinct2": 0.27734375,
+          "distinct3": 0,
+          "full": 0.3671875,
+          "activeFull": 0.1171875,
+          "forward2": 0,
+          "samePay": 0.94140625,
+          "mixPay": 0,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 342.435546875
+        }
+      },
+      "mid_same_attack": {
+        "add": [
+          "04",
+          "40",
+          "56",
+          "07",
+          "31",
+          "26",
+          "66",
+          "03",
+          "50",
+          "06"
+        ],
+        "installed": [
+          "31",
+          "66",
+          "50"
+        ],
+        "all": {
+          "damage": 27.947265625,
+          "protection": 11.09765625,
+          "balancedD": 19.41796875,
+          "balancedP": 9.623046875,
+          "threshold": 0.91015625,
+          "match2": 0.919921875,
+          "repeat2": 0.912109375,
+          "distinct2": 0.26171875,
+          "distinct3": 0,
+          "full": 0.345703125,
+          "activeFull": 0.095703125,
+          "forward2": 0,
+          "samePay": 0.912109375,
+          "mixPay": 0,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 431.544921875
+        }
+      },
+      "mid_mixed": {
+        "add": [
+          "05",
+          "22",
+          "37",
+          "10",
+          "13",
+          "27",
+          "62",
+          "67",
+          "68",
+          "42"
+        ],
+        "installed": [
+          "13",
+          "67",
+          "68"
+        ],
+        "all": {
+          "damage": 32.056640625,
+          "protection": 10.455078125,
+          "balancedD": 27.03515625,
+          "balancedP": 9.591796875,
+          "threshold": 0.900390625,
+          "match2": 0.9296875,
+          "repeat2": 0.626953125,
+          "distinct2": 0.921875,
+          "distinct3": 0.505859375,
+          "full": 0.47265625,
+          "activeFull": 0.22265625,
+          "forward2": 0.232421875,
+          "samePay": 0,
+          "mixPay": 0.94140625,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 328.90234375
+        }
+      },
+      "mid_wheel": {
+        "add": [
+          "23",
+          "37",
+          "38",
+          "09",
+          "14",
+          "43",
+          "25",
+          "30",
+          "48",
+          "42"
+        ],
+        "installed": [
+          "14",
+          "30",
+          "48"
+        ],
+        "all": {
+          "damage": 27.177734375,
+          "protection": 11.623046875,
+          "balancedD": 25.98828125,
+          "balancedP": 10.615234375,
+          "threshold": 0.978515625,
+          "match2": 0.90234375,
+          "repeat2": 0.84375,
+          "distinct2": 0.826171875,
+          "distinct3": 0.466796875,
+          "full": 0.72265625,
+          "activeFull": 0.564453125,
+          "forward2": 0.740234375,
+          "samePay": 0,
+          "mixPay": 0,
+          "wheelPay": 0.642578125,
+          "cap": 0,
+          "options": 838.38671875
+        }
+      }
+    }
+  },
+  "candidate": {
+    "card": "50 顺风惯性",
+    "state": "recommendation, not applied to V2.1",
+    "effect": "first two actual same-color repeat on-suit manual plays per turn, each deal 4(6) damage to lowest HP enemy, first such event also draws 1",
+    "base3": {
+      "mid_same": {
+        "add": [
+          "04",
+          "40",
+          "56",
+          "07",
+          "31",
+          "26",
+          "66",
+          "45",
+          "50",
+          "12"
+        ],
+        "installed": [
+          "31",
+          "66",
+          "50"
+        ],
+        "all": {
+          "damage": 26.890625,
+          "protection": 11.078125,
+          "balancedD": 18.919921875,
+          "balancedP": 9.66796875,
+          "threshold": 0.90234375,
+          "match2": 0.93359375,
+          "repeat2": 0.92578125,
+          "distinct2": 0.27734375,
+          "distinct3": 0,
+          "full": 0.3671875,
+          "activeFull": 0.1171875,
+          "forward2": 0,
+          "samePay": 0.9375,
+          "mixPay": 0,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 251.884765625
+        }
+      },
+      "mid_same_attack": {
+        "add": [
+          "04",
+          "40",
+          "56",
+          "07",
+          "31",
+          "26",
+          "66",
+          "03",
+          "50",
+          "06"
+        ],
+        "installed": [
+          "31",
+          "66",
+          "50"
+        ],
+        "all": {
+          "damage": 31.787109375,
+          "protection": 11.083984375,
+          "balancedD": 24.06640625,
+          "balancedP": 9.61328125,
+          "threshold": 0.91015625,
+          "match2": 0.919921875,
+          "repeat2": 0.90625,
+          "distinct2": 0.26171875,
+          "distinct3": 0,
+          "full": 0.345703125,
+          "activeFull": 0.095703125,
+          "forward2": 0,
+          "samePay": 0.90625,
+          "mixPay": 0,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 305.951171875
+        }
+      }
+    },
+    "base4": {
+      "mid_same": {
+        "add": [
+          "04",
+          "40",
+          "56",
+          "07",
+          "31",
+          "26",
+          "66",
+          "45",
+          "50",
+          "12"
+        ],
+        "installed": [
+          "31",
+          "66",
+          "50"
+        ],
+        "all": {
+          "damage": 28.15234375,
+          "protection": 11.078125,
+          "balancedD": 20.380859375,
+          "balancedP": 9.666015625,
+          "threshold": 0.90234375,
+          "match2": 0.93359375,
+          "repeat2": 0.92578125,
+          "distinct2": 0.27734375,
+          "distinct3": 0,
+          "full": 0.3671875,
+          "activeFull": 0.1171875,
+          "forward2": 0,
+          "samePay": 0.9375,
+          "mixPay": 0,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 252.619140625
+        }
+      },
+      "mid_same_attack": {
+        "add": [
+          "04",
+          "40",
+          "56",
+          "07",
+          "31",
+          "26",
+          "66",
+          "03",
+          "50",
+          "06"
+        ],
+        "installed": [
+          "31",
+          "66",
+          "50"
+        ],
+        "all": {
+          "damage": 33.216796875,
+          "protection": 11.08203125,
+          "balancedD": 25.63671875,
+          "balancedP": 9.625,
+          "threshold": 0.91015625,
+          "match2": 0.919921875,
+          "repeat2": 0.90625,
+          "distinct2": 0.26171875,
+          "distinct3": 0,
+          "full": 0.345703125,
+          "activeFull": 0.095703125,
+          "forward2": 0,
+          "samePay": 0.90625,
+          "mixPay": 0,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 306.0234375
+        }
+      }
+    },
+    "hybridBase4": {
+      "hybrid_inertia_mixed": {
+        "add": [
+          "56",
+          "05",
+          "37",
+          "07",
+          "26",
+          "10",
+          "31",
+          "13",
+          "50",
+          "27"
+        ],
+        "installed": [
+          "31",
+          "13",
+          "50"
+        ],
+        "all": {
+          "damage": 27.1640625,
+          "protection": 10.916015625,
+          "balancedD": 18.822265625,
+          "balancedP": 10.25390625,
+          "threshold": 0.8828125,
+          "match2": 0.74609375,
+          "repeat2": 0.70703125,
+          "distinct2": 0.435546875,
+          "distinct3": 0.044921875,
+          "full": 0.421875,
+          "activeFull": 0.171875,
+          "forward2": 0.12109375,
+          "samePay": 0.71875,
+          "mixPay": 0.435546875,
+          "wheelPay": 0,
+          "cap": 0,
+          "options": 244.326171875
+        }
+      },
+      "hybrid_inertia_wheel": {
+        "add": [
+          "04",
+          "56",
+          "37",
+          "07",
+          "26",
+          "09",
+          "43",
+          "31",
+          "14",
+          "50"
+        ],
+        "installed": [
+          "31",
+          "14",
+          "50"
+        ],
+        "all": {
+          "damage": 31.076171875,
+          "protection": 10.486328125,
+          "balancedD": 22.4296875,
+          "balancedP": 9.71484375,
+          "threshold": 0.82421875,
+          "match2": 0.869140625,
+          "repeat2": 0.822265625,
+          "distinct2": 0.65234375,
+          "distinct3": 0.1484375,
+          "full": 0.6015625,
+          "activeFull": 0.388671875,
+          "forward2": 0.51953125,
+          "samePay": 0.82421875,
+          "mixPay": 0,
+          "wheelPay": 0.388671875,
+          "cap": 0,
+          "options": 308.72265625
+        }
+      }
+    }
+  },
+  "summary": {
+    "early": "similar max immediate damage; mixed sequence condition harder than same; wheel has innate cycle reward",
+    "middle": "same defense and trigger consistency healthy; selected support-heavy same deck lacks repeatable damage engine compared with mixed/wheel",
+    "hybrid": "mixed-wheel has strong shared enablers but tested hybrid does not exceed both pure routes; same benefits from cross-flow payoffs; candidate 50 can restore sustained same output",
+    "late": "rare caps and first-settlement bonus remove simple 43 energy-neutral loop; selective high-synergy rare bursts still need playtesting"
+  },
+  "evidenceDirectory": "output/verification/four-suit-die-balance-20261219",
+  "sourceModel": "output/verification/four-suit-die-balance-20261219/paper-audit.cjs",
+  "reviewPageValidation": {
+    "passed": true,
+    "cardRows": 76,
+    "sameAsMarkdown": true,
+    "views": [1440, 390],
+    "roleFiltersVerified": true,
+    "confirmedCardEffectsVerified": true,
+    "candidate50DisplayedSeparately": true,
+    "errors": 0,
+    "report": "output/playwright/four-suit-die-card-pool-v2/result.json"
+  }
+}
+

@@ -1,4 +1,8 @@
-import { pigment, inkColor, cardLayout as layout, cardStyle } from '../Palette';
+import { pigment, inkColor, cardLayout as layout, cardStyle, curtainStyle } from '../Palette';
+import artworkData from '../../core/content/artwork.json';
+import { applySerifFont, CARD_NUMERAL_FONT, getAtlasSprites, type CardAtlasSprites } from './CardFaceAssets';
+import { curtainModel } from './CurtainModel';
+import { curtainMaterial, curtainSprite } from './CurtainVisual';
 import {
     _decorator,
     Animation,
@@ -14,9 +18,7 @@ import {
     Material,
     Node,
     Prefab,
-    Rect,
     ScrollView,
-    Size,
     Sprite,
     SpriteAtlas,
     SpriteFrame,
@@ -39,7 +41,6 @@ import {
     cardReferenceViewModel,
     cardViewModel,
     type CardDisplayModel,
-    type CardFrameType,
     type CardTooltipEntry,
     type CardViewOptions,
 } from './CardViewModel';
@@ -49,84 +50,11 @@ import { phrases } from '../../core/content/GameText';
 const say = phrases('CardPresentation');
 const { ccclass, property } = _decorator;
 
-const FRAME_TYPES: readonly CardFrameType[] = ['attack', 'skill', 'weapon', 'supply'];
-const FRAME_RARITIES: readonly CardRarity[] = ['common', 'rare', 'scarce'];
-
-const CARD_SERIF_FONT = '"Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif';
-const CARD_NUMERAL_FONT = '"Arial Rounded MT", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif';
-
 const RARITY_LABEL_INK: Record<CardRarity, string> = {
     common: pigment.CardPresentation.common,
     rare: pigment.CardPresentation.rare,
     scarce: pigment.CardPresentation.scarce,
 };
-
-function applySerifFont(label: Label | null, fontFamily = CARD_SERIF_FONT): void {
-    if (!label) return;
-    label.useSystemFont = true;
-    label.fontFamily = fontFamily;
-}
-
-interface CardAtlasSprites {
-    sideTabs: Record<CardFrameType, Record<CardRarity, SpriteFrame>>;
-    flameActive: SpriteFrame;
-    flameBlocked: SpriteFrame;
-    weightRing: SpriteFrame;
-    titleDivider: SpriteFrame;
-    conditionUnmet: SpriteFrame;
-    conditionReady: SpriteFrame;
-    readyBorderGlow: SpriteFrame;
-}
-
-const spriteCache = new WeakMap<object, CardAtlasSprites>();
-
-function sliceAtlasFrame(base: SpriteFrame, x: number, y: number, w: number, h: number): SpriteFrame {
-    const sf = new SpriteFrame();
-    sf.reset({
-        texture: base.texture,
-        rect: new Rect(x, y, w, h),
-        originalSize: new Size(w, h),
-        offset: new Vec2(0, 0),
-        isRotate: false,
-    });
-    sf.packable = false;
-    return sf;
-}
-
-function getAtlasSprites(atlas: SpriteAtlas | null): CardAtlasSprites | null {
-    const base = atlas?.getSpriteFrame('common');
-    if (!base?.texture) return null;
-    const cached = spriteCache.get(base.texture);
-    if (cached) return cached;
-
-    const sideTabs = {} as Record<CardFrameType, Record<CardRarity, SpriteFrame>>;
-    FRAME_TYPES.forEach((type, ti) => {
-        sideTabs[type] = {} as Record<CardRarity, SpriteFrame>;
-        FRAME_RARITIES.forEach((rarity, ri) => {
-            sideTabs[type][rarity] = sliceAtlasFrame(base, 1024 + ri * 160, ti * 256, 160, 256);
-        });
-    });
-
-    const sprites: CardAtlasSprites = {
-        sideTabs,
-        flameActive: sliceAtlasFrame(base, 1024, 1024, 256, 288),
-        flameBlocked: sliceAtlasFrame(base, 1280, 1024, 256, 288),
-        weightRing: sliceAtlasFrame(base, 1024, 1312, 256, 256),
-        titleDivider: sliceAtlasFrame(base, 1280, 1312, 256, 188),
-        conditionUnmet: sliceAtlasFrame(base, 1280, 1504, 64, 64),
-        conditionReady: sliceAtlasFrame(base, 1344, 1504, 64, 64),
-        readyBorderGlow: (() => {
-            const sf = sliceAtlasFrame(base, 1408, 1504, 96, 96);
-            sf.insetTop = 32;
-            sf.insetBottom = 32;
-            sf.insetLeft = 32;
-            sf.insetRight = 32;
-            return sf;
-        })(),
-    };
-    spriteCache.set(base.texture, sprites);
-    return sprites;
-}
 
 function atlasFrameNameForRarity(rarity?: CardRarity): string {
     if (rarity === 'scarce') return 'legendary';
@@ -167,6 +95,8 @@ export class CardPresentation extends Component {
     @property(SpriteAtlas) labyrinthArt: SpriteAtlas | null = null;
     @property(SpriteAtlas) craftArt: SpriteAtlas | null = null;
     @property(SpriteAtlas) rarityAtlas: SpriteAtlas | null = null;
+    @property(Texture2D) curtainTexture: Texture2D | null = null;
+    @property(EffectAsset) curtainEffect: EffectAsset | null = null;
     @property(SpriteAtlas) cardStock: SpriteAtlas | null = null;
     @property(Texture2D) vellumMap: Texture2D | null = null;
     @property(EffectAsset) rulePaperEffect: EffectAsset | null = null;
@@ -185,6 +115,7 @@ export class CardPresentation extends Component {
     private supplyBadgeHost: Node | null = null;
     private sideTabNode: Node | null = null;
     private sideTabSprite: Sprite | null = null;
+    private sideTabShadow: Sprite | null = null;
     private sideTabLabel: Label | null = null;
     private titleDividerNode: Node | null = null;
     private titleDividerSprite: Sprite | null = null;
@@ -460,17 +391,26 @@ export class CardPresentation extends Component {
 
         const sprites = painted ? getAtlasSprites(this.rarityAtlas) : null;
         const faceSize = this.panel?.getComponent(UITransform);
-        if (this.sideTabNode && this.sideTabSprite) {
-            const showTab = !!(sprites && !this.expanded);
+        if (this.sideTabNode && this.sideTabSprite && this.sideTabShadow) {
+            const showTab = !!(painted && this.curtainTexture && this.curtainEffect && !this.expanded);
             this.sideTabNode.active = showTab;
-            if (sprites && faceSize) {
+            if (this.curtainTexture && this.curtainEffect && faceSize) {
                 const w = faceSize.width, h = faceSize.height;
                 const tabW = w * (layout.curtainWidth / 224);
                 const tabH = h * (layout.curtainHeight / 340);
-                this.sideTabSprite.spriteFrame = sprites.sideTabs[model.frameType][effectiveRarity];
-                // All 4 compact cloth curtains tuck seamlessly BEHIND the top-left flame / weight badge (zero gap!).
+                const appearance = curtainModel(artworkData, curtainStyle, model.frameType, effectiveRarity);
+                this.sideTabSprite.spriteFrame = curtainSprite(this.curtainTexture, appearance.fabric);
+                const material = curtainMaterial(this.curtainEffect, appearance.brightness);
+                if (this.sideTabSprite.customMaterial !== material) this.sideTabSprite.customMaterial = material;
+                this.sideTabShadow.spriteFrame = curtainSprite(this.curtainTexture, appearance.shadow);
+                this.sideTabShadow.color = new Color(255, 255, 255, Math.round(appearance.shadowOpacity * 255));
+                this.sideTabShadow.node.active = appearance.shadowOpacity > 0;
                 this.sideTabNode.setPosition(w * ((layout.badgeX - 112) / 224), h * ((170 - layout.badgeY - layout.curtainDrop) / 340), 0);
                 this.sideTabNode.getComponent(UITransform)?.setContentSize(tabW, tabH);
+                for (const sprite of [this.sideTabShadow, this.sideTabSprite]) {
+                    sprite.node.getComponent(UITransform)!.setContentSize(tabW * appearance.widthScale, tabH * appearance.heightScale);
+                }
+                this.sideTabShadow.node.setPosition(appearance.shadowX * w / 224, -appearance.shadowY * h / 340);
                 if (this.sideTabLabel) {
                     this.sideTabLabel.node.active = false;
                 }
@@ -845,16 +785,25 @@ export class CardPresentation extends Component {
         };
         const w = size.width, h = size.height;
 
-        // Dual-coded matte 2D vertical side tab (shape + vertical serif text = Type, color = Rarity).
+        // The shared curtain artwork is padded for its cast shadow and anchored to the badge.
         if (!this.sideTabNode && this.visualRoot) {
             const tab = new Node('CardSideTab');
             tab.layer = this.visualRoot.layer;
             this.visualRoot.addChild(tab);
             tab.addComponent(UITransform);
-            const sp = tab.addComponent(Sprite);
-            sp.sizeMode = Sprite.SizeMode.CUSTOM;
             this.sideTabNode = tab;
-            this.sideTabSprite = sp;
+            const layer = (name: string) => {
+                const node = new Node(name);
+                node.layer = tab.layer;
+                tab.addChild(node);
+                node.addComponent(UITransform);
+                const sprite = node.addComponent(Sprite);
+                sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+                sprite.trim = false;
+                return sprite;
+            };
+            this.sideTabShadow = layer('CurtainShadow');
+            this.sideTabSprite = layer('CurtainFabric');
 
             const lblNode = new Node('CardSideTabLabel');
             lblNode.layer = tab.layer;
@@ -1155,6 +1104,15 @@ export class CardPresentation extends Component {
             this.selected = value;
             this.applyAppearance();
         }
+    }
+
+    /** Leave the centered title and its template metrics untouched in both poses. */
+    setDocked(docked: boolean): void {
+        if (this.expanded) return;
+        if (this.typeLabel) this.typeLabel.node.active = !docked;
+        if (this.effectLabel) this.effectLabel.node.active = !docked;
+        if (this.descriptionLabel) this.descriptionLabel.node.active = !docked;
+        if (this.statusLabel) this.statusLabel.node.active = !docked;
     }
 
     setExpanded(value: boolean, expandedHint = say('collapse')): void {

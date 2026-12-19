@@ -1,10 +1,40 @@
 # 卡牌组件设计
 
+## 2026-12-20 · 战斗手牌和回合操作
+
+适用于 The end 的 `assets/TheEnd.scene` 和 `assets/prefabs/screens/BattleScreen.prefab`。用户已明确手牌下沉、悬停露出整张、向两侧展开以及牌名居中的要求。以下实现已接入，弧度、间距和控件外观待用户审阅。卡面模板仍用[定稿手牌](hand-template-final.png)。
+
+**牌名以每张卡的中线为准。** 静置时保留费用、帘形、插画、分隔纹和牌名。即使相邻牌遮住部分字，名称也保持原模板的水平位置、字级和文字框宽度。收起时隐藏类型和规则区文字，防止屏幕下沿出现半行说明。玩家可以从露出的插画或牌名悬停查看。
+
+**上沿中间高，两侧低。** 只改变倾角会让两侧牌角翘起。`assets/game/presentation/cards/CardMotionCurves.ts` 的 `battleHandSlots` 先算倾斜后最高的牌角，再沿弧线安排牌心。五张牌从左到右取 11°、5.5°、0°、−5.5°、−11°，多于五张时保持外倾范围，缩小间距。手牌原点贴在可见画布底边。窄屏把操作控件排在手牌上方，出牌区域的下边界独立保留，见 `ui/BattleWindowLayout.ts` 和 `ui/TideBattleLayout.ts`。
+
+**悬停立即展开。** `HandPresentation.ts` 以静止的牌名区域判定重叠牌，并保留抬起后的命中区域。`CardInteraction.ts` 将当前牌移到最前、扶正并完整显示，移开后收回。已选攻击牌保持展开，瞄准和拖牌时仍可读到卡牌效果，右键可取消。减少动态效果时直接切换位置。触屏按住原位也能看全牌面。`CardResolveShowcase.ts` 从玩家实际看到的牌面位置开始出牌展示。
+
+手牌参数在 `assets/game/core/content/motion.json`。当前间距 −12，弧度参数 5，角度步长 5.5°，悬停缩放 1.08 倍，过渡 0.14 秒。`hoverLift` 表示完整露出后再留的底部距离，默认 28 个手牌坐标单位。1.5 秒只控制卡侧说明框的出现。工坊「动效 → 手牌与悬停」共用这套计算。
+
+**四个控件沿用手牌的视觉规则。** 左下抽牌堆保留明亮上行石阶，右下弃牌堆保留暮色拱洞。两叠牌的张数放在深石底，空堆插画压暗。能量使用卡牌费用的同一枚火焰，突出剩余量，右侧小字给出上限，归零时火焰转灰。「结束回合」采用深石底、细铜内弧边和宋体标题，保留键盘焦点、按压、禁用和额外回合文案。原生装配见 `tools/battle-hud-art.cjs`、`ui/BattleControls.ts`、`cards/CardFaceAssets.ts` 和 `primitives/DeckStackGraphic.ts`。在工坊「主题 → 组件色板 → 战斗手牌区控件」调色，数据保存到 `assets/ashen-labyrinth/interface/theme.json` 的 `layers.BattleControls`。
+
+**技术验证与视觉观察。** Pink/Cocos 桌面构建、类型检查和 300 项自动测试通过。使用临时战斗实测点选、拖牌瞄准、右键取消、牌堆读数和弹窗、连续出牌、键盘结束回合、减少动态效果和触摸模拟。五张及十张排版样例中，牌名横坐标均为 0，文字框宽 146.16，浏览器实测字号 18。1440 × 900 下，悬停时卡面下沿距画布底部约 26 像素。十张为独立排版样例，能量耗尽画面来自实际出牌。相关用例见 `tests/battle-window.test.cjs`、`tests/card-motion.test.cjs`、`tools/qa/battle-hand.cjs`、`tools/test-workshop-web.cjs`。以上检查不代表用户已经确认美术效果。
+
+[实机对照页](../../../output/playwright/hand-reveal-20261220/battle-hand/index.html) · [收起](../../../output/playwright/hand-reveal-20261220/battle-hand/rest.png) · [十张时悬停](../../../output/playwright/hand-reveal-20261220/battle-hand/ten-hover.png) · [测量记录](../../../output/playwright/hand-reveal-20261220/review-results.json)
+
+最终居中版的 [Web 回归](../../../output/playwright/hand-reveal-20261220/verified/result.json)覆盖首领通关、裂隙撤离和失败返营，共执行 269 条游戏命令，记录 451 次界面输入。[工坊回归](../../../output/playwright/hand-reveal-20261220/verified/workshop/result.json)通过 17 项检查，含悬停「翻找行囊」后核对联动正文。对照页和 20 张图片归档于 `viking://~/resources/projects/the-end/designs/ui/battle-hand/`。触摸操作使用浏览器模拟，移动设备实机观感待验收。
+
 ## 2026-12-18 · 原生卡面与内容工坊
 
 适用项目为 The end。本节为当前工程接入状态，下方日期较早的美术记录供追溯。最新视觉规范见[全项目美术规范](../art-bible.md)与[定稿手牌](hand-template-final.png)。
 
-工坊预览由 `tools/card-editor/faces.js` 和 `card-component.css` 绘制，名称、费用、效果、衍生牌说明与规则词条使用 `assets/game/presentation/cards/CardViewModel.ts`。网页的「试配」可比较帘色、造型和条件反馈，不写入卡牌。攻击和防御保留原帘形，武器与物资按 05 B、02 B、暗灰布面和 02 缝边预览。稀有和罕见两色为网页试配。原生帘布成品与卡内插画重绘需另行验收。
+工坊预览由 `tools/card-editor/faces.js` 和 `card-component.css` 绘制，名称、费用、效果、衍生牌说明与规则词条使用 `assets/game/presentation/cards/CardViewModel.ts`。网页的「试配」可比较帘色、造型和条件反馈，不写入卡牌。攻击和防御保留原帘形，武器与物资按 05 B、02 B、暗灰布面和 02 缝边预览。2026-12-19 用户确认安装当前版本后，四种帘形与三档品级共用同一原生图集。卡内插画仍按独立美术任务评审。
+
+2026-12-19 · The end 内容工坊帘色校准已接入，视觉待用户确认。用户指出武器、能力和物资的蓝、金帘色与攻击、防御不一致。原先两种新增帘形使用 CSS 临时染色，导致布面偏亮。以 `assets/ashen-labyrinth/interface/card-rarity.png` 中攻击、防御两行的普通灰与蓝金贴图为配对参照，按相同灰度测量 RGB 分段曲线。在 `tools/card-editor/index.html` 中设置 sRGB 色彩映射，由 `card-component.css` 对 05 B、02 B 帘形应用。浏览器实际渲染的武器蓝、武器金、物资蓝、物资金平均通道色差从 14.4、18.18、16.2、20.38 分别降至 1.47、1.62、0.87、0.85（RGB 0～255）。普通灰和攻击、防御各档裁区逐像素一致。已检查十二模板、武器与物资单卡试配及 390 像素视口。此次为网页试配校准，原生新帘形图集成品仍待评审。[修正前](../../../output/playwright/curtain-color-review/fabrics-before.png) · [修正后](../../../output/playwright/curtain-color-review/fabrics-after.png) · [十二模板](../../../output/playwright/curtain-color-review/after.png)
+
+2026-12-19 · 帘布亮度试配。用户提出也可将攻击、防御帘布稍微提亮。保留前一轮校准作为 01 对照，02 将攻击提高 12%、防御提高 6%，03 分别提高 21%、14%。只调普通、稀有、罕见帘布的亮度，保留色调与布褶形态。网页 `tools/card-editor/card-component.css` 暂用 02，攻击交叉束紧褶的暗部比防御自然垂弧更重，故提亮幅度稍大。浏览器检查十二组模板与攻击、防御单卡预览通过。最终亮度待用户确认，原生资源后续评审。[三档对照](../../../output/playwright/curtain-brightness-review/compare.png) · [当前工坊模板](../../../output/playwright/curtain-brightness-review/templates.png)
+
+2026-12-19 · 武器、能力与物资帘布亮度和投影迭代。用户要求两种新增帘形稍微提亮，并指出下方两组投影不明确。工坊普通、稀有、罕见三档暂用染色后的亮度 1.07。边缘按原有攻击、防御贴图的阴影效果分为贴边暗影与侧下方柔影，当前采用投影对照 03。`tools/card-editor/card-component.css` 实现，十二模板和两种帘形单卡预览已核对，待用户视觉确认。[亮度三档](../../../output/playwright/curtain-brightness-ability/compare.png) · [投影三档](../../../output/playwright/curtain-shadow-review/compare.png) · [完整模板](../../../output/playwright/curtain-shadow-review/templates.png)
+
+2026-12-19 · 用户反馈上述武器、能力及物资帘布的投影仍偏淡。在卡面实际暗底色上单独比较前版、加深投影和深色长影三档。当前网页采用 03，将贴边暗影加深为近黑色，并加大右下柔影的偏移及模糊半径，保留布面亮度 1.07。`tools/card-editor/card-component.css` 已核对三档品级及单卡表现，视觉待确认。[投影加深对照](../../../output/playwright/curtain-shadow-deeper/compare.png) · [当前模板](../../../output/playwright/curtain-shadow-deeper/templates.png)
+
+2026-12-19 · 用户确认安装以上版本，并要求数据分离。已由确认的网页帘布素材制作 `assets/ashen-labyrinth/interface/card-curtains.png`（1152 × 1848，十二张布面与四张独立投影，三倍设计分辨率）。`artwork.json` 的 `curtainAtlas` 记录裁区几何，`curtainShapes` 配置各卡牌类型的帘形。`theme.json` 的 `curtains` 分别配置四类帘布的亮度、独立投影浓度和横纵偏移，挂点与宽高继续由 `layout` 管理。默认亮度攻击 1.12、防御 1.06、武器／能力与物资 1.07。原攻击、防御包含原画布边阴影，独立投影默认 0；武器与物资经过确认的独立投影默认 1。`CurtainModel.ts` 是共用裁区及参数模型，`CurtainVisual.ts` 与 `card-curtain.effect` 将其应用到 Cocos 卡面，工坊 `faces.js` 和 CSS 使用同一图集。`HandCard`、`RewardCard`、`SelectableCard` 已绑定新纹理及材质，保留旧图集的徽章、分割纹和条件宝石。原生构建、十二款帘布实机组件验证，以及改变帘形、亮度、阴影浓度和偏移的独立草稿试玩均通过。[工坊参数页](../../../output/playwright/curtain-install-20261219/controls.png) · [原生手牌](../../../output/playwright/curtain-install-20261219/native-hand.png) · [原生十二款](../../../output/playwright/curtain-install-20261219/native-12.png) · [测试记录](../../../output/playwright/curtain-install-20261219/native-12.json)。
 
 自 2026-12-18 起，卡面和完整说明引用同一份规则值。`assets/game/core/content/CardText.ts` 处理分类、简述、详情和衍生牌的命名引用。网页聚焦文本框可编辑模板，移开后显示实际句子。比如[翻找行囊](http://127.0.0.1:7460/?card=rummage)的抽牌量读本卡效果，上限读 `limits.combat.handLimit`。这次清理了手牌、物资卡、奖励卡等原生预制体里的旧数字样例，保留挂点、字体、图层、帘形、受光和原生节点。
 

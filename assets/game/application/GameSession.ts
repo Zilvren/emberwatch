@@ -8,6 +8,7 @@ import {
     scenarioSnapshot,
 } from '../core/content/GameScenario';
 import { EntryTierId } from '../core/content/EntryTiers';
+import type { PlayableEnemyId } from '../core/content/LabyrinthEnemies';
 import type { CampRelicId } from '../core/content/GateCamp';
 import type { RunPersistence } from './RunPersistence';
 import type { GameContent } from '../core/content/ContentRegistry';
@@ -28,6 +29,7 @@ export type GameCommand =
     | { type: 'undo-synthesis' }
     | { type: 'new-game' }
     | { type: 'start'; tier?: EntryTierId; relic?: CampRelicId }
+    | { type: 'preview-enemy'; enemy: PlayableEnemyId }
     | { type: 'enter-node'; id?: string }
     | { type: 'breach-gate'; edgeId: string }
     | { type: 'choose-route'; route: Route }
@@ -117,6 +119,9 @@ export class GameSession {
                 break;
             case 'start':
                 result = g.start(command.tier, command.relic);
+                break;
+            case 'preview-enemy':
+                result = g.startPreviewEncounter(command.enemy);
                 break;
             case 'choose-route':
                 result = g.chooseRoute(command.route);

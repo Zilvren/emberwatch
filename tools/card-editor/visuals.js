@@ -16,9 +16,9 @@ import {
     empty,
     search,
 } from './forms.js';
-import { artLabels, face, frameId, frameName, picture, definitions } from './faces.js';
+import { artLabels, face, frameId, frameName, picture, definitions, shapes, types, grades } from './faces.js';
 import { parameter } from './distribution.js';
-import { handFanSlots, quadraticBezierPoint, easeFlightProgress } from '/shared/card-motion.js';
+import { battleHandSlots, handFanSlots, handRevealLift, quadraticBezierPoint, easeFlightProgress } from '/shared/card-motion.js';
 
 const art = () => work.data.artwork;
 const base = () => work.data;
@@ -228,16 +228,24 @@ function fan() {
     const sample = ['lab_throw_stone', 'lab_guard_vitals', 'lab_anchor', 'lab_blood_erosion'].map(
         (id) => list.find((c) => c.id === id) ?? list[0]
     );
-    const poses = handFanSlots(4, 174, cards.spacing, 914, cards.fanCurve, cards.fanAngle);
+    const docked = mode === 'cards';
+    const height = 174 * 340 / 224;
+    const titleDrop = (base().theme.layout.titleY - 170) * height / 340;
+    const poses = docked
+        ? battleHandSlots(sample.length, 914, {
+              width: 174, height, titleDrop, titleHeight: height * .092,
+          }, cards)
+        : handFanSlots(sample.length, 174, cards.spacing, 914, cards.fanCurve, cards.fanAngle);
     const showcase = mode === 'resolve';
-    return `<div class="motion-stage">
+    return `<div class="motion-stage${docked ? ' battle-hand' : ''}">
       ${(showcase ? [sample[2]] : sample)
           .map((card, i) => {
               const slot = poses[i];
               const x = showcase ? 0 : slot.x,
-                  y = showcase ? resolve.centerY : slot.y - 58;
+                  y = showcase ? resolve.centerY : docked ? slot.y : slot.y - 58;
               const scale = showcase ? resolve.scale : 1;
-              return `<div class="fan-card" style="--x:${x};--y:${y};--angle:${showcase ? 0 : -slot.angle}deg;--scale:${scale};--raise:${cards.hoverLift};--magnify:${cards.hoverScale};--speed:${cards.hoverTime}s">
+              const raise = docked ? handRevealLift(slot.y, height, cards.hoverScale, cards.hoverLift) : cards.hoverLift;
+              return `<div class="fan-card" style="--x:${x};--y:${y};--angle:${showcase ? 0 : -slot.angle}deg;--scale:${scale};--raise:${raise};--magnify:${cards.hoverScale};--speed:${cards.hoverTime}s">
             ${face(card)}</div>`;
           })
           .join('')}
@@ -261,7 +269,7 @@ export function motionPreview() {
         feedback: [['defeat', '过场']],
     }[mode];
     const message = {
-        cards: `悬停 ${cards.tooltipDelay} 秒后打开说明，最多 ${cards.tooltipCount} 个说明框。可将鼠标移到卡上试抬升。`,
+        cards: `移入即展开整张手牌。战斗中停留 ${cards.tooltipDelay} 秒后显示详细说明，最多 ${cards.tooltipCount} 个说明框。`,
         flight: `连续四张 · 抽牌 ${(flight.drawTime + flight.drawSpacing * 3).toFixed(2)} 秒 · 弃牌 ${(flight.discardTime + flight.discardSpacing * 3).toFixed(2)} 秒`,
         resolve: `入场 ${resolve.enter} 秒 · 停留 ${resolve.hold} 秒 · 快速离场 ${resolve.quick} 秒`,
         camera: `初始 ${camera.zoom} 倍 · 最大 ${camera.zoomMax} 倍。图中为缩放示例。`,
@@ -381,6 +389,7 @@ export function refreshVisual() {
 
 const layerLabels = {
     CardPresentation: '战斗卡面',
+    BattleControls: '战斗手牌区控件',
     CardHoverTooltip: '悬停说明',
     SupplyCardFace: '物资卡面',
     InventoryRowPresentation: '行囊条目',
@@ -419,6 +428,7 @@ const layerLabels = {
 const styleNames = {
     pages: '分页',
     layout: '卡面排版',
+    curtains: '帘布',
     colors: '基础色',
     paintedControls: '贴图按钮',
     button: '按钮',
@@ -442,6 +452,12 @@ const styleNames = {
     mote: '微粒',
     ripple: '涟漪',
     shadow: '投影',
+    capacity: '能量上限与按钮悬停文字',
+    trim: '牌堆与按钮边框',
+    inlay: '按钮嵌线',
+    edgeLight: '端饰亮面',
+    edgeShade: '端饰暗面',
+    emptyPile: '空牌堆插画',
     spine: '脊线',
     body: '主体',
     reticle: '准星',
@@ -594,7 +610,7 @@ function themePart(path, group) {
         nested.join('') +
         (legacy.length
             ? '<details class="reference-fields"><summary>旧模板悬停参考</summary>' +
-              note('当前手牌取动效页的抬升和缩放。此处仅保留原模板参考值。') +
+              note('当前手牌使用动效页的展开留白和缩放。此处仅保留原模板参考值。') +
               link('前往手牌动效', 'motion', 'motion.cards.hoverLift') +
               grid(...legacy) +
               '</details>'
@@ -604,6 +620,14 @@ function themePart(path, group) {
 function demoTheme() {
     const t = base().theme;
     if (ui.themeTab === 'pages') return pageExamples(t.pages);
+    if (ui.themeTab === 'curtains') {
+        const card = base().cards.cards[0];
+        return `<div class="curtain-review">${Object.entries(types).map(([type, label]) =>
+            `<section><h3>${label}</h3><div class="curtain-samples">${Object.entries(grades).map(([rarity, name]) =>
+                `<div><span class="curtain-tile">${face(card, { type, rarity, blank: true })}</span><small>${name}</small></div>`
+            ).join('')}</div></section>`
+        ).join('')}</div>`;
+    }
     const card = base().cards.cards.find((c) => c.id === ui.toneCard) ?? base().cards.cards[0];
     if (ui.themeTab === 'layout' || ui.themeTab === 'card') {
         const editing = ui.themeTab === 'layout';
@@ -645,6 +669,7 @@ export function themePage() {
     const fields = [
         'card',
         'layout',
+        'curtains',
         'button',
         'colors',
         'paintedControls',
@@ -685,10 +710,17 @@ export function themePage() {
                 }
                 ${kind === 'pages' ? note('这里只改变页面上一次显示的数量。战后与搜刮的掉落候选数量在牌组与奖励中调整。') + link('调整仓库分页', 'camp', 'camp.shelfSize') : ''}
                 ${kind === 'button' ? note('仅调整标准按钮。标牌、图标和有独立布局的按钮保留原生尺寸。') : ''}
-                ${kind === 'layout' ? layoutControls() : themePart(path, at(path))}
+                ${kind === 'layout' ? layoutControls() : kind === 'curtains' ? curtainControls() : themePart(path, at(path))}
             </div>
         </div></section>
     </div>`;
+}
+function curtainControls() {
+    return note('独立投影与帘布分别叠放。攻击和防御原画带有固有布边阴影，默认独立投影浓度为零。') + Object.entries(types).map(([type, label]) =>
+        sect(label, select('帘形', 'artwork.curtainShapes.' + type, Object.entries(shapes)) +
+            grid(...['brightness', 'shadowOpacity', 'shadowX', 'shadowY'].map(key =>
+                parameter('theme.curtains.' + type + '.' + key))))
+    ).join('') + btn('还原帘形绑定', 'auth-reset-value', 'undo', 'artwork.curtainShapes');
 }
 export function refreshTheme(el) {
     if (el?.closest('[data-swatch]')) {

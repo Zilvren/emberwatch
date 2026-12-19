@@ -21,6 +21,7 @@ export type CombatEvent =
           readonly type: 'damage-enemy';
           readonly enemySlot: number;
           readonly amount: number;
+          readonly armorBlocked?: number;
           readonly remainingHp: number;
           readonly sourceCardKind: CardKind;
           readonly copied?: boolean;
@@ -63,11 +64,27 @@ export type CombatEvent =
           readonly incoming: number;
           readonly blocked: number;
           readonly hpLoss: number;
+          readonly hits?: number;
+      }
+    | {
+          readonly type: 'enemy-prepare-action';
+          readonly enemySlot: number;
+          readonly armorGained: number;
+          readonly attackGained: number;
+      }
+    | {
+          readonly type: 'enemy-echo-shift';
+          readonly enemySlot: number;
+          readonly intent: 'attack' | 'prepare';
+          readonly hits: number;
+          readonly intentArmor: number;
+          readonly intentGrowth: number;
       }
     | {
           readonly type: 'counter-damage';
           readonly enemySlot: number;
           readonly amount: number;
+          readonly armorBlocked?: number;
           readonly remainingHp: number;
           readonly fromFist: boolean;
       }

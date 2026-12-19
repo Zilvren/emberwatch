@@ -35,6 +35,8 @@ export class ButtonPresentation extends Component {
     @property(Label) caption: Label | null = null;
     @property(Sprite) paintedIcon: Sprite | null = null;
     @property(Sprite) paintedSurface: Sprite | null = null;
+    /** A themed control can tint its additional artwork without a second input handler. */
+    paintDetail?: (state: ButtonState) => void;
     @property variant: ButtonVariant = 'secondary';
     @property previewState = '';
     @property darkSurface = false;
@@ -225,6 +227,7 @@ export class ButtonPresentation extends Component {
             // A scene outline helps transparent HUD labels, but muddies ink on a solid button.
             this.caption.enableOutline = this.captionOutline && palette.fillAlpha === 0;
         }
+        this.paintDetail?.(state);
         if (this.focusRing) {
             this.focusRing.fill.a = 0;
             this.focusRing.innerLine.a = 0;

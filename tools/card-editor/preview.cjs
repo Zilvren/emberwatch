@@ -77,7 +77,7 @@ function createPreviews(build) {
         if (enemy) query.set('preview', 'encounter');
         if (hand !== undefined) {
             const { drawPerTurn, handLimit } = snapshot.limits.catalog.combat;
-            const capacity = Math.min(drawPerTurn, handLimit, 4);
+            const capacity = Math.min(drawPerTurn, handLimit, 5);
             const playable = snapshot.cards.catalog.cards.filter(
                 (c) => c.role === 'basic' || c.role === 'normal'
             );

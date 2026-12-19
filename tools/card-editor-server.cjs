@@ -61,6 +61,7 @@ for (const file of [
     'card-back',
     'weight-mark',
     'card-rarity',
+    'card-curtains',
     'card-stock',
     'card-press',
     'card-vellum',

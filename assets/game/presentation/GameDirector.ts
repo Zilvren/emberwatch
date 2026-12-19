@@ -59,7 +59,7 @@ import { fitRestSite } from './ui/RestSiteLayout';
 import { SupplyBagPanel } from './cards/SupplyBagPanel';
 import { RecipePanel } from './ui/RecipePanel';
 import { ringImpact } from './effects/TideResonance';
-import { enterEncounterPreview, trialContent } from './dev/EncounterPreview';
+import { enterEncounterPreview, enterWhiteboxPreview, trialContent } from './dev/EncounterPreview';
 import { RouteMap } from './map/RouteMap';
 import { installLabyrinthInterface, installScreenText } from './ui/LabyrinthInterface';
 import { UiActionRouter } from './ui/UiActionRouter';
@@ -203,8 +203,11 @@ export class GameDirector extends Component {
         if (!this.isValid) return;
         installGameContent(cards, enemies);
         const seed = query?.get('seed') ?? null;
+        const whiteboxPreview = query?.get('preview') === 'whitebox';
         const saving =
-            query?.get('save') !== 'off' && (seed === null || query?.get('save') === 'on');
+            !whiteboxPreview &&
+            query?.get('save') !== 'off' &&
+            (seed === null || query?.get('save') === 'on');
         const mapSynthesis = query?.get('save') === 'off' && query?.get('mapCraft') === '1';
         const trial = !saving && seed !== null && query?.get('cards') === 'live' &&
             query.has('workshop') && query.get('preview') === 'encounter'
@@ -217,7 +220,8 @@ export class GameDirector extends Component {
             mapSynthesis,
             trial
         );
-        if (!saving && seed !== null && query?.get('preview') === 'encounter')
+        if (whiteboxPreview) enterWhiteboxPreview(this.session);
+        else if (!saving && seed !== null && query?.get('preview') === 'encounter')
             enterEncounterPreview(this.session);
         this.game = this.session.view;
         this.motionQuery =
@@ -616,13 +620,29 @@ export class GameDirector extends Component {
 
         const events = g.lastCombatEvents;
         let eventDamage = 0;
+        let eventArmorBlocked = 0;
         let eventHeal = 0;
         let drew = false;
         let equipped = false;
+        let echoShift: {
+            intent: 'attack' | 'prepare';
+            hits: number;
+            intentArmor: number;
+            intentGrowth: number;
+        } | null = null;
         let disposed: 'discard' | 'equipped' | 'exhausted' = 'discard';
         for (const item of events) {
-            if (item.type === 'damage-enemy' && item.enemySlot === slot) eventDamage += item.amount;
-            else if (item.type === 'heal-player') eventHeal += item.amount;
+            if (item.type === 'damage-enemy' && item.enemySlot === slot) {
+                eventDamage += item.amount;
+                eventArmorBlocked += item.armorBlocked ?? 0;
+            } else if (item.type === 'enemy-echo-shift' && item.enemySlot === slot) {
+                echoShift = {
+                    intent: item.intent,
+                    hits: item.hits,
+                    intentArmor: item.intentArmor,
+                    intentGrowth: item.intentGrowth,
+                };
+            } else if (item.type === 'heal-player') eventHeal += item.amount;
             else if (item.type === 'draw-cards' && item.drawn > 0) drew = true;
             else if (item.type === 'equip-weapon') equipped = true;
             else if (item.type === 'card-disposed') disposed = item.destination;
@@ -718,7 +738,7 @@ export class GameDirector extends Component {
         const killedThisEnemy = victim.hp === 0;
         const fireVisualHit = () => {
             if (g.run !== run || !this.isValid) return;
-            if (isAttack || dealt > 0) {
+            if (isAttack || dealt > 0 || eventArmorBlocked > 0) {
                 actor.playAction(
                     killedThisEnemy ? 'death' : 'hurt',
                     this.ui.reduced,
@@ -731,7 +751,21 @@ export class GameDirector extends Component {
                           }
                         : undefined
                 );
-                this.effect('attack', actor, `−${dealt}`);
+                const hitText =
+                    eventArmorBlocked > 0 && dealt === 0
+                        ? `护甲抵挡 ${eventArmorBlocked}`
+                        : eventArmorBlocked > 0 && dealt > 0
+                          ? `破甲 −${dealt}`
+                          : `−${dealt}`;
+                this.effect(dealt > 0 ? 'attack' : 'text', actor, hitText);
+            }
+            if (echoShift && !killedThisEnemy) {
+                actor.whitebox?.pulseEchoShift(this.ui.reduced);
+                const shiftText =
+                    echoShift.intent === 'prepare'
+                        ? `回响：护甲+${echoShift.intentArmor}`
+                        : `回响：多段`;
+                this.effect('text', actor, shiftText);
             }
             if (healed > 0) this.effect('heal', this.hero, say('healAmount', healed));
             else if (equipped) this.effect('text', this.hero, say('weaponReady'));
@@ -799,8 +833,14 @@ export class GameDirector extends Component {
                 if (run !== g.run || !this.isValid) return;
                 const result = this.session.execute({ type: 'enemy-action', slot, turn });
                 if (!result.ok) return;
+                const turnEvents = g.lastCombatEvents;
                 if (attacking) {
-                    if (damage && this.hero) {
+                    const atkEv = turnEvents.find(
+                        (item) => item.type === 'enemy-attack' && item.enemySlot === slot
+                    );
+                    const hpLoss = atkEv && atkEv.type === 'enemy-attack' ? atkEv.hpLoss : damage;
+                    const hits = atkEv && atkEv.type === 'enemy-attack' ? atkEv.hits ?? 1 : 1;
+                    if (hpLoss && this.hero) {
                         pending++;
                         this.hero.playAction(
                             g.phase === 'failure' ? 'death' : 'hurt',
@@ -810,11 +850,21 @@ export class GameDirector extends Component {
                         );
                     }
                     this.effect(
-                        damage ? 'attack' : 'text',
+                        hpLoss ? 'attack' : 'text',
                         this.hero,
-                        damage ? `−${damage}` : say('blocked')
+                        hpLoss ? (hits > 1 ? `−${hpLoss} (${hits}段)` : `−${hpLoss}`) : say('blocked')
                     );
-                } else this.effect('text', actor, say('prepare'));
+                } else {
+                    const prepEv = turnEvents.find(
+                        (item) => item.type === 'enemy-prepare-action' && item.enemySlot === slot
+                    );
+                    const prepText =
+                        prepEv && prepEv.type === 'enemy-prepare-action'
+                            ? `护甲 +${prepEv.armorGained} · 攻 +${prepEv.attackGained}`
+                            : say('prepare');
+                    this.effect('text', actor, prepText);
+                }
+                actor?.whitebox?.syncEnemy(member);
                 const counterDamage = oldHp - member.hp;
                 counterKill = counterDamage > 0 && member.hp === 0 && g.phase !== 'failure';
                 if (counterDamage > 0) this.effect('attack', actor, `−${counterDamage}`);

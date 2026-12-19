@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 石梁深廊 · 墙体白模</title>
+<style>
+  :root {color-scheme:dark; --serif:"Noto Serif SC","Songti SC",SimSun,serif; --ink:#f1f1f0; --line:#525254}
+  * {box-sizing:border-box}
+  body {margin:0; color:var(--ink); background:#18181a; font:14px/1.45 "Microsoft YaHei",sans-serif}
+  main {width:min(96vw,1830px); margin:auto; padding:16px 0}
+  header,nav,.title,footer,figcaption,.links {display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+  header,footer {justify-content:space-between}
+  header {border-bottom:1px solid var(--line); padding-bottom:13px}
+  h1,h2,figure {margin:0}
+  .title {gap:18px}
+  .title span {font:600 16px Georgia; letter-spacing:4px; padding-right:16px; border-right:1px solid #666}
+  h1 {font:600 clamp(18px,1.5vw,26px)/1.45 var(--serif)}
+  a,button {font:inherit; color:inherit; cursor:pointer; text-decoration:none}
+  nav {gap:5px}
+  nav a,button {padding:6px 12px; background:none; border:1px solid var(--line); text-align:center}
+  nav a:hover,button:hover {border-color:#bbb}
+  [aria-current],button:active {color:#141414; background:var(--ink)}
+  a:focus-visible,button:focus-visible {outline:2px solid #fff; outline-offset:3px}
+  section {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 20px; margin:16px auto}
+  .picture {display:block; aspect-ratio:1672 / 941; overflow:hidden; background:#303033; position:relative}
+  img {display:block; width:100%; height:auto}
+  [data-mode=detail] img {transform:scale(1.82); transform-origin:32% 0}
+  figcaption {margin-top:8px; gap:13px}
+  h2 {font:600 clamp(17px,1.25vw,22px) var(--serif)}
+  b {font:normal 1.05em "Times New Roman",var(--serif); padding-right:12px}
+  .note {padding-left:13px; border-left:1px solid #666; font-size:clamp(13px,.94vw,17px); color:#c4c4c5}
+  [data-mode=single] {grid-template-columns:1fr; max-width:min(1672px,calc(177.6vh - 378px))}
+  @media (min-width:1100px) and (min-height:700px) {
+    section:not([data-mode=single]) {max-width:calc(177.6vh - 452px)}
+    section:not([data-mode=single]) h2 {font-size:clamp(16px,1.9vh,22px)}
+    section:not([data-mode=single]) .note {font-size:clamp(12px,1.5vh,17px)}
+  }
+  footer {border-top:1px solid var(--line); padding-top:10px; color:#ccc}
+  .links {gap:18px}
+  footer a {text-decoration:underline; text-underline-offset:4px}
+  button {touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none}
+  .original {position:absolute; inset:0; z-index:1; opacity:0; pointer-events:none}
+  .show-original .original {opacity:1}
+  .show-original .picture::after {content:"D  原稿"; position:absolute; left:2%; top:4%; background:#19191a; color:#fff; padding:5px 13px; z-index:2}
+  @media(max-width:880px) {
+    main {width:93vw}
+    .title {gap:10px}
+    .title span {font-size:13px; padding-right:10px}
+    nav a,button {padding:6px 9px}
+    section {grid-template-columns:1fr; gap:20px}
+    section[data-mode=single] {max-width:none}
+    figcaption {gap:5px}
+    .note {flex-basis:100%; border:0; padding:0}
+  }
+  @media(max-height:550px) {section[data-mode=single] {max-width:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="title"><span>THE END</span><h1>石梁深廊 · 迷宫外墙白模</h1></div>
+    <nav aria-label="选择对照或单图">
+      <a href="#all">高度对照</a><a href="#detail">左墙细看</a>
+      <a href="#d">D 原稿</a><a href="#d0">D0</a><a href="#d1">D1</a>
+      <a href="#d2">D2</a><a href="#d2r">D2 修</a><a href="#d3">D3</a>
+    </nav>
+  </header>
+  <section aria-live="polite" aria-label="白模方案"></section>
+  <footer>
+    <span id="guide"></span>
+    <div class="links">
+      <button id="hold" type="button" hidden>按住看 D 原稿</button>
+      <a id="full" href="height.png">打开对照大图</a>
+      <a href="../index.html#all">上一轮四版</a>
+    </div>
+  </footer>
+</main>
+<script>
+  const drafts = {
+    d:   ['D', '原稿', '门左保留双层折线，远墙低于碑尖。'],
+    d0:  ['D0', '简化石边', '保持原高度，双层折线收成一道细石边。'],
+    d1:  ['D1', '略微加高', '墙顶从碑尖下方经过，保留大片天空。'],
+    d2:  ['D2', '中档初稿', '墙顶高过方尖碑，石缝与碑尖相接。'],
+    d2r: ['D2 修', '适度加高', '墙顶高过方尖碑，碑尖避开石缝。'],
+    d3:  ['D3', '大幅加高', '巨墙向上延伸，远端消失在雾中。']
+  };
+  const sheets = {
+    all: {items:['d','d1','d2r','d3'], file:'height.png'},
+    detail: {items:['d','d0','d2','d2r'], file:'left-wall.png'}
+  };
+  const board = document.querySelector('section');
+  const hold = document.querySelector('#hold');
+  const full = document.querySelector('#full');
+  const src = id => id === 'd' ? '../d.png' : id + '.png';
+  const isSingle = id => Object.hasOwn(drafts,id);
+  let current;
+  function picture(id, single) {
+    const [label,name,note] = drafts[id];
+    const frame = document.createElement('figure');
+    const link = document.createElement('a');
+    link.className = 'picture';
+    link.href = single ? '#all' : '#' + id;
+    const img = new Image();
+    img.src = src(id);
+    img.alt = label + ' ' + name;
+    link.append(img);
+    if (single && id !== 'd') {
+      const original = new Image();
+      original.alt = '';
+      original.src = src('d');
+      original.className = 'original';
+      link.append(original);
+    }
+    const caption = document.createElement('figcaption');
+    const title = document.createElement('h2');
+    const code = document.createElement('b');
+    code.textContent = label;
+    title.append(code,name);
+    const desc = document.createElement('span');
+    desc.className = 'note';
+    desc.textContent = note;
+    caption.append(title,desc);
+    frame.append(link,caption);
+    return frame;
+  }
+  function release() {board.classList.remove('show-original')}
+  function compare() {if (!hold.hidden) board.classList.add('show-original')}
+  function show() {
+    release();
+    const key = location.hash.slice(1);
+    current = isSingle(key) || Object.hasOwn(sheets,key) ? key : 'all';
+    const single = isSingle(current);
+    const ids = single ? [current] : sheets[current].items;
+    board.dataset.mode = single ? 'single' : current;
+    board.replaceChildren(...ids.map(id => picture(id,single)));
+    for (const link of document.querySelectorAll('nav a')) {
+      if (link.hash === '#' + current) link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
+    hold.hidden = !single || current === 'd';
+    full.href = single ? src(current) : sheets[current].file;
+    full.textContent = single ? '原尺寸图片' : '打开对照大图';
+    document.querySelector('#guide').textContent = single
+      ? (hold.hidden ? '方向键切换，Esc 返回高度对照。' : '按住空格看原稿，方向键切换，Esc 返回。')
+      : current === 'detail' ? '上排比较石边，下排比较碑尖和石缝。点击画面看全景。' : '点击画面放大，左右键可切换方案。';
+    window.scrollTo(0,0);
+  }
+  hold.addEventListener('pointerdown', event => {
+    hold.setPointerCapture(event.pointerId);
+    compare();
+  });
+  for (const type of ['pointerup','lostpointercapture','pointercancel']) hold.addEventListener(type,release);
+  window.addEventListener('blur',release);
+  window.addEventListener('keydown',event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape') location.hash = 'all';
+    if ((event.code === 'Space' || (event.key === 'Enter' && event.target === hold)) && !hold.hidden) {
+      event.preventDefault();
+      compare();
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const order = Object.keys(drafts);
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const start = order.indexOf(current);
+    const next = start < 0 ? (step > 0 ? 0 : order.length - 1) : (start + step + order.length) % order.length;
+    location.hash = order[next];
+  });
+  window.addEventListener('keyup',event => {if (event.code === 'Space' || event.key === 'Enter') release()});
+  window.addEventListener('hashchange',show);
+  show();
+</script>
+</body>
+</html>

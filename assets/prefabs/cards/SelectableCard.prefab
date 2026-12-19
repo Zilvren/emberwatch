@@ -4499,6 +4499,14 @@
       "__uuid__": "5a4f926e-be3b-4e02-b12c-3f56ec52a077",
       "__expectedType__": "cc.SpriteAtlas"
     },
+    "curtainTexture": {
+      "__uuid__": "6f419aae-3807-4541-869b-d131ed69af31@6c48a",
+      "__expectedType__": "cc.Texture2D"
+    },
+    "curtainEffect": {
+      "__uuid__": "f5761baf-d5e6-45f3-bf9b-7e1216d7e889",
+      "__expectedType__": "cc.EffectAsset"
+    },
     "cardStock": {
       "__uuid__": "e2155162-b44c-449b-aeb7-feab99dff2b2",
       "__expectedType__": "cc.SpriteAtlas"

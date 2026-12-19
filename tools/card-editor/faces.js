@@ -3,6 +3,7 @@ import { faceVariables } from './card-layout.js';
 import textSource from '/shared/texts.js';
 import motionSource from '/shared/motion.js';
 import { cardViewModel } from '/shared/card-view.js';
+import { curtainModel } from '/shared/curtain-model.js';
 import { ui, work } from './workshop.js';
 import { esc, icon, modal, note, heading, link } from './forms.js';
 
@@ -70,6 +71,26 @@ export function modelFor(card, data = work.data, options = {}) {
     });
 }
 
+function curtainVariables(data, frame, rarity) {
+    const atlas = data.artwork.curtainAtlas;
+    const appearance = curtainModel(data.artwork, data.theme.curtains, frame, rarity);
+    const position = ([x, y, width, height]) =>
+        `${x * 100 / (atlas.width - width)}% ${y * 100 / (atlas.height - height)}%`;
+    return {
+        'curtain-fabric': position(appearance.fabric),
+        'curtain-shadow': position(appearance.shadow),
+        'curtain-sheet': `${100 * atlas.width / atlas.tileWidth}% ${100 * atlas.height / atlas.tileHeight}%`,
+        'curtain-pad-x': `${(1 - appearance.widthScale) * 50}%`,
+        'curtain-pad-y': `${(1 - appearance.heightScale) * 50}%`,
+        'curtain-padded-w': `${appearance.widthScale * 100}%`,
+        'curtain-padded-h': `${appearance.heightScale * 100}%`,
+        'curtain-brightness': appearance.brightness,
+        'curtain-shadow-opacity': appearance.shadowOpacity,
+        'curtain-shadow-x': `${appearance.shadowX * 100 / 224}cqw`,
+        'curtain-shadow-y': `${appearance.shadowY * 100 / 224}cqw`,
+    };
+}
+
 // One face for the inspector, comparison, drop grid, recipe and 12-template sheet.
 export function face(card, options = {}) {
     const model = modelFor(card, options.data);
@@ -89,17 +110,17 @@ export function face(card, options = {}) {
     const label = options.type
         ? { skill: '技能', attack: '攻击', weapon: '武器', supply: '物资' }[frame]
         : model.plaqueLabel;
-    const styles =
-        options.data && options.data !== work.data
-            ? Object.entries(faceVariables(options.data.theme))
-                  .map(([k, v]) => '--' + k + ':' + v)
-                  .join(';')
-            : '';
+    const data = options.data ?? work.data;
+    const styles = Object.entries({
+        ...(data !== work.data ? faceVariables(data.theme) : {}),
+        ...curtainVariables(data, frame, rarity),
+    })
+        .map(([k, v]) => '--' + k + ':' + v)
+        .join(';');
     return `<span style="${esc(styles)}" class="face ${options.blank ? 'blank' : ''}" data-frame-type="${frame}" data-rarity="${rarity}" data-condition="${supply ? 'none' : (options.condition ?? model.conditionState)}" aria-label="${esc(title + ' · ' + effect)}" ${options.main ? 'id="preview-card"' : ''}>
         <span class="face-stone"></span>${options.blank ? '' : picture(card, 'painting', options.data)}
         <span class="face-rim"></span>
         <span class="cloth ${special ? 'drape' : ''}"></span>
-        ${special ? `<svg class="seam" viewBox="0 0 68 126" aria-hidden="true"><use href="#hem${supply ? '02' : '05'}"/></svg>` : ''}
         <span class="badge" title="${supply ? '负重' : '体力'}">${esc(cost)}</span>
         <span class="face-divider"></span><span class="condition"></span>
         <strong class="face-title ${title.length > 5 ? 'long' : ''}" ${options.main ? 'id="preview-name"' : ''}>${esc(title)}</strong>
@@ -161,6 +182,6 @@ export function templatesPage() {
                 }</section>`;
             })
             .join('')}</div>
-        ${note('武器和物资使用定稿 B 档帘形与 02 缝边。稀有、罕见两色供试配，游戏内以原生资源为准。')}
+        ${note('四种帘形和三个品级使用同一原生图集。在主题的「帘布」页调整亮度与投影。')}
     </section>`;
 }

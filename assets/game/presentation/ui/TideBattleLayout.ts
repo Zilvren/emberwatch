@@ -1,6 +1,7 @@
 import { pigment, inkColor } from '../Palette';
 import { Graphics, instantiate, Node, Rect, UITransform, Vec2, Vec3 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
+import { resolveEnemySpec } from '../../core/content/LabyrinthEnemies';
 import { battleEnemies, intentDamage } from '../../core/queries/BattleQueries';
 import { ActorPresentation } from '../actors/ActorPresentation';
 import { HandPresentation } from '../cards/HandPresentation';
@@ -59,9 +60,17 @@ export class TideBattleLayout {
             target.active = vitals.active = intent.node.active = alive;
             if (!alive) return;
             for (const value of vitals.getComponentsInChildren(UIValue)) {
-                if (value.key === 'banner/text1') value.setValue(game.scenario.enemies[member.enemy].title +
-                    (members.length > 1 ? (slot === 0 ? say('front') : say('rear')) : ''));
-                if (value.key === 'battle/text5') value.setValue(`${member.hp}/${member.maxHp}`);
+                if (value.key === 'banner/text1')
+                    value.setValue(
+                        resolveEnemySpec(game.scenario.enemies, member.enemy).title +
+                            (members.length > 1 ? (slot === 0 ? say('front') : say('rear')) : '')
+                    );
+                if (value.key === 'battle/text5')
+                    value.setValue(
+                        (member.armor ?? 0) > 0
+                            ? `${member.hp}/${member.maxHp} · 甲${member.armor}`
+                            : `${member.hp}/${member.maxHp}`
+                    );
             }
             vitals.getComponentInChildren(UIProgress)!.setRatio(member.hp / member.maxHp);
             intent.render(game, canInspect, member, block);
@@ -178,7 +187,7 @@ export class TideBattleLayout {
         hand.setPosition(f.handX, f.handY);
         hand.setScale(handScale, handScale, 1);
         hand.getComponent(HandPresentation)!.fitWidth(f.handWidth / handScale);
-        const playArea = child('PlayArea'), bottom = f.handY + 132, top = f.height / 2 - 85;
+        const playArea = child('PlayArea'), bottom = f.playAreaBottom, top = f.height / 2 - 85;
         playArea.setPosition(0, (bottom + top) / 2);
         playArea.getComponent(UITransform)!.setContentSize(f.width - 32, top - bottom);
         child('banner-text2').setPosition(-f.width / 2 + 354, f.height / 2 - 137);

@@ -11,6 +11,7 @@ export class DeckStackGraphic extends Component {
     @property(Sprite) painted: Sprite | null = null;
     @property(Node) rearLeaf: Node | null = null;
     @property(Node) middleLeaf: Node | null = null;
+    illustration: Sprite | null = null;
     private count = -1;
     private readonly baseScale = new Vec3(1, 1, 1);
     private baseScaleCaptured = false;
@@ -56,6 +57,7 @@ export class DeckStackGraphic extends Component {
         if (this.rearLeaf) this.rearLeaf.active = count >= 3;
         if (this.middleLeaf) this.middleLeaf.active = count >= 2;
         if (this.painted) this.painted.color = count ? Color.WHITE : inkColor(pigment.DeckStackGraphic.setCountPaintedColor);
+        if (this.illustration) this.illustration.color = count ? Color.WHITE : inkColor(pigment.BattleControls.emptyPile);
     }
     onEnable(): void {
         this.node.on(Node.EventType.SIZE_CHANGED, this.redraw, this);

@@ -19,12 +19,16 @@ export function stepIntent(action: EnemyAction): Pick<BattleEnemy, 'intent' | 'b
     return { intent: action === 'prepare' ? 'prepare' : 'attack', boosted: action === 'heavy' };
 }
 
-export function intentDamage(enemy: EnemyView): number {
+export function intentPerHitDamage(enemy: EnemyView): number {
     return enemy.hp <= 0 || enemy.intent === 'prepare'
         ? 0
         : enemy.boosted
           ? enemy.strongAttack
           : enemy.attack;
+}
+
+export function intentDamage(enemy: EnemyView): number {
+    return intentPerHitDamage(enemy) * Math.max(1, enemy.hits ?? 1);
 }
 
 export function nextEnemyStep(sequence: SequenceView): number {

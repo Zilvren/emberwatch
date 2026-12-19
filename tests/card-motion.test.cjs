@@ -160,6 +160,18 @@ test('pickHoveredCardId selects overlapped hand cards cleanly and keeps hysteres
         'c1'
     );
 
+    // The raised card's resting box can overlap the next exposed title in a full hand.
+    assert.equal(
+        curves.pickHoveredCardId(
+            [
+                { id: 'c1', insideBase: true, insideLifted: false },
+                { id: 'c2', insideBase: true, insideLifted: false, insideName: true },
+            ],
+            'c1'
+        ),
+        'c2'
+    );
+
     // Switches immediately when pointer moves off c1's base rect onto c2's base rect
     assert.equal(
         curves.pickHoveredCardId(

@@ -1,6 +1,6 @@
 import { _decorator, Component, Node } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { intentDamage, nextEnemyAction } from '../../core/queries/BattleQueries';
+import { intentDamage, intentPerHitDamage, nextEnemyAction } from '../../core/queries/BattleQueries';
 import type { EnemyView } from '../../core/state/EnemyState';
 import { UIValue } from './UIValue';
 import { phrases } from '../../core/content/GameText';
@@ -39,14 +39,35 @@ export class EnemyIntent extends Component {
         const following = nextEnemyAction(battle);
         const nextDamage = following === 'heavy' ? battle.strongAttack : battle.attack;
         const incoming = intentDamage(battle);
-        this.amount.setValue(delayed ? 1 : attacking ? incoming : following === 'prepare' ? '' : nextDamage);
+        const hits = Math.max(1, battle.hits ?? 1);
+        const perHit = intentPerHitDamage(battle);
+        const intentArmor = battle.intentArmor ?? 0;
+        const intentGrowth = battle.intentGrowth ?? 0;
+        const echoGuard = !delayed && !attacking && (intentArmor > 0 || intentGrowth > 0);
+        this.amount.setValue(
+            delayed
+                ? 1
+                : attacking
+                  ? hits > 1
+                      ? `${perHit}×${hits}`
+                      : incoming
+                  : echoGuard
+                    ? `甲${intentArmor}`
+                    : following === 'prepare'
+                      ? ''
+                      : nextDamage
+        );
         this.amount.setAlert(attacking);
         const damage = Math.max(0, incoming - availableBlock);
         let detail: string;
         if (delayed) detail = say('deferred');
-        else if (!attacking) detail = following === 'prepare' ? say('preparing') : say('charged', nextDamage);
+        else if (echoGuard)
+            detail = `当回合回响：不攻击，获得 ${intentArmor} 护甲，且每段攻击永久 +${intentGrowth}。`;
+        else if (!attacking)
+            detail = following === 'prepare' ? say('preparing') : say('charged', nextDamage);
         else if (!damage) detail = say('blocked');
         else if (damage >= game.health) detail = say('death');
+        else if (hits > 1) detail = `多段 ${perHit}×${hits}（共 ${incoming}，预计扣血 ${damage}）`;
         else detail = say('hurt', damage);
         this.description.setValue(detail);
         this.enabled = canInspect;

@@ -4,6 +4,7 @@ import theme from '../../ashen-labyrinth/interface/theme.json';
 export const pigment = theme.layers;
 export const cardLayout = theme.layout;
 export const cardStyle = theme.card;
+export const curtainStyle = theme.curtains;
 export const hudStyle = theme.hud;
 export function rgba(value: string): [number, number, number, number] {
     const channel = (offset: number) => parseInt(value.slice(offset, offset + 2), 16);

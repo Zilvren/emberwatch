@@ -1,6 +1,7 @@
 import motion from '../../core/content/motion.json';
 import { _decorator, Component, EventTouch, Node, Tween, tween, UITransform, Vec2, Vec3 } from 'cc';
 import { dispatchAction, dispatchCardAim, dispatchCardDrop } from '../ui/UIEvents';
+import { handRevealLift, type HandSlotPose } from './CardMotionCurves';
 import { CardPresentation } from './CardPresentation';
 const { ccclass } = _decorator;
 export interface CardInputContext {
@@ -10,6 +11,7 @@ export interface CardInputContext {
     dragLayer: () => Node | null;
     lift: () => number;
     zoom: () => number;
+    handSlot?: () => HandSlotPose | undefined;
     targeted?: () => boolean;
     focus?: () => void;
     externalHover?: boolean;
@@ -84,13 +86,26 @@ export class CardInteraction extends Component {
         this.pose(next || this.context.selected());
         this.card.emitTooltip(next, this.context.reduced());
     }
-    isDragging(): boolean {
-        return this.dragging;
+    hasActiveGesture(): boolean {
+        return !!this.down || this.dragging;
+    }
+    // Keep a press on the name captured by the stationary slot while the face
+    // rises away from the finger. A raised face also accepts new presses above it.
+    private enableRaisedHit(enabled: boolean): void {
+        if (!this.context?.handSlot || !this.visual?.isValid) return;
+        if (enabled) this.visual.on(Node.EventType.TOUCH_START, this.onPointerDown, this);
+        else this.visual.off(Node.EventType.TOUCH_START, this.onPointerDown, this);
     }
     private pose(lifted: boolean): void {
         if (!this.visual) return;
         Tween.stopAllByTarget(this.visual);
-        const move = lifted && !this.context.reduced();
+        const reduced = this.context.reduced();
+        const slot = this.context.handSlot?.();
+        const move = lifted && (!!slot || !reduced);
+        if (!move) this.enableRaisedHit(false);
+        const lowering = slot && !lifted && !reduced && motion.cards.hoverTime > 0 &&
+            this.visual.position.y > this.home.y;
+        if (slot && !lowering) this.card.setDocked(!lifted);
         const style = (this.card.labyrinthTheme ?? this.card.theme)?.json?.card;
         const bounds = this.node.getComponent(UITransform)!;
         const readingScale = Math.max(
@@ -100,32 +115,47 @@ export class CardInteraction extends Component {
                 (style?.height ?? 340) / Math.max(1, bounds.height)
             )
         );
-        const scale = this.card.expanded ? readingScale : move ? this.context.zoom() : 1;
+        const scale = this.card.expanded ? readingScale : move && !reduced ? this.context.zoom() : 1;
         const lift = this.card.expanded
             ? readingScale > 1
                 ? (style?.readingLift ?? 120)
                 : 0
             : move
-              ? this.context.lift()
+              ? this.revealLift(scale)
               : 0;
-        tween(this.visual)
-            .to(
-                this.context.reduced() ? 0 : motion.cards.hoverTime,
-                {
-                    position: new Vec3(this.home.x, this.home.y + lift, this.home.z),
-                    scale: new Vec3(
-                        this.homeScale.x * scale,
-                        this.homeScale.y * scale,
-                        this.homeScale.z
-                    ),
-                    angle: this.card.expanded || move ? -this.node.angle : 0,
-                },
-                { easing: 'quadOut' }
-            )
-            .start();
+        const angle = this.card.expanded || move ? (slot?.angle ?? this.node.angle) : 0;
+        const radians = (angle * Math.PI) / 180;
+        // Translate along the screen vertical, including at both ends of the fan.
+        const position = new Vec3(
+            this.home.x + Math.sin(radians) * lift,
+            this.home.y + Math.cos(radians) * lift,
+            this.home.z
+        );
+        const size = new Vec3(this.homeScale.x * scale, this.homeScale.y * scale, this.homeScale.z);
+        if (reduced || !motion.cards.hoverTime) {
+            this.visual.setPosition(position);
+            this.visual.setScale(size);
+            this.visual.angle = -angle;
+            this.enableRaisedHit(move);
+            return;
+        }
+        const transition = tween(this.visual).to(
+            motion.cards.hoverTime,
+            { position, scale: size, angle: -angle },
+            { easing: 'quadOut' }
+        );
+        if (lowering) transition.call(() => this.card.setDocked(true));
+        if (move) transition.call(() => this.enableRaisedHit(true));
+        transition.start();
+    }
+    private revealLift(scale: number): number {
+        const slot = this.context.handSlot?.();
+        const lift = this.context.lift();
+        return slot ? handRevealLift(slot.y, this.node.getComponent(UITransform)!.height, scale, lift) : lift;
     }
     onDisable(): void {
         this.stopAim();
+        this.enableRaisedHit(false);
         this.card?.emitTooltip(false, this.context?.reduced?.() ?? false);
         this.down = null;
         this.lastPoint = null;
@@ -164,7 +194,7 @@ export class CardInteraction extends Component {
         if (!this.dragging) this.pose(this.context.selected());
     }
     private onPointerDown(event: EventTouch): void {
-        if (!this.context.enabled()) return;
+        if (this.down || !this.context.enabled()) return;
         const point = event.getUILocation();
         this.down = point;
         this.lastPoint = point.clone();
@@ -191,10 +221,10 @@ export class CardInteraction extends Component {
             if (this.aiming) {
                 this.card.setSelected(true);
                 this.node.angle = 0;
-                const zoom = this.context.zoom();
+                const zoom = this.context.reduced() ? 1 : this.context.zoom();
                 this.visual.setPosition(
                     this.home.x,
-                    this.home.y + this.context.lift() + motion.cards.aimLift,
+                    this.home.y + this.revealLift(zoom) + motion.cards.aimLift,
                     this.home.z
                 );
                 this.visual.setScale(
@@ -202,6 +232,11 @@ export class CardInteraction extends Component {
                     this.homeScale.y * zoom,
                     this.homeScale.z
                 );
+                this.visual.angle = 0;
+            } else {
+                // Free drags follow the pointer, with only the configured drag offset.
+                this.visual.setPosition(this.home);
+                this.visual.setScale(this.homeScale);
                 this.visual.angle = 0;
             }
         }
@@ -302,6 +337,8 @@ export class CardInteraction extends Component {
     }
     resetPose(): void {
         this.stopAim();
+        this.enableRaisedHit(false);
+        if (this.context?.handSlot) this.card.setDocked(false);
         this.card?.emitTooltip(false, this.context?.reduced?.() ?? false);
         this.down = null;
         this.lastPoint = null;
@@ -327,7 +364,10 @@ export class CardInteraction extends Component {
     }
     onDestroy(): void {
         this.stopAim();
-        if (this.visual?.isValid) Tween.stopAllByTarget(this.visual);
+        if (this.visual?.isValid) {
+            this.visual.targetOff(this);
+            Tween.stopAllByTarget(this.visual);
+        }
         this.node.targetOff(this);
     }
 }

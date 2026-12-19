@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四面骰 · 第三主流派候选</title>
+<style>
+:root{color-scheme:light;--paper:#f5f4ee;--ink:#1c2c28;--muted:#53645c;--line:#d5d9d0;--green:#245946;--shade:#e6efe8;--gold:#865913;--soft:#f7f4e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC","Noto Sans SC",system-ui,sans-serif}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:4px}
+button,input{font:inherit}
+button,summary{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #c88731;outline-offset:3px}
+.wrap{width:min(1390px,94%);margin:auto}
+.mast{background:#20362e;color:white;border-bottom:4px solid #9f8052;padding:26px 0 23px}
+.mast .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.mast h1{font-size:clamp(24px,3vw,37px);font-weight:700;line-height:1.32;margin:4px 0 0}
+.mast p{color:#c8d9ce;margin:0;font-size:14px}
+.mast nav{display:flex;gap:15px;flex-wrap:wrap}
+.mast a{color:#eef4ef;font-size:14px}
+main{padding:20px 0 38px}
+.layout{display:grid;grid-template-columns:196px minmax(0,1fr);gap:20px;align-items:start}
+.aside{position:sticky;top:12px}
+.aside h2{font-size:14px;color:var(--muted);margin:0 0 10px}
+.nav-list{display:grid;gap:6px}
+.nav-item{display:block;padding:10px 14px;border:1px solid #d8dcd2;border-radius:7px;background:white;text-decoration:none}
+.nav-item span,.nav-item small{display:block}
+.nav-item span{font-size:16px;font-weight:700}
+.nav-item small{color:var(--muted);font-size:12px}
+.nav-item:hover{border-color:#86a894;background:#eaf1e9}
+.nav-item[aria-current]{background:#235943;color:white;border-color:#235943}
+.nav-item[aria-current] small{color:#d4eadc}
+.aside p{color:var(--muted);font-size:13px;margin:15px 4px}
+.candidate,.panel{background:white;padding:clamp(14px,2.2vw,30px);border:1px solid var(--line);border-radius:10px;min-width:0}
+.candidate-title,.title-row{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+h2,h3,p,dl{margin:0}
+h2{font-size:26px;line-height:1.35;letter-spacing:-.02em}
+.candidate-title p{margin-top:5px;font-size:16px;color:#45584e}
+.candidate-title>span{border-radius:5px;background:var(--soft);color:var(--gold);font-weight:650;padding:4px 9px;font-size:13px}
+.rule{background:var(--shade);border-left:3px solid #6c9a7c;margin:16px 0 19px;padding:11px 15px;border-radius:0 5px 5px 0;font-size:14px}
+.split{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr);gap:20px}
+.title-row{margin-bottom:9px}
+h3{font-size:16px;color:#253e33;line-height:1.45}
+.title-row span,.title-row button,.reference{font-size:12px;color:var(--muted)}
+.title-row button{border:none;background:transparent;text-decoration:underline;text-underline-offset:4px;color:var(--green);padding:0 4px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:14px;overflow-wrap:anywhere}
+th,td{padding:10px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+thead{background:#eef2ec}
+thead th{font-weight:600;font-size:12px;color:var(--muted);padding-block:7px}
+.sampletable th:first-child{width:132px}
+.sampletable th:nth-child(2){width:72px}
+.sampletable th small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-left:25px}
+.rarity{display:inline-block;font-size:11px;line-height:18px;text-align:center;vertical-align:1px;width:20px;border-radius:4px;box-shadow:inset 0 0 0 1px #d4d7ce;margin-right:5px;background:#f6f7f3}
+.r蓝{background:#eaf1ff;box-shadow:inset 0 0 0 1px #b8cff1;color:#305a86}
+.r金{background:#fff3d4;box-shadow:inset 0 0 0 1px #e1c27c;color:#875913}
+.fee{font-size:14px;font-weight:650;background:#edf3ec;display:inline-block;min-width:27px;padding:1px 5px;white-space:nowrap;text-align:center;border:1px solid #cfdbcf;border-radius:4px}
+.side{display:grid;align-content:start;gap:12px}
+.demo,.calc{background:#f5f7f3;border:1px solid var(--line);border-radius:7px;padding:14px 16px;font-size:14px}
+.demo-result{margin:8px 0 0;color:#1c543d;font-weight:650;font-variant-numeric:tabular-nums}
+.calc{background:#fcf9f0;border-color:#e7ddbf}
+.inputs,.outputs{display:flex;gap:12px}
+.inputs label,.outputs>div{flex:1;min-width:0;font-size:12px;color:#665331}
+.inputs input{display:block;width:100%;margin-top:3px;padding:6px 9px;font-size:15px;border:1px solid #cfc5ad;border-radius:4px;color:var(--ink);background:white}
+.outputs{padding:10px 0 6px}
+.outputs output{display:block;line-height:1.2;font-size:27px;color:#614114;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.outputs>div+div{border-left:1px solid #ddd2b4;padding-left:12px}
+.calc p{color:#6f6043;font-size:12px}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;margin:20px 0 0}
+.notes section{border-top:2px solid #aac2ae;padding:12px 0 8px}
+.notes p,.reference,.panel p,.plan-body{margin-top:6px;color:var(--muted)}
+.notes p,.panel p,.plan-body{font-size:14px}
+.plan{margin:14px 0}
+summary{font-weight:600;color:var(--green);font-size:14px;padding:8px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-bottom:10px}
+dt{font-weight:bold}
+dd{margin:0}
+.reference{border-top:1px solid var(--line);padding-top:12px}
+.panel{margin-top:20px}
+.panel h2{font-size:21px;margin-bottom:10px}
+.panel th:first-child{width:13%}
+.panel th:nth-child(2){width:19%}
+.panel th:nth-child(3){width:24%}
+footer{margin-top:18px;color:var(--muted);font-size:13px}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}.aside{position:static}.nav-list{grid-template-columns:repeat(6,1fr)}.nav-item{padding:9px}.aside p{display:none}.aside h2{margin-bottom:6px}.split{gap:13px}}
+@media(max-width:860px){.nav-list{grid-template-columns:repeat(3,1fr)}.split{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.notes{grid-template-columns:1fr;gap:7px}.notes section{padding:8px 0}.sampletable th:first-child{width:130px}}
+@media(max-width:560px){body{font-size:14px}.wrap{width:94%}.mast{padding:15px 0}.mast p,.mast a{font-size:12px}.mast nav{gap:11px}.mast .wrap{gap:10px}.candidate-title>span{font-size:12px}.candidate-title p{font-size:14px}.candidate-title h2{font-size:22px}.nav-item span{font-size:14px}.nav-item small{font-size:11px}.layout{gap:10px}main{padding-top:12px}.side{grid-template-columns:1fr}.aside h2{display:none}.rule{margin:10px 0;padding:8px 10px;font-size:13px}.candidate,.panel{padding:12px}.sampletable th:first-child{width:96px}.sampletable th:nth-child(2){width:47px}.sampletable th small{margin-left:0}.sampletable .fee{font-size:12px;padding:1px 3px}.rarity{width:16px;margin-right:4px;font-size:10px}.sampletable th,.sampletable td{padding:7px 4px}.sampletable{font-size:13px}.panel table,.panel tbody,.panel tr,.panel th,.panel td{display:block;width:100%!important}.panel thead{display:none}.panel td,.panel th{padding:1px 0;border:0}.panel tr{padding:8px 0;border-bottom:1px solid var(--line)}.panel td:nth-child(2){color:var(--green)}.panel td:nth-child(3){font-size:13px;color:var(--muted)}}
+@media print{.mast,.aside,.calc,#compare,footer{display:none}.candidate[hidden],.candidate{display:block!important;break-before:page}.candidate:first-child{break-before:auto}.layout,.split{display:block}.candidate{border:none;padding:0}.sampletable tr{break-inside:avoid}.demo{margin-top:10px}}
+</style>
+</head>
+<body>
+<header class="mast">
+ <div class="wrap">
+  <div><p>《The end》 · 四面骰 · 6 白 / 7 蓝 / 4 金</p><h1>第三主流派候选</h1></div>
+  <nav><a href="#compare">横向比较</a><a href="#opening">起手与对子</a><a href="four-suit-die-card-pool-review.html#starter">职业卡池</a><a href="four-suit-die-third-archetype-options.md">完整文稿</a></nav>
+ </div>
+</header>
+<main class="wrap">
+ <div class="layout">
+  <aside class="aside"><h2>选择一套打法</h2><nav aria-label="六种候选" class="nav-list"><a id="link-pairs" href="#pairs" class="nav-item" aria-current="page"><span>对子流</span><small>同名手牌</small></a>
+<a id="link-fuse" href="#fuse" class="nav-item" ><span>设伏流</span><small>待结算的伤害</small></a>
+<a id="link-hold" href="#hold" class="nav-item" ><span>藏锋流</span><small>留在手里的牌</small></a>
+<a id="link-top" href="#top" class="nav-item" ><span>控顶流</span><small>抽牌堆顶的顺序</small></a>
+<a id="link-empty" href="#empty" class="nav-item" ><span>空手流</span><small>手里最后一张牌</small></a>
+<a id="link-energy" href="#energy" class="nav-item" ><span>蓄力流</span><small>实际支付的体力</small></a></nav>
+  <p>每套独立占用 17 个奖励位。示例按 3 体力、常规抽 5 张推演，关闭全部骰面和满轮收益。</p></aside>
+  <div id="selected"><article class="candidate" id="pairs" >
+  <header class="candidate-title"><div><h2>对子流</h2><p>先打出一张赚追击，还是把两张都留在手里，等整手对子一起亮出来？</p></div><span>最适合新起手</span></header>
+  <p class="rule">按牌名配对，升级前后同名。两张算一对，三张仍算一对，四张算两对。可以在打出关键牌前预览手中已经配好的对子。</p>
+  <div class="split">
+   <div class="cards">
+    <div class="title-row"><h3>五张样牌</h3><span>括号内为升级值</span></div>
+    <table class="sampletable"><thead><tr><th>牌名与类型</th><th>费用</th><th>效果</th></tr></thead><tbody><tr><th><span class="rarity r白">白</span>跟张<small>攻击</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">造成 7（9）点伤害。若其余手牌中有两张同名牌，抽 1 张牌。</td></tr>
+<tr><th><span class="rarity r白">白</span>描摹<small>技能</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">获得 6（8）点格挡。选择手中一张基础牌，将它的临时副本加入手中。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>同谋<small>能力</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">每当你主动打出一张牌，若手中还留有同名牌，对生命值最低的敌人造成 4（6）点伤害。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>对上暗号<small>技能</small></th>
+ <td class="cost"><span class="fee">2</span></td><td class="effect">先亮出 1 张其他手牌，然后抽 3（4）张牌。每抽到 1 张与亮出的牌同名的牌，回复 1 点体力。</td></tr>
+<tr><th><span class="rarity r金">金</span>满堂彩<small>攻击</small></th>
+ <td class="cost"><span class="fee">2</span></td><td class="effect">消耗。对所有敌人造成 6（8）点伤害。其余手牌每有一对同名牌，再对所有敌人造成 8（10）点伤害。</td></tr></tbody></table>
+   </div>
+   <div class="side">
+    <div class="demo">
+     <div class="title-row"><h3>这手怎么打</h3></div>
+     <p>手里是描摹、满堂彩、打击和两张防御。1 费描摹复制打击，手里凑出两对，2 费打满堂彩。</p><p class="demo-result">共 6 格挡，每名敌人受到 22 点伤害。两牌都升级后为 8 格挡、28 群伤。</p>
+    </div>
+    <form data-calc="pairs" class="calc">
+      <div class="title-row"><h3>对每名敌人</h3><button type="reset">重置</button></div>
+      <div class="inputs"><label>对数<input aria-label="对数" type="number" min="0" step="1" value="2" data-default="2" name="pairs-0"></label></div>
+      <div class="outputs" aria-live="polite"><div><span>满堂彩</span><output class="normal"></output></div><div><span>满堂彩＋</span><output class="upgraded"></output></div></div>
+      <p>有三张打击、两张防御时算两对。</p>
+    </form>
+   </div>
+  </div>
+  <div class="notes">
+    <section><h3>没有金卡时</h3><p>有同谋时，打出两张打击中的第一张会触发 4 点追击。接着打第二张，花 2 费共造成 16 点伤害。也可保留第二张，让对上暗号认准这个牌名。</p></section>
+    <section><h3>混搭与取舍</h3><p>40、45 能帮你找到搭档。握着对子先亮满堂彩，或先拆对给同谋和 Joker 的压轴增加收益，两种顺序各有价值。</p></section>
+    <section><h3>首测关注</h3><p>杂牌越多，搭档越难摸到。白牌复制基础牌，后续牌位需要能复制新抓的攻击牌，支持删牌后的成型。</p></section>
+  </div>
+  <details class="plan"><summary>展开 17 个牌位的用途与结算规则</summary><div class="plan-body">
+    <dl><dt>6 张白牌</dt><dd>造对 3、基础攻防 2、过牌 1</dd><dt>7 张蓝牌</dt><dd>同名触发 3、补对 2、攻防兑现 2</dd><dt>4 张金牌</dt><dd>群攻、成套防守、补齐手牌、重复牌成长</dd></dl>
+    <p>每张牌只配一次。临时副本继承牌名和升级，按正常费用打出，回合结束时消失。同谋在牌离手后、牌效执行前检查搭档。对上暗号在没有其他手牌时仍可抽牌。</p><p>6 + 8 × 对数，升级为 8 + 10 × 对数。</p>
+  </div></details>
+  <div class="reference">参考机器人爪击让多拿同名牌有意义的设计。这里用手里的同名搭档触发收益，起手的打击和防御都是现成素材。 <a href="https://slayspiredb.com/sts1/cards/claw" target="_blank" rel="noreferrer">爪击 ↗</a></div>
+</article>
+<article class="candidate" id="fuse" hidden>
+  <header class="candidate-title"><div><h2>设伏流</h2><p>让埋好的伤害自然到期，还是趁危险回合一起引爆？</p></div><span>最有延迟爆发感</span></header>
+  <p class="rule">每次延迟伤害有自己的目标、伤害和到期回合。到期自动结算。主动提前或引爆会取走对应的待结算效果。</p>
+  <div class="split">
+   <div class="cards">
+    <div class="title-row"><h3>五张样牌</h3><span>括号内为升级值</span></div>
+    <table class="sampletable"><thead><tr><th>牌名与类型</th><th>费用</th><th>效果</th></tr></thead><tbody><tr><th><span class="rarity r白">白</span>引线<small>攻击</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">造成 5（7）点伤害。两回合后，在回合开始时对该敌人造成 8（10）点延迟伤害。</td></tr>
+<tr><th><span class="rarity r白">白</span>伏针<small>技能</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">获得 6（8）点格挡。下回合开始时，对随机敌人造成 5（7）点延迟伤害。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>催发<small>攻击</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">造成 6（9）点伤害。将你的全部延迟伤害提前 1 回合，已到期的立即结算。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>烟幕<small>能力</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">每结算一笔延迟伤害，获得 3（4）点格挡。</td></tr>
+<tr><th><span class="rarity r金">金</span>收网<small>技能</small></th>
+ <td class="cost"><span class="fee">2 → 1</span></td><td class="effect">消耗。立即引爆你所有待结算的延迟伤害，每笔结算两次。</td></tr></tbody></table>
+   </div>
+   <div class="side">
+    <div class="demo">
+     <div class="title-row"><h3>这手怎么打</h3></div>
+     <p>上回合打出两张引线和烟幕。本回合先出伏针，再用收网引爆三笔伤害。</p><p class="demo-result">待结算的 8、8、5 共引爆 6 次，造成 42 点伤害。伏针和烟幕共给 24 格挡。</p>
+    </div>
+    <form data-calc="fuse" class="calc">
+      <div class="title-row"><h3>即时引爆</h3><button type="reset">重置</button></div>
+      <div class="inputs"><label>待结算伤害合计<input aria-label="待结算伤害合计" type="number" min="0" step="1" value="21" data-default="21" name="fuse-0"></label></div>
+      <div class="outputs" aria-live="polite"><div><span>收网 · 2 费</span><output class="normal"></output></div><div><span>收网＋ · 1 费</span><output class="upgraded"></output></div></div>
+      <p>升级把费用从 2 降为 1。烟幕另按实际结算笔数给格挡。</p>
+    </form>
+   </div>
+  </div>
+  <div class="notes">
+    <section><h3>没有金卡时</h3><p>第 1 回合布下两笔引线，第 2 回合用催发，立即结算 6 + 8 + 8，共 22 点伤害。若烟幕已部署，再获得 6 格挡。</p></section>
+    <section><h3>混搭与取舍</h3><p>先用防御守到到期。18 重放引线会布下新的伤害。70 复制收网时重读剩余清单，首遍已引爆的伤害已经移走。</p></section>
+    <section><h3>首测关注</h3><p>短战可能等不到爆发。白卡有当下攻防，蓝卡能主动催发。需要在战斗界面标出每回合即将到期的伤害。</p></section>
+  </div>
+  <details class="plan"><summary>展开 17 个牌位的用途与结算规则</summary><div class="plan-body">
+    <dl><dt>6 张白牌</dt><dd>即时攻击附带延迟 3、防守布置 2、催发 1</dd><dt>7 张蓝牌</dt><dd>调整时机 2、到期收益 3、群战 2</dd><dt>4 张金牌</dt><dd>集中引爆、连锁传递、防守掩护、长战布置</dd></dl>
+    <p>到期的伤害在旧格挡清理后结算。延迟部分属于直接伤害。原目标阵亡后随机转向存活敌人。收网按当下待结算清单取走全部效果，逐笔引爆。</p><p>当前等待中的伤害合计 × 2。升级只降低费用。</p>
+  </div></details>
+  <div class="reference">参考尖塔的炸弹把当下投入变成未来伤害的取舍，再加入提前引爆和触发防御。 <a href="https://slayspiredb.com/sts1/cards/the-bomb" target="_blank" rel="noreferrer">炸弹 ↗</a></div>
+</article>
+<article class="candidate" id="hold" hidden>
+  <header class="candidate-title"><div><h2>藏锋流</h2><p>现在用掉手中的攻击保命，还是让它多留一回合，等到下一手集中打出？</p></div><span>适合精确规划</span></header>
+  <p class="rule">保留的牌占用下回合的手牌空间。打出时先读本牌的连续保留次数，结算完清零。临时染色和减费在原回合结束时消退。</p>
+  <div class="split">
+   <div class="cards">
+    <div class="title-row"><h3>五张样牌</h3><span>括号内为升级值</span></div>
+    <table class="sampletable"><thead><tr><th>牌名与类型</th><th>费用</th><th>效果</th></tr></thead><tbody><tr><th><span class="rarity r白">白</span>袖里锋<small>攻击</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">回合结束时保留。造成 6（8）点伤害。本牌每连续保留 1 回合，再造成 4（5）点伤害。</td></tr>
+<tr><th><span class="rarity r白">白</span>留一手<small>技能</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">获得 6（8）点格挡。选择 1 张手牌，将它保留到下回合。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>不露声色<small>能力</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">回合结束时，每有 1 张保留到下回合的牌，获得 2（3）点格挡。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>备手<small>技能</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">抽 2（3）张牌。回合结束时将本次抽到且仍在手中的牌保留到下回合。</td></tr>
+<tr><th><span class="rarity r金">金</span>尽出袖底<small>技能</small></th>
+ <td class="cost"><span class="fee">1 → 0</span></td><td class="effect">消耗。本回合每当你主动打出一张从上回合保留下来的牌，额外结算一次它的牌效。</td></tr></tbody></table>
+   </div>
+   <div class="side">
+    <div class="demo">
+     <div class="title-row"><h3>这手怎么打</h3></div>
+     <p>两张袖里锋各连续保留两回合。第三回合用尽出袖底，随后打出两张袖里锋。</p><p class="demo-result">3 体力打 56 点伤害。两张袖里锋升级后共打 72 点。</p>
+    </div>
+    <form data-calc="hold" class="calc">
+      <div class="title-row"><h3>袖里锋总伤害</h3><button type="reset">重置</button></div>
+      <div class="inputs"><label>袖里锋张数<input aria-label="袖里锋张数" type="number" min="0" step="1" value="2" data-default="2" name="hold-0"></label>
+<label>连续保留回合<input aria-label="连续保留回合" type="number" min="0" step="1" value="2" data-default="2" name="hold-1"></label></div>
+      <div class="outputs" aria-live="polite"><div><span>袖里锋</span><output class="normal"></output></div><div><span>袖里锋＋</span><output class="upgraded"></output></div></div>
+      <p>每张袖里锋独立蓄力。按相同保留时长和充足体力试算，刚抽到时只打一次。</p>
+    </form>
+   </div>
+  </div>
+  <div class="notes">
+    <section><h3>没有金卡时</h3><p>两张袖里锋各留两回合，单靠 2 体力就能打 28。若不露声色已部署，留牌期间每回合另有 4 点格挡。</p></section>
+    <section><h3>混搭与取舍</h3><p>保留下来的牌让 Joker 更容易选择护场。已有 70、64 时可把多个复制机会交给同一张攻击，需检查集中爆发。</p></section>
+    <section><h3>首测关注</h3><p>手牌上限 10 张，囤得太多会挤掉新抽牌。与染牌共享大手牌收益，建议把成长重点放在连续留牌时长。</p></section>
+  </div>
+  <details class="plan"><summary>展开 17 个牌位的用途与结算规则</summary><div class="plan-body">
+    <dl><dt>6 张白牌</dt><dd>自留攻击 2、留牌防守 2、调度 2</dd><dt>7 张蓝牌</dt><dd>留牌成长 3、主动释放 2、续航 2</dd><dt>4 张金牌</dt><dd>整手连发、群体蓄势、跨回合守备、重排时机</dd></dl>
+    <p>保留只跨越回合末的弃牌步骤。留牌提供的格挡在敌人行动前获得。打出前锁定保留时长，额外结算复用同一个读数。</p><p>保留过的牌每张打两次，每次为 6 + 4 × 连续回合。升级为 8 + 5 × 连续回合。</p>
+  </div></details>
+  <div class="reference">借鉴观者的保留体系。把一部分牌留到未来，让等待本身产生攻防价值。 <a href="https://slayspiredb.com/sts1/cards/windmill-strike" target="_blank" rel="noreferrer">观者的 Windmill Strike ↗</a></div>
+</article>
+<article class="candidate" id="top" hidden>
+  <header class="candidate-title"><div><h2>控顶流</h2><p>把好牌放回去准备下一手，还是立即把顶上的连续攻击翻出来？</p></div><span>最考验牌堆管理</span></header>
+  <p class="rule">主动把手牌压回抽牌堆顶。顶牌可见时，可以继续压牌、抽走它，或用它开启连续攻击。</p>
+  <div class="split">
+   <div class="cards">
+    <div class="title-row"><h3>五张样牌</h3><span>括号内为升级值</span></div>
+    <table class="sampletable"><thead><tr><th>牌名与类型</th><th>费用</th><th>效果</th></tr></thead><tbody><tr><th><span class="rarity r白">白</span>埋牌<small>攻击</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">造成 7（10）点伤害。可将 1 张手牌放到抽牌堆顶。</td></tr>
+<tr><th><span class="rarity r白">白</span>看底<small>技能</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">获得 6（8）点格挡。展示抽牌堆顶牌，若为技能，再获得 4（5）点格挡。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>明镜<small>能力</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">抽牌堆顶牌始终可见。你主动打出攻击牌时，若当时顶牌也是攻击牌，对生命值最低的敌人造成 3（4）点伤害。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>叠刀<small>技能</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">将任意张手中的攻击牌按你选的顺序放到抽牌堆顶。每放回 1 张，获得 4（5）点格挡。</td></tr>
+<tr><th><span class="rarity r金">金</span>连庄<small>技能</small></th>
+ <td class="cost"><span class="fee">2 → 1</span></td><td class="effect">消耗。从抽牌堆顶开始，依次免费打出连续的攻击牌，遇到其他类型时停下。</td></tr></tbody></table>
+   </div>
+   <div class="side">
+    <div class="demo">
+     <div class="title-row"><h3>这手怎么打</h3></div>
+     <p>已知顶牌是打击，下一张是技能。手中还有三张打击、叠刀和连庄。把三张打击全压回去，接着连庄。</p><p class="demo-result">共获得 12 格挡，随后免费打出 4 张打击，造成 24 点伤害。</p>
+    </div>
+    <form data-calc="top" class="calc">
+      <div class="title-row"><h3>连续打击总伤害</h3><button type="reset">重置</button></div>
+      <div class="inputs"><label>连续基础打击张数<input aria-label="连续基础打击张数" type="number" min="0" step="1" value="4" data-default="4" name="top-0"></label></div>
+      <div class="outputs" aria-live="polite"><div><span>基础打击</span><output class="normal"></output></div><div><span>升级打击</span><output class="upgraded"></output></div></div>
+      <p>左列用基础打击，右列用升级打击。连庄自身升级只降低费用。</p>
+    </form>
+   </div>
+  </div>
+  <div class="notes">
+    <section><h3>没有金卡时</h3><p>明镜在场，先用埋牌放一张攻击到顶。随后主动打出两张打击，保住顶牌即可多追击两次，合计多打 6。</p></section>
+    <section><h3>混搭与取舍</h3><p>顶牌可以留给下一次普通抽牌。已有 38、40 时，先抽会拿走排好的牌。72 的随机抽取也会扰动牌堆。</p></section>
+    <section><h3>首测关注</h3><p>12 张初始牌中有 7 张攻击。随机堆顶连续 3 张都是攻击的机会只有 15.9%，所以需要能主动放回牌的白卡。</p></section>
+  </div>
+  <details class="plan"><summary>展开 17 个牌位的用途与结算规则</summary><div class="plan-body">
+    <dl><dt>6 张白牌</dt><dd>放回堆顶 2、读顶攻防 3、过牌 1</dd><dt>7 张蓝牌</dt><dd>公开信息 1、重排手牌 2、连续进攻 2、防御 2</dd><dt>4 张金牌</dt><dd>攻击连庄、技能预演、翻牌护身、连续换顶</dd></dl>
+    <p>连庄先选定当前抽牌堆顶连续的一段攻击，随后依次打出。遇到其他类型或堆底时，选牌结束。遇到双面牌时，玩家先选定打法。</p><p>每张打击造成 6 点伤害，升级打击为 9 点。</p>
+  </div></details>
+  <div class="reference">借鉴机器人的置顶和战士的直接打出顶牌，把两种操作组合成有准备的连发。 <a href="https://slayspiredb.com/sts1/cards/rebound" target="_blank" rel="noreferrer">Rebound ↗</a>　<a href="https://slayspiredb.com/sts1/cards/havoc" target="_blank" rel="noreferrer">Havoc ↗</a></div>
+</article>
+<article class="candidate" id="empty" hidden>
+  <header class="candidate-title"><div><h2>空手流</h2><p>能否把不想用的牌沉到牌堆底，恰好把关键牌留到最后一张打出？</p></div><span>最适合薄牌连打</span></header>
+  <p class="rule">主动打出前手里恰好只剩这张牌，算一次打空。牌本身和能力提供的抽牌照常结算。沉底动作本身没有打空收益。</p>
+  <div class="split">
+   <div class="cards">
+    <div class="title-row"><h3>五张样牌</h3><span>括号内为升级值</span></div>
+    <table class="sampletable"><thead><tr><th>牌名与类型</th><th>费用</th><th>效果</th></tr></thead><tbody><tr><th><span class="rarity r白">白</span>尾刃<small>攻击</small></th>
+ <td class="cost"><span class="fee">0</span></td><td class="effect">造成 3（5）点伤害。若打出前手中只剩本牌，改为造成 9（12）点伤害。</td></tr>
+<tr><th><span class="rarity r白">白</span>退场<small>技能</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">获得 6（8）点格挡。可将其余任意张手牌放到抽牌堆底。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>续局<small>能力</small></th>
+ <td class="cost"><span class="fee">1 → 0</span></td><td class="effect">每当你主动打出手中最后一张牌，抽 2 张牌。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>空城<small>技能</small></th>
+ <td class="cost"><span class="fee">2</span></td><td class="effect">获得 14（18）点格挡。若手中只剩本牌，本牌费用为 0。</td></tr>
+<tr><th><span class="rarity r金">金</span>返场<small>能力</small></th>
+ <td class="cost"><span class="fee">2</span></td><td class="effect">每当你主动打出手中最后一张牌，回复 1 点体力并对所有敌人造成 7（10）点伤害。</td></tr></tbody></table>
+   </div>
+   <div class="side">
+    <div class="demo">
+     <div class="title-row"><h3>这手怎么打</h3></div>
+     <p>续局和返场已生效。手里是退场、打击、尾刃和两张防御。用退场把两张防御放到牌堆底，接打击，最后打尾刃。</p><p class="demo-result">主目标受到 22 点伤害，其他敌人各受 7 点。获得 6 格挡，手里又有 2 张牌，还剩 2 体力。</p>
+    </div>
+    <form data-calc="empty" class="calc">
+      <div class="title-row"><h3>每名敌人受到</h3><button type="reset">重置</button></div>
+      <div class="inputs"><label>本回合主动打空次数<input aria-label="本回合主动打空次数" type="number" min="0" step="1" value="3" data-default="3" name="empty-0"></label></div>
+      <div class="outputs" aria-live="polite"><div><span>返场</span><output class="normal"></output></div><div><span>返场＋</span><output class="upgraded"></output></div></div>
+      <p>每次打空另回复 1 体力，续局每次另抽 2 张。</p>
+    </form>
+   </div>
+  </div>
+  <div class="notes">
+    <section><h3>没有金卡时</h3><p>先出退场和打击，最后打尾刃。只有续局也能拿到 15 伤害、6 格挡和 2 张新牌。</p></section>
+    <section><h3>混搭与取舍</h3><p>Joker 压轴可利用此前出牌。50、54 会自动补手牌，可能打乱打空时机。71 可以一次降低整手费用，帮助清手。</p></section>
+    <section><h3>首测关注</h3><p>3 体力面对 5 张一费牌时，需要主动沉底或零费动作。重点检查续局、返场和 71 的混搭，成熟薄牌组允许持续循环。</p></section>
+  </div>
+  <details class="plan"><summary>展开 17 个牌位的用途与结算规则</summary><div class="plan-body">
+    <dl><dt>6 张白牌</dt><dd>零费攻防 3、沉底 2、末张收益 1</dd><dt>7 张蓝牌</dt><dd>清手调度 2、补牌 2、末张攻防 3</dd><dt>4 张金牌</dt><dd>返场、低费爆发、延后抽牌、打空历史兑现</dd></dl>
+    <p>只在真实主动出牌前检查手牌数。自动打出的牌、额外结算与回合末清手牌各按原规则处理。</p><p>每次打空对全体造成 7 点，升级后为 10 点。</p>
+  </div></details>
+  <div class="reference">参考不休陀螺对手牌空缺的奖励。尖塔猎手的华丽收场检查抽牌堆是否见底，这套用手中的最后一张牌决定时机。 <a href="https://slaythespire.wiki.gg/wiki/Unceasing_Top" target="_blank" rel="noreferrer">不休陀螺 ↗</a>　<a href="https://slayspiredb.com/sts1/cards/grand-finale" target="_blank" rel="noreferrer">华丽收场 ↗</a></div>
+</article>
+<article class="candidate" id="energy" hidden>
+  <header class="candidate-title"><div><h2>蓄力流</h2><p>先用本回合的一点体力准备下一回合，还是现在就把全部体力花掉？</p></div><span>最直接的大数字</span></header>
+  <p class="rule">只看牌实际消耗的体力和约定的下回合供能。X 代表投入全部剩余体力。固定费用牌先减费再支付，返费另算。</p>
+  <div class="split">
+   <div class="cards">
+    <div class="title-row"><h3>五张样牌</h3><span>括号内为升级值</span></div>
+    <table class="sampletable"><thead><tr><th>牌名与类型</th><th>费用</th><th>效果</th></tr></thead><tbody><tr><th><span class="rarity r白">白</span>稳住<small>技能</small></th>
+ <td class="cost"><span class="fee">1</span></td><td class="effect">获得 6（8）点格挡。下回合开始多获得 1 点体力。</td></tr>
+<tr><th><span class="rarity r白">白</span>重落<small>攻击</small></th>
+ <td class="cost"><span class="fee">2</span></td><td class="effect">造成 15（19）点伤害。若本牌实际支付了 2 点体力，额外获得 4（6）点格挡。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>余力<small>能力</small></th>
+ <td class="cost"><span class="fee">2 → 1</span></td><td class="effect">每当你为一张牌实际支付至少 2 点体力，下回合开始多获得 1 点体力。</td></tr>
+<tr><th><span class="rarity r蓝">蓝</span>破阵<small>攻击</small></th>
+ <td class="cost"><span class="fee">2</span></td><td class="effect">对所有敌人造成 10（13）点伤害。若打出前有至少 4 点体力，额外对所有敌人造成 6（8）点伤害。</td></tr>
+<tr><th><span class="rarity r金">金</span>千钧一掷<small>攻击</small></th>
+ <td class="cost"><span class="fee">X</span></td><td class="effect">消耗。攻击一名敌人 X 次。第一段造成 5（7）点伤害，之后每段比上一段多 3 点。</td></tr></tbody></table>
+   </div>
+   <div class="side">
+    <div class="demo">
+     <div class="title-row"><h3>这手怎么打</h3></div>
+     <p>上回合打出两张稳住，获得 12 点格挡。本回合起手有 5 体力，把它们全部投给千钧一掷。</p><p class="demo-result">5 + 8 + 11 + 14 + 17，共 55 点单体伤害。升级后共 65 点。</p>
+    </div>
+    <form data-calc="energy" class="calc">
+      <div class="title-row"><h3>单体总伤害</h3><button type="reset">重置</button></div>
+      <div class="inputs"><label>实际投入体力 X<input aria-label="实际投入体力 X" type="number" min="0" step="1" value="5" data-default="5" name="energy-0"></label></div>
+      <div class="outputs" aria-live="polite"><div><span>千钧一掷</span><output class="normal"></output></div><div><span>千钧一掷＋</span><output class="upgraded"></output></div></div>
+      <p>每段递增 3 点。额外结算沿用原 X，自动免费出牌则 X 为 0。</p>
+    </form>
+   </div>
+  </div>
+  <div class="notes">
+    <section><h3>没有金卡时</h3><p>一张稳住就能让下回合有 4 体力。先用破阵，再打重落，主目标共受 31 点伤害，其他敌人各受 16 点，另有 4 格挡。</p></section>
+    <section><h3>混搭与取舍</h3><p>49、71 让定费牌便宜，也可能使余力少触发。52 的额外体力和 64 的复制都能放大爆发。</p></section>
+    <section><h3>首测关注</h3><p>5 体力一击为 55，8 体力已达 124。对照纯蓄力和轮转供能后再定斜率。低体力入场时需要 1 费蓄力入口。</p></section>
+  </div>
+  <details class="plan"><summary>展开 17 个牌位的用途与结算规则</summary><div class="plan-body">
+    <dl><dt>6 张白牌</dt><dd>低费蓄力 3、重击 2、防守 1</dd><dt>7 张蓝牌</dt><dd>蓄力成长 2、群攻 2、支援调度 3</dd><dt>4 张金牌</dt><dd>单体重击、整轮防守、跨回合蓄力、群战爆发</dd></dl>
+    <p>X 等于实际投入的体力，自动免费打出时为 0。额外结算沿用原 X。需要在战斗系统加上 X 费预览、费用支付及历史快照。</p><p>X × 首段伤害 + 3 × X ×（X − 1）÷ 2。首段为 5，升级为 7。</p>
+  </div></details>
+  <div class="reference">取法机器人的跨回合蓄费和战士把剩余体力一次打出去的节奏。这里让每一次后续攻击逐渐变重。 <a href="https://slayspiredb.com/sts1/cards/charge-battery" target="_blank" rel="noreferrer">Charge Battery ↗</a>　<a href="https://slayspiredb.com/sts1/cards/whirlwind" target="_blank" rel="noreferrer">Whirlwind ↗</a></div>
+</article></div>
+ </div>
+ <section class="panel" id="compare"><h2>六个方案的选择差异</h2>
+  <table><thead><tr><th>方案</th><th>节奏</th><th>起步条件</th><th>抓牌理由与代价</th></tr></thead><tbody><tr><th><a href="#pairs">对子流</a></th><td>当回合</td><td>容易起步，中期看抓牌</td><td>最能改变抓牌习惯。要考虑打击、防御和已有牌的第二份价值。弱点是手牌被大量单张稀释。</td></tr>
+<tr><th><a href="#fuse">设伏流</a></th><td>提前一两回合布置</td><td>中等，白牌自己能到期</td><td>最能改变回合节奏。玩家决定今天铺多少伤害、何时提前引爆，适合喜欢一次性大场面的玩家。</td></tr>
+<tr><th><a href="#hold">藏锋流</a></th><td>跨回合蓄势</td><td>容易上手，需要掌握时机</td><td>围绕留下什么和留多久做决定。可把关键攻击攒到安全回合，和已有大手牌体系联动较强。</td></tr>
+<tr><th><a href="#top">控顶流</a></th><td>布置后翻开</td><td>中等，偏重攻击牌密度</td><td>用可知的牌堆顺序计划连续出牌，优先抓取能压回牌的组件。出牌前需要读顶牌。</td></tr>
+<tr><th><a href="#empty">空手流</a></th><td>打空、再抽、再打空</td><td>偏难，需要低费和沉底</td><td>喜欢零费和低费，争取持续重新开手。与现有高频轮转的操作节奏较近。</td></tr>
+<tr><th><a href="#energy">蓄力流</a></th><td>防守蓄力、一次重击</td><td>容易起步，依赖爆发时机</td><td>愿意带高费动作，攒体力后集中输出。对已有的返费与复制能力最敏感。</td></tr></tbody></table>
+  <p>第三主流派共用 17 个预留位置。每套先看 5 张代表牌和一手成型例子。单体与群体、当回合与跨回合的投入各有差异。</p>
+ </section>
+ <section class="panel" id="opening"><h2>起手 5 张打击 + 5 张防御</h2>
+  <p>另有顺风一击、起手拨骰各 1 张，共 12 张。四个牌名，常规抽 5 张必有同名对。加入更多不同牌名之后，能否留住对子开始取决于抓牌选择。</p>
+  <p>假设收益牌在牌组里只有一张，且已抽进手中。17 张牌、后抓 5 张无重名时，其余 4 张有对子的概率为 <strong>67.6%</strong>。22 张牌、后抓 10 张无重名时，这个概率降到 <strong>43.9%</strong>。</p>
+  <p>原拟 1 费抽 2、搭上任意原手牌就返费的「对上暗号」在 13 张入门牌组里返费率达到 91.3%。改用 2 费先亮一张再抽 3、按同名张数返费后，在同样条件下全额回收费用或更多的机会为 40.6%。</p>
+  <p>同样 22 张牌，若后抓的 10 张集中为四个牌名，数量分别为 3、3、2、2，随手抽 5 张至少有一对的概率从 57.3% 回升到 78.5%。</p>
+ </section>
+ <footer>2026-12-20 · V2.6 选型草案　<a href="four-suit-die-card-pool.md">完整职业规则</a>　<a href="four-suit-die-class-review.md">评审与核查</a></footer>
+</main>
+<script>
+function preview(id,values) {
+    const [n,t] = values;
+    switch(id){
+        case 'pairs': return [6+8*n,8+10*n];
+        case 'fuse': return [2*n,2*n];
+        case 'hold': {
+            const repeats = t>0?2:1;
+            return [n*repeats*(6+4*t),n*repeats*(8+5*t)];
+        }
+        case 'top': return [n*6,n*9];
+        case 'empty': return [n*7,n*10];
+        case 'energy': {
+            const gain = 3*n*(n-1)/2;
+            return [n*5+gain,n*7+gain];
+        }
+        default: throw new Error('Unknown route');
+    }
+}
+function refresh(form){
+ const values = Array.from(form.querySelectorAll('input'),field=>Math.max(0,Math.floor(Number(field.value)||0)));
+ const [base,upgraded] = preview(form.dataset.calc,values);
+ form.querySelector('.normal').textContent = String(base);
+ form.querySelector('.upgraded').textContent = String(upgraded);
+}
+for(const form of document.querySelectorAll('[data-calc]')){
+ form.addEventListener('input',()=>refresh(form));
+ form.addEventListener('submit',event=>event.preventDefault());
+ form.addEventListener('reset',event=>{
+    event.preventDefault();
+    for(const field of form.querySelectorAll('input'))field.value=field.dataset.default;
+    refresh(form);
+ });
+ refresh(form);
+}
+function selectCandidate(id,focus){
+ const article=document.getElementById(id);
+ if(!article || !article.classList.contains('candidate'))return;
+ for(const c of document.querySelectorAll('.candidate')) c.hidden=c!==article;
+ for(const link of document.querySelectorAll('.nav-item')){
+   if(link.hash==='#'+id)link.setAttribute('aria-current','page');
+   else link.removeAttribute('aria-current');
+ }
+ if(focus)document.getElementById('selected').scrollIntoView({block:'start'});
+}
+document.addEventListener('click',e=>{
+ const link=e.target.closest('a[href^="#"]');
+ if(!link) return;
+ const id=link.hash.slice(1);
+ if(!document.getElementById('link-'+id))return;
+ e.preventDefault();
+ if(location.hash!==link.hash)history.pushState(null,'',link.hash);
+ selectCandidate(id,link.closest('#compare')!==null||window.innerWidth>1100);
+});
+window.addEventListener('hashchange',()=>selectCandidate(location.hash.slice(1)||'pairs',false));
+if(location.hash)selectCandidate(location.hash.slice(1),false);
+</script>
+</body>
+</html>

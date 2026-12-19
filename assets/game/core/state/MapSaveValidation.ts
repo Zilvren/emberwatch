@@ -11,7 +11,7 @@ import {
 } from '../content/ExpeditionMap';
 import { extractionRoomId, type ExtractionMap } from '../content/ExtractionMap';
 
-import { labyrinthRoomEncounters } from '../content/LabyrinthEnemies';
+import { isWhiteboxEnemy, labyrinthRoomEncounters } from '../content/LabyrinthEnemies';
 
 export function validateExpeditionMap(
     state: GameState,
@@ -373,16 +373,18 @@ function validateRoom(
         const battle = state.battle;
         const formations = labyrinthRoomEncounters(roomId, room?.icon === 'elite',
             state.extractionMap ? node === state.extractionMap.map.bossNodeId : node === 'lampCourt');
+        const whiteboxSolo = isWhiteboxEnemy(battle?.enemy ?? '') && !battle?.companions?.length;
         requireValue(
             room?.type === 'battle' &&
                 !!battle &&
                 (battle.companions === undefined || Array.isArray(battle.companions)) &&
-                formations.some(
-                    (group) =>
-                        group[0] === battle.enemy &&
-                        group.length === 1 + (battle.companions?.length ?? 0) &&
-                        group.slice(1).every((id, i) => battle.companions?.[i]?.enemy === id)
-                ),
+                (whiteboxSolo ||
+                    formations.some(
+                        (group) =>
+                            group[0] === battle.enemy &&
+                            group.length === 1 + (battle.companions?.length ?? 0) &&
+                            group.slice(1).every((id, i) => battle.companions?.[i]?.enemy === id)
+                    )),
             'active map battle'
         );
     }

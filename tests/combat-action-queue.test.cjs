@@ -141,6 +141,8 @@ test('CombatRules emits ordered CombatActionQueue events across card play, end t
     const startTypes = game.lastCombatEvents.map((e) => e.type);
     assert.ok(startTypes.includes('turn-started'));
     assert.ok(startTypes.includes('draw-cards'));
+    assert.equal(game.lastCombatEvents.find((e) => e.type === 'draw-cards').requested, 5);
+    assert.equal(game.battle.hand.length, 5);
 
     const attackCard = game.battle.hand.find((c) => game.content.cards[c.kind].effect.type === 'damage');
     assert.ok(attackCard, 'expected an attack card in opening hand');
@@ -160,6 +162,8 @@ test('CombatRules emits ordered CombatActionQueue events across card play, end t
     assert.equal(endTypes[0], 'end-turn-discard');
     assert.ok(endTypes.includes('turn-started'));
     assert.equal(endTypes[endTypes.length - 1], 'draw-cards');
+    assert.equal(game.lastCombatEvents.find((e) => e.type === 'draw-cards').requested, 5);
+    assert.equal(game.battle.hand.length, 5);
 });
 
 test('Reactive calm defer draw resolves via addToTop before played card disposal', () => {

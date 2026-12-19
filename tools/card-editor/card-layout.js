@@ -57,7 +57,6 @@ export function styleFace(node, theme) {
 const targets = [
     ['badge', 'badgeY', 'badgeX'],
     ['cloth', 'curtainDrop'],
-    ['seam', 'curtainDrop'],
     ['painting', 'artOffset'],
     ['face-title', 'titleY'],
     ['face-type', 'typeY'],

@@ -18,6 +18,7 @@ export function exposeSessionDiagnostics(
             query.has('seed') ||
             query.get('save') === 'off' ||
             query.get('cards') === 'live' ||
+            query.get('preview') === 'whitebox' ||
             query.get('qa') === '1'
         )
     )

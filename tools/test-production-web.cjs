@@ -388,6 +388,10 @@ async function main() {
             report.checks.push('normal URL starts without QA globals');
         });
         await run('workshop', 1440, 900, 'reduce', () => checkWorkshop(page, url, files));
+        await run('hand', 1440, 900, 'no-preference', async () => {
+            await require('./qa/battle-hand.cjs')(page, url + '/play/', controls(page));
+            report.checks.push('hand reveal, drag cancellation, piles, energy and reduced motion');
+        });
         await run('foley', 1440, 900, 'no-preference', async () => {
             report.foley = await require('./qa/card-foley.cjs')(
                 page,

@@ -4,6 +4,17 @@
 
 实现入口为 `tools/card-editor-server.cjs`、`tools/card-editor/`、`tools/check-content.cjs`、`assets/game/core/content/`、`assets/game/infrastructure/GameContentLoader.ts` 和 `assets/game/presentation/dev/EncounterPreview.ts`。[使用说明](card-editor-usage.md) · [接入设计](card-editor-design.md)
 
+## 2026-12-19 · 定稿帘布原生安装与数据分离
+
+用户确认安装当前版本。网页与 Cocos 使用同一份 1152 × 1848 帘布图集，12 个布面帧与 4 个独立投影帧。帘形绑定由 `artwork.curtainShapes` 指定，裁区记录于 `artwork.curtainAtlas`，亮度与投影调节来自 `theme.curtains`，卡面尺寸和挂点仍由 `theme.layout` 管理。工坊「主题 → 帘布」支持实时调整和十二款对照。
+
+- 内容检查、资产引用、类型与架构检查、Pink Web Desktop 构建通过。全量 296 项自动测试全通过，新增帘布校验样例后另跑 11 项创作规则测试全部通过。
+- 原生十二款组件实机验证 12/12，包含物资卡；草稿试玩修改武器帘形为物资帘、亮度 1.31、投影浓度 0.42、X/Y 偏移 3/-2，实机读取对应新裁区、材质属性、影子 alpha 107 和位置，项目正式表修订号一致。
+- 工坊浏览器 16 组检查通过，232 个数值控件、691 条文字、320 个颜色项均可访问。原生流程 18 组、257 条命令和 438 次画布输入通过。
+- 默认网页前后帘布裁区像素对照平均 RGB 通道差约 0.62（0～255）。桌面与 390 像素视口验证通过。当前原生安装已完成，游戏内美术观感后续由用户验收。
+
+[原生实战](../output/playwright/curtain-install-20261219/native-hand.png) · [原生十二款诊断](../output/playwright/curtain-install-20261219/native-12.png) · [原生数据验证](../output/playwright/curtain-install-20261219/native-12.json) · [工坊配置](../output/playwright/curtain-install-20261219/controls.png) · [工坊十二款](../output/playwright/curtain-install-20261219/web-templates.png) · [窄屏配置](../output/playwright/curtain-install-20261219/mobile-controls.png) · [工坊回归报告](../output/playwright/curtain-install-20261219/workshop-result.json) · [原生回归报告](../output/playwright/curtain-install-20261219/production-result.json) · [构建日志](../output/playwright/curtain-install-20261219/build.log)
+
 ## 2026-12-18 · 数值与文案自动联动
 
 已接入本地工程并通过 `npm run verify:web`。本节取代下方旧版手工校对说明。[全量报告](../output/verification/2026-12-18T05-50-51-432Z/report.json) · [原生回归](../output/playwright/production-2026-12-18T05-50-51-432Z/result.json) · [工坊浏览器回归](../output/playwright/production-2026-12-18T05-50-51-432Z/workshop/result.json) · [本机逐卡结果](../output/playwright/value-links-20261218/live.json)

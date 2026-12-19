@@ -21,6 +21,7 @@ const modules = {
     'extraction-map': 'ExtractionMap',
     random: '../Random',
     'card-view': '../../presentation/cards/CardViewModel',
+    'curtain-model': '../../presentation/cards/CurtainModel',
 };
 const paths = new Map(
     Object.entries(modules).map(([key, file]) => [

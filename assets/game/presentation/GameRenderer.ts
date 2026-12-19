@@ -1,17 +1,19 @@
 import type { SaveIndicator } from '../application/RunPersistence';
 import artwork from '../core/content/artwork.json';
 import { SCREEN_KEYS } from './ui/ViewBindings';
-import { instantiate, Node, Rect, Vec2 } from 'cc';
+import { instantiate, Node, Rect, UITransform, Vec2 } from 'cc';
 import { NativeViewWriter } from './ui/NativeViewWriter';
 import { PopupPresenter } from './ui/PopupPresenter';
 import { RewardScreenPresenter } from './cards/RewardScreenPresenter';
 import type { GameReadModel } from '../core/GameReadModel';
 import { nodeDefinition } from '../core/content/GameScenario';
+import { WHITEBOX_ECHO_ID, resolveEnemySpec } from '../core/content/LabyrinthEnemies';
 import { expeditionRoomId } from '../core/content/ExpeditionMap';
 import { extractionRoomId } from '../core/content/ExtractionMap';
 import { battleEnemies } from '../core/queries/BattleQueries';
 import type { SceneBindings } from './ui/GameView';
 import { ActorPresentation } from './actors/ActorPresentation';
+import { WhiteboxActor } from './actors/WhiteboxActor';
 import { HandPresentation } from './cards/HandPresentation';
 import { MapPointPresentation } from './map/MapPointPresentation';
 import { ButtonAction } from './ui/ButtonAction';
@@ -22,6 +24,7 @@ import { RouteMap } from './map/RouteMap';
 import { shelterSummary } from './ui/ShelterSummaryModel';
 import { SceneAtmosphere } from './effects/SceneAtmosphere';
 import { TideBattleLayout } from './ui/TideBattleLayout';
+import { BattleControls } from './ui/BattleControls';
 import type { battleWindowLayout } from './ui/BattleWindowLayout';
 import { DeckStackGraphic } from './primitives/DeckStackGraphic';
 import { chargesRage, generatedCards, RAGE_LIMIT } from '../core/content/CardCatalog';
@@ -239,6 +242,7 @@ export class GameRenderer extends NativeViewWriter {
             .some((weapon) => chargesRage(g.content.cards[weapon.kind]));
         const gauge = screen.getChildByName('StaminaGauge');
         if (gauge) gauge.active = true;
+        screen.getComponent(BattleControls)!.setStamina(b.stamina, b.maxStamina);
         const room = g.extractionMap
             ? extractionRoomId(g.extractionMap.map, g.currentNode)
             : expeditionRoomId(g.expeditionMap, g.currentNode);
@@ -250,8 +254,12 @@ export class GameRenderer extends NativeViewWriter {
         const members = battleEnemies(b);
         const formation: ActorPresentation[] = [];
         for (const member of members) {
-            const id = g.scenario.enemies[member.enemy].actorId;
-            const template = actors.find(candidate => candidate.actorId === id);
+            const id = resolveEnemySpec(g.scenario.enemies, member.enemy).actorId;
+            let template = actors.find(candidate => candidate.actorId === id);
+            if (!template && id === WHITEBOX_ECHO_ID) {
+                template = this.createWhiteboxEnemy(world, id);
+                actors.push(template);
+            }
             if (!template) throw new Error('缺少敌人表现绑定：' + id);
             let actor = actors.find(candidate => candidate.actorId === id && formation.indexOf(candidate) < 0);
             if (!actor) {
@@ -261,6 +269,7 @@ export class GameRenderer extends NativeViewWriter {
                 actor = node.getComponent(ActorPresentation)!;
                 actors.push(actor);
             }
+            actor.whitebox?.syncEnemy(member);
             formation.push(actor);
         }
         this.opponents = formation;
@@ -275,6 +284,15 @@ export class GameRenderer extends NativeViewWriter {
         const strength = g.strength;
         const fists = b.fist;
         const status = [
+            ...members.map((member) => {
+                if (!member.hp || !member.echo) return '';
+                return member.intent === 'prepare'
+                    ? `当回合回响：护甲+${member.intentArmor ?? 0} · 攻+${member.intentGrowth ?? 0}`
+                    : `当回合回响：多段 ${member.attack}×${Math.max(1, member.hits ?? 1)}`;
+            }),
+            ...members.map((member) =>
+                member.hp && (member.armor ?? 0) > 0 ? `敌方护甲 ${member.armor}` : ''
+            ),
             ...members.map((member, slot) => {
                 if (!member.hp || !member.bloodErosionTurns) return '';
                 const name = members.length === 1 ? say('enemy') : slot === 0 ? say('front') : say('rear');
@@ -309,7 +327,8 @@ export class GameRenderer extends NativeViewWriter {
             'drawPile/text0': b.draw.length,
             'discardPile/text0': b.discard.length,
             'battle/stamina-hint':say('staminaHint',b.maxStamina),
-            'battle/stamina-value': `${b.stamina}/${b.maxStamina}`,
+            'battle/stamina-value': b.stamina,
+            'battle/stamina-maximum': b.maxStamina,
         });
         screen.getChildByName('PlayerVitals')!.getChildByName('CriticalWarning')!.active = g.lowHealth;
         screen.getChildByName('drawPile')!.getComponentInChildren(DeckStackGraphic)!.setCount(b.draw.length);
@@ -348,5 +367,40 @@ export class GameRenderer extends NativeViewWriter {
         const canReadPiles = !this.ui.busy && !this.ui.overlay && !b.cardChoice;
         this.button(screen, 'draw-pile', say('drawPile'), canReadPiles);
         this.button(screen, 'discard-pile', say('discardPile'), canReadPiles);
+    }
+    private createWhiteboxEnemy(world: Node, actorId: string): ActorPresentation {
+        const node = new Node(actorId);
+        node.layer = world.layer;
+        node.parent = world;
+        node.setPosition(324, -172, 0);
+        node.addComponent(UITransform).setContentSize(280, 340);
+
+        const impact = new Node('ImpactAnchor');
+        impact.layer = world.layer;
+        impact.parent = node;
+        impact.setPosition(0, 148, 0);
+
+        const intent = new Node('IntentAnchor');
+        intent.layer = world.layer;
+        intent.parent = node;
+        intent.setPosition(0, 358, 0);
+
+        const vitals = new Node('VitalsAnchor');
+        vitals.layer = world.layer;
+        vitals.parent = node;
+        vitals.setPosition(240, 95, 0);
+
+        const targetBounds = new Node('TargetBounds');
+        targetBounds.layer = world.layer;
+        targetBounds.parent = node;
+        targetBounds.setPosition(0, 148, 0);
+        targetBounds.addComponent(UITransform).setContentSize(250, 290);
+
+        const whitebox = node.addComponent(WhiteboxActor);
+        const actor = node.addComponent(ActorPresentation);
+        actor.actorId = actorId;
+        actor.whitebox = whitebox;
+        actor.impactAnchor = impact;
+        return actor;
     }
 }

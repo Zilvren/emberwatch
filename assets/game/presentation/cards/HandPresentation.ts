@@ -29,7 +29,7 @@ import {
     discardArcPlan,
     drawArcPlan,
     easeFlightProgress,
-    handFanSlots,
+    battleHandSlots,
     isPointInCardLocalRect,
     pickHoveredCardId,
     quadraticBezierPoint,
@@ -103,11 +103,11 @@ interface ScheduledPulse {
 export class HandPresentation extends Component {
     @property(Prefab) cardTemplate: Prefab | null = null;
     @property(Node) dragLayer: Node | null = null;
-    @property spacing = 10;
-    @property fanCurve = 7;
-    @property fanAngle = 2.2;
-    @property hoverLift = 28;
-    @property hoverScale = 1.12;
+    @property spacing = motion.cards.spacing;
+    @property fanCurve = motion.cards.fanCurve;
+    @property fanAngle = motion.cards.fanAngle;
+    @property hoverLift = motion.cards.hoverLift;
+    @property hoverScale = motion.cards.hoverScale;
     drawPileNode: Node | null = null;
     discardPileNode: Node | null = null;
     onCardSound?: (kind: HandCardSound) => void;
@@ -263,10 +263,10 @@ export class HandPresentation extends Component {
         this.syncPointerHover();
     }
 
-    private pointInsideNode(node: Node, point: Vec2): boolean {
-        if (!node.isValid || !node.activeInHierarchy) return false;
+    private localHit(node: Node, point: Vec2): Vec3 | null {
+        if (!node.isValid || !node.activeInHierarchy) return null;
         const transform = node.getComponent(UITransform);
-        if (!transform) return false;
+        if (!transform) return null;
         this.hoverScratch.set(point.x, point.y, 0);
         const local = transform.convertToNodeSpaceAR(this.hoverScratch);
         return isPointInCardLocalRect(
@@ -276,7 +276,7 @@ export class HandPresentation extends Component {
             transform.height,
             transform.anchorX,
             transform.anchorY
-        );
+        ) ? local : null;
     }
 
     private syncFanOrder(): void {
@@ -301,7 +301,7 @@ export class HandPresentation extends Component {
 
     private syncPointerHover(forceOrder = false): void {
         for (const card of this.cards.values()) {
-            if (card.isValid && card.getComponent(CardInteraction)?.isDragging()) return;
+            if (card.isValid && card.getComponent(CardInteraction)?.hasActiveGesture()) return;
         }
         const canHover =
             this.node.activeInHierarchy &&
@@ -309,7 +309,8 @@ export class HandPresentation extends Component {
             !this.discarding &&
             this.game?.phase === 'battle' &&
             !this.game.battle?.cardChoice &&
-            !!this.lastPointerUI;
+            !!this.lastPointerUI &&
+            this.lastPointerUI.y >= this.node.worldPosition.y;
 
         let nextHoveredId = '';
         if (canHover && this.lastPointerUI) {
@@ -319,12 +320,16 @@ export class HandPresentation extends Component {
                 if (this.resolvingIds.has(entry.id) || this.dealingIds.has(entry.id)) continue;
                 const card = this.cards.get(entry.id);
                 if (!card?.isValid || !card.node?.isValid || !card.node.activeInHierarchy) continue;
-                const insideBase = this.pointInsideNode(card.node, this.lastPointerUI);
+                const base = this.localHit(card.node, this.lastPointerUI);
+                // Use the stationary name band even as the actual label rises.
+                // Its visible portion belongs to the frontmost resting card.
+                const title = card.titleLabel!.node;
+                const insideName = !!base && base.y <= title.position.y + title.getComponent(UITransform)!.height / 2;
                 const insideLifted =
                     entry.id === this.hoveredId &&
                     !!card.visualRoot &&
-                    this.pointInsideNode(card.visualRoot, this.lastPointerUI);
-                candidates.push({ id: entry.id, insideBase, insideLifted });
+                    !!this.localHit(card.visualRoot, this.lastPointerUI);
+                candidates.push({ id: entry.id, insideBase: !!base, insideLifted, insideName });
             }
             nextHoveredId = pickHoveredCardId(candidates, this.hoveredId);
         }
@@ -514,6 +519,7 @@ export class HandPresentation extends Component {
             card.getComponent(CardInteraction)?.cancelGesture();
             const isFist = !!game.content.cards[entry.kind]?.fist;
             const fate = classifyEndTurnFate(entry, retainedId, isFist);
+            if (fate !== 'retain') card.getComponent(CardInteraction)?.resetPose();
             if (fate === 'retain') {
                 toRetain.push(card);
             } else if (fate === 'vanish') {
@@ -552,8 +558,9 @@ export class HandPresentation extends Component {
         // Retained card calmly centers itself so the player sees it stays for next turn
         for (const kept of toRetain) {
             Tween.stopAllByTarget(kept.node);
+            const slot = this.handSlots(1, kept)[0];
             tween(kept.node)
-                .to(0.22, { position: new Vec3(0, 0, 0), angle: 0 }, { easing: 'quadOut' })
+                .to(REFLOW_SECONDS, { position: new Vec3(0, slot.y, 0), angle: 0 }, { easing: 'quadOut' })
                 .start();
         }
 
@@ -612,7 +619,7 @@ export class HandPresentation extends Component {
     fitWidth(width: number): void {
         if (this.availableWidth === width) return;
         this.availableWidth = width;
-        if (!this.discarding && this.dealingIds.size === 0) {
+        if (!this.discarding) {
             this.arrange(new Set(), true, 0);
         }
     }
@@ -621,19 +628,23 @@ export class HandPresentation extends Component {
         for (const card of this.cards.values()) card.getComponent(CardInteraction)?.cancelGesture();
     }
 
+    private handSlots(count: number, card: CardPresentation): HandSlotPose[] {
+        const face = card.node.getComponent(UITransform)!;
+        const title = card.titleLabel!.node;
+        return battleHandSlots(count, this.availableWidth, {
+            width: face.width,
+            height: face.height,
+            titleDrop: -title.position.y,
+            titleHeight: title.getComponent(UITransform)!.height,
+        }, this);
+    }
+
     private arrange(newlyDrawnIds: ReadonlySet<string>, instant: boolean, baseDelay: number): void {
         const hand = (this.game?.battle?.hand ?? []).filter((entry) => !this.resolvingIds.has(entry.id));
         if (!hand.length) return;
         const firstCard = this.cards.get(hand[0].id);
-        const width = firstCard?.node.getComponent(UITransform)?.width ?? 174;
-        const slots = handFanSlots(
-            hand.length,
-            width,
-            this.spacing,
-            this.availableWidth,
-            this.fanCurve,
-            this.fanAngle
-        );
+        if (!firstCard) return;
+        const slots = this.handSlots(hand.length, firstCard);
 
         const canFlyDraw = !instant && !!this.drawPileNode && newlyDrawnIds.size > 0;
         const drawOrigin = canFlyDraw ? this.pilePointInHand(this.drawPileNode!) : null;
@@ -662,6 +673,7 @@ export class HandPresentation extends Component {
                     card.node.setPosition(slot.x, slot.y, 0);
                     card.node.setScale(1, 1, 1);
                     card.node.angle = slot.angle;
+                    card.getComponent(CardInteraction)?.sync();
                     const opacity = this.visualOpacity(card);
                     if (opacity) opacity.opacity = 255;
                     if (!instant) card.playDraw(false);
@@ -707,13 +719,19 @@ export class HandPresentation extends Component {
             }
 
             // Existing hand card: glide smoothly to its updated fan slot
-            if (this.dealingIds.has(entry.id)) return;
+            if (this.dealingIds.has(entry.id)) {
+                // A quick play or resize can change the destination before the card lands.
+                const flight = this.flights.find((item) => item.id === entry.id);
+                if (flight?.kind === 'draw') flight.slot = slot;
+                return;
+            }
             const changed =
                 !prevSlot ||
                 Math.abs(card.node.position.x - slot.x) > 0.5 ||
                 Math.abs(card.node.position.y - slot.y) > 0.5 ||
                 Math.abs(card.node.angle - slot.angle) > 0.1;
             Tween.stopAllByTarget(card.node);
+            card.getComponent(CardInteraction)?.sync();
             card.node.setScale(1, 1, 1);
             if (instant || !changed) {
                 card.node.setPosition(slot.x, slot.y, 0);
@@ -1097,6 +1115,7 @@ export class HandPresentation extends Component {
             dragLayer: () => this.dragLayer,
             lift: () => this.hoverLift,
             zoom: () => this.hoverScale,
+            handSlot: () => this.targetSlots.get(card.cardId),
             externalHover: true,
             targeted: () => {
                 const entry = this.game?.battle?.hand.find((c) => c.id === card.cardId);

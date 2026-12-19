@@ -352,7 +352,7 @@ function stage() {
 export function trialDialog() {
     const { encounters, camp, chapter, limits } = work.data;
     const card = current();
-    const size = Math.min(4, limits.combat.drawPerTurn, limits.combat.handLimit);
+    const size = Math.min(5, limits.combat.drawPerTurn, limits.combat.handLimit);
     const pool = book().cards.filter(isBattleCard);
     const options = [['', '不添加'], ...pool.map((c) => [c.id, c.name + ' · ' + c.cost + ' 体力'])];
     const previous = ui.trials?.[card.id];

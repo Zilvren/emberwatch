@@ -1,5 +1,23 @@
 # The end UX 与画面复核
 
+## 2026-12-20 · 战斗采用越肩视角，主角比例选定 C
+
+The end。用户确认越肩视角，并选定 [C 版全景](battle-shoulder/C.png) 作为后续主角占屏与位置的构图基准。主角按 A 原始尺寸的 80% 呈现，持牌手与身体保持相同比例。原图和 B 档留作对照。[三版对照](battle-shoulder/index.html)默认打开 C，支持按 A、B、C 同位置切换。[A 原图](battle-shoulder/A.png)与上传文件逐字节一致。[B](battle-shoulder/B.png) 与 [C](battle-shoulder/C.png) 以画面左下角为共同基准，主角连同手中卡牌等比缩至 90% 和 80%。固定火盆、敌人和界面，补齐原本遮住的石墙、地面和衣料。对照用图保留参考中的四张牌，不改变游戏规则或已定稿的手牌模板。
+
+[左侧局部对照](battle-shoulder/compare.png)与三张 1344 × 756 全景图对应区域的像素一致。B 的手肘与第一张牌仍有间隙，C 的手肘更接近第一张牌的费用标记。后续按 C 核对出牌动作和手牌遮挡。人物造型与光色另审。仅做构图对照，未修改原生资源或战斗逻辑。[制作记录](battle-shoulder/production.md)包含对照方法与验证范围。原生布局见 `assets/game/presentation/ui/TideBattleLayout.ts` 和 `assets/prefabs/screens/BattleScreen.prefab`。
+
+## 2026-12-20 · 战斗越肩构图与侧视布局（选定视角前的评审）
+
+The end，Pink/Cocos Web Desktop。用户提供了 1344 × 756 的双首冥犬越肩参考图，询问改动范围及与《杀戮尖塔 2》的差别。以下只讨论布局与改动范围。新站位待评审，图中的角色造型和光色不作为画风定稿。保留[已确认的手牌模板](hand-template-final.png)与现行规则。
+
+**先看威胁，再选牌。** 对照 [Mega Crit 的单人战斗画面](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2868840/1a373a95229aab0cfd97f553ecbe86092364bb9c/ss_1a373a95229aab0cfd97f553ecbe86092364bb9c.1920x1080.jpg?t=1797608977)，其侧视角色全身约占画面高度四分之一，双方脚下的血条接近同一水平线，选中的牌在中间抬起。用户参考图中主角从头顶到下边缘约占画高 84%，举牌的手伸至画宽约 40%。两图中敌人都在右侧约四分之三处。视角差异主要来自主角与地面透视。优先尝试主角左前景、敌人在右侧纵深的构图，保留读牌和选敌空间。
+
+- 主角以左后方越肩剪影试位。先校准肩背、手腕、出牌和受击位置。敌人以斜侧身朝向玩家，地面透视、投影和光向相互对应。沿用原生表现接口，核对 `assets/prefabs/actors/PlayerActor.prefab`、`orthros-hound.prefab` 及 `assets/game/presentation/actors/ActorPresentation.ts`、`SpineActorRig.ts` 的接触点与位移。
+- 单敌保留头顶意图，血条贴近本体。双敌开场可把主角收向左边，两敌横向分开、前后略错位。意图、血量、状态、命中区分别跟随各自目标，击倒一只后避免另一只突然换位。用双鸟、巨型首领和长意图检查遮挡。涉及 `assets/prefabs/screens/BattleScreen.prefab`、`assets/game/presentation/ui/TideBattleLayout.ts`、`EnemyIntent.ts`。
+- 保留左侧生命与格挡、左下体力、右下结束回合、两侧牌堆和现有顶栏入口。战斗中顶栏已隐藏重复生命。房间名可在入场时短显。按 `assets/game/core/content/limits.json` 每回合抽 5 张、上限 10 张检查，保留静置收低、悬停展开。检查 `GameDirector.ts`、`GameRenderer.ts`、`ui/BattleWindowLayout.ts`、`effects/SceneAtmosphere.ts`、`cards/HandPresentation.ts` 和 `cards/CardResolveShowcase.ts`，均位于 `assets/game/presentation/`。
+
+**检查范围。** 在 1344 × 756 的现有网页导出用种子 17、关闭存档，查看[五牌静置](../../../output/playwright/battle-composition-20261220/handlow-1344.png)、[悬停](../../../output/playwright/battle-composition-20261220/handlow-hover-1344.png)，拖出[护住要害](../../../output/playwright/battle-composition-20261220/handlow-resolve-1344.png)。一帧实测结算牌矩形约为横向 585–759、纵向 210–469 像素，原点在左上。把这个范围标在参考图上，可避开手与犬首，但会盖住部分火光。建议将火盆侧移或减弱亮部，保留照亮手与地面的暖光。导出左右各约 68 像素留边，需另验宽屏铺底。另对照既有[双鸟](../../../output/playwright/draw-five-20261219/rift-pair.png)和[十牌模拟](../../../output/playwright/hand-reveal-20261220/hand-full-hover.png)。新构图尚未制作进游戏，未做越肩布局的可玩性验收。
+
 ## 2026-12-18 · 营地配色试验（历史对照，无选定版本）
 
 The end。用户认为首轮配色与手牌风格不协调，压暗整面墙后的版本又过暗。黄金树仅为举例，K2 推荐已撤回。[K 系列](camp-color/index.html#all)与其灰阶参照 Y2 仅保留作历史对照。

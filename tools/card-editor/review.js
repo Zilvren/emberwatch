@@ -269,6 +269,9 @@ export async function inspectDraft(input, title) {
     // A legacy eight-table export / backup should not erase additions it could not express.
     for (const path of [
         'theme.pages',
+        'theme.curtains',
+        'artwork.curtainAtlas',
+        'artwork.curtainShapes',
         'artwork.controls',
         'artwork.relicFrames',
         'motion.cards.dragThreshold',

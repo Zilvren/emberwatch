@@ -12,6 +12,7 @@ import { StableActorSprite } from './StableActorSprite';
 import { PaperDollRig } from './PaperDollRig';
 import { NativeActorSkin } from './NativeActorSkin';
 import { SpineActorRig } from './SpineActorRig';
+import { WhiteboxActor } from './WhiteboxActor';
 const { ccclass, property, requireComponent } = _decorator;
 @ccclass('ActorPresentation')
 @requireComponent(Animation)
@@ -19,6 +20,7 @@ export class ActorPresentation extends Component {
     @property actorId = '';
     @property(SpineActorRig) spineRig: SpineActorRig | null = null;
     @property(PaperDollRig) paperDoll: PaperDollRig | null = null;
+    @property(WhiteboxActor) whitebox: WhiteboxActor | null = null;
     @property(Sprite) artwork: Sprite | null = null;
     @property(Node) impactAnchor: Node | null = null;
     @property(AnimationClip) idle: AnimationClip | null = null;
@@ -122,6 +124,7 @@ export class ActorPresentation extends Component {
     onDisable(): void {
         this.resetApproach();
         this.spineRig?.cancel();
+        this.whitebox?.cancel();
         this.impact = null;
         this.complete = null;
         this.playingAction = false;
@@ -139,12 +142,17 @@ export class ActorPresentation extends Component {
     setReducedMotion(value: boolean): void {
         if (this.reducedMotion === value) return;
         this.reducedMotion = value;
+        this.whitebox?.setReducedMotion(value);
         // In-flight actions must still deliver their single impact and completion.
         if (!this.enabledInHierarchy || this.playingAction || this.action !== 'idle') return;
         if (value) this.stopIdle();
         else this.playIdle();
     }
     private stopIdle(): void {
+        if (this.whitebox) {
+            this.whitebox.setReducedMotion(true);
+            return;
+        }
         if (this.spineRig) {
             this.spineRig.sample('idle', 0);
             return;
@@ -178,6 +186,10 @@ export class ActorPresentation extends Component {
     }
     private playIdle(): void {
         this.action = 'idle';
+        if (this.whitebox) {
+            this.whitebox.setReducedMotion(this.reducedMotion);
+            return;
+        }
         if (this.spineRig) {
             this.spineRig.play('idle');
             if (this.reducedMotion) this.stopIdle();
@@ -209,6 +221,26 @@ export class ActorPresentation extends Component {
         target?: ActorPresentation | null,
         release?: () => void
     ): void {
+        if (this.whitebox) {
+            this.action = kind;
+            this.impact = impact ?? null;
+            this.complete = complete ?? null;
+            this.playingAction = !reduced;
+            this.whitebox.playProcedural(
+                kind,
+                reduced,
+                () => this.notifyImpact(),
+                () => {
+                    this.playingAction = false;
+                    this.notifyImpact();
+                    const done = this.complete;
+                    this.complete = null;
+                    if (kind !== 'death') this.action = 'idle';
+                    done?.();
+                }
+            );
+            return;
+        }
         if (this.spineRig) {
             if (kind !== 'attack') this.resetApproach();
             this.action = kind;
@@ -300,17 +332,20 @@ export class ActorPresentation extends Component {
         hit?.();
     }
     get pose(): string {
+        if (this.whitebox) return 'whitebox:' + this.action;
         if (this.spineRig) return this.spineRig.poseFamily + ':' + this.action;
         if (this.nativeSkin) return 'master08-native:' + this.action;
         if (this.paperDoll) return 'paperdoll08:' + this.action;
         return this.artwork?.spriteFrame?.name ?? '';
     }
     get rendererKind(): string {
+        if (this.whitebox) return 'procedural-whitebox';
         if (this.spineRig) return 'spine-3.8';
         if (this.nativeSkin) return 'cocos-native-cutout';
         return this.paperDoll ? 'native-paper-doll' : 'sprite-frames';
     }
     inspectRig(): object | null {
+        if (this.whitebox) return this.whitebox.inspect();
         if (this.spineRig)
             return {
                 ...this.spineRig.inspect(),

@@ -84,6 +84,45 @@ export function handFanSlots(
     return slots;
 }
 
+/** Measure height up from the canvas edge. Use the same spread as a five-card
+ * fan for larger hands, so the outer cards never roll over onto the controls. */
+export function battleHandSlots(
+    count: number,
+    availableWidth: number,
+    face: { width: number; height: number; titleDrop: number; titleHeight: number },
+    fan: { spacing: number; fanCurve: number; fanAngle: number }
+): HandSlotPose[] {
+    if (count <= 0) return [];
+    const half = (count - 1) / 2;
+    const span = Math.min(2, half);
+    const curve = Math.min(fan.fanCurve * span * span, 26);
+    const angle = Math.min(fan.fanAngle * span, 14);
+    const radians = angle * Math.PI / 180;
+    const { width, height, titleDrop, titleHeight } = face;
+    const projectedWidth = width * Math.cos(radians) + height * Math.sin(radians);
+    const slots = handFanSlots(
+        count, width, fan.spacing, availableWidth - Math.max(0, projectedWidth - width),
+        0, half ? angle / half : 0
+    );
+    // The card template owns the title. Allow ordinary occlusion in a packed
+    // hand instead of moving or shrinking individual titles to fit the gaps.
+    const floor = titleDrop + titleHeight / 2 + 6;
+    // Profile the highest corner of each tilted card. A curve through card
+    // centers alone lets the inner corners at the ends poke above the middle.
+    const top = (a: number) => (height * Math.cos(a) + width * Math.sin(a)) / 2;
+    const crest = floor + top(radians) + curve;
+    return slots.map((slot, i) => {
+        const t = half ? Math.abs(i - half) / half : 0;
+        const y = crest - curve * t ** 3 - top(radians * t);
+        return { ...slot, y };
+    });
+}
+
+/** A configured lift adds space below the fully revealed card, including its zoom. */
+export function handRevealLift(slotY: number, height: number, scale: number, lift: number): number {
+    return Math.max(0, height * scale / 2 - slotY) + lift;
+}
+
 /** Evaluates a quadratic Bezier curve at normalized progress t in [0, 1]. */
 export function quadraticBezierPoint(p0: Point2D, p1: Point2D, p2: Point2D, t: number): Point2D {
     const u = Math.max(0, Math.min(1, t));
@@ -253,6 +292,7 @@ export interface HandHoverCandidate {
     readonly id: string;
     readonly insideBase: boolean;
     readonly insideLifted: boolean;
+    readonly insideName?: boolean;
 }
 
 /** Tests whether a local point (centered anchor 0.5, 0.5) falls inside a card's hit rectangle. */
@@ -274,7 +314,8 @@ export function isPointInCardLocalRect(
 
 /**
  * Selects the single hand card under the cursor with anti-flicker hysteresis on lifted visuals:
- * 1) Keeps the currently hovered card if the pointer is still inside its base rect.
+ * 1) A visible neighbor's name wins over the old card's invisible resting rectangle.
+ *    Otherwise keep the currently hovered card while inside its base rect.
  * 2) Otherwise picks the topmost (rightmost in fan order) card whose base rect contains the pointer.
  * 3) If outside all base rects, keeps the currently hovered card while the pointer stays on its lifted visual.
  */
@@ -283,6 +324,9 @@ export function pickHoveredCardId(
     currentHoveredId: string
 ): string {
     if (!candidates.length) return '';
+    for (let i = candidates.length - 1; i >= 0; i--) {
+        if (candidates[i].insideName) return candidates[i].id;
+    }
     if (currentHoveredId) {
         const current = candidates.find((item) => item.id === currentHoveredId);
         if (current?.insideBase) return current.id;

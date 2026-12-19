@@ -187,6 +187,15 @@
       "applyAppearanceCostLabelColor2": "#f0b89e",
       "applyAppearanceCostLabelColor3": "#f5ecc8"
     },
+    "BattleControls": {
+      "shadow": "#0b070f",
+      "capacity": "#eddabb",
+      "trim": "#f5efe6",
+      "inlay": "#a58560",
+      "edgeLight": "#dfbd87",
+      "edgeShade": "#755233",
+      "emptyPile": "#aaa1a6"
+    },
     "InventoryRowPresentation": {
       "refreshStatusLabelColor": "#8c5547",
       "refreshStatusLabelColor2": "#4c5d3d",
@@ -488,5 +497,31 @@
     "inventory": 6,
     "columns": 5,
     "shop": 3
+  },
+  "curtains": {
+    "attack": {
+      "brightness": 1.12,
+      "shadowOpacity": 0,
+      "shadowX": 0,
+      "shadowY": 0
+    },
+    "skill": {
+      "brightness": 1.06,
+      "shadowOpacity": 0,
+      "shadowX": 0,
+      "shadowY": 0
+    },
+    "weapon": {
+      "brightness": 1.07,
+      "shadowOpacity": 1,
+      "shadowX": 0,
+      "shadowY": 0
+    },
+    "supply": {
+      "brightness": 1.07,
+      "shadowOpacity": 1,
+      "shadowX": 0,
+      "shadowY": 0
+    }
   }
 }

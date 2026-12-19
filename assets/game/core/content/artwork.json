@@ -140,5 +140,31 @@
         "salvage_magnet": "salvage_magnet",
         "keeper_watch": "keeper_watch",
         "emptyShelf": "keeper_watch"
+    },
+    "curtainAtlas": {
+        "columns": {
+            "common": 0,
+            "rare": 1,
+            "scarce": 2,
+            "shadow": 3
+        },
+        "rows": {
+            "attack": 0,
+            "skill": 1,
+            "weapon": 2,
+            "supply": 3
+        },
+        "width": 1152,
+        "height": 1848,
+        "tileWidth": 288,
+        "tileHeight": 462,
+        "clothWidth": 204,
+        "clothHeight": 378
+    },
+    "curtainShapes": {
+        "attack": "attack",
+        "skill": "skill",
+        "weapon": "weapon",
+        "supply": "supply"
     }
 }

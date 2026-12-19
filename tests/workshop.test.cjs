@@ -282,7 +282,7 @@ test('the temporary hand is isolated from installed content and cannot give a su
     const { GameSession } = from('application/GameSession');
     const { trialContent, enterEncounterPreview } = from('presentation/dev/EncounterPreview');
     const base = createGameContent();
-    const kinds = ['shield_spear', 'dodge', 'shield_spear_charge', 'dodge'];
+    const kinds = ['shield_spear', 'dodge', 'shield_spear_charge', 'dodge', 'attack'];
     const trial = trialContent(kinds);
     const game = new GameSession(17, undefined, undefined, false, trial);
     enterEncounterPreview(game);
@@ -295,7 +295,7 @@ test('the temporary hand is isolated from installed content and cannot give a su
     assert.throws(() => trialContent(['slash']), /战斗卡/);
     assert.throws(() => trialContent(['sealed_battery']), /战斗卡/);
     assert.throws(() => trialContent(['unknown-id']), /战斗卡/);
-    assert.throws(() => trialContent(Array(5).fill('attack')), /战斗卡/);
+    assert.throws(() => trialContent(Array(6).fill('attack')), /战斗卡/);
 });
 
 test('staged attack thresholds, deferred draw cap and encounter settings use the proposed values', () => {

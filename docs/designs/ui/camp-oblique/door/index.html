@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · D1 外墙 · 入口与星空</title>
+<style>
+  :root {color-scheme:dark; --serif:"Noto Serif SC","Songti SC",SimSun,serif; --ink:#f1f1f0; --line:#525254}
+  * {box-sizing:border-box}
+  body {margin:0; color:var(--ink); background:#18181a; font:14px/1.45 "Microsoft YaHei",sans-serif}
+  main {width:min(96vw,1830px); margin:auto; padding:16px 0}
+  header,nav,.title,footer,figcaption,.links {display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+  header,footer {justify-content:space-between}
+  header {border-bottom:1px solid var(--line); padding-bottom:13px}
+  h1,h2,figure {margin:0}
+  .title {gap:18px}
+  .title span {font:600 16px Georgia; letter-spacing:4px; padding-right:16px; border-right:1px solid #666}
+  h1 {font:600 clamp(18px,1.5vw,26px)/1.45 var(--serif)}
+  a,button {font:inherit; color:inherit; cursor:pointer; text-decoration:none}
+  nav {gap:5px}
+  nav a,button {padding:6px 12px; background:none; border:1px solid var(--line); text-align:center}
+  nav a:hover,button:hover {border-color:#bbb}
+  [aria-current],button:active {color:#141414; background:var(--ink)}
+  a:focus-visible,button:focus-visible {outline:2px solid #fff; outline-offset:3px}
+  section {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 20px; margin:16px auto}
+  .picture {display:block; aspect-ratio:1672 / 941; overflow:hidden; background:#303033; position:relative}
+  img {display:block; width:100%; height:100%}
+  figcaption {margin-top:8px; gap:13px}
+  h2 {font:600 clamp(17px,1.25vw,22px) var(--serif)}
+  b {font:normal 1.05em "Times New Roman",var(--serif); padding-right:12px}
+  .note {padding-left:13px; border-left:1px solid #666; font-size:clamp(13px,.94vw,17px); color:#c4c4c5}
+  [data-mode=single] {grid-template-columns:1fr; max-width:min(1672px,calc(177.6vh - 378px))}
+  @media (min-width:1100px) and (min-height:700px) {
+    section[data-mode=grid] {max-width:calc(177.6vh - 452px)}
+    section[data-mode=grid] h2 {font-size:clamp(16px,1.9vh,22px)}
+    section[data-mode=grid] .note {font-size:clamp(12px,1.5vh,17px)}
+  }
+  footer {border-top:1px solid var(--line); padding-top:10px; color:#ccc}
+  .links {gap:18px}
+  footer a {text-decoration:underline; text-underline-offset:4px}
+  button {touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none}
+  .original {position:absolute; inset:0; z-index:1; opacity:0; pointer-events:none}
+  .show-original .original {opacity:1}
+  .show-original .picture::after {content:"D1  原门高"; position:absolute; left:2%; top:4%; background:#19191a; color:#fff; padding:5px 13px; z-index:2}
+  @media(max-width:880px) {
+    main {width:93vw}
+    .title {gap:10px}
+    .title span {font-size:13px; padding-right:10px}
+    nav a,button {padding:6px 9px}
+    section {grid-template-columns:1fr; gap:20px}
+    section[data-mode=single] {max-width:none}
+    figcaption {gap:5px}
+    .note {flex-basis:100%; border:0; padding:0}
+  }
+  @media(max-height:550px) {section[data-mode=single] {max-width:none}}
+  .choice {display:flex; align-items:center; flex-wrap:wrap; gap:6px}
+  nav a[aria-current],.choice a[aria-current] {background:#ededed; color:#181819}
+  .choice a {border:1px solid #555; padding:4px 10px; min-width:32px; text-align:center}
+  section[data-mode=detail] {grid-template-columns:repeat(5,minmax(0,1fr)); gap:18px 12px}
+  [data-mode=detail] .picture {aspect-ratio:1.22}
+  [data-mode=detail] img {width:232%; height:auto; transform:translateX(-50.5%)}
+  [data-mode=detail] figcaption {gap:5px}
+  [data-mode=detail] h2 {font-size:clamp(15px,1.1vw,20px)}
+  [data-mode=detail] .note {padding-left:8px; font-size:clamp(12px,.92vw,16px)}
+  @media(max-width:1100px) {
+    section[data-mode=detail] {grid-template-columns:repeat(2,minmax(0,1fr))}
+    [data-mode=detail] figure {order:initial !important}
+    [data-mode=detail] .note {padding-left:0; border:none; flex-basis:100%}
+  }
+  @media(min-width:881px) and (max-height:850px) {
+    [data-mode=single] {max-width:calc(177.6vh - 422px)}
+  }
+  @media(max-height:550px) {section[data-mode=single] {max-width:none}}
+  @media(max-width:550px) {
+    .title span {letter-spacing:2px}
+    nav a {font-size:13px}
+    .links {gap:10px}
+    .choice {gap:4px}
+    [data-mode=detail] b {padding-right:6px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="title"><span>THE END</span><h1>D1 外墙 · 入口与星空</h1></div>
+    <nav aria-label="切换评审方式">
+      <a href="#night">灰阶星空</a><a href="#white">白模</a><a href="#detail">门洞对照</a>
+    </nav>
+    <div class="choice" aria-label="选择门高"></div>
+  </header>
+  <section aria-live="polite" aria-label="石梁深廊门高"></section>
+  <footer>
+    <span id="guide"></span>
+    <div class="links">
+      <button id="hold" type="button" hidden>按住看原门高</button>
+      <a id="light" href="#white">切换白模</a>
+      <a id="full" href="night.png">对照大图</a>
+      <a href="../height/index.html#d1">D1 原稿</a>
+    </div>
+  </footer>
+</main>
+<script>
+  const variants = [
+    {key:'0', label:'D1', title:'原门高', gain:'原稿', note:'第一道横梁和中央楔石完整露出。'},
+    {key:'1', label:'1', title:'微抬', gain:'约 +9%', note:'梁下多出少许空间，楔石上端贴近画框。'},
+    {key:'1b', label:'1＋', title:'适度抬高', gain:'约 +13%', note:'保留厚重的门楣，门内转角清楚。'},
+    {key:'2', label:'2', title:'高门', gain:'约 +32%', note:'门柱显著拉长，外梁仅露出下沿。'},
+    {key:'3', label:'3', title:'最高门', gain:'约 +44%', note:'首道梁几乎出画，内梁成为视觉重心。'}
+  ];
+  const views = {night:'night.png',white:'white.png',detail:'doors.png'};
+  const board = document.querySelector('section');
+  const choices = document.querySelector('.choice');
+  const hold = document.querySelector('#hold');
+  const full = document.querySelector('#full');
+  const light = document.querySelector('#light');
+  const guide = document.querySelector('#guide');
+  const modeName = type => type === 'n' ? 'night' : 'white';
+  const source = id => id === 'h0' ? '../height/d1.png' : id + '.png';
+  let selected, type, mode;
+  const button = (url,title) => {
+    const link = document.createElement('a');
+    link.href = '#' + url;
+    link.textContent = title;
+    return link;
+  };
+  function image(id, alt) {
+    const node = new Image();
+    node.alt = alt;
+    node.src = source(id);
+    return node;
+  }
+  function plate(id, item) {
+    const figure = document.createElement('figure');
+    const detail = mode === 'detail';
+    const single = mode === 'single';
+    const night = id[0] === 'n';
+    const title = item.label + ' ' + item.title + (night ? ' · 灰阶星空' : ' · 白模');
+    const photo = button(single ? modeName(type) : id,'');
+    photo.className = 'picture';
+    photo.append(image(id,title));
+    if (single && item.key !== '0') {
+      const base = image(type + '0','');
+      base.className = 'original';
+      photo.append(base);
+    }
+    const caption = document.createElement('figcaption');
+    const name = document.createElement('h2');
+    const label = document.createElement('b');
+    label.textContent = item.label;
+    name.append(label, detail ? (night ? '星空' : '白模') : item.title);
+    const note = document.createElement('span');
+    note.className = 'note';
+    note.textContent = detail ? (night ? (item.key === '0' ? '对照试光' : item.title) : item.gain) : item.note;
+    caption.append(name,note);
+    figure.append(photo,caption);
+    return figure;
+  }
+  function release() {board.classList.remove('show-original')}
+  function compare() {if (!hold.hidden) board.classList.add('show-original')}
+  function show() {
+    release();
+    const key = location.hash.slice(1);
+    const draft = /^[nh](0|1|1b|2|3)$/.test(key);
+    selected = draft ? variants.findIndex(x => x.key === key.slice(1)) : -1;
+    mode = draft ? 'single' : Object.hasOwn(views,key) ? key : 'night';
+    type = draft ? key[0] : mode === 'white' ? 'h' : 'n';
+    const detail = mode === 'detail';
+    board.dataset.mode = draft ? 'single' : detail ? 'detail' : 'grid';
+    const headings = variants.map(item => button(type+item.key,item.key === '0' ? '原门高' : item.label));
+    if (draft) headings[selected].setAttribute('aria-current','page');
+    choices.replaceChildren(...headings);
+    for (const a of document.querySelectorAll('nav a')) {
+      if (a.hash === '#' + (draft ? modeName(type) : mode)) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    }
+    if (draft) board.replaceChildren(plate(key,variants[selected]));
+    else if (detail) {
+      const both = variants.map(item => [plate('h'+item.key,item),plate('n'+item.key,item)]);
+      both.forEach(([a,b],i) => {a.style.order=i; b.style.order=i+variants.length});
+      board.replaceChildren(...both.flat());
+    } else board.replaceChildren(...variants.slice(1).map(item => plate(type+item.key,item)));
+    document.querySelector('h1').textContent = 'D1 外墙 · ' + (detail ? '门洞对照' : type==='n' ? '灰阶星空' : '白模门高');
+    hold.hidden = selected < 1;
+    light.hidden = detail;
+    light.href = '#' + (draft ? (type === 'n' ? 'h' : 'n') + variants[selected].key : type === 'n' ? 'white' : 'night');
+    light.textContent = type === 'n' ? '切换白模' : '切换星空';
+    full.href = draft ? source(key) : views[mode];
+    full.textContent = draft ? '原尺寸图片' : '对照大图';
+    guide.textContent = detail ? '百分比按白模里门槛到中央楔石底端的画面距离估算。星空为灰阶试光。'
+        : draft ? (selected > 0 ? '按住空格看原门高，左右键切换，Esc 返回。' : '左右键切换门高，Esc 返回。')
+        : '点击图片看单张，按左右键切换门高。';
+    window.scrollTo(0,0);
+  }
+  hold.addEventListener('pointerdown', event => {
+    hold.setPointerCapture(event.pointerId);
+    compare();
+  });
+  for (const event of ['pointerup','lostpointercapture','pointercancel']) hold.addEventListener(event,release);
+  window.addEventListener('blur',release);
+  window.addEventListener('keydown',event => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape') location.hash = modeName(type);
+    if ((event.code === 'Space' || (event.key === 'Enter' && event.target === hold)) && !hold.hidden) {
+      event.preventDefault();
+      compare();
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const next = selected < 0 ? (step > 0 ? 1 : variants.length - 1) : (selected + step + variants.length) % variants.length;
+    location.hash = type + variants[next].key;
+  });
+  window.addEventListener('keyup',event => {if (event.code === 'Space' || event.key === 'Enter') release()});
+  window.addEventListener('hashchange',show);
+  show();
+</script>
+</body>
+</html>

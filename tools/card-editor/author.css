@@ -504,6 +504,22 @@
 .fan-card:hover > .face {
     transform: translateY(calc(-0.1cqw * var(--raise))) scale(var(--magnify));
 }
+.motion-stage.battle-hand {
+    align-self: end;
+    overflow: hidden;
+}
+.battle-hand .fan-card {
+    top: calc(100% - var(--y) * 0.1cqw);
+}
+.battle-hand .fan-card:not(:hover) :is(.face-type, .face-text) {
+    visibility: hidden;
+}
+.battle-hand .fan-card:hover > .face {
+    transform: rotate(calc(-1 * var(--angle))) translateY(calc(-0.1cqw * var(--raise))) scale(var(--magnify));
+}
+@media (prefers-reduced-motion: reduce) {
+    .battle-hand .fan-card > .face { transition: none; }
+}
 #zoom-mini {
     width: 90%;
 }
@@ -1362,3 +1378,11 @@ input[type='range'] {
 .meter-line span:last-child {
     color: var(--amber);
 }
+.curtain-review { display: grid; gap: 12px; grid-column: 1 / -1; min-width: 0; }
+.curtain-review h3 { margin: 0 0 5px; font-size: 12px; color: var(--muted); }
+.curtain-samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.curtain-samples > div { text-align: center; min-width: 0; }
+.curtain-samples small { color: var(--muted); font-size: 11px; }
+.curtain-tile { position: relative; display: block; height: 136px; background: #25232a; border-radius: 5px; overflow: hidden; }
+.curtain-tile .face { position: absolute; width: 224px; height: 340px; left: calc(50% - 33px); top: -45px; background: none; box-shadow: none; }
+.curtain-tile .face > :not(.cloth), .curtain-tile .face::before { display: none; }

@@ -17,7 +17,15 @@ import {
     moveToNode,
     resolveCurrentNode,
 } from './ExtractionMapState';
-import { labyrinthProgressEncounters, labyrinthRoomEncounters, pickEncounter } from '../content/LabyrinthEnemies';
+import {
+    isLabyrinthEnemy,
+    isWhiteboxEnemy,
+    labyrinthProgressEncounters,
+    labyrinthRoomEncounters,
+    pickEncounter,
+    resolveEnemySpec,
+    type PlayableEnemyId,
+} from '../content/LabyrinthEnemies';
 import { Random } from '../Random';
 import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route, type Rewards } from '../RulesTypes';
 import { campRelic, SALVAGE_BONUS, type CampRelicId } from '../content/GateCamp';
@@ -91,6 +99,30 @@ export class ExplorationRules {
         const [enemy, ...companions] = pickEncounter(pool, this.random);
         this.ports.fight(enemy, companions);
         return this.feedback.result(true, say('challenge'));
+    }
+    startPreviewEncounter(enemyId: PlayableEnemyId): ActionResult {
+        if (this.state.phase !== 'map') return this.feedback.result(false, say('eventPending'));
+        if (!isLabyrinthEnemy(enemyId) && !isWhiteboxEnemy(enemyId))
+            return this.feedback.result(false, say('missingNode'));
+        const extraction = this.state.extractionMap;
+        if (extraction) {
+            const target =
+                extraction.map.nodes.find(
+                    (n) => n.sectorId === extraction.map.startSectorId && n.role === 'monster'
+                ) ?? extraction.map.nodes.find((n) => n.role === 'monster');
+            if (!target) return this.feedback.result(false, say('missingNode'));
+            extraction.currentNodeId = target.id;
+            extraction.activeNode = target.id;
+            if (extraction.exploredNodeIds.indexOf(target.id) < 0)
+                extraction.exploredNodeIds.push(target.id);
+            if (extraction.revealedSectors.indexOf(target.sectorId) < 0)
+                extraction.revealedSectors.push(target.sectorId);
+        }
+        this.ports.fight(enemyId);
+        return this.feedback.result(
+            true,
+            say('enter', resolveEnemySpec(this.state.scenario.enemies, enemyId).title)
+        );
     }
     breachGate(edgeId: string): ActionResult {
         if (this.state.phase !== 'map' || !this.state.extractionMap) {

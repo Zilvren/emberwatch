@@ -1,15 +1,7 @@
 /* Proportions and atlas coordinates follow docs/designs/ui/hand-template.html, 224 × 340. */
-.hemSymbols {
-    position: absolute;
-    width: 0;
-    height: 0;
-    pointer-events: none;
-}
 .face {
     --atlas: url('/art/card-rarity.png');
     --grade: #c8bdb1;
-    --cx: 54.23729%;
-    --cy: 0%;
     display: block;
     position: relative;
     isolation: isolate;
@@ -32,15 +24,10 @@
     pointer-events: none;
 }
 .face[data-rarity='rare'] {
-    --cx: 62.71186%;
     --grade: #9bbfd9;
 }
 .face[data-rarity='scarce'] {
-    --cx: 71.18644%;
     --grade: #e8c17a;
-}
-.face[data-frame-type='skill'] {
-    --cy: 19.04762%;
 }
 .face-rim,
 .face-stone {
@@ -120,62 +107,32 @@
     place-items: center;
     color: var(--muted);
 }
-.cloth,
-.seam {
+.cloth {
     left: var(--cloth-x, -0.44643%);
     top: var(--cloth-y, 14.41176%);
     width: var(--cloth-w, 30.35714%);
     height: var(--cloth-h, 37.05882%);
 }
-.cloth {
-    background: var(--atlas) var(--cx) var(--cy) / 1280% 625% no-repeat;
-}
-.seam {
-    opacity: 0.245;
-    filter: blur(0.09cqw);
-}
-.drape {
-    --dx: 3.10559%;
-    --dy: 91.36986%;
-    --fold: 39.84%;
-    --end: 56%;
-    --fade: 66%;
-    background: url('/art/hand-curtain-options.png') var(--dx) var(--dy) / 435.416667% auto
-        no-repeat;
-    filter: brightness(0.855) drop-shadow(0 1.3cqw 1.3cqw #14131799);
-}
-.face[data-frame-type='supply'] .drape {
-    --dx: 34.47205%;
-    --dy: 10.41096%;
-    --fold: 60.15%;
-    --end: 66%;
-    --fade: 79%;
-}
-.drape::after {
+.cloth::before,
+.cloth::after {
     content: '';
     position: absolute;
-    inset: 0;
-    background: url('/art/curtain-reduction.png') var(--fold) -1.5625cqw/171.20536cqw 56.42857cqw
-        no-repeat;
-    opacity: 0.78;
-    mask-image:
-        url('/art/hand-curtain-options.png'),
-        linear-gradient(transparent 6%, #000 17%, #000 var(--end), transparent var(--fade));
-    mask-position:
-        var(--dx) var(--dy),
-        0 0;
-    mask-size:
-        435.416667% auto,
-        100% 100%;
-    mask-repeat: no-repeat;
-    mask-composite: intersect;
+    left: var(--curtain-pad-x);
+    top: var(--curtain-pad-y);
+    width: var(--curtain-padded-w);
+    height: var(--curtain-padded-h);
+    background-image: url('/art/card-curtains.png');
+    background-size: var(--curtain-sheet);
+    background-repeat: no-repeat;
 }
-.face[data-rarity='rare'] .drape {
-    filter: sepia(0.78) hue-rotate(156deg) saturate(1.44) brightness(1.06)
-        drop-shadow(0 1.3cqw 1.3cqw #14131799);
+.cloth::before {
+    background-position: var(--curtain-shadow);
+    opacity: var(--curtain-shadow-opacity);
+    transform: translate(var(--curtain-shadow-x), var(--curtain-shadow-y));
 }
-.face[data-rarity='scarce'] .drape {
-    filter: sepia(1) saturate(1.75) brightness(1.18) drop-shadow(0 1.3cqw 1.3cqw #14131799);
+.cloth::after {
+    background-position: var(--curtain-fabric);
+    filter: brightness(var(--curtain-brightness));
 }
 .face .badge {
     display: grid;

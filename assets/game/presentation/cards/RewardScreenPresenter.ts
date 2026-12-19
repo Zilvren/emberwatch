@@ -2,6 +2,7 @@ import { pageSizes } from '../ui/PageSettings';
 import { Node, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { nodeTitle } from '../../core/content/GameScenario';
+import { resolveEnemySpec } from '../../core/content/LabyrinthEnemies';
 import { expeditionRoomId, labyrinthRegion } from '../../core/content/ExpeditionMap';
 import { SceneAtmosphere } from '../effects/SceneAtmosphere';
 import type { UiState } from '../ui/UiState';
@@ -46,7 +47,7 @@ export class RewardScreenPresenter {
             this.ui.rewardSelection = -1;
         }
         this.view.text(screen, {
-            'rewards/text0': b ? say('turn', g.scenario.enemies[b.enemy].title, b.calm?.deferred ? say('deferred') : b.intent === 'attack' ? say('attack') + g.incomingDamage : say('prepare'), b.stamina)
+            'rewards/text0': b ? say('turn', resolveEnemySpec(g.scenario.enemies, b.enemy).title, b.calm?.deferred ? say('deferred') : b.intent === 'attack' ? say('attack') + g.incomingDamage : say('prepare'), b.stamina)
                 : say('received', nodeTitle(g.scenario, reward!.source, g.expeditionMap), reward!.supplies),
         });
         if (choice && choice.ids.length > pageSizes.choices) {

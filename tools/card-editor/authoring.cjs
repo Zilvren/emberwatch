@@ -1,6 +1,7 @@
 // Author-facing numeric controls. Use one set of ranges for HTTP, CLI and the browser.
 const path = require('node:path');
 const fs = require('node:fs');
+const { isDeepStrictEqual } = require('node:util');
 const project = path.resolve(__dirname, '../..');
 const content = path.join(project, 'assets/game/core/content');
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -20,7 +21,7 @@ group('motion.cards', {
     aimLift: ['瞄准额外上移', 0, 90, 1, 'px'],
     stockThreshold: ['物资起拖距离', 1, 48, 1, 'px'],
     stockLift: ['物资拖动上移', 0, 80, 1, 'px'],
-    tooltipDelay: seconds('悬停展开延时', 6),
+    tooltipDelay: seconds('说明框延时', 6),
     tooltipCount: ['最多说明框', 1, 6],
     tooltipWidth: ['说明框宽度', 180, 440, 1, 'px'],
     anchorGap: ['卡面间距', 0, 48, 1, 'px'],
@@ -28,7 +29,7 @@ group('motion.cards', {
     spacing: ['手牌间距', -40, 48, 1, 'px'],
     fanCurve: ['弧度高度', 0, 40, 0.5, 'px'],
     fanAngle: ['扇形角度', 0, 10, 0.1, '°'],
-    hoverLift: ['悬停抬升', 0, 110, 1, 'px'],
+    hoverLift: ['展开后底部留白', 0, 110, 1, 'px'],
     hoverScale: ['悬停缩放', 1, 1.6, 0.01, '倍'],
     hoverTime: seconds('悬停过渡', 1),
 });
@@ -282,6 +283,15 @@ group('theme.layout', {
     effectOffset: ['效果下移', -16, 16, 0.5],
     detailOffset: ['说明下移', -16, 16, 0.5],
 });
+const curtainLabels = { attack: '攻击', skill: '防御／技能', weapon: '武器／能力', supply: '物资' };
+for (const [type, label] of Object.entries(curtainLabels)) {
+    group('theme.curtains.' + type, {
+        brightness: [label + '帘布亮度', 0.5, 1.5, 0.01],
+        shadowOpacity: [label + '独立投影浓度', 0, 1, 0.01],
+        shadowX: [label + '投影横向位移', -12, 12, 0.5],
+        shadowY: [label + '投影纵向位移', -12, 16, 0.5],
+    });
+}
 const record = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const nonempty = (v) => typeof v === 'string' && !!v.trim();
 const signatures = (v) =>
@@ -565,9 +575,30 @@ function validateAuthored(tables, assets, check) {
     }
     fields(
         artwork,
-        'version rooms defaultRoom firstLayer mapIcons aliases skillFrames inventoryOrder controls relicFrames',
+        'version rooms defaultRoom firstLayer mapIcons aliases skillFrames inventoryOrder controls relicFrames curtainAtlas curtainShapes',
         'artwork'
     );
+    // Coordinates describe the imported texture; only the category-to-shape bindings change.
+    check(isDeepStrictEqual(artwork.curtainAtlas, artworkContract.curtainAtlas),
+        'artwork.curtainAtlas · 图集裁区与既有资源不一致');
+    const curtains = artwork.curtainAtlas;
+    if (curtains) {
+        check(curtains.width === assets.curtainTexture.width,
+            'artwork.curtainAtlas.width · 图集宽度不匹配');
+        check(curtains.height === assets.curtainTexture.height,
+            'artwork.curtainAtlas.height · 图集高度不匹配');
+        check(
+            curtains.tileWidth * 4 === curtains.width && curtains.tileHeight * 4 === curtains.height &&
+                curtains.clothWidth > 0 && curtains.clothWidth <= curtains.tileWidth &&
+                curtains.clothHeight > 0 && curtains.clothHeight <= curtains.tileHeight,
+            'artwork.curtainAtlas · 图集尺寸或裁区不匹配'
+        );
+    }
+    fields(artwork.curtainShapes, 'attack skill weapon supply', 'artwork.curtainShapes');
+    for (const [type, shape] of Object.entries(artwork.curtainShapes ?? {})) {
+        check(Object.hasOwn(artworkContract.curtainAtlas.rows, shape),
+            'artwork.curtainShapes.' + type + ' · 帘形不存在');
+    }
     const roomArt = (n) => nonempty(n) && assets.media.rooms.includes(n + '.jpg');
     check(roomArt(artwork.defaultRoom), 'artwork.defaultRoom · 无效的默认背景');
     check(['surface', 'underground'].includes(artwork.firstLayer), 'artwork.firstLayer');

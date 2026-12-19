@@ -123,6 +123,11 @@ export class CardResolveShowcase {
             this.promoteActiveToExit();
         }
 
+        // The visible face may be raised well above its resting input slot.
+        const face = card.visualRoot ?? card.node;
+        const position = face.worldPosition.clone();
+        const rotation = face.worldRotation.clone();
+        const scale = face.worldScale.clone();
         card.emitTooltip(false, false);
         card.setHovered(false);
         card.setSelected(false);
@@ -132,7 +137,10 @@ export class CardResolveShowcase {
         Tween.stopAllByTarget(card.node);
 
         // Preserve exact screen position when moving the card into dragLayer for smooth glide to center.
-        card.node.setParent(this.host, true);
+        card.node.setParent(this.host);
+        card.node.setWorldPosition(position);
+        card.node.setWorldRotation(rotation);
+        card.node.setWorldScale(scale);
         card.node.active = true;
         const opacity = this.resolveOpacity(card);
         if (opacity) opacity.opacity = 255;

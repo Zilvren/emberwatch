@@ -27,6 +27,7 @@ import type { ExpeditionMap } from './content/ExpeditionMap';
 import type { ExtractionMapProgress } from './state/GameState';
 import { ENTER_LABYRINTH, type TaskRewards } from './content/CampTasks';
 import { EntryTierId } from './content/EntryTiers';
+import type { PlayableEnemyId } from './content/LabyrinthEnemies';
 import type { CampRelicId, CampRelicStock } from './content/GateCamp';
 import { CombatRules } from './systems/CombatRules';
 import type { CombatEvent } from './state/CombatEvents';
@@ -274,6 +275,9 @@ export class SurvivalGame {
     }
     challengeBoss(): ActionResult {
         return this.explorationRules.challengeBoss();
+    }
+    startPreviewEncounter(enemy: PlayableEnemyId): ActionResult {
+        return this.explorationRules.startPreviewEncounter(enemy);
     }
     breachGate(edgeId: string): ActionResult {
         return this.explorationRules.breachGate(edgeId);

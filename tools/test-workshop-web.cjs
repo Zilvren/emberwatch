@@ -51,8 +51,8 @@ async function run() {
     const before = disk();
     const server = createEditorServer({ files: tables, backupDirectory });
     let browser, page;
-    async function shot(name) {
-        await page.mouse.move(4, 4);
+    async function shot(name, keepPointer = false) {
+        if (!keepPointer) await page.mouse.move(4, 4);
         await page.evaluate(async () => {
             await document.fonts.ready;
             await Promise.all(
@@ -148,6 +148,19 @@ async function run() {
             });
             return frame;
         };
+        const previewHit = async (frame, id) => {
+            const rect = await frame.locator('#GameCanvas').boundingBox();
+            const hit = await frame.evaluate(
+                (id) => __emberUI.snapshot().hits.find((h) => h.id === id && h.enabled),
+                id
+            );
+            assert.ok(hit, id);
+            const scale = Math.min(rect.width / 1440, rect.height / 900);
+            return [
+                rect.x + rect.width / 2 + (hit.x + hit.width / 2 - 720) * scale,
+                rect.y + rect.height / 2 + (hit.y + hit.height / 2 - 450) * scale,
+            ];
+        };
         const close = async () => {
             await click('#close-game');
             await page.waitForSelector('#game-dialog[open]', { state: 'hidden' });
@@ -164,6 +177,30 @@ async function run() {
             await loc('#find').fill(key);
             await loc('#find').press('Enter');
         };
+        assert.equal(before.limits.combat.drawPerTurn, 5);
+        await findRecord('lab_anchor');
+        await action('try-card');
+        const companions = ['lab_throw_stone', 'lab_guard_vitals', 'dodge', 'follow_up'];
+        assert.equal(await loc('[data-trial-card]').count(), companions.length);
+        for (const [index, kind] of companions.entries()) {
+            await loc('[data-trial-card]').nth(index).selectOption(kind);
+        }
+        const defaultTrial = await preview('[data-action="trial"]');
+        await defaultTrial.waitForFunction(
+            () => {
+                const s = globalThis.__emberUI?.snapshot();
+                return s?.phase === 'battle' && s.ready && !s.busy && !s.handMotion?.dealing;
+            },
+            null,
+            { timeout: 30000 }
+        );
+        const defaultHand = await defaultTrial.evaluate(() =>
+            __survivalGame.battle.hand.map((card) => card.kind)
+        );
+        assert.deepEqual(defaultHand.sort(), ['lab_anchor', ...companions].sort());
+        assert.deepEqual(disk(), before);
+        await close();
+        check('Default five-card trial reaches the native battle with all five chosen cards');
         const limit = before.limits.combat.handLimit;
         const testLimit = limit + 3;
         const linked = before.cards.cards.find((c) => c.id === 'rummage');
@@ -194,6 +231,14 @@ async function run() {
             await page.keyboard.press('Escape');
             await action('try-card');
             const linkedTrial = await preview('[data-action="trial"]');
+            await linkedTrial.waitForFunction(() => {
+                const s = __emberUI.snapshot();
+                return s.phase === 'battle' && !s.busy && !s.handMotion.dealing;
+            });
+            const rummageId = await linkedTrial.evaluate(() =>
+                __survivalGame.battle.hand.find(c => c.kind === 'rummage').id
+            );
+            await page.mouse.move(...await previewHit(linkedTrial, 'card-' + rummageId));
             await linkedTrial.waitForFunction(
                 (n) => {
                     const state = __emberUI.snapshot();
@@ -226,7 +271,7 @@ async function run() {
             assert.ok(report.limitPreview.visible);
             assert.equal(report.limitPreview.summary, '手牌上限 ' + testLimit + ' 张');
             assert.ok(report.limitPreview.text.includes('最多持有 ' + testLimit + ' 张手牌'));
-            await shot('linked-limit-native');
+            await shot('linked-limit-native', true);
             await close();
             await click('#undo');
             await clean();
@@ -432,6 +477,16 @@ async function run() {
         await shot('face-layout');
         await tab('themeTab', 'card');
         await fill('theme.card.titleSize', 21.5);
+        await tab('themeTab', 'curtains');
+        await fill('theme.curtains.attack.brightness', 1.24);
+        await fill('theme.curtains.attack.shadowOpacity', 0.42);
+        await input('artwork.curtainShapes.attack').selectOption('weapon');
+        await page.waitForFunction(() => {
+            const cloth = document.querySelector('.curtain-review .face[data-frame-type="attack"] .cloth');
+            return cloth && getComputedStyle(cloth, '::after').filter === 'brightness(1.24)' &&
+                getComputedStyle(cloth, '::before').opacity === '0.42';
+        });
+        await shot('curtain-settings');
         await tab('themeTab', 'layers');
         await input('theme.layers.CardPresentation.title').fill('#aafedd');
         await tab('themeTab', 'pages');
@@ -542,19 +597,22 @@ async function run() {
         });
         const hand = await trial.evaluate(() => __emberUI.snapshot().hand);
         assert.deepEqual(hand.map((c) => c.kind).sort(), ['dodge', 'follow_up', 'lab_anchor']);
+        const curtain = await trial.evaluate(() => {
+            const card = cc.director.getScene().getComponentsInChildren('CardPresentation')
+                .find(c => c.kind === 'lab_anchor' && c.node.activeInHierarchy);
+            return {
+                atlasRow: card.sideTabSprite.spriteFrame.rect.y,
+                brightness: card.sideTabSprite.customMaterial.getProperty('brightness'),
+                shadowOpacity: card.sideTabShadow.color.a,
+            };
+        });
+        assert.equal(curtain.atlasRow, 924);
+        assert.ok(Math.abs(curtain.brightness - 1.24) < 0.001);
+        assert.equal(curtain.shadowOpacity, 107);
+        report.curtain = curtain;
         const playHit = async (id) => {
             await readyHand();
-            const rect = await trial.locator('#GameCanvas').boundingBox();
-            const hit = await trial.evaluate(
-                (id) => __emberUI.snapshot().hits.find((h) => h.id === id && h.enabled),
-                id
-            );
-            assert.ok(hit, id);
-            const scale = Math.min(rect.width / 1440, rect.height / 900);
-            await page.mouse.click(
-                rect.x + rect.width / 2 + (hit.x + hit.width / 2 - 720) * scale,
-                rect.y + rect.height / 2 + (hit.y + hit.height / 2 - 450) * scale
-            );
+            await page.mouse.click(...await previewHit(trial, id));
         };
         await shot('trial-hand');
         const id = hand.find((c) => c.kind === 'lab_anchor').id;
@@ -920,7 +978,7 @@ async function run() {
             navigate('motion');
             tabs('motionTab', 'cards flight resolve camera feedback');
             navigate('theme');
-            tabs('themeTab', 'card layout button colors paintedControls panel hud pages layers');
+            tabs('themeTab', 'card layout curtains button colors paintedControls panel hud pages layers');
             for (const key of Object.keys(tables.theme.catalog.layers)) {
                 const select = document.querySelector('[data-bind="@tint-group"]');
                 select.value = key;

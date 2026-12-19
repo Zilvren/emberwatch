@@ -2,7 +2,7 @@
     "version": 1,
     "combat": {
         "handLimit": 10,
-        "drawPerTurn": 4,
+        "drawPerTurn": 5,
         "calmLimit": 4,
         "calmPerTurn": 3,
         "maxCalmLimit": 12,

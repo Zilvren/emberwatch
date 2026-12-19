@@ -33,6 +33,7 @@ function workshopAssets() {
             actorIds.push(id);
     }
     const paintings = json(path.join(art, 'illustrations.json'));
+    const curtainHeader = fs.readFileSync(path.join(art, 'card-curtains.png')).subarray(0, 24);
     const frames = {};
     const plist = read(path.join(art, 'craft-items.plist'));
     const re =
@@ -54,6 +55,7 @@ function workshopAssets() {
             controls: atlasFrames('control-icons', 'ic-'),
             relics: atlasFrames('relic-objects'),
         },
+        curtainTexture: { width: curtainHeader.readUInt32BE(16), height: curtainHeader.readUInt32BE(20) },
         nativeIcons: ['settings', 'bag', 'map', 'supply-bag', 'painted-recipe', 'painted-close'],
         media,
         actorIds,

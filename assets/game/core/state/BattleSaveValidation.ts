@@ -4,6 +4,7 @@ import type { GameState } from './GameState';
 import { hasId, type GameScenario } from '../content/GameScenario';
 import { entryTier } from '../content/EntryTiers';
 import { validEnemyActions } from '../content/EnemyCatalog';
+import { isEnemyEchoRule, isWhiteboxEnemy } from '../content/LabyrinthEnemies';
 import { stepIntent, battleEnemies, hasLivingEnemy } from '../queries/BattleQueries';
 import type { BattleEnemy } from './EnemyState';
 import {
@@ -149,9 +150,14 @@ export function validateSavedBattle(
 
 function validateBattleEnemy(member: BattleEnemy, scenario: GameScenario, group: boolean): void {
     object(member, 'battle enemy');
-    requireValue(hasId(scenario.enemies, member.enemy), 'enemy');
+    requireValue(hasId(scenario.enemies, member.enemy) || isWhiteboxEnemy(member.enemy), 'enemy');
     integer(member.hp, group ? 0 : 1, 100000, 'hp');
     integer(member.maxHp, Math.max(1, member.hp), 100000, 'maxHp');
+    if (member.armor !== undefined) integer(member.armor, 0, 100000, 'armor');
+    if (member.hits !== undefined) integer(member.hits, 1, 20, 'hits');
+    if (member.intentArmor !== undefined) integer(member.intentArmor, 0, 100000, 'intentArmor');
+    if (member.intentGrowth !== undefined) integer(member.intentGrowth, 0, 1000, 'intentGrowth');
+    if (member.echo !== undefined) requireValue(isEnemyEchoRule(member.echo), 'echo');
     if (member.bloodErosionTurns !== undefined)
         integer(member.bloodErosionTurns, 0, Number.MAX_SAFE_INTEGER, 'blood erosion turns');
     integer(member.attack, 0, 100000, 'attack');

@@ -131,7 +131,7 @@ test('camp skills spend supplies once, enforce prerequisites, and survive reload
     assert.throws(() => SurvivalGame.fromState({ ...checkpoint, campSkills: ['footing', 'footing'] }));
     battle(session);
     assert.equal(session.view.battle.block, 3);
-    assert.equal(session.view.battle.hand.length, 4);
+    assert.equal(session.view.battle.hand.length, 5);
     assert.equal(learn(session, 'initiative').ok, false);
     while (session.view.phase === 'battle') ok(session.execute({ type: 'end-turn' }));
     assert.equal(session.view.phase, 'failure');
@@ -147,10 +147,10 @@ test('initiative adds one opening card on turn one', () => {
     ok(learn(session, 'footing'));
     ok(learn(session, 'initiative'));
     battle(session);
-    assert.equal(session.view.battle.hand.length, 5);
+    assert.equal(session.view.battle.hand.length, 6);
     assert.equal(session.view.battle.block, 1);
     ok(session.execute({ type: 'end-turn' }));
-    assert.equal(session.view.battle.hand.length, 4);
+    assert.equal(session.view.battle.hand.length, 5);
 });
 
 test('three copies per relic are sold one at a time and shop sales survive saves', () => {

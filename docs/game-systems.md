@@ -1,6 +1,6 @@
 # The end 系统清单与工程评审
 
-适用项目为 The end，更新于 2026-12-18。当前实现与待审建议分列。归档于 `viking://~/resources/projects/the-end/docs/game-systems.md`。工坊调整保留现有默认平衡、怪物和角色资源。
+适用项目为 The end，更新于 2026-12-19。当前实现与待审建议分列。归档于 `viking://~/resources/projects/the-end/docs/game-systems.md`。12 月 19 日确认全部职业的基础抽牌数增加至每回合 5 张。
 
 ## 玩家实际经历的流程
 
@@ -19,7 +19,7 @@
 | 入场与组牌 | 出发扣一次档位费用，重建当趟起始牌组，恢复本章起始生命。四档体力每回合重置 | `ExplorationRules.ts`、`InventoryRules.ts`、`EntryTiers.ts`、`cards.json` |
 | 地图生成 | 树直径两端对应起点和主裂隙。石门显示风险，确认后开雾，不强制移动。已清房间可折返 | `ExtractionMap.ts`、`ExtractionMapState.ts`、`ExplorationQueries.ts`、`extraction.json` |
 | 敌人和编组 | 19 种普通怪、1 种精英、1 种首领。已完成的普通与精英战合计少于 3 时，普通遭遇使用前期单怪池，之后使用后期池，其中含 3 种双怪。精英和首领走独立选择 | `encounters.json`、`enemies.json`、`EnemyTurn.ts` |
-| 手牌与行动 | 起手按卡库的 `labyrinth.starter` 展开。2026-12-18 复核时是投石 4 张、护住要害 4 张。标准档每回合 3 体力，抽 4 张，手牌上限 10 张。攻击需要有效目标。伤害、格挡、蚀血、镇静、武器、拳法按队列结算 | `assets/resources/data/cards.json`、`CombatRules.ts`、`CombatActionQueue.ts`、`DamagePipeline.ts`、`FistCombat.ts`、`limits.json` |
+| 手牌与行动 | 起手按卡库的 `labyrinth.starter` 展开。2026-12-18 复核时是投石 4 张、护住要害 4 张。标准档每回合 3 体力，基础抽 5 张，手牌上限 10 张。攻击需要有效目标。伤害、格挡、蚀血、镇静、武器、拳法按队列结算 | `assets/resources/data/cards.json`、`CombatRules.ts`、`CombatActionQueue.ts`、`DamagePipeline.ts`、`FistCombat.ts`、`limits.json` |
 | 奖励与稀有度 | 物资点自动入账，战斗牌和物资卡分组处理。区域风险影响抽取权重，获得的战斗牌随本趟使用 | `RewardRules.ts`、`rewards.json`、`CardCatalog.ts` |
 | 物资与安全箱 | 负重分别为 30 与 10。按拾取重量和格位保存，休息点可调整。成功返营两区入库，战败只保留安全箱物资 | `InventoryRules.ts`、`queries/SupplySlots.ts`、`ShelterRules.ts` |
 | 合成 | 配方校验材料、产物和引用。休息点可合成，工作台保留一次撤销。战斗只查阅，地图合成受权限控制 | `SynthesisRules.ts`、`RecipeCatalog.ts`、`cards.json` |

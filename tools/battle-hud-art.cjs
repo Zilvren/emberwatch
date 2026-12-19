@@ -24,7 +24,7 @@ function sprite(g, parent, name, art, x, y, w, h) {
     const current = component(g,id,'cc.Sprite') ?? g.graph[g.component(id,'cc.Sprite',N.cleanComponent(N.spriteTemplate))];
     Object.assign(current, {
         _type:0, _sizeMode:0, _color:N.color('ffffff'), _customMaterial:null,
-        _spriteFrame:N.asset(N.uuid('assets/ashen-labyrinth/interface/' + art + '.png') + '@f9941','cc.SpriteFrame'),
+        _spriteFrame:art ? N.asset(N.uuid('assets/ashen-labyrinth/interface/' + art + '.png') + '@f9941','cc.SpriteFrame') : null,
     });
     if (added) {
         const owner = g.graph[id], key = g.file + ':art:' + art + ':' + name;
@@ -169,10 +169,11 @@ function armor(g, player) {
 function paintedPile(g, name, art) {
     const pile = named(g,name), stack = child(g,pile,'CanvasDeck');
     const side = name === 'drawPile' ? 1 : -1;
-    place(g,pile,-654*side,-368,110,132);
-    place(g,stack,0,8,76,100);
-    const rear = sprite(g,stack,'RearLeaf',art,-6*side,5,60,88);
-    const middle = sprite(g,stack,'MiddleLeaf',art,-3*side,2.5,61,90);
+    place(g,pile,-610*side,-368,110,132);
+    place(g,stack,0,10,76,100);
+    g.graph[stack]._lscale=N.vec(1.1,1.1,1);
+    const rear = sprite(g,stack,'RearLeaf','card-back',-8*side,6,60,88);
+    const middle = sprite(g,stack,'MiddleLeaf','card-back',-4*side,3,61,90);
     const front = sprite(g,stack,'Painted'+(side===1 ? 'Draw' : 'Discard')+'Cover',art,side,0,62,91);
     for (const [id,angle,tint] of [[rear,-2,'afa7ad'],[middle,-4.5,'d7cfd0'],[front,-7,'ffffff']]) {
         const radians = angle * side * Math.PI / 180;
@@ -185,12 +186,14 @@ function paintedPile(g, name, art) {
         painted:N.ref(g.graph.indexOf(component(g,front,'cc.Sprite'))),middleLeaf:N.ref(middle),rearLeaf:N.ref(rear),
     });
     const counter = child(g,pile,name+'-text0');
-    place(g,counter,-3*side,-24,46,26);
-    face(g,counter,22);
+    place(g,counter,-3*side,-23,50,26);
+    face(g,counter,21);
     const title = child(g,pile,name+'-text1');
-    place(g,title,0,-53,80,24);
-    face(g,title,17);
+    place(g,title,0,-55,80,24);
+    face(g,title,18);
+    component(g,title,'cc.Label')._outlineWidth=1.25;
     g.graph[title]._active=true;
+    return N.ref(g.graph.indexOf(component(g,stack,N.script('DeckStackGraphic'))));
 }
 function paintedIntent(g) {
     const intent = named(g,'EnemyIntent');
@@ -215,15 +218,6 @@ function battle(g) {
         g.graph[old]._active=false;
         component(g,old,'cc.Label')._string='';
     }
-    const gauge = named(g,'StaminaGauge');
-    place(g,gauge,-610,-222,109,109);
-    for (const type of ['cc.Graphics',N.script('ShapeGraphic')]) component(g,gauge,type)._enabled=false;
-    for (const title of ['StaminaTitle','StaminaHint']) g.graph[child(g,gauge,title)]._active=false;
-    const digits = child(g,gauge,'StaminaValue');
-    const seal = sprite(g,gauge,'StaminaSeal','stamina-seal',0,0,109,109);
-    before(g,gauge,seal,digits);
-    place(g,digits,0,0,79,42);
-    face(g,digits,31);
     const player = node(g,g.root,'PlayerVitals');
     place(g,player,-580,-124,158,78);
     for(const name of ['healthBezel','healthRecess','healthTrack','healthFill','ArmorShield','battle-text3','CriticalWarning']) {
@@ -239,20 +233,54 @@ function battle(g) {
     place(g,name,0,31,177,31);
     face(g,name,20);
     armor(g,player);
-    paintedPile(g,'drawPile','draw-gate');
-    paintedPile(g,'discardPile','discard-descent');
+    battleControls(g);
+}
+function battleControls(g) {
+    const gauge = named(g,'StaminaGauge');
+    place(g,gauge,-610,-228,120,135);
+    for (const type of ['cc.Graphics',N.script('ShapeGraphic')]) component(g,gauge,type)._enabled=false;
+    for (const title of ['StaminaTitle','StaminaHint']) g.graph[child(g,gauge,title)]._active=false;
+    const digits = child(g,gauge,'StaminaValue');
+    const seal = sprite(g,gauge,'StaminaSeal',null,0,0,120,135);
+    before(g,gauge,seal,digits);
+    place(g,digits,-10,-7,34,49);
+    face(g,digits,38);
+    component(g,digits,'cc.Label')._string='—';
+    const maximum = node(g,gauge,'StaminaMaximum');
+    if (!component(g,maximum,'cc.Label')) {
+        g.component(maximum,'cc.Label',{...N.cleanComponent(N.labelTemplate),_string:'/—'});
+        g.component(maximum,N.script('UIValue'),{key:'battle/stamina-maximum',format:'/{value}'});
+    }
+    place(g,maximum,13,-13,32,28);
+    face(g,maximum,20);
+    component(g,maximum,'cc.Label')._outlineWidth=1.4;
+    const piles = [paintedPile(g,'drawPile','draw-gate'), paintedPile(g,'discardPile','discard-descent')];
     const end = named(g,'end-turn'), style = component(g,end,N.script('ButtonPresentation'));
-    place(g,end,592,-226,190,64);
+    place(g,end,610,-228,190,64);
     const surface = style.surface.__id__;
     place(g,surface,0,0,190,64);
     place(g,g.graph[style.focusRing.__id__].node.__id__,0,0,198,72);
     const caption = g.graph[style.caption.__id__];
-    const relief = sprite(g,surface,'TurnPlaque','turn-plaque',0,0,190,64);
+    const relief = sprite(g,surface,'TurnPlaque',null,0,0,172,48);
     before(g,surface,relief,caption.node.__id__);
     style.paintedSurface = N.ref(g.graph.indexOf(component(g,relief,'cc.Sprite')));
     style.transparentSurface = true;
-    place(g,caption.node.__id__,0,0,145,44);
+    place(g,caption.node.__id__,0,0,130,44);
     Object.assign(caption,{_string:'结束回合', _fontSize:24,_lineHeight:30,_enableWrapText:false,
-        _color:N.color('382b3b'),_isBold:true,_enableOutline:false});
+        _color:N.color('f4ebd9'),_isBold:true,_enableOutline:false});
+    const type = N.script('BattleControls');
+    const controls = component(g,g.root,type) ?? g.graph[g.component(g.root,type)];
+    Object.assign(controls, {
+        cardAtlas: N.asset(N.uuid('assets/ashen-labyrinth/interface/card-rarity.plist'),'cc.SpriteAtlas'),
+        flame: N.ref(g.graph.indexOf(component(g,seal,'cc.Sprite'))),
+        stamina: N.ref(g.graph.indexOf(component(g,digits,'cc.Label'))),
+        maximum: N.ref(g.graph.indexOf(component(g,maximum,'cc.Label'))),
+        endTurn: N.ref(g.graph.indexOf(style)),
+        piles,
+    });
+    const hand = named(g,'Hand');
+    g.graph[hand]._lpos=N.vec(0,-450);
+    const { spacing, fanCurve, fanAngle, hoverLift, hoverScale } = N.read('assets/game/core/content/motion.json').cards;
+    Object.assign(component(g,hand,N.script('HandPresentation')), {spacing, fanCurve, fanAngle, hoverLift, hoverScale});
 }
-module.exports = {crest,navigation,tablet,tabletScrim,inventoryTablets,roundLabel,emptyBag,battle};
+module.exports = {crest,navigation,tablet,tabletScrim,inventoryTablets,roundLabel,emptyBag,battle,battleControls};
