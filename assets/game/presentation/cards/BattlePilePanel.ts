@@ -48,7 +48,8 @@ export class BattlePilePanel extends Component {
             }
             const view = this.cards[i];
             const badge = [draw ? '×' + entry.count : '', entry.temporary ? say('temporary') : ''].filter(Boolean).join(' · ');
-            view.show(entry.kind, game, 'pile-inspect-' + index, index === selection, badge, true);
+            view.show(entry.kind, game, 'pile-inspect-' + index, index === selection, badge, true,
+                '', false, undefined, entry.suit);
         }
     }
 }

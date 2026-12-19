@@ -7,6 +7,8 @@ const game = path.resolve(__dirname, '../../assets/game');
 const content = path.join(game, 'core/content');
 const modules = {
     catalog: 'CardCatalog',
+    'suit-cards': 'SuitCards',
+    'suit-face': '../../presentation/cards/SuitFace',
     'game-text': 'GameText',
     'card-text': 'CardText',
     'world-text': 'WorldText',
@@ -39,8 +41,14 @@ for (const [url, name] of tables)
         url
     );
 
+// Read-only game data. The legacy workshop edits only the catalog it can validate.
+const suitTable = path.resolve(content, 'four-suit-cards.json');
+const suitUrl = '/shared/four-suit-cards.js';
+urls.set(suitTable, suitUrl);
+
 // Transpile only explicitly shared sources. Resolve relative imports after type erasure.
 function sharedSource(url, resources) {
+    if (url === suitUrl) return 'export default ' + JSON.stringify(JSON.parse(fs.readFileSync(suitTable, 'utf8'))) + ';';
     const table = tables.get(url);
     if (table)
         return (

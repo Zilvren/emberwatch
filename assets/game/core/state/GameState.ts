@@ -68,4 +68,6 @@ export interface ExtractionMapProgress {
     /** Number of regular/elite battles completed in this map (drives dynamic encounter pool). */
     battlesCompleted: number;
     bossDefeated: boolean;
+    /** One action per visited campfire. Cleared when leaving the active room. */
+    restAction?: 'heal' | 'upgrade' | 'remove';
 }

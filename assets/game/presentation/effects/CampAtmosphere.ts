@@ -1,94 +1,130 @@
-import { pigment, inkColor } from '../Palette';
-import { _decorator, Color, Component, game, Graphics, Material, Sprite, Vec4 } from 'cc';
+import {
+    _decorator,
+    Color,
+    Component,
+    game,
+    Graphics,
+    Label,
+    Node,
+    SpriteFrame,
+    UITransform,
+} from 'cc';
+import { ButtonAction } from '../ui/ButtonAction';
 import { ButtonPresentation } from '../ui/ButtonPresentation';
-import type { ButtonState } from '../ui/ButtonStyle';
 const { ccclass, property, requireComponent } = _decorator;
-const illumination: Record<ButtonState, number> = { normal: 0, disabled: 0, hover: 1, focus: 1, pressed: 1.35 };
 
 @ccclass('CampAtmosphere')
 @requireComponent(Graphics)
 export class CampAtmosphere extends Component {
-    @property(Sprite) painting: Sprite | null = null;
+    @property(SpriteFrame) landscape: SpriteFrame = null!;
+    @property(SpriteFrame) square: SpriteFrame = null!;
+    @property(SpriteFrame) tall: SpriteFrame = null!;
+    @property(SpriteFrame) wide: SpriteFrame = null!;
+    stars: { x: number; y: number }[] = [];
     @property(ButtonPresentation) gate: ButtonPresentation | null = null;
     @property(ButtonPresentation) keeper: ButtonPresentation | null = null;
     @property(ButtonPresentation) bench: ButtonPresentation | null = null;
     @property(ButtonPresentation) warehouse: ButtonPresentation | null = null;
     @property(ButtonPresentation) journal: ButtonPresentation | null = null;
-    @property(Sprite) journalArt: Sprite | null = null;
-    private material: Material | null = null;
-    private sparks!: Graphics;
-    private readonly light = new Vec4();
-    private readonly paperTint = new Color();
-    private readonly motion = new Vec4();
+    @property(Node) journalAnchor: Node | null = null;
     private elapsed = 0;
-    private frameTime = 0;
-    private readonly ink = inkColor(pigment.CampAtmosphere.ink);
+    private tick = 0;
+    private readonly states = new Map<ButtonPresentation, string>();
     private media: MediaQueryList | null = null;
-    private previousCursor: string | null = null;
+    private cursor: string | null = null;
+    private readonly light = new Color(225, 235, 255, 0);
 
     onLoad(): void {
-        this.sparks = this.getComponent(Graphics)!;
-        this.material = this.painting?.getMaterialInstance(0) ?? null;
-        this.media = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)');
+        this.media =
+            typeof matchMedia === 'undefined'
+                ? null
+                : matchMedia('(prefers-reduced-motion: reduce)');
     }
-
     onEnable(): void {
-        this.media?.addEventListener('change', this.draw);
-        this.draw();
+        this.states.clear();
+        this.update(0.05);
     }
-
     onDisable(): void {
-        this.media?.removeEventListener('change', this.draw);
         this.point(false);
-        this.sparks.clear();
     }
-
-    update(dt: number): void {
-        if (!this.media?.matches) this.elapsed += dt;
-        this.frameTime += dt;
-        if (this.frameTime < 1 / 30) return;
-        this.frameTime %= 1 / 30;
-        this.draw();
-    }
-
     private point(over: boolean): void {
         const style = game.canvas?.style;
         if (!style) return;
-        if (over && this.previousCursor === null) {
-            this.previousCursor = style.cursor;
+        if (over && this.cursor === null) {
+            this.cursor = style.cursor;
             style.cursor = 'pointer';
-        } else if (!over && this.previousCursor !== null) {
-            style.cursor = this.previousCursor;
-            this.previousCursor = null;
+        } else if (!over && this.cursor !== null) {
+            style.cursor = this.cursor;
+            this.cursor = null;
         }
     }
-
-    private draw = (): void => {
-        const keeper = this.keeper?.state ?? 'disabled', bench = this.bench?.state ?? 'disabled';
-        const warehouse = this.warehouse?.state ?? 'disabled', journal = this.journal?.state ?? 'disabled';
-        const gate = this.gate?.state ?? 'disabled';
-        this.point(gate === 'hover' || keeper === 'hover' || bench === 'hover' || warehouse === 'hover' || journal === 'hover');
-        this.light.set(illumination[keeper], illumination[bench], illumination[warehouse], 0);
-        if (this.journalArt) {
-            const amount = Math.min(1, illumination[journal]);
-            this.paperTint.set(223 + 32 * amount, 197 + 58 * amount, 174 + 71 * amount, 255);
-            this.journalArt.color = this.paperTint;
+    update(dt: number): void {
+        this.elapsed += dt;
+        this.tick += dt;
+        if (this.tick < 1 / 24) return;
+        this.tick = 0;
+        let hovering = false;
+        for (const button of [this.gate, this.keeper, this.bench, this.warehouse, this.journal]) {
+            if (!button) continue;
+            const state = button.state;
+            hovering ||= state === 'hover';
+            if (this.states.get(button) === state) continue;
+            this.states.set(button, state);
+            this.sign(
+                button,
+                state === 'pressed' || state === 'hover' || state === 'focus',
+                state === 'pressed'
+            );
         }
-        const reduced = this.media?.matches;
-        const t = reduced ? 0 : this.elapsed;
-        this.motion.set(t, reduced ? 0 : 1, 0.7 * Math.sin(t * 1.45) + 0.3 * Math.sin(t * 2.35), illumination[gate]);
-        this.material?.setProperty('fireMotion', this.motion);
-        this.material?.setProperty('stationLight', this.light);
-        const g = this.sparks;
+        this.point(hovering);
+        const sky = this.getComponent(Graphics)!;
+        sky.clear();
+        if (this.media?.matches) return;
+        this.stars.forEach(({ x, y }, i) => {
+            const pulse = Math.max(0, Math.sin(this.elapsed * (1.12 + 0.07 * i) + i * 1.57));
+            if (pulse < 0.2) return;
+            this.light.a = Math.floor(156 * pulse * pulse);
+            sky.fillColor = this.light;
+            sky.circle(x, y, 0.9 + pulse * 0.85);
+            sky.fill();
+        });
+    }
+    private sign(button: ButtonPresentation, lit: boolean, down: boolean): void {
+        const caption = button.getComponent(ButtonAction)?.caption;
+        if (!caption) return;
+        const surface = caption.node.parent!;
+        const g = surface.getComponent(Graphics)!;
+        const size = surface.getComponent(UITransform)!;
+        const gate = button === this.gate;
+        const w = size.width / 2,
+            h = size.height / 2;
+        const contour = (inset: number) => {
+            const x = w - inset,
+                y = h - inset;
+            g.moveTo(-x, 0);
+            g.lineTo(-x + 9, y);
+            g.lineTo(x - 9, y);
+            g.lineTo(x, 0);
+            g.lineTo(x - 9, -y);
+            g.lineTo(-x + 9, -y);
+            g.close();
+        };
         g.clear();
-        if (reduced) return;
-        const cycle = Math.floor(t / 9);
-        const breeze = Math.sin(cycle * 2.4);
-        const life = (t % 9 - 3 - 1.5 * breeze) / 1.8;
-        if (life <= 0 || life >= 1) return;
-        this.ink.a = Math.round(78 * Math.sin(life * Math.PI));
-        g.fillColor = this.ink;
-        g.ellipse(12 * breeze + 4 * life, 76 + 38 * life, 0.85, 1.3);
+        g.fillColor = lit ? new Color(67, 49, 40, 238) : new Color(13, 16, 25, gate ? 141 : 184);
+        contour(0);
         g.fill();
-    };
+        g.lineWidth = gate ? 1.6 : 1;
+        g.strokeColor = new Color(220, 183, 130, lit ? 252 : gate ? 176 : 124);
+        contour(1);
+        g.stroke();
+        if (gate || lit) {
+            g.strokeColor = new Color(230, 206, 163, lit ? 130 : 68);
+            contour(4);
+            g.stroke();
+        }
+        caption.node.setPosition(0, down ? -1 : 1);
+        caption.color = lit ? new Color(255, 240, 203) : new Color(237, 223, 197);
+        caption.fontFamily = '"Noto Serif SC", "STSong", "SimSun", serif';
+        caption.horizontalAlign = Label.HorizontalAlign.CENTER;
+    }
 }

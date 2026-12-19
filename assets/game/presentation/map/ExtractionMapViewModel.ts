@@ -1,4 +1,6 @@
 import type { GameReadModel } from '../../core/GameReadModel';
+import { isSuitScenario } from '../../core/content/SuitExpedition';
+import { portraitMapLayout, type PortraitMapLayout } from './PortraitMapLayout';
 import {
     adjacentEdges,
     ExtractionNode,
@@ -112,6 +114,7 @@ export interface GatePreviewPopupView {
 }
 
 export interface ParchmentMapViewModel {
+    readonly portrait?: PortraitMapLayout;
     readonly designWidth: number;
     readonly designHeight: number;
     readonly fitScale: number;
@@ -154,8 +157,6 @@ const SCROLL_X = -29;
 const SCROLL_Y = -9;
 const SCROLL_W = 926;
 const SCROLL_H = 734;
-const CENTER_X = SCROLL_X;
-const CENTER_Y = SCROLL_Y;
 const RADIUS_X = 680;
 const RADIUS_Y = 530;
 const WORLD_HALF_W = RADIUS_X + 110;
@@ -191,13 +192,22 @@ export function buildParchmentMapView(
     const ext = game.extractionMap;
     if (!ext) return null;
 
+    const canChallengeBoss = !readonly && game.phase === 'map' && canChallengeBossAtCurrentNode(ext);
+    const canExtract = !readonly && game.phase === 'map' && canExtractAtCurrentNode(ext);
+    const portrait = viewportHeight > viewportWidth && isSuitScenario(game.scenario)
+        ? portraitMapLayout(viewportWidth, viewportHeight, readonly, canExtract || canChallengeBoss)
+        : undefined;
+    const centerX = portrait ? 0 : SCROLL_X;
+    const centerY = portrait?.scrollY ?? SCROLL_Y;
+    const scrollWidth = portrait?.scrollWidth ?? SCROLL_W;
+    const scrollHeight = portrait?.scrollHeight ?? SCROLL_H;
     const vw = Math.max(640, viewportWidth);
     const vh = Math.max(480, viewportHeight);
-    const fitScale = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+    const fitScale = portrait?.fitScale ?? Math.min(vw / DESIGN_W, vh / DESIGN_H);
 
     const project = (node: ExtractionNode) => ({
-        x: CENTER_X + node.x * RADIUS_X,
-        y: CENTER_Y + node.y * RADIUS_Y,
+        x: centerX + node.x * RADIUS_X,
+        y: centerY + node.y * RADIUS_Y,
     });
 
     const preview =
@@ -287,8 +297,9 @@ export function buildParchmentMapView(
             const ux = vx / vLen;
             const uy = vy / vLen;
             // Place the compact danger pill slightly outward toward the sealed side so it never covers Boss/nodes.
-            const badgeDx = Math.abs(ux) >= Math.abs(uy) ? (ux >= 0 ? 38 : -38) : ux * 18;
-            const badgeDy = Math.abs(uy) > Math.abs(ux) ? (uy >= 0 ? 28 : -28) : uy * 12;
+            const badgeX = portrait ? 48 : 38, badgeY = portrait ? 36 : 28;
+            const badgeDx = Math.abs(ux) >= Math.abs(uy) ? (ux >= 0 ? badgeX : -badgeX) : ux * 18;
+            const badgeDy = Math.abs(uy) > Math.abs(ux) ? (uy >= 0 ? badgeY : -badgeY) : uy * 12;
 
             edges.push({
                 id: edge.id,
@@ -331,8 +342,8 @@ export function buildParchmentMapView(
             sx += p.x;
             sy += p.y;
         }
-        const cx = sectorNodes.length ? sx / sectorNodes.length : CENTER_X;
-        const cy = sectorNodes.length ? sy / sectorNodes.length : CENTER_Y;
+        const cx = sectorNodes.length ? sx / sectorNodes.length : centerX;
+        const cy = sectorNodes.length ? sy / sectorNodes.length : centerY;
 
         const isCore = sector.ring === 'core';
         const puffCenters: FogPuffView[] = [];
@@ -342,8 +353,8 @@ export function buildParchmentMapView(
             // Angular arc cover wisps eliminate gaps/donut holes across hidden subregions in expanded world space.
             for (const k of [0.2, 0.5, 0.8]) {
                 const ang = sector.angleStart + (sector.angleEnd - sector.angleStart) * k;
-                const wx = CENTER_X + Math.cos(ang) * RADIUS_X * rm;
-                const wy = CENTER_Y + Math.sin(ang) * RADIUS_Y * rm;
+                const wx = centerX + Math.cos(ang) * RADIUS_X * rm;
+                const wy = centerY + Math.sin(ang) * RADIUS_Y * rm;
                 puffCenters.push({
                     x: wx,
                     y: wy,
@@ -408,13 +419,13 @@ export function buildParchmentMapView(
         if (gate) {
             const popW = 264;
             const popH = 166;
-            const preferRight = gate.x < SCROLL_X + 120;
+            const preferRight = gate.x < centerX + 120;
             let px = gate.x + (preferRight ? 158 : -158);
             let py = gate.y + (gate.y < 0 ? 70 : -70);
-            const minX = SCROLL_X - SCROLL_W / 2 + popW / 2 + 24;
-            const maxX = SCROLL_X + SCROLL_W / 2 - popW / 2 - 24;
-            const minY = SCROLL_Y - SCROLL_H / 2 + popH / 2 + 24;
-            const maxY = SCROLL_Y + SCROLL_H / 2 - popH / 2 - 24;
+            const minX = centerX - scrollWidth / 2 + popW / 2 + 24;
+            const maxX = centerX + scrollWidth / 2 - popW / 2 - 24;
+            const minY = centerY - scrollHeight / 2 + popH / 2 + 24;
+            const maxY = centerY + scrollHeight / 2 - popH / 2 - 24;
             px = Math.max(minX, Math.min(maxX, px));
             py = Math.max(minY, Math.min(maxY, py));
             const targetDanger = preview.targetDanger ?? gate.targetDanger;
@@ -441,35 +452,38 @@ export function buildParchmentMapView(
         }
     }
 
-    const currentPos = posById.get(ext.currentNodeId) ?? { x: CENTER_X, y: CENTER_Y };
+    const currentPos = posById.get(ext.currentNodeId) ?? { x: centerX, y: centerY };
 
     return {
-        designWidth: DESIGN_W,
-        designHeight: DESIGN_H,
+        ...(portrait ? { portrait } : {}),
+        designWidth: portrait?.designWidth ?? DESIGN_W,
+        designHeight: portrait?.designHeight ?? DESIGN_H,
         fitScale,
-        scrollX: SCROLL_X,
-        scrollY: SCROLL_Y,
-        scrollWidth: SCROLL_W,
-        scrollHeight: SCROLL_H,
-        centerX: CENTER_X,
-        centerY: CENTER_Y,
+        scrollX: centerX,
+        scrollY: centerY,
+        scrollWidth,
+        scrollHeight,
+        centerX,
+        centerY,
         radiusX: RADIUS_X,
         radiusY: RADIUS_Y,
         worldHalfWidth: WORLD_HALF_W,
         worldHalfHeight: WORLD_HALF_H,
-        overviewZoom: OVERVIEW_ZOOM,
+        overviewZoom: portrait
+            ? Math.floor(1000 * Math.min(scrollWidth / (WORLD_HALF_W * 2), scrollHeight / (WORLD_HALF_H * 2))) / 1000
+            : OVERVIEW_ZOOM,
         currentNodeId: ext.currentNodeId,
         currentNodeX: currentPos.x,
         currentNodeY: currentPos.y,
-        legendX: LEGEND_X,
-        legendY: LEGEND_Y,
-        legendWidth: LEGEND_W,
-        legendHeight: LEGEND_H,
+        legendX: portrait ? 0 : LEGEND_X,
+        legendY: portrait?.scrollY ?? LEGEND_Y,
+        legendWidth: portrait?.legendWidth ?? LEGEND_W,
+        legendHeight: portrait?.legendHeight ?? LEGEND_H,
         bossDegree: ext.map.bossDegree,
         battlesCompleted: ext.battlesCompleted,
         bossDefeated: ext.bossDefeated,
-        canChallengeBoss: !readonly && game.phase === 'map' && canChallengeBossAtCurrentNode(ext),
-        canExtract: !readonly && game.phase === 'map' && canExtractAtCurrentNode(ext),
+        canChallengeBoss,
+        canExtract,
         canDescend:
             !readonly &&
             game.phase === 'map' &&

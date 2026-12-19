@@ -1,0 +1,87 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { createEditorServer } = require('../tools/card-editor-server.cjs');
+const { names, validateSuitData, inspect } = require('../tools/check-suit-content.cjs');
+const { previewBundle } = require('../tools/card-editor/preview.cjs');
+const source = path.resolve(__dirname, '../assets/game/core/content');
+
+test('the workshop checks card identity, all four distributions and progression data as one set', () => {
+    assert.deepEqual(inspect().failures, []);
+    const data = Object.fromEntries(
+        names.map((key) => [
+            key,
+            JSON.parse(fs.readFileSync(path.join(source, key + '.json'), 'utf8')),
+        ])
+    );
+    const copy = structuredClone(data);
+    copy['four-suit-cards'][0].cost = -1;
+    assert.ok(validateSuitData(copy).length > 0);
+    data['suit-expedition'].rareOffer = [0.5, 0.2];
+    assert.ok(validateSuitData(data).includes('rareOffer'));
+});
+
+test('numeric drafts, conflicts and backups stay inside the four-suit working copy', async (t) => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'the-end-suit-numeric-'));
+    const backupDirectory = path.join(work, 'backups');
+    for (const key of names)
+        fs.copyFileSync(path.join(source, key + '.json'), path.join(work, key + '.json'));
+    const app = createEditorServer({ suitDirectory: work, backupDirectory });
+    t.after(async () => {
+        await new Promise((resolve) => app.close(resolve));
+        assert.equal(path.dirname(work), path.resolve(os.tmpdir()));
+        assert.ok(path.basename(work).startsWith('the-end-suit-numeric-'));
+        fs.rmSync(work, { recursive: true, force: true });
+    });
+    app.listen(0, '127.0.0.1');
+    await once(app, 'listening');
+    const base = 'http://127.0.0.1:' + app.address().port;
+    const url = base + '/api/four-suit';
+    const save = (data) =>
+        fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+        });
+    const before = await (await fetch(url)).json();
+    assert.equal((await fetch(base + '/four-suit')).status, 200);
+    assert.equal((await fetch(base + '/four-suit.js')).status, 200);
+    const key = 'suit-expedition';
+    const edit = structuredClone(before[key]);
+    edit.catalog.startingHealth = 76;
+    const cards = structuredClone(before['four-suit-cards']);
+    cards.catalog[0].damage[0] = 7;
+    const updated = await save({ [key]: edit, 'four-suit-cards': cards });
+    assert.equal(updated.status, 200);
+    const result = await updated.json();
+    assert.equal(result[key].catalog.startingHealth, 76);
+    assert.equal(result['four-suit-cards'].catalog[0].damage[0], 7);
+    assert.equal(result['suit-enemies'].revision, before['suit-enemies'].revision);
+    assert.equal((await save({ [key]: edit })).status, 409);
+    result[key].catalog.startingHealth = 5;
+    assert.equal((await save({ [key]: result[key] })).status, 422);
+    result['four-suit-cards'].catalog[0].name = 'change';
+    assert.equal((await save({ 'four-suit-cards': result['four-suit-cards'] })).status, 422);
+    assert.equal((await save({ outside: { catalog: 1 } })).status, 400);
+    assert.equal(fs.readdirSync(path.join(backupDirectory, 'four-suit')).length, 2);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(work, key + '.json'))).startingHealth, 76);
+});
+
+test('four-suit preview replaces only the requested four data modules in the build response', () => {
+    const bundle = [...names, 'limits']
+        .map(
+            (k) =>
+                'System.register("chunks:///_virtual/' +
+                k +
+                '.json.js",[],function(){return {execute:function(){}}});'
+        )
+        .join('\n');
+    const demo = Object.fromEntries(names.map((k) => [k, { catalog: { example: 42 } }]));
+    const result = previewBundle(bundle, demo, names);
+    assert.equal((result.match(/example/g) || []).length, 4);
+    assert.ok(result.includes(bundle.split('\n').at(-1)));
+    assert.throws(() => previewBundle('', demo, names));
+});

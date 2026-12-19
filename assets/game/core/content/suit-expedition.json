@@ -1,0 +1,11 @@
+{
+  "startingHealth": 64,
+  "initialSupplies": 10,
+  "recovery": 22,
+  "emergencyStamina": 2,
+  "lowEntryBonus": 1,
+  "lowBonusInterval": 2,
+  "vulnerablePercent": 150,
+  "rareOffer": [0.08, 0.25],
+  "bossRareChance": 1
+}

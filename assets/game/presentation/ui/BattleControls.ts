@@ -20,7 +20,9 @@ import {
     sliceAtlasFrame,
 } from '../cards/CardFaceAssets';
 import { DeckStackGraphic } from '../primitives/DeckStackGraphic';
+import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { ButtonPresentation } from './ButtonPresentation';
+import { UIValue } from './UIValue';
 
 const { ccclass, property } = _decorator;
 const metal = pigment.BattleControls;
@@ -130,6 +132,111 @@ function lettering(label: Label, number = false): void {
     label.enableShadow = true;
 }
 
+const meterFont = 'Georgia, "Noto Serif SC", "Source Han Serif SC", "SimSun", serif';
+const finishedMeters = new WeakSet<Node>();
+
+function meterText(node: Node, size: number, color: string): void {
+    const label = node.getComponent(Label)!;
+    applySerifFont(label, meterFont);
+    label.fontSize = size;
+    label.lineHeight = size + 4;
+    label.enableOutline = true;
+    label.outlineWidth = 1.15;
+    label.outlineColor = new Color(26, 17, 15, 234);
+    label.color = inkColor(color);
+    const value = node.getComponent(UIValue);
+    if (value) {
+        value.normalColor = inkColor(color);
+        value.alertColor = new Color(255, 211, 173);
+    }
+}
+
+function detail(parent: Node, name: string, index: number): Graphics {
+    const node = parent.getChildByName(name) ?? new Node(name);
+    node.layer = parent.layer;
+    node.parent = parent;
+    node.setSiblingIndex(index);
+    const g = node.getComponent(Graphics) ?? node.addComponent(Graphics);
+    g.clear();
+    return g;
+}
+
+function armor(shield: Node): void {
+    shield.getChildByName('PaintedShield')!.active = false;
+    const g = detail(shield, 'GuardMetal', 0);
+    const face = (s: number, color: string) => {
+        g.fillColor = inkColor(color);
+        g.moveTo(0, 30 * s);
+        g.lineTo(23 * s, 19 * s);
+        g.lineTo(21 * s, -2 * s);
+        g.bezierCurveTo(20 * s, -12 * s, 10 * s, -24 * s, 0, -30 * s);
+        g.bezierCurveTo(-10 * s, -24 * s, -20 * s, -12 * s, -21 * s, -2 * s);
+        g.lineTo(-23 * s, 19 * s);
+        g.close();
+        g.fill();
+    };
+    face(1, '#241e1c');
+    face(.94, '#a67f51');
+    face(.86, '#232325');
+    face(.78, '#464548');
+    g.fillColor = new Color(255, 244, 216, 19);
+    g.moveTo(0, 23);
+    g.lineTo(-17, 14);
+    g.lineTo(-16, -2);
+    g.lineTo(0, -22);
+    g.close();
+    g.fill();
+    g.lineWidth = 1.4;
+    g.strokeColor = new Color(225, 195, 144);
+    g.moveTo(-20, 14);
+    g.lineTo(-20, 17);
+    g.lineTo(0, 27);
+    g.lineTo(20, 17);
+    g.stroke();
+    meterText(shield.getChildByName('battle-text4')!, 25, '#f9edd9');
+}
+
+/** The prefab's progress track still owns the exact HP fraction. A fixed
+ * bronze bezel and two small reflected edges remain in place as the fill moves. */
+export function finishBattleMeter(group: Node, side: 'health' | 'enemy'): void {
+    if (finishedMeters.has(group)) return;
+    finishedMeters.add(group);
+    const paint = (part: string, color: string) => {
+        const shape = group.getChildByName(side + part)!.getComponent(ShapeGraphic)!;
+        shape.fill = inkColor(color);
+        shape.redraw();
+    };
+    paint('Bezel', '#94734e');
+    paint('Recess', '#211b1b');
+    paint('Track', '#301d20');
+    paint('Fill', '#882e33');
+    const fill = group.getChildByName(side + 'Fill')!;
+    const g = detail(group, 'GaugeLight', fill.getSiblingIndex() + 1);
+    g.fillColor = new Color(245, 172, 132, 47);
+    g.rect(-78, 7, 156, 2);
+    g.fill();
+    g.fillColor = new Color(33, 10, 15, 72);
+    g.rect(-78, -10, 156, 4);
+    g.fill();
+    g.strokeColor = new Color(223, 187, 134, 185);
+    g.lineWidth = 1;
+    g.moveTo(-80, 10);
+    g.lineTo(-76, 13.5);
+    g.lineTo(76, 13.5);
+    g.lineTo(80, 10);
+    g.stroke();
+    meterText(group.getChildByName(side === 'health' ? 'battle-text3' : 'battle-text5')!, 19, '#fff1de');
+    if (side === 'enemy') {
+        meterText(group.getChildByName('banner-text1')!, 21, '#f4ebd9');
+    } else {
+        armor(group.getChildByName('ArmorShield')!);
+        const warning = group.getChildByName('CriticalWarning')!;
+        warning.getChildByName('StatIcon')!.active = false;
+        warning.getComponent(Label)!.enabled = true;
+        meterText(warning, 17, '#ffd9b5');
+    }
+}
+
 /** The battle HUD shares the hand's iron flame, cut corners and reading surface.
  * Native pile and button nodes still own their counters, focus, gestures and flight anchors. */
 @ccclass('BattleControls')
@@ -187,7 +294,14 @@ export class BattleControls extends Component {
     setStamina(remaining: number, maximum: number): void {
         const sprites = getAtlasSprites(this.cardAtlas)!;
         this.flame.spriteFrame = remaining > 0 ? sprites.flameActive : sprites.flameBlocked;
-        this.stamina.node.setPosition(maximum >= 10 ? -15 : -10, -7);
-        this.maximum.node.setPosition(remaining >= 10 ? 17 : 13, -13);
+        const digits = String(remaining).length;
+        const wideLimit = maximum >= 10;
+        const amount = digits > 1 ? 39 : 26, limit = wideLimit ? 34 : 25;
+        meterText(this.stamina.node, digits > 1 ? 30 : 36, '#fff2d8');
+        meterText(this.maximum.node, wideLimit ? 18 : 21, '#efdab8');
+        this.stamina.getComponent(UITransform)!.setContentSize(amount, 48);
+        this.maximum.getComponent(UITransform)!.setContentSize(limit, 31);
+        this.stamina.node.setPosition(-limit / 2, -6);
+        this.maximum.node.setPosition(amount / 2, -11);
     }
 }

@@ -5,7 +5,7 @@ import {
 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from '../ui/ButtonAction';
-import { visibleRouteMap, type RouteChoice, type RouteMapModel } from './RouteMapModel';
+import { suitMapGuidance, visibleRouteMap, type RouteChoice, type RouteMapModel } from './RouteMapModel';
 import { RoutePoint } from './RoutePoint';
 import { ParchmentOnionMap } from './ParchmentOnionMap';
 import { drawChoiceFocus, drawChoiceImprint, drawChoiceShadow, drawFootsteps } from './TrailEngraving';
@@ -39,6 +39,7 @@ export class RouteMap extends Component {
     private offerKey = '';
     private landmark: RoutePoint | null = null;
     private onion: ParchmentOnionMap | null = null;
+    private exitGuide: Label | null = null;
     private lastGame: GameReadModel | null = null;
     private lastSelectedGate = '';
 
@@ -68,6 +69,7 @@ export class RouteMap extends Component {
             this.renderExtractionOnion(game, readonly, selectedGateEdgeId);
             return;
         }
+        if (this.onion?.portraitLayout) this.close?.node.setScale(1, 1, 1);
         if (this.onion) this.onion.node.active = false;
         if (this.scroll) this.scroll.node.active = true;
         if (!this.content || !this.pointPrefab) return;
@@ -169,16 +171,57 @@ export class RouteMap extends Component {
             this.onion = host.addComponent(ParchmentOnionMap);
         }
         this.onion.refresh(game, readonly, selectedGateEdgeId);
+        this.renderExitGuide(selectedGateEdgeId ? '' : suitMapGuidance(game, readonly));
         if (this.close) {
             this.close.node.active = readonly;
             if (readonly) {
-                const rect = view.getViewportRect();
-                const design = view.getVisibleSize();
-                const width = design.width + (2 * rect.x) / view.getScaleX();
-                const height = design.height + (2 * rect.y) / view.getScaleY();
-                this.close.node.setPosition(width / 2 - 58, height / 2 - 24);
+                const portrait = this.onion.portraitLayout;
+                if (portrait) {
+                    const scale = portrait.fitScale * 68 / this.close.node.getComponent(UITransform)!.height;
+                    this.close.node.setScale(scale, scale, 1);
+                    this.close.node.setPosition(portrait.closeX * portrait.fitScale, portrait.closeY * portrait.fitScale);
+                } else {
+                    const rect = view.getViewportRect();
+                    const design = view.getVisibleSize();
+                    const width = design.width + (2 * rect.x) / view.getScaleX();
+                    const height = design.height + (2 * rect.y) / view.getScaleY();
+                    this.close.node.setScale(1, 1, 1);
+                    this.close.node.setPosition(width / 2 - 58, height / 2 - 24);
+                }
                 this.close.node.setSiblingIndex(this.node.children.length - 1);
             }
+        }
+    }
+    /** The fixed legend margin stays outside the player's draggable, zoomable map. */
+    private renderExitGuide(text: string): void {
+        if (!this.exitGuide && text) {
+            const stage = this.onion!.node.getChildByName('OnionStage')!;
+            const guide = new Node('ExitGuide');
+            guide.layer = stage.layer;
+            guide.parent = stage;
+            guide.addComponent(UITransform).setContentSize(232, 92);
+            guide.setPosition(551, -319);
+            const label = this.exitGuide = guide.addComponent(Label);
+            label.fontFamily = 'Microsoft YaHei';
+            label.fontSize = 18;
+            label.lineHeight = 26;
+            label.overflow = Label.Overflow.SHRINK;
+            label.enableWrapText = false;
+            label.horizontalAlign = Label.HorizontalAlign.CENTER;
+            label.color = new Color(251, 229, 179);
+            label.enableOutline = true;
+            label.outlineWidth = 2;
+            label.outlineColor = new Color(39, 25, 19);
+        }
+        if (this.exitGuide) {
+            const portrait = this.onion?.portraitLayout;
+            const guide = this.exitGuide.node;
+            guide.getComponent(UITransform)!.setContentSize(portrait ? 450 : 232, portrait ? 76 : 92);
+            guide.setPosition(portrait ? 0 : 551, portrait?.guideY ?? -319);
+            this.exitGuide.fontSize = portrait ? 20 : 18;
+            this.exitGuide.lineHeight = portrait ? 24 : 26;
+            this.exitGuide.node.active = !!text;
+            this.exitGuide.string = text;
         }
     }
     private resize(): void {

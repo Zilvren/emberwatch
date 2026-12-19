@@ -3,6 +3,7 @@ import { pigment, inkColor } from '../Palette';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { phrases } from '../../core/content/GameText';
 import { Graphics, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
+import { isSuitScenario, expeditionStamina } from '../../core/content/SuitExpedition';
 import { entryTier } from '../../core/content/EntryTiers';
 import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
@@ -88,7 +89,10 @@ export class PlayerControls {
             if (!action.node.activeInHierarchy || !action.caption?.node.active) continue;
             const caption = action.caption.string;
             const tier = action.actionId.startsWith('entry-tier-') ? entryTier(action.actionId.slice(11)) : undefined;
-            const key = tier ? symbols['tier-cost'] : symbolFor(action, caption, game, muted);
+            const textOnly = isSuitScenario(game.scenario) && (!!tier || [
+                'entry-confirm','reward-confirm','discover-confirm','rewards-done','modal-confirm'
+            ].indexOf(action.actionId) >= 0);
+            const key = textOnly ? undefined : tier ? symbols['tier-cost'] : symbolFor(action, caption, game, muted);
             let visual = this.visuals.get(action);
             if (!key) {
                 if (visual) {
@@ -146,7 +150,7 @@ export class PlayerControls {
                     amount.color = action.caption!.color;
                 };
                 place(icon, number, 16, tier.cost);
-                place(energy.icon, energy.number, -16, tier.stamina);
+                place(energy.icon, energy.number, -16, expeditionStamina(tier.id, isSuitScenario(game.scenario)));
                 continue;
             }
             const quantity = action.quantity === undefined ? '' : String(action.quantity);

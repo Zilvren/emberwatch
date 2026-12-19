@@ -9,6 +9,7 @@ import {
     playableCard,
     runtimeCardDefinitions,
 } from './CardCatalog';
+import { SUIT_CARDS, SUIT_POOL, SUIT_STARTER } from './SuitCards';
 import type { FistFinisher, FistMove } from './FistCards';
 
 interface FistCardSet {
@@ -51,6 +52,27 @@ export function createGameContent(draft?: Catalog): GameContent {
     return content;
 }
 
+/** Select a run's deck once. Shared supply items remain editable in the workshop. */
+export function fourSuitContent(content: GameContent, starter = SUIT_STARTER): GameContent {
+    if (content.catalog.labyrinth?.discoveryPool === SUIT_POOL && starter === SUIT_STARTER) return content;
+    const catalog: Catalog = {
+        version: content.catalog.version,
+        cards: [...SUIT_CARDS, ...content.catalog.cards.filter(card => card.role === 'supply')],
+        fixedReward: SUIT_POOL[0],
+        recipes: [],
+        labyrinth: { starter, discoveryPool: SUIT_POOL },
+    };
+    const starters: string[] = [];
+    for (const kind of Object.keys(starter)) {
+        for (let copy = 0; copy < starter[kind]; copy++) starters.push(kind);
+    }
+    return freezeData({
+        enemies: content.enemies, catalog, cards: content.cards,
+        initialDeck: starters, rewardPool: SUIT_POOL, rewardWeights: content.rewardWeights,
+        supplyPool: content.supplyPool,
+    });
+}
+
 function compile(catalog: Catalog, enemies: EnemyCatalog): GameContent {
     const cards: Record<CardKind, CardDefinition> = Object.create(null),
         rewardPool: CardKind[] = [],
@@ -72,6 +94,8 @@ function compile(catalog: Catalog, enemies: EnemyCatalog): GameContent {
         if (card.reward) (card.role === 'supply' ? supplyPool : rewardPool).push(card.id);
         for (let n = 0; n < card.initialCount; n++) initialDeck.push(card.id);
     }
+    // Both codecs must be able to recognize a saved card before loading a chapter.
+    for (const card of SUIT_CARDS) cards[card.id] = card;
     return Object.freeze({
         enemies,
         catalog,

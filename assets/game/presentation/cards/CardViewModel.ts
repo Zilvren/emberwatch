@@ -4,6 +4,8 @@ import artwork from '../../core/content/artwork.json';
 import motion from '../../core/content/motion.json';
 import { ART_IDS, BLOOD_EROSION_PERCENT, CARD, CardDefinition, effectSummary, generatedCards, hasCardCondition, labyrinthCardRarity, playableCard, type CardConditionState, type CardRarity, type LabyrinthCatalog } from '../../core/content/CardCatalog';
 import type { CardDesignReference } from './CardDesignReference';
+import { suitCard } from '../../core/content/SuitCards';
+import { suitFace, type SuitFaceContext, type SuitMark } from './SuitFace';
 import { phrases } from '../../core/content/GameText';
 const say = phrases('CardViewModel');
 
@@ -67,6 +69,7 @@ interface DisplayInput {
     conditionState: CardConditionState;
     keywords: string[];
     tooltips: CardTooltipEntry[];
+    suitMark?: SuitMark;
 }
 function keywordDescription(id: string, erosionPercent = BLOOD_EROSION_PERCENT) {
     return id === 'blood-erosion'
@@ -76,7 +79,7 @@ function keywordDescription(id: string, erosionPercent = BLOOD_EROSION_PERCENT) 
 function displayModel(input: DisplayInput, erosionPercent?: number) {
     const index = CARD_ART_IDS.indexOf(input.art);
     const labels = input.keywords.map((id) => keywordLabels[id] ?? id);
-    const keywordText = input.keywords
+    const keywordText = input.suitMark ? '' : input.keywords
         .map((id) => `${keywordLabels[id] ?? id}：${keywordDescription(id, erosionPercent)}`)
         .join('\n');
     return {
@@ -123,6 +126,7 @@ export interface CardViewOptions {
     cost?: number;
     rageReady?: boolean;
     conditionState?: CardConditionState;
+    suit?: SuitFaceContext;
 }
 
 /** Compatibility adapter for the existing teaching catalog and web editor. */
@@ -132,6 +136,33 @@ export function cardViewModel(
     costUnit = say('costUnit'),
     options: CardViewOptions = {}
 ): CardDisplayModel {
+    const printed = suitCard(data.id);
+    if (printed) {
+        const face = suitFace(printed, options.suit);
+        const state = face.mark.onSuit;
+        return displayModel({
+            id: data.id,
+            title: face.title,
+            tag: data.tag,
+            frameType: printed.type === 'power' ? 'weapon' : printed.type === 'attack' ? 'attack' : 'skill',
+            plaqueLabel: face.plaqueLabel,
+            cost: options.suit?.preview?.cost ?? options.cost ?? face.cost,
+            costUnit: say('costUnit'),
+            showCost: true,
+            effect: face.effect,
+            description: face.description,
+            fullDescription: face.fullDescription,
+            weight: '',
+            art: data.art,
+            rarity: data.rarity,
+            accent: data.color,
+            temporary: face.mark.temporary,
+            conditionState: state === undefined ? 'none' : state ? 'ready' : 'unmet',
+            keywords: face.keywords,
+            tooltips: face.tooltips.slice(0, motion.cards.tooltipCount),
+            suitMark: face.mark,
+        });
+    }
     const textRules=options.textRules ?? limits;
     data = playableCard(displayCard(data,definitions,undefined,textRules));
     const { labyrinth = true, damage, cost } = options;

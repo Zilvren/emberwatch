@@ -41,9 +41,9 @@ function curve(t: number, first: number, second: number) {
 }
 // Insets on the three imported paintings, measured from their outside edges in source pixels.
 const deskEdges = {
-    landscape: { side:118, top:170, bottom:159, topRail:112, lampLeft:202, lampRight:278 },
-    portrait: { side:84, top:149, bottom:128, topRail:108, lampLeft:143, lampRight:209 },
-    panorama: { side:129, top:113, bottom:106, topRail:82, lampLeft:153, lampRight:224 },
+    landscape: { side:125, top:178, bottom:161, topRail:125, lampLeft:144, lampRight:298 },
+    portrait: { side:95, top:174, bottom:174, topRail:136, lampLeft:90, lampRight:164 },
+    panorama: { side:122, top:137, bottom:127, topRail:98, lampLeft:112, lampRight:246 },
 };
 
 @ccclass('CampSkillTree')
@@ -92,7 +92,7 @@ export class CampSkillTree extends Component {
         const { body } = roomBody(this.node, false);
         const viewport = this.node.getComponent(UITransform)!;
         const paintScale = viewport.width / this.painting.getComponent(UITransform)!.width;
-        // Only the quiet slate stretches. Its wooden rim, lamp, and portrait keep their authored scale.
+        // Only the quiet slate stretches. Keep the bronze rim, crystal and compass at their authored scale.
         const right = Math.min(690, body.width / 2, viewport.width / 2 - this.edges.side * paintScale);
         const left = -right;
         const boardTop = Math.min(body.y + body.height / 2, viewport.height / 2 - this.edges.top * paintScale);

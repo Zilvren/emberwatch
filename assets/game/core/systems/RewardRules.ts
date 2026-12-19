@@ -1,3 +1,5 @@
+import { SUIT_BALANCE } from '../content/SuitExpedition';
+import { suitCard } from '../content/SuitCards';
 import rewardTable from '../content/rewards.json';
 import { CardSet } from '../content/ContentRegistry';
 import { LABYRINTH_SPARE_PARTS, type CardRarity } from '../content/CardCatalog';
@@ -13,6 +15,7 @@ const LABYRINTH_REWARDS = rewardTable.grades;
 
 export interface RewardPorts {
     depth(source: string): number;
+    bossRoom?(source: string): boolean;
     take(kind: CardKind): { ok: false; message: string } | { ok: true; zone: OwnedCard['zone'] };
     park(rewards: Rewards): boolean;
     finish(source: string): void;
@@ -87,7 +90,9 @@ export class RewardRules {
         const depth = this.ports.depth(source);
         const table = LABYRINTH_REWARDS[type];
         const weight = (grade: CardRarity) => {
-            const [early, late] = table[grade];
+            const suited = grade === 'scarce' && type === 'battle' && !!suitCard(pool[0]);
+            if (suited && this.ports.bossRoom?.(source)) return SUIT_BALANCE.bossRareChance;
+            const [early, late] = suited ? SUIT_BALANCE.rareOffer : table[grade];
             return early + (late - early) * depth;
         };
         const bands: Record<CardRarity, CardKind[]> = { common: [], rare: [], scarce: [] };

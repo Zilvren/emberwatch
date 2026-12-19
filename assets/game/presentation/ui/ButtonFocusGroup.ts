@@ -37,7 +37,10 @@ export class ButtonFocusGroup extends Component {
             this.previous?.clearHeld();
             activeGroups.set(this.node.scene, this);
             const first = this.initialButton?.getComponent(ButtonPresentation) ?? this.list()[0];
-            if (first) this.setFocus(first);
+            // Pointer users should only see the current selection. A focus ring means keyboard input.
+            if (first && (this.previous?.keyboardFocus || typeof document === 'undefined'))
+                this.setFocus(first);
+            else this.keyboardFocus = false;
         }
         if (typeof document !== 'undefined') {
             document.addEventListener('keydown', this.domDown, true);

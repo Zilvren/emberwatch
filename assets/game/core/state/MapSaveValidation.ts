@@ -11,7 +11,9 @@ import {
 } from '../content/ExpeditionMap';
 import { extractionRoomId, type ExtractionMap } from '../content/ExtractionMap';
 
-import { isWhiteboxEnemy, labyrinthRoomEncounters } from '../content/LabyrinthEnemies';
+import { isSuitScenario } from '../content/SuitExpedition';
+import { validEncounter } from '../content/SuitEnemies';
+import { labyrinthRoomEncounters } from '../content/LabyrinthEnemies';
 
 export function validateExpeditionMap(
     state: GameState,
@@ -277,10 +279,15 @@ export function validateExtractionMap(
     requireValue(inRoom || phase === 'map', 'extraction phase');
     if (ext.activeNode !== null)
         validateRoom(state, scenario, ext.activeNode, extractionRoomId(ext.map, ext.activeNode));
+    if (ext.restAction !== undefined) {
+        requireValue(isSuitScenario(scenario) && phase === 'rest' &&
+            ['heal', 'upgrade', 'remove'].indexOf(ext.restAction) >= 0, 'campfire action');
+    }
     // Hydrate only current progress fields. Legacy v6 placeholders must not affect rules.
     return {
         map: ext.map,
         stage: ext.stage,
+        ...(ext.restAction ? { restAction: ext.restAction } : {}),
         currentNodeId: ext.currentNodeId,
         activeNode: ext.activeNode,
         revealedSectors: ext.revealedSectors,
@@ -371,22 +378,16 @@ function validateRoom(
     const room = nodeDefinition(scenario, node, state.expeditionMap, state.extractionMap);
     if (state.phase === 'battle') {
         const battle = state.battle;
-        const formations = labyrinthRoomEncounters(roomId, room?.icon === 'elite',
-            state.extractionMap ? node === state.extractionMap.map.bossNodeId : node === 'lampCourt');
-        const whiteboxSolo = isWhiteboxEnemy(battle?.enemy ?? '') && !battle?.companions?.length;
-        requireValue(
-            room?.type === 'battle' &&
-                !!battle &&
-                (battle.companions === undefined || Array.isArray(battle.companions)) &&
-                (whiteboxSolo ||
-                    formations.some(
-                        (group) =>
-                            group[0] === battle.enemy &&
-                            group.length === 1 + (battle.companions?.length ?? 0) &&
-                            group.slice(1).every((id, i) => battle.companions?.[i]?.enemy === id)
-                    )),
-            'active map battle'
-        );
+        const boss = state.extractionMap ? node === state.extractionMap.map.bossNodeId : node === 'lampCourt';
+        const elite = room?.icon === 'elite';
+        requireValue(room?.type === 'battle' && !!battle &&
+            (battle.companions === undefined || Array.isArray(battle.companions)), 'map battle');
+        const ids = [battle!.enemy, ...(battle!.companions ?? []).map(enemy => enemy.enemy)];
+        const valid = isSuitScenario(scenario)
+            ? validEncounter(ids, elite, boss)
+            : labyrinthRoomEncounters(roomId, elite, boss).some(group =>
+                group.length === ids.length && group.every((id, i) => ids[i] === id));
+        requireValue(valid, 'active map battle');
     }
     if (state.phase === 'rewards')
         requireValue(

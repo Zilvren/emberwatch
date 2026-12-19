@@ -508,7 +508,7 @@ export class UiActionRouter {
             this.actions.message(reason);
             return;
         }
-        if (this.attackKind(card.kind)) {
+        if (this.session.view.suitPreview?.(card)?.target ?? this.attackKind(card.kind)) {
             this.ui.selectedCard = this.ui.selectedCard === id ? '' : id;
             this.actions.refresh();
         } else this.actions.playCard(id);

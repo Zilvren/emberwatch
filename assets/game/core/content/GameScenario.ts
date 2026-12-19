@@ -1,6 +1,8 @@
 import { renderText } from './RuleText';
 import { routeValues } from './WorldText';
 import chapter from './chapter.json';
+import { SUIT_ENEMIES } from './SuitEnemies';
+import { SUIT_BALANCE, SUIT_VERSION } from './SuitExpedition';
 import { snapshotData } from './ImmutableData';
 import {
     expeditionRoomId,
@@ -223,6 +225,31 @@ export const ASHEN_LABYRINTH_SCENARIO = registerScenario({
     routeDescriptions,
     enemies: LABYRINTH_ENEMIES,
 });
+const fourSuitRooms: Record<string, GameScenario['nodes'][string]> = {};
+for (const id of Object.keys(ASHEN_LABYRINTH_SCENARIO.nodes)) {
+    const room = ASHEN_LABYRINTH_SCENARIO.nodes[id];
+    if (room.type === 'rest') {
+        fourSuitRooms[id] = { ...room, restoreHealth: SUIT_BALANCE.recovery };
+    } else if (room.type === 'battle') {
+        // The map rolls the actual formation on entry. These are chapter defaults for fixed nodes.
+        const enemyId = id === 'lampCourt' ? 'b01' : room.icon === 'elite' ? 'e01' : 's01';
+        fourSuitRooms[id] = { type: room.type, title: room.title, icon: room.icon, enemyId };
+    } else {
+        fourSuitRooms[id] = room;
+    }
+}
+
+/** New departures use the same terrain contract with an independently versioned roster. */
+export const FOUR_SUIT_SCENARIO = registerScenario({
+    ...ASHEN_LABYRINTH_SCENARIO,
+    version: SUIT_VERSION,
+    nodes: fourSuitRooms,
+    enemies: SUIT_ENEMIES,
+    initialHealth: SUIT_BALANCE.startingHealth,
+    maxHealth: SUIT_BALANCE.startingHealth,
+    initialSupplies: SUIT_BALANCE.initialSupplies,
+});
+
 /** Registered scenarios are already immutable. Standalone test scenarios still get their own snapshot. */
 export function scenarioSnapshot(scenario: GameScenario): GameScenario {
     if (snapshots.has(scenario)) return scenario;

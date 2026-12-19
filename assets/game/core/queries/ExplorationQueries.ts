@@ -41,6 +41,26 @@ export function isNodeCleared(progress: ProgressView, nodeId: string): boolean {
     return progress.clearedNodeIds.indexOf(nodeId) >= 0;
 }
 
+/** Search only revealed corridors; both directions must be free of another encounter. */
+export function nearestSafeFire(progress: ProgressView): { id: string; steps: number } | undefined {
+    const queue = [{id: progress.currentNodeId, steps: 0}];
+    const seen = new Set<string>([progress.currentNodeId]);
+    for (const current of queue) {
+        for (const edge of adjacentEdges(progress.map,current.id)) {
+            const id = otherEndpoint(edge,current.id);
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const node = extractionNodeById(progress.map,id);
+            if (!node || !isSectorRevealed(progress,node.sectorId)) continue;
+            const cleared = isNodeCleared(progress,id);
+            if (!cleared && (node.role === 'monster' || node.role === 'elite')) continue;
+            if (!cleared && node.role === 'campfire') return {id,steps:current.steps+1};
+            queue.push({id,steps:current.steps+1});
+        }
+    }
+    return undefined;
+}
+
 /** Only rifts and the sector's danger tier are visible through the fog. */
 export function inspectSectorFog(progress: ProgressView, sectorId: SectorId): FogSectorSummary {
     const sector = extractionSectorById(progress.map, sectorId);

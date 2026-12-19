@@ -3,6 +3,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { CardKind } from '../../core/RulesTypes';
 import { ButtonAction } from '../ui/ButtonAction';
 import { CardPresentation } from './CardPresentation';
+import type { SuitFaceContext } from './SuitFace';
 import { phrases } from '../../core/content/GameText';
 const say = phrases('SelectableCard');
 const { ccclass, property } = _decorator;
@@ -44,7 +45,8 @@ export class SelectableCard extends Component {
         enabled = true,
         blocked = '',
         neededForSynthesis = false,
-        packedWeight?: number
+        packedWeight?: number,
+        suit?: SuitFaceContext
     ): void {
         this.card?.configure(
             kind,
@@ -59,6 +61,7 @@ export class SelectableCard extends Component {
                 labyrinthCatalog: game.content.catalog.labyrinth,
                 neededForSynthesis,
                 packedWeight,
+                suit,
             }
         );
         this.card?.setSelected(selected);

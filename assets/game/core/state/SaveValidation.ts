@@ -12,6 +12,8 @@ import {
 } from '../content/CardCatalog';
 import { getScenario, hasId, nodeDefinition, playerMaxHealth } from '../content/GameScenario';
 import { isFistBattleReward } from '../content/FistCards';
+import { isSuitScenario } from '../content/SuitExpedition';
+import { SUIT_POOL, suitCard } from '../content/SuitCards';
 import { entryTier } from '../content/EntryTiers';
 import {
     CAMP_RELICS,
@@ -47,6 +49,7 @@ export function validateGameState(
     text(saved.scenarioId, 'scenarioId', 80);
     integer(saved.scenarioVersion, 1, 100000, 'scenarioVersion');
     const scenario = getScenario(saved.scenarioId, saved.scenarioVersion);
+    const suits = isSuitScenario(scenario);
     let s: GameState = saved;
     if (schemaVersion === 5) {
         const { permanentRelics } = saved;
@@ -169,6 +172,10 @@ export function validateGameState(
                 ),
             'discovery pool references'
         );
+        if (suits && (extractionMap || expeditionMap)) {
+            requireValue(s.discoveryPool.length === SUIT_POOL.length &&
+                s.discoveryPool.every(kind => SUIT_POOL.indexOf(kind) >= 0), 'four-suit rewards');
+        }
         if (expeditionMap || extractionMap)
             requireValue(
                 s.discoveryPool.some((id) => !definitions[id].fist),
@@ -232,10 +239,16 @@ export function validateGameState(
                 Object.prototype.hasOwnProperty.call(definitions, card.kind),
             'card kind'
         );
+        if (definitions[card.kind].role !== 'supply')
+            requireValue(!!suitCard(card.kind) === suits, 'deck profession');
         if (temporary) {
             flag(card.temporary, 'temporary');
             requireValue(definitions[card.kind].role !== 'supply', 'supply in battle');
             if (card.origin !== undefined) requireValue(owned.has(card.origin), 'card origin');
+            if (suits) {
+                requireValue(card.temporary ? card.origin === undefined :
+                    card.origin === card.id && ownedKinds.get(card.id) === card.kind, 'suit combat card');
+            }
             if (definitions[card.kind].fist) {
                 requireValue(
                     definitions[card.kind].role === 'temporary'

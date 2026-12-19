@@ -2,12 +2,13 @@ const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { ts } = require('../load-ts.cjs');
+const { names: suitTables } = require('../check-suit-content.cjs');
 const { tableNames } = require('../check-content.cjs');
 const { problem } = require('./catalog-store.cjs');
 
 // Pink 4 exports the static JSON imports as named SystemJS modules. Replace those
 // registrations in the response for this playtest only. Never modify the built game.
-function previewBundle(source, snapshot) {
+function previewBundle(source, snapshot, keys=tableNames) {
     const script = ts.createSourceFile(
         'bundle.js',
         source,
@@ -16,7 +17,7 @@ function previewBundle(source, snapshot) {
         ts.ScriptKind.JS
     );
     const names = new Map(
-        tableNames.map((name) => ['chunks:///_virtual/' + name + '.json.js', name])
+        keys.map((name) => ['chunks:///_virtual/' + name + '.json.js', name])
     );
     const changes = [];
     function visit(node) {
@@ -96,10 +97,28 @@ function createPreviews(build) {
         sessions.set(id, { snapshot, source });
         return { url: '/play/session/' + id + '/?' + query };
     }
+    function startSuits(snapshot, seed, enemy, card) {
+        if (!ready()) throw problem(503, '先用 Pink 构建一次 Web Desktop。');
+        if (!Number.isSafeInteger(seed) || seed < 1 || seed > 0xffffffff)
+            throw problem(400, '请输入正整数种子。');
+        if (typeof enemy !== 'string' || !Object.hasOwn(snapshot['suit-enemies'].catalog.enemies, enemy))
+            throw problem(422, '请选择四面骰怪物。');
+        const id = randomUUID();
+        const query = new URLSearchParams({save:'off',seed,workshop:id,preview:'encounter',enemy});
+        if (card) {
+            if (typeof card !== 'string' || !/^suit_(?:b[12]_[sdch]|b[34]|0[1-9]|[1-6][0-9]|7[0-2])(?:_plus)?$/.test(card))
+                throw problem(422,'请选择已登记的卡牌。');
+            query.append('trialCard',card);
+        }
+        const source=previewBundle(fs.readFileSync(bundle,'utf8'),snapshot,suitTables);
+        if (sessions.size >= 12) sessions.delete(sessions.keys().next().value);
+        sessions.set(id,{snapshot,source});
+        return {url:'/play/session/'+id+'/?'+query};
+    }
     function get(id) {
         if (!sessions.has(id)) throw problem(410, '这次试玩已过期，请在工坊重新开始。');
         return sessions.get(id);
     }
-    return { start, get, ready };
+    return { start, startSuits, get, ready };
 }
 module.exports = { createPreviews, previewBundle };

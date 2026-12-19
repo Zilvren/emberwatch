@@ -43,6 +43,7 @@ import {
     type Point2D,
 } from './CardMotionCurves';
 import { CardPresentation } from './CardPresentation';
+import { suitHandContext } from './SuitCardContext';
 import { phrases } from '../../core/content/GameText';
 const say = phrases('HandPresentation');
 const { ccclass, property } = _decorator;
@@ -132,6 +133,8 @@ export class HandPresentation extends Component {
     private availableWidth = Infinity;
     private game: GameReadModel | null = null;
     private selected = '';
+    private aimedCard = '';
+    private aimedSlot?: number;
     private locked = false;
     private reduced = false;
     private battle: GameReadModel['battle'] = null;
@@ -208,7 +211,8 @@ export class HandPresentation extends Component {
             !this.locked &&
             !this.discarding &&
             this.game?.phase === 'battle' &&
-            !this.game.battle?.cardChoice
+            !this.game.battle?.cardChoice &&
+            !this.game.battle?.suit?.choice
         );
     }
 
@@ -361,6 +365,8 @@ export class HandPresentation extends Component {
             return;
         }
         if (!sameBattle) {
+            this.aimedCard = '';
+            this.aimedSlot = undefined;
             this.stopAllMotions();
             this.resolvingIds.clear();
             for (const card of this.cards.values()) this.recycleCard(card);
@@ -406,6 +412,7 @@ export class HandPresentation extends Component {
                 this.cards.set(entry.id, card);
                 newlyDrawnIds.add(entry.id);
             }
+            const suit = suitHandContext(game, entry, this.aimedCard === entry.id ? this.aimedSlot : undefined);
             card.configure(
                 entry.kind,
                 game.cardBlocked(entry),
@@ -416,10 +423,11 @@ export class HandPresentation extends Component {
                 {
                     field: true,
                     labyrinth: true,
+                    suit,
                     labyrinthCatalog: game.content.catalog.labyrinth,
                     bloodErosionDamage: firstTarget ? bloodErosionDamage(firstTarget) : 0,
                     damage:
-                        game.content.cards[entry.kind].effect.type === 'damage' &&
+                        !suit && game.content.cards[entry.kind].effect.type === 'damage' &&
                         !(
                             game.battle?.rage !== undefined &&
                             !!game.content.cards[entry.kind].effect.rage &&
@@ -427,8 +435,8 @@ export class HandPresentation extends Component {
                         )
                             ? game.attackDamage(entry.kind)
                             : undefined,
-                    cost: game.cardCost(entry.kind),
-                    conditionState: game.cardConditionState(entry),
+                    cost: suit?.preview?.cost ?? game.cardCost(entry.kind, entry.id),
+                    conditionState: suit ? undefined : game.cardConditionState(entry),
                     reduced,
                     rageReady:
                         rageWeaponEquipped &&
@@ -661,6 +669,11 @@ export class HandPresentation extends Component {
             if (!card) return;
             const slot = slots[i];
             const prevSlot = this.targetSlots.get(entry.id);
+            if (this.game?.battle?.suit) {
+                const next = slots[i + 1];
+                const width = card.node.getComponent(UITransform)!.width;
+                card.setVisibleStrip(next ? Math.min(224, (next.x - slot.x) * 224 / width - 4) : 224);
+            }
             this.targetSlots.set(entry.id, slot);
             card.getComponent(CardInteraction)?.cancelGesture();
             if (card.node.parent !== this.node) card.node.setParent(this.node);
@@ -1090,6 +1103,25 @@ export class HandPresentation extends Component {
         return this.cards.get(id) ?? null;
     }
 
+    /** Keep the hand pose and hover timer intact when dragging across different targets. */
+    previewTarget(id: string, slot?: number): void {
+        const game = this.game;
+        if (!game?.battle?.suit) return;
+        const target = slot !== undefined && slot >= 0 ? slot : undefined;
+        const next = target === undefined ? '' : id;
+        if (next === this.aimedCard && target === this.aimedSlot) return;
+        const previous = this.aimedCard;
+        this.aimedCard = next;
+        this.aimedSlot = target;
+        for (const cardId of new Set([previous, next])) {
+            if (!cardId || this.resolvingIds.has(cardId)) continue;
+            const entry = game.battle.hand.find(c => c.id === cardId);
+            if (!entry) continue;
+            const context = suitHandContext(game, entry, cardId === next ? target : undefined);
+            if (context) this.cards.get(cardId)?.previewSuitTarget(game.content.cards, context);
+        }
+    }
+
     entries(): CardPresentation[] {
         return [...this.cards.values()].filter((card) => !this.resolvingIds.has(card.cardId));
     }
@@ -1121,7 +1153,7 @@ export class HandPresentation extends Component {
                 const entry = this.game?.battle?.hand.find((c) => c.id === card.cardId);
                 if (!entry || !this.game) return false;
                 return (
-                    isTargetedCardEffect(this.game.content.cards[entry.kind]?.effect.type) &&
+                    (this.game.suitPreview?.(entry)?.target ?? isTargetedCardEffect(this.game.content.cards[entry.kind]?.effect.type)) &&
                     !this.game.cardBlocked(entry)
                 );
             },

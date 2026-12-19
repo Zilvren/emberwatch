@@ -1,6 +1,7 @@
 import limits from './content/limits.json';
 import { CardKind } from './content/CardTypes';
 import type { FistMove } from './content/CardTypes';
+import type { SuitBattleState } from './state/SuitState';
 import type { BattleEnemy } from './state/EnemyState';
 import type { NodeKind } from './content/ScenarioTypes';
 export type { CardDefinition, CardKind } from './content/CardTypes';
@@ -43,6 +44,7 @@ export interface FistBattle {
 }
 
 export interface Battle extends BattleEnemy {
+    suit?: SuitBattleState;
     stamina: number;
     maxStamina: number;
     companions?: BattleEnemy[];

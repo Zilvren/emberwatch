@@ -1,5 +1,6 @@
 import limits from './limits.json';
 import rewards from './rewards.json';
+import { SUIT_CARDS, suitCard } from './SuitCards';
 /** Card catalog schema shared by the game and local editor; no engine dependencies. */
 import { freezeData, snapshotData } from './ImmutableData';
 import { RecipeDefinition, validateRecipes } from './RecipeCatalog';
@@ -426,6 +427,7 @@ export function installCatalog(raw: unknown): Catalog {
         if (card.reward && card.role !== 'supply' && !card.fist) REWARD_POOL.push(card.id);
         for (let count = 0; count < card.initialCount; count++) INITIAL_DECK.push(card.id);
     }
+    for (const card of SUIT_CARDS) CARD[card.id] = card;
     current = next;
     return next;
 }
@@ -437,6 +439,7 @@ export function effectSummary(
     card: CardDefinition,
     definitions: Record<string, CardDefinition> = CARD
 ): string {
+    if (suitCard(card.id)) return card.text;
     const effect = card.effect;
     let primary = '';
     if (effect.type === 'damage') {
@@ -529,6 +532,7 @@ const CONDITIONAL_LABYRINTH_RULES: ReadonlySet<string> = new Set([
 
 /** Whether this card has an explicit in-battle prerequisite that unlocks or boosts its effect. */
 export function hasCardCondition(card: CardDefinition): boolean {
+    if (suitCard(card.id)) return true;
     const effect = card.effect;
     if (effect.bonusWhen || effect.rage) return true;
     if (effect.labyrinth && CONDITIONAL_LABYRINTH_RULES.has(effect.labyrinth.rule)) return true;

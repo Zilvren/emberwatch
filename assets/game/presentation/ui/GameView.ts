@@ -6,6 +6,7 @@ import {
     type ScreenKey,
     type PopupKey,
 } from './ViewBindings';
+import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { ActorPresentation } from '../actors/ActorPresentation';
 import type { GameReadModel } from '../../core/GameReadModel';
 const { ccclass, property } = _decorator;
@@ -42,7 +43,8 @@ export function bindScene(
     }
     for (const id of [
         'player',
-        ...Object.keys(scenario.enemies).map((id) => scenario.enemies[id].actorId),
+        // The four-suit cast is created by ShoulderBattle from its preloaded atlas.
+        ...(isSuitScenario(scenario) ? [] : Object.keys(scenario.enemies).map((id) => scenario.enemies[id].actorId)),
     ])
         if (!actors.has(id)) throw new Error('缺少战斗角色绑定：' + id);
     return { hud, screens, popups: namedBindings(POPUP_KEYS, entries(popupRoots), '弹窗') };

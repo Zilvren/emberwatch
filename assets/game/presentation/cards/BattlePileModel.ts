@@ -1,6 +1,8 @@
 import { pageSizes } from '../ui/PageSettings';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { CombatCard } from '../../core/RulesTypes';
+import { suitPileContext } from './SuitCardContext';
+import type { SuitFaceContext } from './SuitFace';
 import { phrases } from '../../core/content/GameText';
 const say = phrases('BattlePileModel');
 
@@ -16,7 +18,7 @@ export function isCardPile(value: string | null): value is BattlePile {
 export function isCombatPile(value: string | null): value is CombatPile {
     return isCardPile(value);
 }
-export interface PileEntry { kind: string; count: number; temporary: boolean }
+export interface PileEntry { kind: string; count: number; temporary: boolean; suit?: SuitFaceContext }
 export interface SupplyStack { kind: string; count: number; packedWeight: number }
 export const PILE_PAGE_SIZE = pageSizes.pile;
 
@@ -46,17 +48,22 @@ export function supplyBagEntries(game: GameReadModel): SupplyStack[] {
 }
 export function battlePileEntries(game: GameReadModel, pile: BattlePile): PileEntry[] {
     const battle = game.battle;
-    if (pile === 'discard-pile') return (battle?.discard ?? []).slice().reverse().map(card => ({
-        kind: card.kind, count: 1, temporary: card.temporary,
-    }));
+    function entry(card: Readonly<CombatCard>): PileEntry {
+        const suit = suitPileContext(game, card);
+        return { kind: card.kind, count: 1, temporary: card.temporary, ...(suit ? { suit } : {}) };
+    }
+    if (pile === 'discard-pile') return (battle?.discard ?? []).slice().reverse().map(entry);
     const groups = new Map<string, PileEntry>();
     for (const card of battle?.draw ?? []) {
-        const key = card.kind + (card.temporary ? '/temporary' : '');
+        const item = entry(card);
+        const key = [card.kind, card.temporary, item.suit?.current, item.suit?.discount].join('/');
         const existing = groups.get(key);
         if (existing) existing.count++;
-        else groups.set(key, { kind: card.kind, count: 1, temporary: card.temporary });
+        else groups.set(key, item);
     }
     return Array.from(groups.values()).sort((a, b) =>
         game.content.cards[a.kind].name.localeCompare(game.content.cards[b.kind].name, 'zh-CN') ||
-        a.kind.localeCompare(b.kind) || Number(a.temporary) - Number(b.temporary));
+        a.kind.localeCompare(b.kind) || Number(a.temporary) - Number(b.temporary) ||
+        (a.suit?.current ?? '').localeCompare(b.suit?.current ?? '') ||
+        (a.suit?.discount ?? 0) - (b.suit?.discount ?? 0));
 }

@@ -6,6 +6,8 @@ import { ButtonAction } from '../ui/ButtonAction';
 import { PILE_TITLES, type CombatPile } from './BattlePileModel';
 import { inventoryCardView } from './InventoryViewModel';
 import { SelectableCard } from './SelectableCard';
+import { suitReading } from './SuitFace';
+import { suitPileContext } from './SuitCardContext';
 import { phrases } from '../../core/content/GameText';
 const say = phrases('CardReader');
 
@@ -55,15 +57,17 @@ export class CardReader extends Component {
             this.back.setText(say('back') + name);
         }
         const face = this.cardHost.getComponentInChildren(SelectableCard)!;
-        face.hoverTooltipEnabled = false;
+        const suit = selection.from === 'bag' ? undefined : suitPileContext(game, selection.card);
+        const reading = suitReading(definition.id, status, suit);
+        face.hoverTooltipEnabled = !!reading;
         // The body shows the card's source. The area below the face holds the details button.
         face.show(selection.card.kind, game, 'reader-card', false, '', false, '',
-            neededForSynthesis, packedWeight);
+            neededForSynthesis, packedWeight, suit);
         face.card?.setExpanded(false);
         this.title.string = definition.name;
-        this.body.string = !supply
+        this.body.string = reading ?? (!supply
             ? say('contents', status, definition.cost, effect, definition.text)
-            : [status, effect, hint].filter(Boolean).join('\n\n');
+            : [status, effect, hint].filter(Boolean).join('\n\n'));
         this.details.node.active = false;
     }
 }

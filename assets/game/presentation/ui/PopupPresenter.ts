@@ -17,6 +17,7 @@ import { CampStationPanel } from './CampStationPanel';
 import { BattlePilePanel } from '../cards/BattlePilePanel';
 import { SupplyBagPanel } from '../cards/SupplyBagPanel';
 import { isCardPile } from '../cards/BattlePileModel';
+import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { phrases } from '../../core/content/GameText';
 const say = phrases('PopupPresenter');
 /** Overlay projection only; input decisions are owned by UiActionRouter. */
@@ -74,7 +75,7 @@ export class PopupPresenter {
         if (key === 'help')
             this.view.text(this.popups.help, {
                 'modal/text1':
-                    say('inventoryHint'),
+                    isSuitScenario(g.scenario) ? say('fourSuitHelp') : say('inventoryHint'),
             });
         if (key === 'confirmation') {
             const c = g.cards.find((c) => c.id === this.ui.discardId);

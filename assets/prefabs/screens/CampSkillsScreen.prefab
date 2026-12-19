@@ -221,7 +221,7 @@
       "a": 255
     },
     "_spriteFrame": {
-      "__uuid__": "80dcdbb6-2b19-4783-b56c-72bc4c585716@f9941",
+      "__uuid__": "077eb867-7abb-4dcd-8a61-700dcefb15d9@f9941",
       "__expectedType__": "cc.SpriteFrame"
     },
     "_type": 1,
@@ -15335,15 +15335,15 @@
       "__id__": 3
     },
     "landscape": {
-      "__uuid__": "80dcdbb6-2b19-4783-b56c-72bc4c585716@f9941",
+      "__uuid__": "077eb867-7abb-4dcd-8a61-700dcefb15d9@f9941",
       "__expectedType__": "cc.SpriteFrame"
     },
     "portrait": {
-      "__uuid__": "b7316fec-a9b5-4f4d-a0ea-098b3b896918@f9941",
+      "__uuid__": "840f3e79-ad1e-4220-81ff-0bf357627505@f9941",
       "__expectedType__": "cc.SpriteFrame"
     },
     "panorama": {
-      "__uuid__": "2519559a-31f7-400c-a13e-b06451bebedc@f9941",
+      "__uuid__": "93df6450-9a34-4959-96d2-ada1482d432c@f9941",
       "__expectedType__": "cc.SpriteFrame"
     },
     "note": {

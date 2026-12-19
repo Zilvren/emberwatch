@@ -1,4 +1,5 @@
-import type { EnemyAction, EnemyEchoRule } from '../content/LabyrinthEnemies';
+import type { EncounterState } from './EncounterState';
+import type { EnemyAction } from '../content/LabyrinthEnemies';
 
 export interface EnemySequence {
     actions: EnemyAction[];
@@ -20,7 +21,9 @@ export interface BattleEnemy {
     hits?: number;
     intentArmor?: number;
     intentGrowth?: number;
-    echo?: EnemyEchoRule;
+    weak?: number;
+    vulnerable?: number;
+    encounter?: EncounterState;
     bloodErosionTurns?: number;
     intent: 'attack' | 'prepare';
     boosted: boolean;

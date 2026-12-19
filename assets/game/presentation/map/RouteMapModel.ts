@@ -1,4 +1,6 @@
 import { LABYRINTH_BOSS_ID } from '../../core/content/LabyrinthEnemies';
+import { isSuitScenario } from '../../core/content/SuitExpedition';
+import { canChallengeBossAtCurrentNode, canExtractAtCurrentNode, nearestSafeFire } from '../../core/queries/ExplorationQueries';
 import { SURVEY_SUPPLIES } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
@@ -7,6 +9,21 @@ import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
 import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
 import { phrases } from '../../core/content/GameText';
 const say = phrases('RouteMapModel');
+
+/** The actual boss is drawn only when challenged. Travelling through the centre remains free. */
+export function suitMapGuidance(game: GameReadModel, readonly = false): string {
+    const map = game.extractionMap;
+    if (!map || readonly || game.phase !== 'map' || !isSuitScenario(game.scenario)) return '';
+    if (canChallengeBossAtCurrentNode(map))
+        return '可挑战，也可直接穿过\n获胜后能返营或深入';
+    if (!canExtractAtCurrentNode(map)) return '';
+    if (map.currentNodeId === map.map.bossNodeId) {
+        const fire = game.health < game.maxHealth ? nearestSafeFire(map) : undefined;
+        const hint = fire ? '营火安全往返 ' + fire.steps * 2 + ' 步' : '保留牌组与物资';
+        return '返营计为通关\n深入时保留 ' + game.health + ' 血\n' + hint;
+    }
+    return '裂隙撤离不计通关\n带回全部物资卡\n战斗牌仅本趟有效';
+}
 
 type ExpeditionMapView = NonNullable<GameReadModel['expeditionMap']>;
 
@@ -290,7 +307,9 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
             x: lane * 196 + (layer > 0 && layer < top ? Math.sin(layer * 5 + lane) * 9 : 0),
             y: -(topMargin + (top - layer) * rowHeight),
             state, action: 'enter-' + id,
-            decisionHint: boss ? game.scenario.enemies[LABYRINTH_BOSS_ID]?.title : survey,
+            decisionHint: boss
+                ? isSuitScenario(game.scenario) ? say('boss') : game.scenario.enemies[LABYRINTH_BOSS_ID]?.title
+                : survey,
             ...(id === resumeRewards ? { resumeRewards: true } : {}),
         };
     });

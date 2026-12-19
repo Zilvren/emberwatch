@@ -2,9 +2,10 @@ import limits from '../content/limits.json';
 import { requireValue, integer, object, flag, list } from './SaveFields';
 import type { GameState } from './GameState';
 import { hasId, type GameScenario } from '../content/GameScenario';
-import { entryTier } from '../content/EntryTiers';
+import { expeditionStamina, isSuitScenario } from '../content/SuitExpedition';
+import { validateSuitState } from './SuitState';
+import { validateEncounter } from '../queries/EncounterQueries';
 import { validEnemyActions } from '../content/EnemyCatalog';
-import { isEnemyEchoRule, isWhiteboxEnemy } from '../content/LabyrinthEnemies';
 import { stepIntent, battleEnemies, hasLivingEnemy } from '../queries/BattleQueries';
 import type { BattleEnemy } from './EnemyState';
 import {
@@ -56,11 +57,11 @@ export function validateSavedBattle(
             );
         }
         integer(b.turn, 1, 1000000, 'turn');
-        integer(b.block, 0, 100000, 'block');
+        integer(b.block, 0, b.suit ? Number.MAX_SAFE_INTEGER : 100000, 'block');
         integer(b.equippedTurn, 0, b.turn, 'equippedTurn');
-        const budget = entryTier(s.entryTier)!.stamina;
+        const budget = expeditionStamina(s.entryTier, isSuitScenario(scenario));
         integer(b.maxStamina, budget, budget, 'maxStamina');
-        integer(b.stamina, 0, MAX_BONUS_STAMINA, 'stamina');
+        integer(b.stamina, 0, b.suit ? Number.MAX_SAFE_INTEGER : MAX_BONUS_STAMINA, 'stamina');
         flag(b.attackedThisTurn, 'attack history');
         for (const [name, cards] of [
             ['draw', b.draw],
@@ -96,6 +97,22 @@ export function validateSavedBattle(
                 Object.prototype.hasOwnProperty.call(definitions, b.lastDefenseCardKind),
                 'last defense card'
             );
+        if (isSuitScenario(scenario)) {
+            requireValue(validateSuitState(b.suit) && !b.cardChoice && !b.fist && !b.calm &&
+                !b.weapon && !b.weapons?.length && !b.pendingEquip, 'four-suit combat');
+            requireValue(b.pendingEnemy === undefined || !b.suit!.choice, 'pending player decision');
+            battleEnemies(b).forEach((member, slot) => {
+                if (member.hp <= 0) return;
+                const acted = slot < (b.pendingEnemy ?? 0);
+                requireValue(member.encounter?.acted === acted &&
+                    member.encounter.round === b.turn + Number(acted), 'encounter turn');
+            });
+            for (const op of b.suit!.stack) {
+                if (op.step === 'finish' || (op.step === 'play' && op.auto)) validateCard(op.card);
+            }
+            return;
+        }
+        requireValue(b.suit === undefined, 'legacy combat');
         const calm = b.calm!;
         object(calm, 'calm');
         integer(calm.limit, CALM_LIMIT, MAX_CALM_LIMIT, 'calm limit');
@@ -150,14 +167,15 @@ export function validateSavedBattle(
 
 function validateBattleEnemy(member: BattleEnemy, scenario: GameScenario, group: boolean): void {
     object(member, 'battle enemy');
-    requireValue(hasId(scenario.enemies, member.enemy) || isWhiteboxEnemy(member.enemy), 'enemy');
+    requireValue(hasId(scenario.enemies, member.enemy), 'enemy');
     integer(member.hp, group ? 0 : 1, 100000, 'hp');
     integer(member.maxHp, Math.max(1, member.hp), 100000, 'maxHp');
     if (member.armor !== undefined) integer(member.armor, 0, 100000, 'armor');
     if (member.hits !== undefined) integer(member.hits, 1, 20, 'hits');
     if (member.intentArmor !== undefined) integer(member.intentArmor, 0, 100000, 'intentArmor');
     if (member.intentGrowth !== undefined) integer(member.intentGrowth, 0, 1000, 'intentGrowth');
-    if (member.echo !== undefined) requireValue(isEnemyEchoRule(member.echo), 'echo');
+    if (isSuitScenario(scenario)) validateEncounter(member);
+    else requireValue(member.encounter === undefined, 'legacy enemy');
     if (member.bloodErosionTurns !== undefined)
         integer(member.bloodErosionTurns, 0, Number.MAX_SAFE_INTEGER, 'blood erosion turns');
     integer(member.attack, 0, 100000, 'attack');

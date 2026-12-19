@@ -418,11 +418,13 @@ async function visitCamp(page, native) {
         }).length;
         const art = d.bounds(painting);
         const hit = d.bounds(camp.getChildByName('CampControls').getChildByName('camp-gate'));
-        const seam = art.x + art.width * 777 / 1440;
+        const gateX = art.x + art.width * 1384 / 2001;
+        const gateY = art.y + art.height * 290 / 786;
         const ink = d.bounds(painting.getChildByName('Inscriptions').getChildByName('camp-gate-sign'));
-        const centered = [ink, hit].every(b => Math.abs(b.x + b.width / 2 - 720) < 1 &&
-            Math.abs(b.y + b.height / 2 - 450) < 1);
-        return visible === stationCount && centered && Math.abs(seam - 720) < 1;
+        const registered = Math.abs(ink.x + ink.width / 2 - gateX) < 2 &&
+            Math.abs(ink.y + ink.height / 2 - gateY) < 2 &&
+            gateX >= hit.x && gateX <= hit.x + hit.width && gateY >= hit.y && gateY <= hit.y + hit.height;
+        return visible === stationCount && registered;
     }, stations.length, { timeout: 10000 });
     await page.setViewportSize({ width: 1440, height: 900 });
 }

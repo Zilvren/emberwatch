@@ -13,7 +13,10 @@ import {
     SAFE_BOX_ZONE,
 } from './RulesTypes';
 import { CardKind } from './content/CardCatalog';
-import { GameContent, createGameContent } from './content/ContentRegistry';
+import { campfireBlocked, type CampfireAction } from './queries/CampfireActions';
+import { upgradedKind } from './content/SuitCards';
+import { expeditionStamina, isSuitScenario } from './content/SuitExpedition';
+import { GameContent, createGameContent, fourSuitContent } from './content/ContentRegistry';
 import {
     GameScenario,
     ASHEN_LABYRINTH_SCENARIO,
@@ -98,6 +101,7 @@ export class SurvivalGame {
         content: GameContent = createGameContent()
     ) {
         this.chapter = scenarioSnapshot(scenario);
+        if (isSuitScenario(scenario)) content = fourSuitContent(content);
         this.content = content;
         this.random = new Random(seed);
         this.feedback = new RuleFeedback(this);
@@ -106,12 +110,14 @@ export class SurvivalGame {
         this.shelterRules = new ShelterRules(this, this.feedback, content);
         this.rewardRules = new RewardRules(this, this.feedback, content, this.random, {
             depth: source => this.explorationRules.rewardDepth(source),
+            bossRoom: source => source === this.extractionMap?.map.bossNodeId,
             take: kind => this.inventoryRules.acceptReward(kind),
             park: rewards => this.explorationRules.parkRewards(rewards),
             finish: source => this.explorationRules.finishNode(source),
         });
         this.combatRules = new CombatRules(this, this.feedback, content, this.random, {
             deck: () => this.inventoryRules.usableCards,
+            usesSuits: () => isSuitScenario(this.scenario),
             nextId: newId,
             lose: reason => this.fail(reason),
             win: (supplies, choices, unlocks) =>
@@ -276,8 +282,8 @@ export class SurvivalGame {
     challengeBoss(): ActionResult {
         return this.explorationRules.challengeBoss();
     }
-    startPreviewEncounter(enemy: PlayableEnemyId): ActionResult {
-        return this.explorationRules.startPreviewEncounter(enemy);
+    startPreviewEncounter(enemy: PlayableEnemyId, partner?: string): ActionResult {
+        return this.explorationRules.startPreviewEncounter(enemy, partner);
     }
     breachGate(edgeId: string): ActionResult {
         return this.explorationRules.breachGate(edgeId);
@@ -303,8 +309,11 @@ export class SurvivalGame {
     resolveCombatChoice(id: string | null): ActionResult {
         return this.combatRules.resolveChoice(id);
     }
-    cardCost(kind: CardKind): number {
-        return this.combatRules.cardCost(kind);
+    suitPreview(card: Readonly<CombatCard>, target?: number) {
+        return this.combatRules.suitPreview(card, target);
+    }
+    cardCost(kind: CardKind, id?: string): number {
+        return this.combatRules.cardCost(kind, id);
     }
     attackDamage(kind: CardKind): number {
         return this.combatRules.attackDamage(kind);
@@ -348,6 +357,20 @@ export class SurvivalGame {
     }
     sortSupplies(order: SupplySort): ActionResult {
         return this.inventoryRules.sortSupplies(order);
+    }
+    useCampfire(action: CampfireAction, id: string): ActionResult {
+        const map = this.extractionMap;
+        if (!isSuitScenario(this.scenario) || this.phase !== 'rest' || !map?.activeNode)
+            return this.feedback.result(false, '只能在新的营火处整理牌组。');
+        if (map.restAction) return this.feedback.result(false, '这处营火已经使用过了。');
+        const reason = campfireBlocked(this.cards, action, id, expeditionStamina(this.entryTier, true));
+        if (reason) return this.feedback.result(false, reason);
+        const index = this.cards.findIndex(card => card.id === id);
+        const card = this.cards[index], name = this.content.cards[card.kind].name;
+        if (action === 'upgrade') card.kind = upgradedKind(card.kind)!;
+        else this.cards.splice(index, 1);
+        map.restAction = action;
+        return this.feedback.result(true, (action === 'upgrade' ? '已升级「' : '已移除「') + name + '」。');
     }
     finishRest(): ActionResult {
         return this.explorationRules.finishRest();

@@ -1,5 +1,4 @@
 import type { CardDefinition, CardKind } from '../content/CardCatalog';
-import type { EffectType } from '../content/CardTypes';
 import type { CombatCard } from '../RulesTypes';
 
 import type { CombatEvent } from '../state/CombatEvents';
@@ -45,7 +44,6 @@ export type CombatAction =
     | { readonly type: 'fist-after-play'; readonly card: CombatCard }
     | { readonly type: 'dispose-played-card'; readonly card: CombatCard; readonly definition: CardDefinition }
     | { readonly type: 'check-battle-resolution'; readonly primaryEnemySlot: number }
-    | { readonly type: 'enemy-live-echo'; readonly cardEffectType: EffectType }
     | { readonly type: 'end-turn-discard' }
     | { readonly type: 'enemy-attack'; readonly enemySlot: number }
     | { readonly type: 'enemy-prepare-action'; readonly enemySlot: number }

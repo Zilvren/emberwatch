@@ -18,6 +18,7 @@ export interface StatusBarInput {
     round?: number;
     rulesNotice?: string;
     recipesVisible?: boolean;
+    shoulderBattle?: boolean;
 }
 export const defaultStatus: StatusBarInput = {
     day: chapter.initialDay, supplies: chapter.initialSupplies, health: chapter.initialHealth,

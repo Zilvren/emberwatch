@@ -13,14 +13,9 @@ const pageFile = name => 'assets/prefabs/screens/' + name + '.prefab';
 const popupFile = 'assets/prefabs/ui/CampStationPopup.prefab';
 const sceneFile = 'assets/TheEnd.scene';
 const theme = N.asset(N.uuid('assets/ashen-labyrinth/interface/theme.json'), 'cc.JsonAsset');
-const imageMeta = N.read('assets/ashen-labyrinth/interface/gate-camp.jpg.meta');
+const imageMeta = N.read('assets/ashen-labyrinth/interface/starlit-camp.png.meta');
 const frame = Object.values(imageMeta.subMetas).find(item => item.importer === 'sprite-frame');
-if (!frame) throw new Error('Import gate-camp.jpg as a native SpriteFrame before authoring.');
-// Midpoint of the illuminated opening on the original 1440 px painting.
-const gateAxis = 777;
-const gateCenterY = 450;
-const paintingOffset = 720 - gateAxis;
-
+if (!frame) throw new Error('Import starlit-camp.png as a native SpriteFrame before authoring.');
 function prefab(file, name, key) {
     const g = new N.Graph(file, name);
     g.root = g.node(name, null);
@@ -109,61 +104,52 @@ function nativeCampButton(g, node, id) {
     return {action, presentation};
 }
 
-// Ink and props are children of the painting. The separate, larger input areas follow the same coordinates.
-function station(g, controls, markings, id, [x, y, w, h], caption, [inkX, inkY, width, font, color, angle]) {
-    const node = g.node(id, controls, x - 720, 450 - y, w, h);
+// Calibrated to the 16:9 D1 exterior and the selected 1+ entrance.
+function station(g, controls, markings, id, [x, y, w, h], caption, [sx, sy, sw, font]) {
+    const node = g.node(id, controls, x - 720, 405 - y, w, h);
     const {action, presentation} = nativeCampButton(g, node, id);
-    const tag = g.node(id + '-sign', markings, inkX - 720, 450 - inkY, width, font + 9);
-    if (angle) {
-        const half = angle * Math.PI / 360;
-        Object.assign(g.graph[tag]._lrot, { z: Math.sin(half), w: Math.cos(half) });
-        g.graph[tag]._euler.z = angle;
-    }
-    const text = label(g, tag, id + '-caption', caption, 0, 0, width, font + 9, font, color, { align: 1 });
-    const ink = g.graph[text.label];
-    ink._fontFamily = 'KaiTi, "Kaiti SC", STKaiti, "Noto Serif CJK SC", serif';
-    if (id !== 'camp-journal' && id !== 'camp-keeper') {
-        ink._enableOutline = true;
-        ink._outlineColor = N.color('47343e', 170);
-        ink._outlineWidth = 0.65;
-    }
+    const sign = g.node(id + '-sign', markings, sx - 720, 405 - sy, sw, font + 16);
+    g.component(sign, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
+    const text = label(g, sign, id + '-caption', caption, 0, 1, sw - 16, font + 10,
+        font, 'f5e5c5', {align: 1});
+    g.graph[text.label]._fontFamily = '"Noto Serif SC", "STSong", "SimSun", serif';
     g.graph[action].caption = N.ref(text.label);
     return N.ref(presentation);
 }
 
 function campScreen() {
     const g = prefab(screenFile, 'GateCampScreen', 'camp');
-    component(g, g.root, 'cc.UITransform')._contentSize.width = 2 * (1440 - gateAxis);
-    g.component(g.root, 'cc.Mask', { _type: 0, _inverted: false });
-    const art = g.node('CampPainting', g.root, paintingOffset);
-    const painting = g.component(art, 'cc.Sprite', { ...N.cleanComponent(N.spriteTemplate),
-        _spriteFrame: N.asset(frame.uuid, 'cc.SpriteFrame'), _sizeMode: 0, _type: 0,
-        _color: N.color('ffffff'), _customMaterial: N.asset(N.uuid('assets/ashen-labyrinth/interface/gate-camp.mtl'), 'cc.Material') });
-    const markings = g.node('Inscriptions', art);
-    const book = paintedProp(g, markings, 'OpenJournal', 'camp-journal', 527, 681, 90, 35, 'f2ded4');
-    // The book rests on the left stool, with its warm page edge toward the fire.
-    g.graph[book]._lscale.x = -1;
-    paintedProp(g, markings, 'CounterCloth', 'camp-countercloth', 864, 577, 102, 34, 'eee1dc');
-    const embers = g.node('Embers', g.root, paintingOffset - 76, -190, 160, 170);
-    g.component(embers, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
-    const atmosphere = g.component(embers, N.script('CampAtmosphere'), { painting: N.ref(painting),
-        journalArt: N.ref(g.graph[book]._components.find(r => g.graph[r.__id__].__type__ === 'cc.Sprite').__id__) });
-    const shade = g.node('EdgeLight', g.root, paintingOffset);
-    g.component(shade, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
-    g.component(shade, N.script('SceneShade'), { top: 52, bottom: 66, right: 0, tint: N.color('211c2b') });
-
-    const controls = g.node('CampControls', g.root, paintingOffset);
-    Object.assign(g.graph[atmosphere], {
-        gate: station(g, controls, markings, 'camp-gate', [gateAxis, gateCenterY, 176, 304], '进入　　迷宫',
-            [gateAxis, gateCenterY, 173, 25, 'f3d6a7', 0]),
-        bench: station(g, controls, markings, 'camp-skills', [240, 598, 340, 209], '技能树',
-            [251, 676, 78, 24, 'eccca4', 1.5]),
-        keeper: station(g, controls, markings, 'camp-keeper', [896, 553, 154, 156], '遗物商店',
-            [864, 577, 90, 19, 'f2d9b2', -1]),
-        warehouse: station(g, controls, markings, 'camp-warehouse', [1220, 646, 268, 176], '仓库',
-            [1151, 656, 75, 26, 'f0cea0', -2]),
-        journal: station(g, controls, markings, 'camp-journal', [527, 681, 122, 72], '日志',
-            [505, 680, 44, 20, '35242a', 2]),
+    const plate = (name, width, height, color) => {
+        const node = g.node(name,g.root,0,0,width,height);
+        g.component(node, 'cc.Sprite', { ...N.cleanComponent(N.spriteTemplate),
+            _spriteFrame:N.asset(frame.uuid,'cc.SpriteFrame'),_sizeMode:0,_type:0,
+            _color:N.color(color),_customMaterial:null });
+        return node;
+    };
+    const view = name => N.asset(N.uuid('assets/ashen-labyrinth/interface/starlit-'+name+'.png')+'@f9941', 'cc.SpriteFrame');
+    const art = plate('CampPainting',1440,810,'ffffff');
+    const markings = g.node('Inscriptions',art,0,0,1440,810);
+    const journal = g.node('OpenJournal', markings, -405, -174, 112, 38);
+    const stars = g.node('Starlight',g.root,0,0,1440,810);
+    g.component(stars,'cc.Graphics',N.cleanComponent(N.graphicTemplate));
+    const header = g.node('CampHeader',g.root,0,380,1440,50);
+    g.component(header,'cc.Graphics',N.cleanComponent(N.graphicTemplate));
+    label(g,header,'Day', '第 1 天',0,0,124,40,20,'f9e8cb',{align:1});
+    label(g,header,'Supplies','物资 10',0,0,172,40,20,'e6d6b8',{align:1});
+    label(g,header,'Clears','通关 0',0,0,132,40,20,'d6ced0',{align:1});
+    for (const [id, title] of [['audio','音效'],['settings','设置']]) {
+        const node = g.node(id,header,0,0,46,46);
+        const action = nativeCampButton(g,node,id).action;
+        g.graph[action].caption = N.ref(label(g,node,id + 'Caption',title,0,0,42,36,18,'f2eadb',{align:1}).label);
+    }
+    const controls = g.node('CampControls',g.root,0,0,1440,810);
+    g.component(stars, N.script('CampAtmosphere'), {journalAnchor:N.ref(journal),
+        landscape:view('camp'), square:view('square'), tall:view('tall'), wide:view('wide'),
+        gate:station(g,controls,markings,'camp-gate',[1040,310,450,406],'进入迷宫',[1047,338,174,28]),
+        bench:station(g,controls,markings,'camp-skills',[360,294,265,376],'技能树',[287,299,112,22]),
+        keeper:station(g,controls,markings,'camp-keeper',[341,690,280,130],'遗物商店',[262,683,136,22]),
+        warehouse:station(g,controls,markings,'camp-warehouse',[672,646,274,221],'仓库',[675,728,96,22]),
+        journal:station(g,controls,markings,'camp-journal',[269,551,339,143],'日志',[208,525,98,22]),
     });
     saveCampPrefab(g);
 }
@@ -243,71 +229,21 @@ function engraving(g, parent, name, points, fill, stroke, width, closed = false)
         fill:N.color(fill), outline:N.color(stroke), outlineWidth:width});
 }
 
-function octagon(radius) {
-    return Array.from({length:8}, (_, i) => {
-        const angle = (i + .5) * Math.PI / 4;
-        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-    });
-}
-
-function skillSeal(g, chart, id, x, y, glyph) {
-    const item = roomButton(g, chart, 'camp-select-' + id, '', 134, 98);
-    position(g, item.node, chart, x, y);
-    g.graph[item.action.__id__].payload = id;
-    item.presentation.transparentSurface = true;
-    const surface = item.presentation.surface.__id__;
-    const seal = g.node('Seal', surface, 0, 15, 65, 65);
-    engraving(g, seal, 'Socket', octagon(31), '33252a', 'd6ac73', 2.7, true);
-    engraving(g, seal, 'Die', octagon(25), '49352d', '9f7544', 1, true);
-    glyph.forEach((line, i) => engraving(g, seal, 'Cut' + i, line, '38282c', 'ffe0a0', 2.4));
-    const selected = g.node('Selected', surface, 0, 15, 75, 75);
-    engraving(g, selected, 'Bezel', [...octagon(37), octagon(37)[0]], '302126', 'ffe3a7', 3);
-    const learned = g.node('Learned', surface, 23, 39, 26, 26);
-    engraving(g, learned, 'Wax', octagon(11), 'dcb270', '483125', 1.3, true);
-    engraving(g, learned, 'Incision', [[-6,0],[-2,-4],[6,5]], '392829', '493124', 2);
-    const inscriptionWidth = id === 'footing' ? 120 : 78;
-    shape(g, surface, 'Inscription', 0, -26, inscriptionWidth, 31, '302327', 230);
-    const caption = g.graph[item.presentation.caption.__id__], title = caption.node.__id__;
-    position(g, title, surface, 0, -26);
-    Object.assign(caption, {_fontSize:23, _lineHeight:27});
-    component(g, title, 'cc.UITransform')._contentSize = {__type__:'cc.Size', width:inscriptionWidth, height:29};
-    return item;
-}
-
+// The skill tree has independently authored rigging, so refreshing the art must preserve its real bindings.
 function skillTree() {
-    const {g, content} = campPage('camp-skills', 'skill-workbench.jpg');
-    const {back} = roomChrome(g, content, '技能树', false);
-    const chart = g.node('LabyrinthChart', content, -196, -18, 810, 540);
-    paintedProp(g, chart, 'EngravedPlan', 'skill-labyrinth.jpg', 720, 450, 810, 540, 'f3ddc3');
-    const paths = [
-        ['footing', [[0,-249],[0,-180]]],
-        ['guard', [[0,-157],[0,-86],[-48,-86],[-83,-58],[-83,-24],[-121,-24],[-140,-8],[-140,21],[-183,47]]],
-        ['initiative', [[0,-157],[0,-52],[48,-52],[80,-26],[80,3],[126,3],[152,27],[152,57],[184,75]]],
-    ];
-    const routes = paths.map(([id, points]) => {
-        engraving(g, chart, id+'-recess', points, '352329', '392821', 8);
-        return N.ref(engraving(g, chart, id, points, '352329', 'd7ad77', 3.6));
-    });
-    const nodes = [
-        skillSeal(g, chart, 'footing', 0, -160, [
-            [[-15,-10],[-4,-10],[2,-4],[3,5],[10,9]], [[-13,-5],[-5,-5],[-2,0],[-1,8],[5,12]], [[5,-11],[13,-11]]]),
-        skillSeal(g, chart, 'guard', -183, 48, [
-            [[0,-14],[-10,-5],[-12,9],[0,13],[12,9],[10,-5],[0,-14]], [[0,-8],[0,7]]]),
-        skillSeal(g, chart, 'initiative', 184, 76, [
-            [[-15,0],[-8,6],[0,9],[8,6],[15,0],[8,-6],[0,-9],[-8,-6],[-15,0]], [[0,4],[4,0],[0,-4],[-4,0],[0,4]]]),
-    ];
-    const note = g.node('Detail', content, 485, 0, 260, 210);
-    g.component(note, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
-    g.component(note, N.script('PaperPanel'), {fill:N.color('322524',241), line:N.color('ad8752',196),
-        innerLine:N.color('e4ba85',88), lineWidth:1.2, corner:7});
-    const fee = pageInk(g, note, 'Fee', '', 0, 75, 224, 33, 23, 'ecc383');
-    const effect = pageInk(g, note, 'DetailEffect', '', 0, 8, 224, 86, 24, 'f4e4c8', {wrap:true, lineHeight:31});
-    const learn = roomButton(g, note, 'camp-learn', '学习', 168, 50, 'primary');
-    g.graph[note]._active = false;
-    g.component(content, N.script('CampSkillTree'), {nodes:nodes.map(n=>n.action), routes, chart:N.ref(chart),
-        note:N.ref(note), fee:N.ref(fee), effect:N.ref(effect), learn:learn.action});
-    focusRoom(g, back.node);
-    saveCampPrefab(g);
+    const file = pageFile(campPages['camp-skills']);
+    const graph = N.read(file);
+    const tree = graph.find(row => row.__type__ === N.script('CampSkillTree'));
+    if (!tree?.painting || !tree?.chalk) throw new Error('The native skill tree prefab is required.');
+    for (const format of ['landscape','portrait','panorama']) {
+        const suffix = format === 'landscape' ? '' : '-' + format;
+        const id = N.uuid('assets/ashen-labyrinth/interface/skill-slate' + suffix + '.png');
+        tree[format] = N.asset(id + '@f9941','cc.SpriteFrame');
+    }
+    const sprite = graph[tree.painting.__id__]._components.map(ref => graph[ref.__id__])
+        .find(component => component.__type__ === 'cc.Sprite');
+    sprite._spriteFrame = tree.landscape;
+    fs.writeFileSync(path.join(N.root, file),JSON.stringify(graph,null,2)+'\n');
 }
 
 function warehouse() {
@@ -415,7 +351,7 @@ function relicExhibit(g, shelf, id) {
 }
 
 function relicShop() {
-    const {g, content} = campPage('camp-keeper', 'keeper-stall.jpg');
+    const {g, content} = campPage('camp-keeper', 'keeper-stars.png');
     const {footer} = roomChrome(g, content, '守门人商店');
     const trays = g.node('DisplayTrays', content, 0, 0, 1, 1);
     for (let row = 0; row < 3; row++) {

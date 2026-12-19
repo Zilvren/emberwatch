@@ -7,7 +7,8 @@ import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
 import { UIProgress } from './UIProgress';
 import { defaultStatus, StatusBarInput, statusBarView } from './StatusBarModel';
-import { statusBarLayout } from './StatusBarLayout';
+import { battleStatusLayout, statusBarLayout } from './StatusBarLayout';
+import { BattleRail } from './StatusBarBattle';
 const { ccclass, property } = _decorator;
 
 @ccclass('StatusBar')
@@ -33,6 +34,7 @@ export class StatusBar extends Component {
     private geometry = statusBarLayout(1440);
     private width = -1;
     private signature = '';
+    private battleRail: BattleRail | null = null;
 
     onEnable(): void {
         this.width = -1;
@@ -48,6 +50,12 @@ export class StatusBar extends Component {
         this.signature = signature;
         this.input = { ...input };
         const data = this.values = statusBarView(input);
+        if (!!input.shoulderBattle !== !!this.battleRail) {
+            this.battleRail?.dispose();
+            this.battleRail = input.shoulderBattle ? new BattleRail(this) : null;
+            this.suppliesInk = null;
+            this.width = -1;
+        }
         if (this.recipeButton && this.recipeButton.active !== !!input.recipesVisible) {
             this.recipeButton.active = !!input.recipesVisible;
             this.width = -1;
@@ -64,7 +72,9 @@ export class StatusBar extends Component {
             this.round.node.active = !!data.round;
         }
         if (this.supplies) {
-            this.supplies.string = data.supplies;
+            const title = this.battleRail
+                ? this.sections[2].getChildByName('SuppliesTitle')?.getComponent(Label)?.string : '';
+            this.supplies.string = title ? title + '  ' + data.supplies : data.supplies;
             if (!this.suppliesInk) this.suppliesInk = this.supplies.color.clone();
             this.supplies.color = data.suppliesTone === 'warning'
                 ? new Color().fromHEX(hudStyle.warning) : this.suppliesInk;
@@ -77,6 +87,7 @@ export class StatusBar extends Component {
         if (saved && this.icons) {
             saved.spriteFrame = this.icons.getSpriteFrame('ic-' + (artwork.controls as Record<string, string>)[data.saveSymbol]);
             saved.color = new Color().fromHEX(data.saveTone === 'danger' ? pigment.StatusBar.danger : data.saveTone === 'warning' ? hudStyle.warning : pigment.StatusBar.save);
+            if (this.battleRail && data.saveTone === 'normal') saved.color = new Color(178, 165, 146, 198);
         }
         this.bag?.getComponent(ButtonAction)?.setText(data.bag,input.deckCount);
         if (this.rulesNotice) {
@@ -97,7 +108,8 @@ export class StatusBar extends Component {
         const ui = this.node.getComponent(UITransform);
         if (!ui || ui.width === this.width) return;
         this.width = ui.width;
-        const grid = this.geometry = statusBarLayout(this.width, this.presentation, !!this.recipeButton?.active, this.input.healthVisible !== false);
+        const grid = this.geometry = this.battleRail ? battleStatusLayout(this.width)
+            : statusBarLayout(this.width, this.presentation, !!this.recipeButton?.active, this.input.healthVisible !== false);
         ui.height = grid.height;
         this.paper?.getComponent(UITransform)?.setContentSize(grid.width, grid.height);
         if (this.lintel) this.lintel.getComponent(UITransform)?.setContentSize(grid.width - 10, grid.height - 6);
@@ -165,6 +177,7 @@ export class StatusBar extends Component {
             node.setPosition(slot.x, slot.y);
             node.getComponent(ButtonPresentation)?.resize(slot.width, slot.height);
         });
+        this.battleRail?.fit(grid);
     }
     inspect(): object { return { ...this.geometry, values: this.values, input: { ...this.input } }; }
 }

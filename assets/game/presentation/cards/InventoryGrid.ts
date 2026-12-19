@@ -15,6 +15,7 @@ import { ButtonAction } from '../ui/ButtonAction';
 import { inventoryCardView, packedSupplyStacks, supplyTransferView, visibleInventory } from './InventoryViewModel';
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { SelectableCard } from './SelectableCard';
+import { suitReading } from './SuitFace';
 import { missingSynthesisMaterials } from '../../core/content/RecipeCatalog';
 import { phrases } from '../../core/content/GameText';
 const say = phrases('InventoryGrid');
@@ -159,7 +160,8 @@ export class InventoryGrid extends Component {
         const readerView = this.readerCardHost?.getComponentInChildren(SelectableCard);
         if (!readerView)
             throw new Error('Inventory reader is missing its SelectableCard prefab binding.');
-        readerView.hoverTooltipEnabled = false;
+        const reading = suitReading(selected.kind, state.status);
+        readerView.hoverTooltipEnabled = !!reading;
         readerView?.show(
             selected.kind,
             game,
@@ -174,9 +176,9 @@ export class InventoryGrid extends Component {
         readerView?.card?.setExpanded(false);
         if (this.readerTitle) this.readerTitle.string = state.name;
         if (this.readerBody)
-            this.readerBody.string = game.content.cards[selected.kind].role !== 'supply'
+            this.readerBody.string = reading ?? (game.content.cards[selected.kind].role !== 'supply'
                 ? say('details', state.status, game.content.cards[selected.kind].cost, state.effect, game.content.cards[selected.kind].text)
-                : `${state.status}\n\n${state.effect}\n\n${state.toggleHint}`;
+                : `${state.status}\n\n${state.effect}\n\n${state.toggleHint}`);
         if (this.toggle) {
             const move = game.content.cards[selected.kind].role === 'supply' ? supplyTransferView(selected, game) : null;
             this.toggle.actionId = move?.actionId ?? 'secure-supply';

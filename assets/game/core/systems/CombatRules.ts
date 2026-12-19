@@ -1,3 +1,6 @@
+import type { SuitPreview } from '../state/SuitState';
+import { SuitBattleFlow } from './SuitBattleFlow';
+import { expeditionStamina } from '../content/SuitExpedition';
 import type { CardDisposalDestination, CombatEvent } from '../state/CombatEvents';
 import limits from '../content/limits.json';
 import { GameContent } from '../content/ContentRegistry';
@@ -6,7 +9,7 @@ import { fistFinisherFor, fistTargetMatches } from '../content/FistCards';
 import { battleEnemies, bloodErosionDamage, hasLivingEnemy, intentDamage, intentPerHitDamage } from '../queries/BattleQueries';
 import type { BattleEnemy } from '../state/EnemyState';
 import { resolveEnemySpec } from '../content/LabyrinthEnemies';
-import { advanceEnemyIntent, applyEnemySameTurnEcho, spawnFormation } from './EnemyTurn';
+import { advanceEnemyIntent, spawnFormation } from './EnemyTurn';
 import { Random } from '../Random';
 import { ActionResult, CardKind, CombatCard, OwnedCard } from '../RulesTypes';
 import {
@@ -19,7 +22,6 @@ import {
     hasCardCondition,
 } from '../content/CardCatalog';
 import type { Feedback, CombatState } from './RuleContext';
-import { entryTier } from '../content/EntryTiers';
 import { CAMP_SKILLS, OPENING_FREE_SKILL } from '../content/GateCamp';
 import { FistCombat } from './FistCombat';
 import {
@@ -38,6 +40,7 @@ const say = phrases('CombatRules');
 /** The combat feature can read its starting deck and report results. It cannot edit the bag or map. */
 export interface CombatPorts {
     deck(): readonly Readonly<OwnedCard>[];
+    usesSuits?(): boolean;
     nextId(prefix: string): string;
     lose(reason: string): void;
     win(supplies: number, choices: number, unlocked: readonly CardKind[]): void;
@@ -174,13 +177,39 @@ export class CombatRules {
     combatCard(card: Readonly<OwnedCard>): CombatCard {
         return { id: card.id, kind: card.kind, origin: card.id, temporary: false };
     }
+    private suitFlow(): SuitBattleFlow {
+        return new SuitBattleFlow(this.state, this.state.battle!, this.random, this.ports.nextId);
+    }
+    suitPreview(card: Readonly<CombatCard>, target?: number): SuitPreview | undefined {
+        if (!this.state.battle?.suit) return undefined;
+        return this.suitFlow().cards.preview(card, target);
+    }
+    private completeSuit(flow: SuitBattleFlow, result: ActionResult): ActionResult {
+        if (!result.ok) return result;
+        const b = this.state.battle!;
+        let message = result.message;
+        if (this.state.health === 0) {
+            const reason = say('dead');
+            flow.events.push({ type: 'battle-lost', reason });
+            this.ports.lose(reason);
+            message = say('retreat');
+        } else if (!hasLivingEnemy(b)) {
+            const def = this.state.scenario.enemies[b.enemy];
+            flow.events.push({ type: 'battle-won', enemy: b.enemy, rewardSupplies: def.rewardSupplies });
+            this.winBattle();
+            message = say('win', def.title);
+        }
+        this.lastEvents = flow.events;
+        return this.feedback.result(true, message);
+    }
     startBattle(enemy: string, companions?: readonly string[]): void {
         const formation = spawnFormation(this.state.scenario, this.content.enemies, enemy, companions);
+        const suits = !!this.ports.usesSuits?.();
         this.state.phase = 'battle';
         this.state.battle = {
             ...formation,
             stamina: 0,
-            maxStamina: entryTier(this.state.entryTier)?.stamina ?? 1,
+            maxStamina: expeditionStamina(this.state.entryTier, suits),
             turn: 1,
             block: 0,
             draw: this.random.shuffle(this.ports.deck().map((c) => this.combatCard(c))),
@@ -191,8 +220,14 @@ export class CombatRules {
             rage: 0,
             weapon: null,
             equippedTurn: 0,
-            calm: initialCalm(),
+            ...(suits ? {} : { calm: initialCalm() }),
         };
+        if (suits) {
+            const flow = this.suitFlow();
+            flow.start();
+            this.lastEvents = flow.events;
+            return;
+        }
         const queue = new CombatActionQueue();
         queue.addToBottom({ type: 'begin-player-turn', draw: true });
         queue.addToBottom({ type: 'apply-opening-bonuses' });
@@ -201,6 +236,13 @@ export class CombatRules {
     attackDamage(kind: string, playedCard = true, target?: BattleEnemy): number {
         const card = this.content.cards[kind];
         const b = this.state.battle;
+        if (b?.suit) {
+            const card = b.hand.find(c => c.kind === kind);
+            if (card) {
+                const p = this.suitPreview(card, target ? battleEnemies(b).indexOf(target) : undefined)!;
+                return p.totalDamage;
+            }
+        }
         const rage = playedCard ? this.chargedEffect(card.effect) : undefined;
         const enemy = b ? (target ?? battleEnemies(b).find((member) => member.hp > 0) ?? b) : target;
         return calculateAttackDamage({
@@ -212,11 +254,22 @@ export class CombatRules {
             rage,
         }).total;
     }
-    cardCost(kind: string): number {
+    cardCost(kind: string, id?: string): number {
+        const b = this.state.battle;
+        if (b?.suit) {
+            const card = b.hand.find(c => c.kind === kind && (!id || id === c.id));
+            if (card) return this.suitFlow().cards.cost(card);
+        }
         return staminaCost(this.content.cards[kind], this.state.battle?.calm);
     }
     resolveChoice(id: string | null): ActionResult {
         const battle = this.state.battle, choice = battle?.cardChoice;
+        if (battle?.suit) {
+            if (!battle.suit.choice || !id || battle.pendingEnemy !== undefined)
+                return this.feedback.result(false, say('selectionExpired'));
+            const flow = this.suitFlow();
+            return this.completeSuit(flow, flow.answer(id));
+        }
         if (!battle || !choice || (id !== null && choice.ids.indexOf(id) < 0))
             return this.feedback.result(false, say('selectionExpired'));
         if (choice.mode === 'replace-weapon') {
@@ -294,6 +347,7 @@ export class CombatRules {
     cardBlocked(card: CombatCard): string {
         const battle = this.state.battle;
         if (battle?.pendingEnemy !== undefined) return say('acting');
+        if (battle?.suit) return this.suitFlow().cards.blocked(card);
         if (battle?.cardChoice) return say('pendingChoice');
         const definition = this.content.cards[card.kind], effect = definition.effect;
         if ((battle?.stamina ?? 0) < this.cardCost(card.kind)) return say('noStamina');
@@ -312,6 +366,7 @@ export class CombatRules {
         return '';
     }
     cardConditionState(card: CombatCard): CardConditionState {
+        if (this.state.battle?.suit) return this.suitPreview(card)?.onSuit ? 'ready' : 'unmet';
         const definition = this.content.cards[card.kind];
         if (!definition || !hasCardCondition(definition)) return 'none';
         const b = this.state.battle;
@@ -358,6 +413,11 @@ export class CombatRules {
         if (this.state.phase !== 'battle' || !this.state.battle)
             return this.feedback.result(false, say('notInBattle'));
         const b = this.state.battle;
+        if (b.suit) {
+            if (b.pendingEnemy !== undefined) return this.feedback.result(false, say('acting'));
+            const flow = this.suitFlow();
+            return this.completeSuit(flow, flow.play(id, targetSlot));
+        }
         const index = b.hand.findIndex((c) => c.id === id);
         if (index < 0) return this.feedback.result(false, say('notInHand'));
         const card = b.hand[index];
@@ -474,7 +534,6 @@ export class CombatRules {
         }
         queue.addToBottom({ type: 'dispose-played-card', card, definition });
         queue.addToBottom({ type: 'check-battle-resolution', primaryEnemySlot: enemySlot });
-        queue.addToBottom({ type: 'enemy-live-echo', cardEffectType: effect.type });
 
         this.runQueue(queue, outcome);
         return this.feedback.result(true, outcome.message);
@@ -490,6 +549,10 @@ export class CombatRules {
         if (slot !== undefined && (slot !== next || turn !== b.turn))
             return this.feedback.result(false, say('cannotAct'));
 
+        if (b.suit) {
+            const flow = this.suitFlow();
+            return this.completeSuit(flow, flow.end(slot));
+        }
         const outcome: QueueOutcome = { message: '', counterDamage: 0, finishedEarly: false };
         const queue = new CombatActionQueue();
         if (b.pendingEnemy === undefined) {
@@ -808,23 +871,6 @@ export class CombatRules {
                         enemySlot: action.primaryEnemySlot,
                         enemy: primary.enemy,
                     });
-                }
-                return;
-            }
-            case 'enemy-live-echo': {
-                for (let slot = 0; slot < members.length; slot++) {
-                    const member = members[slot];
-                    if (!member || member.hp <= 0 || !member.echo) continue;
-                    if (applyEnemySameTurnEcho(member, action.cardEffectType)) {
-                        ctx.emit({
-                            type: 'enemy-echo-shift',
-                            enemySlot: slot,
-                            intent: member.intent,
-                            hits: Math.max(1, member.hits ?? 1),
-                            intentArmor: member.intentArmor ?? 0,
-                            intentGrowth: member.intentGrowth ?? 0,
-                        });
-                    }
                 }
                 return;
             }

@@ -111,7 +111,7 @@ function controls(page) {
 
 async function campaign(page, url, seed, destination) {
     const { ready, ui, state, click, reload } = controls(page);
-    await page.goto(url + '/play/?seed=' + seed + '&save=on');
+    await page.goto(url + '/play/?campaign=classic&seed=' + seed + '&save=on');
     await ready();
     const reference = new engine.GameSession(seed);
     const { commands, outcome } = recordCampaign(engine, seed, destination);

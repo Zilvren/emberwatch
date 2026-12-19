@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 // Real pointer input in the unscaled desktop battle. Visibility is measured on
 // the native face, not the stationary hit box or its decorative child bounds.
 module.exports = async function checkBattleHand(page, url, { ready, ui, state, click }) {
-    await page.goto(url + '?seed=17&save=off&preview=encounter');
+    await page.goto(url + '?campaign=classic&seed=17&save=off&preview=encounter');
     await ready();
     const read = () =>
         page.evaluate(() => {

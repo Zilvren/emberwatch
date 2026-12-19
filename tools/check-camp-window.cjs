@@ -58,7 +58,7 @@ async function measure(page) {
                 hasRim:!!rim.getChildByName('LampEdge') && !!rim.getChildByName('NearEdge') && !!rim.getChildByName('Contact'),
                 sealBox:cssBox(face.getChildByName('Seal')),labelBox:cssBox(button.caption.node)};
         });
-        return { x:rect.x, y:rect.y, width:rect.width, height:rect.height, format, stations, campPage:globalThis.__emberUI.snapshot().campPage,
+        return { x:rect.x, y:rect.y, width:rect.width, height:rect.height, format, stations, campArt:cssBox(camp.getChildByName('CampPainting')), campPage:globalThis.__emberUI.snapshot().campPage,
             painting:cssBox(tree.painting), sliced:painting.type === cc.Sprite.Type.SLICED,
             note:tree.note.active ? cssBox(tree.note) : null, selected:tree.skillName.string,
             ink, seals:ink.map(mark=>mark.sealBox),
@@ -77,7 +77,7 @@ function checkWorkbench(s) {
     const format = w/h < 1.10 ? 'portrait' : w/h > 2.20 ? 'panorama' : 'landscape';
     assert.equal(s.format,format);
     const [pw,ph,side,top,bottom] = {
-        portrait:[810,1080,84,149,128], landscape:[1440,900,118,170,159], panorama:[1800,600,129,113,106],
+        portrait:[1086,1448,95,174,174], landscape:[1586,992,125,178,161], panorama:[2172,724,122,137,127],
     }[format];
     const unit = Math.min(w/pw,h/ph);
     assert.equal(s.campPage,'camp-skills');
@@ -137,7 +137,12 @@ module.exports = async function checkCampWindows(browser, url, { input, observe,
                     assert.ok(inside({x:ink.x+ink.w/2,y:ink.y+ink.h/2,w:0,h:0},hit.x,hit.y,hit.x+hit.w,hit.y+hit.h));
                 }
                 const gate=s.stations.find(v=>v.id==='camp-gate').ink;
-                assert.ok(Math.abs(gate.x+gate.w/2-s.width/2)<1.5 && Math.abs(gate.y+gate.h/2-s.height/2)<1.5);
+                const ratio=s.width/s.height;
+                const anchor=ratio<.73?[700/941,722/1672]:ratio<1.38?[890/1254,555/1254]:
+                    ratio<2.08?[1047/1440,338/810]:[1384/2001,290/786];
+                const art=s.campArt;
+                assert.ok(Math.abs(gate.x+gate.w/2-art.x-art.w*anchor[0])<1.5 &&
+                    Math.abs(gate.y+gate.h/2-art.y-art.h*anchor[1])<1.5,tag+' camp gate label detached');
                 if(width===970 || width===390) {
                     for(const id of ['camp-warehouse','camp-journal','camp-keeper','camp-gate']) {
                         const ink=s.stations.find(v=>v.id===id).ink;

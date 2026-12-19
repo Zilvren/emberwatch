@@ -56,7 +56,7 @@ module.exports = async function checkAudio(page, url, controls) {
         await idle();
         await page.waitForTimeout(350);
     };
-    await page.goto(url + '?seed=8&save=off');
+    await page.goto(url + '?campaign=classic&seed=8&save=off');
     await idle();
     await page.mouse.click(8, 8);
     await click('camp-gate');

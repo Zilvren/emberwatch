@@ -20,6 +20,7 @@ export type GameCommand =
     | { type: 'switch-room-reward' }
     | { type: 'finish-rest' }
     | { type: 'rest' }
+    | { type: 'campfire'; action: 'upgrade' | 'remove'; id: string }
     | { type: 'extract-at-rest' }
     | { type: 'retry' }
     | { type: 'challenge-boss' }
@@ -29,7 +30,7 @@ export type GameCommand =
     | { type: 'undo-synthesis' }
     | { type: 'new-game' }
     | { type: 'start'; tier?: EntryTierId; relic?: CampRelicId }
-    | { type: 'preview-enemy'; enemy: PlayableEnemyId }
+    | { type: 'preview-enemy'; enemy: PlayableEnemyId; partner?: string }
     | { type: 'enter-node'; id?: string }
     | { type: 'breach-gate'; edgeId: string }
     | { type: 'choose-route'; route: Route }
@@ -121,7 +122,8 @@ export class GameSession {
                 result = g.start(command.tier, command.relic);
                 break;
             case 'preview-enemy':
-                result = g.startPreviewEncounter(command.enemy);
+                if (this.saves) return { ok: false, message: '遭遇预览不能写入正式存档。' };
+                result = g.startPreviewEncounter(command.enemy, command.partner);
                 break;
             case 'choose-route':
                 result = g.chooseRoute(command.route);
@@ -170,6 +172,9 @@ export class GameSession {
                 break;
             case 'sort-supplies':
                 result = g.sortSupplies(command.order);
+                break;
+            case 'campfire':
+                result = g.useCampfire(command.action, command.id);
                 break;
             case 'finish-rest':
                 result = g.finishRest();

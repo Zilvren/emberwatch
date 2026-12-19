@@ -19,13 +19,14 @@ import {
 } from './ExtractionMapState';
 import {
     isLabyrinthEnemy,
-    isWhiteboxEnemy,
     labyrinthProgressEncounters,
     labyrinthRoomEncounters,
     pickEncounter,
     resolveEnemySpec,
     type PlayableEnemyId,
 } from '../content/LabyrinthEnemies';
+import { isSuitScenario } from '../content/SuitExpedition';
+import { isSuitEnemy, selectEncounter, SUIT_ENEMIES, validEncounter } from '../content/SuitEnemies';
 import { Random } from '../Random';
 import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route, type Rewards } from '../RulesTypes';
 import { campRelic, SALVAGE_BONUS, type CampRelicId } from '../content/GateCamp';
@@ -95,21 +96,32 @@ export class ExplorationRules {
         const bossId = extraction.map.bossNodeId;
         extraction.activeNode = bossId;
         const roomId = extractionRoomId(extraction.map, bossId);
-        const pool = labyrinthProgressEncounters(roomId, false, extraction.battlesCompleted, true);
-        const [enemy, ...companions] = pickEncounter(pool, this.random);
-        this.ports.fight(enemy, companions);
+        this.beginEncounter(extraction, roomId, false, true);
         return this.feedback.result(true, say('challenge'));
     }
-    startPreviewEncounter(enemyId: PlayableEnemyId): ActionResult {
+    private beginEncounter(
+        map: NonNullable<ExplorationState['extractionMap']>,
+        room: string, elite: boolean, boss: boolean
+    ): void {
+        const formation = isSuitScenario(this.state.scenario)
+            ? selectEncounter(this.random, map.stage, map.battlesCompleted, elite, boss)
+            : pickEncounter(labyrinthProgressEncounters(room, elite, map.battlesCompleted, boss), this.random);
+        this.ports.fight(formation[0], formation.slice(1));
+    }
+    startPreviewEncounter(enemyId: PlayableEnemyId, partner?: string): ActionResult {
         if (this.state.phase !== 'map') return this.feedback.result(false, say('eventPending'));
-        if (!isLabyrinthEnemy(enemyId) && !isWhiteboxEnemy(enemyId))
+        if (isSuitScenario(this.state.scenario) ? !isSuitEnemy(enemyId) : !isLabyrinthEnemy(enemyId))
+            return this.feedback.result(false, say('missingNode'));
+        if (partner && !validEncounter([enemyId,partner],false,false))
             return this.feedback.result(false, say('missingNode'));
         const extraction = this.state.extractionMap;
         if (extraction) {
+            const tier = isSuitEnemy(enemyId) ? SUIT_ENEMIES[enemyId].tier : 'normal';
+            const role = tier === 'normal' ? 'monster' : tier;
             const target =
                 extraction.map.nodes.find(
-                    (n) => n.sectorId === extraction.map.startSectorId && n.role === 'monster'
-                ) ?? extraction.map.nodes.find((n) => n.role === 'monster');
+                    (n) => n.sectorId === extraction.map.startSectorId && n.role === role
+                ) ?? extraction.map.nodes.find((n) => n.role === role);
             if (!target) return this.feedback.result(false, say('missingNode'));
             extraction.currentNodeId = target.id;
             extraction.activeNode = target.id;
@@ -118,7 +130,7 @@ export class ExplorationRules {
             if (extraction.revealedSectors.indexOf(target.sectorId) < 0)
                 extraction.revealedSectors.push(target.sectorId);
         }
-        this.ports.fight(enemyId);
+        this.ports.fight(enemyId, partner ? [partner] : undefined);
         return this.feedback.result(
             true,
             say('enter', resolveEnemySpec(this.state.scenario.enemies, enemyId).title)
@@ -330,14 +342,7 @@ export class ExplorationRules {
         extraction.activeNode = nodeId;
         const roomId = extractionRoomId(extraction.map, nodeId);
         if (result.combatRequired) {
-            const pool = labyrinthProgressEncounters(
-                roomId,
-                result.role === 'elite',
-                extraction.battlesCompleted,
-                false
-            );
-            const [enemy, ...companions] = pickEncounter(pool, this.random);
-            this.ports.fight(enemy, companions);
+            this.beginEncounter(extraction, roomId, result.role === 'elite', false);
             return this.feedback.result(true, result.message);
         }
 
@@ -360,10 +365,13 @@ export class ExplorationRules {
         const room = nodeDefinition(this.state.scenario, this.currentNode, this.state.expeditionMap, this.state.extractionMap);
         if (this.state.phase !== 'rest' || room?.type !== 'rest')
             return this.feedback.result(false, say('restOnly'));
+        const stop = this.state.extractionMap;
+        if (stop?.restAction) return this.feedback.result(false, '这处营火已经使用过了。');
         const limit = playerMaxHealth(this.state.scenario);
         if (this.state.health === limit) return { ok: true, message: say('full') };
         const restored = Math.min(room.restoreHealth, limit - this.state.health);
         this.state.health += restored;
+        if (stop && isSuitScenario(this.state.scenario)) stop.restAction = 'heal';
         return this.feedback.result(true, say('healed', restored));
     }
     finishRest(): ActionResult {
@@ -389,6 +397,7 @@ export class ExplorationRules {
     finishNode(id: NodeKind): void {
         const state = this.state;
         if (state.extractionMap) {
+            delete state.extractionMap.restAction;
             resolveCurrentNode(state.extractionMap, id);
             state.extractionMap.activeNode = null;
             if (state.visited[state.visited.length - 1] !== id) state.visited.push(id);

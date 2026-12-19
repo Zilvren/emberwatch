@@ -4,6 +4,7 @@ const path = require('node:path');
 const { createCatalogStore, problem } = require('./card-editor/catalog-store.cjs');
 const { files, tableNames, compileTables, parameters } = require('./check-content.cjs');
 const { workshopAssets } = require('./card-editor/assets.cjs');
+const { createSuitStore } = require('./card-editor/suit-store.cjs');
 const { createPreviews } = require('./card-editor/preview.cjs');
 const { sharedSource } = require('./card-editor/shared.cjs');
 const { upgradeCopy } = require('./card-editor/auto-links.mjs');
@@ -49,6 +50,9 @@ const routes = new Set([
     '/theme',
 ]);
 const staticFiles = new Map([
+    ['/four-suit',path.join(editor,'four-suit.html')],
+    ['/four-suit.js',path.join(editor,'four-suit.js')],
+    ['/four-suit.css',path.join(editor,'four-suit.css')],
     ['/shared/ui-theme.json', path.join(art, 'theme.json')],
     ['/shared/ui-art.json', path.join(art, 'illustrations.json')],
     ['/shared/item-art.json', path.join(itemArt, 'items-manifest.json')],
@@ -56,6 +60,10 @@ const staticFiles = new Map([
     ['/art/labyrinth-cards.png', path.join(art, 'illustrations.png')],
     ['/art/labyrinth-shelter.jpg', path.join(art, 'shelter.jpg')],
 ]);
+for (const file of ['foundation','edge','reckoning','bastion','oath','movement','clockwork','alchemy','fortune']) {
+    staticFiles.set('/art/four-suit/'+file+'.png',path.join(project,'assets/resources/art/suit-paintings',file+'.png'));
+}
+staticFiles.set('/art/four-suit/camp.png',path.join(art,'starlit-camp.png'));
 for (const file of [
     'craft-items',
     'card-back',
@@ -205,6 +213,8 @@ function createEditorServer(options = {}) {
         return catalogs;
     });
     const previews = createPreviews(build);
+    const suitStore = createSuitStore(options.suitDirectory ?? path.join(project,'assets/game/core/content'),
+        backups, isolated && !options.suitDirectory);
     const catalogs = new Map(Object.keys(files).map((name) => ['/api/' + name, name]));
     return http.createServer(async (request, response) => {
         try {
@@ -221,6 +231,18 @@ function createEditorServer(options = {}) {
             const url = address.pathname;
             const method = request.method;
             const resource = catalogs.get(url);
+            if (url === '/api/four-suit') {
+                if (method==='GET') return json(response,200,suitStore.snapshot());
+                if (method!=='PUT') throw problem(405,'不支持此操作。');
+                const input = await readInput(request);
+                suitStore.write(input);
+                return json(response,200,suitStore.snapshot());
+            }
+            if (url === '/api/four-suit/preview' && method === 'POST') {
+                const input = await readInput(request);
+                const snapshot = suitStore.snapshot(input?.changes ?? {});
+                return json(response,200,previews.startSuits(snapshot,input?.seed ?? 17,input?.enemy,input?.card));
+            }
             if (method === 'GET' && url === '/api/backups') {
                 const id = address.searchParams.get('batch');
                 return json(response, 200, id ? store.backup(id) : store.history());

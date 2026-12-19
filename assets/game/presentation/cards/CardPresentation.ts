@@ -3,6 +3,8 @@ import artworkData from '../../core/content/artwork.json';
 import { applySerifFont, CARD_NUMERAL_FONT, getAtlasSprites, type CardAtlasSprites } from './CardFaceAssets';
 import { curtainModel } from './CurtainModel';
 import { curtainMaterial, curtainSprite } from './CurtainVisual';
+import { suitIllustration } from './SuitArt';
+import { suitMarkLayout, type SuitFaceContext, type SuitMark } from './SuitFace';
 import {
     _decorator,
     Animation,
@@ -69,6 +71,8 @@ export function cardIllustration(
     artIndex: number,
     craftAtlas: SpriteAtlas | null = null
 ) {
+    const suitPainting = suitIllustration(kind);
+    if (suitPainting) return { painting: suitPainting, cutout: null, frame: suitPainting };
     const resolvedKey = CARD_ART_ALIASES[kind] ?? kind;
     const exactPainting = atlas?.getSpriteFrame(resolvedKey) ?? null;
     if (exactPainting) return { painting: exactPainting, cutout: null, frame: exactPainting };
@@ -162,6 +166,9 @@ export class CardPresentation extends Component {
     private caption = '';
     private tooltipEntries: readonly CardTooltipEntry[] = [];
     private tooltipShown = false;
+    private suitMark?: SuitMark;
+    private docked = false;
+    private visibleStrip = 224;
     expanded = false;
 
     get tooltips(): readonly CardTooltipEntry[] {
@@ -247,6 +254,17 @@ export class CardPresentation extends Component {
         this.showModel(cardReferenceViewModel(data), blocked, caption, id);
     }
 
+    /** Changing the aimed enemy must not restart hand motion or the ready-gem animation. */
+    previewSuitTarget(definitions: Readonly<Record<string, CardDefinition>>, suit: SuitFaceContext): void {
+        if (!this.suitMark) return;
+        const model = cardViewModel(definitions[this.kind], definitions, '体力', { suit });
+        if (this.effectLabel) this.effectLabel.string = model.effect;
+        if (this.descriptionLabel) this.descriptionLabel.string = model.description;
+        if (this.detailsLabel) this.detailsLabel.string = model.fullDescription;
+        this.tooltipEntries = model.tooltips;
+        if (this.tooltipShown) this.emitTooltip(true, this.conditionReduced);
+    }
+
     private showModel(
         model: CardDisplayModel,
         blocked: string,
@@ -329,6 +347,10 @@ export class CardPresentation extends Component {
             this.effectLabel.string = model.effect;
             const faceSize = this.panel?.getComponent(UITransform);
             if (painted && faceSize) {
+                if (model.suitMark || this.suitMark) {
+                    this.effectLabel.enableWrapText = !model.suitMark;
+                    this.effectLabel.fontSize = this.compact && !model.suitMark ? cardStyle.compactBody : cardStyle.bodySize;
+                }
                 const w = faceSize.width, h = faceSize.height;
                 this.effectLabel.node.setPosition(0, -h * ((model.description ? 0.322 : 0.354) + layout.effectOffset / 340));
                 this.effectLabel.node.getComponent(UITransform)?.setContentSize(
@@ -345,6 +367,10 @@ export class CardPresentation extends Component {
                 : model.effect + (model.description ? '\n' + model.description : '');
             this.descriptionLabel.overflow = Label.Overflow.SHRINK;
             if (painted) {
+                if (model.suitMark || this.suitMark) {
+                    this.descriptionLabel.enableWrapText = !model.suitMark;
+                    this.descriptionLabel.fontSize = this.compact && !model.suitMark ? cardStyle.compactDescription : cardStyle.descriptionSize;
+                }
                 // Combat secondary rules lines ("施加 2 蚀血", "下回合少抽 1 张") share readable warm-ivory ink with primary effect!
                 this.descriptionLabel.color = new Color().fromHEX(supply ? pigment.CardPresentation.supplyDescription : pigment.CardPresentation.description);
             }
@@ -387,7 +413,15 @@ export class CardPresentation extends Component {
             return !this.compact && !this.labyrinthTheme ||
                 id === 'synthesis' || id === 'synthesis-needed';
         });
-        this.showKeywords(keywords);
+        if (this.suitMark && !model.suitMark) {
+            for (const label of this.keywordLabels) {
+                label.fontFamily = 'Microsoft YaHei';
+                label.enableWrapText = true;
+            }
+        }
+        this.suitMark = model.suitMark;
+        if (this.suitMark) this.showSuitMarks(this.suitMark);
+        else this.showKeywords(keywords);
 
         const sprites = painted ? getAtlasSprites(this.rarityAtlas) : null;
         const faceSize = this.panel?.getComponent(UITransform);
@@ -1032,6 +1066,47 @@ export class CardPresentation extends Component {
         }
     }
 
+    setVisibleStrip(width: number): void {
+        if (width === this.visibleStrip) return;
+        this.visibleStrip = width;
+        if (this.docked && this.suitMark) this.showSuitMarks(this.suitMark);
+    }
+
+    private showSuitMarks(mark: SuitMark): void {
+        const size = this.panel?.getComponent(UITransform);
+        if (!size) return;
+        const sx = size.width / 224, sy = size.height / 340;
+        const layout = suitMarkLayout(mark, this.docked ? this.visibleStrip : 224);
+        const ink = { '♠': '#D2E3FA', '♦': '#FFCC8A', '♣': '#B2E3C5', '♥': '#FFA6A1' };
+        this.keywordLabels.forEach((label, i) => {
+            const plate = this.keywordPlates[i], spec = layout[i];
+            if (!plate) return;
+            plate.active = !!spec?.text;
+            if (!plate.active) return;
+            const w = spec.width * sx, h = spec.height * sy;
+            plate.setPosition((spec.left + spec.width / 2 - 112) * sx, (170 - spec.top - spec.height / 2) * sy);
+            plate.getComponent(UITransform)!.setContentSize(w, h);
+            const panel = plate.getComponent(PaperPanel);
+            if (panel) {
+                panel.fill = inkColor(i === 2 ? '#341E20F2' : i === 1 ? '#241A11ED' : pigment.CardPresentation.showKeywordsPpFill);
+                panel.line = inkColor(i === 2 ? '#DD907E' : i === 1 ? '#B68C58' : pigment.CardPresentation.showKeywordsPpLine);
+                panel.innerLine = inkColor(pigment.CardPresentation.showKeywordsPpInnerLine);
+                panel.lineWidth = 1;
+                panel.corner = 3;
+                panel.redraw();
+            }
+            label.string = spec.text;
+            if (i === 0) applySerifFont(label, '"Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", "Noto Sans Symbols 2", sans-serif');
+            else applySerifFont(label, '"Microsoft YaHei", "PingFang SC", sans-serif');
+            label.color = inkColor(i === 0 ? ink[mark.current] : i === 1 ? '#FFE1A6' : '#FFD2BA');
+            label.fontSize = Math.round(spec.font * Math.min(sx, sy));
+            label.lineHeight = Math.round(h - 2);
+            label.enableWrapText = false;
+            label.overflow = Label.Overflow.SHRINK;
+            label.node.getComponent(UITransform)!.setContentSize(w - 4, h);
+        });
+    }
+
     private showKeywords(keywords: string[]): void {
         const shown =
             keywords.length > 3 ? [keywords[0], keywords[1], `+${keywords.length - 2}`] : keywords;
@@ -1109,6 +1184,10 @@ export class CardPresentation extends Component {
     /** Leave the centered title and its template metrics untouched in both poses. */
     setDocked(docked: boolean): void {
         if (this.expanded) return;
+        if (this.docked !== docked) {
+            this.docked = docked;
+            if (this.suitMark && this.visibleStrip < 224) this.showSuitMarks(this.suitMark);
+        }
         if (this.typeLabel) this.typeLabel.node.active = !docked;
         if (this.effectLabel) this.effectLabel.node.active = !docked;
         if (this.descriptionLabel) this.descriptionLabel.node.active = !docked;
@@ -1167,6 +1246,8 @@ export class CardPresentation extends Component {
             readyBorderGlowVisible: !!this.readyGlowNode?.activeInHierarchy,
             expanded: this.expanded,
             title: this.titleLabel?.string,
+            suitMark: this.suitMark,
+            description: this.descriptionLabel?.string,
             cost: this.costLabel?.string,
             costUnit: this.costUnitLabel?.string,
             costVisible: this.costBadge?.active,

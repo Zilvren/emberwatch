@@ -39,6 +39,8 @@ export type CombatEvent =
           readonly requested: number;
           readonly drawn: number;
           readonly reshuffled: boolean;
+          /** Scheduled hand and opening compass only. Delayed draws and full-wheel draws are extra. */
+          readonly normal?: true;
       }
     | { readonly type: 'apply-labyrinth'; readonly rule: string; readonly enemySlot: number }
     | { readonly type: 'fist-support'; readonly kind: CardKind; readonly message: string }
@@ -71,14 +73,6 @@ export type CombatEvent =
           readonly enemySlot: number;
           readonly armorGained: number;
           readonly attackGained: number;
-      }
-    | {
-          readonly type: 'enemy-echo-shift';
-          readonly enemySlot: number;
-          readonly intent: 'attack' | 'prepare';
-          readonly hits: number;
-          readonly intentArmor: number;
-          readonly intentGrowth: number;
       }
     | {
           readonly type: 'counter-damage';

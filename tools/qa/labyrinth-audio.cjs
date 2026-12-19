@@ -94,7 +94,7 @@ module.exports = async function checkAudio(page, url, controls) {
             return Math.round(10 * Math.log10(energy / (samples.length * 12)) * 10) / 10;
         });
     }
-    await page.goto(url + '?seed=8&save=on');
+    await page.goto(url + '?campaign=classic&seed=8&save=on');
     await idle();
     await page.mouse.click(8, 8);
     await waitFire();
@@ -225,7 +225,7 @@ module.exports = async function checkAudio(page, url, controls) {
         { times: 1 }
     );
     const fetchStarted = page.waitForRequest(battleUrl);
-    await page.goto(url + '?seed=8&save=off&preview=encounter', { waitUntil: 'domcontentloaded' });
+    await page.goto(url + '?campaign=classic&seed=8&save=off&preview=encounter', { waitUntil: 'domcontentloaded' });
     await idle();
     await page.mouse.click(8, 8);
     await fetchStarted;

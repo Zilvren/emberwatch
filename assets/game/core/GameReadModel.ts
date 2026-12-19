@@ -1,3 +1,4 @@
+import type { SuitPreview } from './state/SuitState';
 import type { GameState, ReadonlyValue } from './state/GameState';
 import type { GameScenario } from './content/ScenarioTypes';
 import type { GameContent } from './content/ContentRegistry';
@@ -56,6 +57,7 @@ export type GameReadModel = ReadonlyValue<
         content: GameContent;
     }
 > & {
+    suitPreview(card: Readonly<CombatCard>, target?: number): SuitPreview | undefined;
     cardBlocked(card: Readonly<CombatCard>): string;
     cardConditionState(card: Readonly<CombatCard>): CardConditionState;
     rewardCardBlocked(kind: string): string;
@@ -63,5 +65,5 @@ export type GameReadModel = ReadonlyValue<
     supplyMoveBlocked(card: Readonly<OwnedCard>, to: OwnedCard['zone']): string;
     supplyDropBlocked(id: string, to: OwnedCard['zone'], slot: number): string;
     attackDamage(kind: string): number;
-    cardCost(kind: string): number;
+    cardCost(kind: string, id?: string): number;
 };

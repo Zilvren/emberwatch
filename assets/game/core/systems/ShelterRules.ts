@@ -1,5 +1,6 @@
 import { atGateCamp, campRelic, CAMP_SKILLS, relicPurchaseBlocked, relicShopRemaining, trainingBlocked } from '../content/GateCamp';
 import { CardSet } from '../content/ContentRegistry';
+import { isSuitScenario } from '../content/SuitExpedition';
 import { currentNodeId, hasId } from '../content/GameScenario';
 import { ActionResult, MAX_SUPPLY_POINTS, OwnedCard } from '../RulesTypes';
 import type { Feedback, ShelterState } from './RuleContext';
@@ -116,6 +117,7 @@ export class ShelterRules {
                 this.state.extractionMap = null;
                 this.state.visited = [];
             }
+            if (isSuitScenario(this.state.scenario)) this.state.discoveryPool = undefined;
             const id = this.state.scenario.id;
             this.state.mapClears[id] = (hasId(this.state.mapClears, id) ? this.state.mapClears[id] : 0) + 1;
         }

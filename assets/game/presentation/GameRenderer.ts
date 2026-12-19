@@ -1,19 +1,20 @@
 import type { SaveIndicator } from '../application/RunPersistence';
 import artwork from '../core/content/artwork.json';
 import { SCREEN_KEYS } from './ui/ViewBindings';
-import { instantiate, Node, Rect, UITransform, Vec2 } from 'cc';
+import { instantiate, Node, Rect, Vec2 } from 'cc';
 import { NativeViewWriter } from './ui/NativeViewWriter';
 import { PopupPresenter } from './ui/PopupPresenter';
 import { RewardScreenPresenter } from './cards/RewardScreenPresenter';
 import type { GameReadModel } from '../core/GameReadModel';
 import { nodeDefinition } from '../core/content/GameScenario';
-import { WHITEBOX_ECHO_ID, resolveEnemySpec } from '../core/content/LabyrinthEnemies';
+import { resolveEnemySpec } from '../core/content/LabyrinthEnemies';
 import { expeditionRoomId } from '../core/content/ExpeditionMap';
 import { extractionRoomId } from '../core/content/ExtractionMap';
 import { battleEnemies } from '../core/queries/BattleQueries';
 import type { SceneBindings } from './ui/GameView';
 import { ActorPresentation } from './actors/ActorPresentation';
-import { WhiteboxActor } from './actors/WhiteboxActor';
+import { isSuitScenario } from '../core/content/SuitExpedition';
+import { ShoulderBattle } from './actors/ShoulderBattle';
 import { HandPresentation } from './cards/HandPresentation';
 import { MapPointPresentation } from './map/MapPointPresentation';
 import { ButtonAction } from './ui/ButtonAction';
@@ -50,6 +51,7 @@ export class GameRenderer extends NativeViewWriter {
     private lookApplied = false;
     private hiddenCombatUi: Node[] = [];
     private readonly battleLayout: TideBattleLayout;
+    private shoulder: ShoulderBattle | null = null;
     fitEncounterWindow(frame: ReturnType<typeof battleWindowLayout>): void {
         this.battleLayout.fitWindow(frame);
         this.rewards.fitWindow(this.scene.screens.rewards, frame.width * frame.scale, frame.height * frame.scale);
@@ -83,10 +85,19 @@ export class GameRenderer extends NativeViewWriter {
         const g = this.game;
         if (g.phase === 'failure') return;
         const discovery = !!g.battle?.cardChoice;
+        const battleWorld = this.scene.screens.battle.getChildByName('World')!;
+        if (isSuitScenario(g.scenario)) {
+            this.shoulder ??= new ShoulderBattle(battleWorld);
+        } else if (this.shoulder) {
+            this.shoulder.dispose();
+            this.shoulder = null;
+            this.lookApplied = false;
+        }
         if (!this.lookApplied) {
             this.lookApplied = true;
             for (const key of SCREEN_KEYS) {
                 const root = this.scene.screens[key];
+                if (key === 'battle' && this.shoulder) continue;
                 root.getComponentInChildren(SceneAtmosphere)?.setLook('labyrinth');
                 for (const actor of root.getComponentsInChildren(ActorPresentation)) actor.setLook('labyrinth');
             }
@@ -110,8 +121,10 @@ export class GameRenderer extends NativeViewWriter {
         this.activeScreen = this.scene.screens[screenKey];
         const screen = this.activeScreen;
         this.scene.hud.active = screenKey === 'battle';
-        const actors = (discovery ? this.scene.screens.battle : screen).getComponentsInChildren(ActorPresentation);
-        this.hero = actors.find((actor) => actor.actorId === 'player') ?? null;
+        const actorScreen = discovery ? this.scene.screens.battle : screen;
+        this.hero = this.shoulder && actorScreen === this.scene.screens.battle
+            ? this.shoulder.hero
+            : actorScreen.getComponentsInChildren(ActorPresentation).find(actor => actor.actorId === 'player') ?? null;
         this.hero?.setArmed(g.phase === 'battle' && !!g.battle?.weapon);
         if (camp) {
             if (screenKey === 'camp') screen.getChildByName('CampControls')!.active = !this.ui.overlay;
@@ -129,8 +142,8 @@ export class GameRenderer extends NativeViewWriter {
             else if (screenKey === 'camp-journal') {
                 const journal = screen.getComponentInChildren(CampTaskJournal)!;
                 if (previous !== screen) {
-                    const book = this.scene.screens.camp.getComponentInChildren(CampAtmosphere)!.journalArt!;
-                    journal.openFrom(book.node.worldPosition, this.ui.reduced);
+                    const book = this.scene.screens.camp.getComponentInChildren(CampAtmosphere)!.journalAnchor!;
+                    journal.openFrom(book.worldPosition, this.ui.reduced);
                 } else if (this.ui.reduced) journal.finishOpening();
                 this.text(screen, campJournalPage(g));
                 journal.setMuted(this.isMuted());
@@ -143,7 +156,7 @@ export class GameRenderer extends NativeViewWriter {
         if (g.phase !== 'map') this.ui.selectedGateEdgeId = '';
         if (g.phase === 'map') {
             const recipes = screen.getChildByName('recipe-open');
-            if (recipes) recipes.active = true;
+            if (recipes) recipes.active = !this.shoulder;
             const initial = g.scenario.nodes[g.scenario.fixedNodeId];
             const fee = initial.type === 'scavenge' ? initial.cost : 0;
             const salvage =
@@ -229,7 +242,8 @@ export class GameRenderer extends NativeViewWriter {
             saveIndicator: this.saveIndicator(),
             muted: this.isMuted(),
             actionsEnabled: !this.ui.busy && !this.ui.overlay,
-            recipesVisible: g.phase === 'map' || g.phase === 'battle',
+            recipesVisible: !this.shoulder && (g.phase === 'map' || g.phase === 'battle'),
+            shoulderBattle: !!this.shoulder && g.phase === 'battle',
             rulesNotice: '',
         });
     }
@@ -243,56 +257,16 @@ export class GameRenderer extends NativeViewWriter {
         const gauge = screen.getChildByName('StaminaGauge');
         if (gauge) gauge.active = true;
         screen.getComponent(BattleControls)!.setStamina(b.stamina, b.maxStamina);
-        const room = g.extractionMap
-            ? extractionRoomId(g.extractionMap.map, g.currentNode)
-            : expeditionRoomId(g.expeditionMap, g.currentNode);
-        const firstLayer = (g.extractionMap?.stage ?? g.expeditionMap?.stage) === 1;
-        const region = firstLayer && artwork.firstLayer === 'surface' ? 'surface' : 'underground';
-        const boss = g.extractionMap ? g.currentNode === g.extractionMap.map.bossNodeId : g.currentNode === 'lampCourt';
-        world.getComponent(SceneAtmosphere)?.setRoom(room, boss ? 'court' : 'labyrinth', region);
-        const actors = world.getComponentsInChildren(ActorPresentation);
         const members = battleEnemies(b);
-        const formation: ActorPresentation[] = [];
-        for (const member of members) {
-            const id = resolveEnemySpec(g.scenario.enemies, member.enemy).actorId;
-            let template = actors.find(candidate => candidate.actorId === id);
-            if (!template && id === WHITEBOX_ECHO_ID) {
-                template = this.createWhiteboxEnemy(world, id);
-                actors.push(template);
-            }
-            if (!template) throw new Error('缺少敌人表现绑定：' + id);
-            let actor = actors.find(candidate => candidate.actorId === id && formation.indexOf(candidate) < 0);
-            if (!actor) {
-                const node = instantiate(template.node);
-                node.name = id + '-companion';
-                node.parent = world;
-                actor = node.getComponent(ActorPresentation)!;
-                actors.push(actor);
-            }
-            actor.whitebox?.syncEnemy(member);
-            formation.push(actor);
-        }
-        this.opponents = formation;
-        for (const actor of actors)
-            if (actor.actorId !== 'player')
-                actor.node.active =
-                    (members[this.opponents.indexOf(actor)]?.hp ?? 0) > 0 ||
-                    (actor.motion === 'death' && actor.isPlayingAction);
+        this.opponents = this.shoulder
+            ? this.shoulder.show(g, members)
+            : this.showLegacyBattle(world);
         this.enemy = this.opponents[members.findIndex(member => member.hp > 0)];
-        this.battleLayout.show(this.opponents[0], this.opponents[1]);
+        this.battleLayout.show(this.opponents[0], this.opponents[1], this.shoulder);
         const calm = b.calm;
         const strength = g.strength;
         const fists = b.fist;
         const status = [
-            ...members.map((member) => {
-                if (!member.hp || !member.echo) return '';
-                return member.intent === 'prepare'
-                    ? `当回合回响：护甲+${member.intentArmor ?? 0} · 攻+${member.intentGrowth ?? 0}`
-                    : `当回合回响：多段 ${member.attack}×${Math.max(1, member.hits ?? 1)}`;
-            }),
-            ...members.map((member) =>
-                member.hp && (member.armor ?? 0) > 0 ? `敌方护甲 ${member.armor}` : ''
-            ),
             ...members.map((member, slot) => {
                 if (!member.hp || !member.bloodErosionTurns) return '';
                 const name = members.length === 1 ? say('enemy') : slot === 0 ? say('front') : say('rear');
@@ -368,39 +342,36 @@ export class GameRenderer extends NativeViewWriter {
         this.button(screen, 'draw-pile', say('drawPile'), canReadPiles);
         this.button(screen, 'discard-pile', say('discardPile'), canReadPiles);
     }
-    private createWhiteboxEnemy(world: Node, actorId: string): ActorPresentation {
-        const node = new Node(actorId);
-        node.layer = world.layer;
-        node.parent = world;
-        node.setPosition(324, -172, 0);
-        node.addComponent(UITransform).setContentSize(280, 340);
-
-        const impact = new Node('ImpactAnchor');
-        impact.layer = world.layer;
-        impact.parent = node;
-        impact.setPosition(0, 148, 0);
-
-        const intent = new Node('IntentAnchor');
-        intent.layer = world.layer;
-        intent.parent = node;
-        intent.setPosition(0, 358, 0);
-
-        const vitals = new Node('VitalsAnchor');
-        vitals.layer = world.layer;
-        vitals.parent = node;
-        vitals.setPosition(240, 95, 0);
-
-        const targetBounds = new Node('TargetBounds');
-        targetBounds.layer = world.layer;
-        targetBounds.parent = node;
-        targetBounds.setPosition(0, 148, 0);
-        targetBounds.addComponent(UITransform).setContentSize(250, 290);
-
-        const whitebox = node.addComponent(WhiteboxActor);
-        const actor = node.addComponent(ActorPresentation);
-        actor.actorId = actorId;
-        actor.whitebox = whitebox;
-        actor.impactAnchor = impact;
-        return actor;
+    private showLegacyBattle(world: Node): ActorPresentation[] {
+        const g = this.game, members = battleEnemies(g.battle!);
+        const room = g.extractionMap
+            ? extractionRoomId(g.extractionMap.map, g.currentNode)
+            : expeditionRoomId(g.expeditionMap, g.currentNode);
+        const firstLayer = (g.extractionMap?.stage ?? g.expeditionMap?.stage) === 1;
+        const region = firstLayer && artwork.firstLayer === 'surface' ? 'surface' : 'underground';
+        const boss = g.extractionMap ? g.currentNode === g.extractionMap.map.bossNodeId : g.currentNode === 'lampCourt';
+        world.getComponent(SceneAtmosphere)?.setRoom(room, boss ? 'court' : 'labyrinth', region);
+        const actors = world.getComponentsInChildren(ActorPresentation);
+        const formation: ActorPresentation[] = [];
+        for (const member of members) {
+            const id = resolveEnemySpec(g.scenario.enemies, member.enemy).actorId;
+            const template = actors.find(candidate => candidate.actorId === id);
+            if (!template) throw new Error('缺少敌人表现绑定：' + id);
+            let actor = actors.find(candidate => candidate.actorId === id && formation.indexOf(candidate) < 0);
+            if (!actor) {
+                const node = instantiate(template.node);
+                node.name = id + '-companion';
+                node.parent = world;
+                actor = node.getComponent(ActorPresentation)!;
+                actors.push(actor);
+            }
+            formation.push(actor);
+        }
+        for (const actor of actors)
+            if (actor.actorId !== 'player')
+                actor.node.active =
+                    (members[formation.indexOf(actor)]?.hp ?? 0) > 0 ||
+                    (actor.motion === 'death' && actor.isPlayingAction);
+        return formation;
     }
 }

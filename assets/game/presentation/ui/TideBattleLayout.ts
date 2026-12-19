@@ -4,9 +4,11 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import { resolveEnemySpec } from '../../core/content/LabyrinthEnemies';
 import { battleEnemies, intentDamage } from '../../core/queries/BattleQueries';
 import { ActorPresentation } from '../actors/ActorPresentation';
+import type { ShoulderBattle } from '../actors/ShoulderBattle';
 import { HandPresentation } from '../cards/HandPresentation';
 import { SceneAtmosphere } from '../effects/SceneAtmosphere';
 import { battleWindowLayout } from './BattleWindowLayout';
+import { finishBattleMeter } from './BattleControls';
 import { ButtonAction } from './ButtonAction';
 import { UIProgress } from './UIProgress';
 import { UIValue } from './UIValue';
@@ -20,7 +22,7 @@ interface EnemyControls { vitals: Node; intent: EnemyIntent; target: Node }
 export class TideBattleLayout {
     private readonly originalActors = new Map<Node, { position: Vec3; scale: Vec3 }>();
     private instrumentIcon: Node | null = null;
-    private mode = '';
+    private shoulder: ShoulderBattle | null = null;
     private frame = battleWindowLayout(1440, 900);
     private enemy: ActorPresentation | null = null;
     private partner: ActorPresentation | null = null;
@@ -62,7 +64,9 @@ export class TideBattleLayout {
             for (const value of vitals.getComponentsInChildren(UIValue)) {
                 if (value.key === 'banner/text1')
                     value.setValue(
-                        resolveEnemySpec(game.scenario.enemies, member.enemy).title +
+                        (member.encounter
+                            ? game.scenario.enemies[member.enemy].title
+                            : resolveEnemySpec(game.scenario.enemies, member.enemy).title) +
                             (members.length > 1 ? (slot === 0 ? say('front') : say('rear')) : '')
                     );
                 if (value.key === 'battle/text5')
@@ -83,13 +87,18 @@ export class TideBattleLayout {
         this.frame = frame;
         this.placeInWindow();
     }
-    show(enemy: ActorPresentation, partner: ActorPresentation | null = null): void {
-        const mode = enemy.actorId + '/' + (partner?.actorId ?? '');
-        if (mode === this.mode) return;
-        this.mode = mode;
+    show(enemy: ActorPresentation, partner: ActorPresentation | null = null, shoulder: ShoulderBattle | null = null): void {
+        if (this.enemy === enemy && this.partner === partner && this.shoulder === shoulder) return;
+        this.shoulder = shoulder;
         this.enemy = enemy;
         this.partner = partner;
         if (partner && this.enemyControls.length === 1) this.addPartnerControls();
+        if (shoulder) {
+            finishBattleMeter(this.screen.getChildByName('PlayerVitals')!, 'health');
+            for (const controls of this.enemyControls) finishBattleMeter(controls.vitals, 'enemy');
+            this.placeInWindow();
+            return;
+        }
         this.enemyControls[0].vitals.setScale(partner ? .86 : 1, partner ? .86 : 1, 1);
         for (const [node, before] of this.originalActors) {
             node.setPosition(before.position);
@@ -144,31 +153,56 @@ export class TideBattleLayout {
         root.setContentSize(f.width, f.height);
         child('SceneEdgeShade').getComponent(UITransform)!.setContentSize(f.width, f.height);
         const world = child('World'), atmosphere = world.getComponent(SceneAtmosphere)!;
-        world.setScale(a, a, 1);
-        atmosphere.setRestingHeight(f.worldY);
-        atmosphere.fitBackdrop(f.width / a, f.height / a, -f.worldY / a, -168);
-
-        const side = enemy.node.getChildByName('VitalsAnchor');
-        const hpX = side ? Math.min(f.healthX, root.convertToNodeSpaceAR(side.worldPosition).x) : f.healthX;
-        child('PlayerVitals').setPosition(-hpX, f.healthY);
-        child('EnemyVitals').setPosition(hpX, f.healthY);
-        const crown = enemy.node.getChildByName('IntentAnchor');
-        const intent = child('EnemyIntent');
-        if (crown) intent.setWorldPosition(crown.worldPosition);
-        else intent.setPosition(enemy.node.position.x * a, f.worldY + 102 * a);
-        const target = child('enemy-target');
-        const box = [enemy.node.position.x + 15, 22, 390, 380];
-        target.setPosition(box[0] * a, box[1] * a + f.worldY);
-        target.getComponent(UITransform)!.setContentSize(box[2] * a, box[3] * a);
-        if (this.partner) {
-            child('PlayerVitals').setPosition(-f.healthX, f.healthY);
+        const guide = child('TargetGuide');
+        const message = guide.getChildByName('battle-text2')!;
+        const marker = guide.getChildByName('Pixel shape')!;
+        marker.active = !this.shoulder;
+        const meters = this.shoulder ? f.meterScale : 1;
+        child('PlayerVitals').setScale(meters, meters, 1);
+        if (this.shoulder) {
+            world.setScale(1, 1, 1);
+            atmosphere.setRestingHeight(0);
+            this.shoulder.fit(f);
+            const hero = this.shoulder.hero.node.getChildByName('VitalsAnchor')!;
+            child('PlayerVitals').setWorldPosition(hero.worldPosition);
+            message.setPosition(f.portrait > 0 ? f.width / 2 - 171 : 0,
+                f.portrait > 0 ? f.actionY + 122 * f.controlScale : Math.max(-64, f.actionY + 114));
             [enemy, this.partner].forEach((actor, slot) => {
+                if (!actor) return;
                 const controls = this.enemyControls[slot];
-                const top = root.convertToNodeSpaceAR(actor.node.getChildByName('IntentAnchor')!.worldPosition);
-                const x = actor.node.position.x * a;
-                controls.vitals.setPosition(x + 23, top.y + 3);
-                controls.intent.node.setPosition(x - 91, top.y + 3);
+                controls.vitals.setScale(meters, meters, 1);
+                controls.vitals.setWorldPosition(actor.node.getChildByName('VitalsAnchor')!.worldPosition);
+                controls.intent.node.setWorldPosition(actor.node.getChildByName('IntentAnchor')!.worldPosition);
+                controls.intent.fitShoulder(f.width, f.height, !!this.partner, f.intentScale);
             });
+        } else {
+            message.setPosition(320, -100);
+            world.setScale(a, a, 1);
+            atmosphere.setRestingHeight(f.worldY);
+            atmosphere.fitBackdrop(f.width / a, f.height / a, -f.worldY / a, -168);
+
+            const side = enemy.node.getChildByName('VitalsAnchor');
+            const hpX = side ? Math.min(f.healthX, root.convertToNodeSpaceAR(side.worldPosition).x) : f.healthX;
+            child('PlayerVitals').setPosition(-hpX, f.healthY);
+            child('EnemyVitals').setPosition(hpX, f.healthY);
+            const crown = enemy.node.getChildByName('IntentAnchor');
+            const intent = child('EnemyIntent');
+            if (crown) intent.setWorldPosition(crown.worldPosition);
+            else intent.setPosition(enemy.node.position.x * a, f.worldY + 102 * a);
+            const target = child('enemy-target');
+            const box = [enemy.node.position.x + 15, 22, 390, 380];
+            target.setPosition(box[0] * a, box[1] * a + f.worldY);
+            target.getComponent(UITransform)!.setContentSize(box[2] * a, box[3] * a);
+            if (this.partner) {
+                child('PlayerVitals').setPosition(-f.healthX, f.healthY);
+                [enemy, this.partner].forEach((actor, slot) => {
+                    const controls = this.enemyControls[slot];
+                    const top = root.convertToNodeSpaceAR(actor.node.getChildByName('IntentAnchor')!.worldPosition);
+                    const x = actor.node.position.x * a;
+                    controls.vitals.setPosition(x + 23, top.y + 3);
+                    controls.intent.node.setPosition(x - 91, top.y + 3);
+                });
+            }
         }
         [enemy, this.partner].forEach((actor, slot) => {
             const bounds = actor?.node.getChildByName('TargetBounds')?.getComponent(UITransform);
@@ -183,7 +217,12 @@ export class TideBattleLayout {
         child('discardPile').setPosition(f.pileX, f.pileY);
         child('StaminaGauge').setPosition(f.energyX, f.actionY);
         child('end-turn').setPosition(f.endX, f.actionY);
-        const hand = child('Hand'), handScale = .93;
+        for (const name of ['drawPile', 'discardPile', 'StaminaGauge'])
+            child(name).setScale(f.controlScale, f.controlScale, 1);
+        const turn = child('end-turn');
+        turn.setScale(f.turnScale, f.turnScale, 1);
+        turn.getComponent(UITransform)!.height = 64 + 20 * f.portrait;
+        const hand = child('Hand'), handScale = f.handScale;
         hand.setPosition(f.handX, f.handY);
         hand.setScale(handScale, handScale, 1);
         hand.getComponent(HandPresentation)!.fitWidth(f.handWidth / handScale);
