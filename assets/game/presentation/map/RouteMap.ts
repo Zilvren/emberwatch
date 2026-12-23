@@ -101,7 +101,7 @@ export class RouteMap extends Component {
         const canReturn = chooseExit || (canResume && game.currentNode === 'return');
         if (this.title) {
             this.title.node.active = !this.labyrinth;
-            this.title.string = say('day') + game.day + say('daySuffix') + game.scenario.title;
+            this.title.string = game.scenario.title;
         }
         if (this.hint) {
             this.hint.node.active = !this.labyrinth && readonly;
@@ -216,6 +216,16 @@ export class RouteMap extends Component {
         if (this.exitGuide) {
             const portrait = this.onion?.portraitLayout;
             const guide = this.exitGuide.node;
+            const terrace=this.onion?.terraceSize;
+            if(terrace){
+                guide.getComponent(UITransform)!.setContentSize(370,98);
+                guide.setPosition(0, -terrace.height/2+114);
+                this.exitGuide.fontSize=18;
+                this.exitGuide.lineHeight=23;
+                this.exitGuide.node.active=!!text;
+                this.exitGuide.string=text;
+                return;
+            }
             guide.getComponent(UITransform)!.setContentSize(portrait ? 450 : 232, portrait ? 76 : 92);
             guide.setPosition(portrait ? 0 : 551, portrait?.guideY ?? -319);
             this.exitGuide.fontSize = portrait ? 20 : 18;

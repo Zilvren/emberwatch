@@ -511,8 +511,31 @@
 .battle-hand .fan-card {
     top: calc(100% - var(--y) * 0.1cqw);
 }
-.battle-hand .fan-card:not(:hover) :is(.face-type, .face-text) {
-    visibility: hidden;
+.battle-hand .fan-card:not(:hover) .painting {
+    height: calc(var(--art-height, 61.4%) - var(--dock-offset, 0%));
+}
+.battle-hand .fan-card:not(:hover) .cloth {
+    transform-origin: top center;
+    transform: scale(var(--dock-cloth, 1));
+}
+.battle-hand .fan-card:not(:hover) .face-divider {
+    top: calc(var(--divider-y, 57.35294%) - var(--dock-offset, 0%));
+}
+.battle-hand .fan-card:not(:hover) .condition {
+    top: calc(var(--gem-y, 56.76471%) - var(--dock-offset, 0%));
+}
+.battle-hand .fan-card:not(:hover) .face-title {
+    top: calc(var(--title-top, 65.88235%) - var(--dock-offset, 0%));
+    left: var(--dock-text-inset, 8%);
+    right: var(--dock-text-inset, 8%);
+}
+.battle-hand .fan-card:not(:hover) .face-type {
+    top: calc(var(--type-top, 72.94118%) - var(--dock-offset, 0%));
+}
+.battle-hand .fan-card:not(:hover) .face-text {
+    top: calc(79.706% + var(--effect-offset, 0%) - var(--dock-offset, 0%));
+    left: var(--dock-text-inset, 8%);
+    right: var(--dock-text-inset, 8%);
 }
 .battle-hand .fan-card:hover > .face {
     transform: rotate(calc(-1 * var(--angle))) translateY(calc(-0.1cqw * var(--raise))) scale(var(--magnify));

@@ -258,6 +258,7 @@
         },
         "GameDirector": {
             "loading": "正在读取卡牌配置…",
+            "resolutionUnsaved": "分辨率已生效，但浏览器未能保存设置。",
             "initialization": "游戏初始化失败：{0}",
             "healed": "+血量",
             "camp": "已返回营地，可以兑换物资卡并整备下一局。",
@@ -286,8 +287,6 @@
             "packing": "背包 {0} 张 · 安全箱 {1} 张",
             "leave": "结束本局 · 带回 {0} 张物资卡",
             "enemy": "敌方",
-            "front": "前排",
-            "rear": "后排",
             "erosion": "{0}蚀血 {1} 回合",
             "freeSkill": "下张技能免费",
             "calibrated": "已校准",
@@ -553,8 +552,6 @@
             "cancel": "取消"
         },
         "RouteMap": {
-            "day": "第 ",
-            "daySuffix": " 天 · ",
             "scroll": "滚动查看路线 · 关闭后继续探索",
             "returnCamp": "返回营地",
             "choose": "先选择一条路径",
@@ -621,21 +618,36 @@
             "hurt": "结束回合将受伤 {0}"
         },
         "EntrySelection": {
+            "preparation": "出发准备",
+            "available": "营地物资　{0}",
+            "investment": "投入档位",
+            "spend": "物资",
+            "perTurn": "每回合体力",
+            "remaining": "入场后剩余　{0} 物资",
+            "free": "免费",
+            "short": "{0} (差 {1})",
+            "backToClass": "〈  返回选人",
+            "intrinsic": "固有遗物",
+            "carry": "随行遗物　{0} / {1}",
             "missing": "还差 {0} 物资",
             "price": "入场 {0} 物资",
             "suitTier": "{0}\n{1}\n{2}",
             "budget": "每回合 {0} 体力",
             "alternating": "体力 {0}、{1} 交替",
             "cycleBudget": "{0} 体力 · 每 {1} 回合 +{2}",
-            "suitPrice": "入场花费 {0} 物资，余下 {1}。{2}。",
             "suitFree": "免费出发",
             "tier": "{0}\n{1}\n每回合 {2} 体力",
             "supplies": "营地物资 {0} · 物资与战斗体力独立",
             "summary": "{0}档：入场只扣一次 {1} 物资，余下 {2}。\n每回合体力重置为 {3}，未用部分不累积。",
             "start": "支付 {0} 物资 · 出发",
             "relicSlot": "遗物槽   {0} / {1}",
+            "startingRelicSlot": "自带遗物 {0}   ·   随行遗物 {1} / {2}",
             "noRelics": "仓库暂无遗物",
+            "noCarriedRelics": "仓库暂无随行遗物",
             "none": "不带遗物"
+        },
+        "ResolutionPicker": {
+            "current": "当前 {0} × {1}"
         },
         "PopupPresenter": {
             "muted": "声音关",
@@ -696,10 +708,6 @@
             "deck": "牌组 · {0} 张",
             "muted": "声音关",
             "sound": "声音开"
-        },
-        "TideBattleLayout": {
-            "front": " · 前列",
-            "rear": " · 后列"
         },
         "SaveRepository": {
             "auto": "自动保存",
@@ -789,6 +797,12 @@
             "banner-text2": "整理带回的物品，按需治疗伤势，然后再次出发。"
         },
         "settings": {
+            "Panel/Title": "设置",
+            "Panel/Options/ResolutionTitle": "渲染分辨率",
+            "Panel/Options/Automatic/ButtonSurface/AutomaticCaption": "自动跟随窗口",
+            "Panel/audio/Legend": "声音",
+            "Panel/help/Legend": "生存手册",
+            "Panel/restart/Legend": "重开存档",
             "Panel/modal-close/ButtonSurface/modal-closeCaption": "关闭",
             "Panel/help/ButtonSurface/helpCaption": "帮助",
             "Panel/restart/ButtonSurface/restartCaption": "重新开始"

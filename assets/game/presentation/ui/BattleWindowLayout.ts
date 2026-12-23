@@ -8,25 +8,28 @@ export function battleWindowLayout(frameWidth: number, frameHeight: number) {
     const portrait = Math.max(0, Math.min(1, (height - 960) / 820));
     const handScale = .93 + .25 * portrait;
     const controlScale = 1 + .23 * portrait;
-    const turnScale = 1 + .30 * portrait;
+    const turnScale = stacked ? 1 + .30 * portrait : .84;
+    const energyScale = stacked ? controlScale : .86;
     const meterScale = 1 + .42 * portrait;
     const intentScale = 1 + .50 * portrait;
     const edge = width / 2, bottom = -height / 2;
     const actorScale = Math.min(1, width / 1320);
     const healthY = stacked ? Math.max(bottom + 510, -height * .14) : -124;
-    const inset = stacked ? 24 : 224;
+    // Center the resting hand symmetrically between draw and discard piles;
+    // End Turn sits above the outer resting card's top edge.
+    const inset = stacked ? 24 : 138;
     // On narrow screens the controls sit together above the raised hand.
     const controlsY = bottom + 371 + 112 * portrait;
     return {
         width, height, scale, stacked, actorScale, healthY,
-        portrait, handScale, controlScale, turnScale, meterScale, intentScale,
+        portrait, handScale, controlScale, energyScale, turnScale, meterScale, intentScale,
         // The actors' authored floor and both health bars move as one across aspect ratios.
         worldY: healthY + 124 * actorScale,
         healthX: Math.min(edge - 134, 580),
-        pileX: edge - (stacked ? 76 + 13 * portrait : 110),
-        pileY: stacked ? controlsY : bottom + 82,
-        energyX: stacked ? -edge + 222 + 40 * portrait : -edge + 110,
-        endX: stacked ? edge - 262 - 42 * portrait : edge - 110,
+        pileX: edge - (stacked ? 76 + 13 * portrait : 76),
+        pileY: stacked ? controlsY : bottom + 78,
+        energyX: stacked ? -edge + 222 + 40 * portrait : -edge + 78,
+        endX: stacked ? edge - 262 - 42 * portrait : edge - 86,
         actionY: stacked ? controlsY : bottom + 222,
         handX: 0,
         handY: bottom,

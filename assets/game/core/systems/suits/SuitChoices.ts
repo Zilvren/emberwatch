@@ -3,31 +3,37 @@ import { effectiveSuit } from '../../queries/SuitQueries';
 import type { CombatCard } from '../../RulesTypes';
 import type { SuitOption, SuitTask } from '../../state/SuitState';
 import type { SuitRuntime } from './SuitRuntime';
+import { resolveWagerChoice, settleWager } from './SuitWagers';
+import { spendWeak } from './SuitEffects';
 
-type Selection = Extract<SuitTask, { step: 'extra' | 'move' | 'show' | 'copy' | 'dye' }>;
-
-const colorNames = { '♠': '黑桃', '♦': '方片', '♣': '梅花', '♥': '红桃' };
+type Selection = Extract<
+    SuitTask,
+    { step: 'extra' | 'move' | 'dye' | 'retain' | 'spend-weak' | 'wager' | 'settle-wager' }
+>;
+const names: Record<Suit, string> = { '♠': '黑桃', '♦': '方片', '♣': '梅花', '♥': '红桃' };
 function colorOptions(colors: readonly Suit[]): SuitOption[] {
-    return colors.map((color) => ({ id: color, label: color + ' ' + colorNames[color] }));
+    return colors.map((color) => ({ id: color, label: color + ' ' + names[color] }));
 }
-
 function cardOptions(r: SuitRuntime, cards: CombatCard[]): SuitOption[] {
     return cards.map((card) => {
-        const d = suitCard(card.kind)!;
-        const color = effectiveSuit(r.s, card);
-        const mark = color === d.suit ? color : d.suit + '→' + color;
-        const position = r.b.hand.indexOf(card) + 1;
-        const detail =
-            '第' + position + '张' + (card.temporary ? ' · 临时副本' : '') + ' · ' + d.text;
-        return { id: card.id, label: mark + ' ' + d.name, kind: card.kind, detail };
+        const d = suitCard(card.kind)!,
+            color = effectiveSuit(r.s, card);
+        const mark = color === d.suit ? color : (d.suit ?? '无色') + '→' + color;
+        return {
+            id: card.id,
+            label: mark ? mark + ' ' + d.name : d.name,
+            kind: card.kind,
+            detail: '第' + (r.b.hand.indexOf(card) + 1) + '张 · ' + d.text,
+        };
     });
 }
 
-/** There is no callback in a pending choice. Reloading the save executes the same branch with its answer. */
+/** A suspended choice always resumes using its saved task, not a callback. */
 export function selectEffect(r: SuitRuntime, task: Selection, answer?: string): void {
     const { b, s } = r;
     switch (task.step) {
         case 'extra': {
+            if (s.gamble) return;
             const colors = SUITS.filter((c) => c !== s.face && s.turn.extra.indexOf(c) < 0);
             if (task.count <= 0 || !colors.length) return;
             if (task.count >= colors.length) {
@@ -42,57 +48,20 @@ export function selectEffect(r: SuitRuntime, task: Selection, answer?: string): 
         }
         case 'move': {
             const back = task.direction === 'back';
-            const colors = s.turn.locked
-                ? []
-                : back
-                  ? s.lit.filter((c) => c !== s.face)
-                  : r.forwardChoices();
+            const colors = back ? r.backChoices() : r.forwardChoices();
             const options = colorOptions(colors);
             if (back && colors.length) options.push({ id: 'skip', label: '不回拨' });
             if (options.length > 1 && !answer)
                 return r.ask(task, back ? '回拨至已亮花色' : '选择前进的花色', options);
             const color = colors.find((c) => c === (answer ?? colors[0]));
-            let moved = false;
-            if (color && back) {
-                s.face = color;
-                s.turn.turned = true;
-                moved = true;
-            } else if (color) moved = r.advance(color);
-            if (moved || !task.requireMove) {
-                r.draw(task.draw);
-                r.energy(task.energy);
+            if (color) {
+                if (back) r.back(color);
+                else r.advance(color);
             }
             return;
         }
-        case 'show': {
-            const target =
-                b.hand.find((c) => c.id === answer) ??
-                (b.hand.length === 1 ? b.hand[0] : undefined);
-            if (!target && b.hand.length)
-                return r.ask(task, '对上暗号 · 亮出一张手牌', cardOptions(r, b.hand));
-            const name = target && suitCard(target.kind)!.code;
-            const drawn = r.draw(task.draw);
-            if (name)
-                for (const card of drawn)
-                    if (suitCard(card.kind)!.code === name) r.energy(task.energy);
-            return;
-        }
-        case 'copy': {
-            const cards = b.hand.filter((c) => {
-                const d = suitCard(c.kind)!;
-                if (task.filter === 'basic') return d.rarity === 'basic';
-                if (task.filter === 'attack') return d.type === 'attack';
-                return d.type === 'attack' || d.type === 'skill';
-            });
-            if (!answer && cards.length > 1)
-                return r.ask(task, '选择要复制的手牌', cardOptions(r, cards));
-            const card = answer ? cards.find((c) => c.id === answer) : cards[0];
-            if (card) r.temporary(card.kind);
-            r.draw(task.draw);
-            return;
-        }
         case 'dye': {
-            const cards = b.hand.filter((c) => task.ids.indexOf(c.id) >= 0);
+            const cards = s.gamble ? [] : b.hand.filter((c) => task.ids.indexOf(c.id) >= 0);
             if (!cards.length || !task.count) {
                 r.draw(task.draw);
                 return;
@@ -123,6 +92,37 @@ export function selectEffect(r: SuitRuntime, task: Selection, answer?: string): 
                     count: task.count - 1,
                 });
             else r.draw(task.draw);
+            return;
         }
+        case 'retain': {
+            const card =
+                b.hand.find((c) => c.id === answer) ??
+                (b.hand.length === 1 ? b.hand[0] : undefined);
+            if (!card && b.hand.length)
+                return r.ask(task, '袖中底牌 · 选择保留的手牌', cardOptions(r, b.hand));
+            if (card && s.turn.retained.indexOf(card.id) < 0) s.turn.retained.push(card.id);
+            return;
+        }
+        case 'spend-weak': {
+            const target = r.enemies[task.target];
+            if (!target?.hp || !target.weak) {
+                r.record(task.owner, { spendWeak: false });
+                return;
+            }
+            if (!answer)
+                return r.ask(task, '乘虚追击 · 是否消耗目标 ' + target.weak + ' 层虚弱', [
+                    { id: 'yes', label: '追击 ' + target.weak + ' 次', detail: '消耗当前全部虚弱' },
+                    { id: 'no', label: '保留虚弱' },
+                ]);
+            r.record(task.owner, { spendWeak: answer === 'yes' });
+            if (answer === 'yes') spendWeak(r, task.target, task.kind, task.mode);
+            return;
+        }
+        case 'wager':
+            resolveWagerChoice(r, task, answer);
+            return;
+        case 'settle-wager':
+            settleWager(r, task, answer);
+            return;
     }
 }

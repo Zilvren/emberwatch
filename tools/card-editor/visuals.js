@@ -230,11 +230,8 @@ function fan() {
     );
     const docked = mode === 'cards';
     const height = 174 * 340 / 224;
-    const titleDrop = (base().theme.layout.titleY - 170) * height / 340;
     const poses = docked
-        ? battleHandSlots(sample.length, 914, {
-              width: 174, height, titleDrop, titleHeight: height * .092,
-          }, cards)
+        ? battleHandSlots(sample.length, 914, {width:174, height}, cards)
         : handFanSlots(sample.length, 174, cards.spacing, 914, cards.fanCurve, cards.fanAngle);
     const showcase = mode === 'resolve';
     return `<div class="motion-stage${docked ? ' battle-hand' : ''}">
@@ -243,9 +240,10 @@ function fan() {
               const slot = poses[i];
               const x = showcase ? 0 : slot.x,
                   y = showcase ? resolve.centerY : docked ? slot.y : slot.y - 58;
-              const scale = showcase ? resolve.scale : 1;
-              const raise = docked ? handRevealLift(slot.y, height, cards.hoverScale, cards.hoverLift) : cards.hoverLift;
-              return `<div class="fan-card" style="--x:${x};--y:${y};--angle:${showcase ? 0 : -slot.angle}deg;--scale:${scale};--raise:${raise};--magnify:${cards.hoverScale};--speed:${cards.hoverTime}s">
+              const scale = showcase ? resolve.scale : slot.scale ?? 1;
+              const raise = docked ? handRevealLift(slot.y, height, cards.hoverScale, cards.hoverLift) / scale : cards.hoverLift;
+              const magnify = docked ? cards.hoverScale / scale : cards.hoverScale;
+              return `<div class="fan-card" style="--x:${x};--y:${y};--angle:${showcase ? 0 : -slot.angle}deg;--scale:${scale};--raise:${raise};--magnify:${magnify};--speed:${cards.hoverTime}s;--dock-offset:${cards.handReadOffset / 340 * 100}%;--dock-cloth:${1 - cards.handReadOffset / 340};--dock-text-inset:${(1 - (slot.textWidthRatio ?? .84)) * 50}%">
             ${face(card)}</div>`;
           })
           .join('')}

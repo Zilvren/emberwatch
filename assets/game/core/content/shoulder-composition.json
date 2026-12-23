@@ -1,0 +1,14 @@
+{
+    "referenceWidth": 1440,
+    "referenceHeight": 900,
+    "single": { "x": 1031, "floor": 548, "portraitX": 0.637 },
+    "pair": [
+        { "x": 946, "floor": 537, "portraitX": 0.510 },
+        { "x": 1258, "floor": 464, "portraitX": 0.829 }
+    ],
+    "normalScale": 0.90,
+    "portraitNormalScale": 0.98,
+    "vitalsOffset": 55,
+    "intentOffset": 57,
+    "handClearance": 304
+}

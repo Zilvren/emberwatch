@@ -6,7 +6,7 @@ const {spawn}=require('node:child_process');
 const {servePreview}=require('../serve-preview.cjs');
 const root=path.resolve(__dirname,'../..');
 const directory=path.join(root,'build/survivor-toon');
-const output=process.env.SURVIVOR_CAPTURE||path.join(root,'art-source/ashen-labyrinth/battle-survivor/toon/preview');
+const output=process.env.SURVIVOR_CAPTURE||path.join(root,'output/art-source/ashen-labyrinth/battle-survivor/toon/preview');
 const serve=port=>servePreview({directory,port,label:'主角三渲二动作预览'});
 
 async function run(){

@@ -139,7 +139,7 @@ export function cardViewModel(
     const printed = suitCard(data.id);
     if (printed) {
         const face = suitFace(printed, options.suit);
-        const state = face.mark.onSuit;
+        const state = options.suit?.preview?.onSuitEffect;
         return displayModel({
             id: data.id,
             title: face.title,

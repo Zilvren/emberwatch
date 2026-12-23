@@ -1,0 +1,24 @@
+{
+    "resource": "art/battle-hud",
+    "density": 2,
+    "topFade": {
+        "rgb": [8, 12, 23],
+        "opacity": 208,
+        "heightScale": 1.6,
+        "falloff": 1.4,
+        "steps": 72
+    },
+    "frames": {
+        "meter": [4, 4, 200, 44],
+        "blood": [212, 4, 156, 20],
+        "guard": [380, 4, 62, 68],
+        "swords": [452, 4, 54, 54],
+        "turn": [4, 56, 198, 72],
+        "energy": [212, 34, 120, 135],
+        "intent": [4, 136, 122, 64],
+        "cards": [338, 84, 42, 42],
+        "bag": [390, 84, 42, 42],
+        "map": [442, 84, 42, 42],
+        "settings": [338, 136, 42, 42]
+    }
+}

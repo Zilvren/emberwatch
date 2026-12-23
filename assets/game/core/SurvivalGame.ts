@@ -32,6 +32,7 @@ import { ENTER_LABYRINTH, type TaskRewards } from './content/CampTasks';
 import { EntryTierId } from './content/EntryTiers';
 import type { PlayableEnemyId } from './content/LabyrinthEnemies';
 import type { CampRelicId, CampRelicStock } from './content/GateCamp';
+import { startingRelicsForScenario, type StartingRelic } from './content/StartingRelics';
 import { CombatRules } from './systems/CombatRules';
 import type { CombatEvent } from './state/CombatEvents';
 import { ExplorationRules } from './systems/ExplorationRules';
@@ -95,6 +96,7 @@ export class SurvivalGame {
     readonly content: GameContent;
     private chapter: GameScenario;
     get scenario(): GameScenario { return this.chapter; }
+    get startingRelics(): readonly StartingRelic[] { return startingRelicsForScenario(this.scenario); }
     constructor(
         public readonly seed: number,
         scenario: GameScenario = ASHEN_LABYRINTH_SCENARIO,
@@ -117,7 +119,7 @@ export class SurvivalGame {
         });
         this.combatRules = new CombatRules(this, this.feedback, content, this.random, {
             deck: () => this.inventoryRules.usableCards,
-            usesSuits: () => isSuitScenario(this.scenario),
+            usesSuits: () => this.startingRelics.some(relic => relic.id === 'four_suit_die'),
             nextId: newId,
             lose: reason => this.fail(reason),
             win: (supplies, choices, unlocks) =>

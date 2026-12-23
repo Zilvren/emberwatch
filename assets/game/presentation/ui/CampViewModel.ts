@@ -8,7 +8,7 @@ import { phrases } from '../../core/content/GameText';
 const say = phrases('CampViewModel');
 export { atGateCamp } from '../../core/content/GateCamp';
 
-export const CAMP_PAGES = ['camp-skills', 'camp-warehouse', 'camp-journal', 'camp-keeper'] as const;
+export const CAMP_PAGES = ['camp-skills', 'camp-warehouse', 'camp-journal', 'camp-keeper', 'camp-class'] as const;
 export type CampPage = typeof CAMP_PAGES[number];
 
 export function isCampPage(id: string): id is CampPage {

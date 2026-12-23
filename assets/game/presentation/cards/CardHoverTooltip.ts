@@ -150,6 +150,12 @@ export class CardHoverTooltip {
         this.stackHeight = 0;
         this.side = 'none';
         this.anchor = request.anchor;
+        if (request.immediate) {
+            this.pendingShow = false;
+            this.pendingElapsed = 0;
+            this.reveal();
+            return;
+        }
         this.pendingShow = true;
         this.pendingElapsed = 0;
     }

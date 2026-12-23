@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/camp-gate-study/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The End · 营地与迷宫入口选稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#0b101a;color:#f2e6d1;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+header,footer,nav{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap}
+header,footer{padding:10px 1vw}header{justify-content:space-between}
+strong{font:20px Georgia,serif;color:#e3c288;letter-spacing:.14em}nav span{color:#94a4b9;margin:0 4px 0 14px}
+button,a{border:1px solid transparent;background:none;font:inherit;color:#cad3e2;padding:6px 10px;cursor:pointer;touch-action:manipulation;text-decoration:none;border-radius:3px}
+[aria-pressed=true],nav button:hover,footer button:hover,a:hover{background:#292425;color:#ffdfaa;border-color:#947855}
+figure{margin:0 auto;position:relative;width:min(98vw,calc((100dvh - 130px)*1.599),1586px);aspect-ratio:1586/992}
+img{display:block;width:100%;height:100%;object-fit:contain;user-select:none}
+#areas button{position:absolute;padding:0}
+#areas button:is(:focus-visible,.selected){border-color:#f6ce88;box-shadow:inset 0 0 18px #f9c76e35;outline:0}
+@media(hover:hover){#areas button:hover{border-color:#f6ce887a}}
+#areas.show button{border-color:#b4e8ff;outline:1px solid #020c19;background:#8cceff20}
+output{color:#e2c396;margin-right:12px}
+footer{font-size:14px}
+body.reference figure{aspect-ratio:1456/815;width:min(98vw,calc((100dvh - 130px)*1.786),1456px)}
+@media(max-width:1150px){strong{display:none}header{justify-content:center}button,a{font-size:13px;padding:5px 7px}footer{font-size:13px}nav{gap:1px}}
+@media(max-width:820px),(max-height:580px){
+ header,footer{padding:3px 0}nav span{display:none}nav button,footer button,a{padding:4px;font-size:12px}
+ output{font-size:12px;margin-right:0}figure{width:min(100vw,calc((100dvh - 101px)*1.599))}
+ body.reference figure{width:min(100vw,calc((100dvh - 101px)*1.786))}}
+</style>
+<header><strong>THE END</strong>
+<nav id="walls" aria-label="外墙与入口"><span>外墙</span></nav>
+<nav id="stations" aria-label="营地摆位"><span>摆位</span></nav></header>
+<figure><img draggable="false" alt="营地候选"><div id="areas"></div></figure>
+<footer>
+<output aria-live="polite"></output>
+<button id="bounds">显示热区</button>
+<button id="next">选人构图</button>
+<a target="_blank" rel="noopener">原图 ↗</a>
+</footer>
+<script>
+const labels=['进入迷宫','技能树','日志','遗物商店','仓库'];
+// Projected rectangles in the supplied and generated concept illustrations, in percent.
+const base=[[58,19,22,29],[12,26,11,39],[10,71,27,24],[54,66,23,31],[80,61,20,30]];
+const rects={
+ '04A':[[58,13,22,35],[35,26,12,37],[66,70,23,24],[7,56,15,28],[80,46,18,24]],
+ '04B':[[58,13,22,35],[18,24,15,36],[5,63,21,28],[30,61,18,30],[76,62,23,29]],
+ '04C':[[58,13,22,35],[83,21,11,37],[29,66,14,21],[73,60,15,27],[6,56,17,22]]
+};
+const names={'00':'Image 2','01':'依山门楼','02':'长墙尖门','03':'环形迷宫','04':'层叠拱廊','04A':'两侧分置','04B':'共用长桌','04C':'湖畔弯道'};
+const keys=Object.keys(names);
+const areas=document.querySelector('#areas'),img=document.querySelector('img'),statusLine=document.querySelector('output');
+const next=document.querySelector('#next'),bounds=document.querySelector('#bounds');
+let current='04C',reference=false;
+function display(key,showReference=false){
+ current=key;reference=showReference;
+ document.body.classList.toggle('reference',reference);
+ img.src=reference?'selection-reference.png':key+'.png';
+ img.alt=reference?'用户提供的选人构图参考':names[key];
+ document.querySelector('a').href=img.src;
+ statusLine.textContent=reference?'选人构图参考 · 人物与数值未定':key+' · '+names[key]+'　点门预览选人构图';
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(!reference&&b.dataset.key===key)));
+ next.textContent=reference?'返回营地':'选人构图';
+ bounds.hidden=reference;areas.replaceChildren();
+ if(reference)return;
+ (rects[key]||base).forEach(([x,y,w,h],i)=>{
+  const b=document.createElement('button');
+  b.setAttribute('aria-label',labels[i]);
+  b.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%';
+  b.onclick=()=>{
+   if(i===0){display(key,true);return}
+   areas.querySelectorAll('button').forEach(a=>a.classList.toggle('selected',a===b));
+   statusLine.textContent=key+' · '+labels[i]+'　仅预览位置';
+  };
+  areas.append(b);
+ });
+}
+for(const key of keys){
+ const b=document.createElement('button');
+ b.textContent=key==='00'?'00 原稿':key+' '+names[key];
+ b.dataset.key=key;b.onclick=()=>display(key);
+ document.querySelector(key.length===2?'#walls':'#stations').append(b);
+}
+bounds.onclick=()=>{bounds.textContent=areas.classList.toggle('show')?'隐藏热区':'显示热区'};
+next.onclick=()=>display(current,!reference);
+window.onkeydown=e=>{
+ if(e.key==='Escape'&&reference)display(current);
+ if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ e.preventDefault();
+ display(keys[(keys.indexOf(current)+(e.key==='ArrowLeft'?keys.length-1:1))%keys.length]);
+};
+display(current);
+</script>
+</html>

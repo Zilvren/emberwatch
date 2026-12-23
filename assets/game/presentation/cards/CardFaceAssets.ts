@@ -1,8 +1,29 @@
-import { Label, Rect, Size, SpriteAtlas, SpriteFrame, Vec2 } from 'cc';
+import { Label, Rect, Size, SpriteAtlas, SpriteFrame, UITransform, Vec2 } from 'cc';
 
 const CARD_SERIF_FONT = '"Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif';
 export const CARD_NUMERAL_FONT =
     '"Arial Rounded MT", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif';
+
+/** Render each front-face label at twice its layout resolution. The card can
+ * then rotate and scale the existing text texture throughout its animation. */
+export const CARD_FACE_TEXT_DENSITY = 2;
+
+export function setCardTextFont(label: Label, size: number, lineHeight: number): void {
+    label.fontSize = size * CARD_FACE_TEXT_DENSITY;
+    label.lineHeight = lineHeight * CARD_FACE_TEXT_DENSITY;
+}
+
+/** Width, height and position are in the original card's design units. */
+export function placeCardText(label: Label, x: number, y: number, width: number, height: number): void {
+    const node = label.node;
+    const scale = 1 / CARD_FACE_TEXT_DENSITY;
+    node.setPosition(x, y, 0);
+    if (node.scale.x !== scale || node.scale.y !== scale) node.setScale(scale, scale, 1);
+    node.getComponent(UITransform)?.setContentSize(
+        width * CARD_FACE_TEXT_DENSITY,
+        height * CARD_FACE_TEXT_DENSITY
+    );
+}
 
 export function applySerifFont(label: Label | null, fontFamily = CARD_SERIF_FONT): void {
     if (!label) return;

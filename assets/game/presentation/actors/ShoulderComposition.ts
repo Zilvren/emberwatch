@@ -1,4 +1,5 @@
 import type { battleWindowLayout } from '../ui/BattleWindowLayout';
+import layout from '../../core/content/shoulder-composition.json';
 
 // Measured transparent bounds plus a two-pixel gutter. Several weapons cross the
 // nominal 512-pixel grid, so cutting these sheets into equal squares loses tips.
@@ -56,6 +57,29 @@ export interface SculptPose {
     targetHeight: number;
 }
 
+export interface RelicBarLayout {
+    readonly left: number;
+    readonly y: number;
+    readonly slotSize: number;
+    readonly gap: number;
+    readonly scale: number;
+}
+
+/** Transparent top-left relic bar anchored directly below the battle top rail and above PlayerVitals. */
+export function battleRelicBarLayout(frame: ShoulderWindow): RelicBarLayout {
+    const { width, height, stacked, meterScale } = frame;
+    const topBarBottom = height / 2 - (stacked ? 78 : 62);
+    const slotSize = 44 * meterScale;
+    const gap = 10 * meterScale;
+    return {
+        left: -width / 2 + 28,
+        y: topBarBottom - 12 - slotSize / 2,
+        slotSize,
+        gap,
+        scale: meterScale,
+    };
+}
+
 /** C uses the lower-left corner as the fixed point, including the actual card
  * in the hero's hand. Extend the cloak below the window to keep its aspect. */
 export function shoulderHero(frame: ShoulderWindow) {
@@ -66,10 +90,8 @@ export function shoulderHero(frame: ShoulderWindow) {
         : Math.min(Math.max(width * 0.318, height * 0.45), height * 0.56, width * 0.39);
     const h = w * 1.5;
     const ground = Math.min(head - h, -height / 2 - 7);
-    // Short windows have no room on the cape between the hair and the draw
-    // controls. Put the bar above the head there, below the compass and warning.
-    const aboveHead = Math.min(height / 2 - 318, ground + h + 48 * meterScale);
-    const onCape = Math.max(ground + h * .69, frame.actionY + 71 * frame.controlScale + 42 * meterScale);
+    // Anchor player vitals directly beneath the transparent top-left relic bar.
+    const relics = battleRelicBarLayout(frame);
     return {
         // Leave the front enemy's tappable left edge clear of the hair tips.
         x: -width / 2 + w / 2 - 12 - 14 * portrait,
@@ -77,8 +99,8 @@ export function shoulderHero(frame: ShoulderWindow) {
         width: w,
         height: h,
         clearance: 0,
-        vitalsX: -width / 2 + Math.max(150 * meterScale, w * 0.46),
-        vitalsY: !stacked ? -height * 0.105 : portrait >= .8 ? onCape : aboveHead,
+        vitalsX: relics.left + 122.5 * meterScale,
+        vitalsY: relics.y - relics.slotSize / 2 - 12 - 31 * meterScale,
         intentY: 0,
         targetWidth: 0,
         targetHeight: 0,
@@ -98,13 +120,14 @@ export function shoulderOpponent(
     const rear = slot === 1;
     const boss = id.startsWith('b');
     const elite = id.startsWith('e');
-    const x = width * (paired
-        ? rear ? .322 + .007 * portrait : .094 - .084 * portrait
-        : .216 - .079 * portrait);
-    const raisedHud = stacked ? Math.max(0, frame.actionY + 106 + height * 0.14) : 0;
-    let ground = -height * (paired ? (rear ? 0.033 : 0.073) : 0.146) + raisedHud;
-    const below = paired || portrait > .12;
-    if (portrait > 0 && below) {
+    const anchor = paired ? layout.pair[slot] : layout.single;
+    const x = width * ((anchor.x / layout.referenceWidth) * (1 - portrait) + anchor.portraitX * portrait - .5);
+    const vitalsOffset = layout.vitalsOffset * meterScale;
+    // 03B uses top-left reference coordinates. Reserve the aimed card and
+    // the lower half of the meter before placing the figure above its label.
+    const handLimit = frame.handY + layout.handClearance + vitalsOffset + 16 * meterScale;
+    let ground = Math.max(height * (.5 - anchor.floor / layout.referenceHeight), handLimit);
+    if (stacked) {
         // In portrait, stagger the opposing pair across the open floor above
         // the raised hand. The last line of HP must also clear the controls.
         const controls = frame.actionY + 76 * frame.controlScale + 88 * meterScale;
@@ -119,25 +142,29 @@ export function shoulderOpponent(
         ? rear ? .168 + .088 * portrait : .19 + .099 * portrait
         : (boss ? .27 : .242) + .19 * portrait);
     const clearance = ['s04', 's09', 's15', 'b05'].indexOf(id) >= 0 ? 17 : 0;
-    // Leave room for both status lines. Keep the entire top-left 430 × 165
-    // compass area clear when the front enemy moves left in a tall window.
+    // Keep the intent clear of the top rail and the corner UI. A tall boss
+    // can use the spare space below the 56-unit attack badge.
     const nearCompass = width / 2 + x - (paired ? 66 : 130) * intentScale < 438;
-    const topLimit = height / 2 - (nearCompass ? 264 : 80) - 110 * intentScale;
-    const scale = Math.min(wLimit / w, hLimit / h, (topLimit - ground - clearance) / h);
+    const intentLimit = height / 2 - (nearCompass ? 264 : 80) - 53 * intentScale;
+    const gap = boss || elite ? 30 : layout.intentOffset;
+    const bodyLimit = intentLimit - gap * intentScale - ground - clearance;
+    const fit = Math.min(wLimit / w, hLimit / h, bodyLimit / h);
+    const normalScale = layout.normalScale + portrait * (layout.portraitNormalScale - layout.normalScale);
+    const scale = fit * (id.startsWith('s') ? normalScale : 1);
     const bodyHeight = h * scale;
     const bodyWidth = w * scale;
-    const vitalsX = below ? x : Math.min(width / 2 - 116, x + bodyWidth / 2 + 65);
     return {
         x,
         ground,
         width: bodyWidth,
         height: bodyHeight,
         clearance,
-        vitalsX,
-        vitalsY: ground + (below ? -60 * meterScale : 32),
-        intentY: ground + clearance + bodyHeight + 57 * intentScale,
-        targetWidth: Math.min(bodyWidth + 24 + 28 * portrait,
+        vitalsX: x,
+        vitalsY: ground - vitalsOffset,
+        intentY: Math.min(intentLimit, ground + clearance + bodyHeight + layout.intentOffset * intentScale),
+        // Only the sculpture shrinks. Keep the fitted hit area around it.
+        targetWidth: Math.min(w * fit + 24 + 28 * portrait,
             width * (paired ? .207 + .095 * portrait : .31 + .215 * portrait)),
-        targetHeight: bodyHeight + clearance + 14 + 12 * portrait,
+        targetHeight: h * fit + clearance + 14 + 12 * portrait,
     };
 }

@@ -22,7 +22,7 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
                     titleX: title.worldPosition.x,
                     titleY: title.worldPosition.y,
                     titleOffset: title.position.x,
-                    titleWidth: title.getComponent('cc.UITransform').width,
+                    titleWidth: title.getComponent('cc.UITransform').width * title.scale.x,
                     top: face.worldPosition.y + height / 2,
                     bottom: face.worldPosition.y - height / 2,
                     front: c.node.getSiblingIndex() === hand.node.children.length - 1,
@@ -40,7 +40,7 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
     assert.equal(initial.energy, base.battle.stamina + '/' + base.battle.maxStamina);
     assert.deepEqual(initial.counts, [base.battle.draw.length, base.battle.discard.length]);
     for (const c of initial.cards) {
-        assert.ok(!c.detail && c.titleY >= 10 && c.bottom < 0);
+        assert.ok(c.detail && c.titleY >= 10);
         assert.equal(c.titleOffset, 0);
     }
     const hover = async (card) => {
@@ -62,7 +62,7 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
         assert.equal(active[0].id, card.id);
         assert.ok(active[0].front && active[0].detail && active[0].bottom >= 0);
         assert.equal(active[0].titleOffset, 0);
-        assert.equal(active[0].titleWidth, card.titleWidth);
+        assert.ok(active[0].titleWidth >= card.titleWidth);
         return active[0];
     };
     await hover(initial.cards.at(-1));
@@ -87,7 +87,7 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
     await page.waitForFunction(() => __emberUI.snapshot().reducedMotion);
     await hover(attack);
     await page.mouse.move(10, 80);
-    assert.ok((await read()).cards.every((c) => !c.hovered && !c.detail && c.bottom < 0));
+    assert.ok((await read()).cards.every((c) => !c.hovered && c.detail));
     // Project an overlapping sample onto the real hand. Leave the session's cards untouched.
     await page.evaluate(() => {
         const d = cc.director.getScene().getComponentInChildren('GameDirector');
@@ -103,7 +103,7 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
     assert.equal(full.length, 10);
     for (const card of full) {
         assert.equal(card.titleOffset, 0);
-        assert.equal(card.titleWidth, initial.cards[0].titleWidth);
+        assert.ok(card.titleWidth <= initial.cards[0].titleWidth);
         await hover(card);
     }
     assert.deepEqual(await state(), base, 'reading and cancelling must not change the battle');

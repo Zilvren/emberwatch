@@ -17,8 +17,9 @@ function game(seed = 17) {
     };
 }
 
-test('landscape keeps the 1440×900 parchment and right legend at 16:9, 16:10 and 4:3', () => {
+test('classic landscape keeps the 1440×900 parchment and right legend at 16:9, 16:10 and 4:3', () => {
     const g = game();
+    g.scenario = ASHEN_LABYRINTH_SCENARIO;
     for (const [w, h] of [
         [1920, 1080],
         [1440, 900],
@@ -37,7 +38,6 @@ test('landscape keeps the 1440×900 parchment and right legend at 16:9, 16:10 an
         );
         assert.equal(m.overviewZoom, 0.586);
     }
-    g.scenario = ASHEN_LABYRINTH_SCENARIO;
     assert.equal(buildParchmentMapView(g, '', 390, 844).portrait, undefined);
 });
 
@@ -63,8 +63,8 @@ test('portrait preserves the generated board and camera geometry across CSS and 
             const old = baseline.nodes[i];
             assert.equal(node.id, old.id);
             assert.equal(node.actionId, old.actionId);
-            assert.ok(Math.abs(node.x - m.scrollX - old.x + baseline.scrollX) < 1e-6);
-            assert.ok(Math.abs(node.y - m.scrollY - old.y + baseline.scrollY) < 1e-6);
+            assert.ok(Math.abs((node.x - m.scrollX) / m.radiusX - (old.x - baseline.scrollX) / baseline.radiusX) < 1e-6);
+            assert.ok(Math.abs((node.y - m.scrollY) / m.radiusY - (old.y - baseline.scrollY) / baseline.radiusY) < 1e-6);
         }
     }
 });

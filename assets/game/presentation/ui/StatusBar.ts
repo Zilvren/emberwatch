@@ -69,7 +69,7 @@ export class StatusBar extends Component {
         if (this.day) this.day.string = data.day;
         if (this.round) {
             this.round.string = data.round;
-            this.round.node.active = !!data.round;
+            this.round.node.active = !!data.round && !this.battleRail;
         }
         if (this.supplies) {
             const title = this.battleRail

@@ -1,0 +1,110 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#090e18;color:#f5ead4;font:15px/1.5 "Microsoft YaHei",sans-serif}
+body{max-width:1720px;margin:auto;padding:0 2.6vw}
+button{color:inherit;border:none;background:none;padding:0;font:inherit;cursor:pointer;touch-action:manipulation}
+header,footer,nav,.tools,.line,.stats{display:flex;align-items:center}
+header,footer{justify-content:space-between;min-height:64px;gap:6px}
+header strong{letter-spacing:.16em;font:21px Georgia,serif;color:#f1d197}
+header span{color:#b9bfd1;font:15px "Microsoft YaHei";letter-spacing:.09em;margin-left:12px}
+nav{gap:4px}
+nav button{border:1px solid transparent;padding:7px 14px;color:#a8b3c9;border-radius:3px}
+nav [aria-pressed=true]{color:#ffe6b8;border-color:#7f6951;background:#2c2624}
+nav button:hover{color:#fff}
+p,output{font-size:13px;color:#abb6ca;margin:0}output{color:#e2c396}
+#view{position:relative;overflow:hidden;margin:auto;box-shadow:0 0 0 1px #414551}
+#camp{position:relative;isolation:isolate;transform-origin:0 0;overflow:hidden;background-position:50% 50%;background-size:cover;width:1440px;font:600 25px/1 "Noto Serif SC","STSong",SimSun,serif;user-select:none;color:#fff1d7;--gold:#efd09b;--deep:#0a1224}
+#camp button{outline:0;text-shadow:0 2px 5px #060914;letter-spacing:.12em}
+#camp button:focus-visible{outline:2px solid #ffefb8;outline-offset:3px}
+.shade,.brand,.tools,.menu{position:absolute}
+.shade{inset:0;pointer-events:none;background:linear-gradient(180deg,#050d2194,transparent 20%,transparent 71%,#040817af),linear-gradient(90deg,#050922c4,transparent 44%)}
+.brand{text-align:center;filter:drop-shadow(0 3px 9px #030719b0)}
+.title{width:100%;display:block}
+.stats{margin:13px auto 0;justify-content:center;font-size:20px;color:#f3e6d0;text-shadow:0 1px 5px #020516;white-space:pre}
+.stats span+span:before{content:"";display:inline-block;width:5px;height:5px;transform:rotate(45deg);background:var(--gold);margin:0 23px;vertical-align:middle}
+.tools{top:13px;right:21px;gap:4px}
+.tools button{width:56px;height:56px;display:grid;place-items:center}
+.tools button svg{width:27px;color:#fff1d7;filter:drop-shadow(0 2px 3px #010617)}
+.line{position:relative;gap:21px;justify-content:center;white-space:nowrap}
+.line>svg:first-child{width:36px;color:var(--gold);filter:drop-shadow(0 1px 3px #04071c)}
+.arrow{width:43px;color:var(--gold);transition:transform .2s}
+.station{position:relative}
+.gate{font-size:32px;color:#ffefc8}
+.gate .line>svg:first-child{width:43px}
+.gate:before,.gate:after{position:absolute;content:"";inset:0;clip-path:polygon(0 50%,6% 0,94% 0,100% 50%,94% 100%,6% 100%);background:linear-gradient(100deg,#b58d52,#ffdfa8 45%,#b68c54)}
+.gate:after{inset:2px 3px;background:linear-gradient(110deg,#292439 0%,#131726 36%,#242033 68%,#473335)}
+.gate .line{z-index:1}
+:is(.modeA,.modeB) .gate .line:before{position:absolute;content:"";width:96%;height:143%;background:linear-gradient(90deg,transparent,#ebd1a776,transparent) top center/100% 1px no-repeat,linear-gradient(90deg,transparent,#ba976673,transparent) bottom center/100% 1px no-repeat}
+.station:is(:hover,:focus-visible,.picked) .line,.tools button:is(:hover,:focus-visible,.picked) svg{color:#fff3d0;filter:drop-shadow(0 0 7px #ffc972c2)}
+.gate:is(:hover,:focus-visible,.picked) .arrow{transform:translateX(6px)}
+.station:active .line{scale:.97}
+.modeA .shade{background:linear-gradient(90deg,#05091def,#070f25b0 19%,#09102445 32%,transparent 47%),linear-gradient(180deg,#03071966,transparent 18%,transparent 77%,#060a1a7a)}
+.modeA .brand{left:57px;width:391px;top:16%}
+.modeA .menu{left:74px;top:43%;width:354px}
+.modeA .gate{width:100%;height:75px}
+.modeA .links{margin:22px 0 0 25px}
+.modeA .links button{height:67px;width:277px;display:block}
+.modeA .links button+.station:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#ddb7797a 25%,#c6a46b4d,transparent)}
+.modeA .links .line{justify-content:flex-start;padding-left:43px;gap:27px}
+.modeA .links button:is(:hover,:focus-visible,.picked){background:linear-gradient(90deg,transparent,#e3ba812e,transparent)}
+.modeB .brand{left:78px;top:17%;width:395px}
+.modeB .shade{background:linear-gradient(180deg,#060d2350,transparent 33%,transparent 71%,#081126a6 87%,#060a16f7),linear-gradient(90deg,#040c2385,transparent 40%)}
+.modeB .menu{width:100%;bottom:0;height:135px;display:flex;align-items:center;justify-content:space-between;padding:0 66px}
+.modeB .menu:before{content:"";position:absolute;top:0;left:2.8%;right:2.8%;height:1px;background:linear-gradient(90deg,transparent,#f8dda68c 10%,#e6cfa11f 70%,#d8b78494 90%,transparent)}
+.modeB .gate{width:336px;height:76px;order:2}
+.modeB .links{display:flex;gap:0}
+.modeB .links button{width:166px;height:117px;font-size:22px}
+.modeB .links .line{flex-direction:column;gap:10px}
+.modeB .links .line svg{width:44px}
+.modeB .links button+.station:before{position:absolute;content:"";height:52%;width:1px;left:0;top:24%;background:linear-gradient(transparent,#e6cc957a,transparent)}
+.modeB .links button:is(:hover,:focus-visible,.picked){background:radial-gradient(ellipse,#ffc97926,transparent 72%)}
+.modeC .brand{top:35px;left:37px;width:294px}
+.modeC .stats{font-size:18px;margin-top:6px}
+.modeC .stats span+span:before{margin:0 15px}
+.modeC .menu,.modeC .links{display:contents}
+.modeC .shade{background:linear-gradient(180deg,#03092194,transparent 25%,transparent 76%,#060a1b77)}
+.modeC .station{position:absolute;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%)}
+.modeC .links .station{font-size:22px;letter-spacing:.08em!important}
+.modeC .links .line{position:absolute;gap:10px;background:linear-gradient(90deg,transparent,#0b1327c4 22%,#101932c9 82%,transparent);padding:10px 21px}
+.modeC .links .line svg{width:29px}
+.modeC .links .line:after,.modeC .links .line:before{content:"";position:absolute;top:100%;background:linear-gradient(90deg,transparent 0,#ffd891 76%);height:1px;width:116%;right:-32px;transform-origin:right;box-shadow:0 1px 2px #070c18}
+.modeC .links .line:before{width:8px;height:8px;top:calc(100% - 4px);transform:rotate(45deg);background:#ffe6af;right:-34px;transform-origin:center;box-shadow:0 0 4px #152139,0 0 7px #ffcb78}
+.modeC .skills{left:41%;top:54%;width:124px;height:220px}
+.modeC .skills .line{right:94%;bottom:44%}
+.modeC .journal{left:32%;top:73%;width:149px;height:87px}
+.modeC .journal .line{right:92%;bottom:50%}
+.modeC .keeper{left:38.7%;top:80%;width:123px;height:94px}
+.modeC .keeper .line{right:104%;bottom:35%}
+.modeC .warehouse{left:48.5%;top:79%;width:145px;height:101px}
+.modeC .warehouse .line{left:103%;bottom:33%}
+.modeC .warehouse .line:after{left:-28px;right:auto;transform:scaleX(-1);transform-origin:center}
+.modeC .warehouse .line:before{left:-31px;right:auto}
+.modeC .gate{top:47%;left:84.5%;width:334px;height:333px}
+.modeC .gate:before,.modeC .gate:after{display:none}
+.modeC .gate .line{display:flex;flex-direction:column;gap:11px;font-size:33px;color:#fff0ce;text-shadow:0 2px 9px #000}
+.modeC .gate .line:after{content:"";width:233px;height:1px;background:linear-gradient(90deg,transparent,#ffffdb,transparent);margin-top:5px}
+.modeC .gate .arrow{display:none}
+.modeC .gate .glint{filter:drop-shadow(0 0 9px #f5ab57a6)!important}
+.phone{background-position:50% 90%!important}
+.phone .tools{top:3px;right:10px}
+.phone .tools button{width:76px;height:76px}
+.phone .tools svg{width:36px}
+.phone .stats{font-size:24px}
+.phone.modeA .brand{top:6%;width:376px;left:61px}
+.phone.modeA .menu{top:34%;width:360px;left:68px}
+.phone.modeA .links{margin-top:10px}
+.phone.modeA .links button{height:78px;font-size:28px}
+.phone.modeB .menu{height:111px;padding:0 36px}
+.phone.modeB .links button{height:100px;width:184px;font-size:26px}
+.phone.modeB .links .line{gap:7px}
+.phone.modeB .brand{left:67px;top:17%}
+.phone.modeB .shade{background:linear-gradient(180deg,#050e2252,transparent 25%,transparent 75%,#070e1fcc 86%,#060c19),linear-gradient(90deg,#060d2277,transparent 35%)}
+.phone.modeC .brand{width:318px;top:24px;left:32px}
+.phone.modeC .skills{left:42%;top:46%}
+.phone.modeC .journal{left:35.5%;top:69%;width:148px}
+.phone.modeC .keeper{left:40%;top:79%;height:78px;width:103px}
+.phone.modeC .warehouse{left:48.8%;top:77%;width:135px}
+.phone.modeC .links .station{font-size:26px}
+.phone.modeC .gate{left:81%;top:39%}
+@media(max-width:950px){body{padding:0 1vw}header strong span,p,output{display:none}nav button{font-size:13px;padding:6px 8px}header,footer{min-height:48px}}
+@media(max-height:545px){header{position:absolute;bottom:0;right:1vw}header strong,output,p{display:none}footer{position:absolute;bottom:0;left:1vw}header,footer{min-height:48px}}
+@media(prefers-reduced-motion:reduce){.arrow{transition:none}}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/camp-gate-labels/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The End · 02 营地简约标注</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b101a;color:#e1d8c8;font:14px system-ui,sans-serif}
+nav{display:flex;justify-content:center;align-items:center;gap:8px;min-height:56px;flex-wrap:wrap}
+button{cursor:pointer;font:inherit;background:transparent;border:none;color:inherit;padding:0;touch-action:manipulation}
+nav button{padding:6px 12px;border:1px solid transparent;border-radius:3px}
+nav button:hover,nav [aria-pressed=true]{background:#2b2523;border-color:#967756;color:#ffeac4}
+figure{width:min(100vw,calc((100dvh - 60px)*1672/941));aspect-ratio:1672/941;position:relative;margin:auto;container-type:inline-size;user-select:none}
+img{display:block;width:100%;height:100%;object-fit:contain}
+#overlay{color:#f8eedb;font:600 1.53cqw/1 "Noto Serif SC",STSong,SimSun,serif}
+header{display:flex;position:absolute;right:1.25cqw;top:.35cqw;filter:drop-shadow(0 1px 3px #040711)}
+header button{width:3.75cqw;height:3.75cqw;display:grid;place-items:center}
+header svg{width:1.8cqw}
+.action{position:absolute}
+.label{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;
+ height:1.91em;padding:0 .86em;white-space:nowrap;letter-spacing:.09em;text-indent:.09em;
+ text-shadow:0 1px 3px #060710,0 0 6px #060710,0 0 10px #060710;--gold:#ebc789}
+.label:after{content:"";position:absolute;bottom:.14em;left:.27em;right:.27em;height:1px;
+ background:linear-gradient(90deg,transparent,#e1be84b0 78%,#ffe6ae)}
+.pin{position:absolute;z-index:1;width:.82em;height:.82em;right:-.14em;bottom:-.27em;
+ color:var(--gold);filter:drop-shadow(0 1px 2px #05070b)}
+.center .pin{right:calc(50% - .41em)}
+.center:after{background:linear-gradient(90deg,transparent,#ffe6ae,transparent)}
+.warehouse .pin{top:-.41em;bottom:auto}
+.warehouse:after{top:0;bottom:auto}
+.action:is(:hover,:focus-visible,.on) .label,header button:is(:hover,:focus-visible,.on){
+ color:#fffbe9;--gold:#fff3c7;filter:drop-shadow(0 0 4px #ffc67580)}
+.action:focus-visible{outline:none}
+.action:focus-visible .label:after,.action.on .label:after{height:2px}
+.action:active .label{translate:0 1px}
+.day .label{text-shadow:0 1px 2px #070e20,0 1px 4px #070e20,0 0 7px #0a1128}
+.day .label:after{box-shadow:0 1px 2px #0e142799}
+@media(max-width:980px),(max-height:540px){
+ nav{gap:3px;min-height:38px}nav button{font-size:12px;padding:4px 7px}
+ figure{width:min(100vw,calc((100dvh - 40px)*1672/941))}
+ #overlay{font-size:2.18cqw}
+ .label{letter-spacing:.045em;text-indent:.045em;padding:0 .65em}
+ header{top:0;right:.55cqw}header button{width:max(6cqw,42px);height:max(6cqw,42px)}
+ header svg{width:2.75cqw}
+}
+</style>
+<nav><button data-page="day">白天</button><button data-page="night">星夜</button><button data-page="art">无界面</button><button data-page="select">选择职业</button></nav>
+<figure><img alt="营地概念稿" draggable="false"><div id="overlay">
+<header><button aria-label="声音"></button><button aria-label="设置"></button></header>
+</div></figure>
+<script src="../camp-rethink/graphics.js"></script>
+<script>
+const sheet=document.querySelector('img'),overlay=document.querySelector('#overlay');
+const sources={day:'arches/day.png',night:'arches/night.png'};
+let light=location.hash==='#night'?'night':'day';
+const pin='<svg class="pin" aria-hidden="true" viewBox="0 0 20 20"><path d="M10 2L16 10 10 18 4 10Z" fill="#151927" stroke="currentColor"/><path d="M10 5L13 10 10 15 7 10Z" fill="currentColor"/></svg>';
+// Object bounds and label centers, in percentages of the uncropped 02 background.
+const slots=[
+ ['skills','技能树',24,17,11,46,21.6,39.6],
+ ['journal','日志',8,54,13.5,25,10.6,60.3],
+ ['keeper','遗物商店',21.5,71,15,27,15,84.4],
+ ['warehouse','仓库',37,65,17,26,45,88.4],
+ ['gate','进入迷宫',64,17,18,32,73.2,42.7]
+];
+function show(page){
+ if(page==='select'){
+  location.href='../class-select/index.html?camp='+light;
+  return;
+ }
+ if(page==='day'||page==='night')light=page;
+ sheet.src=sources[page==='art'?light:page];
+ overlay.hidden=page!==light;
+ overlay.classList.toggle('day',light==='day');
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.page===page));
+ for(const b of overlay.querySelectorAll('.on')) b.classList.remove('on');
+}
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.page);
+document.querySelectorAll('header button').forEach((b,i)=>b.innerHTML=icon(i?'settings':'audio'));
+for(const [key,name,x,y,w,h,tx,ty] of slots){
+ const b=document.createElement('button');b.className='action';b.setAttribute('aria-label',name);
+ b.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%';
+ const s=document.createElement('span');s.className='label '+key;
+ if(key==='warehouse'||key==='gate')s.classList.add('center');
+ s.style.cssText='left:'+100*(tx-x)/w+'%;top:'+100*(ty-y)/h+'%';
+ s.innerHTML=name+pin;b.append(s);overlay.append(b);
+}
+overlay.onclick=e=>{
+ const target=e.target.closest('button');
+ if(target?.getAttribute('aria-label')==='进入迷宫')return show('select');
+ for(const b of overlay.querySelectorAll('button'))b.classList.toggle('on',target===b);
+};
+window.onkeydown=e=>{
+ if(e.key==='Escape')show(light);
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')show(light==='day'?'night':'day');
+};
+show(light);
+</script></html>

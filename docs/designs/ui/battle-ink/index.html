@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/battle-ink/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE END · 墨线与光色</title>
+<style>
+:root{color-scheme:dark;--paper:#eee8da;--line:#414859;--muted:#acb9ce;--gold:#e2c28e}
+*{box-sizing:border-box}
+body{margin:0;background:#0e121b;color:var(--paper);font:14px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(96vw,1440px,max(870px,calc(160vh - 350px)));margin:0 auto;padding:14px 0}
+header,nav,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:0 0 10px}
+h1{margin:0;font:600 21px SimSun,serif}
+h1 span{font:16px Georgia,serif;color:var(--gold);letter-spacing:.15em;border-right:1px solid #55596a;padding-right:16px;margin-right:16px}
+small{color:var(--muted);font-size:12px}nav{padding:11px 0}.bar{gap:4px}
+button,select{font:inherit;font-size:13px;color:#c8d2e0;border:1px solid #374257;border-radius:3px;padding:6px 12px;background:#171d28;cursor:pointer}
+button:hover,select:hover{border-color:#9eaaae;color:#fff}
+button[aria-pressed=true]{background:#33302b;color:#ffe0ad;border-color:#bd9a66}
+#picture{position:relative;aspect-ratio:8/5;--at:50%;outline:1px solid var(--line)}
+img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
+#picture img{position:absolute;inset:0;height:100%}
+#left{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+#rail{position:absolute;inset:0 auto 0 var(--at);height:100%;width:1px;background:#ffe0ad;box-shadow:0 1px 5px #090b12}
+#rail:after{content:"‹  ›";white-space:pre;position:absolute;top:50%;transform:translate(-50%,-50%);border:1px solid var(--gold);background:#171b23da;color:var(--gold);border-radius:20px;padding:4px 8px}
+input{width:100%;height:100%;margin:0;position:absolute;inset:0;opacity:0;cursor:ew-resize}
+#picture:focus-within{outline:2px solid var(--gold)}
+footer{padding-top:12px}strong{color:var(--gold);font:600 16px Georgia,SimSun,serif;letter-spacing:.04em}
+figure{margin:0 auto 14px;cursor:zoom-in;max-width:1000px}
+figure img{outline:1px solid var(--line)}
+figcaption{display:flex;align-items:center;gap:12px;padding:6px 0 8px;color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:760px){h1{font-size:18px}button,select{font-size:12px;padding:6px}#tabs button{padding:6px 7px}small{font-size:11px}figcaption{font-size:12px}}
+
+:root{--ink:#0d0d18;--light:#f3cd92;--teal:#77cfc2}
+body{background:var(--ink)}
+#tabs button{border-radius:2px;padding-inline:15px}
+header{border-bottom:1px solid #56453b}
+header h1{display:flex;align-items:center}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{border:1px solid #393747;background:#151722}
+.card img{aspect-ratio:8/5}
+.hit{display:block;padding:0;text-align:left;border:0;width:100%}
+.card .cap{display:flex;align-items:center;padding:8px 12px;gap:10px;justify-content:space-between}
+.colors{display:flex;gap:3px}
+.colors i{width:16px;height:13px;display:block;transform:skewX(-16deg);border:1px solid #d5d5ef25}
+#spot{letter-spacing:.04em;font-size:14px;color:#f1e7d5}
+footer{border-bottom:1px solid #36313b;padding:10px 0}
+#raw[aria-pressed=true]{color:var(--teal);background:#13262e;border-color:#46686a}
+#pictures{overflow:hidden}#picture img{object-fit:fill}
+#gallery{margin:0}
+#tips{padding:9px 0;color:var(--muted);font-size:12px}
+@media(max-width:730px){.row{display:block}.card{margin-bottom:8px}#tabs button{padding-inline:7px}#spot{font-size:13px}}
+</style>
+<main>
+<header><h1><span>THE END</span>墨线与光色</h1><small>地表夜战　 /　 04A 实机与三张概念稿</small></header>
+<nav>
+<div id="tabs" class="bar"><button>00　实机</button><button>H1　冷月</button><button>H2　墨影</button><button>H3　焰潮</button></div>
+<div class="bar"><button id="raw">仅看画面</button><select id="ref" aria-label="左侧对照图"><option value="-1">单张查看</option><option value="0">对照实机</option><option value="1">对照 H1</option><option value="2">对照 H2</option><option value="3">对照 H3</option></select><button id="all">四图总览</button></div>
+</nav>
+<section id="picture"><img id="right" alt=""><img id="left" hidden alt=""><div id="rail" hidden></div>
+<input id="cut" type="range" aria-label="移动对照分界线" min="0" max="100" value="50" hidden></section>
+<section id="gallery" class="row" hidden></section>
+<footer><div id="spot"></div><small>按 0 至 3 切换　 /　 空格隐藏界面</small></footer>
+<div id="tips">未采用的探索稿。00 是调整前的游戏实机，H1 至 H3 是独立绘制的静态战场试稿，套用游戏内的手牌、数值和 04A 界面。三张试稿均未接入。</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ids=['00','H1','H2','H3'];
+const labels=[...$('tabs').children].map(b=>b.textContent);
+const info=['EF3 蓝灰迷宫与现有白模。','先看发梢和甲壳的线条，暗面分成几块。','看披风与甲壳的成片暗影，以及地面对主体的衬托。','看冷暖边光和大块重墨，观察双剑数字是否依旧抢眼。'];
+const palettes=['131622 253a5c 6381a7 e6e6df ffc880','101126 243672 699fd8 f1e5c9 ffa34c','0f091c 302042 34bcb2 fce7c7 ff8450','08091b 47214f 30ead5 ff5535 ffeaab'];
+let pick=2,raw=false,all=false;
+const file=i=>(raw?'ink-':'')+ids[i]+'.png';
+function show(i,grid=false){
+ pick=i;all=grid;
+ if(+$('ref').value===i)$('ref').value=-1;
+ const j=+$('ref').value;
+ $('picture').hidden=grid;$('gallery').hidden=!grid;
+ $('all').setAttribute('aria-pressed',grid);
+ $('raw').setAttribute('aria-pressed',raw);
+ $('raw').textContent=raw?'恢复界面':'仅看画面';
+ [...$('tabs').children].forEach((b,k)=>b.setAttribute('aria-pressed',!grid&&k===i));
+ if(grid){
+   $('gallery').replaceChildren();
+   labels.forEach((txt,k)=>{
+     const box=document.createElement('div');box.className='card';
+     box.innerHTML='<div class="cap"><strong>'+txt+'</strong><div class="colors" aria-label="配色建议">'+palettes[k].split(' ').map(c=>'<i style="background:#'+c+'"></i>').join('')+'</div></div><button class="hit"><img src="'+file(k)+'" alt="'+txt+'"></button>';
+     box.querySelector('button').onclick=()=>{$('ref').value=-1;show(k);window.scrollTo(0,0)};
+     $('gallery').append(box);
+   });$('spot').textContent='点选任意画面放大查看';return;
+ }
+ $('right').src=file(i);$('right').alt=labels[i];
+ for(const id of ['left','rail','cut'])$(id).hidden=j<0;
+ if(j>=0){$('left').src=file(j);$('left').alt=labels[j]}
+ $('spot').textContent=j<0?labels[i]+'　 /　 '+info[i]:'左　'+labels[j]+'　 /　 右　'+labels[i]+'　 ·　 拖动分界线比较';
+}
+[...$('tabs').children].forEach((b,i)=>b.onclick=()=>show(i));
+$('ref').onchange=()=>show(+$('ref').value===pick?(pick===2?1:2):pick);
+$('cut').oninput=e=>$('picture').style.setProperty('--at',e.target.value+'%');
+$('all').onclick=()=>show(pick,!all);
+$('raw').onclick=()=>{raw=!raw;show(pick,all)};
+document.onkeydown=e=>{
+ if(e.target.matches('select,input'))return;
+ if(/^[0-3]$/.test(e.key))show(+e.key);
+ if(e.code==='Space'&&!e.repeat){e.preventDefault();$('raw').click()}
+};
+show(2,true);
+</script>
+</html>

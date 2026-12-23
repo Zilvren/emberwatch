@@ -20,7 +20,7 @@ test('08 actor resources contain 144 distinct, bounded, registered native sprite
 });
 test('stable idle uses the exact approved 08 pixels and locks head and feet',()=>{
  const crypto=require('node:crypto');
- const approved=fs.readFileSync(path.join(root,'docs/designs/character-style-exploration/10-08-thin-outline.png'));
+ const approved=fs.readFileSync(path.join(root,'art-source/spine08/character-style-master.png'));
  assert.deepEqual(fs.readFileSync(path.join(root,'assets/resources/actors/sketch08/master08-thin.png')),approved);
  const hash=crypto.createHash('sha256').update(approved).digest('hex');
  for(const actor of Object.keys(data.actors)){

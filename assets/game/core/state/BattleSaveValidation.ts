@@ -101,6 +101,7 @@ export function validateSavedBattle(
             requireValue(validateSuitState(b.suit) && !b.cardChoice && !b.fist && !b.calm &&
                 !b.weapon && !b.weapons?.length && !b.pendingEquip, 'four-suit combat');
             requireValue(b.pendingEnemy === undefined || !b.suit!.choice, 'pending player decision');
+            requireValue(b.suit!.turn.retained.every(id=>b.hand.some(card=>card.id===id)),'retained suit cards');
             battleEnemies(b).forEach((member, slot) => {
                 if (member.hp <= 0) return;
                 const acted = slot < (b.pendingEnemy ?? 0);

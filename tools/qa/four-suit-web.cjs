@@ -13,7 +13,7 @@ const { SurvivalGame } = loader(path.join(root, 'assets/game/core/SurvivalGame.t
 const directory = path.join(root, 'build/web-desktop');
 const evidence = process.env.PLAYWRIGHT_EVIDENCE_DIR;
 const output = evidence ? path.resolve(root, evidence, 'four-suit') :
-    path.join(root,'output/verification/four-suit-rebuild');
+    path.join(root,'output/verification/four-suit-v215');
 if (evidence && !output.startsWith(path.join(root,'output/playwright')+path.sep))
     throw new Error('Test evidence must stay within the project output directory.');
 const executablePath =
@@ -57,7 +57,7 @@ async function verify(page, url) {
     const open = async (query) => {
         await page.goto(url + '/?' + query);
         await ready();
-        assert.equal((await state()).scenarioVersion, 2);
+        assert.equal((await state()).scenarioVersion, 5);
     };
     const shot = async (name) => {
         await page.mouse.move(3, 3);
@@ -140,7 +140,7 @@ async function verify(page, url) {
     };
     let restoredChoice = false;
     async function winFight() {
-        for (let count = 0; count < 40; count++) {
+        for (let count = 0; count < 100; count++) {
             await ready();
             const current = await state();
             if (current.phase !== 'battle') break;
@@ -152,10 +152,16 @@ async function verify(page, url) {
                     await reload();
                     restoredChoice = true;
                 }
-                const index = current.battle.suit.choice.options.findIndex((o) => o.id === id);
-                assert.ok(index >= 0);
                 report.inputs.push('answer:' + id);
-                await page.keyboard.press(String((index + 1) % 10));
+                if(current.battle.suit.choice.amount&&id.startsWith('amount:')){
+                    for(const digit of id.slice(7))await page.keyboard.press(digit);
+                    await page.keyboard.press('Enter');
+                }else if(id==='skip'||id==='cancel')await page.keyboard.press('Escape');
+                else {
+                    const index=current.battle.suit.choice.options.findIndex(o=>o.id===id);
+                    assert.ok(index>=0&&index<10);
+                    await page.keyboard.press(String((index+1)%10));
+                }
             } else if (name === 'endTurn') await click('end-turn');
             else await play(id, slot);
             await ready();
@@ -178,11 +184,15 @@ async function verify(page, url) {
     await click('modal-close');
     await click('modal-close');
     await click('camp-gate');
+    await shot('class-selection');
+    await click('camp-class-confirm');
     await shot('depart');
     await click('entry-confirm');
     await shot('onion');
     const g = await state();
     assert.equal(g.cards.length, 12);
+    assert.equal(g.cards.filter((c) => c.kind === 'suit_b1').length, 5);
+    assert.equal(g.cards.filter((c) => c.kind === 'suit_b2').length, 5);
     assert.equal(g.extractionMap.map.nodes.length, 60);
     await reload();
     await click('enter-b0-n7');
@@ -223,6 +233,7 @@ async function verify(page, url) {
     assert.ok(returned.settlement.returnedCards > 0);
     await reload();
     await click('camp-gate');
+    await click('camp-class-confirm');
     await click('entry-confirm');
     assert.equal((await state()).cards.length, 12);
     assert.equal((await state()).day, 2);
@@ -295,6 +306,128 @@ async function verify(page, url) {
     await click('map-extract-camp');
     assert.equal((await state()).mapClears['ashen-labyrinth'], 1);
     await shot('clear-return');
+
+    // Load legal test decks, then use only the native cards and choice controls.
+    const {FOUR_SUIT_SCENARIO}=loader(path.join(root,'assets/game/core/content/GameScenario.ts'));
+    const {Random}=loader(path.join(root,'assets/game/core/Random.ts'));
+    const dyeRun = new SurvivalGame(47, FOUR_SUIT_SCENARIO);
+    assert.ok(dyeRun.start('standard').ok);
+    ['56', '19', '17'].forEach((code, i) => dyeRun.cards[i].kind = 'suit_' + code);
+    assert.ok(dyeRun.startPreviewEncounter('s01').ok);
+    const db = dyeRun.battle;
+    const dyePile = [...db.hand, ...db.draw, ...db.discard];
+    const shade = dyePile.find((c) => c.kind === 'suit_56');
+    const strike = dyePile.find((c) => c.kind === 'suit_b1');
+    const defense = dyePile.find((c) => c.kind === 'suit_b2');
+    const steady = dyePile.find((c) => c.kind === 'suit_19');
+    const wheel = dyePile.find((c) => c.kind === 'suit_17');
+    const opening = dyePile.find((c) => c.kind === 'suit_b3');
+    db.hand = [shade, strike, defense, steady, wheel, opening];
+    db.draw = dyePile.filter((c) => !db.hand.includes(c));
+    db.discard = [];
+    db.suit.face = '♥';
+    db.suit.lit = ['♥'];
+    store.save(dyeRun.exportState());
+    await page.evaluate(({ key, body }) => localStorage.setItem(key, body), {
+        key: store.key, body: values.get(store.key),
+    });
+    await open('seed=47&save=on');
+    const inspectCard = (id) => page.evaluate(
+        (id) => {
+            const card = cc.director.getScene().getComponentInChildren('GameDirector').hand.getCard(id);
+            const die = card.titleDividerSprite?.spriteFrame;
+            return {
+                ...card.inspect(),
+                dieFrame: card.hasDieDivider && card.titleDividerNode.activeInHierarchy && die
+                    ? [die.rect.x, die.rect.y] : null,
+                tooltipStatus: card.tooltips[0]?.status,
+            };
+        },
+        id
+    );
+    const shadeFace = await inspectCard(shade.id);
+    assert.equal(shadeFace.conditionState, 'ready');
+    assert.equal(shadeFace.readyBorderGlowVisible, true);
+    const neutralFrame = (await inspectCard(strike.id)).dieFrame;
+    assert.ok(neutralFrame);
+    for (const card of [strike, defense, steady]) {
+        const result = await inspectCard(card.id);
+        assert.equal(result.suitMark.current, null);
+        assert.deepEqual(result.dieFrame, neutralFrame);
+        assert.equal(result.conditionState, 'none');
+        assert.equal(result.conditionGemVisible, false);
+        assert.ok(result.keywords.every((label) => !/[♠♦♣♥]|当令/.test(label)));
+    }
+    await shot('neutral-starter-hand');
+    await play(shade.id, 0);
+    for (const card of [strike, defense, steady]) {
+        const result = await inspectCard(card.id);
+        assert.equal(result.suitMark.original, null);
+        assert.equal(result.suitMark.current, '♥');
+        assert.equal(result.conditionState, 'none');
+        assert.equal(result.readyBorderGlowVisible, false);
+        // The docked face now uses the die divider. Dye history belongs in the tooltip.
+        assert.ok(result.dieFrame);
+        assert.notDeepEqual(result.dieFrame, neutralFrame);
+        assert.match(result.tooltipStatus, /无色 → ♥ 已染色/);
+        assert.deepEqual(result.keywords, []);
+    }
+    const wheelFace = await inspectCard(wheel.id);
+    assert.equal(wheelFace.suitMark.onSuit, true);
+    assert.equal(wheelFace.conditionState, 'none');
+    assert.equal(wheelFace.readyBorderGlowVisible, false);
+    const openingFace = await inspectCard(opening.id);
+    assert.equal(openingFace.suitMark.onSuit, true);
+    assert.equal(openingFace.conditionState, 'ready');
+    assert.equal(openingFace.readyBorderGlowVisible, true);
+    await shot('dyed-starter-hand');
+    await reload();
+
+    const wagerRun=new SurvivalGame(47,FOUR_SUIT_SCENARIO);
+    assert.ok(wagerRun.start('standard').ok);
+    const selected=['59_plus','39_plus','10_plus','08_plus','21_plus','38_plus'];
+    selected.forEach((code,i)=>wagerRun.cards[i].kind='suit_'+code);
+    assert.ok(wagerRun.startPreviewEncounter('s01').ok);
+    const wb=wagerRun.battle,pile=[...wb.hand,...wb.draw,...wb.discard];
+    wb.hand=selected.map(code=>pile.find(c=>c.kind==='suit_'+code));
+    wb.draw=pile.filter(c=>!wb.hand.includes(c));wb.discard=[];
+    wb.suit.pot=8;
+    wb.suit.face='♠';wb.suit.lit=['♠','♦','♥'];
+    const seedFor=face=>{for(let seed=1;seed<0xffffffff;seed+=9973)if(new Random(seed).int(0,3)===face)return seed;throw Error('roll seed');};
+    wb.suit.rng.roll=seedFor(2);wb.suit.rng.rescue=seedFor(0);
+    store.save(wagerRun.exportState());
+    await page.evaluate(({key,body})=>localStorage.setItem(key,body),{key:store.key,body:values.get(store.key)});
+    await open('seed=47&save=on');
+    await shot('v213-wager-hand');
+    const playKind=async(code)=>play((await state()).battle.hand.find(c=>c.kind==='suit_'+code).id,0);
+    const answer=async(id)=>{
+        const choice=(await state()).battle.suit.choice;
+        assert.ok(choice,id);
+        report.inputs.push('answer:'+id);
+        if(choice.amount&&id.startsWith('amount:')){
+            for(const digit of id.slice(7))await page.keyboard.press(digit);
+            await page.keyboard.press('Enter');
+        }else{
+            const index=choice.options.findIndex(o=>o.id===id);
+            assert.ok(index>=0&&index<10,id);
+            await page.keyboard.press(String((index+1)%10));
+        }
+        await ready();
+    };
+    await playKind('59_plus');
+    assert.equal((await state()).battle.suit.pot,10);
+    await shot('v213-wager-amount');await reload();
+    await answer('amount:3');await answer('colors:♠♦');
+    await playKind('39_plus');await playKind('10_plus');
+    let ticket=(await state()).battle.suit.ticket;
+    assert.equal(ticket.entries[0].amount,3);assert.equal(ticket.rescues,1);assert.equal(ticket.riders[0].damage,12);
+    await shot('v213-ticket-ready');await click('end-turn');
+    await ready();assert.match((await state()).battle.suit.choice.title,/落空/);
+    await shot('v213-rescue');await reload();await answer('rescue');
+    const settled=(await state()).battle.suit;
+    assert.equal(settled.pot,10);assert.equal(settled.lastWager.outcome,'refund');assert.equal(settled.ticket,undefined);
+    await shot('v213-refund');
+    await seedSave();await open('seed=1&save=on');await click('map-extract-camp');
 
     // Observe the three authored aspect treatments, including the old portrait binding.
     for (const [width, height, label] of [

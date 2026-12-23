@@ -169,9 +169,9 @@ function armor(g, player) {
 function paintedPile(g, name, art) {
     const pile = named(g,name), stack = child(g,pile,'CanvasDeck');
     const side = name === 'drawPile' ? 1 : -1;
-    place(g,pile,-610*side,-368,110,132);
+    place(g,pile,-648*side,-375,110,132);
     place(g,stack,0,10,76,100);
-    g.graph[stack]._lscale=N.vec(1.1,1.1,1);
+    g.graph[stack]._lscale=N.vec(.84,.84,1);
     const rear = sprite(g,stack,'RearLeaf','card-back',-8*side,6,60,88);
     const middle = sprite(g,stack,'MiddleLeaf','card-back',-4*side,3,61,90);
     const front = sprite(g,stack,'Painted'+(side===1 ? 'Draw' : 'Discard')+'Cover',art,side,0,62,91);
@@ -186,11 +186,11 @@ function paintedPile(g, name, art) {
         painted:N.ref(g.graph.indexOf(component(g,front,'cc.Sprite'))),middleLeaf:N.ref(middle),rearLeaf:N.ref(rear),
     });
     const counter = child(g,pile,name+'-text0');
-    place(g,counter,-3*side,-23,50,26);
-    face(g,counter,21);
+    place(g,counter,-2*side,-15,50,26);
+    face(g,counter,19);
     const title = child(g,pile,name+'-text1');
-    place(g,title,0,-55,80,24);
-    face(g,title,18);
+    place(g,title,0,-44,80,24);
+    face(g,title,16);
     component(g,title,'cc.Label')._outlineWidth=1.25;
     g.graph[title]._active=true;
     return N.ref(g.graph.indexOf(component(g,stack,N.script('DeckStackGraphic'))));
@@ -237,7 +237,8 @@ function battle(g) {
 }
 function battleControls(g) {
     const gauge = named(g,'StaminaGauge');
-    place(g,gauge,-610,-228,120,135);
+    place(g,gauge,-648,-228,120,135);
+    g.graph[gauge]._lscale=N.vec(.74,.74,1);
     for (const type of ['cc.Graphics',N.script('ShapeGraphic')]) component(g,gauge,type)._enabled=false;
     for (const title of ['StaminaTitle','StaminaHint']) g.graph[child(g,gauge,title)]._active=false;
     const digits = child(g,gauge,'StaminaValue');
@@ -256,7 +257,8 @@ function battleControls(g) {
     component(g,maximum,'cc.Label')._outlineWidth=1.4;
     const piles = [paintedPile(g,'drawPile','draw-gate'), paintedPile(g,'discardPile','discard-descent')];
     const end = named(g,'end-turn'), style = component(g,end,N.script('ButtonPresentation'));
-    place(g,end,610,-228,190,64);
+    place(g,end,640,-228,190,64);
+    g.graph[end]._lscale=N.vec(.74,.74,1);
     const surface = style.surface.__id__;
     place(g,surface,0,0,190,64);
     place(g,g.graph[style.focusRing.__id__].node.__id__,0,0,198,72);
@@ -279,7 +281,7 @@ function battleControls(g) {
         piles,
     });
     const hand = named(g,'Hand');
-    g.graph[hand]._lpos=N.vec(0,-450);
+    g.graph[hand]._lpos=N.vec(-12.5,-450);
     const { spacing, fanCurve, fanAngle, hoverLift, hoverScale } = N.read('assets/game/core/content/motion.json').cards;
     Object.assign(component(g,hand,N.script('HandPresentation')), {spacing, fanCurve, fanAngle, hoverLift, hoverScale});
 }

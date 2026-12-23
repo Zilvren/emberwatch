@@ -1,4 +1,5 @@
 import type { GameReadModel } from '../../core/GameReadModel';
+import { terraceLayout, terraceZones, type TerraceZone } from './TerraceLayout';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { portraitMapLayout, type PortraitMapLayout } from './PortraitMapLayout';
 import {
@@ -49,7 +50,8 @@ export interface ParchmentEdgeView {
     readonly toMargin: number;
     readonly crossSector: boolean;
     readonly danger: SectorDanger;
-    readonly state: 'explored' | 'revealed';
+    readonly state: 'explored' | 'revealed' | 'fog' | 'gate';
+    readonly next?: boolean;
 }
 
 export interface ParchmentGateView {
@@ -115,6 +117,7 @@ export interface GatePreviewPopupView {
 
 export interface ParchmentMapViewModel {
     readonly portrait?: PortraitMapLayout;
+    readonly zones?: readonly TerraceZone[];
     readonly designWidth: number;
     readonly designHeight: number;
     readonly fitScale: number;
@@ -197,17 +200,18 @@ export function buildParchmentMapView(
     const portrait = viewportHeight > viewportWidth && isSuitScenario(game.scenario)
         ? portraitMapLayout(viewportWidth, viewportHeight, readonly, canExtract || canChallengeBoss)
         : undefined;
-    const centerX = portrait ? 0 : SCROLL_X;
-    const centerY = portrait?.scrollY ?? SCROLL_Y;
-    const scrollWidth = portrait?.scrollWidth ?? SCROLL_W;
-    const scrollHeight = portrait?.scrollHeight ?? SCROLL_H;
-    const vw = Math.max(640, viewportWidth);
-    const vh = Math.max(480, viewportHeight);
-    const fitScale = portrait?.fitScale ?? Math.min(vw / DESIGN_W, vh / DESIGN_H);
-
+    const terrace = !portrait && isSuitScenario(game.scenario)
+        ? terraceLayout(viewportWidth, viewportHeight) : undefined;
+    const centerX = portrait || terrace ? 0 : SCROLL_X;
+    const centerY = portrait?.scrollY ?? (terrace ? 0 : SCROLL_Y);
+    const scrollWidth = portrait?.scrollWidth ?? terrace?.width ?? SCROLL_W;
+    const scrollHeight = portrait?.scrollHeight ?? terrace?.height ?? SCROLL_H;
+    const fitScale = portrait?.fitScale ?? terrace?.fitScale ??
+        Math.min(Math.max(640,viewportWidth)/DESIGN_W, Math.max(480,viewportHeight)/DESIGN_H);
+    const rx = terrace?.radiusX ?? RADIUS_X, ry = terrace?.radiusY ?? RADIUS_Y;
     const project = (node: ExtractionNode) => ({
-        x: centerX + node.x * RADIUS_X,
-        y: centerY + node.y * RADIUS_Y,
+        x: centerX + node.x * rx,
+        y: centerY + node.y * ry,
     });
 
     const preview =
@@ -277,10 +281,20 @@ export function buildParchmentMapView(
                 crossSector: edge.crossSector,
                 danger: edgeDanger,
                 state: bothExplored ? 'explored' : 'revealed',
+                next: !!terrace && !readonly && (a.id === ext.currentNodeId || b.id === ext.currentNodeId),
             });
             continue;
         }
 
+        // Fog reveals connectivity, never a move action or a hidden encounter type.
+        if (terrace && !aRev && !bRev) {
+            edges.push({
+                id: edge.id, x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y,
+                fromMargin: 9, toMargin: 9,
+                crossSector: edge.crossSector, danger: edgeDanger, state:'fog',
+            });
+            continue;
+        }
         if (edge.crossSector && aRev !== bRev) {
             const revealedNode = aRev ? a : b;
             const sealedNode = aRev ? b : a;
@@ -305,13 +319,13 @@ export function buildParchmentMapView(
                 id: edge.id,
                 x1: pRev.x,
                 y1: pRev.y,
-                x2: gx,
-                y2: gy,
+                x2: terrace ? pSeal.x : gx,
+                y2: terrace ? pSeal.y : gy,
                 fromMargin: nodeDashMargin(revealedNode.role),
                 toMargin: 17,
                 crossSector: true,
                 danger: sealedNode.danger,
-                state: 'revealed',
+                state: terrace ? 'gate' : 'revealed', next: !!terrace && adjacent,
             });
             gates.push({
                 edgeId: edge.id,
@@ -353,8 +367,8 @@ export function buildParchmentMapView(
             // Angular arc cover wisps eliminate gaps/donut holes across hidden subregions in expanded world space.
             for (const k of [0.2, 0.5, 0.8]) {
                 const ang = sector.angleStart + (sector.angleEnd - sector.angleStart) * k;
-                const wx = centerX + Math.cos(ang) * RADIUS_X * rm;
-                const wy = centerY + Math.sin(ang) * RADIUS_Y * rm;
+                const wx = centerX + Math.cos(ang) * rx * rm;
+                const wy = centerY + Math.sin(ang) * ry * rm;
                 puffCenters.push({
                     x: wx,
                     y: wy,
@@ -456,8 +470,9 @@ export function buildParchmentMapView(
 
     return {
         ...(portrait ? { portrait } : {}),
-        designWidth: portrait?.designWidth ?? DESIGN_W,
-        designHeight: portrait?.designHeight ?? DESIGN_H,
+        ...(terrace ? { zones: terraceZones(ext.map,rx,ry) } : {}),
+        designWidth: portrait?.designWidth ?? terrace?.width ?? DESIGN_W,
+        designHeight: portrait?.designHeight ?? terrace?.height ?? DESIGN_H,
         fitScale,
         scrollX: centerX,
         scrollY: centerY,
@@ -465,18 +480,18 @@ export function buildParchmentMapView(
         scrollHeight,
         centerX,
         centerY,
-        radiusX: RADIUS_X,
-        radiusY: RADIUS_Y,
-        worldHalfWidth: WORLD_HALF_W,
-        worldHalfHeight: WORLD_HALF_H,
+        radiusX: rx,
+        radiusY: ry,
+        worldHalfWidth: terrace ? terrace.worldWidth/2 : WORLD_HALF_W,
+        worldHalfHeight: terrace ? terrace.worldHeight/2 : WORLD_HALF_H,
         overviewZoom: portrait
             ? Math.floor(1000 * Math.min(scrollWidth / (WORLD_HALF_W * 2), scrollHeight / (WORLD_HALF_H * 2))) / 1000
-            : OVERVIEW_ZOOM,
+            : terrace?.overviewZoom ?? OVERVIEW_ZOOM,
         currentNodeId: ext.currentNodeId,
         currentNodeX: currentPos.x,
         currentNodeY: currentPos.y,
-        legendX: portrait ? 0 : LEGEND_X,
-        legendY: portrait?.scrollY ?? LEGEND_Y,
+        legendX: portrait || terrace ? 0 : LEGEND_X,
+        legendY: portrait?.scrollY ?? (terrace ? 0 : LEGEND_Y),
         legendWidth: portrait?.legendWidth ?? LEGEND_W,
         legendHeight: portrait?.legendHeight ?? LEGEND_H,
         bossDegree: ext.map.bossDegree,

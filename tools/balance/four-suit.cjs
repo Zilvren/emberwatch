@@ -29,32 +29,58 @@ function best(items, score) {
     return result;
 }
 
-function choose(g) {
+function choose(g, cardInfo = suitCard) {
     const {
         suit: { choice },
         hand,
     } = g.battle;
+    const b=g.battle, pending=b.suit.stack[b.suit.stack.length-1];
     return best(choice.options, (option) => {
         if (option.id === 'cancel') return -100;
         if (option.id === 'skip') return -1;
+        if (option.id==='enter'||option.id==='rescue') return 12;
+        if (option.id==='lose') return -2;
+        if (option.id==='yes') return 4;
+        if (option.id==='no') return 2;
+        if (option.id==='clear') return b.suit.pot>1?8:1;
+        if (option.id==='keep') return 3;
+        if (option.id.startsWith('amount:')) {
+            const amount=Number(option.id.slice(7));
+            if(pending?.step==='wager') return -Math.abs(amount-Math.max(1,Math.ceil(b.suit.pot/2)));
+            if(pending?.step==='play'&&cardInfo(pending.card.kind).code==='23') {
+                const needed=Math.ceil(Math.max(0,g.incomingDamage-b.block-cardInfo(pending.card.kind).block)/2);
+                return -Math.abs(amount-needed);
+            }
+            return amount;
+        }
+        if (option.id.startsWith('colors:')) return option.id.slice(7).length*2;
         if (option.id === 'attack') return 8;
         if (option.id === 'skill') return g.incomingDamage - g.battle.block > 10 ? 10 : 4;
+        if (option.kind && pending?.step === 'dye') {
+            const card = hand.find((c) => c.id === option.id);
+            const d = cardInfo(option.kind);
+            const color = pending.color ?? b.suit.face;
+            return (d.suit === color ? -4 : 4) +
+                (card && b.suit.turn.dye[card.id] === color ? -2 : 0) +
+                (d.type === 'attack' ? 3 : 1);
+        }
         if (option.kind)
             return (
-                (suitCard(option.kind).type === 'attack' ? 3 : 1) +
+                (cardInfo(option.kind).type === 'attack' ? 3 : 1) +
                 hand.filter((c) => c.kind === option.kind).length
             );
         return hand.reduce(
             (s, c) =>
-                s + (suitCard(c.kind).suit === option.id ? (c.kind === 'suit_b3' ? 5 : 1) : 0),
+                s + ((b.suit.turn.dye[c.id] ?? cardInfo(c.kind).suit) === option.id
+                    ? (c.kind === 'suit_b3' ? 5 : 1) : 0),
             0
         );
     }).id;
 }
 
-function decide(g, style) {
+function decide(g, style, cardInfo = suitCard, pilotTurnBudget = 45) {
     const b = g.battle;
-    if (b.suit.choice) return ['resolveCombatChoice', choose(g)];
+    if (b.suit.choice) return ['resolveCombatChoice', choose(g, cardInfo)];
     const enemies = battleEnemies(b);
     const living = enemies.map((_, i) => i).filter((i) => enemies[i].hp > 0);
     const slot = best(living, (i) => intentDamage(enemies[i]) - enemies[i].hp);
@@ -62,12 +88,12 @@ function decide(g, style) {
     const danger = Math.max(0, g.incomingDamage - b.block);
     const defense = style === 'rush' ? 0.45 : style === 'guard' ? 2.2 : 1.35;
     // A move budget is only for this greedy pilot. A player may keep chaining.
-    if (b.suit.turn.played > 45) return ['endTurn'];
+    if (b.suit.turn.played > pilotTurnBudget) return ['endTurn'];
     let score = 0.05,
         chosen;
     for (const c of b.hand) {
         if (g.cardBlocked(c)) continue;
-        const d = suitCard(c.kind);
+        const d = cardInfo(c.kind);
         const p = g.suitPreview(c, slot);
         const damage = p.totalDamage * (p.copies + 1);
         const canFinish = damage >= hp;
@@ -83,7 +109,7 @@ function decide(g, style) {
             (attack +
                 guard +
                 Math.min(3, p.draw) * 2.3 +
-                power +
+                power + d.chips*1.5 + (b.suit.ticket&&['10','39','46'].includes(d.code)?4:0) +
                 turnDie +
                 Math.min(danger, d.weak * 2.5) +
                 d.vulnerable * 2 +
@@ -149,7 +175,7 @@ function reward(g) {
     const pick = best(choices, (kind) => {
         const d = suitCard(kind);
         const base = d.damage * (d.hits || 1) + d.block * 0.7 + d.draw * 1.5;
-        const extra = ['04', '09', '16', '17', '18', '35', '37', '42', '57', '72', '15'].includes(
+        const extra = ['01','03','04','09','16','17','18','20','35','37','42','57','59','72','15'].includes(
             d.code
         )
             ? 5

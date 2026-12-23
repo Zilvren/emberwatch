@@ -15,6 +15,11 @@ const labels = {
     vulnerable: '易伤',
     dye: '染牌张数',
     energy: '回复体力',
+    chips: '筹码收入',
+    stake: '定额下注',
+    odds: '单色返还倍率',
+    dualOdds: '双色返还倍率',
+    debt: '预支还款',
     hp: '生命值',
     supplies: '物资奖励',
     startingHealth: '主角生命上限',
@@ -89,7 +94,7 @@ const sheets = [
 ];
 const symbol = (code) =>
     code === 'B1' || code === 'B2'
-        ? '四色'
+        ? '无花色'
         : code === 'B3'
           ? '♠'
           : code === 'B4'
@@ -173,7 +178,7 @@ function selectMode(key, index = 0) {
             name: x.name,
             type: x.type,
             rank: ranks[x.rarity],
-            suit: symbol(x.code),
+            suit: x.suit === null ? '无花色' : x.suit ?? symbol(x.code),
             groups: [group(modes.cards, i)],
         }));
     else if (key === 'enemies')
@@ -194,7 +199,7 @@ function list() {
     $('list').replaceChildren();
     items.forEach((item, i) => {
         if (type && item.type !== type) return;
-        if (suit && item.suit !== suit && item.suit !== '四色') return;
+        if (suit && item.suit !== suit) return;
         if (!(item.id + ' ' + item.name).toLocaleLowerCase().includes(needle)) return;
         const row = document.createElement('button');
         row.dataset.i = i;
@@ -241,8 +246,8 @@ function info() {
         line('招式', first.cycle.map((v) => (Array.isArray(v) ? v.join(' × ') : v)).join('  →  '));
         line('机制', format(trait.rule, trait, 0));
     } else {
-        line('牌组', '5 张打击、5 张防御、顺风一击和起手拨骰。每种花色各 3 张。');
-        line('奖励', '72 张奖励牌。金牌出现率按低危至核心区插值，0.1 表示 10%。');
+        line('牌组', '5 张无花色打击、5 张无花色防御、顺风一击和起手拨骰。');
+        line('奖励', '72 张奖励牌，其中 39 张有花色、33 张无花色。金牌出现率按低危至核心区插值，0.1 表示 10%。');
     }
 }
 function fields() {

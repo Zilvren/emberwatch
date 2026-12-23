@@ -1,0 +1,40 @@
+{
+  "atlasMatchesBuild": true,
+  "samples": [
+    {
+      "suit": "none",
+      "before": 74,
+      "after": 114,
+      "hot": 0,
+      "peak": 0
+    },
+    {
+      "suit": "♠",
+      "before": 71,
+      "after": 107,
+      "hot": 406,
+      "peak": 216
+    },
+    {
+      "suit": "♦",
+      "before": 72,
+      "after": 109,
+      "hot": 295,
+      "peak": 215
+    },
+    {
+      "suit": "♣",
+      "before": 70,
+      "after": 106,
+      "hot": 467,
+      "peak": 215
+    },
+    {
+      "suit": "♥",
+      "before": 71,
+      "after": 107,
+      "hot": 366,
+      "peak": 215
+    }
+  ]
+}

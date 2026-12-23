@@ -6,11 +6,12 @@ const {project,json}=require('./bestiary-assets.cjs');
 const {dir}=require('./survivor-battle.cjs');
 const modules=process.env.SURVIVOR_NODE_MODULES;
 const evidence=process.env.SURVIVOR_HAND_QA||path.join(project,'output/playwright/ashen-survivor-hand');
+const preview=path.join(project,'output',path.relative(project,dir),'preview');
 const angles=[['放松','idle',.35],['夹牌','prepare',.49],['离手前','attack',.355],['松指','attack',.465],['收手','attack',.80],['撑地','death',.87],['停姿','death',1.38]];
 const rect={x:292,y:203,width:376,height:194};
 async function capture(){
   const baseline=process.argv.includes('--before'),out=path.join(evidence,baseline?'before':'after');
-  fs.mkdirSync(out,{recursive:true});fs.mkdirSync(path.join(dir,'preview'),{recursive:true});
+  fs.mkdirSync(out,{recursive:true});fs.mkdirSync(preview,{recursive:true});
   const {chromium}=require(path.join(modules,'playwright')),sharp=require(path.join(modules,'sharp'));
   const server=servePreview({directory:path.join(project,'build/survivor-spine-review'),port:0,label:'Native hand review'});await once(server,'listening');
   let browser;
@@ -103,7 +104,7 @@ async function capture(){
       texts.push('<text x="'+(234+i*311)+'" y="26">'+n+'</text>');
     }
     const svg=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1016" height="378"><g font-family="Microsoft YaHei,sans-serif" font-size="18" text-anchor="middle" fill="#f1e2d0">'+texts.join('')+'<text x="41" y="123">上一版</text><text x="41" y="289">这版</text></g></svg>');
-    board.push({input:svg,left:0,top:0});await sharp({create:{width:1016,height:378,channels:3,background:'#302933'}}).composite(board).png().toFile(path.join(dir,'preview/left-hand-comparison.png'));
+    board.push({input:svg,left:0,top:0});await sharp({create:{width:1016,height:378,channels:3,background:'#302933'}}).composite(board).png().toFile(path.join(preview,'left-hand-comparison.png'));
     // Keep a fixed camera during the stroke so the wrist path is visible rather than recentred on every frame.
     await page.evaluate(()=>{const a=__handReview,c=a.c;c.playIdle();for(let i=0;i<92;i++)c.advanceReview(1/120);a.mount.setScale(3.2,3.2,1);a.mount.setPosition(-224,-911,0);});
     const fps=24,frames=[],count=96;
@@ -114,7 +115,7 @@ async function capture(){
       const pic=await page.screenshot({clip:{x:152,y:125,width:632,height:358},type:'png'});
       frames.push(await sharp(pic).removeAlpha().raw().toBuffer());
     }
-    const dest=path.join(dir,'preview/left-hand-motion-r3.gif'),delay=Array.from({length:count},(_,i)=>(Math.round((i+1)*100/fps)-Math.round(i*100/fps))*10);
+    const dest=path.join(preview,'left-hand-motion-r3.gif'),delay=Array.from({length:count},(_,i)=>(Math.round((i+1)*100/fps)-Math.round(i*100/fps))*10);
     await sharp(Buffer.concat(frames),{raw:{width:632,height:358*count,pageHeight:358,channels:3}}).gif({loop:0,delay,colours:192,effort:3,dither:.25}).toFile(dest);
     const encoded=await sharp(dest,{animated:true}).metadata();checks.film={captured:count,encoded:encoded.pages,seconds:encoded.delay.reduce((a,b)=>a+b,0)/1000,speed:.5,width:632,height:358};
     if(errors.length||checks.film.seconds!==4||encoded.pages<48)throw Error('Left-hand recording was incomplete.');

@@ -1,0 +1,59 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#0a0e17;color:#f2e8d7;font:15px/1.5 "Microsoft YaHei",sans-serif}
+body{max-width:1680px;margin:0 auto;padding:0 3vw}
+button{background:none;color:inherit;font:inherit;cursor:pointer;border:0;padding:0;touch-action:manipulation}
+button:focus-visible{outline:1px solid #f7d399}
+header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:14px 0}
+nav{gap:4px}
+h1{font:20px Georgia,serif;letter-spacing:.16em;color:#ebc992;margin:0} h1 span{font-size:16px;letter-spacing:.08em;color:#d1d0d1}
+nav button{padding:7px 15px;color:#a3afc4;border:1px solid transparent;border-radius:3px}
+nav button:hover{color:#fff}nav [aria-pressed=true]{color:#fae9c9;background:#29262a;border-color:#836d50}
+p{margin:0 0 10px;font-size:13px;color:#93a0b8}
+#hint{color:#e4c79c;font-size:14px}
+#viewport{margin:auto;overflow:hidden;position:relative;box-shadow:0 0 0 1px #333a48}
+#stage{transform-origin:top left;position:relative;isolation:isolate;overflow:hidden;background-size:100% 100%;font:20px/1 "Noto Serif SC","STSong","SimSun",serif;user-select:none;color:#f8eedb;--gold:#e7c58d}
+#stage button{outline:none}
+.hud{position:absolute;inset:0 0 auto;height:112px;padding:0 18px 48px 32px;display:flex;align-items:center;background:linear-gradient(to bottom,rgba(6,10,21,.94),rgba(9,15,31,.55) 43%,transparent);text-shadow:0 1px 3px #000}
+.hud svg{width:26px;height:26px;color:var(--gold);filter:drop-shadow(0 1px 2px #060912)}
+.stat{display:flex;align-items:center;gap:11px;letter-spacing:1px;font-weight:600}
+.stat+.stat:before{content:"";width:1px;height:18px;background:linear-gradient(transparent,#ceaa76,transparent);margin:0 15px 0 26px}
+.stat:last-of-type{margin-right:auto}
+.hud button{display:grid;place-items:center;width:54px;height:54px}
+.hud button svg{color:#f0e5ce}
+.hud button:is(:hover,:focus-visible,.on) svg{color:#ffe0a7;filter:drop-shadow(0 0 5px #ffbf5e)}
+.spot{position:absolute;overflow:visible;--mark:#ebc789}
+.sign{position:absolute;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);height:42px;padding:0 19px;white-space:nowrap;font-size:22px;letter-spacing:2px;text-indent:2px;text-shadow:0 1px 3px #080912,0 1px 5px #090c15;font-weight:600;isolation:isolate;transition:color .16s}
+.sign:before,.sign:after{content:"";position:absolute;z-index:-1}
+.station:before{inset:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);background:linear-gradient(100deg,#0b0f1beb,#1c2132f0);box-shadow:inset 0 1px #eed3a357,inset 0 -1px #eed3a37a}
+.B .station:before{inset:2px -5px 3px;clip-path:none;box-shadow:none;background:linear-gradient(90deg,transparent,#0b10226b 21%,#0c11237a 52%,#0b10226b 82%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 90%,transparent)}
+.C .station:before{background:none;box-shadow:none}
+.C .station{text-shadow:0 1px 3px #060710,0 0 6px #060710,0 0 10px #060710}
+.station:after{height:1px;bottom:3px;left:6px;right:6px;background:linear-gradient(90deg,transparent,#e1be84b0 78%,#ffe6ae)}
+.pin{position:absolute;right:-3px;bottom:-5px;width:18px;height:18px;color:var(--mark);filter:drop-shadow(0 1px 2px #05070b)}
+.camp-warehouse .pin{right:calc(50% - 9px);bottom:auto;top:-9px}
+.camp-warehouse .sign:after{bottom:auto;top:0;background:linear-gradient(90deg,transparent,#ffe6ae,transparent)}
+.spot:is(:hover,:focus-visible,.on) .sign{color:#fff9e7;--mark:#ffefbf}
+.spot:is(:hover,:focus-visible,.on) .station:before{background:linear-gradient(95deg,#141522ed,#272133f5);box-shadow:inset 0 1px #ffe1a6a8,inset 0 -1px #e9bd76;inset:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+.spot:is(:hover,:focus-visible,.on) .pin{filter:drop-shadow(0 0 5px #ffbf66)}
+.portal{width:254px;height:64px;font-size:31px;letter-spacing:5px;text-indent:5px;color:#ffeac1;text-shadow:0 1px 3px black,0 0 12px #d7974763}
+.portal svg{position:absolute;width:100%;height:150%;overflow:visible;z-index:-1;filter:drop-shadow(0 3px 4px #080a15)}
+.spot:is(:hover,:focus-visible,.on) .portal svg{filter:drop-shadow(0 0 8px #f8bb66ad);--mark:#fff0ba}
+.phone .hud{height:65px;padding:0 7px 23px 18px;font-size:15px}
+.phone .stat{gap:6px;letter-spacing:0}
+.phone .stat+.stat:before{margin:0 7px 0 13px;height:14px}
+.phone .hud svg{width:19px;height:19px}
+.phone .hud button{width:44px;height:44px}
+.phone .sign{font-size:16px;letter-spacing:1px;text-indent:1px;height:30px;padding:0 12px}
+.phone .station:not(.camp-warehouse .station):after{bottom:2px}
+.phone .pin{width:14px;height:14px;right:-2px}
+.phone .camp-warehouse .pin{right:calc(50% - 7px);top:-7px}
+.phone .portal{width:158px;height:40px;font-size:20px;letter-spacing:3px;text-indent:3px}
+@media(max-width:900px){body{padding:0 1vw}header,footer{padding:5px 0;gap:4px}nav button{padding:4px 8px;font-size:13px}h1{font-size:14px}h1 span{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.sign{transition:none}}
+@media(max-height:559px) and (orientation:landscape){
+    header{position:absolute;right:1vw;bottom:0;z-index:2}
+    header h1,p,#hint{display:none}
+    footer{position:absolute;left:1vw;bottom:0}
+    nav button{padding:6px 8px}
+}

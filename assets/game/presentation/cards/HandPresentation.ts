@@ -9,7 +9,6 @@ import {
     Node,
     Prefab,
     Tween,
-    tween,
     UIOpacity,
     UITransform,
     Vec2,
@@ -30,10 +29,11 @@ import {
     drawArcPlan,
     easeFlightProgress,
     battleHandSlots,
+    hoverNeighborOffsets,
     isPointInCardLocalRect,
     pickHoveredCardId,
     quadraticBezierPoint,
-    REFLOW_SECONDS,
+    HandSlotMotion,
     RESHUFFLE_LEAD_SECONDS,
     shouldAnimateReshuffle,
     VANISH_SECONDS,
@@ -59,7 +59,7 @@ type ActiveCardFlight =
           id: string;
           card: CardPresentation;
           plan: CardFlightPlan;
-          slot: HandSlotPose;
+          slot: HandSlotMotion;
           opacity: UIOpacity | null;
           epoch: number;
           elapsed: number;
@@ -85,6 +85,7 @@ type ActiveCardFlight =
           startX: number;
           startY: number;
           startZ: number;
+          startScale: number;
           duration: number;
           opacity: UIOpacity | null;
           epoch: number;
@@ -117,8 +118,9 @@ export class HandPresentation extends Component {
     private resolvingIds = new Set<string>();
     private instantiatedCount = 0;
     private poolReuseCount = 0;
-    private targetSlots = new Map<string, HandSlotPose>();
+    private readonly slotsById = new Map<string, HandSlotMotion>();
     private dealingIds = new Set<string>();
+    private readonly queuedDraws = new Set<string>();
     private flights: ActiveCardFlight[] = [];
     private scheduledPulses: ScheduledPulse[] = [];
     private beamLayer: CardLightBeamLayer | null = null;
@@ -142,7 +144,7 @@ export class HandPresentation extends Component {
     private rightCancelActive = false;
     private lastPointerUI: Vec2 | null = null;
     private hoveredId = '';
-    private reflowRemaining = 0;
+    private reflowing = false;
     private readonly hoverScratch = new Vec3();
 
     onEnable(): void {
@@ -159,7 +161,6 @@ export class HandPresentation extends Component {
         this.resolvingIds.clear();
         this.hoveredId = '';
         this.lastPointerUI = null;
-        this.reflowRemaining = 0;
         this.canvas?.removeEventListener('mousedown', this.onRightDown, true);
         this.canvas?.removeEventListener('contextmenu', this.onContextMenu, true);
         this.canvas?.removeEventListener('pointerleave', this.onCanvasPointerLeave, true);
@@ -183,21 +184,40 @@ export class HandPresentation extends Component {
             !this.flights.length &&
             !this.scheduledPulses.length &&
             !this.beamLayer?.activeCount &&
-            this.reflowRemaining <= 0
+            !this.reflowing
         ) {
             return;
         }
         // Single shared frame clock (capped at 33ms) keeps card transforms & light beams in 1:1 sub-pixel lockstep.
         const step = Math.max(0, Math.min(MAX_FRAME_STEP, dt));
         const pendingCallbacks: (() => void)[] = [];
+        const moving = this.reflowing;
+        if (moving) this.tickReflow(step);
         this.tickFlights(step, pendingCallbacks);
         this.tickScheduledPulses(step);
         this.beamLayer?.tick(step);
-        if (this.reflowRemaining > 0) {
-            this.reflowRemaining = Math.max(0, this.reflowRemaining - step);
-            this.syncPointerHover();
-        }
+        if (moving && !this.discarding && this.lastPointerUI) this.syncPointerHover();
         for (const cb of pendingCallbacks) cb();
+    }
+
+    private tickReflow(step: number): void {
+        this.reflowing = false;
+        for (const [id, slot] of this.slotsById) {
+            if (!slot.moving) continue;
+            slot.tick(step);
+            if (slot.moving) this.reflowing = true;
+            // Flying and dragged cards have their own transforms until they return to the fan.
+            const card = this.cards.get(id);
+            if (this.dealingIds.has(id) || !card?.isValid || card.node.parent !== this.node) continue;
+            this.placeCard(card, slot);
+        }
+    }
+
+    private placeCard(card: CardPresentation, slot: HandSlotMotion): void {
+        card.node.setPosition(slot.x, slot.y, 0);
+        card.node.setScale(slot.scale, slot.scale, 1);
+        card.node.angle = slot.angle;
+        card.getComponent(CardInteraction)?.syncHandPose();
     }
 
     private ensureBeamLayer(): CardLightBeamLayer {
@@ -327,8 +347,7 @@ export class HandPresentation extends Component {
                 const base = this.localHit(card.node, this.lastPointerUI);
                 // Use the stationary name band even as the actual label rises.
                 // Its visible portion belongs to the frontmost resting card.
-                const title = card.titleLabel!.node;
-                const insideName = !!base && base.y <= title.position.y + title.getComponent(UITransform)!.height / 2;
+                const insideName = !!base && base.y <= card.restingTitleTop();
                 const insideLifted =
                     entry.id === this.hoveredId &&
                     !!card.visualRoot &&
@@ -340,9 +359,24 @@ export class HandPresentation extends Component {
 
         const changed = nextHoveredId !== this.hoveredId;
         this.hoveredId = nextHoveredId;
+        const activeHand = (this.game?.battle?.hand ?? []).filter(
+            (entry) => !this.resolvingIds.has(entry.id) && !this.dealingIds.has(entry.id)
+        );
+        const hoveredIndex = nextHoveredId ? activeHand.findIndex((entry) => entry.id === nextHoveredId) : -1;
+        const activeSlots = activeHand
+            .map((entry) => this.slotsById.get(entry.id)?.target)
+            .filter((slot): slot is HandSlotPose => !!slot);
+        const sampleCard = activeHand.length ? this.cards.get(activeHand[0].id) : undefined;
+        const cardWidth = sampleCard?.node.getComponent(UITransform)?.width ?? 174;
+        const pushes =
+            hoveredIndex >= 0 && activeSlots.length === activeHand.length
+                ? hoverNeighborOffsets(activeSlots, hoveredIndex, cardWidth, this.hoverScale)
+                : [];
+        const pushById = new Map<string, number>();
+        activeHand.forEach((entry, index) => pushById.set(entry.id, pushes[index] ?? 0));
         for (const [id, card] of this.cards) {
             if (this.resolvingIds.has(id) || !card.isValid || !card.node?.isValid) continue;
-            card.node.getComponent(CardInteraction)?.setExternalHover(id === nextHoveredId);
+            card.node.getComponent(CardInteraction)?.setExternalHover(id === nextHoveredId, pushById.get(id) ?? 0);
         }
         if (changed || forceOrder) {
             this.syncFanOrder();
@@ -371,11 +405,13 @@ export class HandPresentation extends Component {
             this.resolvingIds.clear();
             for (const card of this.cards.values()) this.recycleCard(card);
             this.cards.clear();
-            this.targetSlots.clear();
+            this.slotsById.clear();
             this.layoutKey = '';
             this.battle = game.battle;
             this.prevDrawCount = -1;
             this.prevDiscardCount = -1;
+        } else if (restoring || (reduced && !this.reduced)) {
+            this.stopAllMotions();
         }
         this.game = game;
         this.selected = selected;
@@ -396,7 +432,7 @@ export class HandPresentation extends Component {
             if (ids.indexOf(id) < 0) {
                 this.cancelFlightForId(id);
                 this.dealingIds.delete(id);
-                this.targetSlots.delete(id);
+                this.slotsById.delete(id);
                 this.cards.delete(id);
                 this.recycleCard(card);
             }
@@ -446,7 +482,7 @@ export class HandPresentation extends Component {
                 }
             );
             card.setSelected(selected === entry.id);
-            if (!this.dealingIds.has(entry.id)) {
+            if (!newlyDrawnIds.has(entry.id) && !this.dealingIds.has(entry.id)) {
                 card.node.getComponent(CardInteraction)?.sync();
             }
         });
@@ -526,8 +562,12 @@ export class HandPresentation extends Component {
             card.setSelected(false);
             card.getComponent(CardInteraction)?.cancelGesture();
             const isFist = !!game.content.cards[entry.kind]?.fist;
-            const fate = classifyEndTurnFate(entry, retainedId, isFist);
-            if (fate !== 'retain') card.getComponent(CardInteraction)?.resetPose();
+            const suitRetained = (b.suit?.turn.retained.indexOf(entry.id) ?? -1) >= 0;
+            const fate = classifyEndTurnFate(entry, suitRetained ? entry.id : retainedId, isFist);
+            if (fate !== 'retain') {
+                this.slotsById.delete(entry.id);
+                card.getComponent(CardInteraction)?.resetPose();
+            }
             if (fate === 'retain') {
                 toRetain.push(card);
             } else if (fate === 'vanish') {
@@ -537,6 +577,7 @@ export class HandPresentation extends Component {
                     x: card.node.position.x,
                     y: card.node.position.y,
                     angle: card.node.angle,
+                    scale: card.node.scale.x,
                 };
                 toDiscard.push({ id: entry.id, card, start });
             }
@@ -563,13 +604,13 @@ export class HandPresentation extends Component {
             }
         };
 
-        // Retained card calmly centers itself so the player sees it stays for next turn
-        for (const kept of toRetain) {
-            Tween.stopAllByTarget(kept.node);
-            const slot = this.handSlots(1, kept)[0];
-            tween(kept.node)
-                .to(REFLOW_SECONDS, { position: new Vec3(0, slot.y, 0), angle: 0 }, { easing: 'quadOut' })
-                .start();
+        // Retained cards form their own fan while the others leave.
+        if (toRetain.length) {
+            const slots = this.handSlots(toRetain.length, toRetain[0]);
+            toRetain.forEach((kept, i) => {
+                kept.getComponent(CardInteraction)?.setExternalHover(false);
+                this.moveSlot(kept.cardId, slots[i], false);
+            });
         }
 
         // Non-fist temporary weapon cards drift gently upward and dissolve like embers
@@ -584,6 +625,7 @@ export class HandPresentation extends Component {
                 startX: startPos.x,
                 startY: startPos.y,
                 startZ: startPos.z,
+                startScale: card.node.scale.x,
                 duration: VANISH_SECONDS,
                 opacity,
                 epoch,
@@ -628,7 +670,7 @@ export class HandPresentation extends Component {
         if (this.availableWidth === width) return;
         this.availableWidth = width;
         if (!this.discarding) {
-            this.arrange(new Set(), true, 0);
+            this.arrange(new Set(), this.reduced, 0);
         }
     }
 
@@ -637,14 +679,41 @@ export class HandPresentation extends Component {
     }
 
     private handSlots(count: number, card: CardPresentation): HandSlotPose[] {
-        const face = card.node.getComponent(UITransform)!;
-        const title = card.titleLabel!.node;
-        return battleHandSlots(count, this.availableWidth, {
-            width: face.width,
-            height: face.height,
-            titleDrop: -title.position.y,
-            titleHeight: title.getComponent(UITransform)!.height,
-        }, this);
+        return battleHandSlots(count, this.availableWidth, card.node.getComponent(UITransform)!, {
+            ...motion.cards,
+            fanCurve: this.fanCurve,
+            fanAngle: this.fanAngle,
+            hoverScale: this.hoverScale,
+        });
+    }
+
+    private moveSlot(id: string, target: HandSlotPose, instant: boolean): HandSlotMotion {
+        let slot = this.slotsById.get(id);
+        if (!slot) {
+            slot = new HandSlotMotion(target);
+            this.slotsById.set(id, slot);
+        } else {
+            slot.moveTo(target, instant);
+        }
+        if (slot.moving) this.reflowing = true;
+        return slot;
+    }
+
+    /** Make room for each incoming card as its beam starts, including after a reshuffle. */
+    private layoutFan(instant: boolean, launchingId?: string): void {
+        const hand = (this.game?.battle?.hand ?? []).filter(
+            ({ id }) => !this.resolvingIds.has(id) && !this.queuedDraws.has(id)
+        );
+        const first = hand.length && this.cards.get(hand[0].id);
+        if (!first) return;
+        const slots = this.handSlots(hand.length, first);
+        hand.forEach(({ id }, i) => {
+            const target = slots[i];
+            this.moveSlot(id, target, instant || id === launchingId);
+            if (this.game?.battle?.suit) {
+                this.cards.get(id)?.setVisibleStrip(112 * (1 + (target.textWidthRatio ?? 1)));
+            }
+        });
     }
 
     private arrange(newlyDrawnIds: ReadonlySet<string>, instant: boolean, baseDelay: number): void {
@@ -652,10 +721,23 @@ export class HandPresentation extends Component {
         if (!hand.length) return;
         const firstCard = this.cards.get(hand[0].id);
         if (!firstCard) return;
-        const slots = this.handSlots(hand.length, firstCard);
-
         const canFlyDraw = !instant && !!this.drawPileNode && newlyDrawnIds.size > 0;
         const drawOrigin = canFlyDraw ? this.pilePointInHand(this.drawPileNode!) : null;
+        if (canFlyDraw && newlyDrawnIds.size > 1) {
+            // Reserve the first arrival immediately so playing a draw card never makes the
+            // remaining hand grow for a single frame. Later arrivals follow the deal cadence.
+            const destinations = this.handSlots(hand.length, firstCard);
+            let first = true;
+            hand.forEach(({ id }, i) => {
+                if (!newlyDrawnIds.has(id)) return;
+                if (!first) {
+                    this.queuedDraws.add(id);
+                    this.moveSlot(id, destinations[i], true);
+                }
+                first = false;
+            });
+        }
+        this.layoutFan(instant);
         if (newlyDrawnIds.size > 0) {
             this.lastDrawAnimatedCount = canFlyDraw ? newlyDrawnIds.size : 0;
         }
@@ -666,16 +748,9 @@ export class HandPresentation extends Component {
 
         hand.forEach((entry, i) => {
             const card = this.cards.get(entry.id);
-            if (!card) return;
-            const slot = slots[i];
-            const prevSlot = this.targetSlots.get(entry.id);
-            if (this.game?.battle?.suit) {
-                const next = slots[i + 1];
-                const width = card.node.getComponent(UITransform)!.width;
-                card.setVisibleStrip(next ? Math.min(224, (next.x - slot.x) * 224 / width - 4) : 224);
-            }
-            this.targetSlots.set(entry.id, slot);
-            card.getComponent(CardInteraction)?.cancelGesture();
+            const slot = this.slotsById.get(entry.id);
+            if (!card || !slot) return;
+            if (card.getComponent(CardInteraction)?.hasActiveGesture()) return;
             if (card.node.parent !== this.node) card.node.setParent(this.node);
             card.node.setSiblingIndex(this.beamLayer ? i + 1 : i);
 
@@ -683,9 +758,7 @@ export class HandPresentation extends Component {
                 if (!canFlyDraw || !drawOrigin) {
                     Tween.stopAllByTarget(card.node);
                     card.node.active = true;
-                    card.node.setPosition(slot.x, slot.y, 0);
-                    card.node.setScale(1, 1, 1);
-                    card.node.angle = slot.angle;
+                    this.placeCard(card, slot);
                     card.getComponent(CardInteraction)?.sync();
                     const opacity = this.visualOpacity(card);
                     if (opacity) opacity.opacity = 255;
@@ -708,7 +781,7 @@ export class HandPresentation extends Component {
                 beams?.spawnBeam({
                     start: plan.start,
                     control: plan.control,
-                    end: plan.end,
+                    end: slot,
                     tone: 'draw',
                     delay: plan.delay,
                     duration: plan.duration,
@@ -731,34 +804,9 @@ export class HandPresentation extends Component {
                 return;
             }
 
-            // Existing hand card: glide smoothly to its updated fan slot
-            if (this.dealingIds.has(entry.id)) {
-                // A quick play or resize can change the destination before the card lands.
-                const flight = this.flights.find((item) => item.id === entry.id);
-                if (flight?.kind === 'draw') flight.slot = slot;
-                return;
-            }
-            const changed =
-                !prevSlot ||
-                Math.abs(card.node.position.x - slot.x) > 0.5 ||
-                Math.abs(card.node.position.y - slot.y) > 0.5 ||
-                Math.abs(card.node.angle - slot.angle) > 0.1;
-            Tween.stopAllByTarget(card.node);
+            if (this.dealingIds.has(entry.id)) return;
+            this.placeCard(card, slot);
             card.getComponent(CardInteraction)?.sync();
-            card.node.setScale(1, 1, 1);
-            if (instant || !changed) {
-                card.node.setPosition(slot.x, slot.y, 0);
-                card.node.angle = slot.angle;
-            } else {
-                this.reflowRemaining = Math.max(this.reflowRemaining, REFLOW_SECONDS + 0.04);
-                tween(card.node)
-                    .to(
-                        REFLOW_SECONDS,
-                        { position: new Vec3(slot.x, slot.y, 0), angle: slot.angle },
-                        { easing: 'quadOut' }
-                    )
-                    .start();
-            }
         });
         this.syncPointerHover(true);
     }
@@ -815,6 +863,7 @@ export class HandPresentation extends Component {
 
                 if (!flight.started) {
                     flight.started = true;
+                    if (this.queuedDraws.delete(flight.id)) this.layoutFan(false, flight.id);
                     this.pulsePile(this.drawPileNode, 'draw');
                     this.onCardSound?.('card-draw');
                 }
@@ -823,9 +872,7 @@ export class HandPresentation extends Component {
                 if (normT >= 1) {
                     this.flights.splice(i, 1);
                     this.dealingIds.delete(flight.id);
-                    flight.card.node.setPosition(flight.slot.x, flight.slot.y, 0);
-                    flight.card.node.setScale(1, 1, 1);
-                    flight.card.node.angle = flight.slot.angle;
+                    this.placeCard(flight.card, flight.slot);
                     if (flight.opacity) flight.opacity.opacity = 255;
                     flight.card.node.getComponent(CardInteraction)?.sync();
                     this.syncPointerHover(true);
@@ -846,16 +893,17 @@ export class HandPresentation extends Component {
                 const pt = quadraticBezierPoint(
                     flight.plan.start,
                     flight.plan.control,
-                    flight.plan.end,
+                    flight.slot,
                     eased
                 );
                 flight.card.node.setPosition(pt.x, pt.y, 0);
-                flight.card.node.setScale(vis.scale, vis.scale, 1);
+                const scale = vis.scale * flight.slot.scale;
+                flight.card.node.setScale(scale, scale, 1);
                 flight.card.node.angle = cardFlightAngle(
                     'draw',
                     eased,
                     flight.plan.startAngle,
-                    flight.plan.endAngle
+                    flight.slot.angle
                 );
                 if (flight.opacity) flight.opacity.opacity = vis.opacity;
                 continue;
@@ -877,7 +925,6 @@ export class HandPresentation extends Component {
                     this.flights.splice(i, 1);
                     this.pulsePile(this.discardPileNode, 'discard');
                     this.cards.delete(flight.id);
-                    this.targetSlots.delete(flight.id);
                     this.recycleCard(flight.card);
                     pendingCallbacks.push(flight.onFinish);
                     continue;
@@ -901,7 +948,8 @@ export class HandPresentation extends Component {
                     eased
                 );
                 flight.card.node.setPosition(pt.x, pt.y, 0);
-                flight.card.node.setScale(vis.scale, vis.scale, 1);
+                const scale = vis.scale * flight.plan.startScale;
+                flight.card.node.setScale(scale, scale, 1);
                 flight.card.node.angle = cardFlightAngle(
                     'discard',
                     eased,
@@ -918,14 +966,13 @@ export class HandPresentation extends Component {
             if (normT >= 1) {
                 this.flights.splice(i, 1);
                 this.cards.delete(flight.id);
-                this.targetSlots.delete(flight.id);
                 this.recycleCard(flight.card);
                 pendingCallbacks.push(flight.onFinish);
                 continue;
             }
             const u = 1 - (1 - normT) * (1 - normT);
             flight.card.node.setPosition(flight.startX, flight.startY + 28 * u, flight.startZ);
-            const s = 1 - 0.18 * u;
+            const s = flight.startScale * (1 - 0.18 * u);
             flight.card.node.setScale(s, s, 1);
             if (flight.opacity) flight.opacity.opacity = Math.round(255 * (1 - u));
         }
@@ -1002,6 +1049,7 @@ export class HandPresentation extends Component {
     }
 
     private cancelFlightForId(id: string): void {
+        this.queuedDraws.delete(id);
         for (let i = this.flights.length - 1; i >= 0; i--) {
             if (this.flights[i].id === id) this.flights.splice(i, 1);
         }
@@ -1030,9 +1078,7 @@ export class HandPresentation extends Component {
         for (const flight of this.flights) {
             if (flight.kind === 'draw' && flight.card.isValid && flight.card.node?.isValid) {
                 flight.card.node.active = true;
-                flight.card.node.setPosition(flight.slot.x, flight.slot.y, 0);
-                flight.card.node.setScale(1, 1, 1);
-                flight.card.node.angle = flight.slot.angle;
+                this.placeCard(flight.card, flight.slot);
                 if (flight.opacity) flight.opacity.opacity = 255;
             }
         }
@@ -1043,9 +1089,11 @@ export class HandPresentation extends Component {
         }
         this.beamLayer?.clear();
         this.dealingIds.clear();
+        this.queuedDraws.clear();
         this.discarding = false;
         this.hoveredId = '';
-        this.reflowRemaining = 0;
+        this.reflowing = false;
+        this.layoutKey = '';
     }
 
     inspectMotion(): {
@@ -1078,7 +1126,7 @@ export class HandPresentation extends Component {
         this.resolvingIds.add(id);
         this.cancelFlightForId(id);
         this.dealingIds.delete(id);
-        this.targetSlots.delete(id);
+        this.slotsById.delete(id);
         this.layoutKey = '';
         this.arrange(new Set(), this.reduced, 0);
         return card;
@@ -1092,7 +1140,7 @@ export class HandPresentation extends Component {
         const stillInHand = !!this.game?.battle?.hand.some((entry) => entry.id === id);
         if (!stillInHand) {
             this.cards.delete(id);
-            this.targetSlots.delete(id);
+            this.slotsById.delete(id);
             this.recycleCard(card);
         } else {
             this.arrange(new Set(), this.reduced, 0);
@@ -1147,7 +1195,7 @@ export class HandPresentation extends Component {
             dragLayer: () => this.dragLayer,
             lift: () => this.hoverLift,
             zoom: () => this.hoverScale,
-            handSlot: () => this.targetSlots.get(card.cardId),
+            handSlot: () => this.slotsById.get(card.cardId),
             externalHover: true,
             targeted: () => {
                 const entry = this.game?.battle?.hand.find((c) => c.id === card.cardId);

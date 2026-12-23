@@ -54,7 +54,7 @@ const width = (value) =>
         0
     );
 
-test('all 164 printed faces use the matching curtain, keep full text and fit compact copy budgets', () => {
+test('all 152 printed faces use the matching curtain, keep full text and fit compact copy budgets', () => {
     for (const definition of SUIT_CARDS) {
         const d = suitCard(definition.id),
             model = cardViewModel(definition);
@@ -81,6 +81,51 @@ test('all 164 printed faces use the matching curtain, keep full text and fit com
     assert.equal(suitReading('knife', '背包'), undefined);
 });
 
+test('basic attack and defense gain a suit badge from dye without lighting an absent on-suit effect', () => {
+    const attack = card('b1'),
+        defense = card('b2_plus');
+    const g = table([attack, defense]);
+    for (const c of [attack, defense]) {
+        const neutral = g.model(c);
+        assert.equal(neutral.conditionState, 'none');
+        assert.equal(neutral.suitMark.original, null);
+        assert.equal(neutral.suitMark.current, null);
+        assert.ok(suitMarkLayout(neutral.suitMark).every((m) => !m.text));
+        assert.doesNotMatch(neutral.fullDescription, /未当令|null/);
+        g.s.turn.dye[c.id] = '♥';
+        const dyed = g.model(c);
+        assert.equal(dyed.suitMark.current, '♥');
+        assert.equal(dyed.conditionState, 'none');
+        assert.equal(suitMarkLayout(dyed.suitMark)[0].text, '→♥');
+        assert.match(dyed.tooltips[0].status, /无色 → ♥ 已染色/);
+    }
+});
+
+test('only a card’s own active on-suit branch lights its condition gem', () => {
+    const attack = card('05'),
+        shield = card('22'),
+        starter = card('b3'),
+        advance = card('42'),
+        wheel = card('17');
+    const g = table([attack, shield, starter, advance, wheel]);
+    g.s.face = '♠';
+    g.s.lit = ['♠'];
+    g.s.turn.extra = ['♦', '♣'];
+    assert.equal(g.model(attack).suitMark.onSuit, true);
+    assert.equal(g.model(attack).conditionState, 'unmet');
+    assert.equal(g.model(shield).conditionState, 'unmet');
+    assert.equal(g.model(starter).conditionState, 'ready');
+    assert.equal(g.model(wheel).suitMark.onSuit, true);
+    assert.equal(g.model(wheel).conditionState, 'none');
+    g.s.turn.colors = ['♥'];
+    assert.equal(g.model(attack).conditionState, 'ready');
+    assert.equal(g.model(shield).conditionState, 'ready');
+    assert.equal(g.model(advance).conditionState, 'ready');
+    g.s.turn.locked = true;
+    assert.equal(g.model(advance).suitMark.onSuit, true);
+    assert.equal(g.model(advance).conditionState, 'unmet');
+});
+
 test('live card identity controls dye, temporary discount and enemy marks separately for identical kinds', () => {
     const clean = card('21', 1),
         changed = card('21', 2, true);
@@ -92,10 +137,10 @@ test('live card identity controls dye, temporary discount and enemy marks separa
         b = g.model(changed);
     assert.equal(a.cost, '1');
     assert.equal(a.suitMark.hint, '');
-    assert.equal(a.conditionState, 'unmet');
+    assert.equal(a.conditionState, 'none');
     assert.equal(b.cost, '0');
-    assert.equal(b.conditionState, 'ready');
-    assert.equal(b.effect, '获得 9 格挡');
+    assert.equal(b.conditionState, 'none');
+    assert.equal(b.effect, '获得 11 格挡');
     assert.deepEqual(b.suitMark, {
         original: '♦',
         current: '♥',
@@ -122,17 +167,19 @@ test('live card identity controls dye, temporary discount and enemy marks separa
 });
 
 test('changing aimed enemy refreshes damage, conditional defense, and split group totals without mutating battle', () => {
-    const a = card('63'),
-        b = card('12');
+    const a = card('61'),
+        b = card('12'),
+        c = card('63');
     const g = table(
-        [a, b],
-        [{ hp: 80, enemy: 'second', intent: 'attack', hits: 3, vulnerable: 1 }]
+        [a, b, c],
+        [{ hp: 80, enemy: 'second', intent: 'attack', hits: 3, vulnerable: 1, weak: 2 }]
     );
     const saved = JSON.stringify(g.battle);
-    assert.equal(g.model(a, 0).effect, '造成 5 点伤害');
-    assert.equal(g.model(a, 0).description, '获得 3 格挡');
-    assert.equal(g.model(a, 1).effect, '造成 15 点伤害');
-    assert.match(g.model(a, 1).description, /多段攻击/);
+    assert.equal(g.model(a, 0).effect, '造成 6 点伤害');
+    assert.equal(g.model(a, 1).effect, '21 伤害 · 3 段');
+    assert.match(g.model(a, 1).description, /虚弱/);
+    assert.equal(g.model(c, 0).description, '获得 4 格挡');
+    assert.equal(g.model(c, 1).description, '获得 4 格挡');
     assert.equal(g.model(b).effect, '群伤 5 / 7');
     assert.match(g.model(b).tooltips[0].body, /敌人 1 · 5 伤害\n敌人 2 · 7 伤害/);
     assert.equal(JSON.stringify(g.battle), saved);
@@ -142,7 +189,7 @@ test('hand updates after dye and subsequent play use the locked count for each p
     const start = card('56'),
         open = card('04'),
         finish = card('12');
-    const g = table([start, open, finish, card('b2_d'), card('b1_c')]);
+    const g = table([start, open, finish, card('b2'), card('b1')]);
     // Even before dye, the native heart on 56 already contributes +2.
     assert.equal(g.model(open).effect, '造成 8 点伤害');
     assert.equal(g.combat.play(start.id).ok, true);
@@ -191,13 +238,14 @@ test('the docked fan keeps status marks clear of the next tilted card, including
         [1440, 900],
         [1600, 900],
     ]) {
-        const handWidth = battleWindowLayout(x, y).handWidth / 0.93;
+        const layout = battleWindowLayout(x, y);
+        const handWidth = layout.handWidth / layout.handScale;
         for (let n = 2; n <= 10; n++) {
             const slots = battleHandSlots(n, handWidth, metrics, fan);
             for (let i = 0; i < n - 1; i++) {
                 const a = slots[i],
                     b = slots[i + 1];
-                const room = Math.min(224, ((b.x - a.x) * 224) / w - 4);
+                const room = 112 * (1 + a.textWidthRatio);
                 const angle = (a.angle * Math.PI) / 180,
                     other = (b.angle * Math.PI) / 180;
                 for (const original of ['♣', '♥']) {
@@ -212,8 +260,8 @@ test('the docked fan keeps status marks clear of the next tilted card, including
                         // The right bottom corner is nearest the next card in this clockwise fan.
                         const px = ((item.left + item.width) / 224 - 0.5) * w;
                         const py = (0.5 - (item.top + item.height) / 340) * h;
-                        const dx = px * Math.cos(angle) - py * Math.sin(angle) + a.x - b.x;
-                        const dy = px * Math.sin(angle) + py * Math.cos(angle) + a.y - b.y;
+                        const dx = px * Math.cos(angle) - py * Math.sin(angle) + (a.x - b.x) / a.scale;
+                        const dy = px * Math.sin(angle) + py * Math.cos(angle) + (a.y - b.y) / a.scale;
                         assert.ok(dx * Math.cos(other) + dy * Math.sin(other) < -w / 2 - 2);
                         assert.ok(item.top + item.height < 204, 'clear of the title divider');
                         assert.ok(item.left >= 70 || item.top > 80, 'clear of the cost flame');
@@ -225,13 +273,14 @@ test('the docked fan keeps status marks clear of the next tilted card, including
 });
 
 test('all card previews stay readable with two different targets, four possible faces and temporary changes', () => {
+    const personal = new Set('B3 05 22 28 37 38 40 42 43 56 57 58 64'.split(' '));
     for (const d of SUIT_CARDS) {
         const subject = card(d.id.slice(5), 0, true);
-        const hand = [subject, ...Array.from({ length: 8 }, (_, index) => card('b1_h', index + 1))];
+        const hand = [subject, ...Array.from({ length: 8 }, (_, index) => card('b1', index + 1))];
         const g = table(hand, [
             { enemy: 'other', hp: 80, intent: 'attack', hits: 2, vulnerable: 2 },
         ]);
-        Object.assign(g.s, { lit: ['♠', '♦', '♣', '♥'], rounds: 4, paired: 10, dyed: 12 });
+        Object.assign(g.s, { lit: ['♠', '♦', '♣', '♥'], rounds: 4, dyed: 12, pot: 10 });
         Object.assign(g.s.turn, {
             played: 13,
             rounds: 2,
@@ -249,6 +298,7 @@ test('all card previews stay readable with two different targets, four possible 
                 const m = g.model(subject, slot);
                 assert.ok(m.tooltips[0].body.includes(d.text), d.id);
                 assert.equal(m.suitMark.current, color);
+                assert.equal(m.conditionState, personal.has(suitCard(d.id).code) ? 'ready' : 'none', d.id);
                 assert.doesNotMatch(
                     [m.fullDescription, m.effect, m.description].join(' '),
                     /NaN|undefined|[{}]/

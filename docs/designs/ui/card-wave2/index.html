@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/card-wave2/">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第二批插画 · The End</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131c;color:#efe7d6;font:15px/1.6 'Microsoft YaHei',sans-serif}
+main{max-width:1480px;margin:auto;padding:20px 3vw}
+header,nav,footer,#tabs,#options,.actions,.pick,label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header,nav,footer,.pick{justify-content:space-between}
+header{border-bottom:1px solid #645641;padding-bottom:12px}h1,h2,b{font-family:Georgia,SimSun,serif;margin:0;letter-spacing:.07em}
+h1{font-size:25px}b{color:#d8b77f;font-size:17px;margin-right:14px}h2{font-size:19px;font-weight:500;text-align:center;padding:7px}
+nav{margin:12px 0}small,footer,label{color:#b2bbce;font-size:13px}
+button,a,select{background:#151925;border:1px solid #343848;color:#c5cddd;cursor:pointer;font:inherit;padding:5px 10px;border-radius:3px;text-decoration:none}
+button[aria-pressed=true],select,button:hover,a:hover{color:#ffe3ae;background:#302b25;border-color:#9d825b}
+#options:not(:empty){margin:10px 0 18px;justify-content:center}
+#wall{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
+article{min-width:0}img{width:100%;display:block}body.gray img{filter:grayscale(1)}
+.zoom{display:block;position:relative;overflow:hidden;width:100%;margin:0;border:0;padding:0;background:none;cursor:zoom-in}
+.zoom:hover{outline:1px solid #c2975d}
+.pair{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.badge{position:absolute;top:7px;left:8px;background:#0c101ce3;color:#f2daac;border:1px solid #716047;padding:0 8px;font:16px/26px Georgia}
+.crop{aspect-ratio:442/650}.crop img{position:absolute;width:325.792%;left:var(--x);top:-19.23077%}
+.actions{justify-content:center}footer{border-top:1px solid #584b39;margin-top:20px;padding:12px 0}
+.pick{padding:5px 4px}.pick select{font-size:13px}
+dialog{background:#11151d;border:1px solid #827055;color:#e5ceb2;padding:8px;max-width:98vw;max-height:98dvh}
+dialog img{width:auto;max-width:94vw;max-height:82dvh;margin:0 auto 8px}
+dialog::backdrop{background:#060811ee}
+@media(max-width:940px){#wall{grid-template-columns:repeat(min(2,var(--n)),minmax(0,1fr))}main{padding:12px}button,select{padding:3px 7px;font-size:13px}h1{font-size:18px}h2,b{font-size:15px}#tabs{gap:5px}}
+@media(max-width:540px){#wall.pairs{grid-template-columns:1fr}small{font-size:11px}}
+</style>
+<main>
+<header><h1><b>THE END</b>卡内插画 · 第二批</h1><small>六张试绘　 /　 00 沿用现版　 /　 A 克制　 /　 B 加强动势</small></header>
+<nav><div id="tabs"></div><button id="gray" aria-pressed="false">灰度</button></nav>
+<div id="options"></div><div id="wall"></div>
+<footer><span id="info"></span><span>点图放大　 ·　 ← → 切换　 ·　 ESC 关闭</span></footer>
+</main>
+<dialog id="dialog"><img id="large" alt=""><div class="actions"><button id="prev">←</button><span id="caption"></span><button id="next">→</button><a target="_blank" rel="noopener" id="open">原尺寸</a><button id="close">关闭</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const ids=['02','16','59','B4','48','35'],names=['散牌飞掷','同花绝杀','下注','起手拨骰','飞轮','双面王牌'];
+const tabs={art:'原画对照',first:'整卡 · 第一组',second:'整卡 · 第二组',choose:'自由搭配',battle:'战斗手牌',landscape:'手机横屏'};
+const versions={'00':'00 现版',A:'A 克制',B:'B 加强动势',mix:'推荐组合'};
+const scenes={six:'六张',nine:'九张混排',full:'十张满手',focus:'抬牌',repeat:'四张连排'};
+const recommended=['B','B','B','A','B','A'];
+let page='art',scene='full',picks=[...recommended],items=[],cursor=0;
+function button(box,label,fn,on){
+  const b=document.createElement('button');b.textContent=label;b.onclick=fn;
+  if(on!==undefined)b.setAttribute('aria-pressed',on);box.append(b);return b;
+}
+function heading(box,s){const h=document.createElement('h2');h.textContent=s;box.append(h)}
+function section(){const box=document.createElement('article');$('wall').append(box);return box}
+function frame(box,src,label,at,mark){
+  const img=new Image(),i=items.push({src,label})-1;
+  img.src=src;img.alt=label;
+  const b=button(box,'',()=>{show(i);$('dialog').showModal()});b.className='zoom';b.append(img);
+  if(at!==undefined){b.classList.add('crop');b.style.setProperty('--x',-(43+456*(at%3))/442*100+'%')}
+  if(mark){const badge=document.createElement('span');badge.className='badge';badge.textContent=mark;b.append(badge)}
+}
+function draw(){
+  const tabsBox=$('tabs'),opt=$('options'),wall=$('wall');items=[];tabsBox.replaceChildren();opt.replaceChildren();wall.replaceChildren();
+  for(const [k,v] of Object.entries(tabs))button(tabsBox,v,()=>{page=k;draw()},k===page);
+  const mobile=page==='landscape',display=mobile||page==='battle',group=page==='first'||page==='second';
+  wall.className=page==='art'?'pairs':'';
+  wall.style.setProperty('--n',display?2:group?3:page==='art'?2:3);
+  if(page==='art')ids.forEach((id,i)=>{
+    const box=section();heading(box,id+'　'+names[i]);const pair=document.createElement('div');pair.className='pair';box.append(pair);
+    for(const key of ['A','B'])frame(pair,'art/'+id+'-'+key+'.png',names[i]+' · '+key,undefined,key);
+  });
+  if(group)for(const key of ['00','A','B']){
+    const box=section();heading(box,versions[key]);
+    for(let i=0;i<3;i++){const j=i+(page==='first'?0:3);frame(box,'view/'+key+'-'+page+'.png',names[j]+' · '+versions[key],j)}
+  }
+  if(page==='choose'){
+    button(opt,'全部 A',()=>{picks.fill('A');draw()});button(opt,'全部 B',()=>{picks.fill('B');draw()});
+    button(opt,'推荐组合',()=>{picks=[...recommended];draw()});
+    ids.forEach((id,i)=>{
+      const box=section(),label=document.createElement('label');label.className='pick';label.textContent=id+' '+names[i];
+      const sel=document.createElement('select');for(const k of ['00','A','B'])sel.add(new Option(versions[k],k));
+      sel.value=picks[i];sel.onchange=()=>{picks[i]=sel.value;draw()};label.append(sel);box.append(label);
+      frame(box,'view/'+picks[i]+'-'+(i<3?'first':'second')+'.png',names[i]+' · '+versions[picks[i]],i);
+    });
+  }
+  if(display){
+    if(mobile&&!['full','focus'].includes(scene))scene='full';
+    for(const [k,v] of Object.entries(scenes))if(!mobile||['full','focus'].includes(k))button(opt,v,()=>{scene=k;draw()},k===scene);
+    for(const [k,v] of Object.entries(versions)){const box=section();heading(box,v);frame(box,(mobile?'landscape/':'view/')+k+'-'+scene+'.jpg',v+' · '+scenes[scene])}
+  }
+  $('info').textContent=page==='choose'?ids.map((id,i)=>id+' '+picks[i]).join('　 /　 '):display?
+    (mobile?'844 × 390 横屏模拟 · ':'1440 × 900 · ')+'固定试配牌序，推荐组合按 02 / 16 / 59 / B4 / 48 / 35 依次为 B B B A B A。':
+    group?'原卡组件渲染 · 00 仅比较版式，数值来自试配战况。':'每组左 A、右 B。比较动作方向、主体剪影和作用范围。';
+}
+function show(n){cursor=(n+items.length)%items.length;const it=items[cursor];$('large').src=$('open').href=it.src;$('large').alt=$('caption').textContent=it.label}
+function step(n){show(cursor+n*(['first','second'].includes(page)?3:1))}
+$('gray').onclick=()=>$('gray').setAttribute('aria-pressed',document.body.classList.toggle('gray'));
+$('close').onclick=()=>$('dialog').close();$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if($('dialog').open&&['ArrowRight','ArrowLeft'].includes(e.key))step(e.key==='ArrowRight'?1:-1)});
+draw();
+</script>
+</html>

@@ -27,8 +27,15 @@ group('motion.cards', {
     anchorGap: ['卡面间距', 0, 48, 1, 'px'],
     boxGap: ['说明框间距', 0, 36, 1, 'px'],
     spacing: ['手牌间距', -40, 48, 1, 'px'],
-    fanCurve: ['弧度高度', 0, 40, 0.5, 'px'],
-    fanAngle: ['扇形角度', 0, 10, 0.1, '°'],
+    fanCurve: ['弧度高度', 0, 80, 1, 'px'],
+    fanAngle: ['扇形角度', 0, 18, 0.5, '°'],
+    handPadding: ['手牌边距', 6, 18, 1, 'px'],
+    handHeight: ['手牌区高度', 240, 320, 1, 'px'],
+    handSingleScale: ['单张手牌缩放', 0.8, 1.2, 0.01, '倍'],
+    handFullScale: ['满手缩放', 0.6, 1, 0.01, '倍'],
+    handSinkRatio: ['手牌固定下沉比例', 0, 0.32, 0.001],
+    handReadOffset: ['收拢牌面文字区上移', 0, 80, 1, 'px'],
+    handMinTextRatio: ['密集手牌最小文字区宽度', 0.68, 0.84, 0.01],
     hoverLift: ['展开后底部留白', 0, 110, 1, 'px'],
     hoverScale: ['悬停缩放', 1, 1.6, 0.01, '倍'],
     hoverTime: seconds('悬停过渡', 1),
@@ -84,6 +91,12 @@ group('sound.mix', {
     exploration: volume('探索配乐'),
     battle: volume('战斗配乐'),
     moth: volume('入场提示'),
+    dieStrike: volume('铜骰初落'),
+    dieBounce: volume('铜骰回弹'),
+    dieTap: volume('铜骰轻碰'),
+    dieSettle: volume('铜骰收势'),
+    dieFadeOut: seconds('停骰配乐淡出', 0.2, 0.01),
+    dieFadeIn: seconds('揭晓配乐恢复', 0.6, 0.01),
     crossfade: seconds('交叉淡化', 6),
     cueWindow: seconds('入场音效等待上限', 3, 0.01),
     cardWindow: seconds('翻牌音效等待上限', 2, 0.01),
@@ -398,11 +411,15 @@ function validateAuthored(tables, assets, check) {
         );
     }
     check(
+        motion.cards.handFullScale <= motion.cards.handSingleScale,
+        'motion.cards.handFullScale · 满手缩放不能超过单张手牌缩放'
+    );
+    check(
         motion.camera.zoom <= motion.camera.zoomMax,
         'motion.camera.zoom · 初始倍率不能超过最大倍率'
     );
     fields(sound, 'version files campfire mix arrivals draw discard tones fallback', 'sound');
-    fields(sound.files, 'exploration battle draw discard moth', 'sound.files');
+    fields(sound.files, 'exploration battle draw discard moth dieStrike dieBounce dieTap dieSettle', 'sound.files');
     for (const [k, file] of Object.entries({ ...sound.files, campfire: sound.campfire.file })) {
         check(
             assets.media.sound.includes(file),

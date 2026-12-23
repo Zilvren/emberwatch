@@ -3,6 +3,7 @@ import {
     UITransform, Vec3,
 } from 'cc';
 import type { SculptPose } from './ShoulderComposition';
+import type { ShoulderLighting } from './ShoulderLighting';
 const { ccclass } = _decorator;
 
 function child(parent: Node, name: string): Node {
@@ -40,11 +41,16 @@ export class WhiteboxActor extends Component {
         if (this.opacity) this.opacity.opacity = 255;
     }
 
-    place(pose: SculptPose): void {
+    place(pose: SculptPose, light?: ShoulderLighting): void {
         const { x, ground, width, height, clearance } = pose;
         this.node.setPosition(x, ground);
         this.node.getComponent(UITransform)!.setContentSize(width, height);
         this.art.getComponent(UITransform)!.setContentSize(width, height);
+        if (light) light.apply(this.art, this.player ? 'hero' : 'opponent');
+        else {
+            this.art.customMaterial = null;
+            this.art.grayscale = true;
+        }
         this.home.set(0, clearance + height / 2, 0);
         if (!this.moving) this.art.node.setPosition(this.home);
         this.impactOffset.set(this.player ? width * .117 : -width * .07,
@@ -55,13 +61,17 @@ export class WhiteboxActor extends Component {
         const target = this.node.getChildByName('TargetBounds')!;
         target.setPosition(0, (height + clearance) / 2);
         target.getComponent(UITransform)!.setContentSize(pose.targetWidth, pose.targetHeight);
-        this.groundShadow(width, clearance);
+        this.groundShadow(width, clearance, light);
     }
 
-    private groundShadow(width: number, clearance: number): void {
+    private groundShadow(width: number, clearance: number, light?: ShoulderLighting): void {
         const shadow = this.shadow;
         if (!shadow) return;
         shadow.clear();
+        if (light && !clearance) {
+            light.groundShadow(shadow, width);
+            return;
+        }
         const radius = width * (clearance ? .35 : .5);
         // Soft outer penumbra and a tighter contact directly under grounded feet.
         for (let i = 0; i < 12; i++) {

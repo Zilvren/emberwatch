@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../../../output/designs/ui/hand-hd/d4/solid/">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 四面骰模型</title>
+<link rel="stylesheet" href="viewer.css"></head>
+<body>
+<main>
+<header><div class="brand">THE END</div><h1>四面骰 <span>／ A 方案</span></h1><div id="indicator"></div></header>
+<section class="desk">
+<div id="stage">
+  <canvas id="model" width="1248" height="1248" aria-label="可旋转的四面骰模型，拖动或按方向键旋转" tabindex="0"></canvas>
+  <p id="hint">拖动旋转　·　滚轮缩放　·　双击复位</p>
+</div>
+<aside>
+    <h2>顶角弧度</h2><div class="buttons" id="radii"></div>
+    <h2>摆放姿势</h2><div class="buttons" id="poses"></div>
+    <h2>骰面压印</h2><div class="buttons" id="suits"></div>
+    <div id="neutral-options" hidden><h2>问号刻纹</h2><div class="buttons" id="question-stroke"></div></div>
+    <div id="suit-options"><h2>花色刻面</h2><div class="buttons" id="suit-finish"></div></div>
+    <h2>顶光亮度</h2><div class="buttons" id="top-light"></div>
+    <h2>常态铜面 ／ 花色发光</h2><div class="buttons" id="lighting"></div>
+    <div id="glow-options" hidden><h2>花色光宽</h2><div class="buttons" id="glow-width"></div></div>
+    <div class="actions"><button id="reset">复位</button><button id="download">导出当前模型　GLB ↓</button></div>
+    <small>无花色的四个面均刻问号，其他三个面采用不同的倒置方向。有花色的四个面分别刻黑桃、方片、梅花和红桃。正面对应当前花色。</small>
+</aside>
+</section>
+<section id="sheet"></section>
+</main>
+<script src="../../../hand-suit/suit-divider.js"></script>
+<script src="mesh.js"></script>
+<script src="studio.js"></script>
+<script src="glb.js"></script>
+<script src="viewer.js"></script>
+</body></html>

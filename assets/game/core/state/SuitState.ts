@@ -1,14 +1,18 @@
-import { SUITS, suitCard, type Suit, type SuitPlayType } from '../content/SuitCards';
+import { SUITS, suitCard, type CardSuit, type Suit, type SuitPlayType } from '../content/SuitCards';
+import type { Random } from '../Random';
+import { SUIT_VERSION } from '../content/SuitExpedition';
 
 export type { Suit, SuitPlayType } from '../content/SuitCards';
 
 export interface SuitPreview {
-    suit: Suit;
-    original: Suit;
+    suit: CardSuit;
+    original: CardSuit;
     dyed: boolean;
     onSuit: boolean;
+    /** Whether this card's own on-suit branch is active; absent on cards without one. */
+    onSuitEffect?: boolean;
     cost: number;
-    /** First and subsequent hits before armor. Total excludes copies and independent powers. */
+    /** Each hit before armor. Total excludes copies and independent powers. */
     damage: number;
     nextDamage: number;
     totalDamage: number;
@@ -18,9 +22,11 @@ export interface SuitPreview {
     all: boolean;
     target: boolean;
     text: string;
-    pairs: number;
     nextBlock: number;
     copies: number;
+    chipCost?: number;
+    counterDamage?: number;
+    weakDamage?: number;
 }
 
 export interface SuitOption {
@@ -30,12 +36,19 @@ export interface SuitOption {
     detail?: string;
 }
 
+export interface SuitAmountChoice {
+    min: number;
+    max: number;
+    initial: number;
+}
+
 export interface SuitChoice {
     title: string;
     options: SuitOption[];
+    amount?: SuitAmountChoice;
 }
 
-// Kept structural so RulesTypes can include this state without a reverse dependency.
+// Structural to avoid a dependency on RulesTypes.
 export interface SuitEntity {
     id: string;
     kind: string;
@@ -43,27 +56,62 @@ export interface SuitEntity {
     temporary: boolean;
 }
 
-/** Immutable reads taken before payment. Targets, dice actions and draws remain live. */
+export interface WagerDecision {
+    amount: number;
+    colors: Suit[];
+}
+
+export interface WagerEntry {
+    kind: string;
+    amount: number;
+}
+
+export interface WagerTicket {
+    id: number;
+    colors: Suit[];
+    entries: WagerEntry[];
+    riders: { kind: string; damage: number }[];
+    rescues: number;
+}
+
+export interface WagerResult {
+    id: number;
+    face: Suit;
+    outcome: 'win' | 'refund' | 'loss';
+    principal: number;
+    returned: number;
+    net: number;
+}
+
+export interface SuitRandomState {
+    roll: number;
+    rescue: number;
+    forward: number;
+    cards: number;
+}
+
+/** Immutable counts before payment. The chosen resource transactions are recorded once per real play. */
 export interface SuitSnapshot {
     kind: string;
     type: SuitPlayType;
-    suit: Suit;
+    suit: CardSuit;
     onSuit: boolean;
     dyed: boolean;
-    partner: boolean;
-    pairs: number;
+    lastAttack: boolean;
     hand: number;
     matches: number;
     colors: number;
     different: boolean;
     played: number;
+    paid: number;
     dyedTurn: number;
     dyedBattle: number;
-    paired: number;
-    lit: number;
     rounds: number;
     turnRounds: number;
-    turned: boolean;
+    cashAmount?: number;
+    cashAll?: boolean;
+    spendWeak?: boolean;
+    wager?: WagerDecision;
 }
 
 export type EffectMode = 'active' | 'auto' | 'copy' | 'history';
@@ -74,6 +122,11 @@ export type SuitPlay = {
     auto: boolean;
     target?: number;
     branch?: 'attack' | 'skill';
+    entered?: boolean;
+    cashAmount?: number;
+    cashAll?: boolean;
+    wagerAmount?: number;
+    wager?: WagerDecision;
 };
 
 export type SuitEffect = {
@@ -82,6 +135,8 @@ export type SuitEffect = {
     mode: EffectMode;
     target: number;
     remaining: number;
+    /** Real entity's finish task owns choices, including after a save/reload. */
+    owner?: string;
 };
 
 export type SuitFinish = {
@@ -90,32 +145,45 @@ export type SuitFinish = {
     shot: SuitSnapshot;
     auto: boolean;
     powers: number;
-    wheels: number;
+    wheels: string[];
+    previousColor?: Suit;
 };
 
-/** The top is the last array item. A prompt keeps its suspended action here until answered. */
+export type SuitWagerTask = {
+    step: 'wager';
+    owner: string;
+    kind: string;
+    wagerAmount?: number;
+};
+
+export type SuitSettlementTask = {
+    step: 'settle-wager';
+    ticketId: number;
+    face: Suit;
+    extraDraw: number;
+    rescueFace?: Suit;
+};
+
+/** The top is the last item. Suspended interactions contain all their durable data. */
 export type SuitTask =
     | SuitPlay
     | SuitEffect
     | SuitFinish
+    | SuitWagerTask
+    | SuitSettlementTask
+    | { step: 'dawn'; openingDraw: number }
     | { step: 'replay'; index: number; focus: number }
-    | {
-          step: 'move';
-          direction: 'back' | 'forward';
-          draw: number;
-          energy: number;
-          requireMove: boolean;
-      }
+    | { step: 'move'; direction: 'back' | 'forward' }
     | { step: 'dye'; ids: string[]; count: number; color?: Suit; draw: number }
-    | { step: 'copy'; filter: 'basic' | 'attack' | 'action'; draw: number }
-    | { step: 'show'; draw: number; energy: number }
+    | { step: 'retain' }
+    | { step: 'spend-weak'; owner: string; kind: string; target: number; mode: EffectMode }
     | { step: 'extra'; count: number };
 
 export interface SuitTurn {
     played: number;
+    paid: number;
     dyed: number;
     rounds: number;
-    turned: boolean;
     activeRound: boolean;
     locked: boolean;
     freeSkill: boolean;
@@ -125,24 +193,37 @@ export interface SuitTurn {
     dye: Record<string, Suit>;
     discounts: Record<string, number>;
     credit: number;
-    wheels: number;
+    wheels: string[];
     attackCopies: number;
     usedMirror: number;
     usedGambit: number;
-    usedPairDraw: number;
+    retained: string[];
+    reduction: number;
+    guardIncome: number;
+    enemyAttacked: boolean;
+    enemyLoss: number;
+    loss: number;
 }
 
 export interface SuitBattleState {
+    version: number;
     face: Suit;
     lit: Suit[];
     rounds: number;
     dyed: number;
-    paired: number;
+    gamble: boolean;
+    pot: number;
+    ticket?: WagerTicket;
+    wagerSerial: number;
+    lastWager?: WagerResult;
+    rng: SuitRandomState;
     powers: string[];
     history: SuitSnapshot[];
-    nextDraw: number;
     nextBlock: number;
     nextExtra: number;
+    encoreEnergy: number;
+    encoreDraw: number;
+    debt: number;
     preventHits: number;
     playerWeak: number;
     playerVulnerable: number;
@@ -154,9 +235,9 @@ export interface SuitBattleState {
 export function newSuitTurn(): SuitTurn {
     return {
         played: 0,
+        paid: 0,
         dyed: 0,
         rounds: 0,
-        turned: false,
         activeRound: false,
         locked: false,
         freeSkill: false,
@@ -165,26 +246,44 @@ export function newSuitTurn(): SuitTurn {
         dye: {},
         discounts: {},
         credit: 0,
-        wheels: 0,
+        wheels: [],
         attackCopies: 0,
         usedMirror: 0,
         usedGambit: 0,
-        usedPairDraw: 0,
+        retained: [],
+        reduction: 0,
+        guardIncome: 0,
+        enemyAttacked: false,
+        enemyLoss: 0,
+        loss: 0,
     };
 }
 
-export function newSuitBattleState(): SuitBattleState {
+export function newSuitBattleState(random?: Random): SuitBattleState {
+    const seed = (fallback: number) =>
+        random ? Math.floor(random.next() * 4294967296) || fallback : fallback;
     return {
+        version: SUIT_VERSION,
         face: '♠',
         lit: [],
         rounds: 0,
         dyed: 0,
-        paired: 0,
+        gamble: false,
+        pot: 0,
+        wagerSerial: 0,
+        rng: {
+            roll: seed(129721),
+            rescue: seed(261271),
+            forward: seed(410279),
+            cards: seed(714137),
+        },
         powers: [],
         history: [],
-        nextDraw: 0,
         nextBlock: 0,
         nextExtra: 0,
+        encoreEnergy: 0,
+        encoreDraw: 0,
+        debt: 0,
         preventHits: 0,
         playerWeak: 0,
         playerVulnerable: 0,
@@ -195,8 +294,10 @@ export function newSuitBattleState(): SuitBattleState {
 
 const object = (v: unknown): v is Record<string, unknown> =>
     !!v && typeof v === 'object' && !Array.isArray(v);
-const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
-const flag = (v: unknown) => typeof v === 'boolean';
+const count = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+const signed = (v: unknown): boolean => Number.isSafeInteger(v);
+const flag = (v: unknown): v is boolean => typeof v === 'boolean';
 const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const suit = (v: unknown): v is Suit => typeof v === 'string' && SUITS.some((s) => s === v);
 const unique = (list: unknown, check: (v: unknown) => boolean): boolean =>
@@ -204,6 +305,16 @@ const unique = (list: unknown, check: (v: unknown) => boolean): boolean =>
 const dictionary = (v: unknown, check: (v: unknown) => boolean) =>
     object(v) &&
     Object.keys(v).every((key) => text(key) && !(key in Object.prototype) && check(v[key]));
+const optionalCount = (v: unknown) => v === undefined || count(v);
+const optionalFlag = (v: unknown) => v === undefined || flag(v);
+const wagerCodes = ['01', '59', '60', '53'];
+const validWager = (v: WagerDecision | undefined): boolean =>
+    v === undefined ||
+    (!!v &&
+        count(v.amount) &&
+        unique(v.colors, suit) &&
+        (v.amount === 0 ? !v.colors.length : v.colors.length === 1 || v.colors.length === 2));
+const validRng = (n: unknown) => count(n) && n > 0 && n <= 0xffffffff;
 
 function validCard(card: SuitEntity): boolean {
     return (
@@ -217,7 +328,7 @@ function validCard(card: SuitEntity): boolean {
 }
 
 function validSnapshot(v: SuitSnapshot): boolean {
-    if (!v || !text(v.kind) || !suit(v.suit)) return false;
+    if (!v || !text(v.kind) || (v.suit !== null && !suit(v.suit))) return false;
     const card = suitCard(v.kind);
     if (
         !card ||
@@ -226,26 +337,35 @@ function validSnapshot(v: SuitSnapshot): boolean {
     )
         return false;
     return (
-        [v.onSuit, v.dyed, v.partner, v.different, v.turned].every(flag) &&
+        [v.onSuit, v.dyed, v.lastAttack, v.different].every(flag) &&
+        (v.suit !== null || (card.suit === null && !v.onSuit && !v.different)) &&
         v.dyed === (card.suit !== v.suit) &&
         [
-            v.pairs,
             v.hand,
             v.matches,
             v.colors,
             v.played,
+            v.paid,
             v.dyedTurn,
             v.dyedBattle,
-            v.paired,
-            v.lit,
             v.rounds,
             v.turnRounds,
         ].every(count) &&
-        v.pairs * 2 <= v.hand &&
         v.matches <= v.hand &&
-        v.lit <= 4 &&
-        v.colors <= 4
+        v.colors <= SUITS.length &&
+        optionalCount(v.cashAmount) &&
+        optionalFlag(v.cashAll) &&
+        optionalFlag(v.spendWeak) &&
+        validWager(v.wager) &&
+        (v.cashAmount === undefined || ['03', '23'].indexOf(card.code) >= 0) &&
+        (v.cashAll === undefined || card.code === '11') &&
+        (v.spendWeak === undefined || card.code === '61') &&
+        (v.wager === undefined || wagerCodes.indexOf(card.code) >= 0)
     );
+}
+
+function ownsEffect(state: SuitBattleState, owner: string): boolean {
+    return state.stack.some((task) => task.step === 'finish' && task.card.id === owner);
 }
 
 function validTask(task: SuitTask, state: SuitBattleState): boolean {
@@ -254,9 +374,14 @@ function validTask(task: SuitTask, state: SuitBattleState): boolean {
             return (
                 validCard(task.card) &&
                 flag(task.auto) &&
-                (task.target === undefined || count(task.target)) &&
+                optionalCount(task.target) &&
+                optionalFlag(task.entered) &&
+                optionalCount(task.cashAmount) &&
+                optionalFlag(task.cashAll) &&
+                optionalCount(task.wagerAmount) &&
+                validWager(task.wager) &&
                 (task.branch === undefined ||
-                    ((task.branch === 'attack' || task.branch === 'skill') &&
+                    (['attack', 'skill'].indexOf(task.branch) >= 0 &&
                         suitCard(task.card.kind)?.type === 'joker'))
             );
         case 'effect':
@@ -264,7 +389,10 @@ function validTask(task: SuitTask, state: SuitBattleState): boolean {
                 validSnapshot(task.shot) &&
                 count(task.remaining) &&
                 count(task.target) &&
-                ['active', 'auto', 'copy', 'history'].indexOf(task.mode) >= 0
+                ['active', 'auto', 'copy', 'history'].indexOf(task.mode) >= 0 &&
+                (task.mode === 'history'
+                    ? task.owner === undefined
+                    : text(task.owner) && ownsEffect(state, task.owner))
             );
         case 'finish':
             return (
@@ -274,17 +402,29 @@ function validTask(task: SuitTask, state: SuitBattleState): boolean {
                 flag(task.auto) &&
                 count(task.powers) &&
                 task.powers <= state.powers.length &&
-                count(task.wheels)
+                Array.isArray(task.wheels) &&
+                task.wheels.every((kind) => suitCard(kind)?.code === '54') &&
+                (task.previousColor === undefined || suit(task.previousColor))
+            );
+        case 'wager':
+            return (
+                text(task.owner) &&
+                ownsEffect(state, task.owner) &&
+                ['01', '59', '60'].indexOf(suitCard(task.kind)?.code ?? '') >= 0 &&
+                optionalCount(task.wagerAmount)
+            );
+        case 'settle-wager':
+            return (
+                count(task.ticketId) &&
+                task.ticketId === state.ticket?.id &&
+                suit(task.face) && task.face===state.face &&
+                count(task.extraDraw) &&
+                (task.rescueFace === undefined || suit(task.rescueFace))
             );
         case 'replay':
             return count(task.index) && task.index <= state.history.length && count(task.focus);
         case 'move':
-            return (
-                (task.direction === 'back' || task.direction === 'forward') &&
-                count(task.draw) &&
-                count(task.energy) &&
-                flag(task.requireMove)
-            );
+            return task.direction === 'back' || task.direction === 'forward';
         case 'dye':
             return (
                 unique(task.ids, text) &&
@@ -292,24 +432,80 @@ function validTask(task: SuitTask, state: SuitBattleState): boolean {
                 count(task.draw) &&
                 (task.color === undefined || suit(task.color))
             );
-        case 'copy':
-            return ['attack', 'basic', 'action'].indexOf(task.filter) >= 0 && count(task.draw);
-        case 'show':
-            return count(task.draw) && count(task.energy);
+        case 'retain':
+            return true;
+        case 'spend-weak':
+            return (
+                text(task.owner) &&
+                ownsEffect(state, task.owner) &&
+                suitCard(task.kind)?.code === '61' &&
+                count(task.target) &&
+                ['active', 'auto'].indexOf(task.mode) >= 0
+            );
         case 'extra':
             return count(task.count);
+        case 'dawn':
+            return count(task.openingDraw);
         default:
             return false;
     }
+}
+
+function validTicket(state: SuitBattleState): boolean {
+    const t = state.ticket;
+    if (!t) return t === undefined;
+    if (
+        !count(t.id) ||
+        t.id === 0 ||
+        t.id !== state.wagerSerial ||
+        !unique(t.colors, suit) ||
+        [1, 2].indexOf(t.colors.length) < 0 ||
+        !Array.isArray(t.entries) ||
+        !t.entries.length ||
+        !Array.isArray(t.riders) ||
+        !count(t.rescues)
+    )
+        return false;
+    for (const entry of t.entries) {
+        const card = entry && suitCard(entry.kind);
+        if (
+            !card ||
+            wagerCodes.indexOf(card.code) < 0 ||
+            !count(entry.amount) ||
+            !entry.amount ||
+            (t.colors.length === 2 && card.code !== '59')
+        )
+            return false;
+        if (['01', '60'].indexOf(card.code) >= 0 && entry.amount !== card.stake) return false;
+    }
+    return (
+        t.riders.every(
+            (rider) => !!rider && suitCard(rider.kind)?.code === '10' && count(rider.damage)
+        ) &&
+        (!state.lastWager || state.lastWager.id < t.id)
+    );
 }
 
 function validChoice(state: SuitBattleState): boolean {
     const { choice, stack } = state;
     if (!choice) return choice === undefined && stack.length === 0;
     const pending = stack[stack.length - 1];
-    if (!pending || ['finish', 'replay', 'effect'].indexOf(pending.step) >= 0) return false;
+    if (!pending || ['finish', 'replay', 'effect', 'dawn'].indexOf(pending.step) >= 0) return false;
     if (!text(choice.title) || !Array.isArray(choice.options) || !choice.options.length)
         return false;
+    if (choice.amount !== undefined) {
+        const a = choice.amount;
+        if (
+            !a ||
+            ![a.min, a.max, a.initial].every(count) ||
+            a.min > a.max ||
+            a.initial < a.min ||
+            a.initial > a.max ||
+            ['play', 'wager'].indexOf(pending.step) < 0 ||
+            a.max !== state.pot
+        )
+            return false;
+    }
     const ids = new Set<string>();
     for (const option of choice.options) {
         if (
@@ -326,44 +522,84 @@ function validChoice(state: SuitBattleState): boolean {
     return true;
 }
 
-/** The enclosing save validator owns the three piles, card origins and enemy slots. */
+/** The enclosing save validator owns the card piles, origins and enemy slots. */
 export function validateSuitState(value: unknown): value is SuitBattleState {
     if (!object(value)) return false;
     const state = value as unknown as SuitBattleState;
     const t = state.turn;
-    if (!t || !suit(state.face) || !unique(state.lit, suit) || state.lit.indexOf(state.face) < 0)
+    if (
+        state.version !== SUIT_VERSION ||
+        !t ||
+        !flag(state.gamble) ||
+        !suit(state.face) ||
+        !unique(state.lit, suit) ||
+        (state.gamble ? !!state.lit.length : state.lit.indexOf(state.face) < 0)
+    )
+        return false;
+    if (
+        !state.rng ||
+        ![state.rng.roll, state.rng.rescue, state.rng.forward, state.rng.cards].every(validRng)
+    )
         return false;
     if (
         !unique(t.colors, suit) ||
         !unique(t.extra, suit) ||
         !dictionary(t.dye, suit) ||
-        !dictionary(t.discounts, count)
+        !dictionary(t.discounts, count) ||
+        !unique(t.retained, text)
     )
         return false;
     if (t.lastColor === undefined ? !!t.colors.length : t.colors.indexOf(t.lastColor) < 0)
         return false;
-    if (![t.turned, t.activeRound, t.locked, t.freeSkill].every(flag)) return false;
+    if (![t.activeRound, t.locked, t.freeSkill, t.enemyAttacked].every(flag)) return false;
     if (
         ![
             state.rounds,
             state.dyed,
-            state.paired,
-            state.nextDraw,
+            state.pot,
+            state.wagerSerial,
             state.nextBlock,
             state.nextExtra,
+            state.encoreEnergy,
+            state.encoreDraw,
+            state.debt,
             state.preventHits,
             state.playerWeak,
             state.playerVulnerable,
             t.played,
+            t.paid,
             t.dyed,
             t.rounds,
             t.credit,
-            t.wheels,
             t.attackCopies,
             t.usedMirror,
             t.usedGambit,
-            t.usedPairDraw,
+            t.reduction,
+            t.guardIncome,
+            t.enemyLoss,
+            t.loss,
         ].every(count)
+    )
+        return false;
+    if (!Array.isArray(t.wheels) || !t.wheels.every((kind) => suitCard(kind)?.code === '54'))
+        return false;
+    if (state.gamble && (t.credit || t.colors.length || t.extra.length || t.wheels.length))
+        return false;
+    if (!validTicket(state)) return false;
+    const last = state.lastWager;
+    if (
+        last !== undefined &&
+        (!last ||
+            !count(last.id) ||
+            last.id === 0 ||
+            last.id > state.wagerSerial ||
+            !suit(last.face) ||
+            ['win', 'refund', 'loss'].indexOf(last.outcome) < 0 ||
+            !count(last.principal) ||
+            !count(last.returned) ||
+            !signed(last.net) || last.net!==last.returned-last.principal || !last.principal ||
+            (last.outcome==='refund'&&last.returned!==last.principal) ||
+            (last.outcome==='loss'&&last.returned!==0))
     )
         return false;
     if (

@@ -1,3 +1,4 @@
+import limits from '../../core/content/limits.json';
 import motion from '../../core/content/motion.json';
 export interface Point2D {
     readonly x: number;
@@ -8,6 +9,9 @@ export interface HandSlotPose {
     readonly x: number;
     readonly y: number;
     readonly angle: number;
+    readonly scale?: number;
+    readonly focusShift?: number;
+    readonly textWidthRatio?: number;
 }
 
 export interface CardFlightPlan {
@@ -84,43 +88,177 @@ export function handFanSlots(
     return slots;
 }
 
-/** Measure height up from the canvas edge. Use the same spread as a five-card
- * fan for larger hands, so the outer cards never roll over onto the controls. */
+/** Bottom-anchored fan. The whole face scales together, including its resting hit area. */
 export function battleHandSlots(
     count: number,
     availableWidth: number,
-    face: { width: number; height: number; titleDrop: number; titleHeight: number },
-    fan: { spacing: number; fanCurve: number; fanAngle: number }
+    face: { width: number; height: number },
+    fan = motion.cards
 ): HandSlotPose[] {
     if (count <= 0) return [];
+    const { width, height } = face;
     const half = (count - 1) / 2;
-    const span = Math.min(2, half);
-    const curve = Math.min(fan.fanCurve * span * span, 26);
-    const angle = Math.min(fan.fanAngle * span, 14);
-    const radians = angle * Math.PI / 180;
-    const { width, height, titleDrop, titleHeight } = face;
-    const projectedWidth = width * Math.cos(radians) + height * Math.sin(radians);
-    const slots = handFanSlots(
-        count, width, fan.spacing, availableWidth - Math.max(0, projectedWidth - width),
-        0, half ? angle / half : 0
-    );
-    // The card template owns the title. Allow ordinary occlusion in a packed
-    // hand instead of moving or shrinking individual titles to fit the gaps.
-    const floor = titleDrop + titleHeight / 2 + 6;
-    // Profile the highest corner of each tilted card. A curve through card
-    // centers alone lets the inner corners at the ends poke above the middle.
-    const top = (a: number) => (height * Math.cos(a) + width * Math.sin(a)) / 2;
-    const crest = floor + top(radians) + curve;
-    return slots.map((slot, i) => {
-        const t = half ? Math.abs(i - half) / half : 0;
-        const y = crest - curve * t ** 3 - top(radians * t);
-        return { ...slot, y };
+    const span = Math.min(1, (count - 1) / Math.max(1, limits.combat.handLimit - 1));
+    const maxAngle = count <= 1 ? 0 : Math.min(15, Math.max(8, fan.fanAngle)) * Math.pow(span, 0.58);
+    const arcDrop = count <= 1 ? 0 : Math.min(72, Math.max(36, fan.fanCurve)) * Math.pow(span, 0.58);
+    const rad = Math.PI / 180;
+    const side = (a: number) => (width * Math.cos(a) + height * Math.abs(Math.sin(a))) / 2;
+    const outer = side(maxAngle * rad);
+    const { handPadding, handHeight, handSinkRatio, hoverScale, handSingleScale, handFullScale } = fan;
+    const room = availableWidth - handPadding * 2;
+
+    // A gentle decrease from the second card, with more compression near the hand limit.
+    const density = span * (1 + span) / 2;
+    const preferredScale = handSingleScale + (handFullScale - handSingleScale) * density;
+    // Use the full symmetric lane between draw and discard piles instead of bunching early;
+    // only overlap as much as needed once cards fill the available width.
+    const targetStepRatio = 0.94;
+    const minStepRatio = 0.48;
+    const crestFactor = Math.max(0.5, 1 - handSinkRatio);
+
+    const maxScaleForWidth = room / (2 * half * width * minStepRatio + 2 * outer);
+    const scale = Math.min(preferredScale, maxScaleForWidth, (handHeight - handPadding) / (height * crestFactor), hoverScale);
+    const maxStep = half > 0 ? Math.max(0, (room - 2 * outer * scale) / (2 * half)) : 0;
+    const step = half > 0 ? Math.min(width * scale * targetStepRatio, maxStep) : 0;
+    const crestY = height * (0.5 - handSinkRatio) * scale;
+
+    const tMin = half && count % 2 === 0 ? 0.5 / half : 0;
+    const raw = Array.from({ length: count }, (_, i) => {
+        const t = half ? (half - i) / half : 0;
+        const angle = t * maxAngle;
+        return {
+            x: (i - half) * step,
+            y: crestY - arcDrop * Math.max(0, t * t - tMin * tMin) * scale,
+            angle,
+        };
+    });
+
+    // Keep raised outer cards clear of the right-side End Turn button when hovered.
+    const focusLimit = Math.max(0, (room - width * Math.max(1, hoverScale)) / 2 - 22);
+    return raw.map((slot, index) => {
+        const next = raw[index + 1];
+        let textWidthRatio = 1;
+        if (next) {
+            const other = next.angle * rad;
+            const relative = (slot.angle - next.angle) * rad;
+            // Measure how much of the upper card strip clears the tilted right neighbor
+            // so status badges (当令 / 临时 / 保留) stay visible without shrinking body text.
+            const projectedStep =
+                ((next.x - slot.x) * Math.cos(other) + (next.y - slot.y) * Math.sin(other)) / scale;
+            const safePx =
+                (projectedStep - width / 2 - 2.5 - 0.14 * height * Math.abs(Math.sin(relative))) /
+                Math.cos(relative);
+            textWidthRatio = Math.max(-0.5, Math.min(1, (safePx * 2) / width));
+        }
+        const focusX = Math.max(-focusLimit, Math.min(focusLimit, slot.x));
+        return {
+            x: slot.x,
+            y: slot.y,
+            angle: slot.angle,
+            scale,
+            focusShift: focusX - slot.x,
+            textWidthRatio,
+        };
     });
 }
 
-/** A configured lift adds space below the fully revealed card, including its zoom. */
+/**
+ * One moving destination per card, shared by the resting node, the draw arc and its beam.
+ * Each layout change adds a smooth displacement over the same short time window.
+ * Older displacements finish on schedule, so a second play never resets the current velocity.
+ */
+export class HandSlotMotion implements HandSlotPose {
+    x = 0;
+    y = 0;
+    angle = 0;
+    scale = 1;
+    focusShift = 0;
+    private readonly changes: { from: HandSlotPose; elapsed: number }[] = [];
+
+    constructor(public target: HandSlotPose) {
+        this.sample();
+    }
+
+    get moving(): boolean {
+        return this.changes.length > 0;
+    }
+
+    moveTo(next: HandSlotPose, instant = false): void {
+        const prev = this.target;
+        this.target = next;
+        if (instant || REFLOW_SECONDS <= 0) {
+            this.changes.length = 0;
+            this.sample();
+            return;
+        }
+        if (prev.x === next.x && prev.y === next.y && prev.angle === next.angle &&
+            prev.scale === next.scale && prev.focusShift === next.focusShift) return;
+        // Claiming a played card and drawing its replacement can happen in the same frame.
+        if (this.changes[this.changes.length - 1]?.elapsed !== 0) {
+            this.changes.push({ from: prev, elapsed: 0 });
+        }
+    }
+
+    tick(dt: number): void {
+        if (!this.moving) return;
+        for (const change of this.changes) change.elapsed += dt;
+        while (this.changes.length && this.changes[0].elapsed >= REFLOW_SECONDS) this.changes.shift();
+        this.sample();
+    }
+
+    private sample(): void {
+        let to = this.target;
+        this.x = to.x;
+        this.y = to.y;
+        this.angle = to.angle;
+        this.scale = to.scale ?? 1;
+        this.focusShift = to.focusShift ?? 0;
+        for (let i = this.changes.length - 1; i >= 0; --i) {
+            const { from, elapsed } = this.changes[i];
+            const t = elapsed / REFLOW_SECONDS;
+            const remaining = 1 - t * t * (3 - 2 * t);
+            this.x += (from.x - to.x) * remaining;
+            this.y += (from.y - to.y) * remaining;
+            this.angle += (from.angle - to.angle) * remaining;
+            this.scale += ((from.scale ?? 1) - (to.scale ?? 1)) * remaining;
+            this.focusShift += ((from.focusShift ?? 0) - (to.focusShift ?? 0)) * remaining;
+            to = from;
+        }
+    }
+}
+
+/** Slay the Spire-style horizontal neighbor parting around a hovered hand card. */
+export function hoverNeighborOffsets(
+    slots: readonly HandSlotPose[],
+    hoveredIndex: number,
+    cardWidth: number,
+    hoverScale = motion.cards.hoverScale
+): number[] {
+    if (hoveredIndex < 0 || hoveredIndex >= slots.length || slots.length <= 1) {
+        return slots.map(() => 0);
+    }
+    const hovered = slots[hoveredIndex];
+    const step = Math.abs(slots[1].x - slots[0].x);
+    const focusedHalf = (cardWidth * Math.max(1, hoverScale)) / 2;
+    const restHalf = (cardWidth * (hovered.scale ?? 1)) / 2;
+    const overlap = Math.max(0, focusedHalf + restHalf * 0.85 - step);
+    const basePush = Math.min(58, Math.max(14, overlap * 0.78));
+    return slots.map((_, index) => {
+        if (index === hoveredIndex) return 0;
+        const distance = Math.abs(index - hoveredIndex);
+        const direction = index < hoveredIndex ? -1 : 1;
+        return direction * basePush * Math.pow(0.56, distance - 1);
+    });
+}
+
+/** Anchor focus to the whole viewport. The crest of a full fan can already
+ * sit above the focused center; extending from there would mask enemy HP. */
 export function handRevealLift(slotY: number, height: number, scale: number, lift: number): number {
-    return Math.max(0, height * scale / 2 - slotY) + lift;
+    return height * scale / 2 + lift - slotY;
+}
+
+export function handFocusScale(rest: number, zoom: number, reduced: boolean): number {
+    return Math.max(rest, reduced ? 1 : zoom);
 }
 
 /** Evaluates a quadratic Bezier curve at normalized progress t in [0, 1]. */
@@ -236,7 +374,7 @@ export function drawArcPlan(
         },
         end: { x: target.x, y: target.y },
         startScale: 0.04,
-        endScale: 1,
+        endScale: target.scale ?? 1,
         startAngle: motion.flight.turnAngle,
         endAngle: target.angle,
     };
@@ -269,7 +407,7 @@ export function discardArcPlan(
             y: Math.max(start.y, destination.y) + motion.flight.discardLift,
         },
         end: { x: destination.x, y: destination.y },
-        startScale: 1,
+        startScale: start.scale ?? 1,
         endScale: 0.04,
         startAngle: start.angle,
         endAngle: motion.flight.turnAngle,

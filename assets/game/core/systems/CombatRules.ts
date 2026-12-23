@@ -1,6 +1,7 @@
-import type { SuitPreview } from '../state/SuitState';
+import { newSuitBattleState, type SuitPreview } from '../state/SuitState';
 import { SuitBattleFlow } from './SuitBattleFlow';
 import { expeditionStamina } from '../content/SuitExpedition';
+import { suitIncomingDamage } from '../queries/SuitQueries';
 import type { CardDisposalDestination, CombatEvent } from '../state/CombatEvents';
 import limits from '../content/limits.json';
 import { GameContent } from '../content/ContentRegistry';
@@ -172,7 +173,8 @@ export class CombatRules {
     }
     get incomingDamage(): number {
         const b = this.state.battle;
-        return b ? battleEnemies(b).slice(b.pendingEnemy ?? 0).reduce((sum, member) => sum + intentDamage(member), 0) : 0;
+        return b ? battleEnemies(b).slice(b.pendingEnemy ?? 0).reduce((sum, member) =>
+            sum + (b.suit ? suitIncomingDamage(b.suit,member) : intentDamage(member)), 0) : 0;
     }
     combatCard(card: Readonly<OwnedCard>): CombatCard {
         return { id: card.id, kind: card.kind, origin: card.id, temporary: false };
@@ -205,6 +207,10 @@ export class CombatRules {
     startBattle(enemy: string, companions?: readonly string[]): void {
         const formation = spawnFormation(this.state.scenario, this.content.enemies, enemy, companions);
         const suits = !!this.ports.usesSuits?.();
+        const suit = suits ? newSuitBattleState(this.random) : undefined;
+        const shuffler = suit ? new Random(suit.rng.cards) : this.random;
+        const draw = shuffler.shuffle(this.ports.deck().map((c) => this.combatCard(c)));
+        if (suit) suit.rng.cards = shuffler.state;
         this.state.phase = 'battle';
         this.state.battle = {
             ...formation,
@@ -212,7 +218,7 @@ export class CombatRules {
             maxStamina: expeditionStamina(this.state.entryTier, suits),
             turn: 1,
             block: 0,
-            draw: this.random.shuffle(this.ports.deck().map((c) => this.combatCard(c))),
+            draw,
             hand: [],
             discard: [],
             weapons: [],
@@ -220,7 +226,7 @@ export class CombatRules {
             rage: 0,
             weapon: null,
             equippedTurn: 0,
-            ...(suits ? {} : { calm: initialCalm() }),
+            ...(suit ? { suit } : { calm: initialCalm() }),
         };
         if (suits) {
             const flow = this.suitFlow();

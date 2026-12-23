@@ -1,9 +1,10 @@
-import { SUITS, suitCard } from '../../content/SuitCards';
-import { amounts, cardPairs, effectiveSuit } from '../../queries/SuitQueries';
-import type { SuitEffect, SuitPlay } from '../../state/SuitState';
+import { SUITS, suitCard, type SuitCard } from '../../content/SuitCards';
+import { allTargets, amounts, effectiveSuit } from '../../queries/SuitQueries';
+import type { EffectMode, SuitEffect, SuitPlay, SuitSnapshot } from '../../state/SuitState';
 import type { SuitRuntime } from './SuitRuntime';
+import { executeWager, rollAndSettle } from './SuitWagers';
 
-/** Reserve all four real entities first. An earlier draw, nested 72 or shuffle cannot take a later candidate. */
+/** Reserve all real entities before any earlier candidate can draw or reshuffle. */
 function reserveFour(r: SuitRuntime): void {
     const reserved: SuitPlay[] = [];
     for (const color of SUITS) {
@@ -16,48 +17,66 @@ function reserveFour(r: SuitRuntime): void {
     for (let i = reserved.length - 1; i >= 0; i--) r.s.stack.push(reserved[i]);
 }
 
-/** Copies and replays enter here directly. They never pay, reserve a listener, or create a play record. */
+export function spendWeak(r: SuitRuntime, slot: number, kind: string, mode: EffectMode): void {
+    const enemy = r.enemies[slot];
+    if (!enemy?.hp) return;
+    const count = enemy.weak ?? 0;
+    enemy.weak = 0;
+    const damage = suitCard(kind)!.boost;
+    for (let i = 0; i < count && enemy.hp > 0; i++) r.damage(slot, damage, kind, mode);
+}
+
+function wager(r: SuitRuntime, task: SuitEffect, shot: SuitSnapshot, d: SuitCard): void {
+    if (task.mode === 'copy' || task.mode === 'history') executeWager(r, d, shot.wager, task.mode);
+    else if (task.owner) r.s.stack.push({ step: 'wager', owner: task.owner, kind: d.id });
+}
+
+/** Copies and histories enter directly. Only their actual resource operations are repeated. */
 export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
-    const { shot, mode } = task;
-    const { b, s } = r;
-    const d = suitCard(shot.kind)!;
-    const owner = s.stack[s.stack.length - 1];
-    const activeCard = mode === 'active' && owner?.step === 'finish' ? owner.card : undefined;
-    if (task.remaining > 0) s.stack.push({ ...task, mode: 'copy', remaining: task.remaining - 1 });
+    const finish = r.finish(task.owner),
+        shot = finish?.shot ?? task.shot,
+        mode = task.mode;
+    const { b, s } = r,
+        d = suitCard(shot.kind)!;
+    const activeCard = mode === 'active' ? finish?.card : undefined;
+    if (task.remaining > 0)
+        s.stack.push({ ...task, shot, mode: 'copy', remaining: task.remaining - 1 });
     if (shot.type === 'power') {
+        if (d.code === '67' || d.code === '69') r.enterGamble();
         s.powers.push(shot.kind);
         return;
     }
-
     const slot = r.enemies[task.target]?.hp ? task.target : r.living[0];
-    const target = r.enemies[slot];
-    const { damage, hits, block, draw, nextBlock } = amounts(b, shot, target);
+    const { damage, hits, block, nextBlock, cash, follow } = amounts(b, shot);
+    if (d.code === '11') s.turn.loss = 0;
+    r.cash(cash);
     if (shot.type === 'attack') {
-        const slots = d.all ? r.living : [slot];
+        const slots = allTargets(s, shot) ? r.living : [slot];
         for (const index of slots) {
-            for (let hit = 0; hit < hits && r.enemies[index].hp > 0; hit++) {
+            if (d.code === '06') {
                 r.damage(index, damage, d.id, mode);
+                r.status(index, 'vulnerable', d.vulnerable);
+                r.damage(index, follow, d.id, mode);
+            } else {
+                for (let hit = 0; hit < hits && r.enemies[index]?.hp > 0; hit++)
+                    r.damage(index, hit === 0 ? damage : follow, d.id, mode);
             }
         }
     }
-    r.block(block, d.id, activeCard);
+    if (d.code !== '39') r.block(block, d.id, activeCard);
     s.nextBlock += nextBlock;
     if (!r.active) return;
 
-    const on = shot.onSuit;
-    const ids = () => b.hand.map((c) => c.id);
-    const move = (
-        direction: 'forward' | 'back',
-        afterDraw = 0,
-        energy = 0,
-        requireMove = false
-    ) => {
+    const on = shot.onSuit,
+        ids = () => b.hand.map((c) => c.id);
+    const move = (direction: 'forward' | 'back') => {
         if (mode === 'history') {
-            // Only forward attacks exist today. Keep a replay entirely automatic.
             if (direction === 'forward') r.advance();
-            return;
-        }
-        s.stack.push({ step: 'move', direction, draw: afterDraw, energy, requireMove });
+            else {
+                const options = r.backChoices();
+                if (options.length) r.back(r.pick(options, 'forward'));
+            }
+        } else s.stack.push({ step: 'move', direction });
     };
     switch (d.code) {
         case 'B4':
@@ -65,61 +84,62 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             move('forward');
             break;
         case '01':
-        case '32':
-        case '34':
-        case '59':
-            r.draw(draw);
-            break;
-        case '03':
-            r.temporary('suit_b1_s');
-            break;
-        case '06':
-            r.status(slot, 'vulnerable', on ? d.boost : d.vulnerable);
-            break;
-        case '07':
-            if (!target.hp) r.draw(d.draw);
+            r.deposit(d.chips);
+            wager(r, task, shot, d);
             break;
         case '09':
-            if (s.lit.length === SUITS.length && r.advance()) r.damage(slot, damage, d.id, mode);
+            if (s.lit.length === SUITS.length && r.advance().full)
+                r.damage(slot, damage, d.id, mode);
             break;
-        case '11':
-            if (mode === 'history') {
-                const attacks = b.hand.filter((c) => suitCard(c.kind)!.type === 'attack');
-                if (attacks.length) r.temporary(r.pick(attacks).kind);
-            } else s.stack.push({ step: 'copy', filter: 'attack', draw: 0 });
+        case '10':
+            if (s.ticket) s.ticket.riders.push({ kind: d.id, damage: d.boost });
             break;
         case '18':
             s.stack.push({ step: 'replay', index: 0, focus: slot });
             break;
         case '20':
-            s.stack.push({ step: 'copy', filter: 'basic', draw: 0 });
+            s.turn.guardIncome += d.chips;
             break;
         case '28':
             move('back');
+            break;
+        case '29':
+            s.turn.reduction += d.reduction;
+            break;
+        case '34':
+            s.encoreEnergy += d.energy;
+            s.encoreDraw += d.draw;
             break;
         case '36':
             if (shot.colors >= 2) s.preventHits++;
             if (shot.colors >= 3) s.nextExtra++;
             break;
         case '38':
+            if (d.upgraded && on) {
+                r.draw(d.bonus);
+                move('forward');
+            } else {
+                r.draw(d.draw);
+                r.advance();
+                if (on) r.draw(d.boost);
+            }
+            break;
+        case '39':
             r.draw(d.draw);
-            r.advance();
-            if (on) r.draw(d.boost);
+            if (s.ticket) {
+                r.block(d.block, d.id, activeCard);
+                s.ticket.rescues++;
+            }
             break;
-        case '39': {
-            const first = r.draw(d.draw)[0];
-            if (first) r.temporary(first.kind);
-            break;
-        }
         case '40': {
             const old = ids();
             for (const card of r.draw(d.draw)) r.dye(card, s.face);
-            if (on) s.stack.push({ step: 'dye', ids: old, count: d.dye, color: s.face, draw: 0 });
+            if (on && !s.gamble)
+                s.stack.push({ step: 'dye', ids: old, count: d.dye, color: s.face, draw: 0 });
             break;
         }
         case '41':
             r.draw(d.draw);
-            if (on) s.nextDraw += d.next;
             break;
         case '42':
             if (on) {
@@ -128,75 +148,97 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             }
             break;
         case '43':
-            if (!s.turn.locked) {
+            if (!s.gamble && !s.turn.locked) {
                 r.advance();
                 if (r.active) r.advance();
                 if (on) r.draw(d.draw);
             }
             break;
         case '44':
-            move('forward', draw, 0, true);
+            s.stack.push({ step: 'retain' });
             break;
         case '45':
             r.draw(d.draw);
-            if (b.hand.filter((c) => effectiveSuit(s, c) === s.face).length >= 3)
+            if (!s.gamble && b.hand.filter((c) => effectiveSuit(s, c) === s.face).length >= 3)
                 r.energy(d.energy);
             break;
         case '46':
-            s.stack.push({ step: 'show', draw: d.draw, energy: d.energy });
+            r.draw(d.draw);
+            rollAndSettle(r, false, d.boost);
             break;
         case '47':
-            move('forward', d.draw, shot.turned ? d.energy : 0);
+            r.energy(d.energy);
+            s.debt += d.debt;
             break;
         case '51': {
-            const extinguished = s.lit.length - 1;
+            if (s.gamble) break;
+            const extinguished = Math.max(0, s.lit.length - 1);
             s.lit = [s.face];
             r.energy(extinguished * d.energy);
             r.draw(extinguished * d.draw);
             break;
         }
         case '53':
-            r.draw(d.draw);
-            for (const card of cardPairs(b.hand).singles) r.temporary(card.kind);
+            executeWager(r, d, shot.wager, mode);
             break;
         case '54':
-            s.turn.wheels++;
+            if (!s.gamble) s.turn.wheels.push(d.id);
             break;
         case '55':
-            if (on) for (const index of r.living) r.status(index, 'weak', d.boost);
-            else r.status(slot, 'weak', d.weak);
+            r.status(slot, 'weak', d.weak);
             break;
         case '56':
             r.status(slot, 'weak', d.weak);
-            if (on) for (const card of b.hand) r.dye(card, s.face);
-            else s.stack.push({ step: 'dye', ids: ids(), count: d.dye, color: s.face, draw: 0 });
+            if (!s.gamble) {
+                if (on) for (const card of b.hand) r.dye(card, s.face);
+                else
+                    s.stack.push({ step: 'dye', ids: ids(), count: d.dye, color: s.face, draw: 0 });
+            }
             break;
         case '57':
             r.advance();
             if (on) for (const index of r.living) r.status(index, 'weak', d.weak);
             break;
         case '58':
-            s.stack.push({ step: 'dye', ids: ids(), count: d.dye, draw });
+            if (!s.gamble)
+                s.stack.push({ step: 'dye', ids: ids(), count: d.dye, draw: on ? d.draw : 0 });
+            break;
+        case '59':
+            r.deposit(d.chips);
+            wager(r, task, shot, d);
             break;
         case '60':
-            s.stack.push({ step: 'copy', filter: 'action', draw: d.draw });
+            r.draw(d.draw);
+            wager(r, task, shot, d);
+            break;
+        case '61':
+            if (mode === 'copy' || mode === 'history') {
+                if (shot.spendWeak) spendWeak(r, slot, d.id, mode);
+            } else if (r.enemies[slot]?.hp && r.enemies[slot].weak && task.owner)
+                s.stack.push({
+                    step: 'spend-weak',
+                    owner: task.owner,
+                    kind: d.id,
+                    target: slot,
+                    mode,
+                });
+            else r.record(task.owner, { spendWeak: false });
             break;
         case '62':
-            if (shot.colors >= 2)
+            if (allTargets(s, shot))
                 for (const index of r.living) r.status(index, 'vulnerable', d.vulnerable);
             else r.status(slot, 'vulnerable', d.vulnerable);
             break;
         case '64':
             r.draw(d.draw);
             if (on) r.energy(d.energy);
-            s.turn.attackCopies++;
+            if (!s.gamble) s.turn.attackCopies++;
             break;
         case '65':
-            r.status(slot, 'weak', d.weak);
-            if (on) r.status(slot, 'vulnerable', d.vulnerable);
-            move('back');
+            for (const index of r.living) r.status(index, 'weak', d.weak);
             break;
         case '71':
+            if (s.gamble) break;
             s.turn.locked = true;
             for (const card of b.hand) {
                 r.dye(card, s.face);

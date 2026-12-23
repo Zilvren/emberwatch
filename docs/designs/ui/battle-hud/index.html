@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/battle-hud/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE END · 战斗界面工艺评审</title>
+<style>
+:root{color-scheme:dark;--bg:#10131c;--brass:#dcb985;--stroke:#364055;--dim:#a8b1c4;--ivory:#f6ecd8}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ivory);font:14px/1.55 "Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1440px;width:96%;margin:0 auto;padding:18px 0 16px}
+header,nav,footer,.group,.keys{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header{border-bottom:1px solid #514737;padding-bottom:13px}
+h1{margin:0;font:600 22px SimSun,serif}h1 span{color:var(--brass);font:17px Georgia,serif;letter-spacing:.14em;padding-right:18px;margin-right:18px;border-right:1px solid #615441}
+small,footer{color:var(--dim);font-size:13px}
+nav{margin:14px 0}.group{gap:4px}
+button{font:inherit;cursor:pointer;color:#c5cedd;background:#171e2b;border:1px solid var(--stroke);padding:7px 15px;border-radius:3px;transition:background .13s}
+button:hover{background:#293347;color:white}button:focus-visible{outline:2px solid var(--ivory);outline-offset:2px}
+button[aria-pressed=true]{border-color:#bd9c6c;color:#ffe2af;background:#342c23}
+#table{overflow:auto}
+#grid{display:grid;grid-template-columns:104px repeat(4,minmax(175px,1fr));gap:6px;min-width:828px}
+.label{display:flex;align-items:center;justify-content:center;color:#d3dae7;font:16px SimSun,serif;background:#171c28;border-left:2px solid #535b69}
+.label:first-child{font:12px Georgia;color:#b79972;letter-spacing:.13em;border:0;background:transparent}
+.col{font:17px Georgia,SimSun,serif;border:0;background:transparent}
+.col b{color:var(--brass);font-family:Georgia;margin-right:12px}
+.cell{position:relative;overflow:hidden;display:block;padding:0;border-radius:0;border:0;min-height:0;background:#121929}
+.cell:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 1px #394150;pointer-events:none}
+.cell:hover:after{box-shadow:inset 0 0 0 2px #b4c3de}
+.cell[aria-pressed=true]:after{box-shadow:inset 0 0 0 2px #d3af77}
+.cell[aria-pressed=true]:before{content:'';z-index:2;position:absolute;right:6px;top:6px;background:#e6c78d;width:7px;height:7px;transform:rotate(45deg);box-shadow:0 0 0 1px #342c23}
+img{position:absolute;display:block;max-width:none;pointer-events:none}
+#picture{position:relative;aspect-ratio:8/5;margin:0 auto;width:min(100%,max(780px,calc(160vh - 310px)));outline:1px solid #48516a}
+#picture img{inset:0;width:100%;height:100%}
+#picture.compare img:not(:first-child){display:none}
+#picture.compare:after{position:absolute;content:'00 原版';right:12px;top:12px;color:#ffe2ae;background:#171b27;padding:6px 15px}
+footer{padding:14px 0 0}#status{color:#e4c794;letter-spacing:.04em}
+#press{touch-action:none;user-select:none}
+[hidden]{display:none!important}
+@media(max-width:850px){h1{font-size:18px}h1 span{font-size:14px}button{font-size:13px;padding:7px 10px}nav{gap:8px}#grid{grid-template-columns:76px repeat(4,185px)}.label{font-size:13px;z-index:3;position:sticky;left:0}.label:first-child{background:var(--bg)}}
+</style>
+<main>
+<header><h1><span>THE END</span>战斗界面 · 材质与图标</h1><small>04　 /　 EF3 地表夜战　 ·　 03B 站位　 ·　 同帧试配</small></header>
+<nav>
+<div class="group" id="sets"><button>00 原版</button><button>04A 细线</button><button>04B 切面</button><button>04C 护角</button><button>推荐组合</button></div>
+<div class="group" id="states"><button>开局 · 3 能量</button><button>出牌后 · 2 能量</button></div>
+<div class="group"><button id="details">部件对照</button><button id="full">整屏试配</button><button id="press" hidden>按住看原版</button></div>
+</nav>
+<section id="table"><div id="grid"></div></section>
+<section id="picture" hidden aria-label="当前组合的战斗全景"></section>
+<footer><span id="status"></span><span id="help"></span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ids=['00','04A','04B','04C'], names=['原版','细线','切面','护角'];
+// Viewports into the real 1440 x 900 captures. Only the requested widget changes.
+const rows=[
+ ['护盾与生命',[14,123,248,76],[[12,120,251,81]]],
+ ['敌人血条',[1146,470,224,90],[[835,532,222,84],[1147,466,222,91]]],
+ ['攻击意图',[854,225,184,92],[[873,229,146,83],[1187,189,144,82]]],
+ ['能量',[0,612,156,133],[[14,614,124,133]]],
+ ['结束回合',[1247,635,192,86],[[1259,638,181,88]]],
+ ['顶栏工具',[1106,2,306,58],[[1104,2,312,55]]]
+];
+let chosen=rows.map(()=>2), spent=true, full=false;
+const recommended=[2,2,2,2,1,1];
+const isRecommended=()=>chosen.every((v,i)=>v===recommended[i]);
+const file=n=>ids[n]+(spent?'-spent':'')+'.png';
+const tabs=(node,n)=>[...node.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===n));
+function fillTable(){
+ const grid=$('grid'); grid.replaceChildren();
+ function label(t){const node=document.createElement('div');node.className='label';node.textContent=t;grid.append(node)}
+ label('HUD   /   04');
+ ids.forEach((id,i)=>{const b=document.createElement('button');b.className='col';b.innerHTML='<b>'+id+'</b>'+names[i];b.onclick=()=>set(i);grid.append(b)});
+ rows.forEach(([title,[x,y,w,h]],i)=>{
+   label(title);
+   ids.forEach((id,j)=>{
+     const b=document.createElement('button');b.className='cell';b.style.aspectRatio=w+'/'+h;
+     b.setAttribute('aria-label',title+' '+id);b.title='选用 '+id+' 的'+title;
+     const img=new Image();img.src=file(j);img.alt='';img.style.cssText='width:'+144000/w+'%;left:'+(-100*x/w)+'%;top:'+(-100*y/h)+'%';
+     b.append(img);b.onclick=()=>{chosen[i]=j;sync()};grid.append(b);
+   })
+ })
+}
+function stage(){
+ const area=$('picture');area.replaceChildren();
+ const base=new Image();base.src=file(0);base.alt='当前游戏';area.append(base);
+ function add(n,x,y,w,h){
+    if(!n)return;
+    const img=new Image();img.src=file(n);img.alt='';
+    img.style.clipPath='inset('+[y/9,(1440-x-w)/14.4,(900-y-h)/9,x/14.4].map(p=>p+'%').join(' ')+')';
+    area.append(img);
+ }
+ if(isRecommended()){
+    const img=new Image();img.src='recommended'+(spent?'-spent':'')+'.png';img.alt='推荐组合';area.append(img);
+ }
+ else if(chosen.every(i=>i===chosen[0]))add(chosen[0],0,0,1440,900);
+ else rows.forEach((r,i)=>r[2].forEach(rect=>add(chosen[i],...rect)));
+}
+function sync(){
+ tabs($('sets'),isRecommended()?4:chosen.every(i=>i===chosen[0])?chosen[0]:-1);
+ tabs($('states'),Number(spent));
+ $('details').setAttribute('aria-pressed',!full);$('full').setAttribute('aria-pressed',full);
+ $('table').hidden=full;$('picture').hidden=$('press').hidden=!full;
+ document.querySelectorAll('.cell').forEach((b,i)=>b.setAttribute('aria-pressed',chosen[Math.floor(i/4)]===i%4));
+ if(full)stage();
+ $('status').textContent=rows.map(([name],i)=>name+' '+(chosen[i]?ids[chosen[i]].slice(-1):'原版')).join('　');
+ $('help').textContent=full?'按住空格对照原版　·　按 0 至 3 切换整套':'每行选一格，再点「整屏试配」　·　点列名选用整套';
+}
+function set(i){if(i===4){chosen=recommended.slice();full=true}else chosen.fill(i);sync()}
+[...$('sets').children].forEach((b,i)=>b.onclick=()=>set(i));
+[...$('states').children].forEach((b,i)=>b.onclick=()=>{spent=!!i;fillTable();sync()});
+$('details').onclick=()=>{full=false;sync()};$('full').onclick=()=>{full=true;sync()};
+function compare(active){$('picture').classList.toggle('compare',active)}
+$('press').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);compare(true)};
+$('press').onlostpointercapture=()=>compare(false);
+window.onblur=()=>compare(false);
+window.onkeydown=e=>{if(e.code==='Space'&&full){e.preventDefault();compare(true)}if(/^[0123]$/.test(e.key))set(+e.key)};
+window.onkeyup=e=>{if(e.code==='Space')compare(false)};
+fillTable();sync();
+</script>
+</html>

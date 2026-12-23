@@ -53,6 +53,12 @@ function validateSuitData(input) {
         'vulnerable',
         'dye',
         'energy',
+        'chips',
+        'stake',
+        'odds',
+        'dualOdds',
+        'reduction',
+        'debt',
     ];
     const fields = new Set([
         'code',
@@ -61,6 +67,7 @@ function validateSuitData(input) {
         'rarity',
         'text',
         'upText',
+        'suit',
         'starter',
         'all',
         'target',
@@ -78,6 +85,7 @@ function validateSuitData(input) {
         requireValue(typeof row.name === 'string' && row.name.trim().length > 0, 'name ' + code);
         requireValue(typeof row.text === 'string' && row.text.trim().length > 0, 'text ' + code);
         requireValue(row.cost !== undefined, 'cost ' + code);
+        requireValue(row.suit === undefined || row.suit === null || ['♠', '♦', '♣', '♥'].includes(row.suit), 'suit ' + code);
         for (const key of Object.keys(row))
             requireValue(fields.has(key), 'unrecognized parameter ' + code + '.' + key);
         for (const key of stats) {
@@ -89,9 +97,13 @@ function validateSuitData(input) {
                 'stat ' + code + '.' + key
             );
         }
-        if (row.starter)
+        if (code === 'B1' || code === 'B2')
+            requireValue(row.starter === 5, 'neutral starter ' + code);
+        else if (row.starter !== undefined)
             requireValue(
-                row.starter.length === 4 && row.starter.every((n) => Number.isInteger(n) && n >= 0),
+                Array.isArray(row.starter) &&
+                    row.starter.length === 4 &&
+                    row.starter.every((n) => Number.isInteger(n) && n >= 0),
                 'starter ' + code
             );
     }
@@ -101,29 +113,40 @@ function validateSuitData(input) {
     try {
         const { SUITS, SUIT_CARDS, SUIT_POOL, SUIT_STARTER, suitCard, upgradedKind } =
             module('SuitCards');
-        requireValue(SUIT_CARDS.length === 164 && SUIT_POOL.length === 72, 'catalog count');
-        for (const suit of SUITS) {
+        requireValue(SUIT_CARDS.length === 152 && SUIT_POOL.length === 72, 'catalog count');
+        requireValue(
+            Object.keys(SUIT_STARTER).length === 4 &&
+                SUIT_STARTER.suit_b1 === 5 &&
+                SUIT_STARTER.suit_b2 === 5 &&
+                suitCard('suit_b1').suit === null &&
+                suitCard('suit_b2').suit === null,
+            'neutral starter distribution'
+        );
+        for (const [type, count] of [['attack',22],['skill',34],['power',15],['joker',1]]) {
+            requireValue(SUIT_POOL.map(suitCard).filter(card=>card.type===type).length===count,'reward type '+type);
+        }
+        const distribution = [[2, 4, 3], [2, 5, 1], [3, 6, 3], [3, 4, 3], [14, 13, 6]];
+        const colors = [...SUITS, null];
+        for (const [i, suit] of colors.entries()) {
             const same = SUIT_POOL.map(suitCard).filter((c) => c.suit === suit);
-            for (const [rarity, expected] of [
-                ['common', 6],
-                ['rare', 8],
-                ['scarce', 4],
-            ]) {
+            for (const [j, rarity] of ['common', 'rare', 'scarce'].entries()) {
                 requireValue(
-                    same.filter((c) => c.rarity === rarity).length === expected,
+                    same.filter((c) => c.rarity === rarity).length === distribution[i][j],
                     suit + ' ' + rarity
                 );
             }
             const starters = Object.keys(SUIT_STARTER).filter((k) => suitCard(k).suit === suit);
             requireValue(
-                starters.reduce((n, k) => n + SUIT_STARTER[k], 0) === 3,
+                starters.reduce((n, k) => n + SUIT_STARTER[k], 0) ===
+                    (suit === null ? 10 : suit === '♠' || suit === '♣' ? 1 : 0),
                 'starter count ' + suit
             );
         }
         for (const kind of [...Object.keys(SUIT_STARTER), ...SUIT_POOL]) {
             const upgrade = suitCard(upgradedKind(kind));
             requireValue(
-                upgrade && upgrade.upgraded && upgrade.code === suitCard(kind).code,
+                upgrade && upgrade.upgraded && upgrade.code === suitCard(kind).code &&
+                    upgrade.suit === suitCard(kind).suit,
                 'missing upgrade ' + kind
             );
         }
@@ -165,7 +188,7 @@ function validateSuitData(input) {
         );
         const { FOUR_SUIT_SCENARIO: chapter } = module('GameScenario');
         requireValue(
-            chapter.maxHealth === config.startingHealth && chapter.version === 2,
+            chapter.maxHealth === config.startingHealth && chapter.version === module('SuitExpedition').SUIT_VERSION,
             'chapter integration'
         );
     } catch (error) {

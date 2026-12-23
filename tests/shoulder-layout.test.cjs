@@ -11,7 +11,7 @@ const asset = (file) => resolve(__dirname, '../assets', file);
 const load = createLoader();
 const { battleWindowLayout } = load(asset('game/presentation/ui/BattleWindowLayout.ts'));
 const { battleStatusLayout } = load(asset('game/presentation/ui/StatusBarLayout.ts'));
-const { shoulderHero, shoulderOpponent, sculptTiles } = load(
+const { battleRelicBarLayout, shoulderHero, shoulderOpponent, sculptTiles } = load(
     asset('game/presentation/actors/ShoulderComposition.ts')
 );
 const hand = JSON.parse(readFileSync(asset('prefabs/cards/HandCard.prefab'), 'utf8'));
@@ -75,15 +75,18 @@ const windows = [
     [360, 800],
     [390, 844],
 ];
-test('the battle rail keeps the current round centered and the three utilities clear of deck and dice', () => {
+test('the battle rail hides save, day, supplies and round while keeping deck and the three utilities clear', () => {
     for (const [width, height] of windows) {
         const f = battleWindowLayout(width, height);
         const grid = battleStatusLayout(f.width);
-        assert.equal(grid.round.x, 0);
+        assert.equal(grid.round.width, 0);
         assert.equal(grid.utilities.length, 3);
         const [save, day, supplies, hp, deck] = grid.sections;
+        assert.equal(save.width, 0);
+        assert.equal(day.width, 0);
+        assert.equal(supplies.width, 0);
         assert.equal(hp.width, 0);
-        const items = [day, supplies, save, grid.round, deck, ...grid.utilities];
+        const items = [deck, ...grid.utilities];
         for (const [i, item] of items.entries()) {
             const left = item.x - item.width / 2;
             assert.ok(left >= -grid.width / 2 + grid.padding - 0.001);
@@ -115,6 +118,23 @@ test('shoulder camera keeps the raised card and head at the C reference position
     }
 });
 
+test('03B keeps the throw lane clear and scales normal sculptures independently of hit areas', () => {
+    const f = battleWindowLayout(1440, 900);
+    const die = require('../assets/game/core/content/starting-relic-art.json').four_suit_die_roll;
+    for (const [a, b] of pairs) {
+        const near = shoulderOpponent(f, a, 0, true);
+        const far = shoulderOpponent(f, b, 1, true);
+        assert.ok(near.x - near.width / 2 > die.dieSize * die.displayScale / 2);
+        assert.ok(far.ground - near.ground >= 60);
+        assert.ok(near.targetHeight > near.height + near.clearance + 30);
+        assert.ok(far.targetHeight > far.height + far.clearance + 30);
+    }
+    const height = id => shoulderOpponent(f, id, 0, false).height;
+    assert.ok(Math.abs(height('s01') - 900 * .288 * .90) < .01);
+    assert.ok(Math.abs(height('e01') - 900 * .341) < .01);
+    assert.ok(Math.abs(height('b05') - 900 * .382) < .01);
+});
+
 test('all single, elite, boss and paired targets clear the HUD and the aimed hand', () => {
     const groups = [...Object.keys(enemies).map((id) => [id]), ...pairs];
     for (const [w, h] of windows) {
@@ -126,6 +146,10 @@ test('all single, elite, boss and paired targets clear the HUD and the aimed han
             for (const p of poses) {
                 const where = w + ' ' + group.join('/');
                 assert.ok(p.height > 100 && p.width > 100, where + ' visible size');
+                assert.equal(p.vitalsX, p.x, where + ' centered name and health');
+                assert.ok(p.vitalsY < p.ground, where + ' meter below enemy');
+                assert.ok(p.intentY >= p.ground + p.height + p.clearance + 28 * f.intentScale,
+                    where + ' intent above head');
                 assert.ok(
                     p.targetWidth >= p.width && p.targetHeight > p.height,
                     where + ' body coverage'
@@ -159,8 +183,11 @@ test('portrait: the face and held card clear the controls and the nearest live e
         const faceBottom = top - hero.height * .19;
         const meter = 31 * f.meterScale;
         const where = 'height ' + height;
-        assert.ok(hero.vitalsY - meter > top || hero.vitalsY + meter < faceBottom, where + ' face vs HP');
-        assert.ok(hero.vitalsY + 54 * f.meterScale < height / 2 - 255, where + ' HP vs compass');
+        const relics = battleRelicBarLayout(f);
+        assert.ok(relics.y + relics.slotSize / 2 < height / 2 - 78, where + ' relic bar below top bar');
+        assert.ok(relics.y - relics.slotSize / 2 > hero.vitalsY + meter, where + ' relic bar above HP');
+        assert.ok(hero.vitalsY - meter > top, where + ' HP above hero head');
+        assert.ok(hero.vitalsY + meter < height / 2 - 78, where + ' HP below top bar');
         assert.ok(faceBottom > f.pileY + 66 * f.controlScale, where + ' face vs draw pile');
         assert.ok(hero.vitalsY - meter > f.pileY + 66 * f.controlScale, where + ' HP vs draw pile');
         const front = shoulderOpponent(f, 's01', 0, true);
@@ -212,7 +239,8 @@ test('portrait controls grow into unused space while aimed cards keep a clear re
         const f = battleWindowLayout(width, height);
         assert.equal(f.portrait, 0);
         assert.equal(f.handScale, .93);
-        assert.equal(f.turnScale, 1);
+        assert.equal(f.turnScale, .84);
+        assert.equal(f.energyScale, .86);
         assert.equal(f.controlScale, 1);
         assert.equal(f.meterScale, 1);
         assert.equal(f.intentScale, 1);

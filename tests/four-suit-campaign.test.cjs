@@ -40,19 +40,21 @@ function atFire() {
     return g;
 }
 
-test('the four-suit expedition has twelve balanced physical starters and four separate 6/8/4 rewards', () => {
+test('the four-suit expedition has ten neutral starters, two profession starters and 39 suited rewards', () => {
     const g = start();
     assert.equal(g.maxHealth, 64);
     assert.equal(g.cards.length, 12);
     assert.equal(g.discoveryPool.length, 72);
     assert.equal(new Set(g.cards.map((c) => c.id)).size, 12);
     assert.deepEqual(g.discoveryPool, SUIT_POOL);
-    for (const suit of ['♠', '♦', '♣', '♥']) {
+    assert.equal(g.cards.filter((c) => suitCard(c.kind).suit === null).length, 10);
+    const distribution = [[2, 4, 3], [2, 5, 1], [3, 6, 3], [3, 4, 3], [14, 13, 6]];
+    for (const [index, suit] of ['♠', '♦', '♣', '♥', null].entries()) {
         const picks = SUIT_POOL.map(suitCard).filter((d) => d.suit === suit);
-        assert.equal(g.cards.filter((c) => suitCard(c.kind).suit === suit).length, 3);
+        assert.equal(g.cards.filter((c) => suitCard(c.kind).suit === suit).length, suit === null ? 10 : suit === '♠' || suit === '♣' ? 1 : 0);
         assert.deepEqual(
             ['common', 'rare', 'scarce'].map((r) => picks.filter((c) => c.rarity === r).length),
-            [6, 8, 4]
+            distribution[index]
         );
     }
     for (const k of [...SUIT_POOL, ...Object.keys(SUIT_STARTER)]) {
@@ -62,7 +64,8 @@ test('the four-suit expedition has twelve balanced physical starters and four se
     ok(g.startPreviewEncounter('s03'));
     assert.equal(g.battle.hand.length, 6);
     assert.equal(g.battle.stamina, 3);
-    assert.equal(suitCard(g.battle.hand[0].kind).suit, g.battle.suit.face);
+    const face = g.battle.suit.face;
+    assert.equal(suitCard(g.battle.hand[0].kind).suit, face === '♠' || face === '♣' ? face : null);
     assert.equal(g.battle.suit.lit.length, 1);
 });
 
@@ -81,8 +84,10 @@ test('all four tiers deal the documented opening and never use unspent stamina i
             assert.equal(g.battle.stamina, expected);
             ok(g.endTurn());
         }
-        assert.equal(g.battle.suit.lit.length, 4);
+        assert.ok(g.battle.suit.lit.length >= 1 && g.battle.suit.lit.length <= 4);
         assert.equal(g.battle.suit.rounds, 0);
+        // A natural roll may repeat; only a genuinely ready wheel settles on the next turn.
+        g.battle.suit.lit = ['♠','♦','♣','♥'];
         ok(g.endTurn());
         assert.equal(g.battle.suit.rounds, 1);
         assert.equal(g.battle.hand.length, 6);
@@ -165,7 +170,7 @@ test('the fire action is durable, cannot be doubled, and supplies survive a succ
     reopen(cut);
 });
 
-test('v2 reads only settled persistent progress from v1, leaving live and previous bytes intact', () => {
+test('v5 reads settled persistent progress from the classic slot, leaving live and previous bytes intact', () => {
     const storage = store();
     const old = new SaveRepository(storage);
     const v1 = new GameSession(88, old, previous);
@@ -174,7 +179,7 @@ test('v2 reads only settled persistent progress from v1, leaving live and previo
     const slot = new FourSuitSaves(storage);
     const session = new GameSession(29, slot, campaign);
     assert.ok(session.restored);
-    assert.equal(session.view.scenario.version, 2);
+    assert.equal(session.view.scenario.version, 5);
     assert.deepEqual(session.view.campSkills, ['footing']);
     assert.equal(session.view.supplies, v1.view.supplies);
     assert.equal(session.view.health, campaign.maxHealth);
@@ -329,4 +334,71 @@ test('the trial loadout is a separate content snapshot and never replaces the tw
         false
     );
     assert.throws(() => previewSuitCard('missing-kind'));
+});
+
+test('Version 5 migrates the latest previous camp while preserving older active trip bytes', () => {
+    const hash = (value, seed = 2166136261) => {
+        let n = seed;
+        for (let i = 0; i < value.length; i++) n = Math.imul(n ^ value.charCodeAt(i), 16777619);
+        return (n >>> 0).toString(16);
+    };
+    for (const version of [2, 3, 4]) {
+        const key = 'the-end.run.four-suit.v' + (version - 1);
+        const storage = store(), codec = new SaveRepository(storage, key);
+        const g = new GameSession(88, codec, campaign);
+        ok(g.execute({ type: 'learn-camp-skill', id: 'footing' }));
+        const { checksum, ...body } = JSON.parse(storage.getItem(key));
+        body.state.scenarioVersion = version;
+        body.rulesHash = body.catalogHash = hash('[]', version);
+        const old = JSON.stringify({ ...body, checksum: hash(JSON.stringify(body)) });
+        storage.setItem(key, old);
+        const restored = new GameSession(19, new FourSuitSaves(storage), campaign);
+        assert.ok(restored.restored);
+        assert.equal(restored.view.scenario.version, 5);
+        assert.deepEqual(restored.view.campSkills, ['footing']);
+        assert.equal(storage.getItem(key), old);
+
+        const live = store(), oldRepo = new SaveRepository(live, key);
+        const run = new GameSession(88, oldRepo, campaign);
+        ok(run.execute({ type: 'start', tier: 'standard' }));
+        const { checksum: ignored, ...trip } = JSON.parse(live.getItem(key));
+        trip.state.scenarioVersion = version;
+        trip.state.cards[0].kind = 'suit_b1_s';
+        const preserved = JSON.stringify({ ...trip, checksum: hash(JSON.stringify(trip)) });
+        live.setItem(key, preserved);
+        if (version === 3) live.setItem('the-end.run.four-suit.v1', old);
+        const fresh = new GameSession(19, new FourSuitSaves(live), campaign);
+        assert.equal(fresh.restored, false);
+        assert.equal(live.getItem(key), preserved);
+    }
+});
+
+test('A saved 59 amount prompt and a natural-round 39 rescue resume with one receipt, payment and reveal',()=>{
+    const g=start(47);
+    ['59_plus','39_plus','10_plus','03'].forEach((code,i)=>g.cards[i].kind='suit_'+code);
+    ok(g.startPreviewEncounter('s01'));
+    const b=g.battle;
+    const wanted=['suit_59_plus','suit_39_plus','suit_10_plus','suit_03'];
+    const pile=[...b.hand,...b.draw,...b.discard];
+    b.hand=wanted.map(kind=>pile.find(c=>c.kind===kind));b.draw=pile.filter(c=>!b.hand.includes(c));b.discard=[];
+    ok(g.play(b.hand[0].id));assert.equal(b.suit.pot,2);assert.equal(b.suit.choice.amount.max,2);
+    const first=reopen(g);
+    ok(first.resolveCombatChoice('amount:2'));ok(first.resolveCombatChoice('colors:♠♦'));
+    const firstBattle=first.battle;
+    assert.equal(firstBattle.suit.pot,0);assert.equal(firstBattle.suit.ticket.entries[0].amount,2);
+    ok(first.play(firstBattle.hand.find(c=>c.kind==='suit_39_plus').id));
+    ok(first.play(firstBattle.hand.find(c=>c.kind==='suit_10_plus').id));
+    assert.equal(firstBattle.suit.ticket.rescues,1);assert.equal(firstBattle.suit.ticket.riders.length,1);
+    const {Random}=game('core/Random');
+    const seedFor=face=>{for(let seed=1;seed<0xffffffff;seed+=9973)if(new Random(seed).int(0,3)===face)return seed;throw Error('roll seed');};
+    firstBattle.suit.rng.roll=seedFor(2);firstBattle.suit.rng.rescue=seedFor(0);
+    ok(first.endTurn());assert.equal(first.battle.turn,2);
+    assert.match(first.battle.suit.choice.title,/落空/);assert.equal(first.battle.suit.face,'♣');
+    assert.ok(first.battle.suit.stack.some(t=>t.step==='dawn'));
+    const again=reopen(first);
+    ok(first.resolveCombatChoice('rescue'));ok(again.resolveCombatChoice('rescue'));
+    assert.deepEqual(first.exportState(),again.exportState());
+    assert.equal(again.battle.suit.pot,2);assert.equal(again.battle.suit.lastWager.outcome,'refund');
+    assert.equal(again.battle.suit.ticket,undefined);assert.equal(again.battle.hand.length,5);
+    assert.equal(again.resolveCombatChoice('rescue').ok,false);
 });

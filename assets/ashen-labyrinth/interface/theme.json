@@ -2,27 +2,27 @@
   "version": 1,
   "name": "ashen-labyrinth",
   "colors": {
-    "canvas": "#1e1a26",
-    "paper": "#2b2634",
-    "paperShade": "#393240",
-    "paperSelected": "#42334c",
-    "ink": "#f4e6d3",
-    "muted": "#c4b5c8",
-    "line": "#776579",
-    "lineSoft": "#504554",
-    "ochre": "#d3b286",
-    "olive": "#a4b49f",
-    "brown": "#947255",
-    "danger": "#f2aa8e",
-    "disabled": "#312833"
+    "canvas": "#18171c",
+    "paper": "#232127",
+    "paperShade": "#2c2930",
+    "paperSelected": "#382c21",
+    "ink": "#f4ebd9",
+    "muted": "#b5ada4",
+    "line": "#a68b65",
+    "lineSoft": "#6b5a46",
+    "ochre": "#d9ba82",
+    "olive": "#9dad97",
+    "brown": "#8f6f52",
+    "danger": "#d88a7c",
+    "disabled": "#201f24"
   },
   "paintedControls": {
-    "normal": "#f5eff2",
-    "hover": "#ffffff",
-    "focus": "#ffffff",
-    "pressed": "#d7c8d4",
-    "disabled": "#a69aaa",
-    "ink": "#382b3b"
+    "normal": "#f4ebd9",
+    "hover": "#fff5e0",
+    "focus": "#fff5e0",
+    "pressed": "#d8c4a3",
+    "disabled": "#8c847c",
+    "ink": "#2b221a"
   },
   "button": {
     "height": 48,
@@ -30,55 +30,55 @@
     "largeHeight": 54,
     "paddingX": 16,
     "fontSize": 18,
-    "lineWidth": 1.1,
+    "lineWidth": 1.15,
     "pressOffset": 2,
     "pressScale": 0.99,
     "pressDuration": 0.09,
-    "focusLine": "#e4c493",
-    "disabledFill": "#34303d",
-    "disabledLine": "#53495a",
-    "disabledText": "#b2a5b6",
+    "focusLine": "#ebd09c",
+    "disabledFill": "#201f24",
+    "disabledLine": "#4d4746",
+    "disabledText": "#a8a098",
     "variants": {
       "primary": {
-        "fill": "#c7a779",
-        "hover": "#e0c092",
-        "pressed": "#b38f63",
-        "line": "#d9bc92",
-        "activeLine": "#f3d2a0",
-        "text": "#211923"
+        "fill": "#382c21",
+        "hover": "#4b3a2b",
+        "pressed": "#2c221a",
+        "line": "#d9ba82",
+        "activeLine": "#f2d59e",
+        "text": "#f7eedb"
       },
       "secondary": {
-        "fill": "#332b3b",
-        "hover": "#4a3b52",
-        "pressed": "#413447",
-        "line": "#8b7485",
-        "activeLine": "#c1a5be",
-        "text": "#f0dfd0"
+        "fill": "#232127",
+        "hover": "#312d33",
+        "pressed": "#1b1a1f",
+        "line": "#8c765a",
+        "activeLine": "#d4b47e",
+        "text": "#eae1d3"
       },
       "quiet": {
-        "fill": "#2b2634",
-        "hover": "#41374a",
-        "pressed": "#4b3c52",
-        "line": "#5f5263",
-        "activeLine": "#c2a997",
-        "text": "#eddecb"
+        "fill": "#1d1c21",
+        "hover": "#2e2926",
+        "pressed": "#25211f",
+        "line": "#615447",
+        "activeLine": "#c4a574",
+        "text": "#dfd6c7"
       },
       "danger": {
-        "fill": "#55393d",
-        "hover": "#754c4e",
-        "pressed": "#674344",
-        "line": "#9c6b67",
-        "activeLine": "#d69985",
-        "text": "#f6e4d8"
+        "fill": "#3b2223",
+        "hover": "#502d2e",
+        "pressed": "#2d1a1b",
+        "line": "#ab6b60",
+        "activeLine": "#e29989",
+        "text": "#f6e5df"
       }
     },
-    "darkDisabledFill": "#34303d",
-    "darkDisabledLine": "#59505d",
-    "darkDisabledText": "#ada0af",
-    "darkQuietHover": "#4b3c50",
-    "darkQuietPressed": "#57445a",
-    "darkFocusLine": "#e4c493",
-    "darkQuietText": "#f0dfce"
+    "darkDisabledFill": "#201f24",
+    "darkDisabledLine": "#4d4746",
+    "darkDisabledText": "#a8a098",
+    "darkQuietHover": "#322b26",
+    "darkQuietPressed": "#27221e",
+    "darkFocusLine": "#ebd09c",
+    "darkQuietText": "#dfd6c7"
   },
   "card": {
     "width": 224,
@@ -106,7 +106,7 @@
     "statusSize": 11,
     "compactTitle": 17.5,
     "compactBody": 13.4,
-    "compactType": 9.8,
+    "compactType": 10.4,
     "compactDescription": 12.2,
     "compactStatus": 9.5
   },
@@ -120,8 +120,8 @@
     "lineHeight": 30,
     "subtitleSize": 14,
     "lineWidth": 1.1,
-    "backdrop": "#1b1622",
-    "backdropAlpha": 180
+    "backdrop": "#111015",
+    "backdropAlpha": 196
   },
   "hud": {
     "height": 76,
@@ -202,10 +202,10 @@
       "refreshStatusLabelColor3": "#555d47"
     },
     "SupplyBagLayout": {
-      "layoutSupplyBagGridFillColor": "#23292d",
-      "layoutSupplyBagGridFillColor2": "#332e27",
-      "layoutSupplyBagGridStrokeColor": "#4c5457",
-      "layoutSupplyBagGridStrokeColor2": "#6c5b42"
+      "layoutSupplyBagGridFillColor": "#202026",
+      "layoutSupplyBagGridFillColor2": "#2c241d",
+      "layoutSupplyBagGridStrokeColor": "#59534d",
+      "layoutSupplyBagGridStrokeColor2": "#8a704f"
     },
     "SupplyBagPanel": {
       "moveHighlightStrokeColor": "#f2a294",
@@ -392,8 +392,8 @@
       "renderTicketColor2": "#f0ddc4"
     },
     "LabyrinthInterface": {
-      "installLabyrinthInterfaceLabelOutlineColor": "#1b141fe1",
-      "installLabyrinthInterfaceGraphFill": "#1b1622"
+      "installLabyrinthInterfaceLabelOutlineColor": "#121016e6",
+      "installLabyrinthInterfaceGraphFill": "#16151b"
     },
     "PlayerControls": {
       "tipTextColor": "#f9ebd4ff",
@@ -477,9 +477,9 @@
     "badgeY": 34,
     "flameWidth": 82,
     "weightWidth": 66,
-    "curtainDrop": 78,
-    "curtainWidth": 68,
-    "curtainHeight": 126,
+    "curtainDrop": 66.5,
+    "curtainWidth": 56,
+    "curtainHeight": 103,
     "artHeight": 230,
     "artOffset": 0,
     "dividerY": 272.5,

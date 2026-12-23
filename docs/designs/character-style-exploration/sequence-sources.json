@@ -1,7 +1,7 @@
 {
   "date": "2026-11-14",
   "status": "animation-review-candidate",
-  "master": "docs/designs/character-style-exploration/10-08-thin-outline.png",
+  "master": "art-source/spine08/character-style-master.png",
   "generator": "built-in image_gen",
   "layout": {
     "columns": 2,

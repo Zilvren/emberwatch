@@ -15,6 +15,7 @@ export function suitPileContext(
         current: turn.dye[entry.id],
         discount: turn.discounts[entry.id],
         temporary: entry.temporary,
+        retained: turn.retained.indexOf(entry.id) >= 0,
     };
 }
 
@@ -32,6 +33,8 @@ export function suitHandContext(
         temporary: entry.temporary,
         hint: encounterCardHint(b, entry),
         locked: b.suit.turn.locked,
+        gamble: b.suit.gamble,
+        retained: b.suit.turn.retained.indexOf(entry.id) >= 0,
         colors: b.suit.turn.colors.length,
         history: b.suit.history.length,
     };

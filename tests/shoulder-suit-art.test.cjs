@@ -138,5 +138,5 @@ test('a failed sheet can retry without refetching finished paintings', async () 
     );
     deliver(pending[0]);
     await retry;
-    assert.ok(suitIllustration('suit_b1_h_plus'));
+    assert.ok(suitIllustration('suit_b1_plus'));
 });

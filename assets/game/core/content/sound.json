@@ -5,7 +5,11 @@
         "battle": "labyrinth-battle.ogg",
         "draw": "draw-cards.wav",
         "discard": "discard-cards.wav",
-        "moth": "ash-moth-arrival.wav"
+        "moth": "ash-moth-arrival.wav",
+        "dieStrike": "die-strike.wav",
+        "dieBounce": "die-bounce.wav",
+        "dieTap": "die-tap.wav",
+        "dieSettle": "die-settle.wav"
     },
     "campfire": {
         "file": "campfire.wav",
@@ -16,6 +20,12 @@
         "exploration": 0.21,
         "battle": 0.15,
         "moth": 0.2,
+        "dieStrike": 0.235,
+        "dieBounce": 0.165,
+        "dieTap": 0.114,
+        "dieSettle": 0.078,
+        "dieFadeOut": 0.12,
+        "dieFadeIn": 0.36,
         "crossfade": 0.65,
         "cueWindow": 0.7,
         "cardWindow": 0.22,

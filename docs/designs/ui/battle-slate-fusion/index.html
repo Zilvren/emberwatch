@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/battle-slate-fusion/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE END · 远墙与门廊</title>
+<style>
+:root{color-scheme:dark;--paper:#eee8da;--line:#414859;--muted:#acb9ce;--gold:#e2c28e}
+*{box-sizing:border-box}
+body{margin:0;background:#0e121b;color:var(--paper);font:14px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(96vw,1440px,max(870px,calc(160vh - 300px)));margin:0 auto;padding:14px 0}
+header,nav,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:0 0 10px}
+h1{margin:0;font:600 21px SimSun,serif}
+h1 span{font:16px Georgia,serif;color:var(--gold);letter-spacing:.15em;border-right:1px solid #55596a;padding-right:16px;margin-right:16px}
+small{color:var(--muted);font-size:12px}nav{padding:11px 0}.bar{gap:4px}
+button,select{font:inherit;font-size:13px;color:#c8d2e0;border:1px solid #374257;border-radius:3px;padding:6px 12px;background:#171d28;cursor:pointer}
+button:hover,select:hover{border-color:#9eaaae;color:#fff}
+button[aria-pressed=true]{background:#33302b;color:#ffe0ad;border-color:#bd9a66}
+#picture{position:relative;aspect-ratio:8/5;--at:50%;outline:1px solid var(--line)}
+img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
+#picture img{position:absolute;inset:0;height:100%}
+#left{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+#rail{position:absolute;inset:0 auto 0 var(--at);height:100%;width:1px;background:#ffe0ad;box-shadow:0 1px 5px #090b12}
+#rail:after{content:"‹  ›";white-space:pre;position:absolute;top:50%;transform:translate(-50%,-50%);border:1px solid var(--gold);background:#171b23da;color:var(--gold);border-radius:20px;padding:4px 8px}
+input{width:100%;height:100%;margin:0;position:absolute;inset:0;opacity:0;cursor:ew-resize}
+#picture:focus-within{outline:2px solid var(--gold)}
+footer{padding-top:12px}strong{color:var(--gold);font:600 16px Georgia,SimSun,serif;letter-spacing:.04em}
+figure{margin:0 auto 14px;cursor:zoom-in;max-width:1000px}
+figure img{outline:1px solid var(--line)}
+figcaption{display:flex;align-items:center;gap:12px;padding:6px 0 8px;color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:760px){h1{font-size:18px}button,select{font-size:12px;padding:6px}#tabs button{padding:6px 7px}small{font-size:11px}figcaption{font-size:12px}}
+</style>
+<main>
+<header><h1><span>THE END</span>远墙与门廊</h1><small>02E × 02F　 /　 地表夜战　 ·　 01B 受光</small></header>
+<nav>
+<div class="bar" id="tabs"><button>02E</button><button>EF1</button><button>EF2</button><button>EF3</button><button>02F</button></div>
+<div class="bar" id="types"><button>单怪</button><button>双怪</button><button>纯背景</button></div>
+<div class="bar"><select id="compare" aria-label="选择对照图"><option value="-1">单张查看</option><option value="0">对照 02E</option><option value="4">对照 02F</option><option value="1">对照 EF1</option><option value="2">对照 EF2</option><option value="3">对照 EF3</option></select>
+<button id="all">三稿纵览</button></div>
+</nav>
+<section id="picture">
+<img id="right" alt=""><img id="left" hidden alt=""><div id="rail" hidden></div>
+<input id="cut" aria-label="左右拖动分界线" type="range" min="0" max="100" value="50" hidden>
+</section>
+<section id="gallery" hidden></section>
+<footer><span id="note"></span><small>按 1、2、3 切换新稿　 ·　 左右方向键逐张查看</small></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const names=['02E','EF1','EF2','EF3','02F'];
+const labels=['折角原稿','两道次门','一道次门','单门回纹','远墙原稿'];
+const notes=['连续门洞与柱头折线。','两道次门拉开间隔，远处渐隐。','中段保留一门，右侧换成浅凹墙板。','仅保留近处主入口，浮雕沿墙顶延伸。','简洁的长墙、层叠远景与贴地雾。'];
+let view=0, pick=2, overview=false;
+function src(i){
+  if(view!==2)return names[i]+(view===1?'-pair':'')+'.png';
+  return (i===0||i===4?'../battle-slate/slate-'+names[i][2]:'room-'+names[i])+'.png';
+}
+function show(i,all=false){
+  pick=i;overview=all;
+  if(+$('compare').value===pick)$('compare').value=-1;
+  const ref=+$('compare').value;
+  $('picture').hidden=all;$('gallery').hidden=!all;
+  $('all').setAttribute('aria-pressed',all);
+  [...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',!all&&j===pick));
+  [...$('types').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===view));
+  $('picture').style.aspectRatio=view===2?'16/9':'8/5';
+  for(const id of ['rail','left','cut'])$(id).hidden=ref<0;
+  if(all){
+    $('gallery').replaceChildren();
+    for(const n of [1,2,3]){
+      const f=document.createElement('figure');
+      f.innerHTML='<figcaption><strong>'+names[n]+'　'+labels[n]+'</strong>'+notes[n]+'</figcaption><img src="'+src(n)+'" alt="'+labels[n]+'">';
+      f.onclick=()=>{show(n);window.scrollTo(0,0)};
+      $('gallery').append(f);
+    }
+    $('note').textContent='点击任意一张放大查看';
+    return;
+  }
+  $('right').src=src(i);$('right').alt=labels[i];
+  if(ref>=0){$('left').src=src(ref);$('left').alt=labels[ref]}
+  $('note').innerHTML='<strong>'+(ref>=0?'左 '+names[ref]+'　/　右 ':'')+names[i]+'　'+labels[i]+'</strong>　'+notes[i];
+}
+[...$('tabs').children].forEach((b,i)=>b.onclick=()=>show(i));
+[...$('types').children].forEach((b,i)=>b.onclick=()=>{view=i;show(pick,overview)});
+$('all').onclick=()=>show(pick,!overview);
+$('compare').onchange=()=>show(+$('compare').value===pick?(pick===2?1:2):pick);
+$('cut').oninput=e=>$('picture').style.setProperty('--at',e.target.value+'%');
+document.onkeydown=e=>{
+ if(e.target.matches('select,input'))return;
+ if(/^[123]$/.test(e.key))show(+e.key);
+ else if(e.key==='ArrowRight'||e.key==='ArrowLeft')show((pick+(e.key==='ArrowRight'?1:4))%5);
+};
+show(2);
+</script>
+</html>

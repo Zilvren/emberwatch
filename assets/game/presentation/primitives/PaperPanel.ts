@@ -15,6 +15,7 @@ export class PaperPanel extends Component {
     @property(Sprite) artwork: Sprite | null = null;
     fieldStock = false;
     metalTrim = false;
+    primaryTrim = false;
     onEnable(): void {
         this.node.on(Node.EventType.SIZE_CHANGED, this.redraw, this);
         this.redraw();
@@ -33,10 +34,51 @@ export class PaperPanel extends Component {
         }
         const w = size.width / 2,
             h = size.height / 2,
-            r = this.corner;
+            r = Math.min(this.corner, w * 0.35, h * 0.35);
         g.fillColor = this.fill;
         g.strokeColor = this.line;
         g.lineWidth = this.lineWidth;
+        if (this.metalTrim) {
+            g.moveTo(-w + r, -h);
+            g.lineTo(w - r, -h);
+            g.lineTo(w, -h + r);
+            g.lineTo(w, h - r);
+            g.lineTo(w - r, h);
+            g.lineTo(-w + r, h);
+            g.lineTo(-w, h - r);
+            g.lineTo(-w, -h + r);
+            g.close();
+            g.fill();
+            g.stroke();
+            const inset = Math.min(4, h * 0.22);
+            const ir = Math.max(2, r - inset * 0.65);
+            g.strokeColor = this.innerLine;
+            g.lineWidth = 0.85;
+            g.moveTo(-w + inset, -h + inset + ir);
+            g.lineTo(-w + inset, h - inset - ir);
+            g.lineTo(-w + inset + ir, h - inset);
+            g.lineTo(w - inset - ir, h - inset);
+            g.lineTo(w - inset, h - inset - ir);
+            g.lineTo(w - inset, -h + inset + ir);
+            g.lineTo(w - inset - ir, -h + inset);
+            g.lineTo(-w + inset + ir, -h + inset);
+            g.close();
+            g.stroke();
+            if (this.primaryTrim && this.fill.a > 0 && size.width >= 88 && size.height >= 34) {
+                // Structural inward copper bevel brackets echoing BattleControls 'End Turn' stops.
+                const edgeX = w - Math.min(13, Math.max(8, size.width * 0.065));
+                const arm = Math.min(5.5, h * 0.26);
+                g.strokeColor = this.line;
+                g.lineWidth = 1.1;
+                for (const side of [-1, 1]) {
+                    g.moveTo(side * (edgeX - 3.5), arm);
+                    g.lineTo(side * edgeX, 0);
+                    g.lineTo(side * (edgeX - 3.5), -arm);
+                    g.stroke();
+                }
+            }
+            return;
+        }
         g.moveTo(-w + r, -h);
         g.lineTo(w - r, -h + 0.35);
         g.lineTo(w, -h + r);
@@ -48,22 +90,6 @@ export class PaperPanel extends Component {
         g.close();
         g.fill();
         g.stroke();
-        if (this.metalTrim) {
-            const inset = Math.min(5, h * .24);
-            g.strokeColor = this.innerLine;
-            g.lineWidth = .8;
-            g.moveTo(-w + inset, -h + inset + r);
-            g.lineTo(-w + inset, h - inset - r);
-            g.lineTo(-w + inset + r, h - inset);
-            g.lineTo(w - inset - r, h - inset);
-            g.lineTo(w - inset, h - inset - r);
-            g.lineTo(w - inset, -h + inset + r);
-            g.lineTo(w - inset - r, -h + inset);
-            g.lineTo(-w + inset + r, -h + inset);
-            g.close();
-            g.stroke();
-            return;
-        }
         if (this.fieldStock) {
             g.strokeColor = inkColor(pigment.PaperPanel.redrawGStrokeColor);
             g.lineWidth = 2;

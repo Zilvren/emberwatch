@@ -39,6 +39,7 @@ export interface UiState {
     entryTier: 'emergency' | 'low' | 'standard' | 'high';
     entryRelic: CampRelicId | undefined;
     campPage: CampPage | null;
+    classRelicOpen: boolean;
     stockPage: number;
     warehouseTab: WarehouseTab;
     warehouseKind: string;
@@ -74,6 +75,7 @@ export function initialUiState(): UiState {
         entryTier: 'standard',
         entryRelic: undefined,
         campPage: null,
+        classRelicOpen: false,
         stockPage: 0,
         warehouseTab: 'supplies',
         warehouseKind: '',

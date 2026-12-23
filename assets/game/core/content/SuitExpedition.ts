@@ -4,7 +4,7 @@ import { entryTier, type EntryTierId } from './EntryTiers';
 import balance from './suit-expedition.json';
 
 export const SUIT_BALANCE = freezeData(balance);
-export const SUIT_VERSION = 2;
+export const SUIT_VERSION = 5;
 export function isSuitScenario(scenario: Pick<GameScenario, 'id' | 'version'>): boolean {
     return scenario.id === 'ashen-labyrinth' && scenario.version === SUIT_VERSION;
 }

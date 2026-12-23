@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/camp-redesign/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>主界面重设计 · B / C' / BC 三选一决选评审 | THE END</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0c1018;
+  --panel: #141a24;
+  --gold: #dfc08a;
+  --gold-soft: #9c8159;
+  --paper: #f4ebd9;
+  --muted: #a9b2be;
+  --line: #2d3745;
+  --jade: #9ecfc2;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", SimSun, serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--paper);
+  font: 14px/1.6 "Microsoft YaHei", system-ui, sans-serif;
+}
+main {
+  width: min(96vw, 1760px);
+  margin: 0 auto;
+  padding: 20px 0 28px;
+}
+header, nav, footer, figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+header {
+  border-bottom: 1px solid #594b3b;
+  padding-bottom: 14px;
+}
+h1 {
+  margin: 0;
+  font: 600 clamp(20px, 1.5vw, 26px)/1.3 var(--serif);
+  letter-spacing: 0.06em;
+}
+h1 span {
+  font: 600 16px Georgia, serif;
+  color: var(--gold);
+  letter-spacing: 0.22em;
+  padding-right: 16px;
+  margin-right: 16px;
+  border-right: 1px solid #756249;
+}
+small, footer { color: var(--muted); font-size: 13px; }
+nav {
+  margin: 14px 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #222a36;
+}
+.group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+button, select {
+  font: inherit;
+  color: #d4dce4;
+  background: #161d28;
+  border: 1px solid #354152;
+  border-radius: 3px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+button:hover, select:hover, button:focus-visible {
+  color: #fff6e5;
+  border-color: var(--gold-soft);
+  background: #1f2735;
+}
+button[aria-pressed="true"] {
+  background: #352b20;
+  color: #ffe4b3;
+  border-color: var(--gold);
+}
+#gray[aria-pressed="true"], #hand[aria-pressed="true"], #scope-all[aria-pressed="true"] {
+  background: #1a2f2e;
+  color: var(--jade);
+  border-color: #6c9a8e;
+}
+a { color: var(--gold); text-underline-offset: 4px; text-decoration-color: #7d6746; }
+#grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+#grid.wide-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+figure {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+figure.is-base { border-color: #695741; }
+figure.is-fusion { border-color: #558578; }
+figcaption {
+  padding: 11px 15px;
+  border-bottom: 1px solid #222b38;
+}
+figcaption strong {
+  font: 600 18px var(--serif);
+  letter-spacing: 0.05em;
+}
+figcaption b {
+  font: 600 16px Georgia, serif;
+  color: var(--gold);
+  margin-right: 10px;
+}
+.card-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #080b12;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.card-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: filter 0.15s;
+}
+.card-meta {
+  padding: 11px 15px 13px;
+  color: #c2cad4;
+  font-size: 13px;
+  line-height: 1.55;
+  border-top: 1px solid #202834;
+}
+.card-meta em {
+  display: block;
+  font-style: normal;
+  color: var(--jade);
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+#detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+#detail.with-hand {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+#stage-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+#view {
+  position: relative;
+  width: min(100%, 1340px);
+  aspect-ratio: 1440 / 900;
+  --x: 50%;
+  background: #080b12;
+  border: 1px solid #384456;
+  overflow: hidden;
+  user-select: none;
+}
+#view[data-mode="mobile"] {
+  width: min(100%, 960px);
+  aspect-ratio: 844 / 390;
+}
+#view[data-mode="clean"] {
+  width: min(100%, 1340px);
+  aspect-ratio: 16 / 9;
+}
+#view img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+#left { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+#rule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: 1px;
+  background: #f5d89e;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+#rule::before {
+  content: "‹  ›";
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid #c9a770;
+  background: rgba(14, 18, 28, 0.9);
+  color: var(--gold);
+  font-size: 13px;
+  white-space: pre;
+}
+#cut {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.badge-tag {
+  position: absolute;
+  bottom: 12px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: rgba(10, 14, 22, 0.84);
+  border: 1px solid rgba(217, 186, 130, 0.48);
+  color: var(--paper);
+  pointer-events: none;
+}
+#tag-l { left: 12px; }
+#tag-r { right: 12px; }
+#hand-ref {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 12px;
+}
+#hand-ref h3 {
+  margin: 0 0 8px;
+  font: 600 15px var(--serif);
+  color: var(--gold);
+}
+#hand-ref img { width: 100%; height: auto; display: block; border: 1px solid #2b3340; }
+#hand-ref p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.info-strip {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+#copy { color: var(--paper); font-size: 13.5px; }
+#copy strong { color: var(--gold); font-family: var(--serif); margin-right: 8px; }
+.gray-on img.subject { filter: grayscale(1); }
+footer {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid #232c39;
+}
+[hidden] { display: none !important; }
+@media (max-width: 1120px) {
+  #grid, #grid.wide-3 { grid-template-columns: 1fr; }
+  #detail.with-hand { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main id="app">
+  <header>
+    <h1><span>THE END</span>主界面重设计 · B / C'（多职业修正）/ BC（融合版）三选一</h1>
+    <small>全职业通用 · 保留五大核心入口 · M3 幻想手绘环境 ＋ 04A 细线界面 ＋ 顶栏 B 渐隐 · 2026-12-23</small>
+  </header>
+
+  <nav>
+    <div class="group" id="picks">
+      <button data-pick="-1">总览</button>
+      <button data-pick="0">00 现版实机</button>
+      <button data-pick="1">B 晨雾林台</button>
+      <button data-pick="2">C' 拱廊整备桌</button>
+      <button data-pick="3">BC 悬廊星案（融合）</button>
+      <button id="scope-all" title="展开/收起首轮全部方案（含 A / D / 旧版 C）">展开首轮全部</button>
+    </div>
+    <div class="group" id="modes">
+      <button data-mode="desktop">桌面 1440×900</button>
+      <button data-mode="mobile">手机横屏 844×390</button>
+      <button data-mode="clean">纯景原画 16:9</button>
+    </div>
+    <div class="group">
+      <select id="against" aria-label="选择左侧对比稿"></select>
+      <button id="gray">灰度明度</button>
+      <button id="hand">手牌定稿参照</button>
+    </div>
+  </nav>
+
+  <section id="grid"></section>
+
+  <section id="detail" hidden>
+    <div id="stage-wrap">
+      <div id="view" data-mode="desktop">
+        <img id="right" class="subject" alt="">
+        <img id="left" class="subject" hidden alt="">
+        <div id="rule" hidden></div>
+        <span id="tag-l" class="badge-tag" hidden></span>
+        <span id="tag-r" class="badge-tag" hidden></span>
+        <input id="cut" type="range" min="2" max="98" value="50" hidden aria-label="拖动分界线对比两版">
+      </div>
+      <div class="info-strip">
+        <span id="copy"></span>
+        <span class="group">
+          <a id="open-img" href="#" target="_blank">打开当前原图</a>
+          <a href="finalists-desktop.jpg" target="_blank">决选桌面合页</a>
+          <a href="finalists-mobile.jpg" target="_blank">决选横屏合页</a>
+        </span>
+      </div>
+    </div>
+    <aside id="hand-ref" hidden>
+      <h3>固定参照 · 定稿手牌模板</h3>
+      <img src="../hand-template-final.png" alt="手牌模板定稿">
+      <p>核对主界面暗底（#252328 系）、细铜框、暖象牙宋体字（#F4EBD9）与手牌模板是否同源克制，不抢占场景主体。</p>
+    </aside>
+  </section>
+
+  <footer>
+    <span>独立概念试配 · 00 为当前 Web Desktop 实机，B / C' / BC 均为全职业通用设计 · 未改动游戏源码或正式规范</span>
+    <span>快捷键：0 总览 · 1–4 切 00 / B / C' / BC · M 桌面/横屏 · P 纯景/界面 · G 灰度</span>
+  </footer>
+</main>
+
+<script>
+const FINALISTS = [
+  {
+    id: '00',
+    title: '现版实机对照',
+    kind: 'base',
+    layout: '硬黑顶栏 ＋ 左侧集中浮标 ＋ 右侧门洞',
+    desc: '当前 Web Desktop 实机（D1 外墙＋方尖碑），作为画风、呼吸感与横屏布局的参照基线。',
+    files: { desktop: 'view/00-desktop.png', mobile: 'view/00-mobile.png', clean: 'art/00-clean.png' },
+  },
+  {
+    id: 'B',
+    title: '晨雾林台',
+    kind: 'finalist',
+    layout: '全露天 M3 高台营地 ＋ 疏散场景轻浮标',
+    desc: '全露天山崖石坪，五处物件全职业通用且间距充裕；延续“点营地物件进入”的沉浸感，偏冷月开阔石庭气氛。',
+    files: { desktop: 'view/B-desktop.png', mobile: 'view/B-mobile.png', clean: 'art/B-clean.png' },
+  },
+  {
+    id: 'C\'',
+    title: '拱廊整备桌（多职业修正）',
+    kind: 'finalist',
+    layout: '左侧 04A 竖向营地栏 ＋ 通用整备桌 ＋ 拱门远眺星辉高台',
+    desc: '已移除魔术师专属牌/骰/筹码，改为旅箱、皮卷、日志与天平（桌面中央留空可供后续按当前职业动态放遗物）；去掉标题页感，改为营地天数状态头，多职业与多分辨率扩展性最强。',
+    files: { desktop: 'view/C2-desktop.png', mobile: 'view/C2-mobile.png', clean: 'art/C2-clean.png' },
+  },
+  {
+    id: 'BC',
+    title: '悬廊星案（B×C 融合版）',
+    kind: 'fusion',
+    layout: '全露天高崖望台 ＋ 暖灯整备长案 ＋ 五处多职业场景直点',
+    desc: '融合 B 的全幅星空＋五处可直点地标，以及 C 的星辉高台大远景＋暖灯木案休整安全感；全职业通用，前景桌案与旅箱抬高留出手机横屏安全区。',
+    files: { desktop: 'view/BC-desktop.png', mobile: 'view/BC-mobile.png', clean: 'art/BC-clean.png' },
+  },
+];
+
+const ARCHIVE = [
+  {
+    id: 'A',
+    title: '高崖星庭（首轮留档）',
+    kind: 'archive',
+    layout: '顶栏 B 渐隐 ＋ 底部 04A 功能坞 ＋ 右下主按钮',
+    desc: '首轮方向：场景与 UI 彻底解耦，右下出发对齐战斗习惯。',
+    files: { desktop: 'view/A-desktop.png', mobile: 'view/A-mobile.png', clean: 'art/A-clean.png' },
+  },
+  {
+    id: 'C旧',
+    title: '帷幕整备案（首轮魔术师版留档）',
+    kind: 'archive',
+    layout: '含魔术师牌/骰/筹码（已按多职业要求修正为 C\'）',
+    desc: '首轮留档：因游戏含多职业，桌面牌骰筹码已于 C\' 中移除。',
+    files: { desktop: 'view/C-desktop.png', mobile: 'view/C-mobile.png', clean: 'art/C-clean.png' },
+  },
+  {
+    id: 'D',
+    title: '门庭石阶（首轮留档）',
+    kind: 'archive',
+    layout: '顶栏 B 渐隐 ＋ 中央门洞主入口 ＋ 左右底角对称分组',
+    desc: '首轮方向：山崖巨门对称仪式感。',
+    files: { desktop: 'view/D-desktop.png', mobile: 'view/D-mobile.png', clean: 'art/D-clean.png' },
+  },
+];
+
+const $ = (id) => document.getElementById(id);
+let showAll = false;
+let pick = -1;
+let mode = 'desktop';
+let gray = false;
+let showHand = false;
+
+function list() {
+  return showAll ? [...FINALISTS, ...ARCHIVE] : FINALISTS;
+}
+
+function syncSelect() {
+  const items = list();
+  const prev = $('against').value;
+  $('against').replaceChildren();
+  const optNone = document.createElement('option');
+  optNone.value = '-1';
+  optNone.textContent = '单张查看';
+  $('against').append(optNone);
+  items.forEach((it, idx) => {
+    const o = document.createElement('option');
+    o.value = String(idx);
+    o.textContent = `对比 ${it.id} ${it.title.replace(/（.*）/, '')}`;
+    $('against').append(o);
+  });
+  $('against').value = prev && Number(prev) < items.length ? prev : '1';
+}
+
+function render() {
+  const items = list();
+  if (pick >= items.length) pick = -1;
+  $('app').classList.toggle('gray-on', gray);
+  $('gray').setAttribute('aria-pressed', gray);
+  $('hand').setAttribute('aria-pressed', showHand);
+  $('scope-all').setAttribute('aria-pressed', showAll);
+  $('scope-all').textContent = showAll ? '仅看决选三选一' : '展开首轮全部';
+
+  document.querySelectorAll('#picks button[data-pick]').forEach((b) => {
+    b.setAttribute('aria-pressed', Number(b.dataset.pick) === pick);
+  });
+  document.querySelectorAll('#modes button').forEach((b) => {
+    b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  });
+
+  const isGrid = pick < 0;
+  $('grid').hidden = !isGrid;
+  $('detail').hidden = isGrid;
+  $('against').disabled = isGrid;
+  $('hand').disabled = isGrid;
+
+  if (isGrid) {
+    const grid = $('grid');
+    grid.classList.toggle('wide-3', showAll);
+    grid.replaceChildren();
+    items.forEach((item, idx) => {
+      const fig = document.createElement('figure');
+      if (item.kind === 'base') fig.className = 'is-base';
+      if (item.kind === 'fusion') fig.className = 'is-fusion';
+      fig.innerHTML =
+        `<figcaption><strong><b>${item.id}</b>${item.title}</strong><small>${mode === 'clean' ? '纯景 16:9' : mode === 'mobile' ? '844×390' : '1440×900'}</small></figcaption>` +
+        `<button class="card-btn" title="点击放大并滑动对比"><img class="subject" src="${item.files[mode]}" alt="${item.id} ${item.title}"></button>` +
+        `<div class="card-meta"><em>${item.layout}</em>${item.desc}</div>`;
+      fig.querySelector('button').onclick = () => {
+        pick = idx;
+        if (Number($('against').value) === idx) $('against').value = idx === 3 ? '1' : '3';
+        render();
+        window.scrollTo(0, 0);
+      };
+      grid.append(fig);
+    });
+    return;
+  }
+
+  const cur = items[pick];
+  const refIdx = Number($('against').value);
+  const comparing = refIdx >= 0 && refIdx !== pick && refIdx < items.length;
+  const view = $('view');
+  view.dataset.mode = mode;
+  $('detail').classList.toggle('with-hand', showHand);
+  $('hand-ref').hidden = !showHand;
+
+  $('right').src = cur.files[mode];
+  $('right').alt = cur.id + ' ' + cur.title;
+  $('open-img').href = cur.files[mode];
+
+  $('left').hidden = !comparing;
+  $('rule').hidden = !comparing;
+  $('cut').hidden = !comparing;
+  $('tag-l').hidden = !comparing;
+  $('tag-r').hidden = !comparing;
+
+  if (comparing) {
+    const ref = items[refIdx];
+    $('left').src = ref.files[mode];
+    $('left').alt = ref.id + ' ' + ref.title;
+    $('tag-l').textContent = `左 · ${ref.id} ${ref.title.replace(/（.*）/, '')}`;
+    $('tag-r').textContent = `右 · ${cur.id} ${cur.title.replace(/（.*）/, '')}`;
+    $('copy').innerHTML = `<strong>${cur.id} ${cur.title}</strong>${cur.layout} · 拖动滑块与「${ref.id}」对照`;
+  } else {
+    $('copy').innerHTML = `<strong>${cur.id} ${cur.title}</strong>${cur.layout} — ${cur.desc}`;
+  }
+}
+
+document.querySelectorAll('#picks button[data-pick]').forEach((b) => {
+  b.onclick = () => {
+    pick = Number(b.dataset.pick);
+    if (pick === Number($('against').value)) $('against').value = pick === 3 ? '1' : '3';
+    render();
+  };
+});
+$('scope-all').onclick = () => {
+  showAll = !showAll;
+  syncSelect();
+  render();
+};
+document.querySelectorAll('#modes button').forEach((b) => {
+  b.onclick = () => { mode = b.dataset.mode; render(); };
+});
+$('against').onchange = render;
+$('gray').onclick = () => { gray = !gray; render(); };
+$('hand').onclick = () => { showHand = !showHand; render(); };
+$('cut').oninput = (e) => { $('view').style.setProperty('--x', e.target.value + '%'); };
+
+document.onkeydown = (e) => {
+  if (e.target.matches('select,input')) return;
+  if (e.key === '0') { pick = -1; render(); }
+  else if (/^[1-4]$/.test(e.key)) {
+    pick = Number(e.key) - 1;
+    if (pick === Number($('against').value)) $('against').value = pick === 3 ? '1' : '3';
+    render();
+  } else if (e.key.toLowerCase() === 'g') { gray = !gray; render(); }
+  else if (e.key.toLowerCase() === 'm') { mode = mode === 'mobile' ? 'desktop' : 'mobile'; render(); }
+  else if (e.key.toLowerCase() === 'p') { mode = mode === 'clean' ? 'desktop' : 'clean'; render(); }
+};
+
+syncSelect();
+render();
+</script>
+</body>
+</html>

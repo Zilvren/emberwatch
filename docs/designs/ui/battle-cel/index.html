@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/battle-cel/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE END · A · 靛蓝月光</title>
+<style>
+:root{color-scheme:dark;--paper:#eee8da;--line:#414859;--muted:#acb9ce;--gold:#e2c28e}
+*{box-sizing:border-box}
+body{margin:0;background:#0e121b;color:var(--paper);font:14px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(96vw,1440px,max(870px,calc(160vh - 300px)));margin:0 auto;padding:14px 0}
+header,nav,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:0 0 10px}
+h1{margin:0;font:600 21px SimSun,serif}
+h1 span{font:16px Georgia,serif;color:var(--gold);letter-spacing:.15em;border-right:1px solid #55596a;padding-right:16px;margin-right:16px}
+small{color:var(--muted);font-size:12px}nav{padding:11px 0}.bar{gap:4px}
+button,select{font:inherit;font-size:13px;color:#c8d2e0;border:1px solid #374257;border-radius:3px;padding:6px 12px;background:#171d28;cursor:pointer}
+button:hover,select:hover{border-color:#9eaaae;color:#fff}
+button[aria-pressed=true]{background:#33302b;color:#ffe0ad;border-color:#bd9a66}
+#picture{position:relative;aspect-ratio:8/5;--at:50%;outline:1px solid var(--line)}
+img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
+#picture img{position:absolute;inset:0;height:100%}
+#left{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+#rail{position:absolute;inset:0 auto 0 var(--at);height:100%;width:1px;background:#ffe0ad;box-shadow:0 1px 5px #090b12}
+#rail:after{content:"‹  ›";white-space:pre;position:absolute;top:50%;transform:translate(-50%,-50%);border:1px solid var(--gold);background:#171b23da;color:var(--gold);border-radius:20px;padding:4px 8px}
+input{width:100%;height:100%;margin:0;position:absolute;inset:0;opacity:0;cursor:ew-resize}
+#picture:focus-within{outline:2px solid var(--gold)}
+footer{padding-top:12px}strong{color:var(--gold);font:600 16px Georgia,SimSun,serif;letter-spacing:.04em}
+figure{margin:0 auto 14px;cursor:zoom-in;max-width:1000px}
+figure img{outline:1px solid var(--line)}
+figcaption{display:flex;align-items:center;gap:12px;padding:6px 0 8px;color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:760px){h1{font-size:18px}button,select{font-size:12px;padding:6px}#tabs button{padding:6px 7px}small{font-size:11px}figcaption{font-size:12px}}
+</style>
+<main>
+<header><h1><span>THE END</span>靛蓝月光　/　A</h1><small>EF3 地表夜战　·　03B 站位　·　04A 细线</small></header>
+<nav>
+<div class="bar" id="tabs"><button>双怪</button><button>单怪</button><button>首领</button><button>出牌后</button><button>手机竖屏</button></div>
+<div class="bar" id="mode"><button>原场景</button><button>左右对照</button><button>A 版场景</button></div>
+</nav>
+<section id="picture"><img id="right" alt="赛璐璐实机"><img id="left" alt="调整前实机"><div id="rail"></div>
+<input type="range" id="cut" aria-label="对比分界线" min="0" max="100" value="50"></section>
+<footer><span id="note"></span><small>方向键切换战场　·　数字 1 / 2 / 3 切换视图</small></footer>
+<script>
+const el=id=>document.getElementById(id);
+const views=['pair','single','boss','spent','phone'];
+let view=0,mode=1;
+function show(v,m){
+  view=v; mode=m;
+  for(const [name,pick] of [['tabs',v],['mode',m]])[...el(name).children].forEach((b,i)=>b.setAttribute('aria-pressed',i===pick));
+  const file=views[v]+'.png', old='../battle-04a/'+file;
+  el('left').src=old;
+  el('right').src=m===0?old:file;
+  el('picture').style.aspectRatio=v===4?'390/844':'8/5';
+  el('picture').style.width=v===4?'min(100%,390px)':'100%';
+  el('picture').style.margin='0 auto';
+  for(const key of ['left','cut','rail'])el(key).hidden=m!==1;
+  el('note').textContent=['调整前实机','左侧为调整前，右侧为 A 版。拖动查看墙面明暗、火光和地面月光。','A 版场景实机，白模、手牌与界面保持原样。'][m];
+}
+[...el('tabs').children].forEach((b,i)=>b.onclick=()=>show(i,mode));
+[...el('mode').children].forEach((b,i)=>b.onclick=()=>show(view,i));
+el('cut').oninput=e=>el('picture').style.setProperty('--at',e.target.value+'%');
+document.onkeydown=e=>{
+ if(e.target.tagName==='INPUT')return;
+ if(/^[123]$/.test(e.key))show(view,+e.key-1);
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')show((view+(e.key==='ArrowRight'?1:4))%5,mode)
+};
+show(view,mode);
+</script></html>

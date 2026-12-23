@@ -17,9 +17,9 @@ const {
 } = core('queries/EncounterQueries');
 
 const { suitCard } = core('content/SuitCards');
-const atk = 'suit_b1_s',
-    otherAtk = 'suit_b1_h',
-    def = 'suit_b2_d';
+const atk = 'suit_b1',
+    otherAtk = 'suit_b1_plus',
+    def = 'suit_b2';
 const standard = [atk, def, otherAtk, def, atk];
 
 /** Feed controlled physical hands and actual card events through the encounter ports. */

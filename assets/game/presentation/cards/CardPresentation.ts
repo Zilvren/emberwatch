@@ -1,10 +1,18 @@
 import { pigment, inkColor, cardLayout as layout, cardStyle, curtainStyle } from '../Palette';
 import artworkData from '../../core/content/artwork.json';
-import { applySerifFont, CARD_NUMERAL_FONT, getAtlasSprites, type CardAtlasSprites } from './CardFaceAssets';
+import {
+    applySerifFont,
+    CARD_FACE_TEXT_DENSITY,
+    CARD_NUMERAL_FONT,
+    getAtlasSprites,
+    placeCardText,
+    setCardTextFont,
+    type CardAtlasSprites,
+} from './CardFaceAssets';
 import { curtainModel } from './CurtainModel';
 import { curtainMaterial, curtainSprite } from './CurtainVisual';
-import { suitIllustration } from './SuitArt';
-import { suitMarkLayout, type SuitFaceContext, type SuitMark } from './SuitFace';
+import { suitDivider, suitIllustration } from './SuitArt';
+import { type SuitFaceContext, type SuitMark } from './SuitFace';
 import {
     _decorator,
     Animation,
@@ -123,6 +131,7 @@ export class CardPresentation extends Component {
     private sideTabLabel: Label | null = null;
     private titleDividerNode: Node | null = null;
     private titleDividerSprite: Sprite | null = null;
+    private hasDieDivider = false;
     private conditionGemNode: Node | null = null;
     private conditionGemSprite: Sprite | null = null;
     private conditionGemOpacity: UIOpacity | null = null;
@@ -314,7 +323,7 @@ export class CardPresentation extends Component {
         const footer = this.visualRoot?.getChildByName('FooterRule');
         if (footer) footer.active = !separateFace && !painted;
         if (this.titleLabel) this.titleLabel.node.active = !separateFace;
-        if (this.statusLabel) this.statusLabel.node.active = !separateFace;
+        if (this.statusLabel) this.statusLabel.node.active = !separateFace && !painted;
 
         this.kind = model.id;
         this.cardId = id;
@@ -349,11 +358,12 @@ export class CardPresentation extends Component {
             if (painted && faceSize) {
                 if (model.suitMark || this.suitMark) {
                     this.effectLabel.enableWrapText = !model.suitMark;
-                    this.effectLabel.fontSize = this.compact && !model.suitMark ? cardStyle.compactBody : cardStyle.bodySize;
+                    this.effectLabel.fontSize = CARD_FACE_TEXT_DENSITY *
+                        (this.compact && !model.suitMark ? cardStyle.compactBody : cardStyle.bodySize);
                 }
                 const w = faceSize.width, h = faceSize.height;
-                this.effectLabel.node.setPosition(0, -h * ((model.description ? 0.322 : 0.354) + layout.effectOffset / 340));
-                this.effectLabel.node.getComponent(UITransform)?.setContentSize(
+                placeCardText(
+                    this.effectLabel, 0, -h * ((model.description ? 0.322 : 0.354) + layout.effectOffset / 340),
                     w - cardStyle.padding * 2,
                     h * (model.description ? 0.085 : 0.140)
                 );
@@ -369,7 +379,8 @@ export class CardPresentation extends Component {
             if (painted) {
                 if (model.suitMark || this.suitMark) {
                     this.descriptionLabel.enableWrapText = !model.suitMark;
-                    this.descriptionLabel.fontSize = this.compact && !model.suitMark ? cardStyle.compactDescription : cardStyle.descriptionSize;
+                    this.descriptionLabel.fontSize = CARD_FACE_TEXT_DENSITY *
+                        (this.compact && !model.suitMark ? cardStyle.compactDescription : cardStyle.descriptionSize);
                 }
                 // Combat secondary rules lines ("施加 2 蚀血", "下回合少抽 1 张") share readable warm-ivory ink with primary effect!
                 this.descriptionLabel.color = new Color().fromHEX(supply ? pigment.CardPresentation.supplyDescription : pigment.CardPresentation.description);
@@ -453,7 +464,19 @@ export class CardPresentation extends Component {
         if (this.titleDividerNode && this.titleDividerSprite) {
             const showDivider = !!(sprites && !this.expanded);
             this.titleDividerNode.active = showDivider;
-            if (sprites) this.titleDividerSprite.spriteFrame = sprites.titleDivider;
+            const divider = this.suitMark || separateFace
+                ? suitDivider(this.suitMark?.current, model.conditionState === 'ready' && !blocked)
+                : null;
+            this.hasDieDivider = !!divider;
+            if (sprites) this.titleDividerSprite.spriteFrame = divider ?? sprites.titleDivider;
+            if (faceSize) {
+                const { width, height } = faceSize;
+                const centerY = layout.dividerY - (divider ? 71.5 : 0);
+                this.titleDividerNode.setPosition(0, height * (170 - centerY) / 340);
+                this.titleDividerNode.getComponent(UITransform)!.setContentSize(
+                    width * layout.dividerWidth / 224, height * (divider ? 48 : 155) / 340
+                );
+            }
         }
         const cardKey = id || model.id;
         const previousCondition = this.conditionCardKey === cardKey ? this.conditionState : 'none';
@@ -527,7 +550,8 @@ export class CardPresentation extends Component {
             return;
         }
 
-        node.active = true;
+        // The R3 divider already includes its die. Only the border feedback is shared.
+        node.active = !this.hasDieDivider;
         if (this.conditionState === 'unmet') {
             sprite.spriteFrame = sprites.conditionUnmet;
             sprite.color = blocked ? inkColor(pigment.CardPresentation.updateConditionGemSpriteColor) : Color.WHITE;
@@ -925,16 +949,15 @@ export class CardPresentation extends Component {
             this.titleLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.titleLabel.verticalAlign = Label.VerticalAlign.CENTER;
             this.titleLabel.isBold = true;
-            this.titleLabel.fontSize = this.compact ? cardStyle.compactTitle : cardStyle.titleSize;
-            this.titleLabel.lineHeight = this.compact ? 21 : 24;
+            setCardTextFont(this.titleLabel, this.compact ? cardStyle.compactTitle : cardStyle.titleSize, this.compact ? 21 : 24);
             this.titleLabel.overflow = Label.Overflow.SHRINK;
             this.titleLabel.outlineColor = inkColor(pigment.CardPresentation.layoutPaintedFaceTitleLabelOutlineColor);
-            this.titleLabel.outlineWidth = 0.6;
+            this.titleLabel.outlineWidth = 0.6 * CARD_FACE_TEXT_DENSITY;
             this.titleLabel.enableOutline = true;
-            place(this.titleLabel.node, 0, h * ((170 - layout.titleY) / 340), w * 0.84, h * 0.092);
+            placeCardText(this.titleLabel, 0, h * ((170 - layout.titleY) / 340), w * 0.84, h * 0.092);
             this.titleLabel.shadowColor = inkColor(pigment.CardPresentation.layoutPaintedFaceTitleLabelShadowColor);
-            this.titleLabel.shadowOffset = new Vec2(0, -1.6);
-            this.titleLabel.shadowBlur = 4;
+            this.titleLabel.shadowOffset = new Vec2(0, -1.6 * CARD_FACE_TEXT_DENSITY);
+            this.titleLabel.shadowBlur = 4 * CARD_FACE_TEXT_DENSITY;
             this.titleLabel.enableShadow = true;
         }
 
@@ -944,10 +967,9 @@ export class CardPresentation extends Component {
             this.typeLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.typeLabel.verticalAlign = Label.VerticalAlign.CENTER;
             this.typeLabel.isBold = false;
-            this.typeLabel.fontSize = this.compact ? cardStyle.compactType : cardStyle.smallSize;
-            this.typeLabel.lineHeight = this.compact ? 12 : 13.5;
+            setCardTextFont(this.typeLabel, this.compact ? cardStyle.compactType : cardStyle.smallSize, this.compact ? 12.5 : 13.5);
             this.typeLabel.overflow = Label.Overflow.NONE;
-            place(this.typeLabel.node, 0, h * ((170 - layout.typeY) / 340), w * 0.28, h * 0.048);
+            placeCardText(this.typeLabel, 0, h * ((170 - layout.typeY) / 340), w * 0.28, h * 0.048);
             this.inkShadow(this.typeLabel, 200);
             this.typeLabel.node.active = true;
         }
@@ -968,32 +990,29 @@ export class CardPresentation extends Component {
             this.effectLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.effectLabel.verticalAlign = Label.VerticalAlign.CENTER;
             this.effectLabel.isBold = false;
-            this.effectLabel.fontSize = this.compact ? cardStyle.compactBody : cardStyle.bodySize;
-            this.effectLabel.lineHeight = this.compact ? 17 : 19;
+            setCardTextFont(this.effectLabel, this.compact ? cardStyle.compactBody : cardStyle.bodySize, this.compact ? 17 : 19);
             this.effectLabel.overflow = Label.Overflow.SHRINK;
             this.effectLabel.color = new Color().fromHEX(rules?.ink ?? '#e2dad0');
-            place(this.effectLabel.node, 0, -h * (0.322 + layout.effectOffset / 340), w - cardStyle.padding * 2, h * 0.085);
+            placeCardText(this.effectLabel, 0, -h * (0.322 + layout.effectOffset / 340), w - cardStyle.padding * 2, h * 0.085);
             this.inkShadow(this.effectLabel, 195);
         }
         if (this.descriptionLabel) {
             applySerifFont(this.descriptionLabel);
             this.descriptionLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.descriptionLabel.verticalAlign = Label.VerticalAlign.CENTER;
-            this.descriptionLabel.fontSize = this.compact ? cardStyle.compactDescription : cardStyle.descriptionSize;
-            this.descriptionLabel.lineHeight = this.compact ? 15.5 : 17;
+            setCardTextFont(this.descriptionLabel, this.compact ? cardStyle.compactDescription : cardStyle.descriptionSize, this.compact ? 15.5 : 17);
             this.descriptionLabel.overflow = Label.Overflow.SHRINK;
             this.descriptionLabel.color = new Color().fromHEX(pigment.CardPresentation.description);
-            place(this.descriptionLabel.node, 0, -h * (0.3955 + layout.detailOffset / 340), w - cardStyle.padding * 2, h * 0.095);
+            placeCardText(this.descriptionLabel, 0, -h * (0.3955 + layout.detailOffset / 340), w - cardStyle.padding * 2, h * 0.095);
             this.inkShadow(this.descriptionLabel, 185);
         }
         if (this.statusLabel) {
             applySerifFont(this.statusLabel);
             this.statusLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.statusLabel.verticalAlign = Label.VerticalAlign.CENTER;
-            this.statusLabel.fontSize = this.compact ? cardStyle.compactStatus : cardStyle.statusSize;
-            this.statusLabel.lineHeight = this.compact ? 12 : 14;
+            setCardTextFont(this.statusLabel, this.compact ? cardStyle.compactStatus : cardStyle.statusSize, this.compact ? 12 : 14);
             this.statusLabel.overflow = Label.Overflow.SHRINK;
-            place(this.statusLabel.node, 0, -h * 0.456, w - cardStyle.padding * 2, h * 0.050);
+            placeCardText(this.statusLabel, 0, -h * 0.456, w - cardStyle.padding * 2, h * 0.050);
         }
         if (this.weightLabel) this.weightLabel.color = this.normalText;
         if (this.detailsViewport) {
@@ -1013,8 +1032,8 @@ export class CardPresentation extends Component {
     private inkShadow(label: Label | null, opacity = 196): void {
         if (!label) return;
         label.shadowColor = new Color(12, 8, 16, opacity);
-        label.shadowOffset = new Vec2(0, -1.2);
-        label.shadowBlur = 2;
+        label.shadowOffset = new Vec2(0, -1.2 * CARD_FACE_TEXT_DENSITY);
+        label.shadowBlur = 2 * CARD_FACE_TEXT_DENSITY;
         label.enableShadow = true;
     }
 
@@ -1051,16 +1070,14 @@ export class CardPresentation extends Component {
         if (this.costUnitLabel) this.costUnitLabel.node.active = false;
         if (this.costLabel) {
             applySerifFont(this.costLabel, CARD_NUMERAL_FONT);
-            this.costLabel.node.setPosition(0, -badgeH * 0.068);
-            this.costLabel.node.getComponent(UITransform)!.setContentSize(badgeW * 0.66, badgeH * 0.48);
+            placeCardText(this.costLabel, 0, -badgeH * 0.068, badgeW * 0.66, badgeH * 0.48);
             this.costLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.costLabel.verticalAlign = Label.VerticalAlign.CENTER;
             this.costLabel.isBold = true;
-            this.costLabel.fontSize = Math.round(badgeW * 0.34);
-            this.costLabel.lineHeight = Math.round(badgeW * 0.40);
+            setCardTextFont(this.costLabel, Math.round(badgeW * 0.34), Math.round(badgeW * 0.40));
             this.costLabel.overflow = Label.Overflow.SHRINK;
             this.costLabel.outlineColor = inkColor(pigment.CardPresentation.layoutCostSealCostLabelOutlineColor);
-            this.costLabel.outlineWidth = 2.0;
+            this.costLabel.outlineWidth = 2.0 * CARD_FACE_TEXT_DENSITY;
             this.costLabel.enableOutline = true;
             this.inkShadow(this.costLabel, 240);
         }
@@ -1072,39 +1089,11 @@ export class CardPresentation extends Component {
         if (this.docked && this.suitMark) this.showSuitMarks(this.suitMark);
     }
 
-    private showSuitMarks(mark: SuitMark): void {
-        const size = this.panel?.getComponent(UITransform);
-        if (!size) return;
-        const sx = size.width / 224, sy = size.height / 340;
-        const layout = suitMarkLayout(mark, this.docked ? this.visibleStrip : 224);
-        const ink = { '♠': '#D2E3FA', '♦': '#FFCC8A', '♣': '#B2E3C5', '♥': '#FFA6A1' };
-        this.keywordLabels.forEach((label, i) => {
-            const plate = this.keywordPlates[i], spec = layout[i];
-            if (!plate) return;
-            plate.active = !!spec?.text;
-            if (!plate.active) return;
-            const w = spec.width * sx, h = spec.height * sy;
-            plate.setPosition((spec.left + spec.width / 2 - 112) * sx, (170 - spec.top - spec.height / 2) * sy);
-            plate.getComponent(UITransform)!.setContentSize(w, h);
-            const panel = plate.getComponent(PaperPanel);
-            if (panel) {
-                panel.fill = inkColor(i === 2 ? '#341E20F2' : i === 1 ? '#241A11ED' : pigment.CardPresentation.showKeywordsPpFill);
-                panel.line = inkColor(i === 2 ? '#DD907E' : i === 1 ? '#B68C58' : pigment.CardPresentation.showKeywordsPpLine);
-                panel.innerLine = inkColor(pigment.CardPresentation.showKeywordsPpInnerLine);
-                panel.lineWidth = 1;
-                panel.corner = 3;
-                panel.redraw();
-            }
-            label.string = spec.text;
-            if (i === 0) applySerifFont(label, '"Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", "Noto Sans Symbols 2", sans-serif');
-            else applySerifFont(label, '"Microsoft YaHei", "PingFang SC", sans-serif');
-            label.color = inkColor(i === 0 ? ink[mark.current] : i === 1 ? '#FFE1A6' : '#FFD2BA');
-            label.fontSize = Math.round(spec.font * Math.min(sx, sy));
-            label.lineHeight = Math.round(h - 2);
-            label.enableWrapText = false;
-            label.overflow = Label.Overflow.SHRINK;
-            label.node.getComponent(UITransform)!.setContentSize(w - 4, h);
-        });
+    private showSuitMarks(_mark: SuitMark): void {
+        // Keep the card artwork free of floating status/suit pills; hover tooltips explain rules.
+        for (const plate of this.keywordPlates) {
+            if (plate) plate.active = false;
+        }
     }
 
     private showKeywords(keywords: string[]): void {
@@ -1117,35 +1106,10 @@ export class CardPresentation extends Component {
         const scale = Math.min(w / 224, h / 340);
 
         if (painted) {
-            let rightEdge = w / 2 - 14 * scale;
-            const pillY = h / 2 - 22 * scale;
-            this.keywordLabels.forEach((label, index) => {
-                const plate = this.keywordPlates[index];
-                if (plate) plate.active = index < shown.length;
-                if (index >= shown.length) return;
-                label.string = shown[index];
-                label.fontSize = Math.max(9, Math.round(10 * scale));
-                label.lineHeight = Math.max(11, Math.round(13 * scale));
-                label.color = new Color().fromHEX(pigment.CardPresentation.keyword);
-                const pillW = Math.max(30, shown[index].length * 10.5 + 12) * scale;
-                const pillH = 17 * scale;
-                if (plate) {
-                    const ut = plate.getComponent(UITransform)!;
-                    ut.setContentSize(pillW, pillH);
-                    plate.setPosition(rightEdge - pillW / 2, pillY);
-                    const pp = plate.getComponent(PaperPanel);
-                    if (pp) {
-                        pp.fill = inkColor(pigment.CardPresentation.showKeywordsPpFill);
-                        pp.line = inkColor(pigment.CardPresentation.showKeywordsPpLine);
-                        pp.innerLine = inkColor(pigment.CardPresentation.showKeywordsPpInnerLine);
-                        pp.lineWidth = 1;
-                        pp.corner = 3;
-                        pp.redraw();
-                    }
-                    label.node.getComponent(UITransform)!.setContentSize(pillW - 6 * scale, pillH);
-                }
-                rightEdge -= pillW + 4 * scale;
-            });
+            // Keep painted card illustrations completely clean without floating keyword pills.
+            for (const plate of this.keywordPlates) {
+                if (plate) plate.active = false;
+            }
             return;
         }
 
@@ -1181,17 +1145,22 @@ export class CardPresentation extends Component {
         }
     }
 
-    /** Leave the centered title and its template metrics untouched in both poses. */
+    /** Keep the finalized card face intact in every hand pose; only hide the bottom status hint while docked. */
+    restingTitleTop(): number {
+        const title = this.titleLabel?.node;
+        return (title?.position.y ?? 0) + (title?.getComponent(UITransform)?.height ?? 0) * (title?.scale.y ?? 1) / 2;
+    }
+
     setDocked(docked: boolean): void {
         if (this.expanded) return;
         if (this.docked !== docked) {
             this.docked = docked;
             if (this.suitMark && this.visibleStrip < 224) this.showSuitMarks(this.suitMark);
         }
-        if (this.typeLabel) this.typeLabel.node.active = !docked;
-        if (this.effectLabel) this.effectLabel.node.active = !docked;
-        if (this.descriptionLabel) this.descriptionLabel.node.active = !docked;
-        if (this.statusLabel) this.statusLabel.node.active = !docked;
+        if (this.typeLabel) this.typeLabel.node.active = true;
+        if (this.effectLabel) this.effectLabel.node.active = true;
+        if (this.descriptionLabel) this.descriptionLabel.node.active = true;
+        if (this.statusLabel) this.statusLabel.node.active = !docked && !(this.labyrinthArt && this.labyrinthTheme);
     }
 
     setExpanded(value: boolean, expandedHint = say('collapse')): void {
@@ -1207,11 +1176,9 @@ export class CardPresentation extends Component {
         if (painted && this.titleLabel && this.panel) {
             const { width: w, height: h } = this.panel.getComponent(UITransform)!;
             if (value && !supply) {
-                this.titleLabel.node.setPosition(w * 0.08, h * 0.395, 0);
-                this.titleLabel.node.getComponent(UITransform)?.setContentSize(w * 0.68, h * 0.105);
+                placeCardText(this.titleLabel, w * 0.08, h * 0.395, w * 0.68, h * 0.105);
             } else {
-                this.titleLabel.node.setPosition(0, h * ((170 - layout.titleY) / 340), 0);
-                this.titleLabel.node.getComponent(UITransform)?.setContentSize(w * 0.84, h * 0.092);
+                placeCardText(this.titleLabel, 0, h * ((170 - layout.titleY) / 340), w * 0.84, h * 0.092);
             }
         }
         if (this.typeLabel) this.typeLabel.node.active = painted ? !value : (!supply && !this.compact);
@@ -1265,9 +1232,9 @@ export class CardPresentation extends Component {
             readableFont: this.detailsLabel
                 ? this.detailsLabel.actualFontSize * this.detailsLabel.node.worldScale.x
                 : 0,
-            titleFontSize: this.titleLabel?.actualFontSize,
-            costFontSize: this.costLabel?.actualFontSize,
-            effectFontSize: this.effectLabel?.actualFontSize,
+            titleFontSize: this.titleLabel && this.titleLabel.actualFontSize * this.titleLabel.node.scale.x,
+            costFontSize: this.costLabel && this.costLabel.actualFontSize * this.costLabel.node.scale.x,
+            effectFontSize: this.effectLabel && this.effectLabel.actualFontSize * this.effectLabel.node.scale.x,
             compact: this.compact,
         };
     }

@@ -7,15 +7,16 @@ const U = require('./ui-authoring.cjs');
 const screenFile = 'assets/prefabs/screens/GateCampScreen.prefab';
 const campPages = {
     'camp-skills': 'CampSkillsScreen', 'camp-warehouse': 'CampWarehouseScreen', 'camp-journal': 'CampTaskJournalScreen',
-    'camp-keeper': 'CampRelicShopScreen',
+    'camp-keeper': 'CampRelicShopScreen', 'camp-class': 'CampClassScreen',
 };
 const pageFile = name => 'assets/prefabs/screens/' + name + '.prefab';
 const popupFile = 'assets/prefabs/ui/CampStationPopup.prefab';
 const sceneFile = 'assets/TheEnd.scene';
 const theme = N.asset(N.uuid('assets/ashen-labyrinth/interface/theme.json'), 'cc.JsonAsset');
-const imageMeta = N.read('assets/ashen-labyrinth/interface/starlit-camp.png.meta');
+const layout = N.read('assets/game/core/content/camp-presentation.json');
+const imageMeta = N.read('assets/ashen-labyrinth/interface/camp-arches-day.png.meta');
 const frame = Object.values(imageMeta.subMetas).find(item => item.importer === 'sprite-frame');
-if (!frame) throw new Error('Import starlit-camp.png as a native SpriteFrame before authoring.');
+if (!frame) throw new Error('Import camp-arches-day.png as a native SpriteFrame before authoring.');
 function prefab(file, name, key) {
     const g = new N.Graph(file, name);
     g.root = g.node(name, null);
@@ -104,8 +105,11 @@ function nativeCampButton(g, node, id) {
     return {action, presentation};
 }
 
-// Calibrated to the 16:9 D1 exterior and the selected 1+ entrance.
-function station(g, controls, markings, id, [x, y, w, h], caption, [sx, sy, sw, font]) {
+// Project native artwork coordinates onto the 1440 x 810 editor canvas.
+function station(g, controls, markings, id, caption) {
+    const [pw, ph] = layout.plate.size;
+    const [x, y, w, h, sx, sy] = layout.plate.marks[id].map((n,i)=>n*(i%2 ? 810/ph : 1440/pw));
+    const sw = 38 + caption.length*24, font = 22;
     const node = g.node(id, controls, x - 720, 405 - y, w, h);
     const {action, presentation} = nativeCampButton(g, node, id);
     const sign = g.node(id + '-sign', markings, sx - 720, 405 - sy, sw, font + 16);
@@ -126,17 +130,13 @@ function campScreen() {
             _color:N.color(color),_customMaterial:null });
         return node;
     };
-    const view = name => N.asset(N.uuid('assets/ashen-labyrinth/interface/starlit-'+name+'.png')+'@f9941', 'cc.SpriteFrame');
+    const view = name => N.asset(N.uuid('assets/ashen-labyrinth/interface/'+name+'.png')+'@f9941', 'cc.SpriteFrame');
     const art = plate('CampPainting',1440,810,'ffffff');
     const markings = g.node('Inscriptions',art,0,0,1440,810);
     const journal = g.node('OpenJournal', markings, -405, -174, 112, 38);
     const stars = g.node('Starlight',g.root,0,0,1440,810);
     g.component(stars,'cc.Graphics',N.cleanComponent(N.graphicTemplate));
     const header = g.node('CampHeader',g.root,0,380,1440,50);
-    g.component(header,'cc.Graphics',N.cleanComponent(N.graphicTemplate));
-    label(g,header,'Day', '第 1 天',0,0,124,40,20,'f9e8cb',{align:1});
-    label(g,header,'Supplies','物资 10',0,0,172,40,20,'e6d6b8',{align:1});
-    label(g,header,'Clears','通关 0',0,0,132,40,20,'d6ced0',{align:1});
     for (const [id, title] of [['audio','音效'],['settings','设置']]) {
         const node = g.node(id,header,0,0,46,46);
         const action = nativeCampButton(g,node,id).action;
@@ -144,13 +144,73 @@ function campScreen() {
     }
     const controls = g.node('CampControls',g.root,0,0,1440,810);
     g.component(stars, N.script('CampAtmosphere'), {journalAnchor:N.ref(journal),
-        landscape:view('camp'), square:view('square'), tall:view('tall'), wide:view('wide'),
-        gate:station(g,controls,markings,'camp-gate',[1040,310,450,406],'进入迷宫',[1047,338,174,28]),
-        bench:station(g,controls,markings,'camp-skills',[360,294,265,376],'技能树',[287,299,112,22]),
-        keeper:station(g,controls,markings,'camp-keeper',[341,690,280,130],'遗物商店',[262,683,136,22]),
-        warehouse:station(g,controls,markings,'camp-warehouse',[672,646,274,221],'仓库',[675,728,96,22]),
-        journal:station(g,controls,markings,'camp-journal',[269,551,339,143],'日志',[208,525,98,22]),
+        day:view('camp-arches-day'), night:view('camp-arches-night'),
+        square:view('starlit-square'), tall:view('starlit-tall'),
+        gate:station(g,controls,markings,'camp-gate','进入迷宫'),
+        bench:station(g,controls,markings,'camp-skills','技能树'),
+        keeper:station(g,controls,markings,'camp-keeper','遗物商店'),
+        warehouse:station(g,controls,markings,'camp-warehouse','仓库'),
+        journal:station(g,controls,markings,'camp-journal','日志'),
     });
+    saveCampPrefab(g);
+}
+
+// C3-01. The silhouette is temporary, and the three spare frames have no actions.
+function classScreen() {
+    const key='camp-class', name=campPages[key], role=layout.magician;
+    const g=prefab(pageFile(name), name, key);
+    const ink=node=>g.component(node,'cc.Graphics',N.cleanComponent(N.graphicTemplate));
+    const text=(parent,id,value,x,y,w,size,align=0,hex='f4ebd9',height=size*1.6)=>{
+        const item=label(g,parent,id,value,x,y,w,height,size,hex,{align,lineHeight:Math.round(size*1.5)});
+        g.graph[item.label]._fontFamily='"Noto Serif SC", "STSong", "SimSun", serif';
+        return N.ref(item.label);
+    };
+    const click=(parent,id,x,y,w,h)=>{
+        const n=g.node(id,parent,x,y,w,h);
+        nativeCampButton(g,n,id);
+        return n;
+    };
+    const caption=(node,labelRef)=>component(g,node,N.script('ButtonAction')).caption=labelRef;
+    const room=g.node('Room',g.root);
+    ink(room);
+    if(role.background) paintedProp(g,room,'Backdrop',role.background,720,450,1440,900,'ffffff');
+    paintedProp(g,room,'Figure',role.figure,720,446,516,774,'ffffff');
+    const page=g.node('PageContent',g.root);
+    const back=click(page,'camp-back',-584,400,165,62);
+    ink(back);
+    caption(back,text(back,'Caption','返回营地',0,0,136,21,1));
+    const info=g.node('Profile',page,-474,40,400,410);
+    ink(info);
+    const brand=text(info,'Subtitle',role.subtitle.split('').join(' '),-46,175,340,17,1,'e6c18c');
+    g.graph[brand.__id__]._fontFamily='Georgia, serif';
+    text(info,'Name',role.name.split('').join(' '),-46,100,340,80,1,'fff2d6');
+    text(info,'Intro',role.intro,0,-52,398,23,0,'f3ead8',94);
+    text(info,'Stats','',0,-153,398,23,0,'f4ddb4');
+    const relic=click(page,'camp-class-relic',465,28,360,220);
+    const die=g.node('Die',relic,-76,48,80,80);
+    g.component(die,'cc.Sprite',{...N.cleanComponent(N.spriteTemplate),_spriteFrame:null,
+        _sizeMode:0,_type:0,_customMaterial:null,_color:N.color('ffffff')});
+    text(relic,'RelicTitle','固 有 遗 物',72,76,185,18,1,'e6c18c');
+    caption(relic,text(relic,'RelicName','',72,35,185,34,1));
+    text(relic,'Rule',role.relicSummary,0,-54,360,20,1,'e9e3d9',84);
+    const roster=g.node('Roster',page,-460,-365,406,102);
+    ink(roster);
+    const selected=click(roster,'camp-class-magician',-151,0,90,90);
+    paintedProp(g,selected,'Portrait',role.figure,720,450,86,86,'ffffff');
+    const confirm=click(page,'camp-class-confirm',546,-365,248,76);
+    ink(confirm);
+    caption(confirm,text(confirm,'Caption','确 认 职 业',-36,0,168,30,1,'fff0ce'));
+    g.component(page,N.script('ButtonFocusGroup'),{backAction:'camp-back',initialButton:N.ref(confirm),
+        buttons:[back,relic,selected,confirm].map(N.ref)});
+    const close=click(g.root,'camp-class-dismiss',0,0,1440,900);
+    ink(close);
+    text(close,'Title','',0,80,530,29,1,'edd19a');
+    text(close,'Body','',0,-12,510,21,0,'f4ebd9',136);
+    text(close,'Hint','点击关闭',0,-100,220,17,1,'d8bc92');
+    g.component(close,N.script('ButtonFocusGroup'),{modal:true,backAction:'camp-class-dismiss',
+        buttons:[N.ref(close)],initialButton:N.ref(close)});
+    g.graph[close]._active=false;
+    g.component(g.root,N.script('CampClassSelection'));
     saveCampPrefab(g);
 }
 
@@ -418,7 +478,7 @@ function bindMainScene() {
     if (added) fs.writeFileSync(path.join(N.root, sceneFile), JSON.stringify(g.graph, null, 2) + '\n');
 }
 
-const authors = {camp:campScreen, 'camp-station':stationPopup, 'camp-skills':skillTree,
+const authors = {camp:campScreen, 'camp-class':classScreen, 'camp-station':stationPopup, 'camp-skills':skillTree,
     'camp-warehouse':warehouse, 'camp-journal':taskJournal, 'camp-keeper':relicShop};
 const requested = process.argv.slice(2);
 for (const key of requested.length ? requested : Object.keys(authors)) {

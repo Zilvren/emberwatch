@@ -1,13 +1,14 @@
 import { Button, Color, Graphics, Label, Node, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
+import { placeGlyph, type Glyph } from '../map/TerraceArt';
 import { applySerifFont } from '../cards/CardFaceAssets';
 import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
 
-const ink = new Color(238, 226, 204);
-const brass = new Color(223, 190, 136);
+const ink = new Color(244, 235, 217);
+const brass = new Color(217, 186, 130);
 
-/** Read the current risk and inventory without leaving the parchment or opening a fight. */
+/** Read the current risk and inventory without leaving the map or opening a fight. */
 export class ExpeditionBar {
     private readonly bar: Node;
     private readonly hp: Label;
@@ -27,11 +28,21 @@ export class ExpeditionBar {
         };
         this.bar = node(parent, 'ExpeditionStatus', 1440);
         this.paper = this.bar.addComponent(Graphics);
-        const label = (name: string, w: number, action?: string) => {
+        const label = (name: string, glyph: Glyph, w: number, action?: string) => {
             const control = node(this.bar, name, w);
-            const text = control.addComponent(Label);
+            const icon = placeGlyph(
+                control,
+                glyph,
+                glyph === 'settings' ? 0 : -w / 2 + 20,
+                0,
+                glyph === 'settings' ? 31 : 28,
+                name + 'Glyph'
+            );
+            const digits = node(control, name + 'Value', w - 44);
+            digits.setPosition(21, 0);
+            const text = digits.addComponent(Label);
             applySerifFont(text);
-            text.fontSize = 20;
+            text.fontSize = 22;
             text.lineHeight = 28;
             text.color = ink;
             text.overflow = Label.Overflow.SHRINK;
@@ -44,60 +55,70 @@ export class ExpeditionBar {
                 control.on(Button.EventType.CLICK, () => command.activate());
                 control.on(Node.EventType.MOUSE_ENTER, () => {
                     text.color = brass;
+                    icon.setScale(1.1, 1.1, 1);
                 });
                 control.on(Node.EventType.MOUSE_LEAVE, () => {
                     text.color = ink;
+                    icon.setScale(1, 1, 1);
                 });
             }
             return text;
         };
-        this.hp = label('Health', 164);
-        this.stock = label('Supplies', 150);
-        this.stage = label('Area', 230);
+        this.hp = label('Health', 'hp', 135);
+        this.stock = label('Supplies', 'supplies', 106);
+        this.stage = label('Area', 'floor', 84);
+        this.stage.fontSize = 26;
         this.stage.color = brass;
-        this.deck = label('Deck', 117, 'bag');
-        this.bag = label('Pack', 140, 'supply-bag');
-        this.settings = label('Settings', 88, 'settings');
-        this.settings.string = '设置';
+        this.deck = label('Deck', 'deck', 88, 'bag');
+        this.bag = label('Pack', 'bag', 132, 'supply-bag');
+        this.settings = label('Settings', 'settings', 62, 'settings');
+        this.settings.string = '';
         this.fit(1440, 900);
     }
     fit(width: number, height: number): void {
-        const scale = Math.min(width / 960, height / 900);
+        const scale = Math.min(width / 880, height / 735);
         const edge = width / (2 * scale);
         this.bar.setScale(scale, scale, 1);
-        this.bar.setPosition(0, height / 2 - 23 * scale);
-        this.bar.getComponent(UITransform)!.setContentSize(2 * edge, 46);
-        this.hp.node.setPosition(-edge + 92, 0);
-        this.stock.node.setPosition(-edge + 243, 0);
-        this.stage.node.setPosition(0, 0);
-        this.deck.node.setPosition(edge - 288, 0);
-        this.bag.node.setPosition(edge - 161, 0);
-        this.settings.node.setPosition(edge - 51, 0);
+        this.bar.setPosition(0, height / 2 - 26 * scale);
+        this.bar.getComponent(UITransform)!.setContentSize(2 * edge, 52);
+        this.hp.node.parent!.setPosition(-edge + 94, 0);
+        this.stock.node.parent!.setPosition(-edge + 226, 0);
+        this.stage.node.parent!.setPosition(0, 0);
+        this.deck.node.parent!.setPosition(edge - 266, 0);
+        this.bag.node.parent!.setPosition(edge - 143, 0);
+        this.settings.node.parent!.setPosition(edge - 40, 0);
         const g = this.paper;
         g.clear();
-        g.fillColor = new Color(13, 17, 25, 228);
-        g.rect(-edge, -23, 2 * edge, 46);
+        g.fillColor = new Color(12, 16, 27, 244);
+        g.rect(-edge, -26, 2 * edge, 60);
         g.fill();
-        g.strokeColor = new Color(195, 163, 118, 155);
-        g.lineWidth = 1;
-        g.moveTo(-edge, -23);
-        g.lineTo(edge, -23);
-        for (const x of [-edge + 172, edge - 226, edge - 96]) {
-            g.moveTo(x, -10);
-            g.lineTo(x, 10);
+        g.fillColor = new Color(183, 151, 106, 160);
+        g.rect(-edge, -26, 2 * edge, 1.5);
+        g.fill();
+        for (const x of [edge - 71]) {
+            g.rect(x, -10, 1.2, 20);
+            g.fill();
         }
-        g.stroke();
+        if (edge > 430)
+            for (const side of [-1, 1]) {
+                const end = Math.min(135, edge - 329);
+                g.moveTo(side * 54, 0);
+                g.lineTo(side * 62, 3);
+                g.lineTo(side * end, 0);
+                g.lineTo(side * 62, -3);
+                g.close();
+                g.fill();
+            }
     }
     render(game: GameReadModel, blocked: boolean): void {
         const map = game.extractionMap;
         this.bar.active = !!map && game.phase === 'map' && !blocked;
         if (!this.bar.active || !map) return;
-        this.stage.string =
-            (map.stage === 1 ? '地表' : '地下') + '迷宫    ·    第 ' + map.stage + ' 层';
-        this.hp.string = '生命  ' + game.health + ' / ' + game.maxHealth;
+        this.stage.string = String(map.stage);
+        this.hp.string = game.health + ' / ' + game.maxHealth;
         this.hp.color = game.health * 3 <= game.maxHealth ? new Color(255, 158, 138) : ink;
-        this.stock.string = '物资  ' + game.supplies;
-        this.deck.string = '牌组  ' + game.usableCards.length;
-        this.bag.string = '背包  ' + game.baseWeight + ' / ' + game.supplySlots.base.length;
+        this.stock.string = String(game.supplies);
+        this.deck.string = String(game.usableCards.length);
+        this.bag.string = game.baseWeight + ' / ' + game.supplySlots.base.length;
     }
 }

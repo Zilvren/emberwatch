@@ -59,7 +59,8 @@ def lineup():
             center=204+396*column
             sheet.paste(pic,(center-pic.width//2,top+245-pic.height-round(lift)),pic)
             draw.text((center,top+261),name,fill='#f2dfc4',font=font(20),anchor='mt')
-    sheet.save(ART/'preview'/'mythic-lineup.png')
+    (ROOT / 'output' / ART.relative_to(ROOT) / 'preview').mkdir(parents=True, exist_ok=True)
+    sheet.save((ROOT / 'output' / ART.relative_to(ROOT) / 'preview')/'mythic-lineup.png')
 
 
 if __name__ == '__main__':

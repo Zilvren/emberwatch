@@ -4,8 +4,10 @@ import { encounterDescription, encounterIntent, encounterProgress } from '../../
 import { PaperPanel } from '../primitives/PaperPanel';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { intentDamage, intentPerHitDamage, nextEnemyAction } from '../../core/queries/BattleQueries';
+import { suitIncomingDamage } from '../../core/queries/SuitQueries';
 import type { EnemyView } from '../../core/state/EnemyState';
 import { UIValue } from './UIValue';
+import { battleFrame, battleLayer } from './BattleHudArt';
 import { phrases } from '../../core/content/GameText';
 const say = phrases('EnemyIntent');
 const { ccclass, property } = _decorator;
@@ -23,6 +25,7 @@ export class EnemyIntent extends Component {
     private conditions: Label | null = null;
     private maxWidth = 0;
     private hintX = 0;
+    private contrast?: Sprite;
 
     /** Attach just the two short state lines to the existing attack icon.
      * Long rules use the prefab's hold/hover detail rather than covering targets. */
@@ -35,27 +38,40 @@ export class EnemyIntent extends Component {
         }
         this.progress = this.line('Mechanic', 38, new Color(245, 223, 183));
         this.conditions = this.line('Conditions', -38, new Color(255, 201, 177));
+        this.progress.node.active = false;
+        this.conditions.node.active = false;
         const margin = width / 2 - 211 * scale;
         this.hintX = (Math.max(-margin, Math.min(margin, x)) - x) / scale;
         this.hint.setPosition(this.hintX, this.hint.position.y);
         this.hint.setSiblingIndex(this.node.children.length - 1);
-        for (const target of [this.node, this.hint]) {
-            const plate = target.getComponent(PaperPanel)!;
-            plate.fill = new Color(28, 26, 30, target === this.hint ? 249 : 226);
-            plate.line = new Color(172, 134, 93, 207);
-            plate.innerLine = new Color(140, 108, 76, 80);
-            target.getComponent(Graphics)!.enabled = true;
-            plate.enabled = true;
-            plate.redraw();
-        }
+        // Frameless S2 attack intent: hide the opaque box on the badge itself, keep it on the hover tooltip.
+        const badgePlate = this.node.getComponent(PaperPanel)!;
+        badgePlate.enabled = false;
+        const badgeGraphics = this.node.getComponent(Graphics)!;
+        badgeGraphics.clear();
+        badgeGraphics.enabled = false;
+
+        const hintPlate = this.hint.getComponent(PaperPanel)!;
+        hintPlate.fill = new Color(28, 26, 30, 249);
+        hintPlate.line = new Color(172, 134, 93, 207);
+        hintPlate.innerLine = new Color(140, 108, 76, 80);
+        this.hint.getComponent(Graphics)!.enabled = true;
+        hintPlate.enabled = true;
+        hintPlate.redraw();
+
         const glyph = this.attackGlyph.getComponent(Sprite)!;
-        glyph.grayscale = true;
-        glyph.color = new Color(255, 232, 193);
+        glyph.spriteFrame = battleFrame('swords');
+        this.contrast = battleLayer(this.node, 'intent', 0);
+        glyph.grayscale = false;
+        glyph.color = Color.WHITE;
         const amount = this.amount.getComponent(Label)!;
         applySerifFont(amount);
         amount.horizontalAlign = Label.HorizontalAlign.CENTER;
-        amount.enableOutline = false;
-        this.amount.alertColor = new Color(255, 219, 172);
+        amount.isBold = true;
+        amount.enableOutline = true;
+        amount.outlineColor = new Color(20, 16, 22, 245);
+        amount.outlineWidth = 2.0;
+        this.amount.alertColor = new Color(252, 236, 208);
         const detail = this.description.getComponent(Label)!;
         applySerifFont(detail);
         detail.enableOutline = false;
@@ -85,29 +101,52 @@ export class EnemyIntent extends Component {
         return label;
     }
 
-    private renderEncounter(enemy: EnemyView): void {
+    private renderEncounter(enemy: EnemyView, game: GameReadModel): void {
+        const suit = game.battle?.suit;
+        const total = suit ? suitIncomingDamage(suit, enemy) : intentDamage(enemy);
+        const attack = String(total);
         const intent = encounterIntent(enemy);
-        const attack = intent.replace(/^攻击\s*/, '');
         const progress = encounterProgress(enemy);
         const conditions = [
             enemy.weak ? `虚弱 ${enemy.weak} 回合` : '',
             enemy.vulnerable ? `易伤 ${enemy.vulnerable} 回合` : '',
+            suit?.turn.reduction ? '每段减伤 ' + suit.turn.reduction : '',
         ].filter(Boolean).join('  ·  ');
-        this.progress!.string = progress;
-        this.conditions!.string = conditions;
+        // Keep overhead text off the monster; full trait & status details stay in the hover tooltip.
+        if (this.progress) {
+            this.progress.string = '';
+            this.progress.node.active = false;
+        }
+        if (this.conditions) {
+            this.conditions.string = '';
+            this.conditions.node.active = false;
+        }
         const amount = this.amount.getComponent(Label)!;
-        amount.fontSize = attack.length > 7 ? 21 : 26;
-        const measure = [...attack].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 1 : .63), 0);
-        const w = Math.min(this.maxWidth - 52, Math.max(44, Math.ceil(measure * amount.fontSize) + 10));
-        this.node.getComponent(UITransform)!.setContentSize(w + 52, 48);
-        this.amount.node.getComponent(UITransform)!.setContentSize(w, 39);
-        this.amount.node.setPosition(19, 0);
-        this.attackGlyph.setPosition(-w / 2 - 17, 0);
-        this.attackGlyph.setScale(.83, .83, 1);
+        const twoDigit = attack.length >= 2;
+        amount.fontSize = attack.length > 3 ? 22 : twoDigit ? 26 : 29;
+        amount.lineHeight = amount.fontSize + 6;
+        const measure = [...attack].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 1 : .64), 0);
+        const iconSize = 54;
+        const iconScale = iconSize / 42;
+        const gap = 4;
+        const numW = Math.min(this.maxWidth - iconSize - gap, Math.max(24, Math.ceil(measure * amount.fontSize) + 4));
+        const totalW = iconSize + gap + numW;
+        const numX = twoDigit ? 18 : 22;
+        // The glyph is a child of the amount. Keep its blade tips clear of
+        // wider amounts without moving the intent away from the enemy.
+        const glyphLocalX = Math.min(-18 - numX, -numW / 2 - 23);
+        if (this.contrast) this.contrast.node.active = this.attackGlyph.active;
+        this.node.getComponent(UITransform)!.setContentSize(totalW + 14, 56);
+        this.amount.node.getComponent(UITransform)!.setContentSize(numW, 42);
+        this.amount.node.setPosition(numX, -1);
+        this.attackGlyph.setPosition(glyphLocalX, 1);
+        this.attackGlyph.setScale(iconScale, iconScale, 1);
+        this.prepareGlyph.setPosition(glyphLocalX, 1);
+        this.delayGlyph.setPosition(glyphLocalX, 1);
         this.amount.setValue(attack);
         this.amount.setAlert(true);
-        const description = encounterDescription(enemy);
-        const lines = Math.ceil(description.length / 19) + 2;
+        const notes = [intent, progress, conditions, encounterDescription(enemy)].filter(Boolean).join('\n');
+        const lines = notes.split('\n').reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / 19)), 0) + 1;
         const h = 24 * lines + 22;
         const label = this.description.getComponent(Label)!;
         label.enableWrapText = true;
@@ -115,12 +154,13 @@ export class EnemyIntent extends Component {
         label.fontSize = 18;
         label.lineHeight = 24;
         this.hint.getComponent(UITransform)!.setContentSize(390, h);
-        this.hint.setPosition(this.hintX, -56 - h / 2);
+        this.hint.setPosition(this.hintX, -44 - h / 2);
         this.description.node.getComponent(UITransform)!.setContentSize(358, h - 16);
-        this.description.setValue(intent + '\n' + description);
+        this.description.setValue(notes);
     }
 
     private restoreLegacy(): void {
+        if (this.contrast) this.contrast.node.active = false;
         this.node.setScale(1, 1, 1);
         this.maxWidth = 0;
         for (const target of [this.node, this.hint]) {
@@ -166,7 +206,7 @@ export class EnemyIntent extends Component {
         this.prepareGlyph.active = !delayed && !attacking;
         this.delayGlyph.active = delayed;
         if (battle.encounter && this.maxWidth) {
-            this.renderEncounter(battle);
+            this.renderEncounter(battle,game);
             this.enabled = canInspect;
             return;
         }
@@ -180,9 +220,7 @@ export class EnemyIntent extends Component {
             delayed
                 ? 1
                 : attacking
-                  ? hits > 1
-                      ? `${perHit}×${hits}`
-                      : incoming
+                  ? incoming
                   : following === 'prepare'
                     ? ''
                     : nextDamage

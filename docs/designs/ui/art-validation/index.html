@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/art-validation/">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 美术验收</title>
+<style>
+:root{color-scheme:dark;--line:#384152;--gold:#e4c48e;--pale:#f4ebd9;--faint:#bac4d3}
+*{box-sizing:border-box}
+body{background:#10141c;color:var(--pale);font:14px/1.55 "Microsoft YaHei",sans-serif;margin:0}
+main{width:min(96vw,1640px);margin:0 auto;padding:19px 0}
+header,nav,footer,.group,figcaption{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+header{padding-bottom:13px;border-bottom:1px solid #695940}
+h1{font:600 23px SimSun,serif;margin:0}h1 span{font:16px Georgia;color:var(--gold);letter-spacing:.14em;border-right:1px solid var(--line);padding-right:15px;margin-right:15px}
+small,footer{color:var(--faint);font-size:13px}
+nav{margin:13px 0}.group{gap:5px}
+button,select{font:inherit;background:#18212f;border:1px solid var(--line);border-radius:3px;padding:6px 12px;cursor:pointer;color:var(--pale)}
+button:hover,select:hover,:focus-visible{border-color:var(--gold);outline-color:var(--gold)}
+button[aria-pressed=true]{color:#ffe1ab;background:#322e27;border-color:#a78656}
+#brief{padding:12px 16px;background:#18222c;border-left:3px solid #8eb3ad;margin:0 0 14px;color:#d7e6e4}
+#views{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0;min-width:0;background:#0d1016;outline:1px solid var(--line)}
+figcaption{padding:8px 12px;background:#1b222d}b{font-weight:500;color:var(--gold)}
+img{width:100%;height:auto;display:block;object-fit:contain;cursor:zoom-in}
+button.inspect{display:block;border:0;padding:0;width:100%;background:transparent}
+#views.mono img,dialog.mono img{filter:grayscale(1)}
+#views.dark img,dialog.dark img{filter:grayscale(1) brightness(.6)}
+#views.phone img{max-height:65vh}
+footer{padding:11px 0 0;margin-top:12px;border-top:1px solid var(--line)}
+a{color:var(--gold);text-underline-offset:3px}
+dialog{width:min(96vw,1600px);max-height:95vh;padding:10px;background:#0d1016;border:1px solid #4b586a;color:var(--pale)}
+dialog::backdrop{background:#080912ef}dialog img{max-height:82vh;cursor:zoom-out}
+#caption{padding:0 12px 8px}dialog button{float:right}
+@media(max-width:840px){#views{grid-template-columns:1fr}h1{font-size:19px}button,select{font-size:13px;padding:6px 9px}small{font-size:12px}#views.phone{grid-template-columns:1fr 1fr}}
+</style>
+<main>
+<header><h1><span>THE END</span>美术验收</h1><small>现有样本　 /　 仅切换显示，不改变原始素材</small></header>
+<nav><div class="group" id="scenes"><button>轮廓</button><button>区域</button><button>节点</button><button>卡牌</button><button>竖屏</button></div>
+<div class="group" id="options"><label for="plate">取景</label><select id="plate"><option>A</option><option>B</option><option>C</option><option selected>D</option></select></div>
+<div class="group" id="modes"><button>原色</button><button>灰度</button><button>低亮灰度</button></div></nav>
+<p id="brief"></p>
+<section id="views" aria-label="并排检查画面"></section>
+<footer><span id="note"></span><div class="group"><a href="../art-direction/index.html">视觉速查</a> · <a href="../../art-validation.md">验收手册</a></div></footer>
+</main>
+<dialog id="zoom"><button id="close">关闭</button><p id="caption"></p><img id="big" alt="放大画面"></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const data=[
+ ['白模 · EF3 与 {id}','固定双怪阵容，检查持牌手、触角、爪尖和脚底投影。记下哪一条边在亮草或雾带上消失。','只能用于白模遮挡与背景压力检查，不能给上色定标签字。',[
+  ['建筑对照 · EF3','battle-star-terrace/EF3-battle.png'],
+  ['取景试配 · {id}','battle-star-terrace/{id}-battle.png']]],
+ ['地图与战场','隐藏界面后，能否凭岩层走向、草甸受光和林线认出同一地点？','M3 已定画风，四种取景仍待选择。',[
+  ['星辉高台 · 俯视原画','map-redesign/fine-v1/m3-clean.jpg'],
+  ['星辉高台 · {id} 背景','battle-star-terrace/{id}.png']]],
+ ['地图可读性','在灰度下找当前位置、目的地和下一步。分别辨认路线、锁定与危险，检查珠点有没有误穿水面。','两张都是节点示意。可达性、平移与实际点击仍需真机检查。',[
+  ['M3 · 全图','map-redesign/fine-v1/m3-overview.png'],
+  ['M3 · 局部','map-redesign/fine-v1/m3-local.png']]],
+ ['手牌与信息','比较普通手牌与满手的费用、帘形、类型、效果和骰面。检查重复插画是否盖过威胁或读数。','实机版式样本，旧卡内画不作为新稿或角色配色的基准。',[
+  ['04A · 战斗手牌','battle-04a/pair.png'],
+  ['满手 · 排布参考','battle-hand/current/hand-10.png']]],
+ ['手机裁切','看近处角色、意图和控制区是否相互遮挡。取景缩窄后，足以认出区域的地标还剩多少？','静态截图不能代替触控选敌。',[
+  ['EF3 · 竖屏','battle-star-terrace/EF3-phone.png'],
+  ['{id} · 竖屏试配','battle-star-terrace/{id}-phone.png']]]
+];
+let scene=0,mode=0;
+const format=t=>t.replaceAll('{id}','M3'+$('plate').value);
+function render(){
+ const [,brief,note,pairs]=data[scene];
+ $('options').hidden=scene===2||scene===3;
+ for(const [id,current] of [['scenes',scene],['modes',mode]])
+    [...$(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',i===current));
+ $('brief').textContent=format(brief);
+ $('note').textContent=note+'　点击任意画面放大。';
+ const view=$('views');
+ view.className=['','mono','dark'][mode]+(scene===4?' phone':'');
+ view.replaceChildren();
+ for(const [name,src] of pairs){
+    const f=document.createElement('figure'),url='../'+format(src);
+    f.innerHTML='<figcaption><b>'+format(name)+'</b><small>查看大图</small></figcaption><button class="inspect"><img src="'+url+'" alt="'+format(name)+'"></button>';
+    f.querySelector('button').onclick=()=>{
+       $('big').src=url;$('caption').textContent=format(name);$('zoom').className=view.className;$('zoom').showModal();
+    };
+    view.append(f);
+ }
+}
+[...$('scenes').children].forEach((b,i)=>b.onclick=()=>{scene=i;render()});
+[...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;render()});
+$('plate').onchange=render;
+$('close').onclick=$('big').onclick=()=>$('zoom').close();
+render();
+</script>
+</html>

@@ -5,10 +5,12 @@ import { SAFE_BOX_ZONE } from '../../core/RulesTypes';
 import type { ButtonActionEvent } from './UIEvents';
 import type { UiState } from './UiState';
 import { entryTier, affordableEntryTier } from '../../core/content/EntryTiers';
+import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { initialRecipeBrowse, recipeBrowse } from './RecipePanelModel';
 import { atGateCamp, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
 import { CAMP_RELICS, CAMP_SKILLS, campRelic } from '../../core/content/GateCamp';
 import { battlePileEntries, isCardPile, PILE_PAGE_SIZE } from '../cards/BattlePileModel';
+import { isResolution, type ResolutionId } from '../platform/DisplayResolution';
 export type UiSound = 'tap' | 'loot' | 'heal';
 export interface UiActions {
     act(command: GameCommand, sound?: UiSound): void;
@@ -18,6 +20,7 @@ export interface UiActions {
     message(text: string, routine?: boolean): void;
     sound(name: UiSound): void;
     toggleAudio(): void;
+    setResolution(id: ResolutionId): void;
     healEffect(): void;
 }
 /** Routes UI intent to application commands and presentation callbacks. No engine dependency. */
@@ -32,7 +35,13 @@ export class UiActionRouter {
         const id = event.id,
             g = this.session.view;
         if (id.startsWith('rest-') && (g.phase !== 'rest' || this.ui.overlay)) return;
-        if (this.ui.campPage) {
+        if (this.ui.campPage === 'camp-class') {
+            if (!this.ui.overlay) {
+                this.classAction(id);
+                return;
+            }
+            if (!id.startsWith('entry-') && id !== 'modal-close' && id !== 'modal-cancel') return;
+        } else if (this.ui.campPage) {
             if (this.ui.campPage === 'camp-keeper' && id !== 'camp-back') this.keeperAction(id, event.payload);
             else if (id.startsWith('camp-')) this.campPageAction(id, event.payload);
             return;
@@ -63,7 +72,10 @@ export class UiActionRouter {
         }
         if (this.ui.overlay === 'settings') {
             if (id === 'audio') this.actions.toggleAudio();
-            else if (id === 'help' || id === 'restart') {
+            else if (id === 'resolution' && isResolution(event.payload)) {
+                this.actions.setResolution(event.payload);
+                return;
+            } else if (id === 'help' || id === 'restart') {
                 this.ui.settingsReturn = true;
                 this.ui.overlay = id;
             } else if (id === 'modal-close' || id === 'modal-cancel') this.ui.overlay = null;
@@ -195,6 +207,7 @@ export class UiActionRouter {
             if (result.ok) {
                 this.ui.overlay = null;
                 this.ui.entryRelic = undefined;
+                this.ui.campPage = null;
             }
             this.actions.message(result.message, result.ok);
             this.actions.refresh();
@@ -283,7 +296,7 @@ export class UiActionRouter {
             this.actions.act({ type: 'redeem-supplies' }, 'loot');
             return;
         } else if (id === 'shelter-done') {
-            if (g.phase === 'shelter') this.openEntry();
+            this.campAction('camp-gate');
             return;
         }
         this.actions.sound('tap');
@@ -349,10 +362,13 @@ export class UiActionRouter {
     private campAction(id: string): void {
         if (!atGateCamp(this.session.view) || this.ui.overlay) return;
         if (id === 'camp-gate') {
-            this.openEntry();
+            if (!isSuitScenario(this.session.view.scenario)) return this.openEntry();
+            this.ui.classRelicOpen = false;
+            this.ui.campPage = 'camp-class';
+            this.actions.refresh();
             return;
         }
-        if (!isCampPage(id)) return;
+        if (!isCampPage(id) || id === 'camp-class') return;
         this.ui.campPage = id;
         this.ui.campSkill = null;
         this.ui.shopRelic = CAMP_RELICS[0].id;
@@ -361,6 +377,18 @@ export class UiActionRouter {
         this.ui.warehouseKind = '';
         this.actions.refresh();
     }
+    private classAction(id: string): void {
+        if (!atGateCamp(this.session.view) || !isSuitScenario(this.session.view.scenario)) return;
+        if (this.ui.classRelicOpen) {
+            if (id !== 'camp-back' && id !== 'camp-class-dismiss') return;
+            this.ui.classRelicOpen = false;
+        } else if (id === 'camp-back') this.ui.campPage = null;
+        else if (id === 'camp-class-relic') this.ui.classRelicOpen = true;
+        else if (id === 'camp-class-confirm') return this.openEntry();
+        else return;
+        this.actions.refresh();
+    }
+
     private keeperAction(id: string, kind: string): void {
         const g = this.session.view, active = this.ui.overlay;
         if (!atGateCamp(g)) return;

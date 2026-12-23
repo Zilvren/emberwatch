@@ -1,0 +1,24 @@
+{
+    "lighting": "day",
+    "plate": {
+        "size": [1671, 941],
+        "safe": [1480, 832],
+        "book": [358, 623],
+        "marks": {
+            "camp-gate": [1214, 313, 337, 277, 1223, 402],
+            "camp-skills": [441, 345, 287, 387, 361, 373],
+            "camp-keeper": [375, 768, 369, 203, 251, 794],
+            "camp-warehouse": [753, 740, 286, 234, 752, 832],
+            "camp-journal": [264, 602, 382, 120, 177, 567]
+        },
+        "stars": [[72, 238], [261, 164], [344, 130], [449, 66], [583, 35]]
+    },
+    "magician": {
+        "name": "魔术师",
+        "subtitle": "THE MAGICIAN",
+        "intro": "纸牌掠过指尖，\n现实也跟着换了花色。",
+        "relicSummary": "每回合掷骰定花色。\n同花色的牌可触发当令效果。",
+        "figure": "magician-stand-in.png",
+        "background": null
+    }
+}

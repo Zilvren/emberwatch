@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/joker-be/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双面王牌 · 揭面与错视 | THE END</title>
+<style>
+:root{color-scheme:dark;--text:#f4e9d8;--gold:#e3bf88;--edge:#514350}
+*{box-sizing:border-box}body{margin:0;background:#12151e;color:var(--text);font:15px/1.65 "Microsoft YaHei",sans-serif}
+main{margin:auto;padding:22px 3vw;max-width:1560px}header,nav,footer,#tabs,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header,nav,footer{justify-content:space-between}header{padding:0 0 14px;border-bottom:1px solid var(--edge)}nav{padding:14px 0}
+h1,h2,b{font-family:Georgia,SimSun,serif;margin:0;letter-spacing:.08em}h1{font-size:26px}b{color:var(--gold);font-size:18px;margin-right:18px}
+small,footer{font-size:13px;color:#bdb7c6}button,a{background:#171924;color:#d2cbd3;border:1px solid #403c49;cursor:pointer;font:inherit;padding:4px 12px;border-radius:3px;text-decoration:none}
+button:hover,a:hover,button[aria-pressed=true]{background:#382936;border-color:#b78a66;color:#ffe1ab}
+#wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}#wall.cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+h2{font-size:19px;font-weight:500;padding:3px 0 8px;text-align:center}
+.box{padding:0;width:100%;border:none;overflow:hidden;position:relative;display:block;cursor:zoom-in;background:none}
+img{display:block;width:100%}.cards .box{aspect-ratio:442/650}.cards img{position:absolute;width:325.792%;top:-19.23077%;left:-112.896%}
+#wall.gray img,dialog.gray img{filter:grayscale(1)}.box:hover{outline:1px solid var(--gold)}
+footer{border-top:1px solid var(--edge);margin-top:20px;padding-top:12px}
+dialog{border:1px solid var(--edge);background:#12151e;max-width:99vw;max-height:100dvh;padding:8px}dialog img{max-width:95vw;max-height:83dvh;object-fit:contain;width:auto;margin:auto}
+dialog::backdrop{background:#070912ee}.row{justify-content:center;padding-top:8px}
+@media(max-width:940px){#wall.cards{grid-template-columns:repeat(2,1fr)}#wall{gap:9px}button,a{font-size:13px;padding:5px 7px}h1{font-size:20px}h2,b{font-size:15px}main{padding:14px}}
+.detail .box{aspect-ratio:1.6}.detail img{width:181%;max-width:none;position:absolute;top:50%;left:50%;transform:translate(-62%,-54%)}
+</style>
+<main><header><h1><b>THE END</b>双面王牌 · 揭面与错视</h1><small>35　 /　 JOKER　 /　 B × E</small></header>
+<nav><div id="tabs"></div><button id="gray" aria-pressed="false">灰度</button></nav>
+<div id="wall"></div>
+<footer><span id="note"></span><span>点图放大　·　左右键换稿　·　Esc 关闭</span></footer>
+</main>
+<dialog id="dialog"><img id="large" alt=""><div class="row"><button id="prev">←</button><span id="caption"></span><button id="next">→</button><a id="link" target="_blank" rel="noopener">原尺寸</a><button id="close">关闭</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id),names={B:'揭面原稿','01':'暗示','02':'浮现','03':'显形',E:'错视原稿'};
+const modes={art:'原画',sheet:'整卡',locked:'体力不足',full:'十张手牌',focus:'抬牌',mobile:'手机横屏',lift:'横屏抬牌',detail:'局部',ref:'B 与 E'};
+let keys=[];
+let mode='art',i=0;
+function src(k){
+  if(['art','detail','ref'].includes(mode))return 'art/35-'+k+'.png';
+  if(mode==='mobile'||mode==='lift')return 'landscape/'+k+(mode==='mobile'?'-full.jpg':'-focus.jpg');
+  return 'view/'+k+'-'+mode+(['sheet','locked'].includes(mode)?'.png':'.jpg');
+}
+function show(n){
+  i=(n+keys.length)%keys.length;
+  const key=keys[i];$('large').src=$('link').href=src(key);$('large').alt=$('caption').textContent=key+' · '+names[key];
+}
+function render(){
+  keys=mode==='ref'?['B','E']:['B','01','02','03'];
+  $('wall').classList.toggle('detail',mode==='detail');
+  const cards=mode==='sheet'||mode==='locked';
+  $('wall').classList.toggle('cards',cards);
+  $('tabs').replaceChildren();$('wall').replaceChildren();
+  for(const [k,name] of Object.entries(modes)){
+    const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',mode===k);
+    b.onclick=()=>{mode=k;render()};$('tabs').append(b);
+  }
+  keys.forEach((k,n)=>{
+    const el=document.createElement('section');el.innerHTML='<h2><b>'+k+'</b>'+names[k]+'</h2>';
+    const b=document.createElement('button'),img=new Image();img.src=src(k);img.alt=k+' · '+names[k];b.className='box';
+    b.append(img);b.onclick=()=>{show(n);$('dialog').showModal()};el.append(b);$('wall').append(el);
+  });
+  $('note').textContent=mode==='art'?'B 为原稿。三张试绘保留揭面动作，变化集中在两张面具之间。':mode==='detail'?'把视线落在两道轮廓之间。':mode==='ref'?'B 提供揭面动作，E 提供侧脸错视。':cards?'原卡模板试配 · 点图可查看与打击、墨染同框的画面。':'固定手牌试配 · 第五张为双面王牌。手机横屏使用 844 × 390 触屏视口模拟。';
+}
+$('gray').onclick=()=>{const gray=$('wall').classList.toggle('gray');$('dialog').classList.toggle('gray',gray);$('gray').setAttribute('aria-pressed',gray)};
+$('close').onclick=()=>$('dialog').close();$('prev').onclick=()=>show(i-1);$('next').onclick=()=>show(i+1);
+document.addEventListener('keydown',e=>{if($('dialog').open&&['ArrowRight','ArrowLeft'].includes(e.key))show(i+(e.key==='ArrowRight'?1:-1))});
+render();
+</script></html>

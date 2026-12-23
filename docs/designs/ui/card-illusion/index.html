@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/card-illusion/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第二批 · 魔术师的戏法 | THE END</title>
+<style>
+:root{color-scheme:dark;--paper:#eee7d9;--sub:#bcc3d1;--accent:#dfbd86;--edge:#615545}
+*{box-sizing:border-box}
+body{margin:0;background:#12151e;color:var(--paper);font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1520px;margin:auto;padding:20px 3vw}
+header,nav,footer,.bar,#tabs,#tools,#options,.label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,nav,footer,.label{justify-content:space-between}
+header{padding:0 0 14px;border-bottom:1px solid var(--edge)}
+h1,h2,b{margin:0;font:600 24px/1.4 Georgia,SimSun,serif;letter-spacing:.075em}
+b{font-size:.76em;color:var(--accent);margin-right:14px}
+h2{font-size:18px}small,footer,#summary{color:var(--sub);font-size:13px}
+nav{padding:13px 0}
+button,select,a{background:#181d29;color:var(--sub);border:1px solid #363c4b;font:inherit;cursor:pointer;border-radius:3px;padding:5px 12px;text-decoration:none}
+button:hover,a:hover,button[aria-pressed=true],select{color:#ffdfad;background:#332a25;border-color:#9e7f52}
+#options,.bar{justify-content:center}#options:not(:empty){margin:4px 0 16px}
+#wall{display:grid;gap:14px 12px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+section{min-width:0}
+.label{font-size:14px;margin:4px 3px 7px}
+.label strong{color:var(--accent);font:600 17px Georgia,serif;margin-right:8px}
+.label small{font-size:12px}.label select{font-size:14px;padding:3px 7px}
+.tile{position:relative;overflow:hidden;display:block;border:0;padding:0;margin:0;border-radius:0;cursor:zoom-in;line-height:0;width:100%;background:transparent}
+.tile:hover{outline:1px solid var(--accent);outline-offset:-1px}
+img{display:block;width:100%}body.gray img{filter:grayscale(1)}
+.crop{aspect-ratio:442/650}
+.crop img{position:absolute;width:325.792%;left:var(--x);top:-19.23077%}
+.strip{aspect-ratio:1440/270}
+.strip img{position:absolute;bottom:0}
+footer{border-top:1px solid var(--edge);margin-top:18px;padding-top:12px}
+dialog{background:#12151e;border:1px solid var(--edge);padding:7px;max-height:100dvh;max-width:99vw}
+dialog img{width:auto;margin:auto;max-height:82dvh;max-width:95vw}
+dialog::backdrop{background:#060810ed}
+.bar{padding-top:10px}
+@media(max-width:960px){main{padding:12px}h1{font-size:20px}button,a,select{padding:4px 8px;font-size:13px}.label{font-size:13px}.label small{font-size:11px}}
+@media(max-width:740px){#wall{grid-template-columns:repeat(min(2,var(--n)),minmax(0,1fr))}.label{gap:3px}.label small{width:100%}.label strong{margin-right:4px}#tabs{gap:4px}}
+</style>
+<main>
+<header><h1><b>THE END</b>魔术师的戏法</h1><small>第二批　 /　 选稿存档　 /　 五张已接入</small></header>
+<nav><div id="tabs"></div><div id="tools"><button id="gray" aria-pressed="false">灰度</button></div></nav>
+<div id="options"></div>
+<div id="wall"></div>
+<footer><span id="summary"></span><span>点击放大　·　← → 切换　·　Esc 关闭</span></footer>
+</main>
+<dialog id="lightbox"><img id="large" alt=""><div class="bar"><button id="prev">←</button><span id="caption"></span><button id="next">→</button><a id="open" target="_blank" rel="noopener">原尺寸</a><button id="close">关闭</button></div></dialog>
+<script src="sets.js"></script>
+<script>const $=id=>document.getElementById(id);
+const base=['48','59','16'],side=['02','B4'],all=base.concat(side);
+const names={'48':'飞轮','59':'下注','16':'同花绝杀','02':'散牌飞掷',B4:'起手拨骰','35':'双面王牌'};
+const concepts={
+ '48':['机械原稿','无尽纸环','纸牌旋涡','镜环穿牌','纸环 · 调位'],
+ '59':['盾盘原稿','盾形投影','桌布成墙','筹中折盾','桌布 · 近景'],
+ '16':['双斩原稿','墨滴牵刃','两刃穿纸','墨痕裂石','裂石 · 调位'],
+ '02':['轻风','扇形切风'],B4:['刃尖一拨','翻转残影']};
+const series=['00','A','B','C','D'], versions=Object.keys(reviewSets);
+const labels={'00':'上一轮',A:'A 组',B:'B 组',C:'C 组',D:'D · 已选组合',mix:'调整前',alt:'另两张换稿'};
+const tabs={art:'新构思',cards:'整卡对照',basics:'两张保留稿',choices:'自由搭配',battle:'战斗手牌',phone:'手机横屏'};
+const scenes={nine:'九张混排',full:'十张满手',wheel:'抬起飞轮',bet:'抬起下注',cut:'抬起同花绝杀',repeat:'四张同花绝杀'};
+let mode='art',scene='nine',version='D',picks={...reviewSets.D},slides=[],pos=0;
+function buttons(box,options,selected,action){
+  for(const [k,title] of Object.entries(options)){
+    const b=document.createElement('button');b.textContent=title;
+    b.setAttribute('aria-pressed',selected===k);
+    b.onclick=()=>{action(k);display()};box.append(b);
+  }
+}
+function tile(label,src,slot,select){
+  const section=document.createElement('section'),row=document.createElement('div');
+  row.className='label';row.innerHTML=label;
+  if(select)row.append(select);
+  const b=document.createElement('button'),img=new Image();
+  b.className='tile';
+  if(slot!=null){
+    b.classList.add('crop');
+    b.style.setProperty('--x',-(43+456*slot)/442*100+'%');
+  }
+  img.src=src;
+  img.alt=row.querySelector('span')?.textContent||row.textContent;
+  b.append(img);section.append(row,b);$('wall').append(section);
+  const i=slides.push({label:img.alt,src})-1;
+  b.onclick=()=>{zoom(i);$('lightbox').showModal()};
+}
+function choice(id,k){
+  const primary=base.includes(id), keys=primary?series:['A','B'];
+  const index=primary?base.indexOf(id):side.indexOf(id);
+  const variant=primary?k:id==='02'?(k==='A'?'alt':'00'):(k==='A'?'00':'alt');
+  const label='<span><strong>'+k+'</strong>'+names[id]+'</span>';
+  const hint=concepts[id][keys.indexOf(k)];
+  if(mode==='art')return tile(label+'<small>'+hint+'</small>','art/'+id+'-'+k+'.png');
+  let menu;
+  if(mode==='choices'){
+    menu=document.createElement('select');
+    menu.setAttribute('aria-label',names[id]);
+    keys.forEach((v,i)=>menu.add(new Option(v+' · '+concepts[id][i],v)));
+    menu.value=k;menu.onchange=()=>{picks[id]=menu.value;display()};
+  }
+  const src='view/'+variant+'-'+(primary?'trio':'base')+'.png';
+  tile(label+(menu?'':'<small>'+hint+'</small>'),src,index,menu);
+}
+function display(){
+  const opt=$('options'),wall=$('wall');
+  $('tabs').replaceChildren();opt.replaceChildren();wall.replaceChildren();slides=[];
+  buttons($('tabs'),tabs,mode,k=>mode=k);
+  wall.style.setProperty('--n',({art:5,cards:5,basics:4,choices:3})[mode]||1);
+  let note='';
+  if(mode==='art'||mode==='cards'){
+    for(const id of base)for(const k of series)choice(id,k);
+    note='00 沿用上一轮 B 稿。D 分别从飞轮 A、下注 B、同花绝杀 C 调整构图。';
+  }else if(mode==='basics'){
+    for(const id of side)for(const k of ['A','B'])choice(id,k);
+    note='保留上一轮两档。左看扇形展开，右看刃尖与骰角的接触。';
+  }else if(mode==='choices'){
+    buttons(opt,{'00':'上一轮',mix:'调整前',D:'已选组合',alt:'另两张换稿'},null,k=>picks={...reviewSets[k]});
+    for(const id of all)choice(id,picks[id]);
+    tile('<span><strong>35</strong>双面王牌</span><small>正式图集 · 已接入</small>','view/mix-base.png',2);
+    note='本页只切换整卡，战斗使用预先渲染的固定组合。';
+  }else{
+    const mobile=mode==='phone';
+    const list=mobile?{full:scenes.full,wheel:scenes.wheel,bet:scenes.bet,cut:scenes.cut}:scenes;
+    if(!(scene in list))scene='full';
+    const row=document.createElement('div');row.className='bar';opt.append(row);
+    buttons(row,list,scene,k=>scene=k);
+    const sets=document.createElement('div');sets.className='bar';opt.append(sets);sets.style.width='100%';
+    buttons(sets,labels,version,k=>version=k);
+    tile('<span><strong>'+labels[version]+'</strong>'+list[scene]+'</span><small>'+all.map(id=>names[id]+' '+reviewSets[version][id]).join('　')+'</small>',
+       (mobile?'landscape/':'view/')+version+'-'+scene+'.jpg');
+    note=(mobile?'844 × 390 横屏模拟':'1440 × 900 桌面')+' · 固定牌序试配，其他四张读取正式图集。';
+  }
+  $('summary').textContent=note;
+}
+function zoom(n){
+  pos=(n+slides.length)%slides.length;
+  const s=slides[pos];$('large').src=$('open').href=s.src;$('large').alt=$('caption').textContent=s.label;
+}
+function step(d){
+  if(mode==='battle'||mode==='phone'){
+    version=versions[(versions.indexOf(version)+d+versions.length)%versions.length];display();
+    if($('lightbox').open)zoom(0);
+  }else if($('lightbox').open)zoom(pos+d);
+}
+$('gray').onclick=()=>$('gray').setAttribute('aria-pressed',document.body.classList.toggle('gray'));
+$('close').onclick=()=>$('lightbox').close();$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+display();
+</script></html>

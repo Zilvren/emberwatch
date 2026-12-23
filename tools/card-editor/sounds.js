@@ -19,6 +19,10 @@ const labels = {
     exploration: '探索配乐',
     battle: '战斗配乐',
     moth: '怪物入场',
+    dieStrike: '铜骰初落',
+    dieBounce: '铜骰回弹',
+    dieTap: '铜骰轻碰',
+    dieSettle: '铜骰收势',
     draw: '抽牌',
     discard: '弃牌',
     tap: '点按',
@@ -35,6 +39,10 @@ const clipNames = {
     'draw-cards.wav': '抽牌 · 翻页',
     'discard-cards.wav': '弃牌 · 翻页',
     'ash-moth-arrival.wav': '灰灯蛾 · 入场',
+    'die-strike.wav': '铜骰 · 初落',
+    'die-bounce.wav': '铜骰 · 回弹',
+    'die-tap.wav': '铜骰 · 轻碰',
+    'die-settle.wav': '铜骰 · 收势',
 };
 const audio = () => work.data.sound;
 const choose = (k) =>
@@ -177,15 +185,20 @@ const volumePaths = {
     moth: 'sound.mix.moth',
     draw: 'sound.draw.volume',
     discard: 'sound.discard.volume',
+    dieStrike: 'sound.mix.dieStrike',
+    dieBounce: 'sound.mix.dieBounce',
+    dieTap: 'sound.mix.dieTap',
+    dieSettle: 'sound.mix.dieSettle',
 };
 const mixRow = (key) => `<article class="sheet track">
-        <div class="section-head"><h2>${icon({ campfire: 'flame', exploration: 'map', battle: 'cross', moth: 'skull', draw: 'cards', discard: 'layers' }[key])}${labels[key]}</h2>${listen(key)}</div>
+        <div class="section-head"><h2>${icon({ campfire: 'flame', exploration: 'map', battle: 'cross', moth: 'skull', draw: 'cards', discard: 'layers' }[key] ?? 'layers')}${labels[key]}</h2>${listen(key)}</div>
         <div class="fader">
             <input type="range" min="0" max="1" step=".001" aria-label="${labels[key]}混音" data-bind="${volumePaths[key]}" data-field="gain-${key}" value="${key === 'campfire' ? audio().campfire.volume : (audio().mix[key] ?? audio()[key].volume)}">
             ${parameter(volumePaths[key], { plain: true, label: labels[key] })}
         </div>${choose(key)}</article>`;
 function mix() {
     return `<div class="tracks">${Object.keys(volumePaths).map(mixRow).join('')}</div>
+    <div class="sheet mix-settings">${sect('投骰时的战斗配乐', grid(parameter('sound.mix.dieFadeOut'), parameter('sound.mix.dieFadeIn')))}</div>
     <div class="sheet mix-settings">${sect('衔接与延迟', grid(parameter('sound.campfire.fadeIn'), parameter('sound.mix.crossfade'), parameter('sound.mix.cueWindow'), parameter('sound.mix.cardWindow')) + note('音量范围 0～1。试听最长 10 秒，只有进入真实对局时才按游戏节拍切换配乐。'))}</div>`;
 }
 function cards() {

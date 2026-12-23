@@ -1,0 +1,24 @@
+{
+    "title": "星辉高台",
+    "background": "art/onion-map/terrace-m3-4k",
+    "backgroundWidth": 3840,
+    "fallbackBackground": "art/onion-map/terrace-m3",
+    "atlas": "art/onion-map/terrace-icons",
+    "tile": 128,
+    "columns": 4,
+    "glyphs": ["hero","monster","elite","boss","chest","campfire","unknown","rift","gate","hidden","start","hp","supplies","deck","bag","settings","floor","overview","locate","legend"],
+    "overview": 0.6666666666666666,
+    "radii": [0.426, 0.372],
+    "highValue": "高价值区",
+    "fog": {
+        "sampleStep": 7,
+        "blendRadius": 81,
+        "roseShadow": [72, 39, 52],
+        "roseLight": [183, 115, 126],
+        "shadow": [13, 26, 47],
+        "light": [74, 97, 125],
+        "opacity": 195
+    },
+    "edgeGain": 1.1,
+    "detailEffect": "art/onion-map/terrace-detail"
+}

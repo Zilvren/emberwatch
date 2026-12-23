@@ -1,5 +1,26 @@
 # 通用面板组件设计
 
+## 2026-12-20 · 设置里的渲染分辨率
+
+适用项目为 The end 的 Pink/Cocos Web Desktop 主游戏。玩家已确认要在设置中自行选择分辨率。下列档位和布局是本次实现选择，视觉效果待玩家确认。
+
+从营地、地图或战斗打开设置，面板显示画布当前渲染的像素数。默认「自动跟随窗口」沿用浏览器的可用大小与引擎实际像素比。点选固定档后立即生效，铜色边框与勾号指示选中项，面板保持打开。再次选择自动即可恢复随窗口调整。固定档会保持所选比例居中显示，窗口比例不同时两侧或上下留边。切换不改变系统桌面、浏览器窗口大小或游戏进度。
+
+| 比例 | 固定渲染尺寸 |
+| --- | --- |
+| 16∶9 | 1280×720、1600×900、1920×1080、2560×1440、3840×2160 |
+| 16∶10 | 1280×800、1440×900、1680×1050、1920×1200、2560×1600 |
+
+原生面板 `assets/prefabs/ui/SettingsPopup.prefab` 由 `tools/author-player-controls.cjs` 单独编辑。运行时 `assets/game/presentation/ui/ResolutionPicker.ts` 复用按钮模板和已有的焦点组。`UiActionRouter.ts` 只在设置打开时接收合法档位。`GameDirector.ts` 通过 `platform/DisplayResolution.ts` 读写浏览器同源偏好 `the-end.display.resolution`。无效值或读取失败时用自动，保存失败时保留本次切换并提示。它与游戏存档分开，重开游戏无需重设分辨率。
+
+`assets/game/presentation/platform/WebViewport.ts` 保持 1440×900 的界面设计坐标。固定档按所选尺寸调整主渲染窗口，摄像机用实际显示区域的像素尺寸处理命中，避免选高分辨率后小窗口的鼠标错位。
+
+**验证结果。** 2026-12-20 的 Web Desktop 构建、类型检查、架构检查和 407 项测试通过。`node tools/qa/display-resolution.cjs` 在 Chromium 中完成 30 次检查，核对自动与全部固定档、WebGL 绘制缓冲区、等比居中、刷新恢复、无效值回退、键盘选择和设置切换前后的游戏状态。覆盖营地、地图和战斗，也检验了两倍像素密度和 390×844 的浏览器视口。底部三个图标均与文字分开。竖向小窗口选横向固定档会明显缩小画面，建议用自动。这些检查未覆盖真机移动端或不同显卡的 4K 帧率。
+
+[实机报告](../../../output/playwright/resolution-settings/report.json) · [自动模式](../../../output/playwright/resolution-settings/automatic.png) · [小窗口 1080p](../../../output/playwright/resolution-settings/small-1080p.png) · [战斗设置](../../../output/playwright/resolution-settings/battle.png)。OpenViking 验证目录为 `viking://~/resources/projects/the-end/docs/display-resolution/`。
+
+## 2026-11-15 · 通用面板原始评审
+
 - 项目：The end，C:/Users/Knock/Desktop/The end。
 - 日期：2026-11-15，Asia/Shanghai；制作开始于 2026-11-14。
 - 状态：第三件 UI 组件的可运行评审稿，最终画风和触感仍待逐件评审。

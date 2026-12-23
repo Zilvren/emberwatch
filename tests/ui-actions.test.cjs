@@ -10,10 +10,11 @@ load(path.join(root, 'assets/game/core/content/CardCatalog.ts')).installCatalog(
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
 const { UiActionRouter } = load(path.join(root, 'assets/game/presentation/ui/UiActionRouter.ts'));
 const { initialUiState } = load(path.join(root, 'assets/game/presentation/ui/UiState.ts'));
-function setup() {
-    const session = new GameSession(17),
+function setup(scenario) {
+    const session = new GameSession(17, undefined, scenario),
         ui = initialUiState(),
         commands = [],
+        resolutions = [],
         messages = [];
     const router = new UiActionRouter(session, ui, {
         act(command) {
@@ -25,14 +26,33 @@ function setup() {
         enemyTurn() {},
         sound() {},
         toggleAudio() {},
+        setResolution(id) { resolutions.push(id); },
         healEffect() {},
         message(text) {
             messages.push(text);
         },
     });
     const click = (id, payload = '') => router.handle({ id, payload });
-    return { session, ui, commands, messages, click, game: session.game };
+    return { session, ui, commands, resolutions, messages, click, game: session.game };
 }
+test('resolution input belongs to settings, without a game command or an implicit close', () => {
+    const { ui, commands, resolutions, click } = setup();
+    click('resolution', '1920x1080');
+    click('settings');
+    assert.equal(ui.overlay, 'settings');
+    click('resolution', 'invalid');
+    click('resolution', '1920x1080');
+    assert.equal(ui.overlay, 'settings');
+    click('help');
+    click('resolution', '1280x720');
+    click('modal-close');
+    assert.equal(ui.overlay, 'settings');
+    click('resolution', 'auto');
+    click('modal-close');
+    assert.equal(ui.overlay, null);
+    assert.deepEqual(resolutions, ['1920x1080', 'auto']);
+    assert.deepEqual(commands, []);
+});
 function startedRewards() {
     const c = setup();
     c.session.execute({ type: 'start', tier: 'emergency' });
@@ -132,6 +152,43 @@ test('discard cancel and confirmation return to the originating bag page, includ
         assert.equal(c.ui.page, 1);
         assert.ok(!c.game.cards.some((card) => card.id === rope.id));
     }
+});
+test('four-suit camp opens the folio before entry, with reversible UI and a single paid departure', () => {
+    const { FOUR_SUIT_SCENARIO } = load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
+    const {click, game, ui} = setup(FOUR_SUIT_SCENARIO);
+    const before = game.exportState();
+    click('camp-gate');
+    assert.equal(ui.campPage, 'camp-class');
+    assert.equal(ui.overlay, null);
+    click('entry-confirm');
+    click('camp-class-relic');
+    click('camp-class-confirm');
+    assert.equal(ui.classRelicOpen, true);
+    assert.equal(ui.overlay, null);
+    click('camp-back');
+    assert.equal(ui.classRelicOpen, false);
+    assert.equal(ui.campPage, 'camp-class');
+    click('camp-class-confirm');
+    assert.equal(ui.overlay, 'entry');
+    click('modal-cancel');
+    assert.equal(ui.campPage, 'camp-class');
+    click('camp-back');
+    assert.equal(ui.campPage, null);
+    assert.deepEqual(game.exportState(), before);
+    click('camp-gate');
+    click('camp-class-confirm');
+    click('entry-tier-standard');
+    click('entry-confirm');
+    assert.equal(ui.campPage, null);
+    assert.equal(ui.overlay, null);
+    assert.equal(game.phase, 'map');
+    const {entryTiers, tasks} = require('../assets/game/core/content/camp.json');
+    const reward = tasks['enter-labyrinth'].rewardSupplies;
+    assert.equal(game.taskRewards['enter-labyrinth'], reward);
+    assert.equal(game.supplies, before.supplies - entryTiers.standard.cost + reward);
+    const departed = game.exportState();
+    click('entry-confirm');
+    assert.deepEqual(game.exportState(), departed);
 });
 test('arriving home allows the next departure via entry tier selection', () => {
     const c = setup();

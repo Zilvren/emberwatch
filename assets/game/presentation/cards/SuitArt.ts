@@ -1,5 +1,5 @@
 import { resources, SpriteFrame } from 'cc';
-import { suitCard } from '../../core/content/SuitCards';
+import { suitCard, type CardSuit } from '../../core/content/SuitCards';
 import { sliceAtlasFrame } from './CardFaceAssets';
 
 // Foundation is a 2 × 2 painting. Each following 3 × 3 sheet covers nine
@@ -59,4 +59,37 @@ export async function prepareSuitArt(): Promise<void> {
 export function suitIllustration(kind: string): SpriteFrame | null {
     const card = suitCard(kind);
     return card ? (paintings.get(card.code) ?? null) : null;
+}
+
+// A / R3. Five dark faces, five illuminated faces and one uninterrupted
+// supply divider. The atlas is baked from the indented die mesh, not a label.
+const dividers: SpriteFrame[] = [];
+let loadingDividers: Promise<void> | undefined;
+export function prepareSuitDividers(): Promise<void> {
+    if (loadingDividers) return loadingDividers;
+    loadingDividers = new Promise<void>((resolve, reject) => {
+        resources.load('art/hand-dividers/spriteFrame', SpriteFrame, (error, sheet) => {
+            if (error || !sheet) {
+                reject(error ?? new Error('缺少四面骰分隔纹'));
+                return;
+            }
+            sheet.addRef();
+            // Power-of-two sheet, two columns, 8 physical pixels of inset for mipmaps.
+            const width = 424, height = 96;
+            for (let i = 0; i <= 10; i++) {
+                dividers.push(sliceAtlasFrame(sheet, 8 + (i % 2) * 440, 8 + Math.floor(i / 2) * 112, width, height));
+            }
+            resolve();
+        });
+    }).catch(error => {
+        loadingDividers = undefined;
+        throw error;
+    });
+    return loadingDividers;
+}
+
+export function suitDivider(current: CardSuit | undefined, ready: boolean): SpriteFrame | null {
+    if (current === undefined) return dividers[10] ?? null;
+    const face = current === null ? 0 : '♠♦♣♥'.indexOf(current) + 1;
+    return dividers[face + (ready ? 5 : 0)] ?? null;
 }

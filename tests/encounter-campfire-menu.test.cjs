@@ -8,10 +8,17 @@ const { SurvivalGame } = moduleAt('core/SurvivalGame');
 const { FOUR_SUIT_SCENARIO, ASHEN_LABYRINTH_SCENARIO } = moduleAt('core/content/GameScenario');
 const { SUIT_BALANCE } = moduleAt('core/content/SuitExpedition');
 const { suitCard } = moduleAt('core/content/SuitCards');
-const { campfireOptions, campfireSelection, campfireLayout } = moduleAt(
+const { campfireOptions, campfireSelection, campfireLayout, campfireCardName } = moduleAt(
     'presentation/ui/CampfireMenuModel'
 );
 const { suitMapGuidance } = moduleAt('presentation/map/RouteMapModel');
+
+test('campfire card titles omit a missing suit and keep printed suits and upgrades', () => {
+    assert.equal(campfireCardName(suitCard('suit_b1')), '打击');
+    assert.equal(campfireCardName(suitCard('suit_b1_plus')), '打击+');
+    assert.equal(campfireCardName(suitCard('suit_b2')), '防御');
+    assert.equal(campfireCardName(suitCard('suit_56')), '♥  墨染');
+});
 
 function atFire(scenario = FOUR_SUIT_SCENARIO) {
     const game = new SurvivalGame(83, scenario);
@@ -54,14 +61,14 @@ test('upgrade previews keep like-named copies separate, never showing supply car
     const before = g.exportState();
     const choices = campfireOptions(g);
     assert.equal(choices.deck.length, 12);
-    const pair = choices.deck.filter((c) => c.kind === 'suit_b1_h');
-    assert.equal(pair.length, 2);
+    const pair = choices.deck.filter((c) => c.kind === 'suit_b1');
+    assert.equal(pair.length, 5);
     assert.notEqual(pair[0].id, pair[1].id);
     const selection = campfireSelection(g, pair[1].id);
     assert.equal(selection.before.suit, selection.after.suit);
     assert.equal(selection.before.name, '打击');
     assert.ok(selection.after.damage > selection.before.damage);
-    assert.equal(selection.copies, 2);
+    assert.equal(selection.copies, 5);
     assert.equal(selection.upgradeBlocked, '');
     assert.equal(campfireSelection(g, 'stock'), undefined);
     assert.equal(campfireSelection(g, 'stale'), undefined);

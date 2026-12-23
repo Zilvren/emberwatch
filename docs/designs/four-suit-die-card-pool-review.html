@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>四面骰职业卡池 V2.6 · 起始牌组与候选流派 · The end</title>
+<title>四面骰职业卡池 V2.15 · 花色归属与当令提示 · The end</title>
 <style>
 :root{color-scheme:light;--ink:#232725;--muted:#5d6963;--line:#d8dcd3;--paper:#f6f7f2;--card:#fff;--dark:#24332f;--green:#336a55;--wine:#8b3c3c;--blue:#315c91;--gold:#806522;--shadow:0 2px 9px rgba(36,51,47,.06)}
 *{box-sizing:border-box}
@@ -280,60 +280,385 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
   .wheel-step.settle .lamp{white-space:normal;font-size:13px}
   .wheel-step.settle span:not(.lamp){font-size:12px}
 }
+.tag.bet{background:#efe5d1;color:#6d4b25;border-color:#d8c6a0}.route-card.bet{border-top-color:#ad8050}#betting .payoff-card{border-top:3px solid #ad8050}#betting select{width:100%;border:1px solid var(--line);background:#fafbf8;border-radius:6px;padding:8px;color:var(--dark);font:inherit}#betting .bet-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}#betting .bet-fields label{display:block;font-size:12px;color:#56675a;font-weight:650;margin-bottom:4px}#betting .bet-fields input{width:100%;min-width:0}#betting .bet-action{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}#betting .bet-action button{background:#2c5743;color:white;border:1px solid #2c5743;border-radius:6px;padding:8px 12px;font-weight:650}#betting .bet-action button:disabled{opacity:.5;cursor:default}#betting .bet-result{min-height:2.5em;color:#365a46;font-size:13px;margin:8px 0 0}#betting .bet-readouts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#betting .bet-readouts div{border:1px solid var(--line);background:#f5f8f3;border-radius:6px;padding:10px}#betting .bet-readouts span{display:block;font-size:12px;color:#56675a}#betting .bet-readouts b{font-size:21px;color:#254b35}#betting .dice-lamps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}#betting .die-lamp{padding:12px 2px;text-align:center;border:1px solid var(--line);border-radius:7px;color:#7d837b;background:#f0f1ed;font-size:21px}#betting .die-lamp.lit{background:#f5e4bd;border-color:#ad8050;color:#573c20}#betting .die-lamp.red{color:#a65959}#betting .die-lamp.current{outline:2px solid #477a58;outline-offset:1px}@media(max-width:600px){#betting .bet-fields{gap:7px}#betting .bet-readouts b{font-size:18px}}
+#betting .bet-toggle{display:flex;align-items:center;gap:8px;color:#56675a;font-size:12px;margin:8px 0}#betting .bet-toggle input[type="checkbox"]{width:auto;min-height:0;height:auto;padding:0;margin:0;flex:none}
+
+#betting .ledger-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:stretch}
+#betting .ledger-grid h3{font-size:17px;line-height:1.45}
+#betting .bet-fields{margin:13px 0 4px;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#betting .bet-fields input,#betting select{height:39px;font-variant-numeric:tabular-nums}
+#betting .bet-fields [disabled]{background:#eef1ed;color:#5d6963;opacity:1}
+#betting .long-field{grid-column:1/-1}
+#betting .bet-readouts{margin:12px 0}
+#betting .bet-readouts b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.4}
+#betting .bet-readouts div{min-width:0}
+#betting .bet-action{margin-top:10px}
+#betting .bet-action button{font-size:14px;min-height:40px}
+#betting .bet-action button.secondary{background:white;color:var(--green);border-color:#bbcdc1}
+#betting .bet-action button:hover:enabled{filter:brightness(.93)}
+#betting .bet-action button[hidden],#betting .bet-toggle[hidden],#betting .bet-fields [hidden]{display:none}
+#betting .ticket-summary{padding:12px;background:#203d32;color:#f5f6ee;border-radius:7px;margin-top:12px;overflow-wrap:anywhere}
+#betting .ticket-summary strong{display:block;font-size:21px;color:#f9dc9d;margin:0 0 5px}
+#betting .ticket-summary div{font-size:13px}
+#betting .ticket-odds{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:#4b574d}
+#betting .ticket-odds span{padding:4px 6px;background:#edf1eb;border-radius:4px}
+#betting .ticket-odds span:nth-child(1){background:#e5f1e6;color:#225536}
+#betting .ticket-odds span:nth-child(3){background:#f5e7df;color:#834325}
+#betting .bet-result{margin:8px 0;overflow-wrap:anywhere;min-height:0}
+#betting #bet-result:not(:empty){border-left:3px solid #b18a52;padding:8px 11px;background:#fbf4e8;color:#5a4122}
+#betting .bet-toggle{color:#624912;font-weight:600;font-size:13px}
+#betting .info-note{font-size:13px;color:var(--muted);margin:10px 0 0}
+#betting .ledger-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin-top:12px}
+#betting .ledger-foot .diagnosis{padding:18px}
+#betting .ledger-foot h3{margin:0 0 10px}
+#betting .ledger-foot p{font-size:14px;line-height:1.8;margin:7px 0}
+@media(max-width:1000px){#betting .ledger-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#betting .ledger-grid>article:last-child{grid-column:1/-1}#betting .ledger-foot{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){#betting .ledger-grid,#betting .ledger-foot{grid-template-columns:minmax(0,1fr);gap:10px}#betting .payoff-card{padding:13px}#betting .bet-toggle{min-height:34px}#betting .bet-action button{padding:8px 10px}}
+#counter{margin-top:18px;scroll-margin-top:20px}
+#counter .counter-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;align-items:stretch}
+#counter .payoff-card{border-top:3px solid #a77846;overflow-wrap:anywhere}
+#counter .counter-settings{border-top-color:#607d6e}
+#counter .counter-options{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#counter .counter-options button{background:#f4f6f0;border:1px solid #cad5c9;border-radius:6px;color:var(--dark);font-size:13px;font-weight:600;padding:8px 12px}
+#counter .counter-options button:hover{background:#e1ebdf}
+#counter .counter-options button:focus-visible{outline:2px solid var(--green)}
+#counter .counter-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#counter .counter-fields label{font-size:12px;font-weight:600;color:#52695c}
+#counter .counter-fields input{display:block;width:100%;margin:4px 0 0;font-size:16px}
+#counter .counter-damage{font-variant-numeric:tabular-nums;font-size:30px;line-height:1.3;font-weight:750;color:#814724;letter-spacing:-.3px;margin:10px 0}
+#counter .counter-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;margin:0;padding:10px 0 0;border-top:1px solid var(--line);font-size:13px}
+#counter .counter-facts dt{color:var(--muted)}
+#counter .counter-facts dd{text-align:right;margin:0;font-weight:650}
+#counter p{font-size:13px;line-height:1.65;margin:6px 0;color:#53635b}
+#counter .counter-code{font-weight:700;color:#7c512a}
+@media(max-width:1040px){#counter .counter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#counter .counter-settings{grid-column:1/-1}}
+@media(max-width:660px){#counter .counter-grid{grid-template-columns:minmax(0,1fr)}#counter .counter-fields{gap:6px}#counter .counter-fields input{font-size:15px;padding:8px 6px}#counter .counter-options button{font-size:12px;padding:8px}}
+#defense .guard-lab{display:grid;grid-template-columns:minmax(270px,1fr) minmax(0,1.65fr);gap:12px}
+#defense h3{font-size:16px;margin:0 0 8px}
+#defense .guard-inputs{border-top-color:#42705c}
+#defense p{font-size:13px;line-height:1.7;color:var(--muted);margin:9px 0 0}
+#defense .guard-fields,#defense .guard-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#defense .guard-fields label,#defense .guard-totals span{color:#4d655a;font-size:12px;font-weight:600}
+#defense .guard-fields input{display:block;font-size:16px;margin-top:5px}
+#defense .guard-flags{display:flex;gap:6px 14px;flex-wrap:wrap;margin:14px 0 3px;font-size:13px}
+#defense .guard-flags label{display:flex;align-items:center;gap:5px;padding:3px 0}
+#defense .guard-flags input{width:15px;height:15px;padding:0;margin:0;accent-color:#36644c}
+#defense .guard-presets{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+#defense .guard-presets button{font-size:14px;border:1px solid #bdccbf;padding:8px 14px;color:#2b5942;border-radius:5px;background:#f4f7f3}
+#defense .guard-presets button[aria-pressed=true]{background:#2c5543;color:white;border-color:#2c5543}
+#defense .guard-summary{padding:16px;min-width:0}
+#defense .guard-totals>div{background:#f2f6f1;border-radius:5px;padding:8px 12px;min-width:0}
+#defense .guard-totals b{display:block;color:#2f553f;font-size:20px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#defense .audit-table{margin-top:10px}
+#defense .audit-table tbody tr.held{background:#edf6ee}
+#defense .held td:last-child{font-weight:700;color:#24583f}
+#defense .lost td:nth-child(4){color:#9d3e31;font-weight:650}
+#defense .audit-table th,#defense .audit-table td{overflow-wrap:anywhere}
+@media(max-width:840px){#defense .guard-lab{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){#defense .guard-summary{padding:10px}#defense .audit-table th,#defense .audit-table td{font-size:12px;padding:9px 4px}#defense .audit-table th:first-child{width:32%}#defense .guard-totals>div{padding:8px}#defense .guard-presets button{padding:8px 13px}}
+#full-review .allocation-card + .allocation-card{margin-top:12px}
+#full-review .review-cards th:first-child{width:16%}
+#full-review .review-cards th:nth-child(2){width:51%}
+#full-review .review-cards th:nth-child(3){width:33%}
+#full-review .audit-table{table-layout:fixed}
+#full-review .allocation-card h3{padding:0 12px}
+@media(max-width:540px){#full-review .review-cards th:first-child{width:23%}#full-review .review-cards th:nth-child(2){width:48%}#full-review .review-cards th:nth-child(3){width:29%}#full-review .audit-table th,#full-review .audit-table td{font-size:11px;padding:8px 4px;overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
 <header class="page-header">
   <div class="wrap header-inner">
     <div>
-      <p class="eyebrow">THE END / 四面骰职业设计 · V2.6</p>
+      <p class="eyebrow">THE END / 四面骰职业设计 · V2.15</p>
       <h1>四面骰职业卡池</h1>
-      <p class="lead">起手 5 张打击、5 张防御，另有顺风一击和起手拨骰。四种花色各 3 张。</p>
+<p class="lead">72 张奖励牌包含 39 张有花色、33 张无花色牌。只有牌自身的当令效果满足条件时发光。<a href="four-suit-die-card-pool.md">规则与牌表</a> · <a href="../four-suit-verification.md">原生验收记录</a></p>
     </div>
     <nav class="nav" aria-label="页面索引">
-      <a href="four-suit-die-third-archetype-options.html">第三流派六选一</a><a href="#starter">初始牌组</a><a href="#cards">卡表</a><a href="#joker">Joker 双面试算</a><a href="#examples">试出牌顺序</a><a href="#overlap">定位与混搭</a>
-      <a href="#balance">强度核查</a><a href="#allocation">配比</a><a href="#rules">规则</a><a href="four-suit-die-card-pool.md">完整设计稿</a>
+      <a href="#defense">防守试算</a><a href="#counter">11 反扑</a><a href="#betting">押注与开奖试算</a><a href="four-suit-die-third-archetype-options.html">候选历史</a><a href="#starter">初始牌组</a><a href="#cards">卡表</a><a href="#joker">Joker 双面试算</a><a href="#examples">试出牌顺序</a><a href="#overlap">定位与混搭</a>
+      <a href="#v215-review">V2.15 实战复核</a><a href="#latest-review">V2.13 数值确认</a><a href="#full-review">V2.12 历史复测</a><a href="#balance">V2.11 历史数据</a><a href="#allocation">配比</a><a href="#rules">规则</a><a href="four-suit-die-card-pool.md">完整设计稿</a>
     </nav>
   </div>
 </header>
 <main class="wrap">
-<div class="stats" aria-label="染牌流卡池统计">
- <div class="stat"><strong>5 白 · 6 蓝 · 2 金</strong><span>染牌流稀有度</span></div>
- <div class="stat"><strong>3 攻 · 7 技 · 3 能</strong><span>攻击、技能与能力</span></div>
- <div class="stat"><strong>1 / 7 / 5</strong><span>普通费用 0 / 1 / 2 的张数</span></div>
- <div class="stat"><strong>40 / 72</strong><span>已有牌面 / 计划奖励牌</span></div>
+<div class="stats" aria-label="完整卡池统计">
+ <div class="stat"><strong>72 / 72</strong><span>奖励牌</span></div>
+ <div class="stat"><strong>24 白 · 32 蓝 · 16 金</strong><span>全职业稀有度</span></div>
+ <div class="stat"><strong>39 / 33</strong><span>有花色 / 无花色奖励牌</span></div>
+ <div class="stat"><strong>12 张起手</strong><span>另计 4 个基础词条</span></div>
 </div>
 <section id="cards">
  <div class="section-head"><h2>卡牌与升级</h2><p>费用按普通 → 升级显示。点击构筑标签查看适配牌。</p></div>
- <div class="rules-intro"><strong>已染色</strong>　当前花色和原花色不同。<strong>当令</strong>　匹配骰面，或由牌效视为当令。<strong>12、16、31、50</strong>　共同奖励主动打出的已染色当令牌。 <a href="#examples">试算收益</a></div>
+ <div class="rules-intro"><strong>押注流前期防守</strong>　19 挡重击，32 为花完体力的回合补防，29 拆多段，63 兼顾进攻。 <a href="#defense">比较同样 12 点伤害的两种打法</a></div>
  <div class="toolbar">
   <div class="quick-filters" aria-label="构筑快速筛选">
+   <button type="button" data-owner-filter="" data-revised-only="true" data-role-filter="">本轮调整 33</button>
+   <button type="button" data-owner-filter="押注" data-role-filter="">押注 17</button>
    <button type="button" data-owner-filter="染牌" data-role-filter="">染牌 13</button>
    <button type="button" data-owner-filter="混色轮转" data-role-filter="">混色轮转 19</button>
    <button type="button" data-owner-filter="共享" data-role-filter="">花色共享 4</button>
    <button type="button" data-owner-filter="听牌" data-role-filter="">听牌 3</button>
-   <button type="button" data-owner-filter="通用" data-role-filter="">Joker 1</button>
+   <button type="button" data-owner-filter="通用" data-role-filter="">通用 16</button>
    <button type="button" data-owner-filter="基础" data-role-filter="">起手 12 张</button>
    <button type="button" data-owner-filter="" data-role-filter="">全部已整理</button>
   </div>
   <button id="filter-toggle" class="filter-toggle" type="button" aria-expanded="false" aria-controls="filter-fields">展开搜索与筛选 ＋</button>
   <div class="filters" id="filter-fields">
-<div class="filter search"><label for="search">搜索卡名、编号或效果</label><input id="search" type="search" placeholder="例如 16、染色、格挡" autocomplete="off"></div>
-<div class="filter"><label for="suit">花色</label><select id="suit"><option value="">全部</option><option value="♠">♠ 黑桃</option><option value="♦">♦ 方片</option><option value="♣">♣ 梅花</option><option value="♥">♥ 红桃</option><option value="四色基础">四色基础</option></select></div>
+<div class="filter search"><label for="search">搜索卡名、编号或效果</label><input id="search" type="search" placeholder="例如 19、格挡、虚弱" autocomplete="off"></div>
+<div class="filter"><label for="suit">花色</label><select id="suit"><option value="">全部</option><option value="♠">♠ 黑桃</option><option value="♦">♦ 方片</option><option value="♣">♣ 梅花</option><option value="♥">♥ 红桃</option><option value="无花色">无花色</option></select></div>
 <div class="filter"><label for="rarity">稀有度</label><select id="rarity"><option value="">全部</option><option value="基">基础</option><option value="白">白 · 普通</option><option value="蓝">蓝 · 稀有</option><option value="金">金 · 罕见</option></select></div>
 <div class="filter"><label for="type">类型</label><select id="type"><option value="">全部</option><option>攻击</option><option>技能</option><option>能力</option><option>攻击或技能</option></select></div>
 <div class="filter"><label for="cost">普通费用</label><select id="cost"><option value="">全部</option><option value="0">0 费</option><option value="1">1 费</option><option value="2">2 费</option><option value="3">3 费</option><option value="4">4 费</option></select></div>
-<div class="filter"><label for="route">适配方向</label><select id="route"><option value="">全部</option><option>混色轮转</option><option>染牌</option><option>听牌</option><option>通用</option><option>基础</option></select></div>
-<div class="filter"><label for="owner">主要归属</label><select id="owner"><option value="">全部</option><option value="混色轮转">混色轮转</option><option value="共享">花色共享</option><option value="染牌" selected>染牌</option><option value="听牌">听牌</option><option>通用</option><option>基础</option></select></div>
+<div class="filter"><label for="route">适配方向</label><select id="route"><option value="">全部</option><option>押注</option><option>混色轮转</option><option>染牌</option><option>听牌</option><option>通用</option><option>基础</option></select></div>
+<div class="filter"><label for="owner">主要归属</label><select id="owner"><option value="">全部</option><option value="混色轮转">混色轮转</option><option value="共享">花色共享</option><option value="染牌">染牌</option><option value="押注">押注</option><option value="听牌">听牌</option><option>通用</option><option>基础</option></select></div>
 <div class="filter"><label for="role">职责</label><select id="role"><option value="">全部</option><option>核心</option><option>辅助</option><option>共享</option><option>通用</option><option>基础</option></select></div>
 <button class="reset" type="button" id="reset">重置</button>
 </div>
 
-  <div class="filter-foot"><span>显示 <strong id="count" aria-live="polite">13</strong> / 44 个已整理词条</span><label><input id="changed" type="checkbox"> 仅看本次费用有变化的牌</label></div>
+  <div class="filter-foot"><span>显示 <strong id="count" aria-live="polite">33</strong> / 76 个词条</span><label><input id="changed" type="checkbox" checked> 仅看本轮调整</label></div>
  </div>
  <div class="table-box">
  <table id="card-table"><thead><tr><th scope="col">牌名与类型</th><th scope="col">费用</th><th scope="col">普通效果</th><th scope="col">升级效果</th><th scope="col">构筑配合</th></tr></thead>
  <tbody>
+<tr id="card-02" data-id="02" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="白" data-type="攻击" data-cost="1" data-routes="通用">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">02</span><strong>散牌飞掷</strong></div>
+<div class="meta"><span class="role-badge generic">群攻</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">对所有敌人造成 7 点伤害。</td>
+<td class="effect upgraded" data-label="升级效果">对所有敌人造成 10 点伤害。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button></div><p>前期清场。遇到多敌时直接削减全场生命，12 可留到染色连打后收尾。</p></td></tr>
+<tr id="card-07" data-id="07" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="白" data-type="攻击" data-cost="0" data-routes="通用 混色轮转 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">07</span><strong>藏锋</strong></div>
+<div class="meta"><span class="role-badge generic">收尾</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">0</span><span class="arr">→</span><span class="fee fee-up">0</span></div></td>
+<td class="effect" data-label="普通效果">造成 4 点伤害。若其余手牌中没有攻击牌，再造成 3 点伤害。</td>
+<td class="effect upgraded" data-label="升级效果">造成 6 点伤害。若其余手牌中没有攻击牌，再造成 3 点伤害。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag variety" data-route="混色轮转">混色轮转</button><button type="button" class="tag same" data-route="染牌">染牌</button></div><p>最后一张攻击收尾。即使体力都交给防守和部署，也能出手。</p></td></tr>
+<tr id="card-19" data-id="19" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="白" data-type="技能" data-cost="1" data-routes="通用 押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">19</span><strong>稳守</strong></div>
+<div class="meta"><span class="role-badge generic">稳防</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">获得 8 点格挡。</td>
+<td class="effect upgraded" data-label="升级效果">获得 10 点格挡。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button></div><p>单段防守的基准牌。第一回合就能挡 8，留 2 体力打 11 或部署 67。</p></td></tr>
+<tr id="card-32" data-id="32" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="白" data-type="技能" data-cost="0" data-routes="通用 押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">32</span><strong>留一手</strong></div>
+<div class="meta"><span class="role-badge generic">补防</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">0</span><span class="arr">→</span><span class="fee fee-up">0</span></div></td>
+<td class="effect" data-label="普通效果">获得 3 点格挡。若你本回合已花费至少 2 点体力，再获得 3 点格挡。</td>
+<td class="effect upgraded" data-label="升级效果">获得 5 点格挡。若你本回合已花费至少 2 点体力，再获得 3 点格挡。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button></div><p>付完 11、67 或两张 1 费牌后补防。减费后的实际支出决定额外格挡。</p></td></tr>
+<tr id="card-41" data-id="41" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="白" data-type="技能" data-cost="1" data-routes="通用 押注 混色轮转 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">41</span><strong>顺流</strong></div>
+<div class="meta"><span class="role-badge generic">过牌</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">抽 2 张牌。</td>
+<td class="effect upgraded" data-label="升级效果">抽 3 张牌。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button><button type="button" class="tag variety" data-route="混色轮转">混色轮转</button><button type="button" class="tag same" data-route="染牌">染牌</button></div><p>立即找防御和兑现牌。可用剩余体力接续连招，升级保留原有薄牌循环。</p></td></tr>
+<tr id="card-44" data-id="44" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="白" data-type="技能" data-cost="1" data-routes="通用 押注 混色轮转 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">44</span><strong>袖中底牌</strong></div>
+<div class="meta"><span class="role-badge generic">保留</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">获得 4 点格挡。选择 1 张其他手牌，保留至下回合。</td>
+<td class="effect upgraded" data-label="升级效果">获得 6 点格挡。选择 1 张其他手牌，保留至下回合。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button><button type="button" class="tag variety" data-route="混色轮转">混色轮转</button><button type="button" class="tag same" data-route="染牌">染牌</button></div><p>把 11 留到自然开奖后，或把 09、16 留到合适的爆发回合。</p></td></tr>
+<tr id="card-55" data-id="55" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="白" data-type="攻击" data-cost="1" data-routes="通用 押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">55</span><strong>虚招</strong></div>
+<div class="meta"><span class="role-badge generic">减伤</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">造成 5 点伤害。给予目标 1 层虚弱。</td>
+<td class="effect upgraded" data-label="升级效果">造成 7 点伤害。给予目标 2 层虚弱。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button></div><p>优先削弱威胁最大的敌人，帮助 20 完整防住这一轮。</p></td></tr>
+<tr id="card-63" data-id="63" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="白" data-type="攻击" data-cost="1" data-routes="通用 押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">63</span><strong>错步还击</strong></div>
+<div class="meta"><span class="role-badge generic">攻守</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">造成 5 点伤害，获得 4 点格挡。</td>
+<td class="effect upgraded" data-label="升级效果">造成 7 点伤害，获得 6 点格挡。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button></div><p>一张牌兼顾削血与当回合防守。可配 20 保本，保留 03 的兑现选择。</p></td></tr>
+<tr id="card-06" data-id="06" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="蓝" data-type="攻击" data-cost="2" data-routes="通用 押注 染牌 混色轮转">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">06</span><strong>破局</strong></div>
+<div class="meta"><span class="role-badge generic">易伤</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
+<td class="effect" data-label="普通效果">造成 6 点伤害，给予目标 1 层易伤，再造成 4 点伤害。</td>
+<td class="effect upgraded" data-label="升级效果">造成 9 点伤害，给予目标 2 层易伤，再造成 4 点伤害。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button><button type="button" class="tag same" data-route="染牌">染牌</button><button type="button" class="tag variety" data-route="混色轮转">混色轮转</button></div><p>开启易伤窗口，第二段立即取得易伤收益。还剩 1 体力可接 03 或其他攻击。</p></td></tr>
+<tr id="card-24" data-id="24" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="蓝" data-type="攻击" data-cost="1" data-routes="通用 押注 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">24</span><strong>回身刺</strong></div>
+<div class="meta"><span class="role-badge generic">预防</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">造成 6 点伤害。下回合开始时获得 6 点格挡。</td>
+<td class="effect upgraded" data-label="升级效果">造成 8 点伤害。下回合开始时获得 8 点格挡。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button><button type="button" class="tag same" data-route="染牌">染牌</button></div><p>本轮打伤害，为下一轮开奖留出体力。与 63 的即时防守有不同出牌时机。</p></td></tr>
+<tr id="card-29" data-id="29" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="蓝" data-type="技能" data-cost="1" data-routes="通用 押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">29</span><strong>拆招</strong></div>
+<div class="meta"><span class="role-badge generic">多段防御</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">获得 4 点格挡。本回合敌人每段攻击的伤害减少 2 点。</td>
+<td class="effect upgraded" data-label="升级效果">获得 5 点格挡。本回合敌人每段攻击的伤害减少 3 点。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button></div><p>克制多段、群攻与连续小击。单次重击优先 19，面对多段可先用 55 或 65。</p></td></tr>
+<tr id="card-47" data-id="47" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="蓝" data-type="技能" data-cost="0" data-routes="通用 押注 染牌 混色轮转">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">47</span><strong>预支</strong></div>
+<div class="meta"><span class="role-badge generic">体力</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">0</span><span class="arr">→</span><span class="fee fee-up">0</span></div></td>
+<td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>获得 2 点体力。下回合少获得 2 点体力。</td>
+<td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>获得 2 点体力。下回合少获得 1 点体力。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button><button type="button" class="tag same" data-route="染牌">染牌</button><button type="button" class="tag variety" data-route="混色轮转">混色轮转</button></div><p>提前支付高费组合。多份预支的还款依次结清，适合有明确斩杀或后续防御的回合。</p></td></tr>
+<tr id="card-61" data-id="61" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="蓝" data-type="攻击" data-cost="1" data-routes="通用 混色轮转 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">61</span><strong>乘虚追击</strong></div>
+<div class="meta"><span class="role-badge generic">爆发</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">造成 6 点伤害。可以移除目标的全部虚弱，每移除 1 层，再造成 4 点伤害。</td>
+<td class="effect upgraded" data-label="升级效果">造成 8 点伤害。可以移除目标的全部虚弱，每移除 1 层，再造成 5 点伤害。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag variety" data-route="混色轮转">混色轮转</button><button type="button" class="tag same" data-route="染牌">染牌</button></div><p>选择保留减伤，或将目标的虚弱全部换成多段攻击。与 55、56、57、65 配合。</p></td></tr>
+<tr id="card-65" data-id="65" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="蓝" data-type="技能" data-cost="0" data-routes="通用 押注 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">65</span><strong>烟幕</strong></div>
+<div class="meta"><span class="role-badge generic">群体减伤</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">0</span><span class="arr">→</span><span class="fee fee-up">0</span></div></td>
+<td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>给予所有敌人 1 层虚弱。</td>
+<td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>给予所有敌人 2 层虚弱。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button><button type="button" class="tag same" data-route="染牌">染牌</button></div><p>为高费启动争取防守空间。可减轻多名敌人的攻击，也可把一个目标的虚弱交给 61。</p></td></tr>
+<tr id="card-34" data-id="34" data-revised="true" data-owner="通用" data-new="true" data-role="通用" data-suit="无花色" data-rarity="金" data-type="技能" data-cost="2" data-routes="通用 押注 染牌 混色轮转">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">34</span><span class="rank">Q</span><strong>返场</strong></div>
+<div class="meta"><span class="role-badge generic">反攻</span><span class="suit">无花色</span><span class="rarity rare">罕见</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
+<td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>获得 14 点格挡。下回合开始时，每有一名存活的敌人，获得 1 点体力并抽 1 张牌。</td>
+<td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>获得 18 点格挡。下回合开始时，每有一名存活的敌人，获得 1 点体力并抽 1 张牌。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="通用">通用</button><button type="button" class="tag bet" data-route="押注">押注</button><button type="button" class="tag same" data-route="染牌">染牌</button><button type="button" class="tag variety" data-route="混色轮转">混色轮转</button></div><p>扛住集火后组织反攻。下一回合再数敌人，已击倒的目标会减少回报。</p></td></tr>
+<tr id="card-01" data-id="01" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="白" data-type="攻击" data-cost="1" data-routes="押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">01</span><strong>小注突袭</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">造成 7 点伤害。底池增加 2 枚筹码。可以用这 2 枚押一种花色。押中时抽 1 张牌。</td>
+<td class="effect upgraded" data-label="升级效果">造成 10 点伤害。底池增加 2 枚筹码。可以用这 2 枚押一种花色。押中时抽 1 张牌。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button></div><p>零本金也能起手。留本可接 03、23，押中可补牌。</p></td></tr>
+<tr id="card-03" data-id="03" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="白" data-type="攻击" data-cost="1" data-routes="押注 混色轮转 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">03</span><strong>筹码飞射</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">可以兑现任意数量筹码。造成 6 点伤害，每兑现 1 枚筹码，伤害 +2。</td>
+<td class="effect upgraded" data-label="升级效果">可以兑现任意数量筹码。造成 9 点伤害，每兑现 1 枚筹码，伤害 +2。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>按敌人剩余生命决定投入多少本金，随时收池。</p></td></tr>
+<tr id="card-20" data-id="20" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="白" data-type="技能" data-cost="1" data-routes="押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">20</span><strong>守本</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">获得 5 点格挡。本回合敌方行动结束时，若你承受过敌方攻击且未因此损失生命，底池增加 3 枚筹码。</td>
+<td class="effect upgraded" data-label="升级效果">获得 8 点格挡。本回合敌方行动结束时，若你承受过敌方攻击且未因此损失生命，底池增加 4 枚筹码。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button></div><p>通过完整防守取得延迟本金。</p></td></tr>
+<tr id="card-23" data-id="23" data-revised="true" data-owner="押注" data-role="辅助" data-suit="无花色" data-rarity="白" data-type="技能" data-cost="1" data-routes="押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">23</span><strong>兑盾</strong></div>
+<div class="meta"><span class="role-badge support">押注辅助</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">可以兑现任意数量筹码。获得 4 点格挡，每兑现 1 枚筹码，再获得 2 点格挡。</td>
+<td class="effect upgraded" data-label="升级效果">可以兑现任意数量筹码。获得 7 点格挡，每兑现 1 枚筹码，再获得 2 点格挡。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button></div><p>根据敌人意图精确支出筹码，及时止损。</p></td></tr>
+<tr id="card-39" data-id="39" data-revised="true" data-owner="押注" data-role="辅助" data-suit="无花色" data-rarity="白" data-type="技能" data-cost="1" data-routes="押注 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">39</span><strong>改运</strong></div>
+<div class="meta"><span class="role-badge support">押注辅助</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">抽 1 张牌。若已有待开奖赌单，获得 4 点格挡，并为该赌单准备一次落空后的补掷机会。补中取回本金。</td>
+<td class="effect upgraded" data-label="升级效果">抽 2 张牌。若已有待开奖赌单，获得 6 点格挡，并为该赌单准备一次落空后的补掷机会。补中取回本金。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>下注后补甲、准备保本并抽牌。每次准备都绑定当前赌单。</p></td></tr>
+<tr id="card-59" data-id="59" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="白" data-type="技能" data-cost="1" data-routes="押注 混色轮转 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">59</span><strong>下注</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">获得 5 点格挡。底池增加 1 枚筹码。可以用任意数量的筹码下注。押单色返 4 倍，押双色返 2 倍。</td>
+<td class="effect upgraded" data-label="升级效果">获得 8 点格挡。底池增加 2 枚筹码。可以用任意数量的筹码下注。押单色返 4 倍，押双色返 2 倍。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>零本金也能建立赌单。首押选择单双色，其余赌注跟随整单。可保留所得筹码。</p></td></tr>
+<tr id="card-10" data-id="10" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="蓝" data-type="攻击" data-cost="1" data-routes="押注 混色轮转">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">10</span><strong>赌刃</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">造成 7 点伤害。若已有待开奖赌单，本次押中时对所有敌人造成 8 点直接伤害。</td>
+<td class="effect upgraded" data-label="升级效果">造成 10 点伤害。若已有待开奖赌单，本次押中时对所有敌人造成 12 点直接伤害。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>先打开赌单，再为该单附加群体追击。与双色下注、46 提前开奖和多敌战配合。</p></td></tr>
+<tr id="card-11" data-id="11" data-revised="true" data-owner="押注" data-role="辅助" data-suit="无花色" data-rarity="蓝" data-type="攻击" data-cost="2" data-routes="押注 混色轮转 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">11</span><strong>败局反扑</strong></div>
+<div class="meta"><span class="role-badge support">押注辅助</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
+<td class="effect" data-label="普通效果">造成 12 点伤害。将本回合积累的亏损转为等量额外伤害。可一并兑现整个底池，每枚筹码再增加 2 点伤害。</td>
+<td class="effect upgraded" data-label="升级效果">造成 16 点伤害。将本回合积累的亏损转为等量额外伤害。可一并兑现整个底池，每枚筹码再增加 2 点伤害。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转">混色轮转</button><button type="button" class="tag same" data-route="染牌">染牌</button></div><p>认亏后反击，也可主动清池打单体。想留本金时选择只反扑，想精确支出时用 03。 <a href="#counter">对比两种打法</a></p></td></tr>
+<tr id="card-14" data-id="14" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="蓝" data-type="能力" data-cost="1" data-routes="押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">14</span><strong>彩头</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">能力</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">每次开奖后，若本次合计净获利，对生命值最低的敌人造成 5 点伤害。</td>
+<td class="effect upgraded" data-label="升级效果">每次开奖后，若本次合计净获利，对生命值最低的敌人造成 8 点伤害。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button></div><p>奖励真实盈利事件，额外掷骰能多次触发。</p></td></tr>
+<tr id="card-27" data-id="27" data-revised="true" data-owner="押注" data-role="辅助" data-suit="无花色" data-rarity="蓝" data-type="能力" data-cost="1" data-routes="押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">27</span><strong>止损保险</strong></div>
+<div class="meta"><span class="role-badge support">押注辅助</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">能力</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">每次开奖后，每净亏损 1 枚筹码，获得 1 点格挡。</td>
+<td class="effect upgraded" data-label="升级效果">每次开奖后，每净亏损 1 枚筹码，获得 2 点格挡。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button></div><p>失败的本金转成当前防御，按整次开奖的真实净亏损计算。</p></td></tr>
+<tr id="card-46" data-id="46" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="蓝" data-type="技能" data-cost="1" data-routes="押注 混色轮转">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">46</span><strong>提前开奖</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div><span class="previous changed-mark">原 2 → 1</span></td>
+<td class="effect" data-label="普通效果">抽 1 张牌，再等概率掷一次四面骰。</td>
+<td class="effect upgraded" data-label="升级效果">抽 1 张牌，再等概率掷一次四面骰。若本次结算了赌单，再抽 1 张牌。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>3 体力可完成 59 → 46 → 03。空掷或被 71 固定骰面时只抽基础的 1 张。</p></td></tr>
+<tr id="card-60" data-id="60" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="蓝" data-type="技能" data-cost="1" data-routes="押注 混色轮转 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">60</span><strong>高额赌局</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">抽 1 张牌。用 4 枚筹码押一种花色，本笔押中时返还 6 倍本金。</td>
+<td class="effect upgraded" data-label="升级效果">抽 1 张牌。用 4 枚筹码押一种花色，本笔押中时返还 7 倍本金。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>以 4 枚本金取得高赔率。资金不足时仍然抽牌。</p></td></tr>
+<tr id="card-67" data-id="67" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="蓝" data-type="能力" data-cost="2" data-routes="押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">67</span><strong>收骰入局</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity uncommon">稀有</span><span class="type">能力</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果">进入赌局。从下回合起，每回合开始时底池增加 4 枚筹码。</td>
+<td class="effect upgraded" data-label="升级效果">进入赌局。从下回合起，每回合开始时底池增加 4 枚筹码。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button></div><p>进入前确认。换取稳定本金，下回合起供给 03、23 和 60。</p></td></tr>
+<tr id="card-15" data-id="15" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="金" data-type="攻击" data-cost="2" data-routes="押注 混色轮转 染牌">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">15</span><span class="rank">J</span><strong>掀桌清算</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity rare">罕见</span><span class="type">攻击</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
+<td class="effect" data-label="普通效果">兑现底池全部筹码。对所有敌人造成 12 点伤害，每兑现 1 枚筹码，伤害 +1。</td>
+<td class="effect upgraded" data-label="升级效果">兑现底池全部筹码。对所有敌人造成 16 点伤害，每兑现 1 枚筹码，伤害 +2。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>把可用底池一次性转成群伤，所有流派都可按真实筹码兑现。</p></td></tr>
+<tr id="card-33" data-id="33" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="金" data-type="能力" data-cost="2" data-routes="押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">33</span><span class="rank">J</span><strong>筹码金库</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity rare">罕见</span><span class="type">能力</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
+<td class="effect" data-label="普通效果">每当你兑现 1 枚筹码，获得 1 点格挡。</td>
+<td class="effect upgraded" data-label="升级效果">每当你兑现 1 枚筹码，获得 2 点格挡。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button></div><p>让消耗真实本金的输出同时形成防线，筹码规模决定防守回报。</p></td></tr>
+<tr id="card-53" data-id="53" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="金" data-type="技能" data-cost="3" data-routes="押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">53</span><span class="rank">K</span><strong>孤注一掷</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity rare">罕见</span><span class="type">技能</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">3</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
+<td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>将当前底池全部筹码押在一种花色上，本笔押中时返还 8 倍本金。</td>
+<td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>将当前底池全部筹码押在一种花色上，本笔押中时返还 8 倍本金。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button></div><p>整池暴露于单色开奖，承担高费和失败损失，赢取高赔率。</p></td></tr>
+<tr id="card-69" data-id="69" data-revised="true" data-owner="押注" data-role="核心" data-suit="无花色" data-rarity="金" data-type="能力" data-cost="3" data-routes="押注">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">69</span><span class="rank">J</span><strong>鸿运连庄</strong></div>
+<div class="meta"><span class="role-badge core">押注核心</span><span class="suit">无花色</span><span class="rarity rare">罕见</span><span class="type">能力</span></div></td>
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">3</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
+<td class="effect" data-label="普通效果">进入赌局。每次开奖若净获利，底池再增加等同于本次净利润的筹码。</td>
+<td class="effect upgraded" data-label="升级效果">进入赌局。每次开奖若净获利，底池再增加等同于本次净利润的筹码。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button></div><p>进入前确认。每份能力按同一净利润结算，适合有稳定本金和兑现牌的长战。</p></td></tr>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <tr id="card-04" data-id="04" data-owner="染牌" data-role="核心" data-suit="♠" data-rarity="白" data-type="攻击" data-cost="1" data-routes="染牌 混色轮转">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">04</span><strong>同频刺击</strong></div>
 <div class="meta"><span class="role-badge core">染牌核心</span><span class="suit spade">♠ 黑桃</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
@@ -345,16 +670,16 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">21</span><strong>定盘盾</strong></div>
 <div class="meta"><span class="role-badge support">染牌辅助</span><span class="suit diamond">♦ 方片</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
-<td class="effect" data-label="普通效果">获得 5 点格挡。若本牌已染色，再获得 4 点格挡。</td>
-<td class="effect upgraded" data-label="升级效果">获得 7 点格挡。若本牌已染色，再获得 5 点格挡。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>本牌变色即有额外格挡。可在 B4 调整骰面后使用，仍能继续前进。</p></td></tr>
-<tr id="card-40" data-id="40" data-owner="染牌" data-role="核心" data-suit="♣" data-rarity="白" data-type="技能" data-cost="1" data-routes="染牌 混色轮转">
+<td class="effect" data-label="普通效果">获得 5 点格挡。若本牌已染色，再获得 6 点格挡。</td>
+<td class="effect upgraded" data-label="升级效果">获得 7 点格挡。若本牌已染色，再获得 8 点格挡。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>自身变色后合计获得 11（15）格挡。可用 40、56、58、66 准备，染牌收益按实际出牌判定。</p></td></tr>
+<tr id="card-40" data-id="40" data-owner="染牌" data-role="核心" data-suit="♣" data-rarity="白" data-type="技能" data-cost="1" data-routes="染牌 混色轮转 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">40</span><strong>染流</strong></div>
 <div class="meta"><span class="role-badge core">染牌核心</span><span class="suit club">♣ 梅花</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
 <td class="effect" data-label="普通效果">抽 2 张牌，将抽到的牌染成当前骰面花色。<strong class="keyword match">【当令】</strong>再选择 1 张原有手牌，染成该花色。</td>
 <td class="effect upgraded" data-label="升级效果">抽 2 张牌，将抽到的牌染成当前骰面花色。<strong class="keyword match">【当令】</strong>再选择 2 张原有手牌，染成该花色。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>补手牌并处理新抽到的牌。当令时再照顾手里的 04、21 或 12。</p></td></tr>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>补手牌并处理新抽到的牌。当令时再照顾手里的 04、21 或 12。</p></td></tr>
 <tr id="card-56" data-id="56" data-owner="染牌" data-role="核心" data-suit="♥" data-rarity="白" data-type="技能" data-cost="1" data-routes="染牌 混色轮转">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">56</span><strong>墨染</strong></div>
 <div class="meta"><span class="role-badge core">染牌核心</span><span class="suit heart">♥ 红桃</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
@@ -390,20 +715,20 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <td class="effect" data-label="普通效果">每当你主动打出 1 张<span class="dyed-text">已染色的当令牌</span>，获得 3 点格挡。</td>
 <td class="effect upgraded" data-label="升级效果">每当你主动打出 1 张<span class="dyed-text">已染色的当令牌</span>，获得 4 点格挡。</td>
 <td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>持续防守。染过的攻击、技能、能力均能换取格挡。</p></td></tr>
-<tr id="card-45" data-id="45" data-owner="染牌" data-role="辅助" data-suit="♣" data-rarity="蓝" data-type="技能" data-cost="2" data-routes="染牌 混色轮转">
+<tr id="card-45" data-id="45" data-owner="染牌" data-role="辅助" data-suit="♣" data-rarity="蓝" data-type="技能" data-cost="2" data-routes="染牌 混色轮转 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">45</span><strong>顺水推舟</strong></div>
 <div class="meta"><span class="role-badge support">染牌辅助</span><span class="suit club">♣ 梅花</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
 <td class="effect" data-label="普通效果">抽 4 张牌。若此时手中至少有 3 张牌与当前骰面同花色，回复 1 点体力。</td>
 <td class="effect upgraded" data-label="升级效果">抽 5 张牌。若此时手中至少有 3 张牌与当前骰面同花色，回复 1 点体力。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>先铺色，再大抽并返费。49 可先抵扣费用，实际返还的体力可自由使用。</p></td></tr>
-<tr id="card-50" data-id="50" data-owner="染牌" data-role="核心" data-suit="♣" data-rarity="蓝" data-type="能力" data-cost="2" data-routes="染牌">
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>先铺色，再大抽并返费。49 可先抵扣费用，实际返还的体力可自由使用。</p></td></tr>
+<tr id="card-50" data-id="50" data-owner="染牌" data-role="核心" data-suit="♣" data-rarity="蓝" data-type="能力" data-cost="2" data-routes="染牌 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">50</span><strong>顺风惯性</strong></div>
 <div class="meta"><span class="role-badge core">染牌核心</span><span class="suit club">♣ 梅花</span><span class="rarity uncommon">稀有</span><span class="type">能力</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">1</span></div><span class="previous changed-mark">原 1 → 1</span></td>
 <td class="effect" data-label="普通效果">每当你主动打出 1 张<span class="dyed-text">已染色的当令牌</span>，对生命值最低的敌人造成 3 点伤害。若打出的是技能牌，抽 1 张牌。</td>
 <td class="effect upgraded" data-label="升级效果">每当你主动打出 1 张<span class="dyed-text">已染色的当令牌</span>，对生命值最低的敌人造成 3 点伤害。若打出的是技能牌，抽 1 张牌。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>每张已染色的当令牌都能追击，技能还能补牌。升级减轻部署压力。</p></td></tr>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>每张已染色的当令牌都能追击，技能还能补牌。升级减轻部署压力。</p></td></tr>
 <tr id="card-66" data-id="66" data-owner="染牌" data-role="核心" data-suit="♥" data-rarity="蓝" data-type="能力" data-cost="1" data-routes="染牌">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">66</span><strong>晕染</strong></div>
 <div class="meta"><span class="role-badge core">染牌核心</span><span class="suit heart">♥ 红桃</span><span class="rarity uncommon">稀有</span><span class="type">能力</span></div></td>
@@ -418,13 +743,13 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <td class="effect" data-label="普通效果">造成 4 点伤害 2 次。本场战斗此前每主动打出 1 张<span class="dyed-text">已染色的当令牌</span>，再攻击 1 次。</td>
 <td class="effect upgraded" data-label="升级效果">造成 6 点伤害 2 次。本场战斗此前每主动打出 1 张<span class="dyed-text">已染色的当令牌</span>，再攻击 1 次。</td>
 <td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>全场积累的单体多段攻击。用过后仍可洗回，64 和 70 可重复结算。</p></td></tr>
-<tr id="card-71" data-id="71" data-owner="染牌" data-role="核心" data-suit="♥" data-rarity="金" data-type="技能" data-cost="2" data-routes="染牌 混色轮转">
+<tr id="card-71" data-id="71" data-owner="染牌" data-role="核心" data-suit="♥" data-rarity="金" data-type="技能" data-cost="2" data-routes="染牌 混色轮转 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">71</span><span class="rank">♥K</span><strong>清一色</strong></div>
 <div class="meta"><span class="role-badge core">染牌核心</span><span class="suit heart">♥ 红桃</span><span class="rarity rare">罕见</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
 <td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>将当前手牌全部染成当前骰面花色，这些牌本回合费用各 -1。本回合固定骰面。</td>
 <td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>将当前手牌全部染成当前骰面花色，这些牌本回合费用各 -1。本回合固定骰面。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>整手爆发。先用轮转补充体力与手牌，再固定骰面连续出牌。</p></td></tr>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>整手爆发。先用轮转补充体力与手牌，再固定骰面连续出牌。</p></td></tr>
 <tr id="card-05" data-id="05" data-owner="混色轮转" data-role="核心" data-suit="♠" data-rarity="白" data-type="攻击" data-cost="2" data-routes="混色轮转 染牌">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">05</span><strong>杂色突袭</strong></div>
 <div class="meta"><span class="role-badge core">混色轮转核心</span><span class="suit spade">♠ 黑桃</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
@@ -439,20 +764,20 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <td class="effect" data-label="普通效果">获得 5 点格挡。<strong class="keyword match">【当令】</strong>：若本回合此前打出过与本牌不同花色的当令牌，再获得 8 点格挡。</td>
 <td class="effect upgraded" data-label="升级效果">获得 7 点格挡。<strong class="keyword match">【当令】</strong>：若本回合此前打出过与本牌不同花色的当令牌，再获得 10 点格挡。</td>
 <td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>白色异色防御，先出另一当令花色再推进到方片可获得 13（17）格挡。</p></td></tr>
-<tr id="card-37" data-id="37" data-owner="混色轮转" data-role="辅助" data-suit="♣" data-rarity="白" data-type="攻击" data-cost="1" data-routes="混色轮转 染牌 听牌">
+<tr id="card-37" data-id="37" data-owner="混色轮转" data-role="辅助" data-suit="♣" data-rarity="白" data-type="攻击" data-cost="1" data-routes="混色轮转 染牌 听牌 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">37</span><strong>拨云</strong></div>
 <div class="meta"><span class="role-badge support">混色轮转辅助</span><span class="suit club">♣ 梅花</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
 <td class="effect" data-label="普通效果">造成 5 点伤害。<strong class="keyword match">【当令】</strong>：改为造成 7 点伤害。指定向前<strong class="keyword roll">【转骰】</strong>1 次。</td>
 <td class="effect upgraded" data-label="升级效果">造成 7 点伤害。<strong class="keyword match">【当令】</strong>：改为造成 10 点伤害。指定向前<strong class="keyword roll">【转骰】</strong>1 次。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button></div><p>精准向前基础入口，可为 05 或 22 选择尚未亮起的目标花色。</p></td></tr>
-<tr id="card-38" data-id="38" data-owner="混色轮转" data-role="辅助" data-suit="♣" data-rarity="白" data-type="技能" data-cost="1" data-routes="混色轮转 染牌">
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button></div><p>精准向前基础入口，可为 05 或 22 选择尚未亮起的目标花色。</p></td></tr>
+<tr id="card-38" data-id="38" data-owner="混色轮转" data-role="辅助" data-suit="♣" data-rarity="白" data-type="技能" data-cost="1" data-routes="混色轮转 染牌 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">38</span><strong>快拨</strong></div>
 <div class="meta"><span class="role-badge support">混色轮转辅助</span><span class="suit club">♣ 梅花</span><span class="rarity common">普通</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
 <td class="effect" data-label="普通效果">抽 1 张牌，随机向前<strong class="keyword roll">【转骰】</strong>1 次。<strong class="keyword match">【当令】</strong>：再抽 1 张牌。</td>
-<td class="effect upgraded" data-label="升级效果">抽 2 张牌，随机向前<strong class="keyword roll">【转骰】</strong>1 次。<strong class="keyword match">【当令】</strong>：再抽 1 张牌。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>即时过牌推进牌。先抽牌再推进，当令时额外补牌。手牌不足时优先使用。</p></td></tr>
+<td class="effect upgraded" data-label="升级效果">抽 1 张牌，随机向前<strong class="keyword roll">【转骰】</strong>1 次。<strong class="keyword match">【当令】</strong>：改为抽 2 张牌，再指定向前<strong class="keyword roll">【转骰】</strong>1 次。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>普通版先抽牌再推进，之后按当令补牌。升级当令时先看齐两张新牌再选骰面。</p></td></tr>
 <tr id="card-57" data-id="57" data-owner="混色轮转" data-role="辅助" data-suit="♥" data-rarity="白" data-type="攻击" data-cost="1" data-routes="混色轮转 染牌">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">57</span><strong>趁势搅局</strong></div>
 <div class="meta"><span class="role-badge support">混色轮转辅助</span><span class="suit heart">♥ 红桃</span><span class="rarity common">普通</span><span class="type">攻击</span></div></td>
@@ -488,20 +813,20 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <td class="effect" data-label="普通效果">每当由牌效成功向前<strong class="keyword roll">【转骰】</strong>1 次，获得 3 点格挡。</td>
 <td class="effect upgraded" data-label="升级效果">每当由牌效成功向前<strong class="keyword roll">【转骰】</strong>1 次，获得 4 点格挡。</td>
 <td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>持续转骰防御引擎，37、42、43、54 提高触发频率。</p></td></tr>
-<tr id="card-42" data-id="42" data-owner="混色轮转" data-role="辅助" data-suit="♣" data-rarity="蓝" data-type="攻击" data-cost="0" data-routes="混色轮转">
+<tr id="card-42" data-id="42" data-owner="混色轮转" data-role="辅助" data-suit="♣" data-rarity="蓝" data-type="攻击" data-cost="0" data-routes="混色轮转 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">42</span><strong>惯性拨片</strong></div>
 <div class="meta"><span class="role-badge support">混色轮转辅助</span><span class="suit club">♣ 梅花</span><span class="rarity uncommon">稀有</span><span class="type">攻击</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">0</span><span class="arr">→</span><span class="fee fee-up">0</span></div></td>
 <td class="effect" data-label="普通效果">造成 3 点伤害。<strong class="keyword match">【当令】</strong>：随机向前<strong class="keyword roll">【转骰】</strong>1 次。</td>
 <td class="effect upgraded" data-label="升级效果">造成 3 点伤害。<strong class="keyword match">【当令】</strong>：指定向前<strong class="keyword roll">【转骰】</strong>1 次。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>零费前进的关键组件，升级后可精确控制下一骰面。</p></td></tr>
-<tr id="card-43" data-id="43" data-owner="混色轮转" data-role="核心" data-suit="♣" data-rarity="蓝" data-type="技能" data-cost="1" data-routes="混色轮转 听牌">
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>零费前进的关键组件，升级后可精确控制下一骰面。</p></td></tr>
+<tr id="card-43" data-id="43" data-owner="混色轮转" data-role="核心" data-suit="♣" data-rarity="蓝" data-type="技能" data-cost="1" data-routes="混色轮转 听牌 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">43</span><strong>骤转</strong></div>
 <div class="meta"><span class="role-badge core">混色轮转核心</span><span class="suit club">♣ 梅花</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
 <td class="effect" data-label="普通效果">连续随机向前<strong class="keyword roll">【转骰】</strong>2 次。<strong class="keyword match">【当令】</strong>：两次前进结算结束后抽 1 张牌。</td>
 <td class="effect upgraded" data-label="升级效果">连续随机向前<strong class="keyword roll">【转骰】</strong>2 次。<strong class="keyword match">【当令】</strong>：两次前进结算结束后抽 2 张牌。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button></div><p>连续前进两步并过牌，三灯或四灯时能够结算满轮，支持 13、30、48、52。</p></td></tr>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button></div><p>连续前进两步并过牌，三灯或四灯时能够结算满轮，支持 13、30、48、52。</p></td></tr>
 <tr id="card-48" data-id="48" data-owner="混色轮转" data-role="核心" data-suit="♣" data-rarity="蓝" data-type="能力" data-cost="1" data-routes="混色轮转">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">48</span><strong>飞轮</strong></div>
 <div class="meta"><span class="role-badge core">混色轮转核心</span><span class="suit club">♣ 梅花</span><span class="rarity uncommon">稀有</span><span class="type">能力</span></div></td>
@@ -509,13 +834,13 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <td class="effect" data-label="普通效果">每当满轮结算时，额外抽 1 张牌。</td>
 <td class="effect upgraded" data-label="升级效果">每当满轮结算时，额外抽 2 张牌。</td>
 <td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>每次满轮增加可用手牌，配合 43、52 和 54。</p></td></tr>
-<tr id="card-49" data-id="49" data-owner="混色轮转" data-role="核心" data-suit="♣" data-rarity="蓝" data-type="能力" data-cost="2" data-routes="混色轮转 染牌">
+<tr id="card-49" data-id="49" data-owner="混色轮转" data-role="核心" data-suit="♣" data-rarity="蓝" data-type="能力" data-cost="2" data-routes="混色轮转 染牌 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">49</span><strong>节拍器</strong></div>
 <div class="meta"><span class="role-badge core">混色轮转核心</span><span class="suit club">♣ 梅花</span><span class="rarity uncommon">稀有</span><span class="type">能力</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
 <td class="effect" data-label="普通效果">每当由牌效成功向前<strong class="keyword roll">【转骰】</strong>1 次，积累 1 点本回合减费。主动打出当令牌时，用积累的减费抵扣其体力消耗。</td>
 <td class="effect upgraded" data-label="升级效果">每当由牌效成功向前<strong class="keyword roll">【转骰】</strong>1 次，积累 1 点本回合减费。主动打出当令牌时，用积累的减费抵扣其体力消耗。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>每次成功前进积攒减费，染牌后更容易抵扣。按需扣除，本回合余量可继续使用。</p></td></tr>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>每次成功前进积攒减费，染牌后更容易抵扣。按需扣除，本回合余量可继续使用。</p></td></tr>
 <tr id="card-62" data-id="62" data-owner="混色轮转" data-role="辅助" data-suit="♥" data-rarity="蓝" data-type="技能" data-cost="1" data-routes="混色轮转 染牌">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">62</span><strong>异色折射</strong></div>
 <div class="meta"><span class="role-badge support">混色轮转辅助</span><span class="suit heart">♥ 红桃</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
@@ -544,55 +869,55 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <td class="effect" data-label="普通效果">每当满轮结算时，额外回复 1 点体力。</td>
 <td class="effect upgraded" data-label="升级效果">每当满轮结算时，额外回复 1 点体力。</td>
 <td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>每次满轮添加体力，多份能力随实际事件叠加。</p></td></tr>
-<tr id="card-54" data-id="54" data-owner="混色轮转" data-role="核心" data-suit="♣" data-rarity="金" data-type="技能" data-cost="1" data-routes="混色轮转 染牌">
+<tr id="card-54" data-id="54" data-owner="混色轮转" data-role="核心" data-suit="♣" data-rarity="金" data-type="技能" data-cost="2" data-routes="混色轮转 染牌 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">54</span><span class="rank">♣A</span><strong>失控轮盘</strong></div>
 <div class="meta"><span class="role-badge core">混色轮转核心</span><span class="suit club">♣ 梅花</span><span class="rarity rare">罕见</span><span class="type">技能</span></div></td>
-<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">0</span></div></td>
-<td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>本回合通过牌效结算满轮后，每当你主动打出一张当令牌，随机向前<strong class="keyword roll">【转骰】</strong>1 次，成功前进后抽 1 张牌。</td>
-<td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>本回合通过牌效结算满轮后，每当你主动打出一张当令牌，随机向前<strong class="keyword roll">【转骰】</strong>1 次，成功前进后抽 1 张牌。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>可以提前打出等待本回合主动满轮。71 固定骰面后，推进与依赖成功前进的抽牌一并停止。</p></td></tr>
-<tr id="card-72" data-id="72" data-owner="混色轮转" data-role="核心" data-suit="♥" data-rarity="金" data-type="技能" data-cost="4" data-routes="混色轮转 染牌">
+<td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
+<td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>本回合通过牌效结算满轮后，每当你主动打出一张当令牌，随机向前<strong class="keyword roll">【转骰】</strong>1 次。若该次转骰结算满轮，再抽 1 张牌。</td>
+<td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>本回合通过牌效结算满轮后，每当你主动打出一张当令牌，随机向前<strong class="keyword roll">【转骰】</strong>1 次。若该次转骰结算满轮，再抽 1 张牌。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>主动满轮后持续推进。每份轮盘实际引爆满轮时额外抽牌，48、38、43 继续支撑长链。</p></td></tr>
+<tr id="card-72" data-id="72" data-owner="混色轮转" data-role="核心" data-suit="♥" data-rarity="金" data-type="技能" data-cost="4" data-routes="混色轮转 染牌 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">72</span><span class="rank">♥A</span><strong>四色同花</strong></div>
 <div class="meta"><span class="role-badge core">混色轮转核心</span><span class="suit heart">♥ 红桃</span><span class="rarity rare">罕见</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">4</span><span class="arr">→</span><span class="fee fee-up">3</span></div></td>
 <td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>本回合此前每有 1 种打出过的当令花色，本牌费用 -1。从抽牌堆随机免费打出黑桃、方片、梅花、红桃牌各 1 张，均视为当令。</td>
 <td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>本回合此前每有 1 种打出过的当令花色，本牌费用 -1。从抽牌堆随机免费打出黑桃、方片、梅花、红桃牌各 1 张，均视为当令。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>四色满贯终端。此前真实当令花色降低费用，免费真实牌加入记录，满轮由候选牌的实际转骰推进。</p></td></tr>
-<tr id="card-64" data-id="64" data-owner="共享" data-role="共享" data-suit="♥" data-rarity="蓝" data-type="技能" data-cost="2" data-routes="染牌 混色轮转 听牌">
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>为各花色预留真实牌。遇到 67 或 69 时可拒绝入局，其余候选照常打出。</p></td></tr>
+<tr id="card-64" data-id="64" data-owner="共享" data-role="共享" data-suit="♥" data-rarity="蓝" data-type="技能" data-cost="2" data-routes="染牌 混色轮转 听牌 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">64</span><strong>回响戏法</strong></div>
 <div class="meta"><span class="role-badge shared">花色共享</span><span class="suit heart">♥ 红桃</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
 <td class="effect" data-label="普通效果">抽 2 张牌。<strong class="keyword match">【当令】</strong>：回复 1 点体力。本回合下一张由你主动打出的当令攻击牌额外结算一次。</td>
 <td class="effect upgraded" data-label="升级效果">抽 3 张牌。<strong class="keyword match">【当令】</strong>：回复 1 点体力。本回合下一张由你主动打出的当令攻击牌额外结算一次。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button></div><p>复制主动当令攻击的牌效。16 的各次结算沿用出牌前的同一份记录。</p></td></tr>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button></div><p>复制主动当令攻击的牌效。16 的各次结算沿用出牌前的同一份记录。</p></td></tr>
 <tr id="card-68" data-id="68" data-owner="共享" data-role="共享" data-suit="♥" data-rarity="蓝" data-type="能力" data-cost="1" data-routes="染牌 混色轮转">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">68</span><strong>双面赌注</strong></div>
 <div class="meta"><span class="role-badge shared">花色共享</span><span class="suit heart">♥ 红桃</span><span class="rarity uncommon">稀有</span><span class="type">能力</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">0</span></div></td>
-<td class="effect" data-label="普通效果">每回合你主动打出的第一张原本非当令的攻击或技能牌也视为当令。</td>
-<td class="effect upgraded" data-label="升级效果">每回合你主动打出的第一张原本非当令的攻击或技能牌也视为当令。</td>
+<td class="effect" data-label="普通效果">每回合你主动打出的第一张有花色、原本非当令的攻击或技能牌也视为当令。</td>
+<td class="effect upgraded" data-label="升级效果">每回合你主动打出的第一张有花色、原本非当令的攻击或技能牌也视为当令。</td>
 <td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>可让 56 在异色面整手染牌，或让转骰后失配的已染牌也当令。</p></td></tr>
-<tr id="card-18" data-id="18" data-owner="共享" data-role="共享" data-suit="♠" data-rarity="金" data-type="技能" data-cost="3" data-routes="染牌 混色轮转 听牌">
+<tr id="card-18" data-id="18" data-owner="共享" data-role="共享" data-suit="♠" data-rarity="金" data-type="技能" data-cost="3" data-routes="染牌 混色轮转 听牌 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">18</span><span class="rank">♠A</span><strong>终局清算</strong></div>
 <div class="meta"><span class="role-badge shared">花色共享</span><span class="suit spade">♠ 黑桃</span><span class="rarity rare">罕见</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">3</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
 <td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>选择 1 名敌人，自动依次额外结算本场战斗此前由你主动打出的所有当令攻击牌的牌效。</td>
 <td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>选择 1 名敌人，自动依次额外结算本场战斗此前由你主动打出的所有当令攻击牌的牌效。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button></div><p>集火重放主动当令攻击，继承 04、12、16 各自当时的手牌数或出牌记录。</p></td></tr>
-<tr id="card-70" data-id="70" data-owner="共享" data-role="共享" data-suit="♥" data-rarity="金" data-type="能力" data-cost="3" data-routes="染牌 混色轮转">
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button></div><p>集火重放主动当令攻击，继承 04、12、16 各自当时的手牌数或出牌记录。</p></td></tr>
+<tr id="card-70" data-id="70" data-owner="共享" data-role="共享" data-suit="♥" data-rarity="金" data-type="能力" data-cost="3" data-routes="染牌 混色轮转 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">70</span><span class="rank">♥Q</span><strong>双面魔镜</strong></div>
 <div class="meta"><span class="role-badge shared">花色共享</span><span class="suit heart">♥ 红桃</span><span class="rarity rare">罕见</span><span class="type">能力</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">3</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
 <td class="effect" data-label="普通效果">每回合第一张由你主动打出的当令牌，额外结算一次。</td>
 <td class="effect upgraded" data-label="升级效果">每回合第一张由你主动打出的当令牌，额外结算一次。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>提前安排首张主动当令牌，复制 64 或 16 可集中释放伤害。</p></td></tr>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>提前安排首张主动当令牌，复制 64 或 16 可集中释放伤害。</p></td></tr>
 <tr id="card-08" data-id="08" data-owner="听牌" data-role="核心" data-suit="♠" data-rarity="蓝" data-type="攻击" data-cost="2" data-routes="听牌 混色轮转">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">08</span><strong>听牌绝斩</strong></div>
 <div class="meta"><span class="role-badge core">听牌核心</span><span class="suit spade">♠ 黑桃</span><span class="rarity uncommon">稀有</span><span class="type">攻击</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
-<td class="effect" data-label="普通效果">造成 14 点伤害。若当前已亮起至少 3 盏灯，改为造成 22 点伤害。</td>
-<td class="effect upgraded" data-label="升级效果">造成 18 点伤害。若当前已亮起至少 3 盏灯，改为造成 28 点伤害。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>先用三灯或四灯增伤，再用 43 或四灯时的 09 结算满轮。</p></td></tr>
+<td class="effect" data-label="普通效果">造成 14 点伤害。若当前亮起至少 3 盏灯，改为对所有敌人造成 18 点伤害。</td>
+<td class="effect upgraded" data-label="升级效果">造成 18 点伤害。若当前亮起至少 3 盏灯，改为对所有敌人造成 22 点伤害。</td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button></div><p>三灯或四灯时高额清群。可先打 08，再用 43 或四灯时的 09 结算满轮。</p></td></tr>
 <tr id="card-28" data-id="28" data-owner="听牌" data-role="辅助" data-suit="♦" data-rarity="蓝" data-type="技能" data-cost="1" data-routes="听牌 混色轮转 染牌">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">28</span><strong>回拨护身</strong></div>
 <div class="meta"><span class="role-badge support">听牌辅助</span><span class="suit diamond">♦ 方片</span><span class="rarity uncommon">稀有</span><span class="type">技能</span></div></td>
@@ -607,25 +932,25 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>熄灭当前骰面以外的所有亮灯，每熄灭 1 盏，回复 1 点体力并抽 1 张牌。</td>
 <td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>熄灭当前骰面以外的所有亮灯，每熄灭 1 盏，回复 1 点体力并抽 1 张牌。</td>
 <td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag listen" data-route="听牌" title="筛选听牌配合">听牌</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转配合">混色轮转</button><button type="button" class="tag same" data-route="染牌" title="筛选染牌配合">染牌</button></div><p>把实际亮灯进度兑换为即时体力和手牌，支持听牌和其他费用需求。</p></td></tr>
-<tr id="card-35" data-id="35" data-owner="通用" data-role="通用" data-suit="♦" data-rarity="金" data-type="攻击或技能" data-cost="2" data-routes="染牌 混色轮转 听牌 通用">
+<tr id="card-35" data-id="35" data-revised="true" data-owner="通用" data-role="通用" data-suit="无花色" data-rarity="金" data-type="攻击或技能" data-cost="2" data-routes="染牌 混色轮转 听牌 通用 押注">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">35</span><strong>Joker · 双面王牌</strong></div>
-<div class="meta"><span class="role-badge generic">通用金牌</span><span class="suit diamond">♦ 方片</span><span class="rarity rare">罕见</span><span class="type">攻击或技能</span></div></td>
+<div class="meta"><span class="role-badge generic">通用金牌</span><span class="suit">无花色</span><span class="rarity rare">罕见</span><span class="type">攻击或技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">2</span><span class="arr">→</span><span class="fee fee-up">2</span></div></td>
 <td class="effect" data-label="普通效果"><span class="exhaust">消耗。</span>打出时二选一。压轴（攻击）造成 10 点伤害，本回合此前每主动打出 1 张牌，伤害 +5。护场（技能）获得 6 点格挡，其余手牌每张再提供 3 点格挡。</td>
 <td class="effect upgraded" data-label="升级效果"><span class="exhaust">消耗。</span>打出时二选一。压轴（攻击）造成 14 点伤害，本回合此前每主动打出 1 张牌，伤害 +6。护场（技能）获得 8 点格挡，其余手牌每张再提供 4 点格挡。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><a href="#joker">试算两面收益</a></div><p>牌多时先护场，连打后压轴。打出前确定本次类型，复制继承同一个选择和原有计数。</p></td></tr>
-<tr data-id="B1" data-owner="基础" data-role="基础" data-suit="四色基础" data-rarity="基" data-type="攻击" data-cost="1" data-routes="基础" id="card-B1">
-<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">B1</span><strong>打击</strong></div><div class="meta"><span class="role-badge generic">基础 · 5 张</span><span class="suit four">♠ ♦ ♣ ♥ ♥</span><span class="rarity base">基础</span><span class="type">攻击</span></div></td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag bet" data-route="押注" title="筛选押注配合">押注</button><a href="#joker">试算两面收益</a></div><p>牌多时先护场，连打后压轴。打出前确定本次类型，复制继承同一个选择和原有计数。</p></td></tr>
+<tr data-id="B1" data-owner="基础" data-role="基础" data-suit="无花色" data-rarity="基" data-type="攻击" data-cost="1" data-routes="基础" id="card-B1">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">B1</span><strong>打击</strong></div><div class="meta"><span class="role-badge generic">基础 · 5 张</span><span class="suit">无花色</span><span class="rarity base">基础</span><span class="type">攻击</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
 <td class="effect" data-label="普通效果">造成 6 点伤害。</td>
 <td class="effect upgraded" data-label="升级效果">造成 9 点伤害。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="基础" title="筛选基础路线">基础</button></div><p>红桃 2 张，黑桃、方片、梅花各 1 张。</p></td></tr>
-<tr data-id="B2" data-owner="基础" data-role="基础" data-suit="四色基础" data-rarity="基" data-type="技能" data-cost="1" data-routes="基础" id="card-B2">
-<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">B2</span><strong>防御</strong></div><div class="meta"><span class="role-badge generic">基础 · 5 张</span><span class="suit four">♠ ♦ ♦ ♣ ♥</span><span class="rarity base">基础</span><span class="type">技能</span></div></td>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="基础" title="筛选基础路线">基础</button></div><p>可以被临时染色，未染色时不参与当令及花色计数。</p></td></tr>
+<tr data-id="B2" data-owner="基础" data-role="基础" data-suit="无花色" data-rarity="基" data-type="技能" data-cost="1" data-routes="基础" id="card-B2">
+<td class="identity" data-label="牌名"><div class="identity-line"><span class="id">B2</span><strong>防御</strong></div><div class="meta"><span class="role-badge generic">基础 · 5 张</span><span class="suit">无花色</span><span class="rarity base">基础</span><span class="type">技能</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
 <td class="effect" data-label="普通效果">获得 5 点格挡。</td>
 <td class="effect upgraded" data-label="升级效果">获得 8 点格挡。</td>
-<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="基础" title="筛选基础路线">基础</button></div><p>方片 2 张，黑桃、梅花、红桃各 1 张。</p></td></tr>
+<td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="基础" title="筛选基础路线">基础</button></div><p>可以被临时染色，未染色时不参与当令及花色计数。</p></td></tr>
 <tr data-id="B3" data-owner="基础" data-role="基础" data-suit="♠" data-rarity="基" data-type="攻击" data-cost="1" data-routes="基础 染牌" id="card-B3">
 <td class="identity" data-label="牌名"><div class="identity-line"><span class="id">B3</span><strong>顺风一击</strong></div><div class="meta"><span class="role-badge generic">基础 · 1 张</span><span class="suit spade">♠ 黑桃</span><span class="rarity base">基础</span><span class="type">攻击</span></div></td>
 <td class="cost-cell" data-label="费用"><div class="cost-line"><span class="fee">1</span><span class="arr">→</span><span class="fee fee-up">1</span></div></td>
@@ -640,6 +965,178 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <td class="synergy" data-label="构筑配合"><div class="tags"><button type="button" class="tag generic" data-route="基础" title="筛选基础路线">基础</button><button type="button" class="tag variety" data-route="混色轮转" title="筛选混色轮转路线">混色轮转</button><button type="button" class="tag listen" data-route="听牌" title="筛选听牌路线">听牌</button></div><p>起手控制骰面并推进灯位。</p></td></tr>
  </tbody></table><div id="empty" hidden>没有符合筛选条件的牌。</div>
  </div>
+</section>
+<section id="defense">
+ <div class="section-head"><h2>押注流的防守选择</h2><p>比较 1 费以内的防守牌。通用牌都可以在赌局状态下使用。</p></div>
+ <div class="guard-lab">
+  <article class="payoff-card guard-inputs">
+   <h3>敌方攻击</h3>
+   <div class="guard-presets" aria-label="攻击示例">
+    <button type="button" data-strike="12" data-hits="1">12 × 1</button>
+    <button type="button" data-strike="4" data-hits="3">4 × 3</button>
+    <button type="button" data-strike="3" data-hits="5">3 × 5</button>
+   </div>
+   <div class="guard-fields">
+    <label>每段伤害<input id="guard-base" type="number" min="1" step="1" value="4"></label>
+    <label>攻击段数<input id="guard-hits" type="number" min="1" step="1" value="3"></label>
+    <label>此前实付体力<input id="guard-paid" type="number" min="0" step="1" value="2"></label>
+   </div>
+   <div class="guard-flags">
+    <label><input type="checkbox" id="guard-20" checked> 已打出 20 守本</label>
+    <label><input type="checkbox" id="guard-ticket" checked> 已有待开奖赌单</label>
+    <label><input type="checkbox" id="guard-weak"> 目标有虚弱</label>
+    <label><input type="checkbox" id="guard-plus"> 手牌全部升级</label>
+   </div>
+   <p>只计算一名敌人的本次攻击。已付体力包含 20 的实付金额，默认还有足够体力打出所比较的牌。</p>
+  </article>
+  <article class="allocation-card guard-summary">
+   <div class="guard-totals" aria-live="polite">
+    <div><span>原始来袭</span><b id="guard-raw"></b></div>
+    <div><span>虚弱后伤害</span><b id="guard-net"></b></div>
+    <div><span>已持格挡</span><b id="guard-existing"></b></div>
+   </div>
+   <table class="audit-table" id="guard-comparison">
+    <thead><tr><th>接下来打</th><th>实受攻击</th><th>总格挡</th><th>损血</th><th>守本收入</th></tr></thead>
+    <tbody><tr id="guard-row-base"><th>直接结束</th><td></td><td></td><td></td><td></td></tr>
+<tr id="guard-row-19"><th>19 稳守</th><td></td><td></td><td></td><td></td></tr>
+<tr id="guard-row-32"><th>32 留一手</th><td></td><td></td><td></td><td></td></tr>
+<tr id="guard-row-44"><th>44 袖中底牌</th><td></td><td></td><td></td><td></td></tr>
+<tr id="guard-row-55"><th>55 虚招</th><td></td><td></td><td></td><td></td></tr>
+<tr id="guard-row-63"><th>63 错步还击</th><td></td><td></td><td></td><td></td></tr>
+<tr id="guard-row-29"><th>29 拆招</th><td></td><td></td><td></td><td></td></tr></tbody>
+<tr id="guard-row-39"><th>39 改运</th><td></td><td></td><td></td><td></td></tr>
+<tr id="guard-row-59"><th>59 下注</th><td></td><td></td><td></td><td></td></tr>
+   </table>
+   <p>29 按每一段独立减伤。55 若目标已有虚弱，只延长持续时间。20 在敌方行动结束且本轮完全挡住攻击时提供筹码。39 的格挡取决于当前是否有赌单，59 另提供 1（2）枚筹码。</p>
+  </article>
+ </div>
+ <div class="payoff-secondary">
+  <article class="allocation-card"><h3>19 → 67 · 稳定入局</h3><p>只剩 1 费防守时，19 可以独立挡 8。2 费部署收骰入局，下回合起每回合获得 4 枚本金。</p></article>
+  <article class="allocation-card"><h3>20 → 11 → 32 · 留出零费防御</h3><p>普通牌实付 3 体力，20 与 32 共挡 11。若完整防住敌方攻击，清池后可立即补回 3 枚本金。</p></article>
+  <article class="allocation-card"><h3>44 → 11 · 把牌留给开奖</h3><p>本回合下好赌注，用 44 保留 11。下一次自然开奖后再决定保留本金或整池兑现。</p></article>
+ </div>
+</section>
+<section id="betting">
+ <div class="section-head"><h2>押注与改运</h2><p>同一局共用一组花色，追加本金跟随整单。每次正式掷骰的四种结果各占 25%。</p></div>
+ <div class="ledger-grid">
+  <article class="payoff-card">
+   <div class="payoff-head"><h3>放入筹码</h3><span class="payoff-fee">筹码试算</span></div>
+   <div class="bet-fields">
+    <div><label for="bet-pot">可用底池</label><input id="bet-pot" type="number" min="0" step="1" value="10"></div>
+    <div><label for="bet-stake">本笔金额</label><input id="bet-stake" type="number" min="0" step="1" value="5"></div>
+    <div class="long-field"><label for="bet-kind">使用卡牌</label><select id="bet-kind">
+      <option value="single">59 下注 · 单色 4 倍</option><option value="double">59 下注 · 双色 2 倍</option>
+      <option value="small">01 小注突袭 · 先得 2 枚再押 2 枚</option>
+      <option value="high">60 高额赌局 · 押 4 枚，6 倍</option>
+      <option value="highup">60 高额赌局+ · 押 4 枚，7 倍</option>
+      <option value="all">53 孤注一掷 · 全押 8 倍</option>
+    </select></div>
+    <div class="long-field" id="bet-59-up-field"><label class="bet-toggle"><input type="checkbox" id="bet-59-up">升级 59（先取得 2 枚筹码和 8 格挡）</label></div>
+    <div><label for="bet-first" id="bet-label">押注花色</label><select id="bet-first"><option value="0">♠ 黑桃</option><option value="1">♦ 方片</option><option value="2">♣ 梅花</option><option value="3">♥ 红桃</option></select></div>
+    <div id="bet-second-field" hidden><label for="bet-second">另一种花色</label><select id="bet-second"><option value="0">♠ 黑桃</option><option value="1">♦ 方片</option><option value="2">♣ 梅花</option><option value="3">♥ 红桃</option></select></div>
+    <div class="long-field"><label class="bet-toggle" id="narrow-field" hidden><input type="checkbox" id="narrow-bet">确认将整单收为所选单色，已有 59 改按 4 倍返还</label></div>
+    <div><label for="bet-cover">当前赌单改运份数</label><input type="number" id="bet-cover" value="0" readonly></div>
+    <div><label for="bet-profit">69 连庄份数</label><input type="number" id="bet-profit" min="0" step="1" value="0"></div>
+   </div>
+   <p class="bet-result" id="preview-hint" aria-live="polite"></p>
+   <div class="bet-action"><button type="button" id="bet-add">确认下注</button><button type="button" id="bet-reset" class="secondary">重置试算</button></div>
+   <p class="info-note">59 先取得 1（2）枚筹码。金额为 0 时领取收入并保留本金。建立赌单后，可在右侧准备 39 与 10。体力成本和首击见卡表。</p>
+  </article>
+  <article class="payoff-card">
+   <div class="payoff-head"><h3 id="ticket-state">首笔预览</h3><span class="payoff-fee" id="ticket-count">待确认</span></div>
+   <div class="ticket-summary"><strong id="ticket-total"></strong><div id="ticket-lines"></div></div>
+   <div class="bet-action" aria-label="对当前赌单准备牌效" style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" id="bet-prepare" class="secondary" disabled>39 改运</button><button type="button" id="bet-prepare-up" class="secondary" disabled>39+</button><button type="button" id="bet-blade" class="secondary" disabled>10 赌刃</button><button type="button" id="bet-blade-up" class="secondary" disabled>10+</button></div>
+   <p id="ticket-bonuses" class="muted" aria-live="polite">建立赌单后可添加保本和命中追击。</p>
+   <div class="bet-readouts" aria-live="polite">
+    <div><span>正掷命中后的底池</span><b id="bet-win"></b></div><div><span>补中退款后的底池</span><b id="bet-return"></b></div>
+    <div><span>最终认亏后的底池</span><b id="bet-loss"></b></div><div><span>赌单平均净变化</span><b id="bet-ev"></b></div>
+   </div>
+   <div class="ticket-odds"><span>命中 <b id="bet-chance"></b></span><span>退款 <b id="refund-chance"></b></span><span>亏损 <b id="loss-chance"></b></span></div>
+   <p class="info-note">按当前赌单的实际补掷份数计算。正掷命中时登记的赌刃逐份群攻，补中仅退整单本金。</p>
+   <div class="bet-action">
+     <button type="button" id="bet-open" disabled>掷骰开奖</button>
+     <button type="button" id="bet-rescue" hidden>补掷</button>
+     <button type="button" id="bet-accept" class="secondary" hidden>认亏</button>
+   </div>
+   <p class="bet-result" id="bet-result" role="status"></p>
+  </article>
+  <article class="payoff-card">
+   <div class="payoff-head"><h3>兑现筹码</h3><span class="payoff-fee">普通 / 升级</span></div>
+   <p class="payoff-effect">开奖后自动带入底池余额。也可以输入其他金额，比较单体攻击、防御和全池群伤。</p>
+   <label class="payoff-label" for="cash-chips">试算筹码数</label><input id="cash-chips" type="number" min="0" step="1" value="10">
+   <div class="bet-readouts"><div><span>03 筹码飞射 · 伤害</span><b id="cash-blade">26 / 29</b></div><div><span>23 兑盾 · 格挡</span><b id="cash-guard">24 / 27</b></div><div><span>15 掀桌清算 · 每名敌人</span><b id="cash-area">22 / 36</b></div><div><span>33 筹码金库 · 额外格挡</span><b id="cash-bank">10 / 20</b></div></div>
+   <p class="muted"><a href="#counter">11 败局反扑</a> 可选择保留本金或整池兑现。15 直接清池造成群伤。</p>
+  </article>
+
+ </div>
+ <div id="counter">
+  <div class="section-head"><h2>11 ♠ 败局反扑</h2><p>蓝卡 · 2 费 · 比较两种打法的单体伤害和 27+、33+ 同时在场时的格挡。</p></div>
+  <div class="counter-grid">
+   <article class="payoff-card counter-settings">
+    <div class="payoff-head"><h3>开奖后打出 11</h3></div>
+    <p>初始 10 枚本金，普通 59 先领 1 枚再押 5 枚单色。上方开奖也会带入该笔实际结果。</p>
+    <div class="counter-options" role="group" aria-label="选择赌单结果示例">
+     <button type="button" data-pot="26" data-loss="0">正掷命中</button>
+     <button type="button" data-pot="11" data-loss="0">补中退本</button>
+     <button type="button" data-pot="6" data-loss="5">认亏</button>
+    </div>
+    <div class="counter-fields">
+     <label>可用筹码<input type="number" id="counter-chips" min="0" step="1" value="6"></label>
+     <label>未转化亏损<input type="number" id="counter-loss" min="0" step="1" value="5"></label>
+     <label>额外结算<input type="number" id="counter-repeats" min="0" step="1" value="0"></label>
+    </div>
+    <p>即时额外结算会再打一次基础伤害。两次结算之间若产生新本金或新亏损，按当时的余额计算。</p>
+   </article>
+   <article class="payoff-card">
+    <div class="payoff-head"><h3>只反扑</h3><span class="payoff-fee">普通 / 升级</span></div>
+    <output class="counter-damage" id="counter-keep" aria-live="polite"></output>
+    <p>把现有亏损转成伤害，保留筹码给 23 防守或下一局下注。</p>
+    <dl class="counter-facts">
+     <dt>结算后可用底池</dt><dd id="counter-keep-pot"></dd>
+     <dt>27+ 亏损格挡</dt><dd id="counter-keep-loss"></dd>
+     <dt>33+ 兑现格挡</dt><dd id="counter-keep-cash"></dd>
+     <dt>两份格挡合计</dt><dd id="counter-keep-total"></dd>
+    </dl>
+   </article>
+   <article class="payoff-card">
+    <div class="payoff-head"><h3>反扑并清池</h3><span class="payoff-fee">普通 / 升级</span></div>
+    <output class="counter-damage" id="counter-clear" aria-live="polite"></output>
+    <p>把现有亏损转成伤害，同时兑现全部可用筹码，每枚多打 2 点。</p>
+    <dl class="counter-facts">
+     <dt>结算后可用底池</dt><dd id="counter-clear-pot"></dd>
+     <dt>27+ 亏损格挡</dt><dd id="counter-clear-loss"></dd>
+     <dt>33+ 兑现格挡</dt><dd id="counter-clear-cash"></dd>
+     <dt>两份格挡合计</dt><dd id="counter-clear-total"></dd>
+    </dl>
+   </article>
+  </div>
+  <p>试算假设已部署各一份 27+ 和 33+。27+ 的格挡在认亏时取得，33+ 的格挡按真实支出的筹码计算。试算显示这部分格挡的合计，未计其他卡牌、敌人易伤和玩家虚弱。</p>
+ </div>
+ <div class="ledger-foot">
+  <article class="payoff-card">
+   <div class="payoff-head"><h3>自然掷骰与主动推进</h3><span class="payoff-fee">独立灯位演示</span></div>
+   <p class="payoff-effect">自然掷骰四面等概率，可重复。牌效向前只从未亮花色选，四灯后的下一次真实掷骰或向前结算满轮。</p>
+   <div class="dice-lamps" id="demo-lamps"><span class="die-lamp" data-face="0">♠</span><span class="die-lamp red" data-face="1">♦</span><span class="die-lamp" data-face="2">♣</span><span class="die-lamp red" data-face="3">♥</span></div>
+   <div class="bet-readouts"><div><span>已亮灯</span><b id="demo-count">0</b></div><div><span>累计满轮</span><b id="demo-full">0</b></div></div>
+   <div class="bet-action"><button type="button" id="demo-natural">自然掷骰</button><button type="button" id="demo-forward">牌效向前</button><button type="button" id="demo-reset">重置</button></div>
+   <p class="bet-result" id="demo-result" aria-live="polite">尚未掷骰。</p>
+  </article>
+
+ <article class="allocation-card diagnosis">
+  <h3>一手牌怎么选</h3>
+  <p><strong>01 → 46 → 03</strong>　起手没有筹码也能打。三张普通牌共花 3 体力，押中打 29 并从 01 额外抽 1 张。押错打 13。直接把两枚本金交给 03 则花 2 体力稳定打 17。</p>
+  <p><strong>53+ → 39</strong>　已有一份 69 和 10 枚筹码，合计 3 费，当前回合获得 4 格挡，等下回合自然开奖。正掷命中得到 150 枚，补中退回 10 枚，两次都落空则归零。03+ 全部兑现时分别打 309、29 或 9。</p>
+  <p><strong>补掷还是认亏</strong>　若准备靠 27+ 挡住下一击，认亏 5 枚能换 10 格挡，11 当回合也能多打 5 点。补掷只判断是否保本，灯位、当令和额外抽牌都看正式掷骰。</p>
+  <p><strong>67、69 进入赌局</strong>　确认后由筹码引擎接手，保留正式开奖，放弃普通当令、灯位与满轮收益。72 自动打出时也可拒绝入局，跳过这张牌并继续余下队列。</p>
+ </article>
+ </div>
+ <div class="cross-box" style="margin-top:12px"><table class="cross-table"><tbody>
+ <tr><th scope="row">01 / 20 / 59 / 67</th><td>即时本金、完整防守、少量收入、持续收入</td><td>01 命中抽牌，20 通过完整防守赚本，59 从零也能押注，67 从下一回合开始每份给 4 枚。</td></tr>
+ <tr><th scope="row">59 / 10 / 60 / 53</th><td>选择风险、群体追击、定额高赔、整池高赔</td><td>先有赌单再登记 10 的群攻。实际加注共用原赌单，已有双色时加入单色专属牌须确认整单收窄。</td></tr>
+ <tr><th scope="row">39 / 46</th><td>准备补掷、提前开奖</td><td>39 为当前赌单提供格挡及补掷，可保留至该赌单实际开奖。46 只有实际结清赌单才有升级补抽，71 锁骰时只抽基础 1 张。</td></tr>
+ <tr><th scope="row">03 / 11 / 23 / 15 / 33</th><td>精确支出、反击清池、防御、群攻、兑现加甲</td><td>11 将本回合积累的亏损转成伤害。64、70 额外结算和 18 重放时按当前未转化亏损及可用本金重新计算。</td></tr>
+ <tr><th scope="row">11 / 14 / 27 / 69</th><td>亏损攻击、盈利追击、亏损防御、盈利成长</td><td>整单按实际净值结算。多份连庄对同一笔净利润分别加算。</td></tr>
+ </tbody></table></div>
 </section>
 <section id="joker">
  <div class="section-head"><h2>35 ♦ Joker · 双面王牌</h2><p>通用金卡 · 2 费 → 2 费 · 打出时二选一，结算后消耗</p></div>
@@ -699,11 +1196,86 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
   </article>
  </div>
 </section>
+<section id="v215-review">
+ <div class="section-head"><h2>V2.15 · 构筑实战复核</h2><p>33 张奖励取消原生花色，普通、升级牌效与费用采用 V2.14 的数值。每组每版 528 场实际遭遇，同种子对照。</p></div>
+ <div class="allocation-card"><table class="audit-table">
+  <thead><tr><th>主派系</th><th>成型胜场<br>/ 528</th><th>成型平均<br>损血</th><th>8 次奖励<br>三类齐备</th><th>部署后单回合<br>峰值伤害 P90</th></tr></thead>
+  <tbody>
+   <tr><th scope="row">混色轮转</th><td>518</td><td>20.89</td><td>49.07%</td><td>82</td></tr>
+   <tr><th scope="row">染牌</th><td>516</td><td>18.35</td><td>40.48%</td><td>98</td></tr>
+   <tr><th scope="row">底池押注</th><td>524</td><td>17.48</td><td>58.08%</td><td>127</td></tr>
+  </tbody>
+ </table><div class="allocation-foot">峰值为每版 128 组已部署能力的单敌 8 回合固定压力测算。奖励数据按 12,000 次目标构筑抽样。</div></div>
+ <div class="payoff-secondary">
+  <article class="allocation-card"><h3>轮转混搭</h3><p>准备 54+、43+ 与满灯的 26 张厚牌组中，单份 54 的单回合出牌数 P90 从 70 降至 24。70 复制 54 的版本从 90 降至 42。</p></article>
+  <article class="allocation-card"><h3>染牌混搭</h3><p>染牌＋押注在已部署能力的单敌八回合中总伤从 252.65 到 256.76，平均损血从 19.28 到 17.55。临时染色仍有配合空间。</p></article>
+  <article class="allocation-card"><h3>押注高潮</h3><p>69+ 生效时，20 枚孤注一掷命中后可得 300 枚筹码。搭配 15+ 与 33+ 兑现造成 616 群伤、600 格挡。一次改运下，正式命中 25%，退款 18.75%，亏损 56.25%。</p></article>
+ </div>
+ <p class="muted">普通短战里的通用攻防牌和稳定筹码兑现组合值得继续观察。各情境的规则、成型要求和完整比较见<a href="four-suit-die-class-review.md#30-v215-同种子实战与构筑压力复核">实战复核记录</a>。</p>
+</section>
+<section id="latest-review">
+ <div class="section-head"><h2>V2.13 · 两张确认调整</h2><p>听牌群攻与染牌防御的抓牌价值已调整。</p></div>
+ <div class="allocation-card"><table class="audit-table">
+  <thead><tr><th>卡牌</th><th>费用</th><th>普通效果</th><th>升级效果</th></tr></thead><tbody>
+   <tr><th scope="row">08 听牌绝斩</th><td>2 → 2</td><td>14 点单体伤害，三灯起对所有敌人造成 18 点伤害。</td><td>18 点单体伤害，三灯起对所有敌人造成 22 点伤害。</td></tr>
+   <tr><th scope="row">21 定盘盾</th><td>1 → 1</td><td>5 点格挡，已染色再获 6，合计 11。</td><td>7 点格挡，已染色再获 8，合计 15。</td></tr>
+  </tbody></table></div>
+ <div class="payoff-secondary">
+  <article class="allocation-card"><h3>08 · 听牌清群</h3><p>同一 22 张升级轮转组、三名固定目标，八回合累计伤害从 206.07 升至 226.23，累计损血从 17.58 至 17.95。</p><button type="button" class="text-button" data-owner-filter="听牌" data-role-filter="">查看听牌牌位</button></article>
+  <article class="allocation-card"><h3>21 · 染牌防御</h3><p>主动准备染色的 26 张成型组中，每次实际使用的平均原始格挡从 10.40 升至 12.44。</p><button type="button" class="text-button" data-owner-filter="染牌" data-role-filter="">查看染牌牌位</button></article>
+ </div>
+ <p class="muted">专项复评使用相同的 512 个种子及固定战斗压力。<a href="four-suit-die-class-review.md#27-gemini-的-v212-复评与三项边界检查">查看完整专项对照</a></p>
+</section>
+<section id="full-review">
+ <div class="section-head"><h2>历史 V2.12 · 7 张确认调整与全池复测</h2><p>46 种牌组，每组采用当时调整前后同一批 512 种子。08 后续数值以 V2.13 卡表为准。</p></div>
+ <div class="rules-intro"><strong>8 次奖励成型机会</strong>　轮转、染牌取得白卡入口与收益均为 65.1%。押注取得本金及兑现的机会由 54.8% 提升至 65.1%，收入、下注和兑现三者齐备由 44.2% 提升至 54.8%。</div>
+ <div class="allocation-card"><table class="audit-table review-cards">
+  <thead><tr><th>已调整的牌</th><th>普通 → 升级</th><th>定位</th></tr></thead><tbody>
+   <tr><th scope="row">06 破局</th><td>2 → 2 费。造成 6（9）伤害，给予 1（2）层易伤，再造成 4 伤害。</td><td>通用易伤铺垫。无状态目标合计 12（15）伤害。</td></tr>
+   <tr><th scope="row">08 听牌绝斩</th><td>2 → 2 费。造成 12（16）伤害。三灯起改为群攻。</td><td>抢三灯清群的窗口。</td></tr>
+   <tr><th scope="row">10 赌刃</th><td>1 → 1 费。造成 7（10）伤害。若已有待开奖赌单，押中时对所有敌人造成 8（12）直接伤害。</td><td>为已有赌单添加群攻追击。</td></tr>
+   <tr><th scope="row">38 快拨+</th><td>1 → 1 费。升级版抽 1 张、随机向前一次。当令改为抽 2 张，再指定向前一次。</td><td>先看新手牌，再控制骰面。</td></tr>
+   <tr><th scope="row">39 改运</th><td>1 → 1 费。抽 1（2）张。已有待开奖赌单时，获得 4（6）格挡并准备一次补掷，补中取回本金。</td><td>下注后作局，同时补早期防御。</td></tr>
+   <tr><th scope="row">54 失控轮盘</th><td>2 → 1 费，消耗。牌效满轮后，每张主动当令牌随机向前一次。该次转骰结算满轮时再抽 1。</td><td>连续推进，实际满轮产生额外抽牌。</td></tr>
+   <tr><th scope="row">59 下注</th><td>1 → 1 费。获得 5（8）格挡，底池增加 1（2）枚筹码，再选择金额与单双色赔率。</td><td>第三张白卡本金入口。</td></tr>
+  </tbody></table></div>
+ <div class="allocation-card"><h3>普通中期 · 24 张牌</h3><table class="audit-table">
+  <thead><tr><th>流派</th><th>V2.11 八回合伤害 / 损血</th><th>V2.12 八回合伤害 / 损血</th></tr></thead><tbody>
+   <tr><th scope="row">混色轮转</th><td>114.99 / 19.05</td><td>114.99 / 19.05</td></tr>
+   <tr><th scope="row">染牌</th><td>122.34 / 20.66</td><td>122.34 / 20.66</td></tr>
+   <tr><th scope="row">底池押注</th><td>114.33 / 33.22</td><td>115.47 / 31.36</td></tr>
+   <tr><th scope="row">通用参考</th><td>116.54 / 28.15</td><td>108.56 / 26.78</td></tr>
+  </tbody></table></div>
+ <div class="allocation-card"><h3>后期成型 · 26 张正常抽牌</h3><table class="audit-table">
+  <thead><tr><th>构筑</th><th>伤害中位数</th><th>调整后第90百分位</th><th>平均累计损血</th><th>64 张后仍能行动 / 512</th></tr></thead><tbody>
+   <tr><th scope="row">轮转（54、70）</th><td>272 → 231</td><td>1009</td><td>20.27 → 20.69</td><td>219 → 136</td></tr>
+   <tr><th scope="row">轮转（17、54）</th><td>226 → 208</td><td>1256</td><td>30.22 → 31.40</td><td>141 → 54</td></tr>
+   <tr><th scope="row">染牌（16、71）</th><td>195 → 195</td><td>278</td><td>14.56 → 14.56</td><td>0 → 0</td></tr>
+   <tr><th scope="row">押注（33、69）</th><td>130 → 134</td><td>218</td><td>28.56 → 26.32</td><td>0 → 0</td></tr>
+   <tr><th scope="row">押注稳定兑现</th><td>191 → 182</td><td>217</td><td>23.60 → 22.19</td><td>0 → 0</td></tr>
+   <tr><th scope="row">押注高赔率（53、69）</th><td>118 → 122</td><td>264</td><td>36.29 → 33.67</td><td>0 → 0</td></tr>
+   <tr><th scope="row">通用（34、35）</th><td>177 → 167</td><td>193</td><td>21.05 → 19.79</td><td>0 → 0</td></tr>
+  </tbody></table></div>
+ <div class="allocation-card"><h3>后期混搭</h3><table class="audit-table">
+  <thead><tr><th>组合</th><th>伤害中位数</th><th>平均累计损血</th><th>64 张后仍能行动 / 512</th></tr></thead><tbody>
+   <tr><th scope="row">轮转＋染牌</th><td>163</td><td>20.58</td><td>8 → 0</td></tr>
+   <tr><th scope="row">轮转＋押注</th><td>171</td><td>24.98</td><td>132 → 45</td></tr>
+   <tr><th scope="row">轮转＋押注作局</th><td>172</td><td>28.86</td><td>109 → 44</td></tr>
+   <tr><th scope="row">染牌＋押注作局</th><td>224</td><td>23.69</td><td>0 → 0</td></tr>
+   <tr><th scope="row">三路混搭</th><td>171</td><td>42.62</td><td>14 → 0</td></tr>
+  </tbody></table></div>
+ <div class="payoff-secondary">
+  <article class="allocation-card"><h3>轮盘长链</h3><p>单份 54 的强制点火样本在 128 张后仍能行动由 48.4% 降至 2.0%。70 双轮盘由 87.5% 降至 42.2%。成熟薄牌循环完成 500 次出牌与 100 次满轮。</p></article>
+  <article class="allocation-card"><h3>押注作局</h3><p>59+ → 39+ → 10+ 共 3 费。双色押 2 枚，立即获得 14 格挡和 10 单体攻击，正掷命中再打每名敌人 12 点。</p></article>
+  <article class="allocation-card"><h3>通用牌与套利</h3><p>06+ 仍有易伤高收益及实付费用。25,192 条合法下注路径均有真实亏损分支。39、10 绑定实际赌单，高配轮盘仍能在同单反复准备。</p></article>
+ </div>
+ <p class="muted">伤害与损血为固定八回合压力窗口，目标持续在场。后期组 6 白 / 6 蓝 / 2 金奖励升级。<a href="four-suit-die-class-review.md#26-v212-七张确认调整后的综合复测">完整等位选牌、组牌难度与资金核查</a></p>
+</section>
 <section id="overlap">
  <div class="section-head"><h2>同类牌怎么选</h2><p>相同的触发条件可以服务不同的出牌时机。</p></div>
  <div class="cross-box"><table class="cross-table"><tbody>
  <tr><th scope="row">04 / 12 / 16</th><td>手牌、回合、整场战斗</td><td>趁手牌多时先打 04。把 12 留给最后 1 体力清场。16 可以在长战中多次洗回，每次按当前历史重新计段。</td></tr>
- <tr><th scope="row">21 / 26 / 31</th><td>应急、两回合防守、持续格挡</td><td>手里的 21 变色就有加成。26 把牌多的优势存到下回合。31 从每张实际打出的已染色当令牌拿格挡。</td></tr>
+ <tr><th scope="row">21 / 26 / 31</th><td>应急、两回合防守、持续格挡</td><td>手里的 21 变色后合计获得 11（15）格挡。26 把牌多的优势存到下回合。31 从每张实际打出的已染色当令牌拿格挡。</td></tr>
  <tr><th scope="row">40 / 45</th><td>染新牌、补大量手牌</td><td>40 花 1 费直接染抽到的牌。45 先付 2 费，抽完手里有 3 张同色即可返 1 费，适合先铺色。</td></tr>
  <tr><th scope="row">56 / 71</th><td>整手染色的两种时机</td><td>56 施加虚弱，继续保有转骰选择。71 同时降低整手费用，适合把本回合的转骰做完再打。</td></tr>
  <tr><th scope="row">58 / 66</th><td>预选花色、回合自动铺色</td><td>58 能指定任意花色，提前给下一骰面备牌。66 需要先部署，后续每回合发完牌自动处理当前骰面。</td></tr>
@@ -713,10 +1285,10 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <section id="bridges">
  <div class="section-head"><h2>染牌与混色轮转</h2><p>下列出牌顺序采用普通版本。点开查看手牌和收益。</p></div>
  <div class="example-list">
-  <details class="example" open><summary>49 已部署 · 37 → 56 → 04 → 21</summary><p>梅花起手，红桃可选，第五张是黑桃打击。37 指定红桃并积累 1 点减费，56 以 0 费打出，当令后染整手。</p><p>04 的其余两张手牌都匹配，造成 10 伤害。21 自身变色，获得 9 格挡。</p><div class="result">3 体力，共 17 伤害、9 格挡、1 层虚弱、2 次染牌记录。</div></details>
+  <details class="example" open><summary>49 已部署 · 37 → 56 → 04 → 21</summary><p>梅花起手，红桃可选，第五张是无花色打击。37 指定红桃并积累 1 点减费，56 以 0 费打出，当令后染整手。</p><p>04 的其余两张手牌都匹配，造成 10 伤害。21 自身变色，获得 11 格挡。</p><div class="result">3 体力，共 17 伤害、11 格挡、1 层虚弱、2 次染牌记录。</div></details>
   <details class="example" open><summary>13、49 已部署 · 37 → 56 → 05</summary><p>从梅花转红桃。56 享受 49 减费，把 05 染成红桃。05 仍可以用此前 37 的梅花当令记录触发异色重击。</p><div class="result">37 和 05 共打 27，13 在梅花切红桃时追击 3 点，总计 30 点。继续打红桃不会新增换色。</div></details>
-  <details class="example"><summary>先转骰再防守 · B4 → 56 → 21</summary><p>起手拨骰选择未亮的红桃。56 当令后把手中 21 染成红桃。</p><div class="result">3 体力，4 点伤害、1 层虚弱、9 格挡。21 允许本回合继续转骰。</div></details>
-  <details class="example"><summary>68 双面赌注与 58 预染</summary><p>红桃当令，58 将方片 21 染成梅花。如果 68 的机会仍在，21 可在红桃面作为当令牌打出。</p><div class="result">21 获得 9 格挡。已部署的 31 和 50 再提供格挡、伤害和抽牌。</div></details>
+  <details class="example"><summary>先转骰再防守 · B4 → 56 → 21</summary><p>起手拨骰选择未亮的红桃。56 当令后把手中 21 染成红桃。</p><div class="result">3 体力，4 点伤害、1 层虚弱、11 格挡。21 允许本回合继续转骰。</div></details>
+  <details class="example"><summary>68 双面赌注与 58 预染</summary><p>红桃当令，58 将方片 21 染成梅花。如果 68 的机会仍在，21 可在红桃面作为当令牌打出。</p><div class="result">21 获得 11 格挡。已部署的 31 和 50 再提供格挡、伤害和抽牌。</div></details>
   <details class="example"><summary>54 失控轮盘与 71 清一色</summary><p>先通过牌效主动完成满轮，利用 54 继续前进。剩余手牌质量足够时再打 71。</p><div class="result">71 后可花掉 49 积攒的余额。骰面固定后，54 的自动推进与对应抽牌停止。</div></details>
   <details class="example"><summary>18 的历史重放与 72 的真实出牌</summary><p>18 重放 16 时沿用当时的攻击段数。72 的真实候选参与当令花色统计，能接续 13。</p><div class="result">两者都保留 12 和 16 的主动染牌记录口径。复制与自动打出本身不会反复累加记录。</div></details>
  </div>
@@ -724,23 +1296,23 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 <section id="starter">
  <div class="section-head"><h2>初始牌组 · 12 张</h2><p>10 张基础攻防与 2 张专属牌，分属 4 个词条。<button type="button" class="text-button" data-owner-filter="基础" data-role-filter="">查看费用与升级</button></p></div>
  <div class="allocation-card"><table class="audit-table">
- <thead><tr><th>牌名</th><th>♠ 黑桃</th><th>♦ 方片</th><th>♣ 梅花</th><th>♥ 红桃</th><th>合计</th></tr></thead>
- <tbody><tr><th>打击</th><td>1</td><td>1</td><td>1</td><td>2</td><td>5</td></tr>
- <tr><th>防御</th><td>1</td><td>2</td><td>1</td><td>1</td><td>5</td></tr>
- <tr><th>顺风一击</th><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
- <tr><th>起手拨骰</th><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td></tr>
- <tr class="total-row"><th>合计</th><td>3</td><td>3</td><td>3</td><td>3</td><td>12</td></tr></tbody></table>
- <div class="allocation-foot">首回合由四色罗盘额外发 1 张，再普通抽 5 张。常规回合抽 5 张。</div></div>
+ <thead><tr><th>牌名</th><th>无花色</th><th>♠ 黑桃</th><th>♦ 方片</th><th>♣ 梅花</th><th>♥ 红桃</th><th>合计</th></tr></thead>
+ <tbody><tr><th>打击</th><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td><td>5</td></tr>
+ <tr><th>防御</th><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td><td>5</td></tr>
+ <tr><th>顺风一击</th><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+ <tr><th>起手拨骰</th><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+ <tr class="total-row"><th>合计</th><td>10</td><td>1</td><td>0</td><td>1</td><td>0</td><td>12</td></tr></tbody></table>
+ <div class="allocation-foot">首回合由四色罗盘额外发 1 张匹配牌，缺少匹配时普通额外抽 1 张，再普通抽 5 张。常规回合抽 5 张。</div></div>
 </section>
-<section id="rules"><div class="section-head"><h2>骰池与本轮规则</h2><p>骰面到达即亮灯，四灯后的下一次前进才结算满轮。</p></div>
+<section id="rules"><div class="section-head"><h2>骰池与本轮规则</h2><p>自然掷骰四面等概率，重复色不新增灯。四灯后的下一次掷骰或向前即结算满轮。</p></div>
 <div class="rule-box"><div><div class="lamp-row">
-<div class="wheel-step active"><span class="lamp">♠</span><span>第 1 掷</span></div>
-<div class="wheel-step active"><span class="lamp">♠ ♦</span><span>第 2 掷</span></div>
-<div class="wheel-step active"><span class="lamp">♠ ♦ ♣</span><span>第 3 掷</span></div>
+<div class="wheel-step active"><span class="lamp">♠</span><span>1 种已亮</span></div>
+<div class="wheel-step active"><span class="lamp">♠ ♦</span><span>2 种已亮</span></div>
+<div class="wheel-step active"><span class="lamp">♠ ♦ ♣</span><span>3 种已亮</span></div>
 <div class="wheel-step ready"><span class="lamp">♠ ♦ ♣ ♥</span><span>四灯可用</span></div>
 <div class="wheel-step settle"><span class="lamp">＋1 费 · 抽 1</span><span>下一掷，新轮首灯</span></div>
-</div><p class="rule-note">向前转骰推进骰池。回拨只切换已亮花色。失控轮盘可先出牌等待本回合主动满轮，也可主动满轮后再使用。</p></div>
-<div><ul class="rule-simple"><li><strong>当令</strong>　有效花色匹配实际骰面，或由特殊效果视为当令。</li><li><strong>开局</strong>　四色罗盘先额外发 1 张匹配牌，基础抽 5 张，标准档 3 体力。</li><li><strong>节拍器</strong>　每次由牌效成功向前增加 1 点减费，实付抵扣多少就消耗多少。</li><li><strong>稳压与失控</strong>　52 每次满轮增强返费，54 主动满轮后持续推进并补牌。</li></ul></div></div></section>
+</div><p class="rule-note">自然掷骰与提前开奖从四面随机，重复骰面不新增灯。主动向前选择未亮花色，保证推进。回拨只切换已亮花色。四灯齐亮后的下一次掷骰或前进结算满轮。</p></div>
+<div><ul class="rule-simple"><li><strong>当令</strong>　持有有效花色且匹配实际骰面，或获得特殊效果授予的当令资格。无花色牌可由染色获得临时花色。牌自身的当令分支满足时激活发光。</li><li><strong>开局</strong>　四色罗盘先额外发 1 张匹配牌，缺少时普通抽 1 张，基础抽 5 张，标准档 3 体力。</li><li><strong>节拍器</strong>　每次由牌效成功向前增加 1 点减费，实付抵扣多少就消耗多少。</li><li><strong>稳压与失控</strong>　52 每次满轮增强返费，54 主动满轮后持续推进，由该推进实际结算满轮时再抽牌。</li></ul></div></div></section>
 
 <section id="payoff"><div class="section-head"><h2>轮转与共享牌预览</h2><p>改变实际积累记录，查看主要终端的段数与费用。</p></div>
 <div class="payoff-grid">
@@ -750,10 +1322,134 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 </div><div class="payoff-secondary">
 <article class="allocation-card"><h3>13 · 轮转节拍</h3><p>每当你打出一张与本回合上一张当令牌花色不同的当令牌，对生命值最低的敌人造成 3 点伤害。每当满轮结算时，对所有敌人造成 5 点伤害。</p><p class="muted">2 费。三次换色加一次满轮的单体收益为 14，升级后 23。</p></article>
 <article class="allocation-card"><h3>49 · 节拍器</h3><p>每当由牌效成功向前<strong class="keyword roll">【转骰】</strong>1 次，积累 1 点本回合减费。主动打出当令牌时，用积累的减费抵扣其体力消耗。</p><p class="muted">积攒的余量不会被 0 费牌消耗，可连续抵扣。</p></article>
-<article class="allocation-card"><h3>54 · 失控轮盘</h3><p><span class="exhaust">消耗。</span>本回合通过牌效结算满轮后，每当你主动打出一张当令牌，随机向前<strong class="keyword roll">【转骰】</strong>1 次，成功前进后抽 1 张牌。</p><p class="muted">先后两种施放顺序均可。触发满轮的原出牌完成后，后续主动当令牌继续推进和抽牌。</p></article></div>
+<article class="allocation-card"><h3>54 · 失控轮盘</h3><p><span class="exhaust">消耗。</span>本回合通过牌效结算满轮后，每当你主动打出一张当令牌，随机向前<strong class="keyword roll">【转骰】</strong>1 次。若该次转骰结算满轮，再抽 1 张牌。</p><p class="muted">先后2 → 1 费。原牌主动完成满轮后，后续主动当令牌各自推进。每次该次推进满轮才获得额外抽牌。</p></article></div>
 </section>
 <section id="balance">
- <div class="section-head"><h2>无金牌时的攻防</h2><p>单回合纸面搜索 · 3 体力 · 5 张手牌 · 单目标</p></div>
+ <div class="section-head"><h2>历史 V2.11 · 防守与混搭复测</h2><p>调整前的试算记录。标准 3 体力，普通抽 5 张，比较相同种子下的累计损血与伤害。</p></div>
+ <div class="allocation-layout">
+  <article class="allocation-card">
+   <table class="audit-table"><thead><tr><th>押注过渡牌组</th><th>4 回合损血</th><th>8 回合损血</th><th>每回合伤害</th></tr></thead><tbody>
+<tr><th scope="row">前期 18 张</th><td>10.20</td><td>27.37</td><td>10.30</td></tr>
+<tr><th scope="row">另抓 19、32，共 20 张</th><td>7.93</td><td>20.60</td><td>10.80</td></tr>
+<tr><th scope="row">另抓 02、07，共 20 张</th><td>12.39</td><td>31.65</td><td>11.98</td></tr>
+<tr><th scope="row">同为 18 张，59、46 换 19、29</th><td>8.65</td><td>21.19</td><td>10.49</td></tr>
+<tr><th scope="row">中期 22 张</th><td>20.58</td><td>42.36</td><td>14.43</td></tr>
+<tr><th scope="row">另抓 19、32，共 24 张</th><td>15.45</td><td>33.01</td><td>14.18</td></tr>
+<tr><th scope="row">同为 22 张，39、59 换 19、32</th><td>16.20</td><td>34.12</td><td>14.69</td></tr>
+<tr><th scope="row">同为 22 张，39、46 换 19、24</th><td>17.35</td><td>35.05</td><td>15.29</td></tr>
+<tr><th scope="row">同为 22 张，39、46 换 19、29</th><td>16.71</td><td>33.33</td><td>14.06</td></tr>
+<tr><th scope="row">保留原 22 张，优先 39 和 46</th><td>20.86</td><td>44.90</td><td>13.70</td></tr>
+<tr><th scope="row">优先 39、46，再加 19、32</th><td>15.92</td><td>34.20</td><td>13.72</td></tr>
+</tbody></table>
+   <div class="allocation-foot">每组 512 个种子，均无 33 筹码金库。前期 12 起手加 6 张普通奖励牌，中期加 10 张，另抓和换牌分别对照。</div>
+  </article>
+  <article class="allocation-card diagnosis">
+   <h3>先挡住，再考虑支出筹码</h3>
+   <p>加入 19、32 后，前期前 4 回合损血减少 22.2%，中期减少 24.9%。中期前 8 回合完全挡住攻击的回合数从 1.18 增至 1.96。</p>
+   <p>按低区三选一估算，前 5 次奖励见到 19、32 任一的概率为 60.3%，两张都能拿齐的概率为 11.3%。55、63 可作为过渡。</p>
+   <p>29 更适合多段来袭。用 19 和 29 换下 39 与 46 后，在混合攻击样本中，八回合损血从 42.36 降到 31.43，平均伤害从 14.43 变为 14.15。</p>
+   <a href="#defense">比较 12 点单击与三段 4 点</a>
+  </article>
+ </div>
+ <article class="allocation-card" style="margin-top:12px">
+  <div class="diagnosis"><h3>三派分别加两张白卡</h3></div>
+  <table class="audit-table"><thead><tr><th>流派</th><th>八回合损血</th><th>每回合伤害</th><th>完整防守回合数</th></tr></thead><tbody>
+<tr><th scope="row">押注</th><td>42.36 → 33.01</td><td>14.43 → 14.18</td><td>1.18 → 1.96</td></tr>
+<tr><th scope="row">混色轮转</th><td>24.33 → 18.78</td><td>16.15 → 14.31</td><td>2.86 → 3.76</td></tr>
+<tr><th scope="row">染牌</th><td>27.66 → 20.84</td><td>15.67 → 15.20</td><td>1.91 → 3.28</td></tr>
+</tbody></table>
+  <div class="allocation-foot">22 张原组 → 另抓 19、32 的 24 张组。三派的损血都下降，轮转的出牌效率受到更多影响。</div>
+ </article>
+ <div class="allocation-layout" style="margin-top:12px">
+  <article class="allocation-card">
+   <table class="audit-table"><thead><tr><th>成型组合</th><th>伤害中位数</th><th>48 张后仍可打</th><th>128 张后仍可打</th></tr></thead><tbody>
+<tr><th scope="row">预装押注能力</th><td>10</td><td>0/384</td><td>0/384</td></tr>
+<tr><th scope="row">押注配 06、61</th><td>14</td><td>0/384</td><td>0/384</td></tr>
+<tr><th scope="row">轮转</th><td>514</td><td>259/384</td><td>173/384</td></tr>
+<tr><th scope="row">轮转配 06、61</th><td>605</td><td>219/384</td><td>122/384</td></tr>
+<tr><th scope="row">轮转配 19、32</th><td>413</td><td>256/384</td><td>170/384</td></tr>
+<tr><th scope="row">轮转配 41、44</th><td>338</td><td>167/384</td><td>74/384</td></tr>
+<tr><th scope="row">轮转配 47、65</th><td>535</td><td>297/384</td><td>234/384</td></tr>
+<tr><th scope="row">轮转配 55、63</th><td>502</td><td>306/384</td><td>278/384</td></tr>
+<tr><th scope="row">70 复制 54</th><td>682</td><td>347/384</td><td>339/384</td></tr>
+<tr><th scope="row">70 复制 54 配 06、61</th><td>906</td><td>300/384</td><td>250/384</td></tr>
+<tr><th scope="row">70 复制 54 配 55、63</th><td>663</td><td>351/384</td><td>348/384</td></tr>
+<tr><th scope="row">染牌</th><td>52</td><td>0/384</td><td>0/384</td></tr>
+<tr><th scope="row">染牌配 47、65</th><td>52</td><td>0/384</td><td>0/384</td></tr>
+<tr><th scope="row">三路混搭</th><td>38</td><td>12/384</td><td>0/384</td></tr>
+<tr><th scope="row">三路混搭配 41、47</th><td>40</td><td>14/384</td><td>0/384</td></tr>
+</tbody></table>
+   <div class="allocation-foot">每组 384 个种子，预装三张升级能力并指定有利起手。48 和 128 是分析观察点。额外行动由游戏资源决定。</div>
+  </article>
+  <article class="allocation-card diagnosis">
+   <h3>要留意的三种爆发</h3>
+   <p><strong>06 破局与易伤</strong>　升级轮转组多拿 06+，平均输出从 22.21 升至 28.16，八回合累计损血从 17.20 升至 28.38。</p>
+   <p><strong>70 复制 54</strong>　若顺利主动满轮，连打会非常长。换入 55、63 在压力组中达到 348/384。换入 06、61 能提高单次输出，但持续长链样本减少。</p>
+   <p><strong>70 复制 34+</strong>　若下回合仍有三名敌人，可按实际人数拿到合计 6 体力和 6 抽。先清怪会降低这次回报。</p>
+   <p>41+ 仍能支持 36、三张 42 和 48 的成熟薄牌循环。连续 500 次主动出牌后仍可继续。</p>
+   <a href="four-suit-die-card-pool.md">查看逐卡复核、对照牌组与测试条件</a>
+  </article>
+ </div>
+</section>
+<section id="counter-balance">
+ <div class="section-head"><h2>V2.10 · 败局反扑复测（历史）</h2><p>同一套押注牌组、相同种子，只替换 11 的结算规则。标准 3 体力，常规抽 5 张。</p></div>
+ <div class="allocation-layout">
+  <article class="allocation-card">
+   <table class="audit-table"><thead><tr><th>普通构筑</th><th>前 4 回合<br>每回合伤害</th><th>前 8 回合<br>每回合伤害</th><th>8 回合<br>累计损血</th></tr></thead><tbody>
+<tr><th scope="row">押注 · 旧 11</th><td>8.84</td><td>13.82</td><td>42.29</td></tr>
+<tr><th scope="row">押注 · 新 11</th><td>9.52</td><td>14.43</td><td>42.36</td></tr>
+<tr><th scope="row">11 升级</th><td>10.23</td><td>15.33</td><td>42.38</td></tr>
+<tr><th scope="row">押注 · 无 03</th><td>8.25</td><td>12.86</td><td>35.54</td></tr>
+<tr><th scope="row">押注 · 双 01</th><td>10.84</td><td>16.09</td><td>44.52</td></tr>
+<tr><th scope="row">混色轮转</th><td>11.41</td><td>16.15</td><td>24.33</td></tr>
+<tr><th scope="row">染牌</th><td>10.08</td><td>15.67</td><td>27.66</td></tr>
+<tr><th scope="row">轮转带 01、11</th><td>11.31</td><td>15.78</td><td>29.32</td></tr>
+<tr><th scope="row">染牌带 01、11</th><td>10.96</td><td>16.58</td><td>34.95</td></tr>
+<tr><th scope="row">押注混轮转</th><td>10.78</td><td>14.29</td><td>36.92</td></tr>
+<tr><th scope="row">押注混染牌</th><td>8.12</td><td>10.24</td><td>46.94</td></tr>
+<tr><th scope="row">三路混搭</th><td>8.94</td><td>12.05</td><td>50.50</td></tr>
+   </tbody></table>
+   <div class="allocation-foot">每组 512 个种子，12 张起手加 10 张奖励。测试对手持续出手，固定窗口内的伤害可以超出敌人生命。</div>
+  </article>
+  <article class="allocation-card diagnosis">
+   <h3>拿齐组件的概率</h3>
+   <table class="audit-table"><thead><tr><th>8 次奖励后</th><th>旧 11</th><th>新 11</th></tr></thead><tbody>
+<tr><th scope="row">本金来源＋攻击兑现</th><td>40.4%</td><td>48.4%</td></tr>
+<tr><th scope="row">本金来源＋攻防任一兑现</th><td>60.6%</td><td>64.5%</td></tr>
+<tr><th scope="row">本金＋下注＋攻击兑现＋能力</th><td>15.3%</td><td>18.5%</td></tr>
+<tr><th scope="row">本金＋下注＋攻防任一兑现＋能力</th><td>23.7%</td><td>25.5%</td></tr>
+   </tbody></table>
+   <p>按低区三选一、同档等权估算。03 和 11 都能花筹码打伤害，23 还能把筹码换成格挡。</p>
+   <h3>实战节奏的纸面对照</h3>
+   <p>同一副 22 张押注牌中，前四回合实际开过奖且兑现过筹码的比例从 31.1% 升至 42.8%。03 仍然适合最后一费斩杀，11 的优势在于亏损后还能把剩余筹码一并打出去。</p>
+   <p>按旧版只用 11 反击时，保留同一笔亏损可以反复增伤。新版把未用亏损一次转成伤害，新亏损可继续累积。</p>
+  </article>
+ </div>
+ <div class="allocation-layout" style="margin-top:12px">
+  <article class="allocation-card">
+   <table class="audit-table"><thead><tr><th>成型压力组</th><th>伤害中位数<br>旧 → 新</th><th>打到 128 张后仍可继续<br>旧 → 新</th></tr></thead><tbody>
+<tr><th scope="row">轮转混 11</th><td>455 → 459</td><td>120 → 121</td></tr>
+<tr><th scope="row">70 复制 54，再混 11</th><td>666 → 673</td><td>310 → 313</td></tr>
+<tr><th scope="row">轮转带 10 枚本金</th><td>249 → 221</td><td>98 → 92</td></tr>
+<tr><th scope="row">轮转带 33 和 10 枚本金</th><td>178 → 123</td><td>77 → 64</td></tr>
+<tr><th scope="row">染牌混 11</th><td>42 → 42</td><td>0 → 0</td></tr>
+<tr><th scope="row">染牌带 10 枚本金</th><td>47 → 67</td><td>0 → 0</td></tr>
+<tr><th scope="row">染牌带 33 和 10 枚本金</th><td>42 → 62</td><td>0 → 0</td></tr>
+<tr><th scope="row">三路混搭</th><td>38 → 38</td><td>0 → 0</td></tr>
+   </tbody></table>
+   <div class="allocation-foot">每组 384 个种子，预置能力和有利起手。伤害按前 48 次主动出牌观察，持续连打跟到第 128 次。纯轮转 70 复制 54 的对照有 339 组仍可继续。</div>
+  </article>
+  <article class="allocation-card diagnosis">
+    <h3>格挡保底与资金检查</h3>
+    <p>27+ 配 33+ 后，用 10 枚本金押 5 枚，正掷命中再清池得 50 格挡，补中或认亏后清池各得 20。筹码用完，下一次重击要重新积攒。</p>
+    <p>66、36、31 分别是这三种结果下 11+ 的伤害。额外结算的基础伤害仍会生效。此前已兑现的本金和已转化的亏损都已结清。</p>
+    <p>36,680 条下注路径均存在亏损结果。另对 105,840 个开奖、补掷与连续打 11 的组合核对了本金和亏损记录。</p>
+    <a href="#counter">试算 11 的两种打法</a>　<a href="four-suit-die-card-pool.md">完整规则与测试条件</a>
+  </article>
+ </div>
+</section>
+<section id="balance-history">
+ <div class="section-head"><h2>V2.6 的染牌与轮转攻防（旧自然骰规则）</h2><p>单回合纸面搜索 · 3 体力 · 5 张手牌 · 单目标</p></div>
  <div class="allocation-layout">
   <div class="allocation-card">
    <table class="audit-table"><thead><tr><th>代表牌组</th><th>伤害均值</th><th>有效防护</th><th>伤害第 90 百分位</th></tr></thead>
@@ -790,16 +1486,16 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
  </article>
 </section>
 <section id="allocation">
- <div class="section-head"><h2>72 张奖励牌的分配</h2><p>每种花色 6 白、8 蓝、4 金。基础牌单独计算。</p></div>
+ <div class="section-head"><h2>72 张奖励牌的分配</h2><p>黑桃 9 张、方片 8 张、梅花 12 张、红桃 10 张、无花色 33 张。基础牌单独计算。</p></div>
  <div class="allocation-card">
   <table class="allocation-table">
    <thead><tr><th>归属</th><th>核心</th><th>辅助</th><th>合计</th><th>白 / 蓝 / 金</th><th>状态</th></tr></thead>
-   <tbody><tr><th scope="row">染牌</th><td><button type="button" class="number-link" data-owner-filter="染牌" data-role-filter="核心">9</button></td><td><button type="button" class="number-link" data-owner-filter="染牌" data-role-filter="辅助">4</button></td><td><button type="button" class="number-link" data-owner-filter="染牌" data-role-filter="">13</button></td><td>5 / 6 / 2</td><td>本轮试做</td></tr>
+   <tbody><tr><th scope="row">染牌</th><td><button type="button" class="number-link" data-owner-filter="染牌" data-role-filter="核心">9</button></td><td><button type="button" class="number-link" data-owner-filter="染牌" data-role-filter="辅助">4</button></td><td><button type="button" class="number-link" data-owner-filter="染牌" data-role-filter="">13</button></td><td>5 / 6 / 2</td><td>V2.13 已调整</td></tr>
 <tr><th scope="row">混色轮转</th><td><button type="button" class="number-link" data-owner-filter="混色轮转" data-role-filter="核心">13</button></td><td><button type="button" class="number-link" data-owner-filter="混色轮转" data-role-filter="辅助">6</button></td><td><button type="button" class="number-link" data-owner-filter="混色轮转" data-role-filter="">19</button></td><td>5 / 9 / 5</td><td>已确认</td></tr>
 <tr><th scope="row">花色共享</th><td>—</td><td>—</td><td><button type="button" class="number-link" data-owner-filter="共享" data-role-filter="">4</button></td><td>0 / 2 / 2</td><td>已确认</td></tr>
-<tr><th scope="row">听牌</th><td><button type="button" class="number-link" data-owner-filter="听牌" data-role-filter="核心">2</button></td><td><button type="button" class="number-link" data-owner-filter="听牌" data-role-filter="辅助">1</button></td><td><button type="button" class="number-link" data-owner-filter="听牌" data-role-filter="">3</button></td><td>0 / 2 / 1</td><td>沿用</td></tr>
-<tr><th scope="row">独立主流派</th><td>—</td><td>—</td><td><a href="#pending">17</a></td><td>6 / 7 / 4</td><td>预留</td></tr>
-<tr><th scope="row">通用牌</th><td>—</td><td>—</td><td><a href="#pending">16</a></td><td>8 / 6 / 2</td><td>已有 <a href="#joker">Joker</a>，预留 15</td></tr>
+<tr><th scope="row">听牌</th><td><button type="button" class="number-link" data-owner-filter="听牌" data-role-filter="核心">2</button></td><td><button type="button" class="number-link" data-owner-filter="听牌" data-role-filter="辅助">1</button></td><td><button type="button" class="number-link" data-owner-filter="听牌" data-role-filter="">3</button></td><td>0 / 2 / 1</td><td>V2.13 已调整</td></tr>
+<tr><th scope="row">底池押注</th><td><button type="button" class="number-link" data-owner-filter="押注" data-role-filter="核心">13</button></td><td><button type="button" class="number-link" data-owner-filter="押注" data-role-filter="辅助">4</button></td><td><button type="button" class="number-link" data-owner-filter="押注" data-role-filter="">17</button></td><td>6 / 7 / 4</td><td>V2.12 已调整</td></tr>
+<tr><th scope="row">通用牌</th><td>—</td><td>—</td><td><button type="button" class="number-link" data-owner-filter="通用" data-role-filter="">16</button></td><td>8 / 6 / 2</td><td>含 <a href="#joker">Joker</a></td></tr>
    <tr class="total-row"><th>合计</th><td>—</td><td>—</td><td>72</td><td>24 / 32 / 16</td><td></td></tr></tbody>
   </table>
  </div>
@@ -809,12 +1505,14 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
  <div class="route-grid review-routes">
   <article class="route-card same"><h3>染牌</h3><p>用 40、56、58 改手牌。留牌吃 04、26 的同色收益，再出已染牌积累 12、16。</p><button class="text-button" data-owner-filter="染牌" data-role-filter="">看 13 张染牌</button></article>
   <article class="route-card variety"><h3>混色轮转</h3><p>用 37、38、42、43、57 推进。手里有 09 时可以留出四灯窗口，随后引爆满轮。</p><button class="text-button" data-owner-filter="混色轮转" data-role-filter="">看 19 张轮转牌</button></article>
-  <article class="route-card listen"><h3>听牌</h3><p>08 提供晚段攻击，28 负责回拨，51 可以直接用灯位换取体力和抽牌。</p><button class="text-button" data-owner-filter="听牌" data-role-filter="">看 3 张听牌</button></article>
+  <article class="route-card listen"><h3>听牌</h3><p>08 在三灯和四灯提供群攻，28 负责回拨，51 可以直接用灯位换取体力和抽牌。</p><button class="text-button" data-owner-filter="听牌" data-role-filter="">看 3 张听牌</button></article>
+  <article class="route-card bet"><h3>底池押注</h3><p>01、20、59 取得本金，59、60 决定下注金额和赔率，10 与 39 给赌单准备追击与保本，46 提前开奖，03、11、23、15 兑现。67、69 以普通骰面收益换筹码引擎。</p><button class="text-button" data-owner-filter="押注" data-role-filter="">看 17 张押注牌</button></article>
+  <article class="route-card"><h3>通用牌</h3><p>按敌人意图选择格挡、削弱或反攻。原生无花色，染色后可以参加当令联动。</p><button class="text-button" data-owner-filter="通用" data-role-filter="">看 16 张通用牌</button></article>
   <article class="route-card"><h3>花色共享</h3><p>68 帮助启动，64 和 70 额外结算攻击，18 自动重放此前的主动当令攻击。</p><button class="text-button" data-owner-filter="共享" data-role-filter="">看 4 张共享牌</button></article>
  </div>
  <details class="example"><summary>查看混色轮转内部的分工复核</summary><div class="cross-box"><table class="cross-table"><tbody>
 <tr><th scope="row">37 / 42</th><td>可靠指定 / 零费当令推进</td><td>费用、冷态推进能力和伤害不同，可以共存。</td></tr>
-<tr><th scope="row">38 / 43</th><td>先补手牌 / 连续两次推进</td><td>三灯时 38 可先进入四灯，43 可直接结算满轮。无当令时 38 也能抽牌。</td></tr>
+<tr><th scope="row">38 / 43</th><td>先补手牌 / 连续两次推进</td><td>三灯时 38 可先进入四灯，43 可直接结算满轮。38+ 当令时先抽齐两张再指定，43 适合连续推进和直接引爆。</td></tr>
 <tr><th scope="row">57 / 62</th><td>推进群体虚弱 / 异色群体易伤</td><td>57 降低敌方攻击并推进，62 通过两种不同当令花色扩大全体易伤，为后续攻击铺垫。</td></tr>
 <tr><th scope="row">05 / 09 / 13 / 17</th><td>异色重击 / 四灯 / 常驻 / 整场满轮</td><td>出牌时机与收益时段不同，保留。</td></tr>
 <tr><th scope="row">22 / 25 / 30 / 36</th><td>异色防御 / 满轮后补防 / 持续格挡 / 保命</td><td>四种不同的防御窗口，保留。</td></tr>
@@ -824,83 +1522,7 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
 </tbody></table></div>
 </details>
 </section>
-<section id="pending">
- <div class="section-head"><h2>32 个预留牌位</h2><p>14 白、13 蓝、5 金 · 17 个独立主流派位置与 15 个通用位置</p></div>
- <p class="review-intro">07、32、44、63 暂按白卡预留。旧牌名、费用和效果用于追溯编号。</p>
- <div class="allocation-card">
-  <details class="example">
-   <summary>查看预留编号与历史牌面</summary>
-   <table class="audit-table pending-table"><thead><tr><th>编号</th><th>原名</th><th>规划档位</th><th>原类型 / 费</th><th>备注</th></tr></thead>
-   <tbody><tr data-id="01"><td>01</td><th scope="row">穿刺</th><td>♠ · 白</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="02"><td>02</td><th scope="row">横扫</th><td>♠ · 白</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="03"><td>03</td><th scope="row">连斩</th><td>♠ · 白</td><td>攻击 · 0 → 0</td><td>预留</td></tr>
-<tr data-id="06"><td>06</td><th scope="row">破军</th><td>♠ · 蓝</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="07"><td>07</td><th scope="row">顺势贯通</th><td>♠ · 白</td><td>攻击 · 1 → 1</td><td>蓝位改白位</td></tr>
-<tr data-id="10"><td>10</td><th scope="row">异色连击</th><td>♠ · 蓝</td><td>攻击 · 0 → 0</td><td>预留</td></tr>
-<tr data-id="11"><td>11</td><th scope="row">重锋蓄势</th><td>♠ · 蓝</td><td>攻击 · 3 → 3</td><td>预留</td></tr>
-<tr data-id="14"><td>14</td><th scope="row">满轮震荡</th><td>♠ · 蓝</td><td>能力 · 1 → 1</td><td>原效果并入 13</td></tr>
-<tr data-id="15"><td>15</td><th scope="row">孤色穿心</th><td>♠ · 金</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="19"><td>19</td><th scope="row">稳守</th><td>♦ · 白</td><td>技能 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="20"><td>20</td><th scope="row">盾击</th><td>♦ · 白</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="23"><td>23</td><th scope="row">启幕盾</th><td>♦ · 白</td><td>技能 · 0 → 0</td><td>预留</td></tr>
-<tr data-id="24"><td>24</td><th scope="row">待命架势</th><td>♦ · 蓝</td><td>技能 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="27"><td>27</td><th scope="row">四色华盖</th><td>♦ · 蓝</td><td>技能 · 2 → 2</td><td>预留</td></tr>
-<tr data-id="29"><td>29</td><th scope="row">应敌架盾</th><td>♦ · 蓝</td><td>技能 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="32"><td>32</td><th scope="row">灯火屏障</th><td>♦ · 白</td><td>能力 · 2 → 1</td><td>蓝位改白位</td></tr>
-<tr data-id="33"><td>33</td><th scope="row">临界金钟</th><td>♦ · 金</td><td>技能 · 2 → 2</td><td>预留</td></tr>
-<tr data-id="34"><td>34</td><th scope="row">净盘绝壁</th><td>♦ · 金</td><td>技能 · 2 → 2</td><td>预留</td></tr>
-
-<tr data-id="39"><td>39</td><th scope="row">回拨步</th><td>♣ · 白</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="41"><td>41</td><th scope="row">顺流</th><td>♣ · 白</td><td>技能 · 1 → 1</td><td>薄牌循环复核</td></tr>
-<tr data-id="44"><td>44</td><th scope="row">调律</th><td>♣ · 白</td><td>技能 · 0 → 0</td><td>蓝位改白位</td></tr>
-<tr data-id="46"><td>46</td><th scope="row">借风蓄势</th><td>♣ · 蓝</td><td>技能 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="47"><td>47</td><th scope="row">跃迁步</th><td>♣ · 蓝</td><td>技能 · 2 → 2</td><td>预留</td></tr>
-<tr data-id="53"><td>53</td><th scope="row">超频轮盘</th><td>♣ · 金</td><td>技能 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="55"><td>55</td><th scope="row">惑心</th><td>♥ · 白</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="59"><td>59</td><th scope="row">趁虚轻刺</th><td>♥ · 白</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="60"><td>60</td><th scope="row">孤色暗箭</th><td>♥ · 蓝</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="61"><td>61</td><th scope="row">扣灯暗算</th><td>♥ · 蓝</td><td>攻击 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="63"><td>63</td><th scope="row">同色浸染</th><td>♥ · 白</td><td>技能 · 1 → 1</td><td>蓝位改白位</td></tr>
-<tr data-id="65"><td>65</td><th scope="row">诡谲回拨</th><td>♥ · 蓝</td><td>技能 · 0 → 0</td><td>预留</td></tr>
-<tr data-id="67"><td>67</td><th scope="row">三花聚顶</th><td>♥ · 蓝</td><td>能力 · 1 → 1</td><td>预留</td></tr>
-<tr data-id="69"><td>69</td><th scope="row">孤灯立直</th><td>♥ · 金</td><td>技能 · 1 → 1</td><td>预留</td></tr></tbody></table>
-   <div class="old-cards"><details class="old-card"><summary>01 穿刺 · 原 白卡</summary><p>造成 7 点伤害。<strong class="keyword match">【当令】</strong>：改为造成 12 点伤害。</p><p class="muted">升级后 造成 9 点伤害。<strong class="keyword match">【当令】</strong>：改为造成 15 点伤害。</p></details>
-<details class="old-card"><summary>02 横扫 · 原 白卡</summary><p>对所有敌人造成 7 点伤害。<strong class="keyword match">【当令】</strong>：改为造成 9 点伤害。</p><p class="muted">升级后 对所有敌人造成 9 点伤害。<strong class="keyword match">【当令】</strong>：改为造成 12 点伤害。</p></details>
-<details class="old-card"><summary>03 连斩 · 原 白卡</summary><p>造成 2 点伤害 2 次。<strong class="keyword match">【当令】</strong>：再攻击 1 次。</p><p class="muted">升级后 造成 3 点伤害 2 次。<strong class="keyword match">【当令】</strong>：再攻击 1 次。</p></details>
-<details class="old-card"><summary>06 破军 · 原 蓝卡</summary><p>造成 6 点伤害，给予目标 1 层易伤。<strong class="keyword match">【当令】</strong>：易伤改为 2 层。</p><p class="muted">升级后 造成 8 点伤害，给予目标 1 层易伤。<strong class="keyword match">【当令】</strong>：易伤改为 2 层。</p></details>
-<details class="old-card"><summary>07 顺势贯通 · 原 蓝卡</summary><p>造成 6 点伤害。若其余手牌中至少有 2 张与当前骰面同花色的牌，改为造成 12 点伤害并给予目标 1 层易伤。</p><p class="muted">升级后 造成 8 点伤害。若其余手牌中至少有 2 张与当前骰面同花色的牌，改为造成 16 点伤害并给予目标 1 层易伤。</p></details>
-<details class="old-card"><summary>10 异色连击 · 原 蓝卡</summary><p>造成 3 点伤害。若本回合上一张主动打出的牌与本牌花色不同，改为造成 6 点伤害。</p><p class="muted">升级后 造成 4 点伤害。若本回合上一张主动打出的牌与本牌花色不同，改为造成 8 点伤害。</p></details>
-<details class="old-card"><summary>11 重锋蓄势 · 原 蓝卡</summary><p>造成 24 点伤害。<strong class="keyword match">【当令】</strong>：本回合下一张由你主动打出、对该敌人造成伤害的当令攻击牌额外造成 6 点伤害。</p><p class="muted">升级后 造成 30 点伤害。<strong class="keyword match">【当令】</strong>：本回合下一张由你主动打出、对该敌人造成伤害的当令攻击牌额外造成 8 点伤害。</p></details>
-<details class="old-card"><summary>14 满轮震荡 · 原 蓝卡</summary><p>每当满轮结算时，对所有敌人造成 7 点伤害。</p><p class="muted">升级后 每当满轮结算时，对所有敌人造成 10 点伤害。</p></details>
-<details class="old-card"><summary>15 孤色穿心 · 原 金卡</summary><p><span class="exhaust">消耗。</span>每盏已亮的灯使本牌攻击 1 次，每次造成 5 点伤害。若四灯齐亮，最后一次攻击无视格挡。</p><p class="muted">升级后 <span class="exhaust">消耗。</span>每盏已亮的灯使本牌攻击 1 次，每次造成 7 点伤害。若四灯齐亮，最后一次攻击无视格挡。</p></details>
-<details class="old-card"><summary>19 稳守 · 原 白卡</summary><p>获得 6 点格挡。<strong class="keyword match">【当令】</strong>：改为获得 11 点格挡。</p><p class="muted">升级后 获得 8 点格挡。<strong class="keyword match">【当令】</strong>：改为获得 14 点格挡。</p></details>
-<details class="old-card"><summary>20 盾击 · 原 白卡</summary><p>造成 5 点伤害，获得 3 点格挡。<strong class="keyword match">【当令】</strong>：格挡改为 7 点。</p><p class="muted">升级后 造成 7 点伤害，获得 4 点格挡。<strong class="keyword match">【当令】</strong>：格挡改为 9 点。</p></details>
-<details class="old-card"><summary>23 启幕盾 · 原 白卡</summary><p>获得 3 点格挡。若当前只有 1 盏灯，再获得 2 点格挡。</p><p class="muted">升级后 获得 4 点格挡。若当前只有 1 盏灯，再获得 3 点格挡。</p></details>
-<details class="old-card"><summary>24 待命架势 · 原 蓝卡</summary><p>获得 5 点格挡，下回合开始获得 2 点格挡。<strong class="keyword match">【当令】</strong>：下回合的格挡改为 5 点。</p><p class="muted">升级后 获得 7 点格挡，下回合开始获得 3 点格挡。<strong class="keyword match">【当令】</strong>：下回合的格挡改为 7 点。</p></details>
-<details class="old-card"><summary>27 四色华盖 · 原 蓝卡</summary><p>获得 6 点格挡。手牌中每有 1 种花色（含本牌），再获得 3 点格挡。</p><p class="muted">升级后 获得 9 点格挡。手牌中每有 1 种花色（含本牌），再获得 3 点格挡。</p></details>
-<details class="old-card"><summary>29 应敌架盾 · 原 蓝卡</summary><p>获得 5 点格挡。若至少一名敌人的意图为攻击，再获得 3 点格挡。<strong class="keyword match">【当令】</strong>：攻击意图提供的额外格挡改为 5 点。</p><p class="muted">升级后 获得 7 点格挡。若至少一名敌人的意图为攻击，再获得 4 点格挡。<strong class="keyword match">【当令】</strong>：攻击意图提供的额外格挡改为 7 点。</p></details>
-<details class="old-card"><summary>32 灯火屏障 · 原 蓝卡</summary><p>每回合结束时，获得 2 点格挡，再按每盏已亮灯额外获得 1 点格挡。</p><p class="muted">升级后 每回合结束时，获得 2 点格挡，再按每盏已亮灯额外获得 1 点格挡。</p></details>
-<details class="old-card"><summary>33 临界金钟 · 原 金卡</summary><p><span class="exhaust">消耗。</span>获得 12 点格挡。若当前已亮起至少 3 盏灯，改为获得 18 点格挡，且下回合开始获得 10 点格挡。</p><p class="muted">升级后 <span class="exhaust">消耗。</span>获得 16 点格挡。若当前已亮起至少 3 盏灯，改为获得 24 点格挡，且下回合开始获得 12 点格挡。</p></details>
-<details class="old-card"><summary>34 净盘绝壁 · 原 金卡</summary><p>获得 14 点格挡。若本回合此前没有主动转骰，此前每主动打出 1 张花色与当前骰面相同的当令牌，再获得 3 点格挡，且本回合无法再主动<strong class="keyword roll">【转骰】</strong>。</p><p class="muted">升级后 获得 18 点格挡。若本回合此前没有主动转骰，此前每主动打出 1 张花色与当前骰面相同的当令牌，再获得 4 点格挡，且本回合无法再主动<strong class="keyword roll">【转骰】</strong>。</p></details>
-
-<details class="old-card"><summary>39 回拨步 · 原 白卡</summary><p>造成 5 点伤害，可<strong class="keyword roll">【转骰】</strong>回拨至另一已亮花色。<strong class="keyword match">【当令】</strong>：抽 1 张牌。</p><p class="muted">升级后 造成 8 点伤害，可<strong class="keyword roll">【转骰】</strong>回拨至另一已亮花色。<strong class="keyword match">【当令】</strong>：抽 1 张牌。</p></details>
-<details class="old-card"><summary>41 顺流 · 原 白卡</summary><p>抽 2 张牌。<strong class="keyword match">【当令】</strong>：下回合开始额外抽 1 张牌。</p><p class="muted">升级后 抽 3 张牌。<strong class="keyword match">【当令】</strong>：下回合开始额外抽 1 张牌。</p></details>
-<details class="old-card"><summary>44 调律 · 原 蓝卡</summary><p><span class="exhaust">消耗。</span>指定向前<strong class="keyword roll">【转骰】</strong>1 次。<strong class="keyword match">【当令】</strong>：成功前进后抽 1 张牌。</p><p class="muted">升级后 <span class="exhaust">消耗。</span>指定向前<strong class="keyword roll">【转骰】</strong>1 次，成功前进后抽 1 张牌。</p></details>
-<details class="old-card"><summary>46 借风蓄势 · 原 蓝卡</summary><p>下回合开始回复 2 点体力。<strong class="keyword match">【当令】</strong>：立即抽 1 张牌。</p><p class="muted">升级后 下回合开始回复 3 点体力。<strong class="keyword match">【当令】</strong>：立即抽 1 张牌。</p></details>
-<details class="old-card"><summary>47 跃迁步 · 原 蓝卡</summary><p>指定向前<strong class="keyword roll">【转骰】</strong>1 次，抽 2 张牌。若本回合此前主动转骰过，回复 1 点体力。</p><p class="muted">升级后 指定向前<strong class="keyword roll">【转骰】</strong>1 次，抽 3 张牌。若本回合此前主动转骰过，回复 1 点体力。</p></details>
-<details class="old-card"><summary>53 超频轮盘 · 原 金卡</summary><p><span class="exhaust">消耗。</span>连续随机向前<strong class="keyword roll">【转骰】</strong>3 次。</p><p class="muted">升级后 <span class="exhaust">消耗。</span>连续向前<strong class="keyword roll">【转骰】</strong>3 次。第一次指定花色，后两次随机。</p></details>
-<details class="old-card"><summary>55 惑心 · 原 白卡</summary><p>造成 5 点伤害，给予目标 1 层虚弱。<strong class="keyword match">【当令】</strong>：改为给予所有敌人 2 层虚弱。</p><p class="muted">升级后 造成 7 点伤害，给予目标 1 层虚弱。<strong class="keyword match">【当令】</strong>：改为给予所有敌人 3 层虚弱。</p></details>
-<details class="old-card"><summary>59 趁虚轻刺 · 原 白卡</summary><p>造成 6 点伤害。若目标有虚弱或易伤，伤害 +3。<strong class="keyword match">【当令】</strong>：该额外伤害改为 +6。</p><p class="muted">升级后 造成 8 点伤害。若目标有虚弱或易伤，伤害 +4。<strong class="keyword match">【当令】</strong>：该额外伤害改为 +8。</p></details>
-<details class="old-card"><summary>60 孤色暗箭 · 原 蓝卡</summary><p>造成 4 点伤害，给予目标 1 层易伤。若其余手牌中没有与本牌同花色的牌，改为造成 7 点伤害并给予 2 层易伤。</p><p class="muted">升级后 造成 6 点伤害，给予目标 1 层易伤。若其余手牌中没有与本牌同花色的牌，改为造成 10 点伤害并给予 2 层易伤。</p></details>
-<details class="old-card"><summary>61 扣灯暗算 · 原 蓝卡</summary><p>造成 4 点伤害，给予目标 1 层易伤。若当前已亮起至少 3 盏灯，改为给予目标 2 层易伤与 1 层虚弱。</p><p class="muted">升级后 造成 6 点伤害，给予目标 1 层易伤。若当前已亮起至少 3 盏灯，改为给予目标 3 层易伤与 2 层虚弱。</p></details>
-<details class="old-card"><summary>63 同色浸染 · 原 蓝卡</summary><p>抽 2 张牌。选择 1 张手牌作为参照，将 2 张其它手牌染成参照牌的花色。</p><p class="muted">升级后 抽 2 张牌。选择 1 张手牌作为参照，将 3 张其它手牌染成参照牌的花色。</p></details>
-<details class="old-card"><summary>65 诡谲回拨 · 原 蓝卡</summary><p><span class="exhaust">消耗。</span>给予目标 1 层虚弱，可<strong class="keyword roll">【转骰】</strong>回拨至另一已亮花色。<strong class="keyword match">【当令】</strong>：再给予目标 1 层易伤。</p><p class="muted">升级后 <span class="exhaust">消耗。</span>给予目标 2 层虚弱，可<strong class="keyword roll">【转骰】</strong>回拨至另一已亮花色。<strong class="keyword match">【当令】</strong>：再给予目标 1 层易伤。</p></details>
-<details class="old-card"><summary>67 三花聚顶 · 原 蓝卡</summary><p>每回合，当你打出第 3 种不同花色的当令牌时，对所有敌人造成 8 点伤害并给予 1 层虚弱。</p><p class="muted">升级后 每回合，当你打出第 3 种不同花色的当令牌时，对所有敌人造成 11 点伤害并给予 1 层虚弱。</p></details>
-<details class="old-card"><summary>69 孤灯立直 · 原 金卡</summary><p>抽 2 张牌。若已亮起至少 3 盏灯，本回合所有已亮花色都视为当令，且本回合无法再主动<strong class="keyword roll">【转骰】</strong>。</p><p class="muted">升级后 抽 3 张牌。若已亮起至少 3 盏灯，本回合所有已亮花色都视为当令，且本回合无法再主动<strong class="keyword roll">【转骰】</strong>。</p></details></div>
-  </details>
- </div>
-</section>
-<footer>2026-12-20 · V2.6 初始牌组与卡池评审稿　<a href="four-suit-die-card-pool.md">完整规则与卡表</a>　<a href="four-suit-die-class-review.md">历次评审</a></footer>
+<footer>2026-12-20 · V2.15 完整卡池与历史复测　<a href="four-suit-die-card-pool.md">完整规则与卡表</a>　<a href="four-suit-die-class-review.md">历次评审</a></footer>
 </main>
 <script>
 (function(){
@@ -926,13 +1548,13 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
                 (id === 'type' && d.type === '攻击或技能' && ['攻击','技能'].includes(controls[id].value)));
             row.hidden = !matches || (query && !searchable[index].includes(query))
               || (controls.route.value && !d.routes.split(' ').includes(controls.route.value))
-              || (controls.changed.checked && !row.querySelector('.changed-mark'));
+              || (controls.changed.checked && d.revised !== 'true');
             if (!row.hidden) count++;
         });
         document.getElementById('count').textContent = String(count);
         document.getElementById('empty').hidden = count !== 0;
         for (const button of quickFilters) {
-            const selected = button.dataset.ownerFilter === controls.owner.value && !controls.role.value && !controls.route.value;
+            const selected = (button.dataset.revisedOnly==='true') === controls.changed.checked && button.dataset.ownerFilter === controls.owner.value && !controls.role.value && !controls.route.value;
             button.classList.toggle('active',selected);
             button.setAttribute('aria-pressed',String(selected));
         }
@@ -946,6 +1568,7 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
     function jumpToCards() {
         document.getElementById('cards').scrollIntoView({block:'start'});
     }
+    controls.changed.addEventListener('change',()=>{if(controls.changed.checked)controls.owner.value='';});
     for (const id of ids) controls[id].addEventListener(id === 'search' ? 'input' : 'change',apply);
     document.getElementById('reset').addEventListener('click',() => {
         clearFilters();
@@ -956,6 +1579,7 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
         if (!button) return;
         clearFilters();
         controls.owner.value=button.dataset.ownerFilter || '';
+        controls.changed.checked=button.dataset.revisedOnly==='true';
         controls.role.value=button.dataset.roleFilter || '';
         controls.route.value=button.dataset.route || '';
         apply();
@@ -1022,6 +1646,362 @@ footer{font-size:12px;color:var(--muted);padding-top:12px;border-top:1px solid v
         });
     }
     jokerNumbers();
+    const colorNames=['♠ 黑桃','♦ 方片','♣ 梅花','♥ 红桃'];
+    // A colour set belongs to the entire ticket. Individual contributions carry amounts and payout rates.
+    function betColors(current, requested, standard, narrow) {
+        const valid = [1,2,4,8,3,5,9,6,10,12];
+        if(!valid.includes(requested)) return 0;
+        const requestedSingle = (requested & (requested - 1)) === 0;
+        if(!current) return standard || requestedSingle ? requested : 0;
+        if(standard || (current & (current - 1)) === 0) return current;
+        return narrow && requestedSingle && (requested & current) ? requested : 0;
+    }
+
+    function oddsFor(source, mask) {
+        if(source==='53') return 8;
+        if(source==='60+') return 7;
+        if(source==='60') return 6;
+        return (mask & (mask-1)) === 0 ? 4 : 2;
+    }
+
+    function betChances(mask, retries) {
+        const hit = (mask & (mask - 1)) === 0 ? 0.25 : 0.5;
+        const lose = (1 - hit) ** (retries + 1);
+        return {hit, refund:1-hit-lose, lose};
+    }
+    const field=id=>document.getElementById(id);
+    const betPot=field('bet-pot');
+    const betStake=field('bet-stake');
+    const betMode=field('bet-kind');
+    const firstColor=field('bet-first');
+    const secondColor=field('bet-second');
+    const narrowBet=field('narrow-bet');
+    const upgrade59=field('bet-59-up');
+    const betCover=field('bet-cover');
+    const betProfit=field('bet-profit');
+    const stakeButton=field('bet-add');
+    const betOpen=field('bet-open');
+    const rescueButton=field('bet-rescue');
+    const acceptButton=field('bet-accept');
+    const preparationButtons=['bet-prepare','bet-prepare-up','bet-blade','bet-blade-up'].map(field);
+    const labels={single:'59',double:'59',small:'01',high:'60',highup:'60+',all:'53'};
+    function coins(input){
+        return /^\d+$/.test(input.value) ? BigInt(input.value) : 0n;
+    }
+    function maskNames(mask){
+        return colorNames.filter((_,face)=>mask&(1<<face)).join('、');
+    }
+    function percent(p){
+        if(p===0)return '0%';
+        if(p<0.0001)return '＜0.01%';
+        return +(p*100).toFixed(3)+'%';
+    }
+    let ticket=null;
+    let pendingRescue=null;
+    function riderDamage(t){
+        return (t?.riders||[]).reduce((sum,value)=>sum+value,0n);
+    }
+    function prepareBet(){
+        const source=labels[betMode.value];
+        const current=ticket?.mask||0;
+        const two=Boolean(current&&(current&(current-1))!==0);
+        const standard=source==='59';
+        const grant=source==='01'?2n:standard?(upgrade59.checked?2n:1n):0n;
+        const balance=coins(betPot)+grant;
+        const pickingTwo=standard&&(current?two:betMode.value==='double');
+        const narrowing=Boolean(two&&!standard);
+        if(current&&standard)betMode.value=two?'double':'single';
+        for(const o of betMode.options){
+            o.disabled=(o.value==='double'&&Boolean(current)&&!two)||(o.value==='single'&&two);
+        }
+        field('bet-59-up-field').hidden=!standard;
+        upgrade59.disabled=!standard||Boolean(pendingRescue);
+        field('bet-second-field').hidden=!pickingTwo;
+        firstColor.disabled=Boolean(current&&!narrowing)||Boolean(pendingRescue);
+        secondColor.disabled=Boolean(current)||Boolean(pendingRescue);
+        field('bet-label').textContent=narrowing?'整单改押':'押注花色';
+        for(const option of firstColor.options){
+            option.disabled=Boolean(current&&!(current&(1<<Number(option.value))));
+        }
+        if(current&&!(current&(1<<Number(firstColor.value)))){
+            firstColor.value=String([0,1,2,3].find(f=>current&(1<<f)));
+        }
+        const first=Number(firstColor.value);
+        if(pickingTwo&&current){
+            secondColor.value=String([0,1,2,3].find(f=>f!==first&&(current&(1<<f))));
+        }else if(Number(secondColor.value)===first){
+            secondColor.value=String((first+1)%4);
+        }
+        for(const o of secondColor.options)o.disabled=Number(o.value)===first;
+        const requested=(1<<first)|(pickingTwo?(1<<Number(secondColor.value)):0);
+        const fixed=source==='53'?balance:source==='01'?2n:4n;
+        if(!standard)betStake.value=String(fixed);
+        const amount=standard?coins(betStake):fixed;
+        const mask=amount>0n?betColors(current,requested,standard,narrowing):current;
+        betStake.disabled=!standard||Boolean(pendingRescue);
+        field('narrow-field').hidden=!narrowing||Boolean(pendingRescue);
+        if(!narrowing)narrowBet.checked=false;
+        const entries=[...(ticket?.entries||[])];
+        if(amount>0n)entries.push({amount,source,label:standard&&upgrade59.checked?'59+':source});
+        const valid=amount>=0n&&amount<=balance&&((standard&&amount===0n)||(amount>0n&&Boolean(mask)));
+        return {mask,entries,balance:balance-amount,amount,narrowing,valid,grant,source,
+            retries:ticket?.retries??0n,riders:[...(ticket?.riders||[])],guard:ticket?.guard??0n};
+    }
+    function quote(t){
+        const stake=t.entries.reduce((n,e)=>n+e.amount,0n);
+        const gross=t.entries.reduce((n,e)=>n+e.amount*BigInt(oddsFor(e.source,t.mask)),0n);
+        const net=gross-stake;
+        const win=t.balance+gross+net*coins(betProfit);
+        const refund=t.balance+stake;
+        const chances=betChances(t.mask,Number(t.retries));
+        const unit=1000000000n;
+        const positive=(win-refund)*BigInt(Math.round(chances.hit*1e9));
+        const expected=positive-stake*BigInt(Math.round(chances.lose*1e9));
+        const rounded=(expected*1000n+unit/2n)/unit;
+        const decimals=String(rounded%1000n).padStart(3,'0').replace(/0+$/,'');
+        const ev=String(rounded/1000n)+(decimals?'.'+decimals:'');
+        return {stake,gross,win,refund,lose:t.balance,chances,ev};
+    }
+    function renderTicket(){
+        const locked=Boolean(pendingRescue);
+        const next=prepareBet();
+        const view=ticket||(next.valid&&next.amount>0n?next:null);
+        const q=view?quote(view):null;
+        betPot.disabled=Boolean(ticket);
+        betMode.disabled=locked;
+        betProfit.disabled=locked;
+        betCover.value=String(ticket?.retries??0n);
+        for(const button of preparationButtons)button.disabled=!ticket||locked;
+        stakeButton.disabled=locked||!next.valid||(next.narrowing&&!narrowBet.checked);
+        stakeButton.textContent=next.valid&&next.amount===0n?'仅领取本金':ticket?'确认加注':'确认下注';
+        betOpen.disabled=!ticket||locked;
+        betOpen.hidden=locked;
+        rescueButton.hidden=!locked;
+        acceptButton.hidden=!locked;
+        show('ticket-state',locked?'等待补掷':ticket?'待开奖赌单':q?'首笔预览':'准备下注');
+        show('ticket-count',ticket?ticket.entries.length+' 笔 · 同赢同输':'待确认');
+        show('ticket-total',q?maskNames(view.mask)+' · '+q.stake+' 枚':'等待有效本金');
+        show('ticket-lines',q?view.entries.map(e=>e.label+' 用 '+e.amount+' 枚 × '+oddsFor(e.source,view.mask)).join('，'):'输入可用筹码并选择玩法');
+        show('ticket-bonuses',ticket?'39 改运 '+ticket.retries+' 次 · 立即格挡 '+ticket.guard+' 点 · 10 命中时每名敌人 '+riderDamage(ticket)+' 点直接伤害':'建立赌单后可添加保本与命中追击。');
+        show('bet-chance',q?percent(q.chances.hit):'—');
+        show('refund-chance',q?percent(q.chances.refund):'—');
+        show('loss-chance',q?percent(q.chances.lose):'—');
+        show('bet-win',q?q.win:'—');
+        show('bet-return',q&&view.retries>0n?q.refund:'—');
+        show('bet-loss',q?q.lose:'—');
+        show('bet-ev',q?q.ev:'—');
+        let hint='';
+        if(!locked){
+            if(!next.valid)hint='请检查牌面需要的本金和本笔金额。';
+            else if(next.amount===0n)hint='领取 '+next.grant+' 枚，保留全部可用本金。';
+            else if(ticket){
+                const after=quote(next);
+                hint='加注预览 · '+maskNames(next.mask)+' 共 '+after.stake+' 枚，命中后底池 '+after.win+' 枚。';
+            }else hint=(next.grant>0n?'先取得 '+next.grant+' 枚。':'')+'下注后 '+next.balance+' 枚留在可用底池。';
+        }
+        show('preview-hint',hint);
+    }
+    function finishBet(result,face){
+        const q=quote(ticket);
+        const remaining=q[result];
+        const label={win:'正掷命中',refund:'补中退回本金',lose:'认亏'}[result];
+        const extras=[];
+        if(result==='win'){
+            const earned=ticket.entries.filter(e=>e.source==='01').length;
+            if(earned)extras.push('01 抽 '+earned+' 张');
+            const damage=riderDamage(ticket);
+            if(damage>0n)extras.push('10 群体追击每名敌人 '+damage+' 点直接伤害');
+        }else if(result==='lose')extras.push('净亏 '+q.stake+' 枚');
+        show('bet-result',colorNames[face]+' · '+label+' · 余 '+remaining+' 枚'+(extras.length?'，'+extras.join('，'):''));
+        betPot.value=remaining.toString();
+        field('cash-chips').value=remaining.toString();
+        counterExample(remaining,result==='lose'?q.stake:0n);
+        cashNumbers();
+        ticket=null;
+        pendingRescue=null;
+        narrowBet.checked=false;
+        renderTicket();
+    }
+    function showMiss(face){
+        show('bet-result',colorNames[face]+' · 落空，剩余 '+pendingRescue.remaining+' 次补掷。可选择认亏以触发 11 或 27。');
+        renderTicket();
+    }
+    for(const input of [betPot,betStake,betMode,firstColor,secondColor,narrowBet,upgrade59,betProfit]){
+        input.addEventListener('input',()=>{
+            if(input!==narrowBet)narrowBet.checked=false;
+            renderTicket();
+        });
+    }
+    stakeButton.addEventListener('click',()=>{
+        const next=prepareBet();
+        if(pendingRescue||!next.valid||(next.narrowing&&!narrowBet.checked))return;
+        betPot.value=String(next.balance);
+        if(next.entries.length){
+            ticket={mask:next.mask,entries:next.entries,balance:next.balance,
+                retries:next.retries,riders:next.riders,guard:next.guard};
+        }
+        counterExample(next.balance,0n);
+        narrowBet.checked=false;
+        show('bet-result',next.amount===0n?'已领取 '+next.grant+' 枚本金。':'已登记本笔赌注。');
+        renderTicket();
+    });
+    function addPreparation(upgraded){
+        if(!ticket||pendingRescue)return;
+        const block=upgraded?6n:4n;
+        ticket.retries++;
+        ticket.guard+=block;
+        show('bet-result','39'+(upgraded?'+':'')+' · 获得 '+block+' 格挡，为当前赌单准备一次补掷。');
+        renderTicket();
+    }
+    function addRider(upgraded){
+        if(!ticket||pendingRescue)return;
+        const damage=upgraded?12n:8n;
+        ticket.riders.push(damage);
+        show('bet-result','10'+(upgraded?'+':'')+' · 为当前赌单登记 '+damage+' 点群体直接追击。');
+        renderTicket();
+    }
+    field('bet-prepare').addEventListener('click',()=>addPreparation(false));
+    field('bet-prepare-up').addEventListener('click',()=>addPreparation(true));
+    field('bet-blade').addEventListener('click',()=>addRider(false));
+    field('bet-blade-up').addEventListener('click',()=>addRider(true));
+    betOpen.addEventListener('click',()=>{
+        if(!ticket||pendingRescue)return;
+        const face=Math.floor(Math.random()*4);
+        if(ticket.mask&(1<<face))finishBet('win',face);
+        else if(ticket.retries>0n){
+            pendingRescue={face,remaining:ticket.retries};
+            showMiss(face);
+        }else finishBet('lose',face);
+    });
+    rescueButton.addEventListener('click',()=>{
+        if(!pendingRescue)return;
+        const face=Math.floor(Math.random()*4);
+        pendingRescue.remaining--;
+        if(ticket.mask&(1<<face))finishBet('refund',face);
+        else if(pendingRescue.remaining>0n)showMiss(face);
+        else finishBet('lose',face);
+    });
+    acceptButton.addEventListener('click',()=>{
+        if(pendingRescue)finishBet('lose',pendingRescue.face);
+    });
+    field('bet-reset').addEventListener('click',()=>{
+        ticket=null;
+        pendingRescue=null;
+        betPot.value='10';
+        betStake.value='5';
+        betMode.value='single';
+        upgrade59.checked=false;
+        betProfit.value='0';
+        firstColor.value='0';
+        secondColor.value='1';
+        field('cash-chips').value='10';
+        counterExample(10n,0n);
+        cashNumbers();
+        show('bet-result','');
+        renderTicket();
+    });
+    function showDefense(){
+        const hit=coins(field('guard-base'))||1n;
+        const hits=coins(field('guard-hits'))||1n;
+        const actual=coins(field('guard-paid'));
+        const weak=field('guard-weak').checked;
+        const stake=field('guard-20').checked;
+        const up=field('guard-plus').checked;
+        const amount=(normal,plus)=>up?plus:normal;
+        const existing=stake?amount(5n,8n):0n;
+        show('guard-raw',hit*hits);
+        show('guard-net',(weak?hit*3n/4n:hit)*hits);
+        show('guard-existing',existing);
+        const cards={
+            base:0n,19:amount(8n,10n),32:amount(3n,5n)+(actual>=2n?3n:0n),
+            44:amount(4n,6n),55:0n,63:amount(4n,6n),29:amount(4n,5n),
+            39:field('guard-ticket').checked?amount(4n,6n):0n,59:amount(5n,8n)
+        };
+        for(const [id,gained] of Object.entries(cards)){
+            const reduced=weak||id==='55'?hit*3n/4n:hit;
+            const cut=id==='29'?amount(2n,3n):0n;
+            const threat=(reduced>cut?reduced-cut:0n)*hits;
+            const block=gained+existing;
+            const loss=threat>block?threat-block:0n;
+            const income=stake&&!loss?amount(3n,4n):0n;
+            const row=field('guard-row-'+id);
+            row.className=loss?'lost':'held';
+            [threat,block,loss,income].forEach((x,i)=>row.cells[i+1].textContent=String(x));
+        }
+        for(const button of document.querySelectorAll('#defense button[data-strike]')){
+            button.setAttribute('aria-pressed',String(BigInt(button.dataset.strike)===hit&&BigInt(button.dataset.hits)===hits));
+        }
+    }
+    for(const input of document.querySelectorAll('#defense input'))input.addEventListener('input',showDefense);
+    for(const button of document.querySelectorAll('#defense button[data-strike]')){
+        button.addEventListener('click',()=>{
+            field('guard-base').value=button.dataset.strike;
+            field('guard-hits').value=button.dataset.hits;
+            showDefense();
+        });
+    }
+    showDefense();
+    function counterNumbers(){
+        const chips=coins(field('counter-chips'));
+        const loss=coins(field('counter-loss'));
+        const resolutions=1n+coins(field('counter-repeats'));
+        for(const choice of ['keep','clear']){
+            const spent=choice==='clear'?chips:0n;
+            const extra=loss+2n*spent;
+            const prefix='counter-'+choice;
+            show(prefix,(12n*resolutions+extra)+' / '+(16n*resolutions+extra));
+            show(prefix+'-pot',chips-spent);
+            show(prefix+'-loss',2n*loss);
+            show(prefix+'-cash',2n*spent);
+            show(prefix+'-total',2n*(spent+loss));
+        }
+    }
+    function counterExample(amount,loss){
+        field('counter-chips').value=String(amount);
+        field('counter-loss').value=String(loss);
+        field('counter-repeats').value='0';
+        counterNumbers();
+    }
+    for(const button of document.querySelectorAll('#counter button[data-loss]')){
+        button.addEventListener('click',()=>counterExample(button.dataset.pot,button.dataset.loss));
+    }
+    for(const input of document.querySelectorAll('#counter input')){
+        input.addEventListener('input',counterNumbers);
+    }
+    counterNumbers();
+    function cashNumbers(){
+        const amount=coins(field('cash-chips'));
+        show('cash-blade',(6n+2n * amount)+' / '+(9n+2n * amount));
+        show('cash-guard',(4n+2n * amount)+' / '+(7n+2n * amount));
+        show('cash-area',(12n + amount)+' / '+(16n+2n * amount));
+        show('cash-bank',amount+' / '+(2n * amount));
+    }
+    field('cash-chips').addEventListener('input',cashNumbers);
+    cashNumbers();
+    renderTicket();
+    let demoMask=0,demoCurrent=-1,demoFull=0;
+    function demoRender(text){
+        show('demo-count',[0,1,2,3].filter(f=>demoMask&(1<<f)).length);
+        show('demo-full',demoFull);
+        show('demo-result',text);
+        for(const lamp of document.querySelectorAll('#demo-lamps .die-lamp')){
+            const f=Number(lamp.dataset.face);
+            lamp.classList.toggle('lit',Boolean(demoMask&(1<<f)));
+            lamp.classList.toggle('current',f===demoCurrent);
+        }
+    }
+    function demoRoll(natural){
+        const full=demoMask===15;
+        const candidates=[0,1,2,3].filter(f=>natural||full||!(demoMask&(1<<f)));
+        const f=candidates[Math.floor(Math.random()*candidates.length)];
+        const repeated=Boolean(demoMask&(1<<f))&&!full;
+        if(full){demoFull++;demoMask=0;}
+        demoMask|=1<<f;demoCurrent=f;
+        demoRender(colorNames[f]+' · '+(full?'结算满轮并开启新轮':repeated?'重复骰面，灯位不变':'点亮新花色'));
+    }
+    document.getElementById('demo-natural').addEventListener('click',()=>demoRoll(true));
+    document.getElementById('demo-forward').addEventListener('click',()=>demoRoll(false));
+    document.getElementById('demo-reset').addEventListener('click',()=>{demoMask=0;demoCurrent=-1;demoFull=0;demoRender('尚未掷骰。');});
     function payoffNumbers() {
         const hits=(val('dye-count')+2)*(1+val('copies-16'));
         show('dye-hits',hits);

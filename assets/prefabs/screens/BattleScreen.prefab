@@ -6204,8 +6204,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -610,
-      "y": -368,
+      "x": -644,
+      "y": -372,
       "z": 0
     },
     "_lrot": {
@@ -6280,8 +6280,8 @@
     },
     "_lscale": {
       "__type__": "cc.Vec3",
-      "x": 1.1,
-      "y": 1.1,
+      "x": 0.94,
+      "y": 0.94,
       "z": 1
     },
     "_mobility": 0,
@@ -6435,8 +6435,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -3,
-      "y": -23,
+      "x": -2,
+      "y": -15,
       "z": 0
     },
     "_lrot": {
@@ -6516,9 +6516,9 @@
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
-    "_fontSize": 21,
+    "_fontSize": 19,
     "_fontFamily": "Microsoft YaHei",
-    "_lineHeight": 24,
+    "_lineHeight": 22,
     "_overflow": 2,
     "_enableWrapText": false,
     "_font": null,
@@ -6630,7 +6630,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 0,
-      "y": -55,
+      "y": -44,
       "z": 0
     },
     "_lrot": {
@@ -6710,9 +6710,9 @@
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
-    "_fontSize": 18,
+    "_fontSize": 16,
     "_fontFamily": "Microsoft YaHei",
-    "_lineHeight": 21,
+    "_lineHeight": 19,
     "_overflow": 2,
     "_enableWrapText": false,
     "_font": null,
@@ -7619,8 +7619,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 610,
-      "y": -368,
+      "x": 644,
+      "y": -372,
       "z": 0
     },
     "_lrot": {
@@ -7695,8 +7695,8 @@
     },
     "_lscale": {
       "__type__": "cc.Vec3",
-      "x": 1.1,
-      "y": 1.1,
+      "x": 0.94,
+      "y": 0.94,
       "z": 1
     },
     "_mobility": 0,
@@ -7850,8 +7850,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 3,
-      "y": -23,
+      "x": 2,
+      "y": -15,
       "z": 0
     },
     "_lrot": {
@@ -7931,9 +7931,9 @@
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
-    "_fontSize": 21,
+    "_fontSize": 19,
     "_fontFamily": "Microsoft YaHei",
-    "_lineHeight": 24,
+    "_lineHeight": 22,
     "_overflow": 2,
     "_enableWrapText": false,
     "_font": null,
@@ -8045,7 +8045,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 0,
-      "y": -55,
+      "y": -44,
       "z": 0
     },
     "_lrot": {
@@ -8125,9 +8125,9 @@
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
-    "_fontSize": 18,
+    "_fontSize": 16,
     "_fontFamily": "Microsoft YaHei",
-    "_lineHeight": 21,
+    "_lineHeight": 19,
     "_overflow": 2,
     "_enableWrapText": false,
     "_font": null,
@@ -9043,7 +9043,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 610,
+      "x": 634,
       "y": -228,
       "z": 0
     },
@@ -9056,8 +9056,8 @@
     },
     "_lscale": {
       "__type__": "cc.Vec3",
-      "x": 1,
-      "y": 1,
+      "x": 0.84,
+      "y": 0.84,
       "z": 1
     },
     "_mobility": 0,
@@ -10145,10 +10145,10 @@
     },
     "dragLayer": null,
     "spacing": -12,
-    "fanCurve": 5,
-    "fanAngle": 5.5,
-    "hoverLift": 28,
-    "hoverScale": 1.08,
+    "fanCurve": 54,
+    "fanAngle": 14,
+    "hoverLift": 22,
+    "hoverScale": 1.1,
     "_id": ""
   },
   {
@@ -12629,7 +12629,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -610,
+      "x": -642,
       "y": -228,
       "z": 0
     },
@@ -12642,8 +12642,8 @@
     },
     "_lscale": {
       "__type__": "cc.Vec3",
-      "x": 1,
-      "y": 1,
+      "x": 0.86,
+      "y": 0.86,
       "z": 1
     },
     "_mobility": 0,
@@ -18190,6 +18190,10 @@
     "_id": "dcc6am6TuORmFuFSljqTMoh",
     "cardAtlas": {
       "__uuid__": "5a4f926e-be3b-4e02-b12c-3f56ec52a077",
+      "__expectedType__": "cc.SpriteAtlas"
+    },
+    "relicAtlas": {
+      "__uuid__": "b1ef658c-ca80-4435-a14c-10ced5943813",
       "__expectedType__": "cc.SpriteAtlas"
     },
     "flame": {

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/class-select/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The End · 选择职业</title>
+<link rel="stylesheet" href="picker.css">
+<link rel="stylesheet" href="folio/folio.css">
+<body>
+<nav aria-label="评审视图">
+    <span>选人布局　/　剪影与底色占位</span>
+    <button data-design="C3" title="已选布局">C3-01 横排</button><button data-design="C3v" title="对照稿">C3-02 竖排</button>
+    <button data-design="C">原稿 C</button><button data-design="A">A</button><button data-design="B">B</button>
+    <button id="toggle" aria-pressed="true">剪影</button>
+    <button id="tryArt" title="为当前角色位临时选择一张本机图片">试放背景</button>
+    <input hidden type="file" id="artFile" accept="image/png,image/jpeg,image/webp">
+    <button id="resetArt" hidden>清除</button>
+    <a href="../camp-gate-study/selection-reference.png" target="_blank" rel="noopener">参考构图 ↗</a>
+</nav>
+<main>
+    <div id="background"></div>
+    <div class="centerpiece"><img id="figure" alt=""></div>
+    <header><a id="back">返回营地</a><h1>选择职业</h1></header>
+    <article id="profile"></article>
+    <section id="features" aria-label="职业特点"></section>
+    <footer>
+        <div id="roster" aria-label="切换职业"></div>
+        <div id="actions"><button id="deck">初始牌组</button><button id="choose">确认职业</button></div>
+    </footer>
+    <dialog aria-labelledby="detailTitle">
+        <button class="close" aria-label="关闭">×</button>
+        <div id="info"></div>
+    </dialog>
+</main>
+<script src="class-data.js"></script>
+<script src="folio/folio.js"></script>
+<script src="picker.js"></script>
+</body></html>

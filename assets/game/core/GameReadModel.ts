@@ -2,6 +2,7 @@ import type { SuitPreview } from './state/SuitState';
 import type { GameState, ReadonlyValue } from './state/GameState';
 import type { GameScenario } from './content/ScenarioTypes';
 import type { GameContent } from './content/ContentRegistry';
+import type { StartingRelic } from './content/StartingRelics';
 import type { CardConditionState } from './content/CardCatalog';
 import type { CombatCard, OwnedCard } from './RulesTypes';
 import type { CombatEvent } from './state/CombatEvents';
@@ -53,6 +54,7 @@ export type GameReadModel = ReadonlyValue<
         incomingDamage: number;
         strength: number;
         lastCombatEvents: readonly CombatEvent[];
+        startingRelics: readonly StartingRelic[];
         scenario: GameScenario;
         content: GameContent;
     }

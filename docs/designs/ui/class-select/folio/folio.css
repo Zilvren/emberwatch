@@ -1,0 +1,61 @@
+/* Shared scale follows the shorter side of the landscape composition. */
+.folio{font-family:"Noto Serif SC",STSong,SimSun,serif}
+.folio #background{background-color:#4c515b}
+.folio:before{background:
+  linear-gradient(0deg,#060912e0,transparent 20%,transparent 85%,#070c1652),
+  linear-gradient(100deg,#0a101de8,#10172993 24%,transparent 45%,transparent 55%,#0b111f9e 77%,#090d18ed)}
+.folio .centerpiece{padding-top:6cqh;background:radial-gradient(ellipse 25% 58% at 50% 48%,#e2d9c659,transparent)}
+.folio.hasArt .centerpiece{background:none}
+.folio .centerpiece:before{top:89.2%}
+.folio #figure{height:86cqh;max-width:40cqw}
+.folio h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.folio #back{left:5.1%;font-size:min(1.36cqw,2.35cqh);color:#e0d5c0}
+.folio #profile,.folio #features{font-size:min(1.6cqw,2.7cqh);color:#f5ead7}
+.folio #profile{left:5.2%;width:29%;top:46%}
+.folio #profile h2{color:#fff2d6;font:500 3.62em/1.24 "Noto Serif SC",STSong,SimSun,serif;letter-spacing:.115em;text-shadow:0 3px 8px #04081669}
+.folio #profile h2:after{display:none}
+.titleBlock{width:max-content;text-align:center}
+.subtitle{display:block;font:normal .76em/1.3 "Baskerville Old Face",Georgia,serif;letter-spacing:.35em;text-transform:uppercase;color:var(--ink);margin:0 .5em .63em 0}
+.trick{display:block;width:100%;height:1.45em;margin:.24em 0 0;color:var(--ink);opacity:.88}
+.folio #profile p{line-height:1.95;font-size:1em;letter-spacing:.12em;margin:1.3em 0 1.5em;color:#f3ead8;text-shadow:0 1px 4px #070e1c}
+.facts{display:flex;gap:.54em;align-items:center;color:#dcd0bd;font-size:.85em;line-height:1;white-space:nowrap}
+.facts b{color:#f4ddb4;font:normal 1.38em/1 Georgia,serif}
+.facts i{width:.25em;height:.25em;rotate:45deg;background:var(--ink);margin:0 .6em}
+.folio #features{right:5%;top:47%;width:24%;text-align:center}
+.keepsake{display:inline-flex;align-items:center;text-align:left;gap:1em}
+.keepsake small{font-size:.72em;color:var(--ink);letter-spacing:.3em;margin:0 0 .25em}
+.keepsake b{font-size:1.48em;font-weight:500;letter-spacing:.17em}
+.folio .die{background-color:transparent;border:none;border-radius:0;box-shadow:none;width:3.4em;filter:drop-shadow(0 .28em .2em #0605149c)}
+.keepsake:hover .die{filter:brightness(1.15) drop-shadow(0 .25em .2em #080711)}
+.rule{font-size:.86em;line-height:1.8;margin:1em 0 0;white-space:pre-line;text-shadow:0 1px 4px #030816;color:#e9e3d9;letter-spacing:.05em}
+.keepsake:hover{filter:brightness(1.16)}
+.folio #choose{min-width:0;display:flex;align-items:center;gap:.9em;font-size:1.26em;font-weight:500;letter-spacing:.2em;color:#ffedce;text-shadow:0 1px 5px #050913}
+.folio #choose:before,.folio #choose:after{position:static;clip-path:none;background:none;box-shadow:none}
+.folio #choose:before{display:none}
+.folio #choose:after{position:relative;inset:auto;width:2.2em;height:.68em;background:var(--ink);clip-path:polygon(0 46%,85% 46%,72% 0,100% 50%,72% 100%,85% 54%,0 54%);transition:translate .2s}
+.folio #choose:hover:after{translate:.25em}
+.folio #choose:disabled{visibility:hidden}
+.folio.empty #profile h2{font-size:2em}
+.folio dialog p{line-height:1.65}
+.folio[data-design="C3v"]:not(.empty) #profile{left:7%;display:grid;grid-template-columns:auto 1fr;column-gap:2.3em;align-items:center;width:26%}
+[data-design="C3v"] .titleBlock{display:flex;align-items:center;gap:.4em;flex-direction:row-reverse}
+[data-design="C3v"] .subtitle{margin:0;writing-mode:vertical-rl}
+main[data-design="C3v"] .titleBlock h2{writing-mode:vertical-rl;letter-spacing:.1em!important;font-family:KaiTi,STKaiti,"Noto Serif SC",serif!important;font-size:4.25em!important}
+[data-design="C3v"] .trick{display:none}
+main[data-design="C3v"]:not(.empty) #profile p{writing-mode:vertical-rl;justify-self:start;line-height:2.12;letter-spacing:.18em;padding-left:.8em;border-left:1px solid var(--keyline);margin:0}
+[data-design="C3v"] .facts{grid-column:1/-1;margin-top:2.2em}
+@container (aspect-ratio > 1.88){
+ .folio #profile,.folio #features{font-size:3.5cqh}
+ .folio #profile{left:4.8%}
+ .folio #features{right:4%;width:27%}
+ .folio #profile p{margin:.9em 0 1.1em;line-height:1.72}
+ .folio #profile h2{font-size:3.3em}
+ .folio .facts,.rule{font-size:.98em}
+ .folio #back{font-size:3.6cqh}
+ .rule{line-height:1.55;margin:.7em 0 0}
+ .folio .keepsake .die{width:3.85em}
+ .folio #choose{font-size:1.4em}
+ [data-design="C3v"] .facts{margin-top:1.35em}
+}
+@media(prefers-reduced-motion:reduce){.folio #choose:after{transition:none}}
+@media(max-width:760px){nav a{display:none}nav button{white-space:nowrap}}

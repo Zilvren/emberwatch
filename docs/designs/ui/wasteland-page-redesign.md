@@ -1,26 +1,63 @@
 # The end 焦土迷宫整页与交互设计
 
+## 2026-12-20 · 全游戏 UI 组件与导航美术风格统一（技术已实装，待用户视觉验收）
+
+- 项目：The end
+- 日期：2026-12-20（Asia/Shanghai）
+- 状态：代码与 Web 构建已实装并通过自动化验证；最终视觉观感待玩家试玩确认
+- 关联路径：`assets/ashen-labyrinth/interface/theme.json`、`assets/game/presentation/primitives/PaperPanel.ts`、`assets/game/presentation/ui/ButtonPresentation.ts`、`LabyrinthInterface.ts`、`GateCampLayout.ts`、`ExpeditionBar.ts`、`SuitConsole.ts`、`CampfirePanel.ts`、`EntrySelection.ts`、`assets/game/presentation/effects/CampAtmosphere.ts`、`tests/button-style.test.cjs`
+
+按用户「先把 UI 都统一美术风格」的指令，消除项目中跨版本遗留的多套异构 UI（早期扁平土黄块黑体按钮、紫灰底面板、浅灰紫厚石框贴图 `field-tablet.png` / `turn-plaque.png`、三套不同顶栏与三套不同返回按钮），全量收敛至**定稿手牌模板（`hand-template-final.png`）与战斗 `BattleRail` / `BattleControls` 同族语言**：
+
+1. **黑曜石板与 45° 双层细古铜框（`theme.json` + `PaperPanel.ts` + `ButtonPresentation.ts`）**：所有通用面板、详情牌与按钮统一为对称 45° 斜切八角黑曜石底（`#232127`）配外层哑光古铜线（`#A68B65`）与内缩细铜衬线（`#6B5A46`）。不挪用卡牌专属语义的窗帘、条件菱形与体力火焰作普通面板装饰。
+2. **四档按钮层级与对比度保证**：取消 `#C7A779` 实心土黄黑字块；主按钮（`primary`，含确认行动、已选入场档位与已选页签）改为古铜黑曜暖底 `#382C21` + 亮古铜双框 `#D9BA82` + 两侧内向微铜角饰 + 暖象牙宋体字 `#F7EEDB`；次按钮（`secondary`）为 `#232127` 黑曜石底 + `#8C765A` 暗铜边；安静按钮（`quiet`）与危险按钮（`danger` `#3B2223` + `#AB6B60`）保持同族切角，且全状态通过 `>= 4.5:1` 文本对比度单测（`tests/button-style.test.cjs`）。
+3. **三处顶栏与入口铭牌统一（`GateCampLayout.ts` + `ExpeditionBar.ts` + `StatusBarBattle.ts` + `CampAtmosphere.ts`）**：主界面营地顶栏、羊皮地图探索顶栏与越肩战斗顶栏统一采用 `#17161B` 黑曜石楣、顶底双层细古铜嵌线、垂直短铜分隔线与中心渐细铜针饰；主界面五处入口由尖六角蓝黑签统一为 45° 切角黑曜古铜牌，其中 `进入迷宫` 采用双框与侧边铜角饰突出主行动。
+4. **遗留异构弹窗与内页清理（`LabyrinthInterface.ts` + `CampfirePanel.ts` + `EntrySelection.ts`）**：全界面 `Label` 统一套用思源宋体衬线族（`Noto Serif SC`）；运行时停用 `SettingsPopup`、`BattlePilePopup` 的浅灰紫 `InsetTablet` 贴图与 `RestScreen` 营火四选项的浅灰紫 `Nameplate` 贴图，全部替换为同族黑曜细古铜面板与铭牌；营地技能树、守门人商店与物资仓库三页右上角 `< 返回营地` 及右侧详情牌、按钮样式完全拉齐（保留技能板粉笔印记、羊皮卷地图与翻页手记各自的物理载体）。
+
+## 2026-12-20 · 主界面（星光营地）整屏配色评审（草案，待选）
+
+- 项目：The end
+- 日期：2026-12-20（Asia/Shanghai）
+- 状态：草案待选（仅交付评审图与离线对照页，未改动 `assets/` 原生场景、代码与运行贴图）
+- 关联路径：`docs/designs/ui/camp-palette/`；确认后将对应更新 `assets/ashen-labyrinth/interface/starlit-*.png`、`assets/game/presentation/ui/GateCampLayout.ts`、`assets/game/presentation/effects/CampAtmosphere.ts` 与 `assets/ashen-labyrinth/interface/theme.json`
+
+用户要求整屏统一重定主界面配色（含外墙与星空、方尖碑与近景物件受光、顶栏与五个六角入口标牌）并多出几版对照。本轮锁定已确认的 `D1` 外墙、`1＋` 门高构图及整屏明度基准（平均明度控制在 `0.258–0.263`，与 `00` 现稿 `0.2605` 持平，单独隔离色相与冷暖关系），保留 `00` 现稿作对照，提供 `A–F` 六组整屏配色方案及纯景底图：
+
+[交互评审页（含手牌模板同屏、滑动比对现稿、UI 显隐与标牌悬停试配）](camp-palette/index.html) · [七图与手牌模板总览合页](../../../output/designs/ui/camp-palette/sheet.png)
+
+| 编号 | 方案 | 墙体与夜空基调 | 方尖碑与近景受光 | 顶栏与入口标牌（常态 / 悬停） | 设计取向 |
+| --- | --- | --- | --- | --- | --- |
+| [00](../../../output/designs/ui/camp-palette/00-ui.png) | 现稿对照 | 冷钢蓝石墙 `#47556F` / 深靛夜空 `#121A2D` | 暖橙琥珀光 `#F0B978`、紫褐垂布 `#4A3649` | 深蓝黑 `#0D1019` + 亮黄铜边 `#DCB782` / 暖褐 `#433128` | 当前分支临时试配基准 |
+| [A](../../../output/designs/ui/camp-palette/A-ui.png) | 玄石旧铜 | 黑曜石炭灰墙 `#5A575F` / 阅读暗底色系 `#252328` | 沉灯旧金内光 `#D9BA82`、普通档烟灰垂布 `#575258` | 暗石板 `#1D1B20` + 哑光旧铜 `#C9AC7A` / 古铜褐 `#3B3129` | 严格对齐定稿手牌模板 |
+| [B](../../../output/designs/ui/camp-palette/B-ui.png) | 烟紫余烬 | 灰紫褐砂岩 `#625768` / 深紫暮夜 `#1F1926` | 余烬暖杏柔光 `#F0BE86`、暗绯旧布 `#5B3B47` | 紫褐石底 `#231C29` + 暖赭金边 `#D3B286` / 暗酒褐 `#48323B` | 强化返营松一口气的暖意 |
+| [C](../../../output/designs/ui/camp-palette/C-ui.png) | 雾青星银 | 低饱和青灰板岩 `#52606B` / 深青墨夜 `#13191F` | 星辉雾青内光 `#96B8CE`、深青亚麻 `#374651` | 深青石底 `#131A21` + 雾青银边 `#9EBAC9` / 青slate `#22323E` | 呼应稀有档雾灰青的克制冷夜 |
+| [D](../../../output/designs/ui/camp-palette/D-ui.png) | 苍苔古碑 | 风化苍青石 `#505A55` / 墨青夜影 `#141A19` | 蜂蜡柔和碑光 `#E8CE99`、灰绿旧布 `#3C4741` | 墨青石底 `#161D1B` + 哑光古铜 `#C5AE80` / 暗苔褐 `#2D362C` | 荒原古碑质感，长时游玩最护眼 |
+| [E](../../../output/designs/ui/camp-palette/E-ui.png) | 残暮灰金 | 暖砂灰外墙 `#655E59` + 天际灰金残霞雾带 `#8E7E70` | 温润白金碑光 `#F0D5A6`、深廊冷邃 `#151419` | 深砂炭底 `#211D1C` + 暖铜细边 `#CFA97B` / 暖砂褐 `#43342A` | 门外微光将夜对比门内未知深渊 |
+| [F](../../../output/designs/ui/camp-palette/F-ui.png) | 墨曜赤铜 | 深黑曜铁岩 `#4A4950` / 暗铁深廊 `#121216` | 沉灯赤古铜暖焰 `#E8A76E`、铁锈褐布 `#4E3432` | 黑曜铁底 `#151418` + 锻铁赤铜 `#CC976A` / 赤褐 `#3F2923` | 呼应手牌左上沉灯余火与锻铁感 |
+
+待用户选定主色调（或指定跨方案混搭，如某版墙色配另一版碑光/标牌）后，再单独做明暗微调或同步产出横屏、方形、超宽、竖屏四张 `starlit-*.png` 与原生 UI 参数。
+
 ## 2026-12-20 · 四面骰分支接入
 
 D1 外墙、1＋ 门高与星空已接入 `GateCampScreen.prefab`，照明保留方尖碑内光。采用暖色仅照近处物件的 B 稿。技能板随窗口比例切换，商店窗外与营地同为星夜。入口绑定保留五个原有动作。画面、控件和验证范围见[分支说明](../four-suit-rebuild.md)。下文的未接入状态仅指当轮记录。
 
 ## 2026-12-20 · 入口选定 1＋（构图已确认）
 
-The end · 营地主界面。用户确认 D1 外墙高度与[1＋ 门洞](camp-oblique/door/h1b.png)组合。左上保留夜空，远处首道石梁仍可见，门内转角留一线光，方尖碑自身发光。以[灰阶星空](camp-oblique/door/n1b.png)作试光参照。接入时对应 `assets/prefabs/screens/GateCampScreen.prefab` 和 `assets/game/presentation/ui/GateCampLayout.ts`。下方旧版本保留作设计过程记录。
+The end · 营地主界面。用户确认 D1 外墙高度与[1＋ 门洞](../../../output/designs/ui/camp-oblique/door/h1b.png)组合。左上保留夜空，远处首道石梁仍可见，门内转角留一线光，方尖碑自身发光。以[灰阶星空](../../../output/designs/ui/camp-oblique/door/n1b.png)作试光参照。接入时对应 `assets/prefabs/screens/GateCampScreen.prefab` 和 `assets/game/presentation/ui/GateCampLayout.ts`。下方旧版本保留作设计过程记录。
 
 ## 2026-12-20 · D1 外墙与星空下的入口（外墙已选，门高待选）
 
-The end · 营地主界面。用户选定 [D1 外墙](camp-oblique/height/d1.png)，以便在左上角表现夜晚星空，同时希望把门口再抬高一点。保留外墙走势、入口前的台阶和平台、门左的细石边、斜向视点与营地陈设，调高第一道门梁及承托石块，比较门内的纵深。方尖碑自行发光，不放火把。
+The end · 营地主界面。用户选定 [D1 外墙](../../../output/designs/ui/camp-oblique/height/d1.png)，以便在左上角表现夜晚星空，同时希望把门口再抬高一点。保留外墙走势、入口前的台阶和平台、门左的细石边、斜向视点与营地陈设，调高第一道门梁及承托石块，比较门内的纵深。方尖碑自行发光，不放火把。
 
-[四档白模](camp-oblique/door/white.png) · [四档灰阶星空](camp-oblique/door/night.png) · [含原稿的门洞局部](camp-oblique/door/doors.png) · [切换光照与门高](camp-oblique/door/index.html)
+[四档白模](../../../output/designs/ui/camp-oblique/door/white.png) · [四档灰阶星空](../../../output/designs/ui/camp-oblique/door/night.png) · [含原稿的门洞局部](../../../output/designs/ui/camp-oblique/door/doors.png) · [切换光照与门高](camp-oblique/door/index.html)
 
 | 版本 | 白模中门洞净高的相对变化 | 观察 |
 | --- | --- | --- |
-| [D1 原稿](camp-oblique/height/d1.png) | 基准 | 完整门楣。另制[原门高试光](camp-oblique/door/n0.png)作近似夜景对照。 |
-| [1](camp-oblique/door/h1.png) | 约 +9% | 小幅提升，门楣的形状保留最多。 |
-| [1＋](camp-oblique/door/h1b.png) | 约 +13% | 最近的石梁仍有厚度，[夜景中](camp-oblique/door/n1b.png)能分清内梁与转角。优先评审，尚未确认。 |
-| [2](camp-oblique/door/h2.png) | 约 +32% | 门柱向上延伸，首道横梁大部分超出画框。 |
-| [3](camp-oblique/door/h3.png) | 约 +44% | 首道梁几乎离开画面，视线更多落在深处的内梁。 |
+| [D1 原稿](../../../output/designs/ui/camp-oblique/height/d1.png) | 基准 | 完整门楣。另制[原门高试光](../../../output/designs/ui/camp-oblique/door/n0.png)作近似夜景对照。 |
+| [1](../../../output/designs/ui/camp-oblique/door/h1.png) | 约 +9% | 小幅提升，门楣的形状保留最多。 |
+| [1＋](../../../output/designs/ui/camp-oblique/door/h1b.png) | 约 +13% | 最近的石梁仍有厚度，[夜景中](../../../output/designs/ui/camp-oblique/door/n1b.png)能分清内梁与转角。优先评审，尚未确认。 |
+| [2](../../../output/designs/ui/camp-oblique/door/h2.png) | 约 +32% | 门柱向上延伸，首道横梁大部分超出画框。 |
+| [3](../../../output/designs/ui/camp-oblique/door/h3.png) | 约 +44% | 首道梁几乎离开画面，视线更多落在深处的内梁。 |
 
 **测量和试光。** 按白模图上门槛到中央楔石下缘的垂直距离估算，原稿约 328 像素，依次约 356、370、434、472 像素。仅供看图判断。灰阶夜景另行试光，局部位置、雾和星点有细微差异。左上方暂用斜向星带，门内保留一线折返的地面光，近处靠碑光照清书、天平和箱包。光照强弱、星空密度及最终上色尚未确定。
 
@@ -28,34 +65,34 @@ The end · 营地主界面。用户选定 [D1 外墙](camp-oblique/height/d1.png
 
 ## 2026-12-20 · D 石梁深廊的高度与左墙（已选基础，修订待选）
 
-The end · 营地主界面。用户选择[D 原稿](camp-oblique/d.png)作为本轮基础，要求提高迷宫、简化入口左墙的折线，继续比较白模。原稿门楣已贴近画面顶边，本轮从门后延伸外围高墙，门洞、逐层退远的横梁、亮处转角和入口前的宽阶保持原构图。左侧方尖碑继续由碑体自身发光。
+The end · 营地主界面。用户选择[D 原稿](../../../output/designs/ui/camp-oblique/d.png)作为本轮基础，要求提高迷宫、简化入口左墙的折线，继续比较白模。原稿门楣已贴近画面顶边，本轮从门后延伸外围高墙，门洞、逐层退远的横梁、亮处转角和入口前的宽阶保持原构图。左侧方尖碑继续由碑体自身发光。
 
-[三档高度与原稿](camp-oblique/height/height.png) · [左墙与碑尖局部](camp-oblique/height/left-wall.png) · [单图切换与按住对照](camp-oblique/height/index.html)
+[三档高度与原稿](../../../output/designs/ui/camp-oblique/height/height.png) · [左墙与碑尖局部](../../../output/designs/ui/camp-oblique/height/left-wall.png) · [单图切换与按住对照](camp-oblique/height/index.html)
 
 | 版本 | 观察重点 |
 | --- | --- |
-| [D0](camp-oblique/height/d0.png) | 沿用原高度，将门左双层折线收为一道顺透视延伸的细石边，保留墙脚分块。 |
-| [D1](camp-oblique/height/d1.png) | 略微抬高，近处墙顶仍在碑尖下方，左上方保留大片天空。 |
-| [D2](camp-oblique/height/d2.png) | 墙面升至碑尖之上。初稿有一道石缝与碑尖相接，缩小时两者容易连成一体。 |
-| [D2 修](camp-oblique/height/d2r.png) | 沿用 D2 的高度，清理碑尖背后的石缝，让轮廓更完整。建议优先评审这一档。 |
-| [D3](camp-oblique/height/d3.png) | 高墙大幅超出画面，向左延伸至雾中。尺度感最强，营地上方的天空也最窄。 |
+| [D0](../../../output/designs/ui/camp-oblique/height/d0.png) | 沿用原高度，将门左双层折线收为一道顺透视延伸的细石边，保留墙脚分块。 |
+| [D1](../../../output/designs/ui/camp-oblique/height/d1.png) | 略微抬高，近处墙顶仍在碑尖下方，左上方保留大片天空。 |
+| [D2](../../../output/designs/ui/camp-oblique/height/d2.png) | 墙面升至碑尖之上。初稿有一道石缝与碑尖相接，缩小时两者容易连成一体。 |
+| [D2 修](../../../output/designs/ui/camp-oblique/height/d2r.png) | 沿用 D2 的高度，清理碑尖背后的石缝，让轮廓更完整。建议优先评审这一档。 |
+| [D3](../../../output/designs/ui/camp-oblique/height/d3.png) | 高墙大幅超出画面，向左延伸至雾中。尺度感最强，营地上方的天空也最窄。 |
 
 **评审范围。** 均为 1672 × 941 的二维白模概念图。相机与物件布局基本一致，局部边缘、分缝和雾气略有差别。对照页已检查桌面、手机竖屏和横屏布局、按住对照与方向键切换。未上色，未修改 `assets/prefabs/screens/GateCampScreen.prefab`、`assets/game/presentation/ui/GateCampLayout.ts` 或 `assets/game/presentation/ui/UiActionRouter.ts`。
 
 ## 2026-12-20 · 从营地斜望迷宫入口（白模评审，待选）
 
-The end · Pink/Cocos。用户提供的[布局原图](camp-oblique/reference.png)用于确定大致位置。视点靠近左侧矮墙，日志、天平和仓箱聚在近处，穿过两段宽阶和平台到达右上方的迷宫。保留开阔的前场，避免独木桥。迷宫外荒芜安静，回营后可以安心整备。原图的夜色、火光和建筑形制未获确认。前一轮正面布局及各子项选择保留在下方，供历史对照。
+The end · Pink/Cocos。用户提供的[布局原图](../../../output/designs/ui/camp-oblique/reference.png)用于确定大致位置。视点靠近左侧矮墙，日志、天平和仓箱聚在近处，穿过两段宽阶和平台到达右上方的迷宫。保留开阔的前场，避免独木桥。迷宫外荒芜安静，回营后可以安心整备。原图的夜色、火光和建筑形制未获确认。前一轮正面布局及各子项选择保留在下方，供历史对照。
 
 **本轮已明确的要求。** 取消火把及安装件，由方尖碑自身发光。先评审空间和迷宫造型，再讨论上色。门外不摆实际商品和具体技能。四版均以近似机位和相同前景呈现，碑面试用柔和内光与分枝线条，亮度、符号和门内光照都留待后续评审。
 
-[全景对照](camp-oblique/compare.png) · [入口细看](camp-oblique/gates.png) · [切换单图与布局原图](camp-oblique/index.html)
+[全景对照](../../../output/designs/ui/camp-oblique/compare.png) · [入口细看](../../../output/designs/ui/camp-oblique/gates.png) · [切换单图与布局原图](camp-oblique/index.html)
 
 | 白模 | 从台阶上能看见什么 | 评审关注点 |
 | --- | --- | --- |
-| [A 高墙窄门](camp-oblique/a.png) | 高墙隐入雾中，深色窄门在台阶尽头 | 尺度强，门后路径难以辨认 |
-| [B 错墙折道](camp-oblique/b.png) | 两面墙错开，露出第一处转角 | 能读出走向，外墙下半部较空 |
-| [C 弧墙回廊](camp-oblique/c.png) | 多层弧墙围合，通道向右绕行 | 轮廓流畅，连续弧线容易显得现代 |
-| [D 石梁深廊](camp-oblique/d.png) | 多道横梁依次退远，路面在内墙左侧露出一线亮处 | 纵深清楚，外墙大折边与碑体的主次还可调整 |
+| [A 高墙窄门](../../../output/designs/ui/camp-oblique/a.png) | 高墙隐入雾中，深色窄门在台阶尽头 | 尺度强，门后路径难以辨认 |
+| [B 错墙折道](../../../output/designs/ui/camp-oblique/b.png) | 两面墙错开，露出第一处转角 | 能读出走向，外墙下半部较空 |
+| [C 弧墙回廊](../../../output/designs/ui/camp-oblique/c.png) | 多层弧墙围合，通道向右绕行 | 轮廓流畅，连续弧线容易显得现代 |
+| [D 石梁深廊](../../../output/designs/ui/camp-oblique/d.png) | 多道横梁依次退远，路面在内墙左侧露出一线亮处 | 纵深清楚，外墙大折边与碑体的主次还可调整 |
 
 **功能对应仅供评审。** 拟用方尖碑表示成长（`camp-skills`）、空天平表示交易（`camp-keeper`）、书册表示日志（`camp-journal`）、箱包表示仓库（`camp-warehouse`），远处通道对应出发（`camp-gate`）。图中的物件与游戏点击范围尚未绑定。左侧书册与天平距离较近，选定方向后需复查缩小状态的辨识度。
 
@@ -63,7 +100,7 @@ The end · Pink/Cocos。用户提供的[布局原图](camp-oblique/reference.png
 
 ## 2026-12-18 · 门前营地的日志、仓库与铺地（已选 P3＋G2）
 
-The end 的营地首屏沿用 L3 门楣与 02 悬牌。以[原稿](camp-stations/preview.png)为参照，[物件 P1–P3](camp-foreground/index.html#props)按周边用具由少到多排列，[铺地 G1–G3](camp-foreground/index.html#ground)依次比较大块错缝、两侧折边和弧形拼接。用户确认[整屏组合](camp-foreground/index.html#final)采用 P3 成组物件与 G2 两侧折边铺地。P2＋G1 仅作历史对照。
+The end 的营地首屏沿用 L3 门楣与 02 悬牌。以[原稿](../../../output/designs/ui/camp-stations/preview.png)为参照，[物件 P1–P3](camp-foreground/index.html#props)按周边用具由少到多排列，[铺地 G1–G3](camp-foreground/index.html#ground)依次比较大块错缝、两侧折边和弧形拼接。用户确认[整屏组合](camp-foreground/index.html#final)采用 P3 成组物件与 G2 两侧折边铺地。P2＋G1 仅作历史对照。
 
 - 左前景整张书桌、羽笔、书签、书页、散页和桌下书册指向 `camp-journal`。任务与进度仅在玩家主动翻开日志后显示，主页面不显示任务正文。
 - 右前景主箱、锁扣、提环、箱座垂布、周转箱与卷毯指向 `camp-warehouse`。锁孔不表示功能受限。保留原有物资卡和遗物分页，不显示箱内具体内容。
@@ -75,21 +112,21 @@ The end 的营地首屏沿用 L3 门楣与 02 悬牌。以[原稿](camp-stations
 
 用户明确要求营地主页面不放实际商品和实际技能。主页面也不放具体商品或技能图标、价签、真实技能连线、数量、库存与学习状态。整座摊位为单一入口。左侧进入技能树，右侧进入遗物商店，进店后仍可交谈。打开各自页面之后才按现有规则显示具体内容。保留 02 前庭与 L3 门楣。用户选定[02 悬牌](camp-stations/index.html#study)。左侧直檐配树形标记，右侧弧形布棚配天平悬牌。
 
-[底图](camp-stations/clean.png)独立于标记，离线预览不读取技能、商品或存档数据。原生接入时需分别核对 `GateCampScreen.prefab`、`GateCampLayout.ts` 的显示位置和感应范围，沿用 `assets/game/presentation/ui/UiActionRouter.ts` 的 `camp-skills`、`camp-keeper`。不增加主页面交易或学习操作。
+[底图](../../../output/designs/ui/camp-stations/clean.png)独立于标记，离线预览不读取技能、商品或存档数据。原生接入时需分别核对 `GateCampScreen.prefab`、`GateCampLayout.ts` 的显示位置和感应范围，沿用 `assets/game/presentation/ui/UiActionRouter.ts` 的 `camp-skills`、`camp-keeper`。不增加主页面交易或学习操作。
 
 ## 2026-12-17 · 迷宫外庭，F1 石坪与 F2 宽阶组合（已选 02 · 两段宽阶）
 
-玩家确认采用 [02 · 两段宽阶](camp-whitebox/02.png) 的评审后白模。保留低视角巨墙、开阔石坪和两侧营地物件。两段宽阶各 10 级，中间一处平台，集中在迷宫入口前。后续建筑和画风设计以此布局为基准，正式贴图与游戏接入另行评审。
+玩家确认采用 [02 · 两段宽阶](../../../output/designs/ui/camp-whitebox/02.png) 的评审后白模。保留低视角巨墙、开阔石坪和两侧营地物件。两段宽阶各 10 级，中间一处平台，集中在迷宫入口前。后续建筑和画风设计以此布局为基准，正式贴图与游戏接入另行评审。
 
 The end 营地主页面。用户要求保留 F1 的开阔感，宽阶只放在靠近迷宫入口处。三版锁定低视角、巨墙与营地四件物品，连续石坪上不设桥梁或狭窄边栏。全部为未染色 Blender 白模。门洞、台阶和点击范围随几何同步变化。
 
-[交互评审页](camp-whitebox/index.html#02) · [同机位局部对照](camp-whitebox/threshold-detail.png) · [F1 原稿](camp-whitebox/F1.png) · [F2 原稿](camp-whitebox/F2.png)
+[交互评审页](camp-whitebox/index.html#02) · [同机位局部对照](../../../output/designs/ui/camp-whitebox/threshold-detail.png) · [F1 原稿](../../../output/designs/ui/camp-whitebox/F1.png) · [F2 原稿](../../../output/designs/ui/camp-whitebox/F2.png)
 
 | 方案 | 门前几何 | 主要取舍 |
 | --- | --- | --- |
-| [01 一段浅阶](camp-whitebox/01.png) | 12 级，贴近入口 | 石坪最开阔，巨门与地面的距离最短 |
-| [02 两段宽阶](camp-whitebox/02.png) | 两段各 10 级，一处平台 | 保留 F1 的大块前庭，门前有明确高差。已选为后续布局基准 |
-| [03 三段高阶](camp-whitebox/03.png) | 三段各 8 级，两处平台 | 入口更高，台阶更醒目，前庭仍可横向通行 |
+| [01 一段浅阶](../../../output/designs/ui/camp-whitebox/01.png) | 12 级，贴近入口 | 石坪最开阔，巨门与地面的距离最短 |
+| [02 两段宽阶](../../../output/designs/ui/camp-whitebox/02.png) | 两段各 10 级，一处平台 | 保留 F1 的大块前庭，门前有明确高差。已选为后续布局基准 |
+| [03 三段高阶](../../../output/designs/ui/camp-whitebox/03.png) | 三段各 8 级，两处平台 | 入口更高，台阶更醒目，前庭仍可横向通行 |
 
 选择入口先展示入场方案。主热区覆盖门洞与阶面，前庭平地保持空白，不触发操作。白模评审页仅展示用途。门前几何由 Blender 投影到 1536 × 1152 的原图，再写入 [layout.js](camp-whitebox/layout.js)。游戏原生接入仍需独立确认。既有场景、数值、卡牌、地图与五个操作语义保持不变。
 
@@ -97,7 +134,7 @@ The end 营地主页面。用户要求保留 F1 的开阔感，宽阶只放在�
 
 适用 The end 的门前营地主页面。保留低视角巨墙，玩家位于迷宫之外。用户要求比较取消独木桥后的构图，全部用无贴图、无染色灰阶白模。前景中央不放菜单。玩家看见门内退深的空间，左右分别看见技能分支、遗物商摊，近处是可翻阅的日志和带锁的仓箱。
 
-[三版交互对照](camp-whitebox/index.html#F2) · [F1 石坪](camp-whitebox/F1.png) · [F2 宽阶](camp-whitebox/F2.png) · [F3 前庭](camp-whitebox/F3.png)
+[三版交互对照](camp-whitebox/index.html#F2) · [F1 石坪](../../../output/designs/ui/camp-whitebox/F1.png) · [F2 宽阶](../../../output/designs/ui/camp-whitebox/F2.png) · [F3 前庭](../../../output/designs/ui/camp-whitebox/F3.png)
 
 | 方案 | 设计与取舍 |
 | --- | --- |

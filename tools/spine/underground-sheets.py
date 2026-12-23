@@ -46,7 +46,8 @@ def sheets():
         picture.paste(image, (center-image.width//2, top+264-image.height), image)
         ink.text((center, top+284), label, font=title, fill='#eadcc7', anchor='mt')
     ink.line((35, 356, 1485, 356), fill='#645864')
-    picture.save(ART / 'preview/underground-bestiary.jpg', quality=93, subsampling=0)
+    (ROOT / 'output' / ART.relative_to(ROOT) / 'preview').mkdir(parents=True, exist_ok=True)
+    picture.save((ROOT / 'output' / ART.relative_to(ROOT) / 'preview') / 'underground-bestiary.jpg', quality=93, subsampling=0)
 
 
 if __name__ == '__main__':

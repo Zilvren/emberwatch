@@ -1,0 +1,71 @@
+:root{
+    color-scheme:dark;--paper:#17161a;--bone:#f3e9d9;--bronze:#d4b684;--line:#51463d;
+    --quiet:#b7aa9b;--serif:"Noto Serif SC","Source Han Serif SC",STSong,SimSun,serif;
+    background:var(--paper);color:var(--bone);font:15px/1.6 "Microsoft YaHei",sans-serif
+}
+*{box-sizing:border-box}
+body,h1,h2,p,figure{margin:0}
+main{width:min(96%,1760px);margin:0 auto 32px}
+nav,.options,.help,header,footer,header>div,.buttons{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap
+}
+.buttons{gap:3px}
+nav{padding:16px 0;border-bottom:1px solid var(--line)}
+.options{padding-block:15px}
+a{color:var(--bronze);text-decoration:none}
+button{font:inherit;color:#c9beb2;cursor:pointer;padding:6px 14px;background:none;
+       border:1px solid transparent;border-radius:4px}
+button:focus-visible,button:hover,a:hover{color:#f6e4c7;border-color:#92744f}
+button[aria-pressed=true],#save{color:#f3debb;background:#2e2926;border-color:#8c7451}
+#save:hover{background:#41362a}
+button:disabled{opacity:.4;cursor:default}
+input{accent-color:var(--bronze)}
+label,.help,#status{color:var(--quiet);font-size:14px}
+.help{padding-block:15px}
+#window{overflow:hidden;position:relative}
+article{width:1760px;position:absolute;top:0;left:0;transform-origin:0 0;
+    padding:31px 46px 22px;font:20px/1.5 var(--serif);
+    background:radial-gradient(ellipse at 50% 22%,#2c2b2e,#201f24 69%,#1b1a1f);
+    border:1px solid #464044}
+header{padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:19px}
+header>div{gap:23px}
+header i{background:#776449;width:1px;height:23px}
+.mark{font:22px Georgia,serif;color:var(--bronze);letter-spacing:.19em}
+h1{font-size:30px;letter-spacing:.045em}
+header p,footer{color:#c7b8a5;font-size:19px}
+footer{padding-top:18px;border-top:1px solid var(--line);margin-top:23px}
+footer em{color:var(--bronze);font-style:normal;letter-spacing:.04em}
+#lineup{display:flex;gap:14px;align-items:center;justify-content:space-between}
+figure{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+canvas{display:block}
+figure>canvas{filter:drop-shadow(0 9px 7px #0004)}
+figcaption{display:flex;align-items:baseline;justify-content:center;gap:16px}
+figcaption b,.stamp b{font:28px Georgia,"Times New Roman",serif;letter-spacing:.03em;
+    font-variant-numeric:lining-nums;color:var(--bronze)}
+figcaption span{font:600 23px var(--serif)}
+[data-pick]{cursor:zoom-in}
+[data-pick]:focus-visible{outline:1px solid var(--bronze)}
+[data-pick]:hover figcaption span{color:var(--bronze)}
+article[data-view="craft"] #lineup{display:grid;gap:10px 14px;grid-template-columns:142px 1fr 1fr 1.3fr 2.13fr}
+.stamp{display:flex;flex-direction:column;align-items:start;gap:5px}
+.stamp span{font-size:20px;color:#d1c1a9}
+.close{border-radius:4px;background:#1c1b20;outline:1px solid var(--line);overflow:hidden}
+.close canvas{width:100%;height:auto}
+article[data-view="types"] figcaption b,article[data-view="suits"] figcaption b{font:21px var(--serif)}
+.column{text-align:center;font-size:18px;letter-spacing:.04em;color:var(--quiet)}
+article[data-view="inspect"] #lineup{display:flex;justify-content:center;gap:69px}
+aside{display:grid;gap:19px;width:855px}
+aside figcaption{font-size:20px;justify-content:flex-start;color:var(--bronze)}
+aside canvas{max-width:100%;border-radius:4px;outline:1px solid #514941}
+article[data-view="inspect"] figure{gap:0}
+article[data-view="inspect"] footer{margin-top:16px}
+body.shot nav,body.shot .options,body.shot .help,body.shot #status{display:none}
+body.shot main{margin:0;width:1760px}
+body.original #lineup{outline:1px solid var(--line)}
+#window.zoom{position:fixed;inset:0;overflow:auto;z-index:9;background:#131217f5;cursor:zoom-out}
+#window.zoom #plate{display:none}
+#window.zoom canvas{margin:20px auto}
+@media(max-width:1080px){nav,.options{justify-content:center}nav .buttons{order:2;flex-basis:100%}
+    .buttons{justify-content:center}button{padding:5px 9px}.help{font-size:13px}}
+@media(max-width:600px){nav,.options{gap:6px;padding:8px 0}body{font-size:13px}
+    button{padding:4px 8px}.help a{display:none}}

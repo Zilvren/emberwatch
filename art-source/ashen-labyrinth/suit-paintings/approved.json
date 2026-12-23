@@ -1,0 +1,62 @@
+{
+  "16": {
+    "file": "同花绝杀.png",
+    "sha256": "e1fdc44024b903dbf6b1c9086ce1b2b05635604fc74b2b2c6f6327bd80d2dac1"
+  },
+  "19": {
+    "file": "稳守.png",
+    "sha256": "9c6e1762e97dcab67f13fdc28cedfe99253d8d42e7244ad0c929add67cb42563"
+  },
+  "35": {
+    "file": "双面王牌.png",
+    "sha256": "cb7573d026bb12fa97df154199a70da8f0e5a28d9e2478304681d7f9cb2e1bc2"
+  },
+  "48": {
+    "file": "飞轮.png",
+    "sha256": "150019db1f226879065e902dab3d33f2a48a7131c191ac5c3d2f60f2d59e7d3c"
+  },
+  "56": {
+    "file": "墨染.png",
+    "sha256": "c6c5fe4d103e943eac88c34a537ea19f229ca9ae2670225a672647eedbf3d620"
+  },
+  "59": {
+    "file": "下注.png",
+    "sha256": "2a5328a1d56f1c6943f44e90119c31d8d996daa6bb39dcb1d49c4d4acae7e48c"
+  },
+  "B1": {
+    "file": "打击.png",
+    "sha256": "560c1d80ec282de7a867a2bfa7ae6edefbf987910388cfc712b4cc50eb50b4fe"
+  },
+  "B2": {
+    "file": "防御.png",
+    "sha256": "13a0f1b57adf122404219c7814d9fc16fce5dc1ebc0eec164d5daa082feac71d"
+  },
+  "02": {
+    "file": "散牌飞掷.png",
+    "sha256": "b732b772816161cd19e352ed315f984b558cebe678aaaa26ba42331d2fb1264f"
+  },
+  "B4": {
+    "file": "起手拨骰.png",
+    "sha256": "0c456d21352ef2facfea969621c18ae5e4662d0b574bb7339aeb9e96ce4365de"
+  },
+  "B3": {
+    "file": "顺风一击.png",
+    "sha256": "15decd9f7e129fb09143e9880b3fffc86f0acfb24be978cb74e390e1c210ab0d"
+  },
+  "01": {
+    "file": "小注突袭.png",
+    "sha256": "c01b00a58a9fa4cd9861414e4e0c8b5f1b70e140f474aab6fcc4771508184159"
+  },
+  "03": {
+    "file": "筹码飞射.png",
+    "sha256": "e49288868353c8c4d23bbb09f42c96e56306c1bdeb095775bc7e692ec1a0fef3"
+  },
+  "04": {
+    "file": "同频刺击.png",
+    "sha256": "fb418583c9a4ccc67e75a85ee7403b2ddc47a4cbaa5f02e644ecf3b33a1af3f3"
+  },
+  "05": {
+    "file": "杂色突袭.png",
+    "sha256": "b55401460d8c4d5540f7d7184d5751a20b7f00c90a245b0881fa91b70da315c0"
+  }
+}

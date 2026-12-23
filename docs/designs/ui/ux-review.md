@@ -1,14 +1,44 @@
 # The end UX 与画面复核
 
+## 2026-12-20 · 四面骰 V2.15 实机界面复核
+
+The end · 21:36 北京时间的 Pink/Cocos Web Desktop 导出。状态为实机观察已记录，改进建议待评审。未改动游戏、卡面或战斗规则。[查看 12 组对照和 44 张原图](../../../output/playwright/ui-review-20261220-2118/review/index.html) · [验证记录](../../game-studios-evidence.json) · OpenViking 图像目录 `viking://~/resources/projects/the-end/docs/ui-review-20261220/`。
+
+保留 C 越肩构图、营地五个场景入口和定稿卡面。当前手牌已经整张展开。先修遮挡、空值和提示重叠，再让玩家在出牌前看到收益与代价、在确认奖励前看清选项。白模与未定美术不列为缺陷。
+
+场景为 `assets/TheEnd.scene`。下表的界面路径相对于 `assets/game/presentation/`，`core/` 相对于 `assets/game/`，`assets/` 相对于仓库。
+
+| 分类 | 重现和影响 | 改进及复核目标 | 排查位置 |
+| --- | --- | --- | --- |
+| 01 · 复现 · 优先修复 | [背包](../../../output/playwright/ui-review-20261220-2118/review/index.html#1-1) · 首个问号拿旧麻绳，地图打开背包，点选后移入安全箱，再重开。 点选旧麻绳后，图标和名称被实色选中框盖住。移入安全箱，负重已是 4/10，格子看着仍空。关掉重开，绳子重新出现。 | 选中时只画轮廓，保留物品与名字。移动后，目标格、详情和负重应同时指向旧麻绳。 | `cards/SupplyBagPanel.ts`、`ui/LabyrinthInterface.ts`、`assets/prefabs/ui/SupplyBagPopup.prefab` |
+| 02 · 复现 · 优先修复 | [营火](../../../output/playwright/ui-review-20261220-2118/review/index.html#2-1) · 在矿道壁炉打开整理牌组，第一张打击依次看升级和移除。 整理牌组的第一页有五个「null 打击」。升级前后、移除确认里都带着同样的字样。真正要比较的 6 和 9 反而分散在两边。 | 花色为空时省略前缀。保留两张原牌，在中间附近直写「伤害 6 → 9」，并让移除确认沿用同一个牌名。 | `ui/CampfirePanel.ts`、`core/content/SuitCards.ts` |
+| 03 · 复现 · 优先修复 | [奖励提示](../../../output/playwright/ui-review-20261220-2118/review/index.html#3-1) · 1024 × 768 拿取第一个问号奖励，390 × 844 再连续查看两份奖励。 1024 × 768 下，刚出现的「未知地点 · 找到 1 物资」压住「物资卡奖励」。在竖屏里，这行字会落到插画上，连续领取时还会横跨下一组牌。 | 把本次即时所得并入标题下的结算行。临时提示跟随奖励区域布局，上一份奖励的信息不盖住下一份。 | `GameDirector.ts`、`cards/RewardScreenPresenter.ts`、`cards/RewardLayout.ts` |
+| 04 · 战斗决策 | [战斗](../../../output/playwright/ui-review-20261220-2118/review/index.html#4-1) · 第一个问号拿趁势搅局，再进入咬线虫。第一回合拖动最左顺风一击。 顺风一击发出当令金光，同一张牌却有「绊手」警示。牌面两行都写 11 点。咬线虫的加伤条件藏在敌人说明里。瞄准时敌攻仍为 3，松手后才变成 5。 | 抬牌时把伤害写成「6 → 11 · 当令」。瞄准时在原意图旁预告「首张打出，敌攻 3 → 5」，取消就收回。金光保留原来的条件含义。 | `cards/SuitFace.ts`、`cards/SuitCardContext.ts`、`ui/EnemyIntent.ts`、`core/queries/EncounterQueries.ts` |
+| 05 · 战斗读数 | [满手读牌](../../../output/playwright/ui-review-20261220-2118/review/index.html#5-1) · 六张实战和十张原生组件样本对比。 同为 1024 × 768，实战六张手牌时还能分出完整牌面。使用原生手牌组件摆十张样本后，末张「拨云」的牌名和效果字标称大小折算约 6.4 和 5.3 像素。悬停才好读。 | 保留完整扇形，优先稳住费用、牌名和主数值的字号。牌多时让相邻牌适度让位，聚焦牌显示完整细则。用同一组十张牌检查能否快速找出目标。 | `cards/CardMotionCurves.ts`、`cards/HandPresentation.ts`、`cards/CardPresentation.ts` |
+| 06 · 选中反馈 | [奖励选择](../../../output/playwright/ui-review-20261220-2118/review/index.html#6-1) · 同一组三张奖励依次选左、中、右，每次移开指针。 依次选左、中、右，移开指针后卡框和底色只有微弱变化。下方「拿取」按钮上的牌名最可靠，但玩家得在卡和按钮之间来回看。 | 让选中的牌向上抬一点，角上保留小勾。用位置和形状表达选择，给稀有度、当令留出原来的色彩。 | `cards/RewardSelection.ts`、`cards/SelectableCard.ts`、`cards/CardPresentation.ts` |
+| 07 · 收支说明 | [初次出发](../../../output/playwright/ui-review-20261220-2118/review/index.html#7-1) · 新档选标准，支付 8 物资后进入地图。 新局持有 10，标准出发支付 8。首次进门任务自动给 3，合计 5。日志写了奖励，地图没交代这次增加，容易让人怀疑扣款。 | 在首次进门后的顶栏附近短显「入场 −8　任务 +3　现有 5」，后续不重复。保留主动翻日志的节奏。 | `ui/EntrySelection.ts`、`GameDirector.ts`、`core/SurvivalGame.ts`、`core/content/camp.json` |
+| 08 · 导航层级 | [地图](../../../output/playwright/ui-review-20261220-2118/review/index.html#8-1) · 初进第一层切到全局，另看首领后存档。 开局唯一可走的问号只多了一圈细线。远处的首领和青色裂隙醒目得多。缩到全局后，当前位置的面具、连线和墨圈一起缩小。 | 把当前位置到可走节点的短路段加粗，强化节点外围墨圈。远处首领保留地标轮廓。首领战后，把深入时的血量和安全往返步数靠近两个选择。 | `map/ParchmentOnionMap.ts`、`map/ExtractionMapViewModel.ts` |
+| 09 · 模拟触控 | [牌组与触控](../../../output/playwright/ui-review-20261220-2118/review/index.html#9-1) · 390 × 844 模拟触控打开背包、牌组、奖励和抽牌堆。 同一台模拟设备，背包铺满竖屏，牌组和抽牌堆只占画面中间一小块。奖励页仍让玩家「悬停」「左键」。桌面牌组的筛选也只剩三枚图标。 | 按可读宽度改成两列或三列，点按看完整牌。筛选显示「全部 / 基础 / 本次发现」，保留一个清楚的关闭入口。 | `cards/InventoryGrid.ts`、`cards/BattlePilePanel.ts`、`ui/PlayerControls.ts`、`core/content/texts.json` |
+| 10 · 视觉观察 | [营地与技能](../../../output/playwright/ui-review-20261220-2118/review/index.html#10-1) · 新局打开技能树，依次点固守、扎稳脚步。 营地的光先把视线带到方尖碑，出发门牌虽更大，却与普通站点的底色相近。技能树初始右侧空着，点「固守」后才知道要先学「扎稳脚步」。 | 保留 D1 石墙、1＋ 入口和现有光向。只加强出发标牌的边缘与悬停反馈。进入技能页时，右侧先展示可学的根技能，未解锁节点加小锁。 | `ui/GateCampLayout.ts`、`ui/CampFraming.ts`、`ui/CampSkillTree.ts` |
+| 11 · 内容校对 | [信息命名](../../../output/playwright/ui-review-20261220-2118/review/index.html#11-1) · 查看搜刮、首战物资及设置内生存手册。 旧麻绳这一页同时出现已收下 1 物资、角标 4 和价值 2 物资点。另一张奖励仍叫「新物资卡」。生存手册也还在介绍旧版同名牌配对。 | 明确写出「已到账 1 物资点」「负重 4」「返营可换 2 物资点」。补齐临时物品名，按当前四面骰规则更新手册。 | `assets/resources/data/cards.json`、`core/content/texts.json`、`cards/RewardScreenPresenter.ts`、`ui/ExpeditionBar.ts` |
+| 12 · 操作预期 | [操作后果](../../../output/playwright/ui-review-20261220-2118/review/index.html#12-1) · 检查下注弹窗的两类金额控件，点重开后取消。 下注面板的快捷金额会直接进入下一步，数字键只改金额草稿。设置里的回转箭头需要点开才知道会重置进度。实际有二次确认。 | 快捷金额与数字键先统一更新预览，再由「确认金额」提交。重开入口直接标「重开存档」，保留确认与取消。 | `ui/SuitConsole.ts`、`core/systems/suits/SuitWagers.ts`、`ui/PlayerControls.ts`、`ui/UiActionRouter.ts` |
+
+**核对依据**
+
+- [物品转移](../../../output/playwright/ui-review-20261220-2118/review/bag--secured.png)和[重开背包](../../../output/playwright/ui-review-20261220-2118/review/bag--reopened.png)的安全箱均为 4/10。预制体中选中框的填充透明度为 0，运行时为 255，且绘制顺序在图标和标题之后。点选前后规则状态相同，物品未丢失。营火的四处牌名则直接拼接可为空的花色。
+- [瞄准](../../../output/playwright/ui-review-20261220-2118/review/details--aim.png)和[出牌后](../../../output/playwright/ui-review-20261220-2118/review/details--after-strike.png)核对到敌方生命 27 → 16、敌攻 3 → 5。「绊手」可在敌方意图详情查到。首入迷宫的任务到账记录为 3，标准入场后结余 10 − 8 + 3 = 5。常规地图提示由 `GameDirector.message` 收起，金额无误。
+- 奖励选项索引从 0 到 1 再到 2，按钮名称同步更新，卡面有较小的明暗变化。小窗口奖励标题与提示的垂直中心分别约为 126 与 139 像素，字形实际相压。字体大小按 Label 标称字号、节点缩放和画布比例折算，非字形笔画实测。
+- 在隔离环境复核网页导出，含常规与减少动效、鼠标、按键及浏览器模拟触控。十张牌为原生组件样本，未修改规则状态。下注面板快捷键差异按实现核对。未在真机或手柄上验收，未覆盖全部怪物、长局和结算组合。
+
 ## 2026-12-20 · 四面骰实机观察
 
 `codex/four-suit-rebuild` 使用 C 越肩构图。收起手牌保持弧度、居中牌名和统一字号，花色、当令、怪物标记按可见边宽布局。拖向后排时按该目标计算。可点左上罗盘查看规则、能力与敌人机制。地图用面具标当前位置、墨圈标可前往地点，通关后提示携带当前血量深入与营火折返。原生点击、读档与截图结果见[验证记录](../../four-suit-verification.md)。这些检查不代替玩家视觉确认。
 
 ## 2026-12-20 · 战斗采用越肩视角，主角比例选定 C
 
-The end。用户确认越肩视角，并选定 [C 版全景](battle-shoulder/C.png) 作为后续主角占屏与位置的构图基准。主角按 A 原始尺寸的 80% 呈现，持牌手与身体保持相同比例。原图和 B 档留作对照。[三版对照](battle-shoulder/index.html)默认打开 C，支持按 A、B、C 同位置切换。[A 原图](battle-shoulder/A.png)与上传文件逐字节一致。[B](battle-shoulder/B.png) 与 [C](battle-shoulder/C.png) 以画面左下角为共同基准，主角连同手中卡牌等比缩至 90% 和 80%。固定火盆、敌人和界面，补齐原本遮住的石墙、地面和衣料。对照用图保留参考中的四张牌，不改变游戏规则或已定稿的手牌模板。
+The end。用户确认越肩视角，并选定 [C 版全景](../../../output/designs/ui/battle-shoulder/C.png) 作为后续主角占屏与位置的构图基准。主角按 A 原始尺寸的 80% 呈现，持牌手与身体保持相同比例。原图和 B 档留作对照。[三版对照](battle-shoulder/index.html)默认打开 C，支持按 A、B、C 同位置切换。[A 原图](../../../output/designs/ui/battle-shoulder/A.png)与上传文件逐字节一致。[B](../../../output/designs/ui/battle-shoulder/B.png) 与 [C](../../../output/designs/ui/battle-shoulder/C.png) 以画面左下角为共同基准，主角连同手中卡牌等比缩至 90% 和 80%。固定火盆、敌人和界面，补齐原本遮住的石墙、地面和衣料。对照用图保留参考中的四张牌，不改变游戏规则或已定稿的手牌模板。
 
-[左侧局部对照](battle-shoulder/compare.png)与三张 1344 × 756 全景图对应区域的像素一致。B 的手肘与第一张牌仍有间隙，C 的手肘更接近第一张牌的费用标记。后续按 C 核对出牌动作和手牌遮挡。人物造型与光色另审。仅做构图对照，未修改原生资源或战斗逻辑。[制作记录](battle-shoulder/production.md)包含对照方法与验证范围。原生布局见 `assets/game/presentation/ui/TideBattleLayout.ts` 和 `assets/prefabs/screens/BattleScreen.prefab`。
+[左侧局部对照](../../../output/designs/ui/battle-shoulder/compare.png)与三张 1344 × 756 全景图对应区域的像素一致。B 的手肘与第一张牌仍有间隙，C 的手肘更接近第一张牌的费用标记。后续按 C 核对出牌动作和手牌遮挡。人物造型与光色另审。仅做构图对照，未修改原生资源或战斗逻辑。[制作记录](battle-shoulder/production.md)包含对照方法与验证范围。原生布局见 `assets/game/presentation/ui/TideBattleLayout.ts` 和 `assets/prefabs/screens/BattleScreen.prefab`。
 
 ## 2026-12-20 · 战斗越肩构图与侧视布局（选定视角前的评审）
 
@@ -42,17 +72,17 @@ The end 的 [A 至 F 光影试稿](camp-lighting/index.html#all)基于同一张 
 
 ## 2026-12-18 · 营地前景已选 P3＋G2
 
-用户选择[成组物件与两侧折边铺地](camp-foreground/p3-g2.png)。在[离线预览](camp-foreground/index.html#final)复核 1440 × 900、1024 × 768 和 390 × 844 三个窗口。散页、羽笔与下层书册均指向日志，卷毯、周转箱、垂布和主箱均指向仓库。卷毯与商店之间的空隙不触发操作。五个入口按原图整像素采样无重叠。保留原生场景，未做整局测试。
+用户选择[成组物件与两侧折边铺地](../../../output/designs/ui/camp-foreground/p3-g2.png)。在[离线预览](camp-foreground/index.html#final)复核 1440 × 900、1024 × 768 和 390 × 844 三个窗口。散页、羽笔与下层书册均指向日志，卷毯、周转箱、垂布和主箱均指向仓库。卷毯与商店之间的空隙不触发操作。五个入口按原图整像素采样无重叠。保留原生场景，未做整局测试。
 
 ### 早期 P2＋G1 对照记录
 
-The end，工作区基于 `dd05ff0`。以已选 02 悬牌整屏为参照，用 ImageGen 试绘[日志和仓箱](camp-foreground/props.png)与[石坪](camp-foreground/ground.png)。收到两位子代理的独立评审后才制作[整屏修订稿](camp-foreground/proposal.png)。两位均偏向 P2 与 G1。大锁孔易暗示仓库未开放，已改为翻扣。去掉箱底垂布，书桌与仓箱适当向中间挪动，羽笔偏向书页。小物件不另设入口。
+The end，工作区基于 `dd05ff0`。以已选 02 悬牌整屏为参照，用 ImageGen 试绘[日志和仓箱](../../../output/designs/ui/camp-foreground/props.png)与[石坪](../../../output/designs/ui/camp-foreground/ground.png)。收到两位子代理的独立评审后才制作[整屏修订稿](../../../output/designs/ui/camp-foreground/proposal.png)。两位均偏向 P2 与 G1。大锁孔易暗示仓库未开放，已改为翻扣。去掉箱底垂布，书桌与仓箱适当向中间挪动，羽笔偏向书页。小物件不另设入口。
 
 检查[评审页](camp-foreground/index.html)的 1440 × 900、1024 × 768 与 390 × 844 浏览器窗口。原稿、物件、铺地、拖动比较和修订五种视图分别核对。修复物件标签误载铺地稿。测试五个入口及羽笔、书签、提环、搭扣、上下台阶的命中，中央平地无操作。两张整屏图的区域在原图整像素采样下无重叠。Enter 查看用途、Esc 收起提示。移动宽度仅验证排版和坐标。未做真机触控、游戏内接入或整局试玩。手绘稿局部比例及踏步数有差异，原生几何以 02 白模为准。
 
 ## 2026-12-18 · 营地入口标记（已选 02 悬牌）
 
-用户确认[02 悬牌整屏效果](camp-stations/preview.png)。左侧树形标记和右侧天平悬牌作为后续制作基准。01 和 03 保留作对照。
+用户确认[02 悬牌整屏效果](../../../output/designs/ui/camp-stations/preview.png)。左侧树形标记和右侧天平悬牌作为后续制作基准。01 和 03 保留作对照。
 
 用户要求移除营地主页面展示的所有具体技能及商品。已停用原来的陈列稿，清空面板与柜台，保留整座摊位的单一入口。[新对照页](camp-stations/index.html#pairs)将底图与通用入口标记分层。三位评审均偏向 02，建议改善悬牌的固定方式。修订稿把两根吊绳连接到棚下横杆。天平单独看可能使人联想到裁决，保留摊棚、柜台和可选的功能文字提示。
 
@@ -62,15 +92,15 @@ The end，工作区基于 `dd05ff0`。以已选 02 悬牌整屏为参照，用 I
 
 用户由 L1 改选[第三张 L3 厚重门楣](camp-lintel/index.html#L3)。门楣以三档对照的 L3 原稿为准，收短两端的整屏修订稿仅供比较。台阶沿用 02 布局，原生游戏场景尚未替换。
 
-The end，沿用第一张的细线风格。ImageGen 生成[三张门楣试稿](camp-lintel/weight-study.png)，两个子代理分别查看后均倾向 L3。两侧挑出过多和底部投影偏重使它像雨棚。收短石块后，[首张整屏稿](camp-lintel/before.png)又把宽阶连成了一段，门洞上沿也缺少内侧暗面。[整屏修订稿](camp-lintel/refined.png)修正这两处，保留手绘风格。物件大小、踏步数和投影在不同试稿间有差异，不能用图稿反推游戏坐标。1440 × 900、1024 × 768 浏览器窗口检查了[离线页](camp-lintel/index.html)的切换、空格对照和局部放大。未修改游戏资源，未进行引擎测试。
+The end，沿用第一张的细线风格。ImageGen 生成[三张门楣试稿](../../../output/designs/ui/camp-lintel/weight-study.png)，两个子代理分别查看后均倾向 L3。两侧挑出过多和底部投影偏重使它像雨棚。收短石块后，[首张整屏稿](../../../output/designs/ui/camp-lintel/before.png)又把宽阶连成了一段，门洞上沿也缺少内侧暗面。[整屏修订稿](../../../output/designs/ui/camp-lintel/refined.png)修正这两处，保留手绘风格。物件大小、踏步数和投影在不同试稿间有差异，不能用图稿反推游戏坐标。1440 × 900、1024 × 768 浏览器窗口检查了[离线页](camp-lintel/index.html)的切换、空格对照和局部放大。未修改游戏资源，未进行引擎测试。
 
 ## 2026-12-18 · 营地细线稿与门楣偏好
 
-用户先指定第一组最上方的细线画法，随后在[三张新试稿](camp-line-study/variants.png)中偏好第一张短门楣。两位子代理曾建议第二张单拱，另绘的单拱版本不作为选型依据。对照页默认展示 [01 短门楣](camp-line-study/index.html#lintel)。核对用户截图与生成的三联图，均为 916 × 1717，解码像素相同。检查了原图各段显示与空格对照。当前未改动原生场景。
+用户先指定第一组最上方的细线画法，随后在[三张新试稿](../../../output/designs/ui/camp-line-study/variants.png)中偏好第一张短门楣。两位子代理曾建议第二张单拱，另绘的单拱版本不作为选型依据。对照页默认展示 [01 短门楣](camp-line-study/index.html#lintel)。核对用户截图与生成的三联图，均为 916 × 1717，解码像素相同。检查了原图各段显示与空格对照。当前未改动原生场景。
 
 ## 2026-12-18 · 营地非写实画法试稿（待选）
 
-以 [M4 白模](camp-stone-drapes/M4.png) 为构图参照，使用 ImageGen 试绘细线、平涂、剪影三档灰阶图。两位子代理均倾向平涂，分别指出两幅长幔朝向不一致和技能图示对比偏弱。收到两份反馈后另绘[整屏平涂试稿](camp-drawing-study/camp-flat.png)，两幅幔尾同向略偏，技能分支提亮。图中台阶数量与白模有差异，沿用已确认的两段宽阶。待选画法与挂法未替换游戏资源。
+以 [M4 白模](../../../output/designs/ui/camp-stone-drapes/M4.png) 为构图参照，使用 ImageGen 试绘细线、平涂、剪影三档灰阶图。两位子代理均倾向平涂，分别指出两幅长幔朝向不一致和技能图示对比偏弱。收到两份反馈后另绘[整屏平涂试稿](../../../output/designs/ui/camp-drawing-study/camp-flat.png)，两幅幔尾同向略偏，技能分支提亮。图中台阶数量与白模有差异，沿用已确认的两段宽阶。待选画法与挂法未替换游戏资源。
 
 ## 2026-12-18 · 石肋与长幔组合评审（待选）
 
@@ -91,7 +121,7 @@ The end，沿用第一张的细线风格。ImageGen 生成[三张门楣试稿](c
 
 ## 2026-12-17 · F1 与 F2 组合复核（已选 02 · 两段宽阶）
 
-玩家确认采用 [02 · 两段宽阶](camp-whitebox/02.png) 的评审后白模。保留低视角巨墙、开阔石坪和两侧营地物件。两段宽阶各 10 级，中间一处平台，集中在迷宫入口前。后续建筑和画风设计以此布局为基准，正式贴图与游戏接入另行评审。
+玩家确认采用 [02 · 两段宽阶](../../../output/designs/ui/camp-whitebox/02.png) 的评审后白模。保留低视角巨墙、开阔石坪和两侧营地物件。两段宽阶各 10 级，中间一处平台，集中在迷宫入口前。后续建筑和画风设计以此布局为基准，正式贴图与游戏接入另行评审。
 
 The end 工作区以 `dd05ff0` 为基准。美术与交互两位子代理在修改前分别评审完整的三版灰阶白模，都推荐 02。先保留两份评审，再开始修改。评审范围为构图及入口辨识，无真人试玩或引擎验收。
 
@@ -119,9 +149,9 @@ The end 的界面参照以玩家调整后的手牌模板为准。攻击与防御
 
 **减褶复核 · 用户已选武器 05 B、物资 02 B**。初选稿的武器和物资帘布偏亮、褶皱偏多。后一次试稿又过于平整。以原始 05 与 02 为准，固定下摆和受力点，按从多到少的顺序并排看原稿与三档减褶。两行可以独立点选，亮度另行切换。手牌模板页默认显示武器 05 B 和物资 02 B，两者都收浅副褶，试配其他组合后可恢复已选项。仅检查评审页面。[打开对照](hand-template.html#folds)
 
-**2026-12-17 · 缝边对照，定稿采用 02**。防御帘的浅色收边比新帘更明显。原稿压暗布面时连带压暗了细缝线。武器 05 B 和物资 02 B 沿用最后展示的暗灰布面与 02 缝边，防御帘保持原样。重点看中央拱口、斜边、卷边的阴影和左上数字。仅在静态评审页检查，未替换游戏素材。[查看对照图](curtain-hem-review.png) · [切换方案](hand-template.html#hems)
+**2026-12-17 · 缝边对照，定稿采用 02**。防御帘的浅色收边比新帘更明显。原稿压暗布面时连带压暗了细缝线。武器 05 B 和物资 02 B 沿用最后展示的暗灰布面与 02 缝边，防御帘保持原样。重点看中央拱口、斜边、卷边的阴影和左上数字。仅在静态评审页检查，未替换游戏素材。[查看对照图](../../../output/designs/ui/curtain-hem-review.png) · [切换方案](hand-template.html#hems)
 
-**画风边界**。整体画风待选，主角待重设。用无人场景和物件做渐进对照。下列存量人物截图只记录旧画面的问题，不得用作风格样本。
+**画风边界**。画风与当前状态以[现行规范](../art-bible.md)为准，主角待重设。用无人场景和物件做渐进对照。下列存量人物截图只记录旧画面的问题，不得用作风格样本。
 
 ## 2026-12-17 · 画风一致性专项复核
 
@@ -214,11 +244,11 @@ The end，Pink/Cocos Web Desktop。状态为观察与提案，未改游戏内容
 
 ## 2026-11-29 · 通用卡面实机复核
 
-《The end》在 `cyb/202611` 的 Pink/Cocos Web 构建中以 1440×900 和 1024×768 的正常手牌尺寸比较四张「滑步」。画面左冷右暖，中间为烟紫。回廊的粗刻痕在透明物资旁和绘画边缘可辨。相同位置换框后的内页样点最大通道差为 1 个色阶。抽牌堆展开时正文在浅洗底上。以临时进度复核传说配给券的说明、价值、砝码和入袋。Web 工坊复核整卡预览、详情切换与奖励池的小图。当前观感待玩家评阅。[1440×900 手牌](../card-rarity-frames/maze-vellum/1440x900-cards.png) · [物资仓库](../card-rarity-frames/maze-vellum/warehouse.png) · [工坊奖励池](../card-rarity-frames/maze-vellum/editor-rewards.png)
+《The end》在 `cyb/202611` 的 Pink/Cocos Web 构建中以 1440×900 和 1024×768 的正常手牌尺寸比较四张「滑步」。画面左冷右暖，中间为烟紫。回廊的粗刻痕在透明物资旁和绘画边缘可辨。相同位置换框后的内页样点最大通道差为 1 个色阶。抽牌堆展开时正文在浅洗底上。以临时进度复核传说配给券的说明、价值、砝码和入袋。Web 工坊复核整卡预览、详情切换与奖励池的小图。当前观感待玩家评阅。[1440×900 手牌](../../../output/designs/card-rarity-frames/maze-vellum/1440x900-cards.png) · [物资仓库](../../../output/designs/card-rarity-frames/maze-vellum/warehouse.png) · [工坊奖励池](../../../output/designs/card-rarity-frames/maze-vellum/editor-rewards.png)
 
 ## 2026-11-29 · 同一张牌的四档手牌对照
 
-《The end》在 `cyb/202611` 的 Pink/Cocos 临时战斗预览中，沿用实际手牌缩放，把四张「滑步」平放并排。1440×900 和 1024×768 两组图里，普通的暖石平顶与传说的亮金尖顶各有清楚的外形，稀有与史诗的辨识较依赖冷蓝、暗紫和拱顶刻纹。两种窗口都看见完整边框，卡名、体力和效果可读。原尺寸截图已复核，区分度待玩家评阅。[1440×900 截取](../card-rarity-frames/hand-scale-comparison/1440x900-cards.png) · [1024×768 截取](../card-rarity-frames/hand-scale-comparison/1024x768-cards.png)
+《The end》在 `cyb/202611` 的 Pink/Cocos 临时战斗预览中，沿用实际手牌缩放，把四张「滑步」平放并排。1440×900 和 1024×768 两组图里，普通的暖石平顶与传说的亮金尖顶各有清楚的外形，稀有与史诗的辨识较依赖冷蓝、暗紫和拱顶刻纹。两种窗口都看见完整边框，卡名、体力和效果可读。原尺寸截图已复核，区分度待玩家评阅。[1440×900 截取](../../../output/designs/card-rarity-frames/hand-scale-comparison/1440x900-cards.png) · [1024×768 截取](../../../output/designs/card-rarity-frames/hand-scale-comparison/1024x768-cards.png)
 
 ## 2026-11-28 · 技能按需查看与仓库出售
 
@@ -242,7 +272,7 @@ The end，Pink/Cocos Web Desktop。状态为观察与提案，未改游戏内容
 
 ## 2026-11-28 · 四档卡框实机
 
-《The end》在 `cyb/202611` 的 Pink/Cocos Web 构建里，以鼠标在 1440×900 和 1024×768 两种窗口走查发现、搜刮、手牌、行囊与仓库。普通的平顶与稀有的冷蓝单拱在缩小后仍有轮廓差别，史诗的上沿有一段暗槽，金框有尖顶和两肩。第一次试排的金色尖顶碰到搜刮来源文字，仓库底框压住数量读数。原生预制体调整两处文字锚点后复测，数值与框体之间留出空隙。工坊改档后可立即预览，保存重载后可继续编辑。初始档位和掉落频率待玩家试玩。[搜刮窗口](../card-rarity-frames/in-game/loot-1024.png) · [仓库数量](../card-rarity-frames/in-game/warehouse-1024.png) · [战斗选牌](../card-rarity-frames/in-game/three-grades-1024.png)
+《The end》在 `cyb/202611` 的 Pink/Cocos Web 构建里，以鼠标在 1440×900 和 1024×768 两种窗口走查发现、搜刮、手牌、行囊与仓库。普通的平顶与稀有的冷蓝单拱在缩小后仍有轮廓差别，史诗的上沿有一段暗槽，金框有尖顶和两肩。第一次试排的金色尖顶碰到搜刮来源文字，仓库底框压住数量读数。原生预制体调整两处文字锚点后复测，数值与框体之间留出空隙。工坊改档后可立即预览，保存重载后可继续编辑。初始档位和掉落频率待玩家试玩。[搜刮窗口](../../../output/designs/card-rarity-frames/in-game/loot-1024.png) · [仓库数量](../../../output/designs/card-rarity-frames/in-game/warehouse-1024.png) · [战斗选牌](../../../output/designs/card-rarity-frames/in-game/three-grades-1024.png)
 
 ## 2026-11-28 · 营地分页、物资卡陈列与任务手记
 

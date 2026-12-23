@@ -32,6 +32,7 @@ export interface CardTooltipRequest {
     anchor: Node;
     entries: readonly CardTooltipItem[];
     reduced?: boolean;
+    immediate?: boolean;
     active: boolean;
 }
 export class ActionInputEvent extends Event {

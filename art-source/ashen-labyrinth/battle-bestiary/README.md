@@ -2,7 +2,7 @@
 
 ## 2026-11-29 · 地下迷宫怪物
 
-《The end》十种新普通怪已接入地下迷宫。每个工程旁均有原画、部件图、轴点登记与运行导出。图鉴展示中立姿势，战斗动图展示正式场景里的实际出手。原地与近身攻击均在动作发力帧结算一次。[十怪图鉴](preview/underground-bestiary.jpg) · [战斗动作](preview/underground-attacks.gif)
+《The end》十种新普通怪已接入地下迷宫。每个工程旁均有原画、部件图、轴点登记与运行导出。图鉴展示中立姿势，战斗动图展示正式场景里的实际出手。原地与近身攻击均在动作发力帧结算一次。[十怪图鉴](../../../output/art-source/ashen-labyrinth/battle-bestiary/preview/underground-bestiary.jpg) · [战斗动作](../../../output/art-source/ashen-labyrinth/battle-bestiary/preview/underground-attacks.gif)
 
 | 怪物与 Spine 工程 | 站位与动作 | 插槽 | 作者骨骼 | 发力秒数 |
 | --- | --- | ---: | ---: | ---: |
@@ -17,17 +17,17 @@
 | [炉心三足鼎](bronze-tripod/bronze-tripod.spine) | 原地抬起前足踏地，另两足支撑 | 11 | 13 | 0.61 |
 | [余烬火蜥](ember-newt/ember-newt.spine) | 四足停在原处，两节尾巴先蓄后甩 | 10 | 12 | 0.39 |
 
-风神皮囊取意于埃俄罗斯赠给奥德修斯的牛皮风袋。银绳封住袋口，皮囊原地将风从后侧顶向前侧。前壁猛然绷紧时主角受击，随后绳尾摆回。已有暗泉马鱼战斗会按原血量和行动步骤续接到皮囊。[《奥德赛》第十卷](https://classics.mit.edu/Homer/odyssey.10.x.html) · [皮囊实机攻击](preview/bag-of-winds-attack.gif)
+风神皮囊取意于埃俄罗斯赠给奥德修斯的牛皮风袋。银绳封住袋口，皮囊原地将风从后侧顶向前侧。前壁猛然绷紧时主角受击，随后绳尾摆回。已有暗泉马鱼战斗会按原血量和行动步骤续接到皮囊。[《奥德赛》第十卷](https://classics.mit.edu/Homer/odyssey.10.x.html) · [皮囊实机攻击](../../../output/art-source/ashen-labyrinth/battle-bestiary/preview/bag-of-winds-attack.gif)
 
 双洞蝠，以及织蛛与火蜥组合，均为独立的双目标普通遭遇。怪物强度与组合权重为本轮试玩值。原画基线可用 `python tools/spine/underground-sheets.py --masters` 重建。以冥井巨蝎为例，使用 `node tools/spine/bestiary-author.cjs prepare --actor well-scorpion` 重建作者数据，设置 `SPINE_EXE` 后执行相同入口的 `export --actor well-scorpion`，再运行 `node tools/spine/install-labyrinth-actors.cjs --mythic-bestiary --actor well-scorpion` 安装。图鉴与拆件图使用 `python tools/spine/underground-sheets.py` 生成。
 
 The end · 2026 年 11 月 19 日 · Spine 3.8.75 制作评审包
 
-以本轮用户最后上传的三怪图为造型基准。灰灯蛾的月纹、叩石螯的背甲和守像的面具都直接从这张图提取。[选定原图](monster-concepts.png) · [三档画风对照](styles/comparison.png)
+以本轮用户最后上传的三怪图为造型基准。灰灯蛾的月纹、叩石螯的背甲和守像的面具都直接从这张图提取。[选定原图](monster-concepts.png) · [三档画风对照](../../../output/art-source/ashen-labyrinth/battle-bestiary/styles/comparison.png)
 
 ## 2026-11-28 · 神话遭遇
 
-六种演员已接入 Pink/Cocos 正式战斗，原始三怪在下图第一排。角色工程按 Spine 3.8.75 原生格式保存，各工程旁的 `parts/`、`parts-register.json`、`parts-sheet.png` 和 `runtime/` 用于改画、复核轴点和重新导出。[九种怪物同尺度对照](preview/mythic-lineup.png)
+六种演员已接入 Pink/Cocos 正式战斗，原始三怪在下图第一排。角色工程按 Spine 3.8.75 原生格式保存，各工程旁的 `parts/`、`parts-register.json`、`parts-sheet.png` 和 `runtime/` 用于改画、复核轴点和重新导出。[九种怪物同尺度对照](../../../output/art-source/ashen-labyrinth/battle-bestiary/preview/mythic-lineup.png)
 
 所有演员均可在任一普通战斗房出现。表中地点为创作时采用的场景参考。
 
@@ -46,7 +46,7 @@ The end · 2026 年 11 月 19 日 · Spine 3.8.75 制作评审包
 
 ## 2026-11-28 · 七处房间背景
 
-每个地点有独立的空场原画。玩家从程序地图进入房间、恢复战斗或查看战后奖励时，原生场景读取同一房间对应的画作。[七张空场对照](preview/mythic-rooms/empty-rooms.jpg) · [主游戏战斗取景](preview/mythic-rooms/in-battle.jpg)
+每个地点有独立的空场原画。玩家从程序地图进入房间、恢复战斗或查看战后奖励时，原生场景读取同一房间对应的画作。[七张空场对照](../../../output/art-source/ashen-labyrinth/battle-bestiary/preview/mythic-rooms/empty-rooms.jpg) · [主游戏战斗取景](../../../output/art-source/ashen-labyrinth/battle-bestiary/preview/mythic-rooms/in-battle.jpg)
 
 | 地点 | 原画 | 画面地标 |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ The end · 2026 年 11 月 19 日 · Spine 3.8.75 制作评审包
 
 ## 看动画
 
-垂幡守像沿用原版伸手动作，实机回合见[守像攻击动图](preview/veil-idol-attack.gif)。11 月 19 日三怪动作存档见 [Cocos 实播动图](preview/battle-motion.gif)。第一段在折光回廊分别看三种起手和攻击，第二段在沉灯井庭看受击和死亡停姿。画面底部标有怪物与当前动作。
+垂幡守像沿用原版伸手动作，实机回合见[守像攻击动图](../../../output/art-source/ashen-labyrinth/battle-bestiary/preview/veil-idol-attack.gif)。11 月 19 日三怪动作存档见 [Cocos 实播动图](../../../output/art-source/ashen-labyrinth/battle-bestiary/preview/battle-motion.gif)。第一段在折光回廊分别看三种起手和攻击，第二段在沉灯井庭看受击和死亡停姿。画面底部标有怪物与当前动作。
 
 | 怪物 | 可编辑工程 | 拆件图 | 图像插槽 | 骨骼及控制 | 攻击接触 |
 | --- | --- | --- | ---: | ---: | ---: |

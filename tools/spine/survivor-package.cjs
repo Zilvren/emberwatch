@@ -61,11 +61,12 @@ async function packageProject(){
   for(const f of ['survivor.json','survivor.atlas',...report.atlasPages])paths.push('spine/runtime/'+f);
   for(const f of ['battle-ready.png','motion-poses.png','survivor-motion.gif','survivor-motion.webm','left-hand-comparison.png','left-hand-motion-r3.gif'])paths.push('spine/preview/'+f);
   const zip=new JSZip();zip.file('README.md',fs.readFileSync(path.join(dir,'README.md')));
-  for(const f of paths)zip.file(f,fs.readFileSync(path.join(sourceDir,f)),{compression:/\.(?:png|gif|webm)$/.test(f)?'STORE':'DEFLATE'});
+  const packageFile=f=>f.startsWith('spine/preview/')?path.join(project,'output',path.relative(project,sourceDir),f):path.join(sourceDir,f);
+  for(const f of paths)zip.file(f,fs.readFileSync(packageFile(f)),{compression:/\.(?:png|gif|webm)$/.test(f)?'STORE':'DEFLATE'});
   const bytes=await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE',compressionOptions:{level:6}});
   fs.writeFileSync(artifact,bytes);
   const reopened=await JSZip.loadAsync(fs.readFileSync(artifact),{checkCRC32:true});
-  for(const f of paths)assert.equal(hash(await reopened.file(f).async('nodebuffer')),hash(fs.readFileSync(path.join(sourceDir,f))));
+  for(const f of paths)assert.equal(hash(await reopened.file(f).async('nodebuffer')),hash(fs.readFileSync(packageFile(f))));
   const delivery={project:'The end',date:'2026-11-20',revision:3,zip:path.relative(project,artifact).split(path.sep).join('/'),bytes:bytes.length,sha256:hash(bytes),files:paths.length+1,zipReadback:true};
   json(path.join(dir,'delivery.json'),delivery);console.log(JSON.stringify(delivery));
 }

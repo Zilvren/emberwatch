@@ -25,11 +25,14 @@ import { RouteMap } from './map/RouteMap';
 import { shelterSummary } from './ui/ShelterSummaryModel';
 import { SceneAtmosphere } from './effects/SceneAtmosphere';
 import { TideBattleLayout } from './ui/TideBattleLayout';
+import { RelicDieRoll } from './ui/RelicDieRoll';
+import type { DieRollAudio } from './audio/DieRollAudio';
 import { BattleControls } from './ui/BattleControls';
 import type { battleWindowLayout } from './ui/BattleWindowLayout';
 import { DeckStackGraphic } from './primitives/DeckStackGraphic';
 import { chargesRage, generatedCards, RAGE_LIMIT } from '../core/content/CardCatalog';
 import { atGateCamp, campJournalPage, warehousePage } from './ui/CampViewModel';
+import { CampClassSelection } from './ui/CampClassSelection';
 import { CampSkillTree } from './ui/CampSkillTree';
 import { CampRelicShop } from './ui/CampRelicShop';
 import { CampWarehouse } from './ui/CampWarehouse';
@@ -51,6 +54,8 @@ export class GameRenderer extends NativeViewWriter {
     private lookApplied = false;
     private hiddenCombatUi: Node[] = [];
     private readonly battleLayout: TideBattleLayout;
+    private dieRoll?: RelicDieRoll;
+    get presentingDie(): boolean { return !!this.dieRoll?.node.activeInHierarchy; }
     private shoulder: ShoulderBattle | null = null;
     fitEncounterWindow(frame: ReturnType<typeof battleWindowLayout>): void {
         this.battleLayout.fitWindow(frame);
@@ -61,6 +66,7 @@ export class GameRenderer extends NativeViewWriter {
         private readonly ui: UiState,
         private readonly scene: SceneBindings,
         private readonly hand: HandPresentation | null,
+        private readonly dieAudio: DieRollAudio,
         private readonly isMuted: () => boolean,
         private readonly saveStatus: () => string,
         synthesisView: () => { blocked: string; canUndo: boolean } = () => ({
@@ -128,6 +134,8 @@ export class GameRenderer extends NativeViewWriter {
         this.hero?.setArmed(g.phase === 'battle' && !!g.battle?.weapon);
         if (camp) {
             if (screenKey === 'camp') screen.getChildByName('CampControls')!.active = !this.ui.overlay;
+            else if (screenKey === 'camp-class')
+                screen.getComponent(CampClassSelection)!.render(g, this.ui.classRelicOpen, !!this.ui.overlay);
             else if (screenKey === 'camp-keeper') {
                 const counter = screen.getChildByName('PageContent')!;
                 counter.active = !this.ui.overlay;
@@ -225,7 +233,7 @@ export class GameRenderer extends NativeViewWriter {
             this.button(screen, 'shelter-done', summary.doneCaption);
         }
         this.popups.render();
-        this.hand?.setLocked(discovery || this.ui.busy || !!this.ui.overlay);
+        this.hand?.setLocked(discovery || this.presentingDie || this.ui.busy || !!this.ui.overlay);
         this.revision = g.revision;
     }
     private renderStatusBar(): void {
@@ -241,14 +249,13 @@ export class GameRenderer extends NativeViewWriter {
             saveStatus: this.saveStatus(),
             saveIndicator: this.saveIndicator(),
             muted: this.isMuted(),
-            actionsEnabled: !this.ui.busy && !this.ui.overlay,
+            actionsEnabled: !this.presentingDie && !this.ui.busy && !this.ui.overlay,
             recipesVisible: !this.shoulder && (g.phase === 'map' || g.phase === 'battle'),
             shoulderBattle: !!this.shoulder && g.phase === 'battle',
             rulesNotice: '',
         });
     }
     renderBattle(screen: Node, restoring = false): void {
-        if (this.scene.hud.active) this.renderStatusBar();
         const g = this.game,
             b = g.battle!,
             world = screen.getChildByName('World')!;
@@ -256,20 +263,31 @@ export class GameRenderer extends NativeViewWriter {
             .some((weapon) => chargesRage(g.content.cards[weapon.kind]));
         const gauge = screen.getChildByName('StaminaGauge');
         if (gauge) gauge.active = true;
-        screen.getComponent(BattleControls)!.setStamina(b.stamina, b.maxStamina);
+        const controls = screen.getComponent(BattleControls)!;
+        if (this.shoulder) controls.useFineLineHud();
+        controls.setStamina(b.stamina, b.maxStamina);
         const members = battleEnemies(b);
         this.opponents = this.shoulder
             ? this.shoulder.show(g, members)
             : this.showLegacyBattle(world);
         this.enemy = this.opponents[members.findIndex(member => member.hp > 0)];
         this.battleLayout.show(this.opponents[0], this.opponents[1], this.shoulder);
+        const dieIcon = this.battleLayout.renderRelics(g, this.ui.reduced);
+        if (b.suit && dieIcon) {
+            this.dieRoll ??= RelicDieRoll.attach(screen, this.dieAudio);
+            const skip = restoring || this.ui.reduced || !!this.ui.overlay || !!this.ui.selectedCard || !!b.cardChoice;
+            this.dieRoll.render(g, dieIcon, skip);
+        }
+        if (this.scene.hud.active) this.renderStatusBar();
+        const locked = this.presentingDie || this.ui.busy || !!this.ui.overlay;
+        const drawCount = b.draw.length;
         const calm = b.calm;
         const strength = g.strength;
         const fists = b.fist;
         const status = [
-            ...members.map((member, slot) => {
+            ...members.map((member) => {
                 if (!member.hp || !member.bloodErosionTurns) return '';
-                const name = members.length === 1 ? say('enemy') : slot === 0 ? say('front') : say('rear');
+                const name = members.length === 1 ? say('enemy') : resolveEnemySpec(g.scenario.enemies, member.enemy).title;
                 return say('erosion', name, member.bloodErosionTurns);
             }),
             calm?.freeSkill ? say('freeSkill') : '',
@@ -289,7 +307,7 @@ export class GameRenderer extends NativeViewWriter {
             statusLabel.active = !!status;
         }
         this.battleLayout.renderOpponents(g,
-            !this.ui.busy && !this.ui.overlay && !this.ui.selectedCard && !b.cardChoice);
+            !locked && !this.ui.selectedCard && !b.cardChoice);
         this.text(screen, {
             'banner/text0': `ENCOUNTER / ROUND ${b.turn}`,
             'banner/text2': status,
@@ -298,14 +316,14 @@ export class GameRenderer extends NativeViewWriter {
             'battle/text4': String(b.block),
             'battle/text6': say('lowHealth'),
             'battle/text8': '',
-            'drawPile/text0': b.draw.length,
+            'drawPile/text0': drawCount,
             'discardPile/text0': b.discard.length,
             'battle/stamina-hint':say('staminaHint',b.maxStamina),
             'battle/stamina-value': b.stamina,
             'battle/stamina-maximum': b.maxStamina,
         });
         screen.getChildByName('PlayerVitals')!.getChildByName('CriticalWarning')!.active = g.lowHealth;
-        screen.getChildByName('drawPile')!.getComponentInChildren(DeckStackGraphic)!.setCount(b.draw.length);
+        screen.getChildByName('drawPile')!.getComponentInChildren(DeckStackGraphic)!.setCount(drawCount);
         screen.getChildByName('discardPile')!.getComponentInChildren(DeckStackGraphic)!.setCount(b.discard.length);
         screen.getChildByName('WeaponSlot')!.active = !!b.weapon;
         if (b.weapon) {
@@ -332,13 +350,13 @@ export class GameRenderer extends NativeViewWriter {
         this.hand?.refresh(
             g,
             this.ui.selectedCard,
-            this.ui.busy || !!this.ui.overlay,
+            locked,
             this.ui.reduced,
             restoring
         );
         this.button(screen, 'end-turn', calm?.deferred === 'scheduled' ? say('bonusTurn') : say('endTurn'),
-            !this.ui.busy && !this.ui.overlay && !b.cardChoice);
-        const canReadPiles = !this.ui.busy && !this.ui.overlay && !b.cardChoice;
+            !locked && !b.cardChoice);
+        const canReadPiles = !locked && !b.cardChoice;
         this.button(screen, 'draw-pile', say('drawPile'), canReadPiles);
         this.button(screen, 'discard-pile', say('discardPile'), canReadPiles);
     }

@@ -5,7 +5,7 @@ const { once } = require('node:events');
 const { servePreview } = require('../serve-preview.cjs');
 const root = path.resolve(__dirname,'../..');
 const directory = path.join(root,'build/survivor-frames');
-const evidence = path.join(root,'art-source/ashen-labyrinth/battle-survivor/frames/preview');
+const evidence = path.join(root,'output/art-source/ashen-labyrinth/battle-survivor/frames/preview');
 const film = path.join(root,'temp/survivor-frames/film');
 const names = ['Lantern','Guard','Repel'];
 const serve = port => servePreview({directory,port,label:'主角逐帧动画'});

@@ -1,5 +1,47 @@
 # 卡牌组件设计
 
+**2026-12-21 · 高清牌面已接入。** 用户选定 2 倍文字绘制精度，并要求优化卡框和插画的锯齿，同时保持动画流畅。牌名、费用、类型、主次效果及物资牌正面文案沿用定稿布局，原生 Label 在 2 倍文字像素尺寸下绘制并以 0.5 倍局部比例显示。描边和阴影同倍率调整。原生卡框、插画、帘布、牌底图集启用 Mipmap 三线性采样。Web Desktop 构建同时包含 WebGL 1 和 WebGL 2，支持 WebGL 2 的环境优先生成非二次幂图集的多级纹理。实机对照与性能数据见 [战斗手牌](battle-hand/current/README.md)。
+
+**2026-12-21 · 手牌随张数缩放。** 《The end》战斗中，牌少时放大整张牌，每多一张都略微缩小。抽牌时随飞行节奏逐张让位，出牌时余牌平滑放大并靠拢。悬停和选中保持阅读尺寸。规则已明确，具体比例和节奏待玩家试玩。参数见 `assets/game/core/content/motion.json`，实现和验证见[战斗手牌](battle-hand/current/README.md)。
+
+**2026-12-21 · 00 原稿／花色发光试配。** A／R3 骰子在常态与前置满足时采用相同的铜面受光，暖白光沿当前正面花色的凹槽分布，试用 02 标准光宽。无花色采用 00 原稿，四面刻问号。问号相对各自三角面采用 0°、180°、300°、60° 的朝向，使用加宽的 04 试配刻纹。有花色的四个面分别刻四种花色，正面随当前有效花色转向。卡面中央骰子底缘相对原位置下移 4 个母版像素，按此挂点等比例放大约 10%。见[亮度、位置及尺寸对照](hand-hd/d4/solid/README.md)、[局部发光对照](../../../output/designs/ui/hand-hd/d4/solid/light/glow-only-faces.png)和[问号加宽与朝向](../../../output/designs/ui/hand-hd/d4/solid/light/question-wide-faces.png)。
+
+**2026-12-21 · 顶光试配。** P5 摆放的顶光偏亮，当前将上方主光及相关高光系数设为原照明的 0.84。常态与触发共用该照明，正面花色发光使用原 02 光宽。见[顶光递进对照](../../../output/designs/ui/hand-hd/d4/solid/light/top-light-compare.png)。
+
+**2026-12-21 · P5 摆放角度。** 玩家提供红桃骰的自由视角截图，采用三维正交投影拟合后的姿势为 P5。`studio.js` 统一提供预览和 `divider.js` 图集烘焙所用姿势参数。当前五种骰面共用 P5，见[参考图复现](../../../output/designs/ui/hand-hd/d4/solid/light/pose-p5-match.png)与[P5 现行刻印效果](../../../output/designs/ui/hand-hd/d4/solid/light/glow-only-faces.png)。
+
+**2026-12-21 · 花色实心凹刻已选。** 有花色的四个面以原 B1 轮廓的闭合区域实际下凹，前置满足时正面刻面亮起。用户选定 03 深刻实心，见[实心凹刻深度对照](../../../output/designs/ui/hand-hd/d4/solid/light/solid-engraving-compare.png)及[各花色触发效果](../../../output/designs/ui/hand-hd/d4/solid/light/solid-engraving-faces.png)。
+
+**2026-12-21 · 帘布尺寸已选。** 用户选定约缩小 18% 的右侧方案。原生游戏与卡牌工坊共用 `assets/ashen-labyrinth/interface/theme.json` 中的布局数据。帘布逻辑尺寸从 68 × 126 收至 56 × 103，`curtainDrop` 从 78 调整至 66.5，母版顶部挂点为 Y=49。四种帘形统一使用该比例，高清评审页从主题数据取得缩放比例。见[帘布尺寸对照](../../../output/designs/ui/hand-hd/curtain-scale.png)和[实机单卡](../../../output/designs/ui/hand-hd/curtain-game-card.png)。
+
+## 2026-12-20 · 低位扇面、完整描述与杀戮尖塔 2 摆法
+
+以用户提供的露出高度参考图与《杀戮尖塔 2》手牌扇面为准。撤销此前收拢态 `handReadOffset: 66` 对插画、帘布、分隔线与文字的内部上移压缩，常态与悬停全程保持定稿模板原比例（零内部变形、无牌底大片空黑板）。手牌对称居中铺满抽/弃牌堆之间（`handX = 0`），沿二次圆弧排列，中间牌弧度显著增强并常驻展示牌名、类型与两行效果描述，外侧牌沿弧自然低落贴近参考高度；5 张舒展少重叠（约 6%），8 张约 7% 叠边，10 张平滑缩放至 0.82 并自然扇面叠放（约 18.5%），悬停时整张牌抬升摆正 0°、放大至 1.1×，同时左右邻牌平滑向两侧让位。
+
+两侧横屏控件回正至能量球 0.86、结束回合 0.84、抽弃牌堆牌背 0.94。十张实机单牌宽约 132.7 像素，牌名中心间距 106.0 像素。四面骰分隔线继续沿用 A 与 R3（P2 姿势暂用于实机；物资牌使用连续铜线）。
+
+[五张](../../../output/designs/ui/battle-hand/current/hand-5.png) · [八张](../../../output/designs/ui/battle-hand/current/hand-8.png) · [十张](../../../output/designs/ui/battle-hand/current/hand-10.png) · [悬停推开效果](../../../output/designs/ui/battle-hand/current/hand-focus.png) · [实机验证](battle-hand/current/README.md) · [R3 三维造型](hand-hd/d4/solid/index.html)。
+
+下方早期的完整边框、隐藏类型和描述以及 A／B／C 方案保留为历史记录。
+
+## 2026-12-20 · 职业前置标记
+
+《The end》前置效果图案按职业区分。本职业确定采用四面骰，位置待选。无前置效果时不绘制任何职业图案。卡牌有花色时保留 B1 镂空花色，有个人前置时才额外显示立体骰子。条件未满足用暗铜，满足后提亮铜棱。示例「起手拨骰」只显示梅花，「顺风一击」在命中个人条件时亮骰。牌面染色不会凭空增加前置效果。
+
+[整牌对比](../../../output/designs/ui/hand-hd/d4/complete.png) · [触发对比](../../../output/designs/ui/hand-hd/d4/positions.png) · [十张手牌](../../../output/designs/ui/hand-hd/d4/fan.png) · [交互评审](hand-hd/d4/index.html)
+
+模板读取 `CardViewModel.conditionState` 的三态。职业绘制函数由 `hand-hd/d4/die.js` 提供，规则取值见 `assets/game/core/queries/SuitQueries.ts` 的 `onSuitEffect`。保留旧版展示作为对照，未调整运行时。归档于 `viking://~/resources/projects/the-end/designs/ui/hand-hd/d4/`。
+
+## 2026-12-20 · 中央花色 B1 与高清手牌模板
+
+《The end》四面骰。已确认 B1 镂空花色，使用 15 像素的旧铜轮廓。新版保留原有排版与四种帘形，外框和分隔线有三种铜边截面可选。见[高清母版](hand-hd/README.md)、[同位置局部对照](../../../output/designs/ui/hand-hd/craft.png)和[独立评审页](hand-hd/index.html)。使用[手牌模板](hand-template.html#suitStudy)或[交互对照页](hand-suit/index.html)查看。00 保留原菱形。有花色的牌用当前 ♠、♦、♣、♥ 轮廓原位替换小菱形，去掉插画上的重复花色方签。无花色且无前置效果的牌和物资使用完整的双铜线，去掉旧菱形。分隔线、帘布、费用和居中牌名都沿用模板。
+
+以 224 × 340 牌面计，中心为 (112, 215.2)。A、B、C 依次为 12、15、18 像素，1、2、3 依次为镂空铜线、下沉刻面、起脊浮雕。四种花色共用一套旧铜材质，靠轮廓辨读。参照[同尺寸做工](../../../output/designs/ui/hand-suit/metal.png)、[局部放大](../../../output/designs/ui/hand-suit/macro.png)、[同做工尺寸](../../../output/designs/ui/hand-suit/size.png)、[留空牌面](../../../output/designs/ui/hand-suit/bare.png)与[原插画试配](../../../output/designs/ui/hand-suit/deck.png)。旧样张中的 B3 保留作比较。新模板固定 B1，方片的腰线内收。无花色牌不再画菱形。
+
+上一轮花色对照由 `hand-suit/suit-divider.js`、`suit-divider.css` 绘制。样牌取自 `CardViewModel.ts`、`SuitArt.ts` 和 `CurtainModel.ts`。[收拢手牌](../../../output/designs/ui/hand-suit/hand.png)按 `HandCard.prefab` 与 `battleHandSlots` 的 1440 × 900 排布模拟，十张时相邻牌会遮住部分中央纹。检查了模板切换，未替换游戏运行时。后续接入 `assets/game/presentation/cards/CardPresentation.ts` 时须保留染牌来源提示、当令与敌方标记，条件亮起时避免再画一颗菱形。
+
+新母版归档于 `viking://~/resources/projects/the-end/designs/ui/hand-hd/`。原花色对照归档于 `viking://~/resources/projects/the-end/designs/ui/hand-suit/`。
+
 ## 2026-12-20 · 战斗手牌和回合操作
 
 适用于 The end 的 `assets/TheEnd.scene` 和 `assets/prefabs/screens/BattleScreen.prefab`。用户已明确手牌下沉、悬停露出整张、向两侧展开以及牌名居中的要求。以下实现已接入，弧度、间距和控件外观待用户审阅。卡面模板仍用[定稿手牌](hand-template-final.png)。

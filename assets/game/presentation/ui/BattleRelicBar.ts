@@ -1,0 +1,207 @@
+import artwork from '../../core/content/artwork.json';
+import { campRelic, type CampRelic } from '../../core/content/GateCamp';
+import type { StartingRelic } from '../../core/content/StartingRelics';
+import type { Suit } from '../../core/content/SuitCards';
+import type { GameReadModel } from '../../core/GameReadModel';
+import { Color, Graphics, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
+import { battleRelicBarLayout, type ShoulderWindow } from '../actors/ShoulderComposition';
+import { dispatchCardTooltip } from './UIEvents';
+import { startingRelicFrame } from './StartingRelicArt';
+
+type BattleRelic = (StartingRelic & { readonly source: 'starting' }) | (CampRelic & { readonly source: 'expedition' });
+
+interface RelicSlotView {
+    readonly root: Node;
+    readonly shadow: Graphics;
+    readonly aura: Graphics;
+    readonly icon: Sprite;
+    relic?: BattleRelic;
+    face?: Suit;
+    primed: boolean;
+    hovered: boolean;
+}
+
+/** Intrinsic relics appear first, followed by any optional expedition relic. */
+export function carriedRelics(game: GameReadModel): BattleRelic[] {
+    const relics: BattleRelic[] = game.startingRelics.map(relic => ({ ...relic, source: 'starting' as const }));
+    const relic = campRelic(game.carriedRelic);
+    if (relic) relics.push({ ...relic, source: 'expedition' });
+    return relics;
+}
+
+/**
+ * Transparent top-left relic bar anchored directly above PlayerVitals.
+ * Displays carried relic artwork directly over the scene with zero opaque panel backing,
+ * plus an instant hover tooltip explaining each relic's name and effect.
+ */
+export class BattleRelicBar {
+    private readonly container: Node;
+    private readonly slots: RelicSlotView[] = [];
+    private layout = { left: -692, y: 354, slotSize: 44, gap: 10, scale: 1 };
+    private signature = '';
+    private reduced = false;
+
+    constructor(
+        screen: Node,
+        private readonly atlas: SpriteAtlas | null
+    ) {
+        const existing = screen.getChildByName('BattleRelicBar');
+        if (existing) existing.destroy();
+        this.container = new Node('BattleRelicBar');
+        this.container.layer = screen.layer;
+        screen.addChild(this.container);
+        this.container.addComponent(UITransform).setContentSize(320, 48);
+        this.container.active = false;
+    }
+
+    fit(frame: ShoulderWindow): void {
+        this.layout = battleRelicBarLayout(frame);
+        this.container.setPosition(this.layout.left, this.layout.y, 0);
+        this.positionSlots();
+    }
+
+    get dieIcon(): Sprite | undefined {
+        return this.slots.find(slot => slot.relic?.id === 'four_suit_die')?.icon;
+    }
+
+    render(game: GameReadModel, reduced = false): void {
+        this.reduced = reduced;
+        const relics = game.phase === 'battle' ? carriedRelics(game) : [];
+        const freeSkillReady = !!game.battle?.suit?.turn.freeSkill;
+        const face = game.battle?.suit?.face;
+        const nextSignature = relics.map((item) => item.id).join(',') + '|' + (freeSkillReady ? 1 : 0) + '|' + (face ?? '');
+        this.container.active = relics.length > 0;
+        if (nextSignature === this.signature) return;
+        this.signature = nextSignature;
+
+        while (this.slots.length < relics.length) {
+            this.slots.push(this.createSlot(this.slots.length));
+        }
+        this.slots.forEach((slot, index) => {
+            const relic = relics[index];
+            slot.relic = relic;
+            slot.root.active = !!relic;
+            if (!relic) {
+                if (slot.hovered) {
+                    slot.hovered = false;
+                    dispatchCardTooltip(slot.root, { anchor: slot.root, entries: [], active: false });
+                }
+                return;
+            }
+            slot.face = relic.source === 'starting' ? face : undefined;
+            if (relic.source === 'starting') {
+                slot.icon.spriteFrame = startingRelicFrame(relic.id, face);
+            } else {
+                const frameKey = artwork.relicFrames[relic.id];
+                slot.icon.spriteFrame = this.atlas?.getSpriteFrame(frameKey) ?? null;
+            }
+            slot.primed = relic.id === 'keeper_watch' && freeSkillReady;
+            this.drawSlotDecor(slot);
+            if (slot.hovered) this.publishTooltip(slot);
+        });
+        this.positionSlots();
+    }
+
+    private createSlot(index: number): RelicSlotView {
+        const root = new Node(`RelicSlot${index}`);
+        root.layer = this.container.layer;
+        this.container.addChild(root);
+        root.addComponent(UITransform).setContentSize(44, 44);
+
+        const shadowNode = new Node('Shadow');
+        shadowNode.layer = root.layer;
+        root.addChild(shadowNode);
+        const shadow = shadowNode.addComponent(Graphics);
+
+        const auraNode = new Node('Aura');
+        auraNode.layer = root.layer;
+        root.addChild(auraNode);
+        const aura = auraNode.addComponent(Graphics);
+
+        const iconNode = new Node('Icon');
+        iconNode.layer = root.layer;
+        root.addChild(iconNode);
+        iconNode.addComponent(UITransform).setContentSize(42, 42);
+        const icon = iconNode.addComponent(Sprite);
+        icon.sizeMode = Sprite.SizeMode.CUSTOM;
+        icon.trim = false;
+
+        const view: RelicSlotView = { root, shadow, aura, icon, primed: false, hovered: false };
+        root.on(Node.EventType.MOUSE_ENTER, () => this.setHovered(view, true));
+        root.on(Node.EventType.MOUSE_LEAVE, () => this.setHovered(view, false));
+        root.on(Node.EventType.TOUCH_START, () => this.setHovered(view, !view.hovered));
+        return view;
+    }
+
+    private setHovered(slot: RelicSlotView, hovered: boolean): void {
+        if (!slot.relic || !slot.icon.enabled) hovered = false;
+        if (slot.hovered === hovered) return;
+        slot.hovered = hovered;
+        const scale = this.layout.scale * (hovered ? 1.14 : 1);
+        slot.root.setScale(scale, scale, 1);
+        this.drawSlotDecor(slot);
+        this.publishTooltip(slot);
+    }
+
+    private publishTooltip(slot: RelicSlotView): void {
+        if (!slot.hovered || !slot.relic) {
+            dispatchCardTooltip(slot.root, { anchor: slot.root, entries: [], active: false });
+            return;
+        }
+        dispatchCardTooltip(slot.root, {
+            anchor: slot.root,
+            entries: [
+                {
+                    kind: 'detail',
+                    title: slot.relic.name,
+                    meta: slot.relic.source === 'starting' ? '职业遗物' : '遗物',
+                    status: slot.primed ? '本回合首张技能免费' : slot.face ? `当前骰面 ${slot.face}` : undefined,
+                    statusTone: slot.primed ? 'ready' : undefined,
+                    body: slot.relic.effect,
+                },
+            ],
+            reduced: this.reduced,
+            immediate: true,
+            active: true,
+        });
+    }
+
+    private drawSlotDecor(slot: RelicSlotView): void {
+        const s = slot.shadow;
+        s.clear();
+        // Subtle translucent contact shadow only — keeps the relic bar fully transparent.
+        s.fillColor = new Color(6, 5, 10, 72);
+        s.circle(0, -2, 20);
+        s.fill();
+
+        const a = slot.aura;
+        a.clear();
+        if (slot.primed || slot.hovered) {
+            a.strokeColor = slot.hovered
+                ? new Color(244, 214, 152, 210)
+                : new Color(224, 186, 118, 165);
+            a.lineWidth = slot.hovered ? 1.6 : 1.25;
+            a.circle(0, 0, 22);
+            a.stroke();
+        }
+    }
+
+    private positionSlots(): void {
+        const { slotSize, gap, scale } = this.layout;
+        const step = slotSize + gap;
+        this.slots.forEach((slot, index) => {
+            slot.root.setPosition(slotSize / 2 + index * step, 0, 0);
+            const s = scale * (slot.hovered ? 1.14 : 1);
+            slot.root.setScale(s, s, 1);
+        });
+    }
+
+    dispose(): void {
+        for (const slot of this.slots) {
+            if (slot.hovered) {
+                dispatchCardTooltip(slot.root, { anchor: slot.root, entries: [], active: false });
+            }
+        }
+        if (this.container.isValid) this.container.destroy();
+    }
+}

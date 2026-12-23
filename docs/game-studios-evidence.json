@@ -1,5 +1,89 @@
 {
   "schemaVersion": 1,
+  "fourSuitInterfaceReview20261220": {
+    "project": "The end",
+    "date": "2026-12-20",
+    "timezone": "Asia/Shanghai",
+    "review": "docs/designs/ui/ux-review.md",
+    "status": "实机观察与改进建议，未修改游戏。",
+    "branch": "codex/four-suit-rebuild",
+    "head": "aeaed73",
+    "dirty": true,
+    "scene": "assets/TheEnd.scene",
+    "platform": "Pink/Cocos 4.0.0-beta.1 Web Desktop",
+    "browser": "Chrome 159.0.8154.59",
+    "exportedAt": "2026-12-20T21:36:03+08:00",
+    "bundleSha256": "8cc8a4d704e0f9a79a2af378cbd4cc7a4b72f93a000cba5910f238becd822f15",
+    "buildScope": "导出在评审期间更新。以 21:36 的同一组构建文件在内存中只读复核，隔离浏览器存储。",
+    "evidence": "output/playwright/ui-review-20261220-2118/current/",
+    "viewer": "output/playwright/ui-review-20261220-2118/review/index.html",
+    "archive": "viking://~/resources/projects/the-end/docs/ui-review-20261220/",
+    "checks": [
+      {
+        "claim": "原生主线与测试存档路径",
+        "status": "SUPPORTED",
+        "command": "node tools/qa/four-suit-web.cjs",
+        "exit": 0,
+        "inputs": 71,
+        "images": 38,
+        "reloads": 8,
+        "errors": 0,
+        "warnings": 0,
+        "ref": "four-suit/web-check.json"
+      },
+      {
+        "claim": "物资格选中仍可见、营火无花色牌名、奖励文字不相叠",
+        "status": "FAILED",
+        "findings": [
+          1,
+          2,
+          3
+        ],
+        "refs": [
+          "bag/walk.json",
+          "details/walk.json",
+          "four-suit/campfire-list.png",
+          "four-suit/campfire-upgrade.png",
+          "four-suit/campfire-remove.png"
+        ]
+      },
+      {
+        "claim": "出牌前后、切换奖励、首次入场与安全箱转移的状态变化",
+        "status": "SUPPORTED",
+        "refs": [
+          "details/walk.json",
+          "extra/walk.json",
+          "bag/walk.json"
+        ]
+      },
+      {
+        "claim": "原生手牌六张与十张样本、触屏浏览器窗口",
+        "status": "SUPPORTED",
+        "refs": [
+          "hand/walk.json",
+          "touch/walk.json"
+        ],
+        "limits": "样本不代表自然抽牌，手机为模拟窗口。未作真机认证。"
+      },
+      {
+        "claim": "评审页图片加载和切换",
+        "status": "SUPPORTED",
+        "reviewItems": 12,
+        "images": 44,
+        "viewports": [
+          "1440x900",
+          "1024x800",
+          "390x800",
+          "320x800"
+        ]
+      },
+      {
+        "claim": "用户视觉确认、真机手感及修改后复验",
+        "status": "NEEDS EVIDENCE",
+        "limits": "本轮只审查现有表现。无修复、发行或性能结论。"
+      }
+    ]
+  },
   "foundation20261217": {
     "project": "The end",
     "date": "2026-12-17",
@@ -4338,6 +4422,7 @@
   },
   "ashenLabyrinthSurvivorToon": {
     "date": "2026-11-20",
+    "retired": "2026-12-23，旧三维整身模型已移除，独立预览场景已停用。以下是历史验证结果。",
     "scope": "主角胸前悬浮牌、思考待机和右手弹牌的独立三渲二试样",
     "technicalOutcome": "SUPPORTED",
     "modelSha256": "beecc1d2249aade5527c4b23b08fbe1901f05245e4f89312e32d6c1543d39918",

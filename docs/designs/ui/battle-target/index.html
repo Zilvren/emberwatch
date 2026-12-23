@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/battle-target/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>战斗全景定标 · THE END</title>
+<style>
+:root{color-scheme:dark;--ink:#f0e7d9;--dim:#bcc3ce;--gold:#d6b581;--line:#51483d}
+*{box-sizing:border-box}
+body{background:#0e111a;margin:0;font:14px/1.6 "Microsoft YaHei",sans-serif;color:var(--ink)}
+main{width:min(100%,1520px);margin:auto;padding:18px 3vw}
+h1,h2,b{font-family:Georgia,SimSun,serif;margin:0;letter-spacing:.08em}h1{font-size:24px}h2{font-size:17px}
+header,nav,footer,.row,.group,.cap,#labels{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+header,footer,nav,.cap,#labels{justify-content:space-between}header{padding-bottom:12px;border-bottom:1px solid var(--line)}
+b{color:var(--gold);margin-right:15px;font-size:17px}small,footer,.dim{font-size:13px;color:var(--dim)}
+button,a{display:inline-block;text-decoration:none;font:inherit;background:#161c29;color:var(--dim);border:1px solid #303849;cursor:pointer;border-radius:3px;padding:5px 11px}
+button:hover,button[aria-pressed=true],a:hover{color:#ffe1ae;background:#342a23;border-color:#927855}
+nav{margin:12px 0}.group{gap:6px}.row{margin-bottom:10px;gap:16px}
+#stage{position:relative;overflow:hidden;background:#090c13;--cut:38%}#stage img{display:block;width:100%}
+#left,#edge{position:absolute;top:0;left:0;bottom:0;pointer-events:none}#left{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#edge{border-left:1px solid #f4d299;left:var(--cut)}
+#edge::after{content:"‹  ›";background:#161c29;position:absolute;top:43%;left:-16px;width:30px;text-align:center;line-height:30px;color:var(--gold);border:1px solid #f4d299;border-radius:50%}
+#drag{appearance:none;position:absolute;inset:0;cursor:ew-resize;opacity:0;width:100%;height:100%;margin:0;touch-action:pan-y}
+#stage:focus-within{outline:2px solid var(--gold)}
+#labels{margin:12px 0 6px;font-size:13px;color:var(--gold)}#labels span{background:#1b2030;padding:3px 9px}
+#board{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tile{padding:0;display:block;border:none;width:100%;position:relative;cursor:zoom-in}
+.tile img{display:block;width:100%}.tile em{position:absolute;left:7px;top:6px;background:#0e111ae6;color:var(--gold);font:14px/1.5 Georgia,SimSun,serif;padding:4px 9px;border-left:1px solid var(--gold)}
+#rails .tile{overflow:hidden;aspect-ratio:1440/146;margin:9px 0 17px}
+#rails img{position:absolute;top:0}
+#rails .tile em{top:auto;bottom:4px;left:24%}
+[hidden]{display:none!important}.mono img{filter:grayscale(1)}
+footer{margin:15px 0 0;border-top:1px solid var(--line);padding:11px 0}#note{max-width:79ch}
+@media(max-width:820px){main{padding:10px}header b{font-size:13px}h1{font-size:18px}button,a{font-size:13px;padding:4px 6px}.row,.group{gap:5px}small{font-size:11px}#board{grid-template-columns:1fr}#rails .tile em{font-size:10px;bottom:0;padding:1px 3px}#labels{font-size:11px}}
+</style>
+<main>
+<header><h1><b>THE END</b>战斗全景 · 越肩视角</h1><small>独立美术试配　/　现版白模与界面素材保留</small></header>
+<nav><div class="group" id="modes"></div><div class="group"><button id="gray" aria-pressed="false">灰度检查</button><a id="file" href="#" target="_blank" rel="noopener">查看整图 ↗</a></div></nav>
+<div id="controls">
+<div class="row" id="looks"></div>
+<div class="row"><div class="group" id="hud"></div><div class="group" id="hand"></div></div>
+</div>
+<div id="labels"></div>
+<div id="stage"><img id="right" alt=""><img id="left" alt=""><div id="edge"></div><input id="drag" type="range" aria-label="拖动竖线比较左右画面" value="38" min="0" max="100"></div>
+<div id="board" hidden></div><div id="rails" hidden></div>
+<footer><span id="note"></span><span>01–04 概念稿　·　未接入正式战斗</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const modes={single:'整屏',wipe:'拖动对照',palette:'披风与姿势',rail:'顶栏比较',mobile:'手机横屏'};
+const looks={'00':'00 白模','01':'01 靛蓝','02':'02 酒红折面','03':'03 酒红披风','04':'04 准备出手'};
+const narrow={'00':'白模','04':'静候','aim':'准备出手'};
+const bars={bar:'A 现版横栏',fade:'B 顶部渐隐',split:'C 右侧短栏'};
+const hands={deal:'实际起手',rest:'九张混排',full:'十张满手',focus:'抬牌'};
+let mode='single',key='04',phone='aim',bar='fade',hand='rest',base='00';
+function buttons(el,values,on,click){
+  el.replaceChildren();
+  for(const [k,name] of Object.entries(values)){
+    const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',k===on);
+    b.onclick=()=>{click(k);render()};el.append(b);
+  }
+}
+function url(k,b=bar,m=false){return 'view/'+(m?'mobile-':'')+[k,b,hand].join('-')+'.jpg'}
+function tile(host,k,b,label){
+  const btn=document.createElement('button');btn.className='tile';
+  const img=new Image();img.src=url(k,b);img.alt=label;const text=document.createElement('em');text.textContent=label;
+  btn.append(img,text);btn.onclick=()=>{key=k;bar=b;mode='single';render()};host.append(btn)
+}
+function render(){
+  const mobile=mode==='mobile',wipe=mode==='wipe',grid=mode==='palette',rail=mode==='rail';
+  const cur=mobile?phone:key;
+  buttons($('modes'),modes,mode,k=>mode=k);
+  buttons($('looks'),mobile?narrow:looks,cur,k=>mobile?phone=k:key=k);
+  buttons($('hud'),bars,bar,k=>bar=k);buttons($('hand'),hands,hand,k=>hand=k);
+  $('looks').hidden=grid;$('hud').hidden=rail;
+  $('stage').hidden=grid||rail;$('board').hidden=!grid;$('rails').hidden=!rail;
+  for(const n of ['drag','edge','left'])$(n).hidden=!wipe;
+  $('file').hidden=grid||rail;
+  $('right').alt=(mobile?narrow:looks)[cur]+' · '+bars[bar];
+  $('right').src=$('file').href=url(cur,bar,mobile);
+  $('labels').replaceChildren();$('board').replaceChildren();$('rails').replaceChildren();
+  if(grid){
+    for(const k of ['01','02','03','04'])tile($('board'),k,bar,looks[k]);
+  }else if(rail){
+    for(const [k,label] of Object.entries(bars))tile($('rails'),key,k,label);
+  }else if(wipe){
+    const side=document.createElement('div');side.className='group';
+    buttons(side,{base:'左侧 · 现版全貌',pose:'左侧 · 02 静候'},base==='00'?'base':'pose',v=>base=v==='base'?'00':'02');
+    const right=document.createElement('span');right.textContent='右侧 · '+$('right').alt;
+    $('labels').append(side,right);$('left').src=url(base,base==='00'?'bar':bar);$('left').alt=looks[base]
+  }
+  $('note').textContent=({palette:'01 至 03 比较酒红面积，04 同时试探出手动作、壁灯强弱与脚部受光。点图查看整屏。',
+    rail:'只换顶栏底板，图标、位置、数量和牌序保持一致。点图查看整屏。',
+    wipe:'在画面上左右拖动，或聚焦后按方向键。可将左侧改成 02 静候，专看持牌姿势。',
+    mobile:'844 × 390 触屏视口模拟。按手机机位独立绘制，两稿均沿用酒红折面，未验证真机。',
+    single:'实际起手保留游戏发牌和可用状态。其余三组为固定试配牌序，手牌与数值由当前游戏组件绘制。'})[mode]
+}
+$('drag').oninput=()=>$('stage').style.setProperty('--cut',$('drag').value+'%');
+$('gray').onclick=()=>$('gray').setAttribute('aria-pressed',document.body.classList.toggle('mono'));
+render();
+</script></html>

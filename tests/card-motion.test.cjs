@@ -6,6 +6,67 @@ const root = path.resolve(__dirname, '..');
 const load = require('../tools/load-ts.cjs').createLoader();
 const curves = load(path.join(root, 'assets/game/presentation/cards/CardMotionCurves.ts'));
 
+test('fan changes ease both ends, finish exactly and stay in sync across frame rates', () => {
+    const face = { width: 174, height: 258 };
+    const from = curves.battleHandSlots(1, 1204, face)[0];
+    const to = curves.battleHandSlots(10, 1204, face)[0];
+    const keys = ['x', 'y', 'angle', 'scale', 'focusShift'];
+    for (const fps of [30, 60, 120, 144]) {
+        const slot = new curves.HandSlotMotion(from);
+        slot.moveTo(to);
+        let time = 0, previous = 0;
+        assert.equal(slot.scale, from.scale);
+        while (time < curves.REFLOW_SECONDS) {
+            slot.tick(1 / fps);
+            time += 1 / fps;
+            const t = Math.min(1, time / curves.REFLOW_SECONDS);
+            const progress = (slot.scale - from.scale) / (to.scale - from.scale);
+            assert.ok(progress >= previous && progress <= 1);
+            if (t < .2) assert.ok(progress < t);
+            if (t > .8 && t < 1) assert.ok(progress > t);
+            for (const k of keys)
+                assert.ok(Math.abs(slot[k] - (from[k] + progress * (to[k] - from[k]))) < 1e-8, k);
+            previous = progress;
+        }
+        assert.equal(slot.moving, false);
+        for (const k of keys) assert.equal(slot[k], to[k]);
+    }
+});
+
+test('rapid play and redraw preserve velocity, including a reversal just before landing', () => {
+    const face = { width: 174, height: 258 };
+    const at = n => curves.battleHandSlots(n, 1204, face)[0];
+    const slot = new curves.HandSlotMotion(at(5));
+    const fields = ['x', 'y', 'angle', 'scale'];
+    const pose = () => fields.map(key => slot[key]);
+    const eps = 1e-6;
+    slot.moveTo(at(4));
+    slot.tick(curves.REFLOW_SECONDS * .45 - eps);
+    for (const count of [3, 6, 2]) {
+        const before = pose();
+        slot.tick(eps);
+        const atChange = pose();
+        slot.moveTo(at(count));
+        assert.deepEqual(pose(), atChange);
+        slot.tick(eps);
+        pose().forEach((value, i) => {
+            const v0 = (atChange[i] - before[i]) / eps;
+            const v1 = (value - atChange[i]) / eps;
+            assert.ok(Math.abs(v1 - v0) < .05, fields[i] + ' keeps its velocity');
+        });
+        slot.tick(.04);
+    }
+    slot.tick(curves.REFLOW_SECONDS);
+    assert.deepEqual(pose(), fields.map(k => at(2)[k]));
+    slot.moveTo(at(1));
+    slot.moveTo(at(2));
+    slot.tick(.06);
+    assert.deepEqual(pose(), fields.map(k => at(2)[k]), 'same-frame replacement has no size pulse');
+    slot.moveTo(at(10), true);
+    assert.equal(slot.moving, false);
+    assert.deepEqual(pose(), fields.map(k => at(10)[k]));
+});
+
 test('handFanSlots keeps symmetric spacing, downward outer curve, and opposing fan angles', () => {
     const slots = curves.handFanSlots(4, 174, 10, 960, 7, 2.2);
     assert.equal(slots.length, 4);

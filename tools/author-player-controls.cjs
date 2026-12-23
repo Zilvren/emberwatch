@@ -124,12 +124,50 @@ function modal(file,name,key,w,h) {
     return {g,panel};
 }
 function settings() {
-    const {g,panel}=modal(settingsFile,'SettingsPopup','settings',500,250);
-    glyph(g,panel,'SettingsSeal','settings',0,66,37,'d6b88b');
-    button(g,panel,'audio','声音开',-118,-32,80,70);
-    button(g,panel,'help','帮助',0,-32,80,70);
-    button(g,panel,'restart','重新开始',118,-32,80,70,'danger');
+    const {g,panel}=modal(settingsFile,'SettingsPopup','settings',632,700);
+    const ink='f4ebd9', gold='d9ba82';
+    glyph(g,panel,'SettingsSeal','settings',-44,300,36,gold);
+    label(g,panel,'Title','设置',22,300,100,46,30,ink,true);
+    const options=g.node('Options',panel,0,0,548,498);
+    const title=label(g,options,'ResolutionTitle','渲染分辨率',-174,231,200,38,23,ink,true);
+    const current=label(g,options,'Current','',126,231,296,38,21,gold);
+    g.graph[title.label]._horizontalAlign=0;
+    g.graph[current.label]._horizontalAlign=2;
+    for (const [name,y] of [['HeadingRule',263],['FooterRule',-225]]) {
+        const line=g.shape(name,0,y,548,1,'a68b65',150);
+        U.move(g,line,panel);
+    }
+    function option(name,caption,x,y,width,payload) {
+        const id=button(g,options,name,caption,x,y,width,52);
+        const action=actionRef(g,id);
+        Object.assign(g.graph[action.__id__],{actionId:'resolution',payload});
+        Object.assign(g.graph[g.graph[action.__id__].caption.__id__],{_fontSize:22,_lineHeight:29});
+        const surface=child(g,id,'ButtonSurface');
+        glyph(g,surface,'Selected','check',-width/2+26,0,24,gold);
+        g.graph[child(g,surface,'Selected')]._active=payload==='auto';
+        return action;
+    }
+    const automatic=option('Automatic','自动跟随窗口',0,171,548,'auto');
+    label(g,options,'Wide','16 ∶ 9',-143,114,260,35,20,gold);
+    label(g,options,'Standard','16 ∶ 10',143,114,260,35,20,gold);
+    const firstPreset=option('Preset','',-143,68,262,'');
+    g.component(panel,N.script('ResolutionPicker'),{
+        automatic,firstPreset,current:N.ref(current.label),options:N.ref(options),
+    });
+    for (const [id,caption,legend,x] of [
+        ['audio','声音开','声音',-184],['help','帮助','生存手册',0],['restart','重新开始','重开存档',184]
+    ]) {
+        const item=button(g,panel,id,caption,x,-267,58,52,id==='restart'?'danger':'secondary');
+        label(g,item,'Legend',legend,0,-51,144,30,18,ink);
+        // Keep the icon at the button origin. The hit area extends down to its legend.
+        const hit=comp(g,item,'cc.UITransform');
+        Object.assign(hit._contentSize,{width:144,height:100});
+        hit._anchorPoint.y=.66;
+    }
     hudArt.tablet(g,panel,true);
+    const seal=child(g,panel,'SettingsSeal');
+    g.graph[seal]._lpos=N.vec(-44,300);
+    Object.assign(comp(g,seal,'cc.UITransform')._contentSize,{width:36,height:36});
     g.save();
 }
 function piles() {
@@ -192,4 +230,4 @@ if (require.main === module) {
     for(const file of [settingsFile,pilesFile])N.ensureMeta(file,'prefab');
     hud(); stacks(); bind();
 }
-module.exports = { hud, piles, stacks, modal, button, label, bind };
+module.exports = { hud, settings, piles, stacks, modal, button, label, bind };

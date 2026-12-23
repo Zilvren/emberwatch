@@ -5,6 +5,7 @@ import { sliceAtlasFrame } from '../cards/CardFaceAssets';
 import { SceneShade } from '../primitives/SceneShade';
 import { ActorPresentation } from './ActorPresentation';
 import { WhiteboxActor } from './WhiteboxActor';
+import { prepareSurfaceLight, ShoulderLighting } from './ShoulderLighting';
 import {
     sculptTiles,
     shoulderHero,
@@ -33,8 +34,8 @@ export function prepareShoulderBattle(): Promise<void> {
                 });
             })
     );
-    preparation = Promise.all(sheets)
-        .then((loaded) => {
+    preparation = Promise.all([Promise.all(sheets), prepareSurfaceLight()])
+        .then(([loaded]) => {
             names.forEach((name, index) => {
                 loaded[index].addRef();
                 frames.set(name, loaded[index]);
@@ -90,6 +91,9 @@ export class ShoulderBattle {
     private readonly previous: Node[];
     private readonly edge: SceneShade;
     private readonly originalTint: Color;
+    private readonly surfaceLight = new ShoulderLighting();
+    private light?: ShoulderLighting;
+    private currentWindow?: ShoulderWindow;
     private ids: string[] = [];
 
     constructor(world: Node) {
@@ -108,6 +112,8 @@ export class ShoulderBattle {
 
     show(game: GameReadModel, members: readonly EnemyView[]): ActorPresentation[] {
         const stage = game.extractionMap?.stage ?? game.expeditionMap?.stage ?? 1;
+        const previousLight = this.light;
+        this.light = stage === 1 ? this.surfaceLight : undefined;
         this.backdrop.spriteFrame = expeditionBackdrop(stage);
         this.ids = members.map((member) => member.enemy);
         for (const [id, actor] of this.figures) {
@@ -126,10 +132,13 @@ export class ShoulderBattle {
         });
         if (formation.length === 2) formation[1].node.setSiblingIndex(1);
         this.hero.node.setSiblingIndex(this.stage.children.length - 1);
+        // The layout can reuse the same formation when the backdrop changes.
+        if (previousLight !== this.light && this.currentWindow) this.fit(this.currentWindow);
         return formation;
     }
 
     fit(frame: ShoulderWindow): void {
+        this.currentWindow = frame;
         const { width, height } = frame;
         this.stage.getComponent(UITransform)!.setContentSize(width, height);
         const aspect =
@@ -141,11 +150,13 @@ export class ShoulderBattle {
         const h = Math.max(height + 12 + rise, (width + 16) / aspect);
         this.backdrop.node.setPosition(0, rise / 2);
         this.backdrop.getComponent(UITransform)!.setContentSize(h * aspect, h);
-        this.hero.sculpt!.place(shoulderHero(frame));
+        if (this.light) this.light.apply(this.backdrop, 'room');
+        else this.backdrop.customMaterial = null;
+        this.hero.sculpt!.place(shoulderHero(frame), this.light);
         this.ids.forEach((id, i) =>
             this.figures
                 .get(id)!
-                .sculpt!.place(shoulderOpponent(frame, id, i, this.ids.length === 2))
+                .sculpt!.place(shoulderOpponent(frame, id, i, this.ids.length === 2), this.light)
         );
     }
 
@@ -154,6 +165,7 @@ export class ShoulderBattle {
         this.edge.redraw();
         this.stage.removeFromParent();
         this.stage.destroy();
+        this.surfaceLight.dispose();
         for (const node of this.previous) node.active = true;
     }
 }

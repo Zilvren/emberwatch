@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/camp-palette/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The end · 主界面（星光营地）整屏配色评审</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --paper: #f4ebd9;
+    --ink-sub: #d4cbc0;
+    --ash: #a9a097;
+    --brass: #d9ba82;
+    --bg: #17161a;
+    --card-bg: #211f26;
+    --line: #49423d;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", SimSun, serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--paper);
+    font: 14px/1.6 "Microsoft YaHei", system-ui, sans-serif;
+  }
+  main {
+    width: min(96vw, 1820px);
+    margin: 0 auto;
+    padding: 16px 0 28px;
+  }
+  header, .toolbar, .controls, .caption, footer, .title, .links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header {
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--line);
+  }
+  h1, h2, h3, p, figure { margin: 0; }
+  .title { justify-content: flex-start; gap: 14px; }
+  .title b {
+    font: 600 16px Georgia, serif;
+    letter-spacing: 0.22em;
+    color: var(--brass);
+    border-right: 1px solid #6c5b49;
+    padding-right: 14px;
+  }
+  h1 { font: 600 clamp(18px, 1.35vw, 24px)/1.35 var(--serif); }
+  nav, .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, a { font: inherit; color: inherit; }
+  a { text-underline-offset: 4px; }
+  button {
+    cursor: pointer;
+    background: #222027;
+    border: 1px solid var(--line);
+    padding: 5px 12px;
+    border-radius: 3px;
+    transition: border-color 0.12s, background 0.12s;
+    user-select: none;
+  }
+  button:hover { background: #312c29; border-color: #8a7760; }
+  button[aria-pressed="true"] {
+    background: #3a3027;
+    border-color: var(--brass);
+    color: #ffe5b4;
+  }
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+  .toolbar {
+    margin-top: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #302c2b;
+  }
+  #stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 268px;
+    gap: 16px;
+    align-items: start;
+    margin: 14px auto;
+  }
+  #scene {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1440 / 900;
+    background: #101014;
+    border: 1px solid #3a3533;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  #scene[data-clean="true"] {
+    aspect-ratio: 1672 / 941;
+  }
+  #scene img {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  #scene .split { display: none; }
+  #scene.compare .split { display: block; }
+  #scene.compare #paint { clip-path: inset(0 0 0 var(--pos, 50%)); }
+  #scene.hold-base #paint { opacity: 0; }
+  #scene.hold-base #base { display: block; }
+  #slider {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: none;
+    z-index: 4;
+  }
+  #divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--pos, 50%);
+    width: 2px;
+    background: #fff2d2;
+    box-shadow: 0 0 4px #000;
+    pointer-events: none;
+    z-index: 3;
+  }
+  #divider::after {
+    content: "‹ ›";
+    position: absolute;
+    top: 50%;
+    left: 1px;
+    transform: translate(-50%, -50%);
+    font: 16px/34px Georgia, serif;
+    text-align: center;
+    border: 1px solid var(--brass);
+    width: 36px;
+    height: 36px;
+    background: #1e1c23eb;
+    border-radius: 50%;
+    color: var(--paper);
+  }
+  .badge {
+    position: absolute;
+    top: 10px;
+    padding: 4px 10px;
+    background: #151318dc;
+    border: 1px solid #6b5c49;
+    color: #f6ecd9;
+    font-size: 12.5px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  #tagLeft { left: 10px; }
+  #tagRight { right: 10px; }
+  #holdBadge {
+    display: none;
+    left: 12px;
+    top: 12px;
+  }
+  #scene.hold-base #holdBadge { display: block; }
+
+  aside {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .box {
+    padding: 12px;
+    background: var(--card-bg);
+    border: 1px solid #393435;
+  }
+  .box h3 {
+    font: 600 14px var(--serif);
+    color: var(--brass);
+    letter-spacing: 0.12em;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  #card {
+    width: min(100%, 222px);
+    aspect-ratio: 346 / 532;
+    margin: 8px auto 10px;
+    background: url(../hand-template-final.png) 3.38% 37% / 459.54% auto no-repeat;
+  }
+  aside .controls { justify-content: center; gap: 4px; }
+  aside .controls button { padding: 3px 8px; font-size: 12px; }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .swatch {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 6px;
+    background: #19181d;
+    border: 1px solid #332f32;
+    font-size: 12px;
+  }
+  .chip {
+    width: 20px;
+    height: 20px;
+    border: 1px solid #7d736a;
+    flex: none;
+  }
+  .swatch div { line-height: 1.25; }
+  .swatch code { display: block; color: var(--ash); font-size: 11px; }
+
+  .ui-demo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 6px 4px;
+  }
+  .hex-btn {
+    position: relative;
+    width: 176px;
+    height: 44px;
+    background: none;
+    border: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font: 600 18px var(--serif);
+    letter-spacing: 0.06em;
+  }
+  .hex-btn.small {
+    width: 132px;
+    height: 38px;
+    font-size: 15px;
+  }
+  .hex-btn svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .hex-btn span {
+    position: relative;
+    z-index: 1;
+    transition: transform 0.08s;
+  }
+  .hex-btn:active span { transform: translateY(1px); }
+
+  .caption {
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+    margin-top: 6px;
+  }
+  .caption-main { max-width: 1080px; }
+  h2 { font: 600 20px var(--serif); margin-bottom: 3px; }
+  h2 small {
+    font: normal 14px "Microsoft YaHei", sans-serif;
+    color: var(--brass);
+    margin-left: 12px;
+  }
+  .caption p { color: var(--ink-sub); font-size: 14px; }
+
+  #all {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .tile {
+    background: var(--card-bg);
+    border: 1px solid #3c3635;
+    padding: 0;
+    text-align: left;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .tile:hover { border-color: var(--brass); }
+  .tile img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1440 / 900;
+    object-fit: cover;
+    background: #101014;
+  }
+  #all[data-clean="true"] .tile img {
+    aspect-ratio: 1672 / 941;
+  }
+  .strip {
+    padding: 10px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .strip-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .strip b { font: 600 18px var(--serif); color: var(--paper); }
+  .strip i { font: normal 18px Georgia, serif; color: var(--brass); margin-right: 8px; }
+  .strip em { font-style: normal; font-size: 13px; color: var(--brass); }
+  .strip span { color: #c9bfb3; font-size: 13px; }
+  .mini-swatches {
+    display: flex;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .mini-swatches s {
+    display: inline-block;
+    width: 18px;
+    height: 12px;
+    border: 1px solid #776e66;
+    text-decoration: none;
+  }
+
+  footer {
+    padding-top: 13px;
+    color: var(--ash);
+    font-size: 13px;
+  }
+  .links { gap: 16px; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 1080px) {
+    #stage { grid-template-columns: 1fr; }
+    aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    #all { grid-template-columns: 1fr; }
+    h2 small { display: block; margin-left: 0; margin-top: 2px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="title">
+      <b>THE END</b>
+      <h1>主界面（星光营地）整屏配色评审</h1>
+    </div>
+    <nav id="variantNav" aria-label="配色方案切换"></nav>
+  </header>
+
+  <div class="toolbar">
+    <div class="controls">
+      <button id="toggleUi" type="button" aria-pressed="true">带界面标牌（1440×900）</button>
+      <button id="toggleSplit" type="button" aria-pressed="false">拖动比对现稿</button>
+      <button id="holdBase" type="button">按住看 00 现稿（或按空格）</button>
+    </div>
+    <div class="controls">
+      <a id="openFull" target="_blank" rel="noopener">查看当前原图 ↗</a>
+      <a href="sheet.png" target="_blank" rel="noopener">打开配色总览合页 ↗</a>
+    </div>
+  </div>
+
+  <div id="all" hidden></div>
+
+  <div id="stage">
+    <div id="scene">
+      <img id="base" class="split" alt="00 现稿对照">
+      <img id="paint" alt="当前配色方案">
+      <span class="badge split" id="tagLeft">00 现稿对照</span>
+      <span class="badge split" id="tagRight"></span>
+      <span class="badge" id="holdBadge">00 现稿对照（松开返回当前方案）</span>
+      <input type="range" min="0" max="100" value="50" id="slider" class="split" aria-label="左右拖动比对 00 现稿与当前方案">
+      <i class="split" id="divider"></i>
+    </div>
+
+    <aside>
+      <div class="box">
+        <h3>手牌模板 · 定稿参照</h3>
+        <div id="card" role="img" aria-label="手牌模板"></div>
+        <div id="cardTabs" class="controls"></div>
+      </div>
+
+      <div class="box">
+        <h3>本版六项主色卡</h3>
+        <div id="swatchGrid" class="swatches"></div>
+      </div>
+
+      <div class="box">
+        <h3>入口标牌悬停交互试配</h3>
+        <div id="uiDemo" class="ui-demo"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="caption">
+    <div class="caption-main">
+      <h2 id="capTitle"></h2>
+      <p id="capNote"></p>
+    </div>
+  </div>
+
+  <footer>
+    <span>快捷键：← → 切换方案　/　空格 按住比对 00 现稿　/　U 切换显示或隐藏顶栏与入口标牌　·　构图锁定 D1 外墙 + 1＋ 门高</span>
+    <div class="links">
+      <a href="sheet.png">配色总览大图</a>
+      <a href="../hand-template-final.png">定稿手牌模板</a>
+      <a href="../camp-oblique/door/index.html#night">1＋ 灰阶星空参照</a>
+    </div>
+  </footer>
+</main>
+
+<script>
+const PALETTES = [
+  {
+    id: "00",
+    name: "现稿对照",
+    subtitle: "冷钢蓝夜 × 橙琥珀碑光（当前分支临时试配）",
+    note: "外墙与石坪采用较高饱和的冷钢蓝，方尖碑与近景为暖橙光，紫褐垂布，顶栏与标牌为深蓝黑底配亮黄铜细线。",
+    swatches: [["外墙石面","#47556F"],["暗部深廊","#121A2D"],["碑纹受光","#F0B978"],["桌下垂布","#4A3649"],["标牌底色","#0D1019"],["标牌铜线","#DCB782"]],
+    ui: { sign_fill:"rgba(13,16,25,0.72)", gate_fill:"rgba(13,16,25,0.55)", sign_line:"rgba(220,183,130,0.49)", gate_line:"rgba(220,183,130,0.69)", gate_inner:"rgba(230,206,163,0.27)", sign_text:"#EDDFC5", hover_fill:"rgba(67,49,40,0.93)", hover_line:"rgba(220,183,130,0.99)", hover_inner:"rgba(230,206,163,0.51)", hover_text:"#FFF0CB" }
+  },
+  {
+    id: "A",
+    name: "玄石旧铜",
+    subtitle: "黑曜石炭灰 × 哑光旧铜（严格对齐定稿手牌模板）",
+    note: "抽去石墙艳蓝，对齐定稿手牌模板的黑曜石暗灰（#252328）与哑光旧古铜（#D9BA82）；垂布改用普通档烟灰布色，近景木皮收敛橙味。",
+    swatches: [["外墙玄石","#5A575F"],["阅读暗底","#252328"],["沉灯旧金","#D9BA82"],["烟灰垂布","#575258"],["标牌石底","#1D1B20"],["标牌铜线","#C9AC7A"]],
+    ui: { sign_fill:"rgba(30,28,33,0.76)", gate_fill:"rgba(26,24,29,0.62)", sign_line:"rgba(201,172,122,0.51)", gate_line:"rgba(217,186,130,0.74)", gate_inner:"rgba(232,211,170,0.29)", sign_text:"#F4EBD9", hover_fill:"rgba(59,49,41,0.94)", hover_line:"rgba(229,199,144,0.99)", hover_inner:"rgba(242,223,184,0.53)", hover_text:"#FFF4DC" }
+  },
+  {
+    id: "B",
+    name: "烟紫余烬",
+    subtitle: "灰紫砂岩 × 余烬暖杏（强化返营松一口气的安心感）",
+    note: "延续焦土石廊灰紫暗面与暖杏受光记忆：石墙转为温和的低饱和烟紫灰褐，方尖碑投出柔和琥珀余温，配暗酒红旧摊布与赭金标牌。",
+    swatches: [["烟紫石墙","#625768"],["灰紫深廊","#1F1926"],["余烬暖杏","#F0BE86"],["暗绯摊布","#5B3B47"],["标牌紫石","#231C29"],["标牌赭金","#D3B286"]],
+    ui: { sign_fill:"rgba(35,28,41,0.75)", gate_fill:"rgba(30,23,36,0.60)", sign_line:"rgba(207,175,132,0.50)", gate_line:"rgba(223,188,142,0.72)", gate_inner:"rgba(240,213,175,0.28)", sign_text:"#F4E6D3", hover_fill:"rgba(72,50,59,0.93)", hover_line:"rgba(236,200,152,0.99)", hover_inner:"rgba(247,223,190,0.53)", hover_text:"#FFF1DA" }
+  },
+  {
+    id: "C",
+    name: "雾青星银",
+    subtitle: "低饱和青灰岩 × 清冷星辉（呼应手牌稀有档雾灰青）",
+    note: "保留冷夜神秘感但压掉刺眼宝蓝，改用手牌稀有档氧化雾灰青（#96B8CE）与青灰板岩；方尖碑转为清冽星银内光，近景木皮与白铜冷静克制。",
+    swatches: [["青灰板岩","#52606B"],["深青夜影","#13191F"],["星辉雾青","#96B8CE"],["深青亚麻","#374651"],["标牌青石","#131A21"],["雾青银边","#9EBAC9"]],
+    ui: { sign_fill:"rgba(19,26,33,0.76)", gate_fill:"rgba(16,23,30,0.61)", sign_line:"rgba(150,184,206,0.49)", gate_line:"rgba(184,208,223,0.73)", gate_inner:"rgba(216,201,174,0.30)", sign_text:"#E7EEF2", hover_fill:"rgba(34,50,62,0.94)", hover_line:"rgba(199,224,238,0.99)", hover_inner:"rgba(228,238,245,0.52)", hover_text:"#F5FBFF" }
+  },
+  {
+    id: "D",
+    name: "苍苔古碑",
+    subtitle: "风化苍青石 × 蜂蜡暖光（荒原遗迹感，长时游玩最护眼）",
+    note: "巨墙采用极克制的微绿苍青石（不引入任何植物，仅取古青石冷灰绿调），衬托蜂蜡色柔和碑光与旧黄铜天平，冷中藏暖、沉静耐看。",
+    swatches: [["苍青古石","#505A55"],["墨青深廊","#141A19"],["蜂蜡碑光","#E8CE99"],["灰绿旧布","#3C4741"],["标牌墨青","#161D1B"],["标牌古铜","#C5AE80"]],
+    ui: { sign_fill:"rgba(22,29,27,0.76)", gate_fill:"rgba(19,26,24,0.61)", sign_line:"rgba(192,170,125,0.50)", gate_line:"rgba(212,190,143,0.73)", gate_inner:"rgba(234,224,192,0.29)", sign_text:"#EFE9D9", hover_fill:"rgba(45,54,44,0.94)", hover_line:"rgba(226,203,151,0.99)", hover_inner:"rgba(241,228,195,0.53)", hover_text:"#FFF7E2" }
+  },
+  {
+    id: "E",
+    name: "残暮灰金",
+    subtitle: "天际微光余晖 × 暖砂灰墙（门外将夜微光对比门内深渊）",
+    note: "跳出纯黑深夜：左上方星空下留一抹荒原将夜的灰金残霞雾带，外墙呈风化暖砂灰岩，与幽暗冷邃的迷宫门洞拉开「门外安全、门内未知」的层次。",
+    swatches: [["暖砂灰墙","#655E59"],["天际暮雾","#8E7E70"],["白金碑光","#F0D5A6"],["深廊暗渊","#151419"],["标牌砂炭","#211D1C"],["标牌暖铜","#CFA97B"]],
+    ui: { sign_fill:"rgba(33,29,28,0.76)", gate_fill:"rgba(25,23,26,0.62)", sign_line:"rgba(204,166,121,0.51)", gate_line:"rgba(223,185,138,0.73)", gate_inner:"rgba(240,214,178,0.31)", sign_text:"#F5EBD9", hover_fill:"rgba(67,52,42,0.94)", hover_line:"rgba(236,198,148,0.99)", hover_inner:"rgba(247,225,192,0.53)", hover_text:"#FFF4DF" }
+  },
+  {
+    id: "F",
+    name: "墨曜赤铜",
+    subtitle: "深黑曜铁岩 × 沉灯赤古铜（呼应手牌左上沉灯余火与锻铁）",
+    note: "拉高仪式感与纵深：巨墙压向近乎无彩色的深黑曜铁石，方尖碑与墙面腰线采用手牌体力徽章同源的沉灯赤铜暖焰色，近景营地如暗夜孤灯。",
+    swatches: [["黑曜铁石","#4A4950"],["深渊暗铁","#121216"],["沉灯赤铜","#E8A76E"],["铁锈褐布","#4E3432"],["标牌黑铁","#151418"],["标牌赤铜","#CC976A"]],
+    ui: { sign_fill:"rgba(22,21,25,0.78)", gate_fill:"rgba(19,18,22,0.64)", sign_line:"rgba(201,149,104,0.52)", gate_line:"rgba(221,168,121,0.76)", gate_inner:"rgba(240,200,162,0.31)", sign_text:"#F5EAE0", hover_fill:"rgba(63,41,35,0.94)", hover_line:"rgba(236,182,134,0.99)", hover_inner:"rgba(248,216,184,0.54)", hover_text:"#FFF2E4" }
+  }
+];
+
+const el = id => document.getElementById(id);
+const setPressed = (node, on) => node.setAttribute("aria-pressed", String(Boolean(on)));
+
+let curr = 1; // Default to A 玄石旧铜 so user immediately sees the primary proposal & can compare with 00
+let stored = 1;
+let showUi = true;
+let splitMode = false;
+
+function imgFile(p) {
+  return p.id + (showUi ? "-ui.png" : "-clean.png");
+}
+
+function makeHexButton(label, w, h, isGate, ui) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "hex-btn" + (isGate ? "" : " small");
+  const poly = ins => {
+    const ch = 9;
+    return `${ins},${h/2} ${ins+ch},${ins} ${w-ins-ch},${ins} ${w-ins},${h/2} ${w-ins-ch},${h-ins} ${ins+ch},${h-ins}`;
+  };
+  btn.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" aria-hidden="true">
+      <polygon class="hf" points="${poly(0.5)}"></polygon>
+      <polygon class="hl1" points="${poly(1)}" fill="none" stroke-width="${isGate ? 1.6 : 1.05}"></polygon>
+      <polygon class="hl2" points="${poly(4)}" fill="none" stroke-width="1"></polygon>
+    </svg>
+    <span>${label}</span>
+  `;
+  const paint = hover => {
+    btn.querySelector(".hf").setAttribute("fill", hover ? ui.hover_fill : (isGate ? ui.gate_fill : ui.sign_fill));
+    btn.querySelector(".hl1").setAttribute("stroke", hover ? ui.hover_line : (isGate ? ui.gate_line : ui.sign_line));
+    const l2 = btn.querySelector(".hl2");
+    l2.setAttribute("stroke", hover ? ui.hover_inner : (isGate ? ui.gate_inner : "transparent"));
+    btn.querySelector("span").style.color = hover ? ui.hover_text : ui.sign_text;
+  };
+  paint(false);
+  btn.addEventListener("pointerenter", () => paint(true));
+  btn.addEventListener("pointerleave", () => paint(false));
+  btn.addEventListener("focus", () => paint(true));
+  btn.addEventListener("blur", () => paint(false));
+  return btn;
+}
+
+function renderGrid() {
+  const grid = el("all");
+  grid.dataset.clean = String(!showUi);
+  grid.innerHTML = "";
+  PALETTES.forEach((p, idx) => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "tile";
+    const chips = p.swatches.map(([name, hex]) => `<s title="${name} ${hex}" style="background:${hex}"></s>`).join("");
+    tile.innerHTML = `
+      <img src="${imgFile(p)}" alt="${p.id} ${p.name}">
+      <div class="strip">
+        <div class="strip-head">
+          <b><i>${p.id}</i>${p.name}</b>
+          <em>${p.subtitle}</em>
+        </div>
+        <span>${p.note}</span>
+        <div class="mini-swatches">${chips}</div>
+      </div>
+    `;
+    tile.onclick = () => { show(idx); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    grid.append(tile);
+  });
+}
+
+function show(index) {
+  curr = index;
+  if (index > 0) stored = index;
+  const isAll = index === -1;
+  const p = PALETTES[isAll ? stored : index];
+
+  el("all").hidden = !isAll;
+  el("stage").hidden = isAll;
+  el("toggleSplit").hidden = isAll || index === 0;
+  el("holdBase").hidden = isAll || index === 0;
+  el("openFull").hidden = isAll;
+
+  if (isAll) {
+    renderGrid();
+    el("capTitle").innerHTML = `七图并排总览 <small>${showUi ? "整屏含顶栏与入口标牌" : "纯场景底图（不含 UI）"}</small>`;
+    el("capNote").textContent = "点击任意卡片可放大单看，并与定稿手牌模板并排比对、拖动分割线比较 00 现稿，或实际悬停测试标牌配色。";
+  } else {
+    const scene = el("scene");
+    scene.dataset.clean = String(!showUi);
+    el("base").src = imgFile(PALETTES[0]);
+    el("paint").src = imgFile(p);
+    el("paint").alt = `${p.id} ${p.name}`;
+    el("openFull").href = imgFile(p);
+    el("tagRight").textContent = `${p.id} ${p.name}`;
+
+    const canCompare = splitMode && index > 0;
+    scene.classList.toggle("compare", canCompare);
+    setPressed(el("toggleSplit"), canCompare);
+
+    el("capTitle").innerHTML = `${p.id} · ${p.name} <small>${p.subtitle}</small>`;
+    el("capNote").textContent = p.note;
+
+    const sg = el("swatchGrid");
+    sg.innerHTML = "";
+    p.swatches.forEach(([label, hex]) => {
+      const item = document.createElement("div");
+      item.className = "swatch";
+      item.innerHTML = `<span class="chip" style="background:${hex}"></span><div><span>${label}</span><code>${hex}</code></div>`;
+      sg.append(item);
+    });
+
+    const demo = el("uiDemo");
+    demo.innerHTML = "";
+    demo.append(makeHexButton("进入迷宫", 176, 44, true, p.ui));
+    demo.append(makeHexButton("遗物商店", 132, 38, false, p.ui));
+  }
+
+  setPressed(el("toggleUi"), showUi);
+  el("toggleUi").textContent = showUi ? "带界面标牌（1440×900）" : "纯场景底图（1672×941）";
+
+  document.querySelectorAll("#variantNav button").forEach((b, i) => {
+    setPressed(b, isAll ? i === PALETTES.length : i === index);
+  });
+  history.replaceState(null, "", "#" + (isAll ? "all" : p.id));
+}
+
+function selectCard(i) {
+  const names = ["攻击", "防御", "武器", "物资"];
+  el("card").style.backgroundPosition = [3.38, 34.45, 65.45, 96.55][i] + "% 37%";
+  el("card").setAttribute("aria-label", names[i] + "手牌模板");
+  el("cardTabs").querySelectorAll("button").forEach((b, j) => setPressed(b, i === j));
+}
+
+PALETTES.forEach((p, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = `${p.id} ${p.name}`;
+  b.onclick = () => show(i);
+  el("variantNav").append(b);
+});
+const allBtn = document.createElement("button");
+allBtn.type = "button";
+allBtn.textContent = "多图并排";
+allBtn.onclick = () => show(-1);
+el("variantNav").append(allBtn);
+
+["攻击", "防御", "武器", "物资"].forEach((name, i) => {
+  const c = document.createElement("button");
+  c.type = "button";
+  c.textContent = name;
+  c.onclick = () => selectCard(i);
+  el("cardTabs").append(c);
+});
+
+el("toggleUi").onclick = () => { showUi = !showUi; show(curr); };
+el("toggleSplit").onclick = () => { splitMode = !splitMode; show(curr); };
+el("slider").oninput = e => el("scene").style.setProperty("--pos", e.target.value + "%");
+
+const setHold = on => {
+  if (curr <= 0) return;
+  el("scene").classList.toggle("hold-base", on);
+};
+const hb = el("holdBase");
+hb.addEventListener("pointerdown", () => setHold(true));
+window.addEventListener("pointerup", () => setHold(false));
+hb.addEventListener("pointercancel", () => setHold(false));
+
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input")) return;
+  if (e.key === " ") {
+    e.preventDefault();
+    if (curr > 0) setHold(true);
+  } else if (e.key === "u" || e.key === "U") {
+    showUi = !showUi;
+    show(curr);
+  } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    e.preventDefault();
+    const base = curr < 0 ? stored : curr;
+    const next = (base + (e.key === "ArrowLeft" ? PALETTES.length - 1 : 1)) % PALETTES.length;
+    show(next);
+  }
+});
+document.addEventListener("keyup", e => {
+  if (e.key === " ") setHold(false);
+});
+
+const rawHash = location.hash.slice(1);
+const found = PALETTES.findIndex(p => p.id.toLowerCase() === rawHash.toLowerCase());
+selectCard(2);
+show(rawHash === "all" ? -1 : (found >= 0 ? found : -1));
+</script>
+</body>
+</html>

@@ -80,9 +80,15 @@ function inspect(root = path.resolve(__dirname, '..')) {
     const { MAP_ART, roomArtPaths } = load(
         absolute('assets/game/presentation/IllustrationCatalog.ts')
     );
+    const startingRelicArt = read('assets/game/core/content/starting-relic-art.json');
+    const terrace = read('assets/game/core/content/terrace.json');
     const dynamic = [
         ...MAP_ART.map(([, name]) => name + '.png'),
+        terrace.background + '.jpg',
+        terrace.fallbackBackground + '.jpg',
+        terrace.atlas + '.png',
         ...roomArtPaths().map((name) => name + '.jpg'),
+        ...Object.values(startingRelicArt).map((item) => item.resource + '.png'),
     ];
     for (const name of dynamic) {
         const file = 'assets/resources/' + name;

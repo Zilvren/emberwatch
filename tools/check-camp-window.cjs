@@ -138,8 +138,8 @@ module.exports = async function checkCampWindows(browser, url, { input, observe,
                 }
                 const gate=s.stations.find(v=>v.id==='camp-gate').ink;
                 const ratio=s.width/s.height;
-                const anchor=ratio<.73?[700/941,722/1672]:ratio<1.38?[890/1254,555/1254]:
-                    ratio<2.08?[1047/1440,338/810]:[1384/2001,290/786];
+                const anchor=ratio<.73?[700/941,722/1672]:ratio<1.15?[890/1254,555/1254]:
+                    [1223/1671,402/941];
                 const art=s.campArt;
                 assert.ok(Math.abs(gate.x+gate.w/2-art.x-art.w*anchor[0])<1.5 &&
                     Math.abs(gate.y+gate.h/2-art.y-art.h*anchor[1])<1.5,tag+' camp gate label detached');
@@ -148,9 +148,19 @@ module.exports = async function checkCampWindows(browser, url, { input, observe,
                         const ink=s.stations.find(v=>v.id===id).ink;
                         await point(id,s.x+ink.x+ink.w/2,s.y+ink.y+ink.h/2); await settle(page);
                         const snap=await native.state();
-                        if(id==='camp-gate') assert.equal(snap.overlay,'entry');
-                        else assert.equal(snap.campPage,id);
-                        await action(id==='camp-gate'?'modal-close':'camp-back');
+                        if(id==='camp-gate' && snap.scenarioVersion===5){
+                            assert.equal(snap.campPage,'camp-class');
+                            await action('camp-class-confirm');
+                            assert.equal((await native.state()).overlay,'entry');
+                            await action('modal-close');
+                            await action('camp-back');
+                        } else if(id==='camp-gate'){
+                            assert.equal(snap.overlay,'entry');
+                            await action('modal-close');
+                        } else {
+                            assert.equal(snap.campPage,id);
+                            await action('camp-back');
+                        }
                     }
                 }
                 const ink=s.stations.find(v=>v.id==='camp-skills').ink;

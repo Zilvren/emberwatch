@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from pack import ART, WIDTH, HEIGHT, card_faces
+from pack import ART, ROOT, WIDTH, HEIGHT, card_faces
 
 
 def font(size):
@@ -14,7 +14,8 @@ def font(size):
 
 
 def proof(source, cels, timing):
-    preview=ART/"preview"
+    preview=ROOT/"output"/ART.relative_to(ROOT)/"preview"
+    preview.mkdir(parents=True, exist_ok=True)
     backdrop=(152,134,151)
     headings=("三视图原稿","托腮待机","出牌接触帧")
     panel=Image.new("RGB",(1230,878),backdrop)

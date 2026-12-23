@@ -2,7 +2,7 @@
 
 2026-12-20。用户确认战斗越肩视角并选定 C 版，以原稿人物尺寸的 80% 作为后续构图基准。A、B 留作对照。此处记录静态构图，游戏接入另行验收。
 
-[全景切换](index.html) · [左侧局部并排](compare.png) · [A 原图](A.png) · [B 90%](B.png) · [已选 C 80%](C.png)
+[全景切换](index.html) · [左侧局部并排](../../../../output/designs/ui/battle-shoulder/compare.png) · [A 原图](../../../../output/designs/ui/battle-shoulder/A.png) · [B 90%](../../../../output/designs/ui/battle-shoulder/B.png) · [已选 C 80%](../../../../output/designs/ui/battle-shoulder/C.png)
 
 ## 对照方法
 

@@ -5,6 +5,7 @@ import { renderText } from './RuleText';
 
 export const SUITS = Object.freeze(['♠', '♦', '♣', '♥'] as const);
 export type Suit = (typeof SUITS)[number];
+export type CardSuit = Suit | null;
 export type SuitPlayType = 'attack' | 'skill' | 'power';
 export type SuitCardType = SuitPlayType | 'joker';
 
@@ -21,6 +22,12 @@ const stats = [
     'vulnerable',
     'dye',
     'energy',
+    'chips',
+    'stake',
+    'odds',
+    'dualOdds',
+    'reduction',
+    'debt',
 ] as const;
 type Stat = (typeof stats)[number];
 type Values = Record<Stat, number>;
@@ -31,7 +38,8 @@ type Entry = Partial<Record<Stat, number | number[]>> & {
     rarity: CardRarity | 'basic';
     text: string;
     upText?: string;
-    starter?: number[];
+    suit?: CardSuit;
+    starter?: number | number[];
     all?: boolean;
     target?: boolean;
     exhaust?: boolean;
@@ -43,7 +51,7 @@ export interface SuitCard extends Readonly<Values> {
     readonly id: string;
     readonly code: string;
     readonly name: string;
-    readonly suit: Suit;
+    readonly suit: CardSuit;
     readonly type: SuitCardType;
     readonly rarity: Entry['rarity'];
     readonly rank?: string;
@@ -54,7 +62,6 @@ export interface SuitCard extends Readonly<Values> {
     readonly text: string;
 }
 
-const symbols = ['s', 'd', 'c', 'h'];
 const labels = { attack: '攻击', skill: '技能', power: '能力', joker: '双面' };
 const accents = { '♠': '#91A7BE', '♦': '#D59455', '♣': '#80A697', '♥': '#CD7978' };
 const index: Record<string, SuitCard> = Object.create(null);
@@ -95,8 +102,8 @@ function definition(card: SuitCard): CardDefinition {
         effect,
         weight: 0,
         role: 'normal',
-        tag: suit + (card.rank ?? '') + ' ' + labels[type],
-        color: accents[suit],
+        tag: (suit === null ? '无花色' : suit + (card.rank ?? '')) + ' ' + labels[type],
+        color: suit === null ? '#9E9C96' : accents[suit],
         art: type === 'attack' ? 'attack' : block ? 'dodge' : 'battery',
         chapter: 'ashen-labyrinth',
         initialCount: 0,
@@ -106,10 +113,14 @@ function definition(card: SuitCard): CardDefinition {
     };
 }
 
-function register(entry: Entry, suitIndex: number, upgraded: boolean): void {
-    const { code, type, rarity, rank, name, starter } = entry;
-    const suffix = code === 'B1' || code === 'B2' ? '_' + symbols[suitIndex] : '';
-    const id = 'suit_' + code.toLowerCase() + suffix + (upgraded ? '_plus' : '');
+function register(
+    entry: Entry,
+    suit: CardSuit,
+    upgraded: boolean,
+    starterCount?: number
+): void {
+    const { code, type, rarity, rank, name } = entry;
+    const id = 'suit_' + code.toLowerCase() + (upgraded ? '_plus' : '');
     if (index[id]) throw new Error('重复的四面骰卡牌 ' + id);
     const values = {} as Values;
     for (const key of stats) values[key] = value(entry, key, upgraded);
@@ -123,7 +134,7 @@ function register(entry: Entry, suitIndex: number, upgraded: boolean): void {
         rarity,
         rank,
         upgraded,
-        suit: SUITS[suitIndex],
+        suit,
         name: name + (upgraded ? '+' : ''),
         text,
         exhaust: !!entry.exhaust,
@@ -133,18 +144,33 @@ function register(entry: Entry, suitIndex: number, upgraded: boolean): void {
     index[id] = card;
     definitions.push(definition(card));
     if (upgraded) return;
-    if (starter) start[id] = starter[suitIndex];
+    if (starterCount !== undefined) start[id] = starterCount;
     else pool.push(id);
 }
 
+// Reward codes default to their original suit range. An explicit null is suitless.
 // 01–18 spades, 19–36 diamonds, 37–54 clubs, 55–72 hearts.
-// For starters the four counts follow the same order.
+// A numeric starter count denotes cards without a printed suit.
+// The four counts on a suited starter follow the same order as SUITS.
 for (const entry of table as Entry[]) {
+    if (typeof entry.starter === 'number') {
+        register(entry, null, false, entry.starter);
+        register(entry, null, true);
+        continue;
+    }
+    if (entry.starter === undefined) {
+        const suit = entry.suit === undefined
+            ? SUITS[Math.floor((Number(entry.code) - 1) / 18)]
+            : entry.suit;
+        if (suit === undefined) throw new Error('无效的四面骰牌号 ' + entry.code);
+        register(entry, suit, false);
+        register(entry, suit, true);
+        continue;
+    }
     for (let i = 0; i < SUITS.length; i++) {
-        if (entry.starter ? !entry.starter[i] : Math.floor((Number(entry.code) - 1) / 18) !== i)
-            continue;
-        register(entry, i, false);
-        register(entry, i, true);
+        if (!entry.starter[i]) continue;
+        register(entry, SUITS[i], false, entry.starter[i]);
+        register(entry, SUITS[i], true);
     }
 }
 

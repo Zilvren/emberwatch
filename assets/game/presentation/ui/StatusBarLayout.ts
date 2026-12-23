@@ -49,13 +49,11 @@ export function battleStatusLayout(width: number, style = theme.hud) {
     const y = (base.height - (touch ? 78 : 62)) / 2;
     const edge = width / 2 - padding;
     const slot = (x: number, width: number) => ({ x, y, width, height: touch ? 74 : 46 });
-    const day = slot(-edge + 52, 104);
-    const supplies = slot(-edge + 178, 119);
-    const save = slot(-edge + 251, 26);
+    const hidden = slot(0, 0);
     const button = touch ? 78 : compact ? 48 : 54;
     const step = button + gap;
     const utilities = [2, 1, 0].map(i => slot(edge - button / 2 - i * step, button));
     const deck = slot(edge - 3 * step - 41, 82);
-    const sections = [save, day, supplies, slot(0, 0), deck];
-    return { ...base, padding, sections, utilities, round: slot(0, compact ? 156 : 188) };
+    const sections = [hidden, hidden, hidden, hidden, deck];
+    return { ...base, padding, sections, utilities, round: hidden };
 }

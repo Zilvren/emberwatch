@@ -1,8 +1,13 @@
+import { hex, clamp, makeNode, makeSprite, makeLabel } from './MapGraphics';
+import { TerrainFilter } from './TerraceArt';
+import { paintTerrace, TerraceMist } from './TerraceBoard';
+import { terraceControls, terraceLegend } from './TerraceControls';
 import { pigment } from '../Palette';
 import motion from '../../core/content/motion.json';
 import { MAP_ART, type MapArtKey } from '../IllustrationCatalog';
 import {
     _decorator,
+    BlockInputEvents,
     Button,
     Color,
     Component,
@@ -34,7 +39,6 @@ import { phrases } from '../../core/content/GameText';
 const say = phrases('ParchmentOnionMap');
 
 const { ccclass } = _decorator;
-const SERIF_FONT = '"Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif';
 
 const DEFAULT_ZOOM = motion.camera.zoom;
 const FALLBACK_MIN_ZOOM = 0.58;
@@ -47,79 +51,6 @@ const DRAG_THRESHOLD_PX = motion.camera.dragThreshold;
 
 type OnionMapSprites = Record<MapArtKey, SpriteFrame | null>;
 
-function hex(code: string, alpha = 255): Color {
-    const color = new Color().fromHEX(code);
-    color.a = alpha;
-    return color;
-}
-
-function clamp(value: number, lo: number, hi: number): number {
-    return Math.max(lo, Math.min(hi, value));
-}
-
-function makeNode(parent: Node, name: string, width = 0, height = 0): Node {
-    const node = new Node(name);
-    node.layer = parent.layer;
-    node.parent = parent;
-    const ui = node.addComponent(UITransform);
-    if (width || height) ui.setContentSize(width, height);
-    return node;
-}
-
-function makeSprite(
-    parent: Node,
-    name: string,
-    frame: SpriteFrame | null,
-    width: number,
-    height: number,
-    tint?: Color
-): Sprite {
-    const node = makeNode(parent, name, width, height);
-    const sp = node.addComponent(Sprite);
-    sp.sizeMode = Sprite.SizeMode.CUSTOM;
-    sp.trim = false;
-    if (frame) sp.spriteFrame = frame;
-    if (tint) sp.color = tint;
-    return sp;
-}
-
-function makeLabel(
-    parent: Node,
-    name: string,
-    text: string,
-    fontSize: number,
-    colorHex: string,
-    width = 220,
-    height = 30,
-    align: Label['horizontalAlign'] = Label.HorizontalAlign.CENTER,
-    opts?: { outlineColor?: string; outlineWidth?: number; shadow?: boolean; bold?: boolean }
-): Label {
-    const node = makeNode(parent, name, width, height);
-    const label = node.addComponent(Label);
-    label.string = text;
-    label.fontFamily = SERIF_FONT;
-    label.useSystemFont = true;
-    label.fontSize = fontSize;
-    label.lineHeight = Math.round(fontSize * 1.32);
-    label.horizontalAlign = align;
-    label.verticalAlign = Label.VerticalAlign.CENTER;
-    label.overflow = Label.Overflow.SHRINK;
-    label.isBold = !!opts?.bold;
-    label.color = hex(colorHex);
-    if (opts?.outlineColor) {
-        label.enableOutline = true;
-        label.outlineColor = hex(opts.outlineColor, 240);
-        label.outlineWidth = opts.outlineWidth ?? 2.6;
-    }
-    if (opts?.shadow) {
-        label.enableShadow = true;
-        label.shadowColor = hex(pigment.ParchmentOnionMap.makeLabelLabelShadowColor, 230);
-        label.shadowOffset.set(0, -1.5);
-        label.shadowBlur = 3;
-    }
-    return label;
-}
-
 function hashUnit(seed: string): number {
     let h = 2166136261;
     for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
@@ -128,6 +59,9 @@ function hashUnit(seed: string): number {
 
 @ccclass('ParchmentOnionMap')
 export class ParchmentOnionMap extends Component {
+    private terrain?: Node;
+    private readonly terraceMist = new TerraceMist();
+    private readonly terrainFilter = new TerrainFilter();
     private outerFill: Graphics | null = null;
     private stageRoot: Node | null = null;
     private bgSprite: Sprite | null = null;
@@ -144,7 +78,7 @@ export class ParchmentOnionMap extends Component {
     private overlayGfx: Graphics | null = null;
     private labelsLayer: Node | null = null;
     private interactiveLayer: Node | null = null;
-    private readonly portraitHits: Array<{ box: UITransform; size: number; limit: number }> = [];
+    private readonly scaledHits: Array<{ box: UITransform; size: number; limit: number }> = [];
     private zoomBarRoot: Node | null = null;
     private zoomReadoutLabel: Label | null = null;
     private legendRoot: Node | null = null;
@@ -158,6 +92,11 @@ export class ParchmentOnionMap extends Component {
     private lastMapSeed = -1;
     private lastMapStage = -1;
     private lastCurrentNodeId = '';
+
+    get terraceSize(){
+        const m=this.model;
+        return m?.zones ? {width:m.designWidth,height:m.designHeight} : undefined;
+    }
 
     get portraitLayout(): PortraitMapLayout | undefined {
         return this.model?.portrait;
@@ -207,6 +146,8 @@ export class ParchmentOnionMap extends Component {
 
     onDestroy(): void {
         this.resetDragState();
+        this.terraceMist.destroy();
+        this.terrainFilter.destroy();
         this.portraitPaper?.destroy();
     }
 
@@ -226,7 +167,7 @@ export class ParchmentOnionMap extends Component {
         this.fallbackScrollGfx = fallback.addComponent(Graphics);
         this.bgSprite = makeSprite(this.stageRoot, 'OnionScrollBg', null, 1440, 900);
 
-        // Clipped viewport inside the parchment scroll: linear zoom & pan transform only OnionMapCanvas.
+        // Terrain, route markings and target nodes share the same camera; controls stay fixed.
         this.scrollViewport = makeNode(this.stageRoot, 'OnionScrollViewport', 976, 756);
         const mask = this.scrollViewport.addComponent(Mask);
         mask.type = Mask.Type.GRAPHICS_RECT;
@@ -260,7 +201,8 @@ export class ParchmentOnionMap extends Component {
         this.exitRoot = makeNode(this.stageRoot, 'OnionExitBar');
         this.popupRoot = makeNode(this.stageRoot, 'OnionGatePopup');
 
-        this.loadSprites();
+        this.terrain = makeNode(this.mapCanvas, 'TerraceSurface');
+        this.terrain.setSiblingIndex(0);
     }
 
     private loadSprites(): void {
@@ -423,7 +365,14 @@ export class ParchmentOnionMap extends Component {
         if (!this.mapCanvas) return;
         this.mapCanvas.setScale(this.zoom, this.zoom, 1);
         this.mapCanvas.setPosition(this.panX, this.panY, 0);
-        for (const { box, size, limit } of this.portraitHits) {
+        if (this.model?.zones) {
+            const scale = this.zoom * this.model.fitScale * 2;
+            this.terrainFilter.resize(
+                this.model.worldHalfWidth * scale * view.getScaleX(),
+                this.model.worldHalfHeight * scale * view.getScaleY()
+            );
+        }
+        for (const { box, size, limit } of this.scaledHits) {
             const span = Math.min(limit, Math.max(size, 68 / this.zoom));
             if (box.width !== span) box.setContentSize(span, span);
         }
@@ -621,8 +570,8 @@ export class ParchmentOnionMap extends Component {
 
         const extSeed = game.extractionMap?.map.seed ?? -1;
         const extStage = game.extractionMap?.stage ?? -1;
-        const switched = !!previous?.portrait !== !!model.portrait;
-        const resized = model.portrait && previous && (previous.scrollWidth !== model.scrollWidth ||
+        const switched = !!previous?.portrait !== !!model.portrait || !!previous?.zones !== !!model.zones;
+        const resized = (model.portrait || model.zones) && previous && (previous.scrollWidth !== model.scrollWidth ||
             previous.scrollHeight !== model.scrollHeight);
         if (extSeed !== this.lastMapSeed || extStage !== this.lastMapStage || switched) {
             this.lastMapSeed = extSeed;
@@ -635,6 +584,7 @@ export class ParchmentOnionMap extends Component {
             this.lastCurrentNodeId = model.currentNodeId;
             this.legendOpen = false;
             if (resized && this.targetZoom <= previous.overviewZoom + .001) this.showOverview(true);
+            else if(resized) this.focusOnCurrentNode(true,this.targetZoom);
             else this.ensureCurrentNodeComfortableInView();
         }
         if (model.previewPopup) this.legendOpen = false;
@@ -665,18 +615,33 @@ export class ParchmentOnionMap extends Component {
     private paintArt(model: ParchmentMapViewModel): void {
         this.artDirty = false;
         this.paintCount++;
-        this.drawScrollSurface(model);
-        this.drawBoard(model);
+        this.terrain!.active = !!model.zones;
+        this.clearChildren(this.terrain!);
+        if (model.zones) {
+            this.bgSprite!.node.active=false;
+            if(this.portraitPaper)this.portraitPaper.root.active=false;
+            this.fallbackScrollGfx!.clear();
+            this.pathsGfx!.clear();
+            this.underlayGlowGfx!.clear();
+            this.overlayGfx!.clear();
+            for(const layer of [this.fogSpritesLayer,this.medallionsLayer,this.gatesLayer,this.labelsLayer]) this.clearChildren(layer);
+            paintTerrace(this.terrain!,model,this.terraceMist,this.terrainFilter);
+        } else {
+            this.loadSprites();
+            this.drawScrollSurface(model);
+            this.drawBoard(model);
+        }
         this.drawLegend(model);
     }
 
     inspect(): object | null {
         if (!this.model) return null;
         return {
-            mode: 'extraction-tree60-handpainted',
+            mode: this.model.zones ? 'star-terrace' : 'extraction-tree60-handpainted',
+            ...(this.model.zones ? {zones:this.model.zones.map(({id,danger})=>({id,danger})), legendOpen:this.legendOpen} : {}),
             ...(this.model.portrait ? { portrait: this.model.portrait, legendOpen: this.legendOpen } : {}),
             paintCount: this.paintCount,
-            loadedArt: MAP_ART.filter(([key]) => !!this.sprites[key]).length,
+            loadedArt: this.model.zones ? 3 : MAP_ART.filter(([key]) => !!this.sprites[key]).length,
             bossDegree: this.model.bossDegree,
             battlesCompleted: this.model.battlesCompleted,
             bossDefeated: this.model.bossDefeated,
@@ -1076,12 +1041,12 @@ export class ParchmentOnionMap extends Component {
 
     private buildInteractiveElements(m: ParchmentMapViewModel): void {
         this.clearChildren(this.interactiveLayer);
-        this.portraitHits.length = 0;
+        this.scaledHits.length = 0;
         if (m.readonly) return;
 
         for (const node of m.nodes) {
             if (!node.reachable || !node.actionId) continue;
-            const hitSize = node.role === 'boss' ? 92 : m.portrait ? 68 : 56;
+            const hitSize = node.role === 'boss' ? 92 : m.portrait || m.zones ? 68 : 56;
             const { node: hit } = this.makeActionClickable(
                 this.interactiveLayer!,
                 `node-hit-${node.id}`,
@@ -1090,7 +1055,7 @@ export class ParchmentOnionMap extends Component {
                 node.actionId
             );
             hit.setPosition(this.toCanvasX(node.x), this.toCanvasY(node.y));
-            if (m.portrait) this.portraitHits.push({ box: hit.getComponent(UITransform)!, size: hitSize, limit: Infinity });
+            if (m.portrait || m.zones) this.scaledHits.push({ box: hit.getComponent(UITransform)!, size: hitSize, limit: Infinity });
         }
 
         for (const gate of m.gates) {
@@ -1098,17 +1063,17 @@ export class ParchmentOnionMap extends Component {
             const { node: hit } = this.makeActionClickable(
                 this.interactiveLayer!,
                 `gate-hit-${gate.edgeId}`,
-                m.portrait ? 68 : 54,
-                m.portrait ? 68 : 54,
+                m.portrait || m.zones ? 68 : 54,
+                m.portrait || m.zones ? 68 : 54,
                 gate.actionId
             );
             hit.setPosition(this.toCanvasX(gate.x), this.toCanvasY(gate.y));
-            if (m.portrait) this.portraitHits.push({ box: hit.getComponent(UITransform)!, size: 68, limit: Infinity });
+            if (m.portrait || m.zones) this.scaledHits.push({ box: hit.getComponent(UITransform)!, size: 68, limit: Infinity });
         }
         // Expand hit areas when zooming out without stealing the centre of an adjacent target.
-        for (const hit of this.portraitHits) {
+        for (const hit of this.scaledHits) {
             const a = hit.box.node.position;
-            for (const other of this.portraitHits) {
+            for (const other of this.scaledHits) {
                 if (other === hit) continue;
                 const b = other.box.node.position;
                 const distance = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -1120,6 +1085,15 @@ export class ParchmentOnionMap extends Component {
     private drawZoomControls(m: ParchmentMapViewModel): void {
         this.clearChildren(this.zoomBarRoot);
         const root = this.zoomBarRoot!;
+        if(m.zones){
+            this.zoomReadoutLabel=terraceControls(root,m,this.legendOpen,this.zoom,{
+                step:dir=>this.applyLinearZoomStep(dir*LINEAR_BUTTON_STEP),
+                overview:()=>this.showOverview(),
+                locate:()=>this.focusOnCurrentNode(false,DEFAULT_ZOOM,.16),
+                legend:()=>this.toggleLegend(),
+            });
+            return;
+        }
         // Subtle parchment pill at the bottom-left interior of the scroll: - | 100% | + | 全局 | 定位.
         const controls = m.portrait ? PORTRAIT_ZOOM : null;
         const barW = controls?.width ?? 232;
@@ -1155,7 +1129,7 @@ export class ParchmentOnionMap extends Component {
                 bold: true,
             });
             btnNode.on(Button.EventType.CLICK, () => {
-                if (this.legendOpen && name !== 'ZoomLegendBtn') this.togglePortraitLegend();
+                if (this.legendOpen && name !== 'ZoomLegendBtn') this.toggleLegend();
                 onClick();
             });
         };
@@ -1189,11 +1163,11 @@ export class ParchmentOnionMap extends Component {
             this.focusOnCurrentNode(false, DEFAULT_ZOOM, 0.16)
         );
         if (controls) makeZoomBtn('ZoomLegendBtn', this.legendOpen ? '收起' : '图例',
-            controls.legend.x, controls.legend.width, 19, () => this.togglePortraitLegend());
+            controls.legend.x, controls.legend.width, 19, () => this.toggleLegend());
     }
 
-    private togglePortraitLegend(): void {
-        if (!this.model?.portrait) return;
+    private toggleLegend(): void {
+        if (!this.model?.portrait && !this.model?.zones) return;
         this.legendOpen = !this.legendOpen;
         this.popupRoot!.active = !this.legendOpen;
         this.drawLegend(this.model);
@@ -1203,13 +1177,19 @@ export class ParchmentOnionMap extends Component {
     private drawLegend(m: ParchmentMapViewModel): void {
         this.clearChildren(this.legendRoot);
         const root = this.legendRoot!;
+        if(m.zones){
+            root.active=this.legendOpen;
+            root.setPosition(0,0);
+            if(root.active)terraceLegend(root,m,()=>this.toggleLegend());
+            return;
+        }
         root.active = !m.portrait || this.legendOpen;
         if (!root.active) return;
         root.setPosition(m.legendX, m.legendY);
         if (m.portrait) {
             const dismiss = makeNode(root, 'LegendDismiss', m.scrollWidth, m.scrollHeight);
             dismiss.addComponent(Button).transition = Button.Transition.NONE;
-            dismiss.on(Button.EventType.CLICK, () => this.togglePortraitLegend());
+            dismiss.on(Button.EventType.CLICK, () => this.toggleLegend());
             const shade = dismiss.addComponent(Graphics);
             shade.fillColor = new Color(26, 18, 12, 105);
             shade.rect(-m.scrollWidth / 2, -m.scrollHeight / 2, m.scrollWidth, m.scrollHeight);
@@ -1225,7 +1205,7 @@ export class ParchmentOnionMap extends Component {
             const close = makeNode(root, 'LegendClose', 86, 62);
             close.setPosition(m.legendWidth / 2 - 62, m.legendHeight / 2 - 34);
             close.addComponent(Button).transition = Button.Transition.NONE;
-            close.on(Button.EventType.CLICK, () => this.togglePortraitLegend());
+            close.on(Button.EventType.CLICK, () => this.toggleLegend());
             makeLabel(close, 'LegendCloseLabel', '收起', 17, pigment.ParchmentOnionMap.drawLegendLbl, 76, 32);
         }
 
@@ -1372,19 +1352,19 @@ export class ParchmentOnionMap extends Component {
     private positionGatePopup(m: ParchmentMapViewModel): void {
         const pop = m.previewPopup;
         if (!pop || !this.popupRoot) return;
-        const scale = m.portrait?.popupScale ?? 1;
+        const scale = m.portrait?.popupScale ?? (m.zones?1.5:1);
         const gap = m.portrait ? 10 : 20;
         const w = 268 * scale;
         const h = 172 * scale;
         const screenGateX = m.scrollX + this.panX + (pop.gateX - m.scrollX) * this.zoom;
         const screenGateY = m.scrollY + this.panY + (pop.gateY - m.scrollY) * this.zoom;
         const preferRight = screenGateX < m.scrollX + 120;
-        let px = screenGateX + (preferRight ? 162 : -162);
+        let px = screenGateX + (preferRight ? 162 : -162)*scale;
         let py = screenGateY + (screenGateY < 0 ? 70 : -70);
         const minX = m.scrollX - m.scrollWidth / 2 + w / 2 + gap;
         const maxX = m.scrollX + m.scrollWidth / 2 - w / 2 - gap;
         const minY = m.scrollY - m.scrollHeight / 2 + h / 2 + gap;
-        const maxY = m.scrollY + m.scrollHeight / 2 - h / 2 - gap;
+        const maxY = m.scrollY + m.scrollHeight / 2 - h / 2 - gap - (m.zones ? 60 : 0);
         px = clamp(px, minX, maxX);
         py = clamp(py, minY, maxY);
         this.popupRoot.setPosition(px, py);
@@ -1397,7 +1377,7 @@ export class ParchmentOnionMap extends Component {
         if (!pop) return;
 
         const root = this.popupRoot!;
-        const scale = m.portrait?.popupScale ?? 1;
+        const scale = m.portrait?.popupScale ?? (m.zones?1.5:1);
         root.setScale(scale, scale, 1);
         this.positionGatePopup(m);
         const w = 268;
@@ -1405,13 +1385,14 @@ export class ParchmentOnionMap extends Component {
         const isHigh = pop.targetDanger === 'high';
 
         const bg = makeNode(root, 'GatePopupBg', w, h).addComponent(Graphics);
+        if(m.zones)bg.node.addComponent(BlockInputEvents);
         bg.fillColor = hex(pigment.ParchmentOnionMap.drawGatePopupBgFillColor, 120);
         bg.roundRect(-w / 2 + 4, -h / 2 - 5, w, h, 7);
         bg.fill();
-        bg.fillColor = hex(pigment.ParchmentOnionMap.drawGatePopupBgFillColor2, 252);
+        bg.fillColor = hex(m.zones ? "#131823" : pigment.ParchmentOnionMap.drawGatePopupBgFillColor2, 252);
         bg.roundRect(-w / 2, -h / 2, w, h, 6);
         bg.fill();
-        bg.strokeColor = hex(pigment.ParchmentOnionMap.drawGatePopupBgStrokeColor, 240);
+        bg.strokeColor = hex(m.zones ? "#b59665" : pigment.ParchmentOnionMap.drawGatePopupBgStrokeColor, 240);
         bg.lineWidth = 2;
         bg.roundRect(-w / 2, -h / 2, w, h, 6);
         bg.stroke();
@@ -1425,7 +1406,7 @@ export class ParchmentOnionMap extends Component {
             'GateTitle',
             pop.title,
             19,
-            pigment.ParchmentOnionMap.drawGatePopupTitle,
+            m.zones ? "#f6dfae" : pigment.ParchmentOnionMap.drawGatePopupTitle,
             w - 28,
             26,
             Label.HorizontalAlign.CENTER,
@@ -1453,7 +1434,7 @@ export class ParchmentOnionMap extends Component {
         );
         badgeLbl.node.setPosition(0, pillY - 0.5);
 
-        const summary = makeLabel(root, 'GateSummary', pop.summary, 13, pigment.ParchmentOnionMap.drawGatePopupSummary, w - 24, 22);
+        const summary = makeLabel(root, 'GateSummary', pop.summary, 13, m.zones ? '#f4ebd9' : pigment.ParchmentOnionMap.drawGatePopupSummary, w - 24, 22);
         summary.node.setPosition(0, 6);
 
         const warning = makeLabel(
@@ -1461,7 +1442,7 @@ export class ParchmentOnionMap extends Component {
             'GateWarning',
             pop.warningLine,
             12,
-            isHigh ? pigment.ParchmentOnionMap.drawGatePopupWarning : pigment.ParchmentOnionMap.drawGatePopupWarning2,
+            m.zones?(isHigh?"#ffac91":"#a9dacf"):isHigh ? pigment.ParchmentOnionMap.drawGatePopupWarning : pigment.ParchmentOnionMap.drawGatePopupWarning2,
             w - 22,
             22,
             Label.HorizontalAlign.CENTER,
@@ -1494,13 +1475,13 @@ export class ParchmentOnionMap extends Component {
         const cancelBtn = this.makeActionClickable(root, 'GateCancel', 82, m.portrait ? 46 : 34, pop.cancelActionId);
         cancelBtn.node.setPosition(60, -h / 2 + 28);
         const xg = cancelBtn.node.addComponent(Graphics);
-        xg.fillColor = hex(pigment.ParchmentOnionMap.drawGatePopupXgFillColor);
+        xg.fillColor = hex(m.zones?'#262631':pigment.ParchmentOnionMap.drawGatePopupXgFillColor);
         xg.roundRect(-41, -17, 82, 34, 5);
         xg.fill();
         xg.strokeColor = hex(pigment.ParchmentOnionMap.drawGatePopupXgStrokeColor);
         xg.lineWidth = 1.3;
         xg.roundRect(-41, -17, 82, 34, 5);
         xg.stroke();
-        makeLabel(cancelBtn.node, 'GateCancelLbl', say('cancel'), 15, pigment.ParchmentOnionMap.drawGatePopupColor2, 74, 26);
+        makeLabel(cancelBtn.node, 'GateCancelLbl', say('cancel'), 15, m.zones?'#f4ebd9':pigment.ParchmentOnionMap.drawGatePopupColor2, 74, 26);
     }
 }

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/terrace-mist/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星辉高台 · 180% 实机对照</title>
+<style>
+*{box-sizing:border-box}body{background:#0b111c;color:#eadfc8;font:15px system-ui,sans-serif;margin:0}
+nav,footer{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px 0}
+button,a{background:none;color:#d4d8e2;border:1px solid #796441;border-radius:3px;cursor:pointer;text-decoration:none;padding:6px 12px;font:inherit}
+button:hover,a:hover{background:#302922;color:#ffe4ae}
+figure{width:min(98vw,calc((100dvh - 137px)*1.6),1440px);margin:auto;position:relative;touch-action:pan-y;cursor:ew-resize;--pos:50%}
+figure.full{width:1440px}img{width:100%;display:block;user-select:none;pointer-events:none}
+#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+i{position:absolute;left:var(--pos);top:0;bottom:0;width:2px;background:#fce3b7;pointer-events:none}
+input{width:min(42vw,660px);accent-color:#ddb47a}
+@media(max-height:520px){nav,footer{font-size:12px;padding:4px 0}figure{width:min(99vw,calc((100dvh - 90px)*1.6))}}
+</style>
+<nav><span>星辉高台　180%</span><button data-n="100">原采样</button><button data-n="50">左右对照</button><button data-n="0">新采样</button><button id="full">原尺寸</button><a href="continuous/overview.jpg">看全局迷雾 ↗</a></nav>
+<figure><img src="continuous/filter180.png" alt="优化后"><img id="old" src="continuous/linear180.png" alt="原双线性采样"><i></i></figure>
+<footer>左 · 原采样<input aria-label="原采样占比" type="range" min="0" max="100" value="50">右 · 新采样</footer>
+<script>
+const sheet=document.querySelector('figure'),bar=document.querySelector('i'),range=document.querySelector('input');
+function move(n){range.value=n;sheet.style.setProperty('--pos',range.value+'%');bar.hidden=range.value==='0'||range.value==='100'}
+for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>move(b.dataset.n);
+range.oninput=()=>move(range.value);
+function drag(e){const r=sheet.getBoundingClientRect();move((e.clientX-r.left)*100/r.width)}
+sheet.onpointerdown=e=>{sheet.setPointerCapture(e.pointerId);drag(e)};
+sheet.onpointermove=e=>{if(sheet.hasPointerCapture(e.pointerId))drag(e)};
+document.querySelector('#full').onclick=e=>{e.target.textContent=sheet.classList.toggle('full')?'适应窗口':'原尺寸'};
+</script>
+</html>

@@ -101,7 +101,7 @@ def export_atlas(sheet):
     text = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n' + ET.tostring(root, encoding='unicode') + '\n'
     (DIRECTORY / sheet['atlas']).write_text(text, encoding='utf-8')
 
-data = {'version': 1, 'date': '2026-11-14', 'reference': 'docs/designs/character-style-exploration/10-08-thin-outline.png', 'status': 'motion-review', 'logicalSize': [640, 256], 'actors': {}}
+data = {'version': 1, 'date': '2026-11-14', 'reference': 'art-source/spine08/character-style-master.png', 'status': 'motion-review', 'logicalSize': [640, 256], 'actors': {}}
 for actor in ACTORS:
     sheets = {action: analyze(DIRECTORY / f'{actor}-{action}.png', 6 if action == 'idle' else 2) for action in ACTIONS}
     base_height = sheets['idle']['frames'][0]['bodyHeight']

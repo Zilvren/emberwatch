@@ -1,0 +1,10 @@
+{
+  "firstHand": 6,
+  "afterPlay": 5,
+  "damage": 4,
+  "turn": 2,
+  "nextHand": 5,
+  "pileControls": true,
+  "allLabels": true,
+  "errors": []
+}

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/hand-suit/">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 手牌模板 · 花色分隔纹</title>
+<link rel="stylesheet" href="review.css">
+<link rel="stylesheet" href="suit-divider.css">
+</head>
+<body>
+<nav aria-label="手牌模板">
+    <a href="../hand-template.html#selected">←  定稿模板</a>
+    <div id="tabs" class="buttons" aria-label="比较内容"></div>
+    <span id="result" aria-live="polite"></span>
+</nav>
+<main>
+    <div class="tools">
+        <div><b>尺寸</b><div class="buttons" id="sizes"></div></div>
+        <div><b>材质</b><div class="buttons" id="materials"></div></div>
+        <label><input type="checkbox" id="empty">留空插画</label>
+    </div>
+    <div id="canvas"><article id="plate">
+        <header><div><span>THE END</span><i></i><h1></h1></div><p></p></header>
+        <div id="preview"></div>
+        <footer><span></span><b></b></footer>
+    </article></div>
+    <section class="guide">点击样牌可以切换方案。按住空格对照原版，松开恢复。选好后可直接记下右上角的编号。</section>
+</main>
+<script src="suit-divider.js"></script>
+<script src="prints.js"></script>
+<script src="review.js"></script>
+</body>
+</html>

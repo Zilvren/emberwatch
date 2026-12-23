@@ -8,6 +8,7 @@ import type { CombatEvent } from '../state/CombatEvents';
 import type { CombatState } from './RuleContext';
 import { SuitCombat } from './SuitCombat';
 import { EncounterEngine } from './EncounterEngine';
+import { suitHitDamage } from '../queries/SuitQueries';
 
 /** One command boundary. All resumable data belongs to Battle, never to this adapter. */
 export class SuitBattleFlow {
@@ -40,6 +41,7 @@ export class SuitBattleFlow {
             beforePlay: (card, type) => this.enemies.beforePlay(card, type),
             afterPlay: (card, type) => this.enemies.afterPlay(card, type),
             onStaminaGained: (amount) => this.enemies.onStaminaGained(amount),
+            afterDraw: () => this.enemies.afterDraw(),
         });
     }
 
@@ -62,7 +64,8 @@ export class SuitBattleFlow {
         b.block = 0;
         b.stamina = b.maxStamina + bonus;
         b.attackedThisTurn = false;
-        this.events.push({ type: 'turn-started', turn: b.turn, stamina: b.stamina });
+        const repayment = Math.min(b.suit!.debt, b.maxStamina, b.stamina);
+        this.events.push({ type: 'turn-started', turn: b.turn, stamina: b.stamina - repayment });
         this.enemies.beginTurn();
         let extra = 0;
         if (opening) {
@@ -84,7 +87,6 @@ export class SuitBattleFlow {
             extra,
             opening && !!OPENING_FREE_SKILL && this.state.carriedRelic === 'keeper_watch'
         );
-        if (!this.over) this.enemies.afterDraw();
     }
 
     play(id: string, target?: number): ActionResult {
@@ -120,6 +122,7 @@ export class SuitBattleFlow {
         }
         if (!this.over) {
             delete b.pendingEnemy;
+            this.cards.finishEnemyTurn();
             if (b.suit!.playerVulnerable > 0) b.suit!.playerVulnerable--;
             b.turn++;
             this.beginTurn();
@@ -131,9 +134,7 @@ export class SuitBattleFlow {
     private receive(slot: number, amount: number, hits = 1): { blocked: number; hpLoss: number } {
         const b = this.battle,
             suit = b.suit!;
-        const scaled = suit.playerVulnerable
-            ? Math.floor((amount * SUIT_BALANCE.vulnerablePercent) / 100)
-            : amount;
+        const scaled = suitHitDamage(suit, amount);
         let blocked = 0,
             hpLoss = 0,
             landed = 0;
@@ -150,6 +151,8 @@ export class SuitBattleFlow {
                 hpLoss += loss;
             }
         }
+        if (landed) suit.turn.enemyAttacked = true;
+        suit.turn.enemyLoss += hpLoss;
         this.events.push({
             type: 'enemy-attack',
             enemySlot: slot,

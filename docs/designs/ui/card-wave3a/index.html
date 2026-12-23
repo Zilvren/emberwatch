@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/card-wave3a/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第三批 A 组 · 候选评审 | THE END</title>
+<style>
+:root{color-scheme:dark;--paper:#eee7d9;--sub:#bcc3d1;--accent:#dfbd86;--edge:#615545}
+*{box-sizing:border-box}
+body{margin:0;background:#12151e;color:var(--paper);font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1520px;margin:auto;padding:20px 3vw}
+header,nav,footer,.bar,#tabs,#tools,#options,.label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,nav,footer,.label{justify-content:space-between}
+header{padding:0 0 14px;border-bottom:1px solid var(--edge)}
+h1,h2,b{margin:0;font:600 24px/1.4 Georgia,SimSun,serif;letter-spacing:.075em}
+b{font-size:.76em;color:var(--accent);margin-right:14px}
+small,footer,#summary{color:var(--sub);font-size:13px}
+nav{padding:13px 0}
+button,select,a{background:#181d29;color:var(--sub);border:1px solid #363c4b;font:inherit;cursor:pointer;border-radius:3px;padding:5px 12px;text-decoration:none}
+button:hover,a:hover,button[aria-pressed=true],select{color:#ffdfad;background:#332a25;border-color:#9e7f52}
+#options,.bar{justify-content:center}#options:not(:empty){margin:4px 0 16px}
+#wall{display:grid;gap:14px 12px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+section{min-width:0}
+.label{font-size:14px;margin:4px 3px 7px}
+.label strong{color:var(--accent);font:600 17px Georgia,serif;margin-right:8px}
+.label small{font-size:12px}.label select{font-size:14px;padding:3px 7px}
+.tile{position:relative;overflow:hidden;display:block;border:0;padding:0;margin:0;border-radius:0;cursor:zoom-in;line-height:0;width:100%;background:transparent}
+.tile:hover{outline:1px solid var(--accent);outline-offset:-1px}
+img{display:block;width:100%}body.gray img{filter:grayscale(1)}
+.crop{aspect-ratio:442/650}
+.crop img{position:absolute;width:325.792%;left:var(--x);top:-19.23077%}
+footer{border-top:1px solid var(--edge);margin-top:18px;padding-top:12px}
+dialog{background:#12151e;border:1px solid var(--edge);padding:7px;max-height:100dvh;max-width:99vw}
+dialog img{width:auto;margin:auto;max-height:82dvh;max-width:95vw}
+dialog::backdrop{background:#060810ed}
+.bar{padding-top:10px}
+@media(max-width:960px){main{padding:12px}h1{font-size:20px}button,a,select{padding:4px 8px;font-size:13px}.label{font-size:13px}.label small{font-size:11px}}
+@media(max-width:740px){#wall{grid-template-columns:repeat(min(2,var(--n)),minmax(0,1fr))}.label{gap:3px}.label small{width:100%}.label strong{margin-right:4px}#tabs{gap:4px}}
+</style>
+<main>
+<header><h1><b>THE END</b>第三批 A 组 · 候选评审</h1><small>B3 / 01 / 03 / 04 已出 A/B（05 / 19 待配额恢复补绘）　/　隔离试配</small></header>
+<nav><div id="tabs"></div><div id="tools"><button id="gray" aria-pressed="false">灰度</button></div></nav>
+<div id="options"></div>
+<div id="wall"></div>
+<footer><span id="summary"></span><span>点击放大　·　← → 切换　·　Esc 关闭</span></footer>
+</main>
+<dialog id="lightbox"><img id="large" alt=""><div class="bar"><button id="prev">←</button><span id="caption"></span><button id="next">→</button><a id="open" target="_blank" rel="noopener">原尺寸</a><button id="close">关闭</button></div></dialog>
+<script src="sets.js"></script>
+<script>const $=id=>document.getElementById(id);
+const ready=['B3','01','03','04'];
+const names={B3:'顺风一击','01':'小注突袭','03':'筹码飞射','04':'同频刺击',B1:'打击','59':'下注'};
+const concepts={
+  B3:{'00':'旧版图集',A:'水平细剑穿风',B:'折纸化钢穿环'},
+  '01':{'00':'旧版图集',A:'抛筹引诱 · 暗处短匕',B:'筹码倒影化匕破桌'},
+  '03':{'00':'旧版图集',A:'透视旋筹急射',B:'叠塔甩弧裂石柱'},
+  '04':{'00':'旧版图集',A:'叠影卷聚成矛',B:'银针穿排牌 · 同频共振'}
+};
+const versions=Object.keys(reviewSets);
+const labels={'00':'00 · 旧版对照',A:'A 组 · 直观清晰',B:'B 组 · 魔术巧思',rec:'推荐组合'};
+const tabs={art:'原画对照',cards:'整卡对照',choices:'自由搭配',battle:'战斗手牌',phone:'手机横屏'};
+const scenes={
+  mixed:'九张混排（含 B1/B4/B2/59/48）',
+  full:'十张满手（含 B1/02/B2/59/56/35）',
+  focusB3:'抬起 B3 顺风一击',
+  focus01:'抬起 01 小注突袭',
+  focus03:'抬起 03 筹码飞射',
+  focus04:'抬起 04 同频刺击',
+  repeat:'四张 03 筹码飞射重复'
+};
+let mode='cards',scene='mixed',version='rec',picks={...reviewSets.rec},slides=[],pos=0;
+function buttons(box,options,selected,action){
+  for(const [k,title] of Object.entries(options)){
+    const b=document.createElement('button');b.textContent=title;
+    b.setAttribute('aria-pressed',selected===k);
+    b.onclick=()=>{action(k);display()};box.append(b);
+  }
+}
+function tile(label,src,slot,select){
+  const section=document.createElement('section'),row=document.createElement('div');
+  row.className='label';row.innerHTML=label;
+  if(select)row.append(select);
+  const b=document.createElement('button'),img=new Image();
+  b.className='tile';
+  if(slot!=null){
+    b.classList.add('crop');
+    b.style.setProperty('--x',-(43+456*slot)/442*100+'%');
+  }
+  img.src=src;
+  img.alt=row.querySelector('span')?.textContent||row.textContent;
+  b.append(img);section.append(row,b);$('wall').append(section);
+  const i=slides.push({label:img.alt,src})-1;
+  b.onclick=()=>{zoom(i);$('lightbox').showModal()};
+}
+function cardTile(id,k,allowMenu){
+  const sheet=id==='04'?'atk2':'atk1';
+  const slot=id==='04'?0:['B3','01','03'].indexOf(id);
+  const label='<span><strong>'+id+' '+k+'</strong>'+names[id]+'</span>';
+  const hint=concepts[id][k];
+  if(mode==='art')return tile(label+'<small>'+hint+'</small>','art/'+id+'-'+k+'.png');
+  let menu;
+  if(allowMenu){
+    menu=document.createElement('select');
+    menu.setAttribute('aria-label',names[id]);
+    ['00','A','B'].forEach(v=>menu.add(new Option(v+' · '+concepts[id][v],v)));
+    menu.value=k;menu.onchange=()=>{picks[id]=menu.value;display()};
+  }
+  tile(label+(menu?'':'<small>'+hint+'</small>'),'view/'+k+'-'+sheet+'.png',slot,menu);
+}
+function display(){
+  const opt=$('options'),wall=$('wall');
+  $('tabs').replaceChildren();opt.replaceChildren();wall.replaceChildren();slides=[];
+  buttons($('tabs'),tabs,mode,k=>mode=k);
+  wall.style.setProperty('--n',({art:4,cards:3,choices:3})[mode]||1);
+  let note='';
+  if(mode==='art'){
+    for(const id of ready){cardTile(id,'A',false);cardTile(id,'B',false);}
+    note='已完成 B3 / 01 / 03 / 04 共 8 张独立 1024×1024 无损试绘；05 杂色突袭与 19 稳守待绘图配额恢复后补齐。未改正式图集。';
+  }else if(mode==='cards'){
+    for(const id of ready)for(const k of ['00','A','B'])cardTile(id,k,false);
+    note='每行从左到右：00 旧版图集对照 → A 方案 → B 方案，均使用真实 Pink/Cocos 卡牌模板渲染。';
+  }else if(mode==='choices'){
+    buttons(opt,{'00':'全部 00 旧版',A:'全部 A 组',B:'全部 B 组',rec:'推荐组合'},null,k=>{picks=k==='00'?Object.fromEntries(ready.map(c=>[c,'00'])):{...reviewSets[k]}});
+    for(const id of ready)cardTile(id,picks[id],true);
+    tile('<span><strong>B1</strong>打击</span><small>已定稿参照 · 正式图集</small>','view/rec-atk2.png',1);
+    tile('<span><strong>59</strong>下注</span><small>已定稿参照 · 正式图集</small>','view/rec-atk2.png',2);
+    note='右侧两张为已正式接入的 B1 / 59 参照，方便直接对比画法、筹码材质与构图重心。';
+  }else{
+    const mobile=mode==='phone';
+    const list=mobile?{full:scenes.full,focus01:scenes.focus01,focus03:scenes.focus03,focus04:scenes.focus04}:scenes;
+    if(!(scene in list))scene='full';
+    const row=document.createElement('div');row.className='bar';opt.append(row);
+    buttons(row,list,scene,k=>scene=k);
+    const sets=document.createElement('div');sets.className='bar';opt.append(sets);sets.style.width='100%';
+    buttons(sets,labels,version,k=>version=k);
+    const desc=version==='00'?'全部读取当前游戏正式图集':ready.map(id=>names[id]+' '+reviewSets[version][id]).join('　');
+    tile('<span><strong>'+labels[version]+'</strong>'+list[scene]+'</span><small>'+desc+'</small>',
+       (mobile?'landscape/':'view/')+version+'-'+scene+'.jpg');
+    note=(mobile?'844 × 390 手机横屏模拟':'1440 × 900 桌面实机')+' · 其余牌读取最新正式图集（含已定稿 9 张）。';
+  }
+  $('summary').textContent=note;
+}
+function zoom(n){
+  pos=(n+slides.length)%slides.length;
+  const s=slides[pos];$('large').src=$('open').href=s.src;$('large').alt=$('caption').textContent=s.label;
+}
+function step(d){
+  if(mode==='battle'||mode==='phone'){
+    version=versions[(versions.indexOf(version)+d+versions.length)%versions.length];display();
+    if($('lightbox').open)zoom(0);
+  }else if($('lightbox').open)zoom(pos+d);
+}
+$('gray').onclick=()=>$('gray').setAttribute('aria-pressed',document.body.classList.toggle('gray'));
+$('close').onclick=()=>$('lightbox').close();$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+display();
+</script></html>

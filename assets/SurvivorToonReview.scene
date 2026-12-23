@@ -3393,12 +3393,9 @@
     "node": {
       "__id__": 5
     },
-    "_enabled": true,
+    "_enabled": false,
     "__prefab": null,
-    "model": {
-      "__uuid__": "ba9378a1-9acf-43b9-9eb5-c7a95aab4879@01823",
-      "__expectedType__": "cc.Prefab"
-    },
+    "model": null,
     "paint": {
       "__uuid__": "dea04d46-575f-4dd8-8be9-bad3aa135992",
       "__expectedType__": "cc.EffectAsset"

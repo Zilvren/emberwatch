@@ -333,6 +333,8 @@ test('non-painted controls require a real atlas frame and UI pagination stays wi
         ['theme.pages.choices', 4],
         ['theme.pages.inventory', 7],
         ['motion.cards.dragThreshold', -1],
+        ['motion.cards.handFullScale', 1.1],
+        ['motion.cards.handSingleScale', 0.7],
         ['theme.pages.shop', 0],
     ]) {
         const draft = readTables(),

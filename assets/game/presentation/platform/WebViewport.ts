@@ -1,4 +1,5 @@
-import { _decorator, Component, ResolutionPolicy, screen, Size, sys, view } from 'cc';
+import { _decorator, Component, director, game, ResolutionPolicy, screen, settings, SettingsCategory, Size, view } from 'cc';
+import { resolutionSize, type ResolutionId } from './DisplayResolution';
 const { ccclass, property } = _decorator;
 
 const DESIGN_WIDTH = 1440;
@@ -10,118 +11,86 @@ export class WebViewport extends Component {
     frameGameOnDesktop = false;
 
     private frameStyle: HTMLStyleElement | null = null;
-    private syncTimer: number | null = null;
-    private rafId: number | null = null;
+    private selected: ResolutionId = 'auto';
+    private readonly framed = new ResolutionPolicy(
+        ResolutionPolicy.ContainerStrategy.PROPORTION_TO_FRAME,
+        ResolutionPolicy.ContentStrategy.SHOW_ALL
+    );
+
+    get resolution(): ResolutionId {
+        return this.selected;
+    }
 
     onEnable(): void {
-        const host = typeof document !== 'undefined' && document.getElementById('GameDiv');
-        if (!host) {
-            if (this.frameGameOnDesktop) view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, ResolutionPolicy.SHOW_ALL);
-            return;
+        if (typeof document === 'undefined' || !document.getElementById('GameDiv')) return;
+        // The packaged Web Desktop game follows browser bounds. Pink's subframe
+        // previews additionally need an explicit frame size when their host changes.
+        if (settings.querySettings(SettingsCategory.SCREEN, 'exactFitScreen') === false) {
+            window.addEventListener('resize', this.fitSubframe);
+            window.visualViewport?.addEventListener('resize', this.fitSubframe);
+            screen.on('fullscreen-change', this.fitSubframe);
+            this.fitSubframe();
         }
-
-        if (this.frameGameOnDesktop && !sys.isMobile) {
-            host.removeAttribute('cc_exact_fit_screen');
-            this.frameStyle = document.createElement('style');
-            // CRITICAL: Never set `!important` on #GameDiv width/height!
-            // In Cocos SubFrame mode, `screen.windowSize = ...` sizes `#GameDiv` inline and sets
-            // `#Cocos3dGameContainer` to 100%x100% of `#GameDiv`. Centering `#GameDiv` inside `body`
-            // keeps CSS box, WebGL framebuffer, and pointer coordinates 1:1 across any window stretch.
-            this.frameStyle.textContent = `
-                html, body {
-                    width: 100%;
-                    height: 100%;
-                    margin: 0;
-                    padding: 0;
-                    overflow: hidden;
-                    background: #141218;
-                    display: flex !important;
-                    align-items: center !important;
-                    justify-content: center !important;
-                }
-                #GameDiv {
-                    position: relative !important;
-                    margin: 0 !important;
-                    padding: 0 !important;
-                    border: 0 !important;
-                    border-radius: 0 !important;
-                    box-sizing: content-box !important;
-                    flex: 0 0 auto;
-                    background: #141218;
-                    overflow: hidden;
-                    box-shadow: 0 12px 44px rgba(0, 0, 0, 0.58);
-                }
-                #Cocos3dGameContainer, #GameCanvas {
-                    width: 100% !important;
-                    height: 100% !important;
-                    display: block;
-                }
-            `;
-            document.head.appendChild(this.frameStyle);
-        }
-
-        window.addEventListener('resize', this.scheduleResize);
-        window.visualViewport?.addEventListener('resize', this.scheduleResize);
-        screen.on('fullscreen-change', this.scheduleResize);
-        this.resize();
-        // Re-sync once after scene start() finishes (e.g., after GameDirector calls setDesignResolutionSize).
-        if (typeof window !== 'undefined') {
-            this.syncTimer = window.setTimeout(this.resize, 80);
-        }
+        if (!this.frameGameOnDesktop) return;
+        this.frameStyle = document.createElement('style');
+        document.head.appendChild(this.frameStyle);
+        view.on('canvas-resize', this.syncRenderSize, this);
     }
 
     onDisable(): void {
-        if (this.syncTimer !== null && typeof window !== 'undefined') {
-            window.clearTimeout(this.syncTimer);
-            this.syncTimer = null;
+        if (typeof window !== 'undefined') {
+            window.removeEventListener('resize', this.fitSubframe);
+            window.visualViewport?.removeEventListener('resize', this.fitSubframe);
         }
-        if (this.rafId !== null && typeof window !== 'undefined') {
-            window.cancelAnimationFrame(this.rafId);
-            this.rafId = null;
-        }
+        screen.off('fullscreen-change', this.fitSubframe);
         if (this.frameStyle) {
+            if (this.selected !== 'auto') this.setResolution('auto');
             this.frameStyle.remove();
             this.frameStyle = null;
-            view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, ResolutionPolicy.SHOW_ALL);
+            view.off('canvas-resize', this.syncRenderSize, this);
         }
-        if (typeof window !== 'undefined') {
-            window.removeEventListener('resize', this.scheduleResize);
-            window.visualViewport?.removeEventListener('resize', this.scheduleResize);
-        }
-        screen.off('fullscreen-change', this.scheduleResize);
     }
 
-    private scheduleResize = () => {
-        this.resize();
-        if (typeof window === 'undefined') return;
-        if (this.rafId !== null) window.cancelAnimationFrame(this.rafId);
-        // Re-run on next animation frame so continuous drag-resize settles with exact final dimensions.
-        this.rafId = window.requestAnimationFrame(() => {
-            this.rafId = null;
-            this.resize();
-        });
+    private fitSubframe = () => {
+        if (screen.fullScreen()) return;
+        const dpr = screen.devicePixelRatio;
+        screen.windowSize = new Size(window.innerWidth * dpr, window.innerHeight * dpr);
     };
 
-    private resize = () => {
-        if (typeof window === 'undefined' || typeof document === 'undefined') return;
-        const dpr = screen.devicePixelRatio || window.devicePixelRatio || 1;
-        const availW = Math.max(320, Math.floor(window.innerWidth));
-        const availH = Math.max(200, Math.floor(window.innerHeight));
-
-        if (this.frameGameOnDesktop && !sys.isMobile) {
-            if (!screen.fullScreen()) {
-                // Exact 8:5 (16:10 === 1440:900) integer CSS dimensions -> zero aspect error, zero stretch, 1:1 pointer hit!
-                const unit = Math.max(40, Math.floor(Math.min(availW / 8, availH / 5)));
-                const cssW = unit * 8;
-                const cssH = unit * 5;
-                screen.windowSize = new Size(Math.round(cssW * dpr), Math.round(cssH * dpr));
-            }
-            view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, ResolutionPolicy.SHOW_ALL);
-            return;
+    setResolution(id: ResolutionId): void {
+        this.selected = this.frameStyle ? id : 'auto';
+        const size = resolutionSize(this.selected);
+        // A proportional container makes Cocos read the fitted CSS bounds for
+        // layout and input. Keep the game's original responsive design coordinates.
+        if (this.frameStyle) {
+            this.frameStyle.textContent = size ? `
+                #Cocos3dGameContainer {
+                    width: min(100vw, ${100 * size.width / size.height}vh) !important;
+                    height: min(100vh, ${100 * size.height / size.width}vw) !important;
+                }` : '';
         }
+        view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, size ? this.framed : ResolutionPolicy.SHOW_ALL);
+        // A change between two presets need not dispatch a browser resize.
+        view.emit('canvas-resize');
+    }
 
-        if (!screen.fullScreen()) {
-            screen.windowSize = new Size(Math.round(availW * dpr), Math.round(availH * dpr));
+    private syncRenderSize(): void {
+        const target = director.root?.mainWindow;
+        const canvas = game.canvas;
+        if (!target || !canvas) return;
+        const display = screen.windowSize;
+        const size = resolutionSize(this.selected) ?? display;
+        const width = Math.floor(size.width), height = Math.floor(size.height);
+        if (!width || !height) return;
+        if (target.width !== width || target.height !== height) target.resize(width, height);
+        // A policy refresh can reset the canvas even when the swapchain size is unchanged.
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        // Cocos renders into the window in pixels, but UITransform.hitTest uses
+        // camera.screenToWorld with the pointer in display pixels (including DPR).
+        for (const camera of target.cameras) {
+            if (camera.width !== display.width || camera.height !== display.height)
+                camera.resize(display.width, display.height);
         }
-    };
+    }
 }

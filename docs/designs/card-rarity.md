@@ -46,11 +46,11 @@
 
 正式卡面从同一图集取画，覆盖战斗手牌、发现和搜刮奖励，以及牌堆、行囊和仓库的大卡。工坊的「物资卡」和战斗卡奖励设置可编辑稀有度、同档权重，预览使用同一图集。随机牌及物资卡未填档位时按普通处理。仅固定发放的基础牌与临时牌使用现有牌面。首轮把封装电池设为稀有、封章补给券设为罕见，旧麻绳按普通投放。战斗候选中的盾矛为史诗，屠龙宝刀和龙血为传说。四档均可在工坊配置。
 
-在 Pink/Cocos 隔离战斗预览中，将同一张「滑步」放在同一手牌位置，固定暗紫石材、迷宫线宽、雕刻深度和左上方光照，只切换凹凸方向。在 1440×900 和 1024×768 两种窗口里，阴刻槽底的连续暗部都更容易看清转折。浮雕顶面的亮部接近拱面原有的高光。对照图上方是框面细节，下方是 1024×768 窗口的手牌原尺寸截取。卡名、体力、插画与游戏状态已逐项核对。这次试排用于选定雕法，四档并排辨识仍待后续评审。[原尺寸雕法对照](card-rarity-frames/single-arch-carving/hand-comparison.png) · [战斗手牌全景](card-rarity-frames/single-arch-carving/battle-hand-1024.png) · [史诗卡透明样框](card-rarity-frames/single-arch-carving/epic-incised.png)
+在 Pink/Cocos 隔离战斗预览中，将同一张「滑步」放在同一手牌位置，固定暗紫石材、迷宫线宽、雕刻深度和左上方光照，只切换凹凸方向。在 1440×900 和 1024×768 两种窗口里，阴刻槽底的连续暗部都更容易看清转折。浮雕顶面的亮部接近拱面原有的高光。对照图上方是框面细节，下方是 1024×768 窗口的手牌原尺寸截取。卡名、体力、插画与游戏状态已逐项核对。这次试排用于选定雕法，四档并排辨识仍待后续评审。[原尺寸雕法对照](../../output/designs/card-rarity-frames/single-arch-carving/hand-comparison.png) · [战斗手牌全景](../../output/designs/card-rarity-frames/single-arch-carving/battle-hand-1024.png) · [史诗卡透明样框](../../output/designs/card-rarity-frames/single-arch-carving/epic-incised.png)
 
-获准采用的传说方案保留单拱，将拱顶收为浅尖，两肩随拱梁各向外挑出一个短尖。拱顶朝光的切面用浅金黄，长边和底框也有金色受光面，凹槽保留暖褐与灰紫暗部。拱肩的迷宫纹沿两条侧边走到底边，在下框的阶形折返处接成完整图案。[同一张「滑步」的史诗与传说](card-rarity-frames/gold-gate/combat.png) · [同一张「封章补给券」的两档卡框](card-rarity-frames/gold-gate/supplies.png)
+获准采用的传说方案保留单拱，将拱顶收为浅尖，两肩随拱梁各向外挑出一个短尖。拱顶朝光的切面用浅金黄，长边和底框也有金色受光面，凹槽保留暖褐与灰紫暗部。拱肩的迷宫纹沿两条侧边走到底边，在下框的阶形折返处接成完整图案。[同一张「滑步」的史诗与传说](../../output/designs/card-rarity-frames/gold-gate/combat.png) · [同一张「封章补给券」的两档卡框](../../output/designs/card-rarity-frames/gold-gate/supplies.png)
 
-在 1440×900 和 1024×768 的隔离战斗预览中，固定同一张「滑步」的位置切换两副框，比对名称、体力、插画和效果区域的截图像素，两种窗口均一致。把两副框分别套在相邻的两张「滑步」时，小窗口手牌中仍能看到金框尖顶和外肩。物资预制体另核对了「封章补给券」的居中名称、价值 6 物资点和砝码上的 1。试排前后导出的游戏状态一致。透明样框为 568×952 像素，可叠在 224×340 设计单位的卡面外。[小窗口战斗手牌](card-rarity-frames/gold-gate/battle-hand-1024.png) · [传说透明样框](card-rarity-frames/gold-gate/legendary-frame.png) · [轮廓参照](card-rarity-frames/gold-gate/construction.png) · [原画](card-rarity-frames/gold-gate/painted-source.png) · [绘制提示](card-rarity-frames/gold-gate/imagegen-prompt.txt)
+在 1440×900 和 1024×768 的隔离战斗预览中，固定同一张「滑步」的位置切换两副框，比对名称、体力、插画和效果区域的截图像素，两种窗口均一致。把两副框分别套在相邻的两张「滑步」时，小窗口手牌中仍能看到金框尖顶和外肩。物资预制体另核对了「封章补给券」的居中名称、价值 6 物资点和砝码上的 1。试排前后导出的游戏状态一致。透明样框为 568×952 像素，可叠在 224×340 设计单位的卡面外。[小窗口战斗手牌](../../output/designs/card-rarity-frames/gold-gate/battle-hand-1024.png) · [传说透明样框](../../output/designs/card-rarity-frames/gold-gate/legendary-frame.png) · [轮廓参照](../../output/designs/card-rarity-frames/gold-gate/construction.png) · [原画](../../output/designs/card-rarity-frames/gold-gate/painted-source.png) · [绘制提示](card-rarity-frames/gold-gate/imagegen-prompt.txt)
 
 早期样稿先后尝试了卡名上方的独立小场景和与拱框连成一体的石阶。玩家认为前者突兀，后者的四档仍难以分辨。下表和配图记录已评审的内拱样稿。
 
@@ -61,13 +61,13 @@
 | 史诗 | 暗紫拱肩从左右两侧分别伸出石阶，左长右短。中段留一段平顺的拱，阶梯的深度靠明暗两块石面交代。 |
 | 传说 | 两肩的石阶接成横跨卡顶的内拱，刻出一长一短两个透空槽。暖金嵌线沿框侧折入、绕过石槽并在另一侧收回，深色牌底透过开口。 |
 
-![卡名上方的内沿，左上普通、右上稀有、左下史诗、右下传说](card-rarity-frames/stone-arch/headers.png)
+![卡名上方的内沿，左上普通、右上稀有、左下史诗、右下传说](../../output/designs/card-rarity-frames/stone-arch/headers.png)
 
-石料的灰紫背光、暖杏受光面和哑光笔触取自游戏已经使用的上行石阶牌背、下行拱廊牌背和石廊原画。四档共用向两肩过渡的浅拱、略微内收的长边与收脚。金线沿雕刻的受光面走，静止时也能看清。[与现有抽牌背同场对照](card-rarity-frames/stone-arch/game-art-comparison.png) · [金框掠光动效](card-rarity-frames/stone-arch/legendary-sheen.webp)
+石料的灰紫背光、暖杏受光面和哑光笔触取自游戏已经使用的上行石阶牌背、下行拱廊牌背和石廊原画。四档共用向两肩过渡的浅拱、略微内收的长边与收脚。金线沿雕刻的受光面走，静止时也能看清。[与现有抽牌背同场对照](../../output/designs/card-rarity-frames/stone-arch/game-art-comparison.png) · [金框掠光动效](../../output/designs/card-rarity-frames/stone-arch/legendary-sheen.webp)
 
-在隔离的 Pink/Cocos Web 游戏构建中，以同一张「封章补给券」和同一张「逆相探针」比较四档，核对名称、插画、价值与砝码、体力和效果。又在检修暗槽的搜刮界面与实际战斗手牌中试排，检查了 1440×900、1024×768 两种窗口。手牌中的两张「滑步」临时套用史诗和传说框，用于比较相同插画的轮廓。试排只改变本次画面，前后导出的游戏状态一致。[四档物资卡](card-rarity-frames/stone-arch/supplies.png) · [四档战斗卡](card-rarity-frames/stone-arch/combat.png) · [搜刮界面](card-rarity-frames/stone-arch/loot-scene.png) · [战斗手牌](card-rarity-frames/stone-arch/battle-hand.png) · [小窗口手牌](card-rarity-frames/stone-arch/battle-hand-small.png)
+在隔离的 Pink/Cocos Web 游戏构建中，以同一张「封章补给券」和同一张「逆相探针」比较四档，核对名称、插画、价值与砝码、体力和效果。又在检修暗槽的搜刮界面与实际战斗手牌中试排，检查了 1440×900、1024×768 两种窗口。手牌中的两张「滑步」临时套用史诗和传说框，用于比较相同插画的轮廓。试排只改变本次画面，前后导出的游戏状态一致。[四档物资卡](../../output/designs/card-rarity-frames/stone-arch/supplies.png) · [四档战斗卡](../../output/designs/card-rarity-frames/stone-arch/combat.png) · [搜刮界面](../../output/designs/card-rarity-frames/stone-arch/loot-scene.png) · [战斗手牌](../../output/designs/card-rarity-frames/stone-arch/battle-hand.png) · [小窗口手牌](../../output/designs/card-rarity-frames/stone-arch/battle-hand-small.png)
 
-该轮试排图集按左上、右上、左下、右下排列，每格 568×952 像素，对应 284×476 设计单位。美术参照在 `art-source/ashen-labyrinth/combat-ui/`，场景原画在 `assets/ashen-survivor/light-cut-passage.png`。[透明卡框图集](card-rarity-frames/stone-arch/frames.png) · [拱肩绘制原图](card-rarity-frames/stone-arch/painted-lintels.png) · [ImageGen 内置工具绘制提示](card-rarity-frames/stone-arch/imagegen-prompts.txt)
+该轮试排图集按左上、右上、左下、右下排列，每格 568×952 像素，对应 284×476 设计单位。美术参照在 `art-source/ashen-labyrinth/combat-ui/`，场景原画在 `assets/ashen-survivor/light-cut-passage.png`。[透明卡框图集](../../output/designs/card-rarity-frames/stone-arch/frames.png) · [拱肩绘制原图](../../output/designs/card-rarity-frames/stone-arch/painted-lintels.png) · [ImageGen 内置工具绘制提示](card-rarity-frames/stone-arch/imagegen-prompts.txt)
 
 ## 金色卡的试玩目标
 
@@ -87,11 +87,11 @@
 
 焦土迷宫在 `assets/game/core/systems/RewardRules.ts` 按层数和来源抽档，再按 `assets/resources/data/cards.json` 的 `rewardWeight` 抽卡。`CardCatalog.ts` 校验四档和可用卡牌身份。`SaveRepository.ts` 兼容旧签名，新增存档允许修改稀有度和焦土迷宫投放权重，重载后已展示的候选 ID 保持原序。原生显示由 `CardPresentation.ts` 叠放纸底和框体。游戏和 Web 工坊的素材坐标见 [原生资源规格](production-asset-spec.md)。
 
-Pink/Cocos Web 正式构建已走通随机搜刮、入袋、返营入库与兑换。实际选到的金框战斗卡也在后续战斗抽到，重载后可继续。旧存档试样可领取保存时已经展示的物资。测试覆盖 1440×900 和 1024×768 两种窗口。[传说候选](card-rarity-frames/in-game/battle-discovery-1440.png) · [普通、稀有、史诗](card-rarity-frames/in-game/three-grades-1024.png) · [战斗手牌](card-rarity-frames/in-game/hand-1024.png) · [已入库的传说物资](card-rarity-frames/in-game/warehouse-1024.png) · [工坊改档预览](card-rarity-frames/in-game/editor-epic.png)
+Pink/Cocos Web 正式构建已走通随机搜刮、入袋、返营入库与兑换。实际选到的金框战斗卡也在后续战斗抽到，重载后可继续。旧存档试样可领取保存时已经展示的物资。测试覆盖 1440×900 和 1024×768 两种窗口。[传说候选](../../output/designs/card-rarity-frames/in-game/battle-discovery-1440.png) · [普通、稀有、史诗](../../output/designs/card-rarity-frames/in-game/three-grades-1024.png) · [战斗手牌](../../output/designs/card-rarity-frames/in-game/hand-1024.png) · [已入库的传说物资](../../output/designs/card-rarity-frames/in-game/warehouse-1024.png) · [工坊改档预览](../../output/designs/card-rarity-frames/in-game/editor-epic.png)
 
 ## 2026-11-29 · 四档手牌原尺寸对照
 
-《The end》在 `cyb/202611` 的 Pink/Cocos 战斗预览中，使用 `HandPresentation.ts` 创建的原生手牌和 `CardPresentation.ts` 的运行图集。四张均显示「滑步」，牌名、1 体力、原插画和 4 点格挡一致。沿用正常手牌缩放，摆齐卡底并留出间距，依次套普通、稀有、史诗、传说。对照图为真实战斗截图的原尺寸裁切。复核时传说的尖顶最醒目，普通的平顶清楚，稀有与史诗的拱形最接近，主要靠冷蓝、暗紫和拱顶阴刻辨认。区分度待玩家评阅。[1440×900 截取](card-rarity-frames/hand-scale-comparison/1440x900-cards.png) · [1024×768 截取](card-rarity-frames/hand-scale-comparison/1024x768-cards.png) · [战斗全景](card-rarity-frames/hand-scale-comparison/1440x900-battle.png)
+《The end》在 `cyb/202611` 的 Pink/Cocos 战斗预览中，使用 `HandPresentation.ts` 创建的原生手牌和 `CardPresentation.ts` 的运行图集。四张均显示「滑步」，牌名、1 体力、原插画和 4 点格挡一致。沿用正常手牌缩放，摆齐卡底并留出间距，依次套普通、稀有、史诗、传说。对照图为真实战斗截图的原尺寸裁切。复核时传说的尖顶最醒目，普通的平顶清楚，稀有与史诗的拱形最接近，主要靠冷蓝、暗紫和拱顶阴刻辨认。区分度待玩家评阅。[1440×900 截取](../../output/designs/card-rarity-frames/hand-scale-comparison/1440x900-cards.png) · [1024×768 截取](../../output/designs/card-rarity-frames/hand-scale-comparison/1024x768-cards.png) · [战斗全景](../../output/designs/card-rarity-frames/hand-scale-comparison/1440x900-battle.png)
 
 ## 2026-11-29 · 全卡牌通用牌底
 
@@ -101,4 +101,4 @@ Pink/Cocos Web 正式构建已走通随机搜刮、入袋、返营入库与兑�
 
 参考《杀戮尖塔》的规则区留白和《炉石传说》的冷暖材质交接，焦土迷宫以同一底稿的浅洗版本承接深墨文字。插画底部的铜色和青灰在窄过渡带里接入浅纸。展开说明时浅纸抬到题头下方，物资卡的分界贴合画窗和说明长度。[Mega Crit 官方卡牌画面](https://www.megacrit.com/images/ss26.jpg) · [暴雪官方卡牌 Last Stand](https://hearthstone.blizzard.com/en-us/cards/84292-last-stand/) · [暴雪官方卡牌《巫妖王》](https://hearthstone.blizzard.com/en-us/cards/42818-the-lich-king/)
 
-战斗、奖励、行囊、牌堆和仓库经由 `assets/game/presentation/cards/CardPresentation.ts` 取材质。游戏和工坊共享 `card-vellum.png`，插画四沿的透明度渐变让下方颜料透出。底稿与提示词保存在 `art-source/ashen-labyrinth/combat-ui/`。观感待玩家评阅。[四档实际手牌](card-rarity-frames/maze-vellum/1440x900-cards.png) · [小窗口](card-rarity-frames/maze-vellum/1024x768-cards.png) · [物资仓库](card-rarity-frames/maze-vellum/warehouse.png) · [上轮实机对照](card-rarity-frames/unified-paper/1440x900-cards.png)
+战斗、奖励、行囊、牌堆和仓库经由 `assets/game/presentation/cards/CardPresentation.ts` 取材质。游戏和工坊共享 `card-vellum.png`，插画四沿的透明度渐变让下方颜料透出。底稿与提示词保存在 `art-source/ashen-labyrinth/combat-ui/`。观感待玩家评阅。[四档实际手牌](../../output/designs/card-rarity-frames/maze-vellum/1440x900-cards.png) · [小窗口](../../output/designs/card-rarity-frames/maze-vellum/1024x768-cards.png) · [物资仓库](../../output/designs/card-rarity-frames/maze-vellum/warehouse.png) · [上轮实机对照](../../output/designs/card-rarity-frames/unified-paper/1440x900-cards.png)

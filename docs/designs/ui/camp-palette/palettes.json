@@ -1,0 +1,366 @@
+[
+  {
+    "id": "00",
+    "name": "现稿对照",
+    "subtitle": "冷钢蓝夜 × 橙琥珀碑光（当前分支临时试配）",
+    "note": "外墙与石坪采用较高饱和的冷钢蓝，方尖碑与近景为暖橙光，紫褐垂布，顶栏与标牌为深蓝黑底配亮黄铜细线。",
+    "clean_file": "00-clean.png",
+    "ui_file": "00-ui.png",
+    "swatches": [
+      [
+        "外墙石面",
+        "#47556F"
+      ],
+      [
+        "暗部深廊",
+        "#121A2D"
+      ],
+      [
+        "碑纹受光",
+        "#F0B978"
+      ],
+      [
+        "桌下垂布",
+        "#4A3649"
+      ],
+      [
+        "标牌底色",
+        "#0D1019"
+      ],
+      [
+        "标牌铜线",
+        "#DCB782"
+      ]
+    ],
+    "ui": {
+      "bar_fill": "#0D111BCE",
+      "bar_line": "#CAAC7F8E",
+      "bar_text_primary": "#F9E8CB",
+      "bar_text_secondary": "#E6D6B8",
+      "bar_text_muted": "#D6CED0",
+      "bar_icon": "#F6EAD1",
+      "sign_fill": "#0D1019B8",
+      "gate_fill": "#0D10198D",
+      "sign_line": "#DCB7827C",
+      "gate_line": "#DCB782B0",
+      "gate_inner": "#E6CEA344",
+      "sign_text": "#EDDFC5",
+      "sign_hover_fill": "#433128EE",
+      "sign_hover_line": "#DCB782FC",
+      "sign_hover_inner": "#E6CEA382",
+      "sign_hover_text": "#FFF0CB"
+    }
+  },
+  {
+    "id": "A",
+    "name": "玄石旧铜",
+    "subtitle": "黑曜石炭灰 × 哑光旧铜（严格对齐定稿手牌模板）",
+    "note": "抽去石墙艳蓝，对齐定稿手牌模板的黑曜石暗灰（#252328）与哑光旧古铜（#D9BA82）；垂布改用普通档烟灰布色，近景木皮收敛橙味。",
+    "clean_file": "A-clean.png",
+    "ui_file": "A-ui.png",
+    "swatches": [
+      [
+        "外墙玄石",
+        "#5A575F"
+      ],
+      [
+        "阅读暗底",
+        "#252328"
+      ],
+      [
+        "沉灯旧金",
+        "#D9BA82"
+      ],
+      [
+        "烟灰垂布",
+        "#575258"
+      ],
+      [
+        "标牌石底",
+        "#1D1B20"
+      ],
+      [
+        "标牌铜线",
+        "#C9AC7A"
+      ]
+    ],
+    "ui": {
+      "bar_fill": "#19181DD6",
+      "bar_line": "#C9AC7A88",
+      "bar_text_primary": "#F4EBD9",
+      "bar_text_secondary": "#E4DCD0",
+      "bar_text_muted": "#B8B0A8",
+      "bar_icon": "#EFE5D4",
+      "sign_fill": "#1E1C21C2",
+      "gate_fill": "#1A181D9E",
+      "sign_line": "#C9AC7A82",
+      "gate_line": "#D9BA82BC",
+      "gate_inner": "#E8D3AA4A",
+      "sign_text": "#F4EBD9",
+      "sign_hover_fill": "#3B3129F0",
+      "sign_hover_line": "#E5C790FC",
+      "sign_hover_inner": "#F2DFB888",
+      "sign_hover_text": "#FFF4DC"
+    }
+  },
+  {
+    "id": "B",
+    "name": "烟紫余烬",
+    "subtitle": "灰紫砂岩 × 余烬暖杏（强化返营松一口气的安心感）",
+    "note": "延续焦土石廊灰紫暗面与暖杏受光记忆：石墙转为温和的低饱和烟紫灰褐，方尖碑投出柔和琥珀余温，配暗酒红旧摊布与赭金标牌。",
+    "clean_file": "B-clean.png",
+    "ui_file": "B-ui.png",
+    "swatches": [
+      [
+        "烟紫石墙",
+        "#625768"
+      ],
+      [
+        "灰紫深廊",
+        "#1F1926"
+      ],
+      [
+        "余烬暖杏",
+        "#F0BE86"
+      ],
+      [
+        "暗绯摊布",
+        "#5B3B47"
+      ],
+      [
+        "标牌紫石",
+        "#231C29"
+      ],
+      [
+        "标牌赭金",
+        "#D3B286"
+      ]
+    ],
+    "ui": {
+      "bar_fill": "#1E1825D4",
+      "bar_line": "#D3B2868C",
+      "bar_text_primary": "#F6E8D5",
+      "bar_text_secondary": "#E5D5C3",
+      "bar_text_muted": "#C4B5C8",
+      "bar_icon": "#F4E4D0",
+      "sign_fill": "#231C29BF",
+      "gate_fill": "#1E172499",
+      "sign_line": "#CFAF8480",
+      "gate_line": "#DFBC8EB8",
+      "gate_inner": "#F0D5AF48",
+      "sign_text": "#F4E6D3",
+      "sign_hover_fill": "#48323BEE",
+      "sign_hover_line": "#ECC898FC",
+      "sign_hover_inner": "#F7DFBE86",
+      "sign_hover_text": "#FFF1DA"
+    }
+  },
+  {
+    "id": "C",
+    "name": "雾青星银",
+    "subtitle": "低饱和青灰岩 × 清冷星辉（呼应手牌稀有档雾灰青）",
+    "note": "保留冷夜神秘感但压掉刺眼宝蓝，改用手牌稀有档氧化雾灰青（#96B8CE）与青灰板岩；方尖碑转为清冽星银内光，近景木皮与白铜冷静克制。",
+    "clean_file": "C-clean.png",
+    "ui_file": "C-ui.png",
+    "swatches": [
+      [
+        "青灰板岩",
+        "#52606B"
+      ],
+      [
+        "深青夜影",
+        "#13191F"
+      ],
+      [
+        "星辉雾青",
+        "#96B8CE"
+      ],
+      [
+        "深青亚麻",
+        "#374651"
+      ],
+      [
+        "标牌青石",
+        "#131A21"
+      ],
+      [
+        "雾青银边",
+        "#9EBAC9"
+      ]
+    ],
+    "ui": {
+      "bar_fill": "#11181FD6",
+      "bar_line": "#96B8CE82",
+      "bar_text_primary": "#EAF0F4",
+      "bar_text_secondary": "#D3DEE5",
+      "bar_text_muted": "#A9BAC6",
+      "bar_icon": "#E4EDF2",
+      "sign_fill": "#131A21C2",
+      "gate_fill": "#10171E9C",
+      "sign_line": "#96B8CE7E",
+      "gate_line": "#B8D0DFBA",
+      "gate_inner": "#D8C9AE4C",
+      "sign_text": "#E7EEF2",
+      "sign_hover_fill": "#22323EEF",
+      "sign_hover_line": "#C7E0EEFC",
+      "sign_hover_inner": "#E4EEF585",
+      "sign_hover_text": "#F5FBFF"
+    }
+  },
+  {
+    "id": "D",
+    "name": "苍苔古碑",
+    "subtitle": "风化苍青石 × 蜂蜡暖光（荒原遗迹感，长时游玩最护眼）",
+    "note": "巨墙采用极克制的微绿苍青石（不引入任何植物，仅取古青石冷灰绿调），衬托蜂蜡色柔和碑光与旧黄铜天平，冷中藏暖、沉静耐看。",
+    "clean_file": "D-clean.png",
+    "ui_file": "D-ui.png",
+    "swatches": [
+      [
+        "苍青古石",
+        "#505A55"
+      ],
+      [
+        "墨青深廊",
+        "#141A19"
+      ],
+      [
+        "蜂蜡碑光",
+        "#E8CE99"
+      ],
+      [
+        "灰绿旧布",
+        "#3C4741"
+      ],
+      [
+        "标牌墨青",
+        "#161D1B"
+      ],
+      [
+        "标牌古铜",
+        "#C5AE80"
+      ]
+    ],
+    "ui": {
+      "bar_fill": "#141B19D6",
+      "bar_line": "#C5AE8086",
+      "bar_text_primary": "#F1EBD9",
+      "bar_text_secondary": "#DDD7C7",
+      "bar_text_muted": "#AEB7B0",
+      "bar_icon": "#ECE6D5",
+      "sign_fill": "#161D1BC2",
+      "gate_fill": "#131A189C",
+      "sign_line": "#C0AA7D80",
+      "gate_line": "#D4BE8FBA",
+      "gate_inner": "#EAE0C04A",
+      "sign_text": "#EFE9D9",
+      "sign_hover_fill": "#2D362CEF",
+      "sign_hover_line": "#E2CB97FC",
+      "sign_hover_inner": "#F1E4C386",
+      "sign_hover_text": "#FFF7E2"
+    }
+  },
+  {
+    "id": "E",
+    "name": "残暮灰金",
+    "subtitle": "天际微光余晖 × 暖砂灰墙（门外将夜微光对比门内深渊）",
+    "note": "跳出纯黑深夜：左上方星空下留一抹荒原将夜的灰金残霞雾带，外墙呈风化暖砂灰岩，与幽暗冷邃的迷宫门洞拉开「门外安全、门内未知」的层次。",
+    "clean_file": "E-clean.png",
+    "ui_file": "E-ui.png",
+    "swatches": [
+      [
+        "暖砂灰墙",
+        "#655E59"
+      ],
+      [
+        "天际暮雾",
+        "#8E7E70"
+      ],
+      [
+        "白金碑光",
+        "#F0D5A6"
+      ],
+      [
+        "深廊暗渊",
+        "#151419"
+      ],
+      [
+        "标牌砂炭",
+        "#211D1C"
+      ],
+      [
+        "标牌暖铜",
+        "#CFA97B"
+      ]
+    ],
+    "ui": {
+      "bar_fill": "#1D1A1AD4",
+      "bar_line": "#CFA97B8A",
+      "bar_text_primary": "#F6ECDC",
+      "bar_text_secondary": "#E5D9C8",
+      "bar_text_muted": "#BFB3A8",
+      "bar_icon": "#F2E6D4",
+      "sign_fill": "#211D1CC2",
+      "gate_fill": "#19171A9E",
+      "sign_line": "#CCA67982",
+      "gate_line": "#DFB98ABA",
+      "gate_inner": "#F0D6B24E",
+      "sign_text": "#F5EBD9",
+      "sign_hover_fill": "#43342AEF",
+      "sign_hover_line": "#ECC694FC",
+      "sign_hover_inner": "#F7E1C088",
+      "sign_hover_text": "#FFF4DF"
+    }
+  },
+  {
+    "id": "F",
+    "name": "墨曜赤铜",
+    "subtitle": "深黑曜铁岩 × 沉灯赤古铜（呼应手牌左上沉灯余火与锻铁）",
+    "note": "拉高仪式感与纵深：巨墙压向近乎无彩色的深黑曜铁石，方尖碑与墙面腰线采用手牌体力徽章同源的沉灯赤铜暖焰色，近景营地如暗夜孤灯。",
+    "clean_file": "F-clean.png",
+    "ui_file": "F-ui.png",
+    "swatches": [
+      [
+        "黑曜铁石",
+        "#4A4950"
+      ],
+      [
+        "深渊暗铁",
+        "#121216"
+      ],
+      [
+        "沉灯赤铜",
+        "#E8A76E"
+      ],
+      [
+        "铁锈褐布",
+        "#4E3432"
+      ],
+      [
+        "标牌黑铁",
+        "#151418"
+      ],
+      [
+        "标牌赤铜",
+        "#CC976A"
+      ]
+    ],
+    "ui": {
+      "bar_fill": "#131216DC",
+      "bar_line": "#CC976A8A",
+      "bar_text_primary": "#F6ECE0",
+      "bar_text_secondary": "#E4D6C8",
+      "bar_text_muted": "#B4AAA6",
+      "bar_icon": "#F2E4D6",
+      "sign_fill": "#161519C8",
+      "gate_fill": "#131216A4",
+      "sign_line": "#C9956884",
+      "gate_line": "#DDA879C2",
+      "gate_inner": "#F0C8A24E",
+      "sign_text": "#F5EAE0",
+      "sign_hover_fill": "#3F2923F0",
+      "sign_hover_line": "#ECB686FC",
+      "sign_hover_inner": "#F8D8B88A",
+      "sign_hover_text": "#FFF2E4"
+    }
+  }
+]

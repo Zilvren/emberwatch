@@ -21,6 +21,7 @@ import type { ButtonVariant } from './ButtonStyle';
 import { place } from './CampRoomLayout';
 import { ACTION_EVENT, type ActionInputEvent } from './UIEvents';
 import {
+    campfireCardName,
     campfireLayout,
     campfireSelection,
     type CampfireOptions,
@@ -28,10 +29,10 @@ import {
 } from './CampfireMenuModel';
 
 type Layout = ReturnType<typeof campfireLayout>;
-const ink = '#f6e9cf',
-    gold = '#eac083',
-    muted = '#d5bea0',
-    ember = '#ffad8e';
+const ink = '#f4ebd9',
+    gold = '#d9ba82',
+    muted = '#b5ada4',
+    ember = '#d88a7c';
 
 function child(parent: Node, name: string): Node {
     const node = new Node(name);
@@ -72,10 +73,10 @@ export class CampfirePanel {
         });
         this.sheet = child(this.root, 'CampfireSheet');
         const desk = this.sheet.addComponent(PaperPanel);
-        desk.fill = new Color(39, 30, 26, 249);
-        desk.line = new Color(181, 133, 83, 250);
-        desk.innerLine = new Color(126, 87, 56, 180);
-        desk.corner = 10;
+        desk.fill = new Color(33, 31, 38, 249);
+        desk.line = new Color(172, 143, 101, 246);
+        desk.innerLine = new Color(112, 92, 68, 150);
+        desk.corner = 8;
         desk.metalTrim = true;
     }
 
@@ -107,7 +108,7 @@ export class CampfirePanel {
         place(this.root, 0, 0, width, height);
         place(this.sheet, 0, -22, w, h);
         this.shade.clear();
-        this.shade.fillColor = new Color(12, 10, 9, 158);
+        this.shade.fillColor = new Color(14, 13, 17, 184);
         this.shade.rect(-width / 2, -height / 2, width, height);
         this.shade.fill();
         if (heal) {
@@ -155,7 +156,7 @@ export class CampfirePanel {
             const spec = suitCard(card.kind)!;
             this.label(
                 'Badge' + i,
-                spec.suit + '  ' + spec.name,
+                campfireCardName(spec),
                 x,
                 l.cardY - 173 * l.cardScale - 27,
                 226 * l.cardScale,
@@ -216,7 +217,7 @@ export class CampfirePanel {
         this.face(0, g, before.id, -l.columnX, l.detailY, l.detailScale);
         this.label(
             'Before',
-            '当前  ·  ' + before.suit + '  ' + before.name + '  ·  ' + before.cost + ' 费',
+            '当前  ·  ' + campfireCardName(before) + '  ·  ' + before.cost + ' 费',
             -l.columnX,
             labelY,
             l.columnWidth,
@@ -235,7 +236,7 @@ export class CampfirePanel {
         if (removing) {
             this.label(
                 'RemoveTitle',
-                before.suit + '  ' + before.name,
+                campfireCardName(before),
                 l.columnX,
                 l.detailY + 35,
                 l.columnWidth,
@@ -274,7 +275,7 @@ export class CampfirePanel {
             this.face(1, g, after.id, l.columnX, l.detailY, l.detailScale);
             this.label(
                 'After',
-                '升级后  ·  ' + after.suit + '  ' + after.name + '  ·  ' + after.cost + ' 费',
+                '升级后  ·  ' + campfireCardName(after) + '  ·  ' + after.cost + ' 费',
                 l.columnX,
                 labelY,
                 l.columnWidth,
@@ -397,8 +398,7 @@ export class CampfirePanel {
             label.horizontalAlign = Label.HorizontalAlign.CENTER;
             label.verticalAlign = Label.VerticalAlign.CENTER;
             label.overflow = Label.Overflow.SHRINK;
-            label.fontFamily = 'Microsoft YaHei';
-            if (name === 'Title') applySerifFont(label);
+            applySerifFont(label);
         }
         label.node.active = true;
         place(label.node, x, y, w, h);

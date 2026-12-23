@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/battle-star-terrace/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星辉高台 · 从地图到战场 | THE END</title>
+<style>
+:root{color-scheme:dark;--bg:#0d141b;--panel:#141e26;--gold:#e8c893;--paper:#f3ebdb;--line:#303e46;--muted:#adbec2;--jade:#a6d4c1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--paper);font:14px/1.55 "Microsoft YaHei",sans-serif}
+main{width:min(95vw,1580px);margin:auto;padding:22px 0 16px}
+header,nav,footer,.set,.legend,figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{border-bottom:1px solid #62533e;padding-bottom:14px}
+h1{margin:0;font:600 26px SimSun,serif;letter-spacing:.04em}
+h1 span{font:17px Georgia,serif;color:var(--gold);letter-spacing:.2em;padding-right:18px;margin-right:18px;border-right:1px solid #796649}
+small,footer{color:var(--muted);font-size:13px}
+nav{margin:14px 0}.set{gap:5px}
+a{color:var(--gold);text-underline-offset:4px;text-decoration-color:#806a46}
+button,select{font:inherit;color:#cfdbdb;background:#17232d;border-radius:3px;border:1px solid #394853;padding:6px 12px;cursor:pointer}
+button:hover,select:hover,button:focus-visible{color:white;border-color:var(--jade)}
+button[aria-pressed=true]{background:#35332c;color:#ffdeaa;border-color:#b49769}
+#map[aria-pressed=true]{color:var(--jade);background:#1c332e;border-color:#67877d}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+figure{margin:0;min-width:0;background:var(--panel);outline:1px solid var(--line)}
+figcaption{padding:10px 14px}
+strong{font:600 18px Georgia,SimSun,serif;letter-spacing:.06em}
+b{font:17px Georgia;color:var(--gold);margin-right:12px}
+img{width:100%;height:auto;display:block;user-select:none;-webkit-user-drag:none}
+.zoom{display:block;padding:0;border:0;border-radius:0;width:100%;cursor:zoom-in}
+#grid.mobile{grid-template-columns:repeat(4,minmax(0,1fr))}
+#grid.mobile figcaption small{display:none}
+#detail{display:flex;gap:15px;align-items:center;justify-content:center}
+#view{position:relative;aspect-ratio:16/9;--x:50%;width:min(100%,max(860px,calc((100vh - 225px)*1.777)));outline:1px solid var(--line)}
+#view[data-type=battle],#view[data-type=boss]{aspect-ratio:8/5;width:min(100%,max(850px,calc((100vh - 225px)*1.6)))}
+#view[data-type=phone]{aspect-ratio:390/844;width:min(94vw,390px)}
+#view img{position:absolute;inset:0;width:100%;height:100%}
+#left{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#rule{position:absolute;top:0;bottom:0;left:var(--x);background:#ffe0a8;width:1px;pointer-events:none}
+#rule:before{content:'‹  ›';position:absolute;top:50%;transform:translate(-50%,-50%);border:1px solid #ba9a67;color:var(--gold);background:#10171cdc;border-radius:20px;padding:4px 10px;white-space:pre}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+#view:focus-within{outline:2px solid var(--gold)}
+#mapFigure{width:50%;flex:1 0 48%}
+#mapFigure+div{flex:1 1 50%}
+#mapFigure[hidden]+div{flex:none}
+#mapFigure+div[data-type=phone]{flex:0 1 390px}
+#mapFigure figcaption{color:var(--jade);font-size:14px}
+.legend{margin:14px 0 11px;color:var(--paper)}
+#copy{color:var(--jade)}
+footer{padding-top:12px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(max-width:970px){#detail{flex-direction:column}#mapFigure{width:100%}#grid{grid-template-columns:1fr}#grid.mobile{grid-template-columns:repeat(2,1fr)}
+button,select{font-size:13px;padding:6px 8px}h1{font-size:21px}h1 span{font-size:14px;padding-right:10px;margin-right:10px}figcaption{padding:9px 10px}strong{font-size:16px}small,footer{font-size:12px}}
+</style>
+<main>
+<header><h1><span>THE END</span>星辉高台</h1><small>M3　 /　 自然环境　 ·　 战斗背景取景研究</small></header>
+<nav>
+<div class="set" id="options"><button>总览</button><button>A　近岩</button><button>B　星河</button><button>C　环台</button><button>D　远眺</button></div>
+<div class="set" id="types"><button>纯背景</button><button>双怪</button><button>首领</button><button>竖屏</button></div>
+<div class="set"><button id="map">对照原地图</button>
+<select id="against" aria-label="选择左侧对照稿"><option value="-1">单张</option><option value="0">对照 A</option><option value="1">对照 B</option><option value="2">对照 C</option><option value="3">对照 D</option><option value="4">对照 EF3</option></select></div>
+</nav>
+<section id="grid"></section>
+<section id="detail" hidden>
+<figure id="mapFigure" hidden><figcaption>星辉高台　 /　 M3 俯视原画<a href="../map-redesign/fine-v1/m3-overview.png" target="_blank">节点示意</a></figcaption><img src="../map-redesign/fine-v1/m3-clean.jpg" alt="星辉高台地图"></figure>
+<div id="view"><img id="right" alt=""><img id="left" hidden alt=""><div id="rule" hidden></div><input hidden type="range" min="1" max="99" id="cut" value="50" aria-label="拖动切换对照图"></div>
+</section>
+<div class="legend"><span id="copy"></span><a id="open" href="#" target="_blank">查看原尺寸</a></div>
+<footer><span>独立试配　 /　 白模与 01B 受光、03B 站位、04A 界面保持原样</span><span>按 1 至 4 切换方案　 ·　 空格切换背景与战斗　 ·　 0 返回总览</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const ids=['M3A','M3B','M3C','M3D','EF3'];
+const titles=['近岩草甸','星河谷口','环台湖岸','高台远眺','原地表战斗'];
+const hints=['近处岩层横向延展，湖面落在右侧。','岩台退向左侧，湖口、山谷和星河形成纵深。','完整环台位于中景，最容易辨认地图地标。','岩台向左收，右侧留出战斗空间。'];
+const modes=['','-battle','-boss','-phone'];
+let pick=1,mode=0,grid=true,map=false;
+function src(i){return i===4&&mode===0?'../battle-slate-fusion/room-EF3.png':ids[i]+modes[mode]+'.png'}
+function tabs(id,n){[...$(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',n===i))}
+function draw(){
+ const ref=+$('against').value;
+ tabs('options',grid?0:pick+1);tabs('types',mode);
+ $('map').setAttribute('aria-pressed',map);
+ $('grid').hidden=!grid;$('detail').hidden=grid;$('open').hidden=grid;
+ $('grid').classList.toggle('mobile',mode===3);
+ if(grid){
+  $('grid').replaceChildren();
+  for(let i=0;i<4;i++){
+   const fig=document.createElement('figure');
+   fig.innerHTML='<figcaption><strong><b>'+ids[i]+'</b>'+titles[i]+'</strong><small>'+hints[i]+'</small></figcaption><button class="zoom"><img alt="'+titles[i]+'" src="'+src(i)+'"></button>';
+   fig.querySelector('button').onclick=()=>{choose(i);window.scrollTo(0,0)};
+   $('grid').append(fig);
+  }
+  $('copy').textContent='点击图片放大　 ·　 可切换同帧战斗或并排查看 M3 原地图';
+  return;
+ }
+ $('mapFigure').hidden=!map;$('view').dataset.type=['raw','battle','boss','phone'][mode];
+ $('right').src=src(pick);$('right').alt=titles[pick];$('open').href=src(pick);
+ for(const id of ['cut','left','rule'])$(id).hidden=ref<0;
+ if(ref>=0){$('left').src=src(ref);$('left').alt=titles[ref]}
+ $('copy').textContent=ref>=0?'左 '+ids[ref]+'　/　右 '+ids[pick]+'　 ·　 拖动分界线查看差异':ids[pick]+'　'+titles[pick]+'　 /　 '+hints[pick];
+}
+function choose(i){
+ grid=i<0;
+ if(!grid)pick=i;
+ if(grid||+$('against').value===i)$('against').value=-1;
+ if(grid)map=false;
+ draw();
+}
+[...$('options').children].forEach((b,i)=>b.onclick=()=>choose(i-1));
+[...$('types').children].forEach((b,i)=>b.onclick=()=>{mode=i;draw()});
+$('map').onclick=()=>{map=!map;grid=false;$('against').value=-1;draw()};
+$('against').onchange=()=>{grid=false;map=false;if(+$('against').value===pick)pick=(pick+1)%4;draw()};
+$('cut').oninput=e=>$('view').style.setProperty('--x',e.target.value+'%');
+document.onkeydown=e=>{
+ if(e.target.matches('input,select'))return;
+ if(/^[01234]$/.test(e.key))choose(+e.key-1);
+ if(e.code==='Space'){e.preventDefault();mode=mode?0:1;draw()}
+};
+draw();
+</script></html>

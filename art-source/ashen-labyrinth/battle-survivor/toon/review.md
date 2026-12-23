@@ -16,10 +16,10 @@
 
 ## 复核与文件
 
-原生场景为 `assets/SurvivorToonReview.scene`，带蒙皮和五段动画的模型为 `assets/ashen-survivor-toon/survivor.glb`。`painted.effect` 处理法线着色，`assets/game/presentation/actors/SurvivorToonReview.ts` 处理播放、点牌和镜头。制作入口为 `python -B tools/toon/build_survivor.py`，构建入口为 `node tools/pink.cjs build --project . --platform web-desktop --build-config build-survivor-toon.json`。
+2026-12-23 已移除旧三维整身模型的 Blender 源文件和 GLB 导出。独立场景 `assets/SurvivorToonReview.scene` 已清空模型绑定并停用预览组件。下列录像与按键说明仅记录当时的评审过程。当前越肩战斗使用独立二维精灵。
 
 `preview/runtime-check.json` 保存实机点选、触点和飞行位移。`preview/survivor-toon.webm` 与 `preview/survivor-toon.gif` 来自原生场景。按键 1、2、3 对应从左至右的三张牌，V 切换机位。还可直接点胸前牌面，或使用底部的同名按钮。
 
 本次 Web Desktop 导出通过。分别点击三张浮牌后，右手食指都碰到了对应牌面。离手后 0.12 秒，选中牌移动约 0.29 米，另外两张各自的位移为零。使用数字键出牌后，角色按正常速度完成动作并回到待机。还在 1024×768 下操作了全身、慢放和拖动机位。实机录像为每秒 24 帧，时长 4.83 秒，包含展牌、待机时的机位转动和两次不同的弹牌。
 
-面部深度拟合使用 MediaPipe canonical face 参考拓扑，Apache 2.0 许可保存在 `tools/toon/reference/`。最终角色用本项目绘画贴图。战斗主流程接入和全周转身美术属于后续制作范围。[参考拓扑原始文件](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj)
+面部深度拟合使用 MediaPipe canonical face 参考拓扑，Apache 2.0 许可保存在 `tools/toon/reference/`。[参考拓扑原始文件](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj)

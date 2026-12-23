@@ -23,6 +23,8 @@ import { DeckStackGraphic } from '../primitives/DeckStackGraphic';
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { ButtonPresentation } from './ButtonPresentation';
 import { UIValue } from './UIValue';
+import { UIProgress } from './UIProgress';
+import { applyBattleFrame, battleLayer } from './BattleHudArt';
 
 const { ccclass, property } = _decorator;
 const metal = pigment.BattleControls;
@@ -163,68 +165,26 @@ function detail(parent: Node, name: string, index: number): Graphics {
 
 function armor(shield: Node): void {
     shield.getChildByName('PaintedShield')!.active = false;
-    const g = detail(shield, 'GuardMetal', 0);
-    const face = (s: number, color: string) => {
-        g.fillColor = inkColor(color);
-        g.moveTo(0, 30 * s);
-        g.lineTo(23 * s, 19 * s);
-        g.lineTo(21 * s, -2 * s);
-        g.bezierCurveTo(20 * s, -12 * s, 10 * s, -24 * s, 0, -30 * s);
-        g.bezierCurveTo(-10 * s, -24 * s, -20 * s, -12 * s, -21 * s, -2 * s);
-        g.lineTo(-23 * s, 19 * s);
-        g.close();
-        g.fill();
-    };
-    face(1, '#241e1c');
-    face(.94, '#a67f51');
-    face(.86, '#232325');
-    face(.78, '#464548');
-    g.fillColor = new Color(255, 244, 216, 19);
-    g.moveTo(0, 23);
-    g.lineTo(-17, 14);
-    g.lineTo(-16, -2);
-    g.lineTo(0, -22);
-    g.close();
-    g.fill();
-    g.lineWidth = 1.4;
-    g.strokeColor = new Color(225, 195, 144);
-    g.moveTo(-20, 14);
-    g.lineTo(-20, 17);
-    g.lineTo(0, 27);
-    g.lineTo(20, 17);
-    g.stroke();
+    battleLayer(shield, 'guard', 0);
     meterText(shield.getChildByName('battle-text4')!, 25, '#f9edd9');
 }
 
-/** The prefab's progress track still owns the exact HP fraction. A fixed
- * bronze bezel and two small reflected edges remain in place as the fill moves. */
+/** Clip the blood horizontally, preserving both the bevel and the HP values. */
 export function finishBattleMeter(group: Node, side: 'health' | 'enemy'): void {
     if (finishedMeters.has(group)) return;
     finishedMeters.add(group);
-    const paint = (part: string, color: string) => {
-        const shape = group.getChildByName(side + part)!.getComponent(ShapeGraphic)!;
-        shape.fill = inkColor(color);
-        shape.redraw();
-    };
-    paint('Bezel', '#94734e');
-    paint('Recess', '#211b1b');
-    paint('Track', '#301d20');
-    paint('Fill', '#882e33');
-    const fill = group.getChildByName(side + 'Fill')!;
-    const g = detail(group, 'GaugeLight', fill.getSiblingIndex() + 1);
-    g.fillColor = new Color(245, 172, 132, 47);
-    g.rect(-78, 7, 156, 2);
-    g.fill();
-    g.fillColor = new Color(33, 10, 15, 72);
-    g.rect(-78, -10, 156, 4);
-    g.fill();
-    g.strokeColor = new Color(223, 187, 134, 185);
-    g.lineWidth = 1;
-    g.moveTo(-80, 10);
-    g.lineTo(-76, 13.5);
-    g.lineTo(76, 13.5);
-    g.lineTo(80, 10);
-    g.stroke();
+    for (const part of ['Bezel', 'Recess', 'Track', 'Fill']) {
+        const node = group.getChildByName(side + part)!;
+        node.getComponent(ShapeGraphic)!.enabled = false;
+        node.getComponent(Graphics)!.enabled = false;
+    }
+    battleLayer(group, 'meter', 0);
+    const fill = battleLayer(group, 'blood', 1);
+    const marker = detail(group, 'HealthEdge', 2);
+    marker.fillColor = new Color(255, 187, 146);
+    marker.rect(-.8, -9, 1.6, 18);
+    marker.fill();
+    group.getComponentInChildren(UIProgress)!.usePaintedFill(fill, marker.node);
     meterText(group.getChildByName(side === 'health' ? 'battle-text3' : 'battle-text5')!, 19, '#fff1de');
     if (side === 'enemy') {
         meterText(group.getChildByName('banner-text1')!, 21, '#f4ebd9');
@@ -242,11 +202,13 @@ export function finishBattleMeter(group: Node, side: 'health' | 'enemy'): void {
 @ccclass('BattleControls')
 export class BattleControls extends Component {
     @property(SpriteAtlas) cardAtlas: SpriteAtlas = null!;
+    @property(SpriteAtlas) relicAtlas: SpriteAtlas | null = null;
     @property(Sprite) flame: Sprite = null!;
     @property(Label) stamina: Label = null!;
     @property(Label) maximum: Label = null!;
     @property(ButtonPresentation) endTurn: ButtonPresentation = null!;
     @property([DeckStackGraphic]) piles: DeckStackGraphic[] = [];
+    private trim?: Sprite;
 
     onLoad(): void {
         const base = this.cardAtlas.getSpriteFrame('common')!;
@@ -261,12 +223,11 @@ export class BattleControls extends Component {
         const plaque = turn.paintedSurface!;
         plaque.spriteFrame = stone;
         lettering(turn.caption!);
-        const size = turn.surface!.getComponent(UITransform)!;
-        finish(
-            turn,
-            inset(plaque.node, rim, size.width - 6, size.height - 6, 3),
-            turnDetails(turn.surface!)
-        );
+        if (!this.trim) {
+            const size = turn.surface!.getComponent(UITransform)!;
+            finish(turn, inset(plaque.node, rim, size.width - 6, size.height - 6, 3),
+                turnDetails(turn.surface!));
+        } else applyBattleFrame(plaque, 'turn');
         for (const stack of this.piles) {
             const cover = stack.painted!;
             const pile = stack.node.parent!;
@@ -291,9 +252,33 @@ export class BattleControls extends Component {
         }
     }
 
+    useFineLineHud(): void {
+        if (this.trim) return;
+        this.trim = battleLayer(this.flame.node.parent!, 'energy', 3);
+        const turn = this.endTurn;
+        const plaque = turn.paintedSurface!;
+        const rim = plaque.node.getChildByName('CopperInlay');
+        if (rim) rim.active = false;
+        for (const key of ['TurnShadow', 'TurnInlay']) {
+            const layer = turn.surface!.getChildByName(key);
+            if (layer) layer.active = false;
+        }
+        plaque.type = Sprite.Type.SIMPLE;
+        applyBattleFrame(plaque, 'turn');
+        turn.paintDetail = state => {
+            const lit = state === 'hover' || state === 'focus';
+            const disabled = state === 'disabled';
+            turn.caption!.color = inkColor(disabled ? turn.theme!.json!.button.darkDisabledText :
+                lit ? metal.capacity : pigment.CardPresentation.title);
+            if (!lit && !disabled && state !== 'pressed') plaque.color = Color.WHITE;
+        };
+        turn.refreshInteractable();
+    }
+
     setStamina(remaining: number, maximum: number): void {
         const sprites = getAtlasSprites(this.cardAtlas)!;
         this.flame.spriteFrame = remaining > 0 ? sprites.flameActive : sprites.flameBlocked;
+        if (this.trim) this.trim.color = remaining > 0 ? Color.WHITE : inkColor(metal.emptyPile);
         const digits = String(remaining).length;
         const wideLimit = maximum >= 10;
         const amount = digits > 1 ? 39 : 26, limit = wideLimit ? 34 : 25;

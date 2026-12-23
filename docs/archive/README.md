@@ -15,7 +15,7 @@
 
 ## 保留在原地、未归档
 
-`docs/designs/character-style-exploration/` 仍留在设计目录。其中 `10-08-thin-outline.png` 是当前角色的批准母版，被 `tests/actor-assets.test.cjs`、`tools/build-stable-actor-rigs.py`、`assets/resources/actors/sketch08/motion-manifest.json` 直接引用；`spine08-motion.md` 等文件也被 `tools/game-studios/pink-cocos.project.json` 引用。整目录移动会断开代码与测试的真实依赖，因此只在文档层面标注：编号 01–11 的候选图属于风格探索阶段的对照资料，不作为当前画风定义。
+`docs/designs/character-style-exploration/` 仍留在设计目录。批准的角色母版已迁至 `art-source/spine08/character-style-master.png`，被 `tests/actor-assets.test.cjs`、`tools/build-stable-actor-rigs.py`、`assets/resources/actors/sketch08/motion-manifest.json` 直接引用；`spine08-motion.md` 等文件也被 `tools/game-studios/pink-cocos.project.json` 引用。整目录移动会断开代码与测试的真实依赖，因此只在文档层面标注：编号 01–11 的候选图属于风格探索阶段的对照资料，不作为当前画风定义。
 
 ## 维护约定
 

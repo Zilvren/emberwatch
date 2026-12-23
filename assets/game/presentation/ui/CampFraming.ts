@@ -1,4 +1,5 @@
-export type CampFormat = 'landscape' | 'square' | 'wide' | 'tall';
+import layout from '../../core/content/camp-presentation.json';
+export type CampFormat = 'landscape' | 'square' | 'tall';
 type Station = readonly [
     x: number,
     y: number,
@@ -16,27 +17,33 @@ interface Artboard {
     stars: readonly (readonly [number, number])[];
 }
 
-// Coordinates are measured from the upper left of each painting. Only the sky twinkles.
+// JSON input is inferred as variable-length arrays. Check the plate before using its tuples.
+function readPlate(data: typeof layout.plate): Artboard {
+    const pair = (values: number[]): [number, number] => {
+        if (values.length !== 2 || !values.every(Number.isFinite))
+            throw Error('Invalid camp coordinate');
+        return [values[0], values[1]];
+    };
+    const marks: Record<string, Station> = {};
+    for (const id of Object.keys(data.marks) as (keyof typeof data.marks)[]) {
+        const values = data.marks[id];
+        if (values.length !== 6 || !values.every(Number.isFinite))
+            throw Error('Invalid camp anchor: ' + id);
+        const [x, y, w, h, tx, ty] = values;
+        marks[id] = [x, y, w, h, tx, ty];
+    }
+    return {
+        size: pair(data.size),
+        safe: pair(data.safe),
+        book: pair(data.book),
+        stars: data.stars.map(pair),
+        marks,
+    };
+}
+
+// Each plate uses top-left image coordinates for object bounds and label centers.
 const plates: Record<CampFormat, Artboard> = {
-    landscape: {
-        size: [1440, 810],
-        safe: [1200, 768],
-        book: [315, 579],
-        marks: {
-            'camp-gate': [1040, 310, 450, 406, 1047, 338],
-            'camp-skills': [360, 294, 265, 376, 287, 299],
-            'camp-keeper': [341, 690, 280, 130, 262, 683],
-            'camp-warehouse': [672, 646, 274, 221, 675, 728],
-            'camp-journal': [269, 551, 339, 143, 208, 525],
-        },
-        stars: [
-            [172, 117],
-            [64, 76],
-            [321, 58],
-            [235, 174],
-            [52, 52],
-        ],
-    },
+    landscape: readPlate(layout.plate),
     square: {
         size: [1254, 1254],
         safe: [1040, 952],
@@ -54,25 +61,6 @@ const plates: Record<CampFormat, Artboard> = {
             [417, 236],
             [276, 179],
             [244, 123],
-        ],
-    },
-    wide: {
-        size: [2001, 786],
-        safe: [1580, 735],
-        book: [620, 552],
-        marks: {
-            'camp-gate': [1380, 288, 487, 389, 1384, 290],
-            'camp-skills': [676, 292, 320, 362, 532, 303],
-            'camp-keeper': [646, 664, 344, 155, 554, 672],
-            'camp-warehouse': [994, 623, 315, 211, 974, 704],
-            'camp-journal': [569, 527, 308, 136, 467, 480],
-        },
-        stars: [
-            [496, 73],
-            [301, 275],
-            [442, 175],
-            [613, 86],
-            [102, 115],
         ],
     },
     tall: {
@@ -98,14 +86,13 @@ const plates: Record<CampFormat, Artboard> = {
 
 export function campFraming(width: number, height: number, pixel: number) {
     const aspect = width / height;
-    const format: CampFormat =
-        aspect < 0.73 ? 'tall' : aspect < 1.38 ? 'square' : aspect < 2.08 ? 'landscape' : 'wide';
+    const format: CampFormat = aspect < 0.73 ? 'tall' : aspect < 1.15 ? 'square' : 'landscape';
     const plate = plates[format],
         [w, h] = plate.size;
     const cover = Math.max(width / w, height / h);
     const sx = Math.max(width / w, Math.min(cover, width / plate.safe[0]));
     const sy = Math.max(height / h, Math.min(cover, height / plate.safe[1]));
-    const scale = Math.max(Math.min(sx, sy), Math.min(0.74 * pixel, width / 472));
+    const scale = Math.max(width / 1440, Math.min(0.74 * pixel, width / 490));
     const point = (x: number, y: number) => ({ x: (x - w / 2) * sx, y: (h / 2 - y) * sy });
     const station = (id: string, labelWidth: number) => {
         const [x, y, dx, dy, tx, ty] = plate.marks[id];
@@ -113,10 +100,18 @@ export function campFraming(width: number, height: number, pixel: number) {
         const tag = point(tx, ty);
         tag.x = Math.max(-limit, Math.min(limit, tag.x));
         const center = point(x, y);
+        // Some labels sit beside the object. The same native button covers both.
+        const halfWidth = Math.max((dx * sx) / 2, 22 * pixel);
+        const halfHeight = Math.max((dy * sy) / 2, 22 * pixel);
+        const left = Math.min(center.x - halfWidth, tag.x - (labelWidth * scale) / 2);
+        const right = Math.max(center.x + halfWidth, tag.x + (labelWidth * scale) / 2);
+        const top = Math.max(center.y + halfHeight, tag.y + 21 * scale);
+        const bottom = Math.min(center.y - halfHeight, tag.y - 21 * scale);
         return {
-            ...center,
-            width: Math.max(dx * sx, 44 * pixel),
-            height: Math.max(dy * sy, 44 * pixel),
+            x: (left + right) / 2,
+            y: (bottom + top) / 2,
+            width: right - left,
+            height: top - bottom,
             tag,
         };
     };

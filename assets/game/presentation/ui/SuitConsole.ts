@@ -1,15 +1,16 @@
 import { BlockInputEvents, Button, Color, Graphics, Label, Node, UITransform } from 'cc';
-import { SUITS, suitCard, type Suit } from '../../core/content/SuitCards';
+import { SUITS, suitCard } from '../../core/content/SuitCards';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { ReadonlyValue } from '../../core/state/GameState';
-import type { SuitBattleState, SuitOption } from '../../core/state/SuitState';
+import type { SuitAmountChoice, SuitBattleState, SuitOption } from '../../core/state/SuitState';
 import { battleEnemies } from '../../core/queries/BattleQueries';
 import { encounterDescription } from '../../core/queries/EncounterQueries';
+import { wagerQuote } from '../../core/queries/SuitQueries';
+import { suitNames as names } from '../cards/SuitFace';
 
-const names: Record<Suit, string> = { '♠': '黑桃', '♦': '方片', '♣': '梅花', '♥': '红桃' };
-const ivory = new Color(247, 233, 204);
-const pale = new Color(209, 207, 204);
-const gold = new Color(230, 192, 127);
+const ivory = new Color(244, 235, 217);
+const pale = new Color(181, 173, 164);
+const gold = new Color(217, 186, 130);
 const textFont = '"Noto Serif SC", "STSong", "SimSun", serif';
 const symbolFont = '"Segoe UI Symbol", "Apple Symbols", sans-serif';
 
@@ -70,15 +71,15 @@ function plate(node: Node, lit = false): void {
         g.close();
     };
     g.clear();
-    g.fillColor = lit ? new Color(65, 52, 42, 249) : new Color(16, 19, 29, 235);
+    g.fillColor = lit ? new Color(64, 50, 38, 248) : new Color(28, 26, 32, 238);
     line(0);
     g.fill();
-    g.strokeColor = lit ? gold : new Color(156, 133, 109, 232);
-    g.lineWidth = 1.5;
+    g.strokeColor = lit ? new Color(242, 213, 158, 252) : new Color(172, 144, 104, 224);
+    g.lineWidth = 1.35;
     line(1);
     g.stroke();
-    g.lineWidth = 0.75;
-    g.strokeColor = new Color(158, 131, 96, 100);
+    g.lineWidth = 0.8;
+    g.strokeColor = lit ? new Color(232, 204, 152, 132) : new Color(126, 104, 78, 98);
     line(4);
     g.stroke();
 }
@@ -101,6 +102,12 @@ export class SuitConsole {
     private modal: Node | null = null;
     private help = false;
     private visibleChoice?: View['choice'];
+    private amountDraft?: {
+        value: number;
+        fresh: boolean;
+        range: Readonly<SuitAmountChoice>;
+        display: Label;
+    };
     private suspended = false;
     private width = 1440;
     private height = 900;
@@ -128,7 +135,7 @@ export class SuitConsole {
             icon.fontFamily = symbolFont;
             this.bulbs.push({ icon, ring });
         }
-        this.bonus = caption(this.panel, 'Progress', 0, -40, 321, 32, 17, pale);
+        this.bonus = caption(this.panel, 'Progress', 0, -39, 321, 46, 15, pale);
         this.panel.active = false;
         if (typeof window !== 'undefined') window.addEventListener('keydown', this.onKey, true);
     }
@@ -147,11 +154,22 @@ export class SuitConsole {
         }
         this.modal = null;
         this.visibleChoice = undefined;
+        this.amountDraft = undefined;
     }
     private onKey = (event: KeyboardEvent): void => {
         if (!this.blocked || !this.screen.activeInHierarchy || event.repeat) return;
         if (event.key === 'Escape' && this.help) this.hideHelp();
-        else {
+        else if (this.amountDraft) {
+            if (event.key === 'Enter') this.confirmAmount();
+            else if (event.key === 'Escape') {
+                const option = this.visibleChoice?.options.find(
+                    (item) => item.id === 'amount:0' || item.id === 'cancel'
+                );
+                if (option) this.choose(option.id);
+            } else if (/^[0-9]$/.test(event.key)) this.editAmount(event.key);
+            else if (event.key === 'Backspace') this.editAmount('back');
+            else if (event.key === 'Delete') this.editAmount('clear');
+        } else {
             const options = this.visibleChoice?.options;
             const option =
                 event.key === 'Escape'
@@ -174,13 +192,16 @@ export class SuitConsole {
         if (this.modal) {
             this.modal.getComponent(UITransform)!.setContentSize(width, height);
             this.shade(this.modal);
+            const body = this.modal.getChildByName('Dialog');
+            if (body) this.fitDialog(body);
         }
     }
     render(game: GameReadModel, suspended: boolean): void {
         this.suspended = suspended;
         const b = game.battle,
             suit = b?.suit;
-        this.panel.active = !!suit;
+        // Keep the top-left compass panel hidden; only interactive card-choice modals remain active.
+        this.panel.active = false;
         if (!b || !suit || suspended) {
             this.help = false;
             this.closeModal();
@@ -196,17 +217,20 @@ export class SuitConsole {
         else if (!this.modal || choice !== this.visibleChoice) {
             this.closeModal();
             this.visibleChoice = choice;
-            if (choice) this.showChoices(choice.title, choice.options);
+            if (choice?.amount) this.showAmount(choice.title, choice.options, choice.amount);
+            else if (choice) this.showChoices(choice.title, choice.options);
             else this.showHelp(game, suit);
         }
     }
     private updateDial(s: View): void {
-        this.face.string = names[s.face] + '当令' + (s.turn.locked ? ' · 固定' : '');
-        this.cycle.string = '满轮 ' + s.rounds;
+        this.face.string = s.gamble
+            ? '赌局 · ' + names[s.face]
+            : names[s.face] + '当令' + (s.turn.locked ? ' · 固定' : '');
+        this.cycle.string = s.gamble ? '骰面开奖' : '满轮 ' + s.rounds;
         for (let i = 0; i < this.bulbs.length; i++) {
             const { icon, ring: g } = this.bulbs[i],
                 suit = SUITS[i];
-            const active = s.face === suit || s.turn.extra.indexOf(suit) >= 0;
+            const active = !s.gamble && (s.face === suit || s.turn.extra.indexOf(suit) >= 0);
             const lit = s.lit.indexOf(suit) >= 0;
             g.clear();
             g.fillColor = active
@@ -227,14 +251,36 @@ export class SuitConsole {
             }
             icon.color = active ? ivory : lit ? new Color(225, 202, 162) : new Color(130, 135, 149);
         }
-        const facts = [s.lit.length === 4 ? '再前进一次满轮' : '亮灯 ' + s.lit.length + '/4'];
+        const facts = [
+            s.gamble
+                ? '筹码引擎'
+                : s.lit.length === 4
+                  ? '再掷或向前满轮'
+                  : '亮灯 ' + s.lit.length + '/4',
+        ];
         if (s.turn.freeSkill) facts.push('技能免费');
         if (s.turn.credit) facts.push('减费 ' + s.turn.credit);
         if (s.preventHits) facts.push('免伤 ' + s.preventHits);
         if (s.dyed) facts.push('染牌 ' + s.dyed);
         if (s.powers.length) facts.push('能力 ' + s.powers.length);
-        if (facts.length === 1 && s.lit.length !== 4) facts.push('满轮 +1 体力，抽 1');
-        this.bonus.string = facts.join('  ·  ');
+        if (s.debt) facts.push('待还 ' + s.debt + ' 费');
+        const ticket = s.ticket;
+        let betting = '底池 ' + s.pot + ' 枚';
+        if (ticket) {
+            const q = wagerQuote(ticket);
+            const pursuit = ticket.riders.reduce((sum, rider) => sum + rider.damage, 0);
+            betting += ' · 押 ' + ticket.colors.join('') + q.principal;
+            if (ticket.rescues) betting += ' · 改运 ' + ticket.rescues;
+            if (pursuit) betting += ' · 追击 ' + pursuit;
+        } else if (s.lastWager) {
+            const last = s.lastWager;
+            betting +=
+                ' · ' +
+                last.face +
+                { win: '命中', refund: '退本', loss: '认亏' }[last.outcome] +
+                (last.net > 0 ? ' +' + last.net : last.net < 0 ? ' ' + last.net : '');
+        }
+        this.bonus.string = facts.join(' · ') + '\n' + betting;
     }
     private shade(node: Node): void {
         const g = node.getComponent(Graphics) ?? node.addComponent(Graphics);
@@ -257,7 +303,17 @@ export class SuitConsole {
         const body = element(root, 'Dialog', 0, 42, width, height);
         plate(body);
         caption(body, 'Heading', 0, height / 2 - 41, width - 75, 48, 27, ivory, title);
+        this.fitDialog(body);
         return body;
+    }
+    private fitDialog(body: Node): void {
+        const size = body.getComponent(UITransform)!;
+        const scale = Math.min(
+            1,
+            (this.width - 28) / size.width,
+            (this.height - 120) / size.height
+        );
+        body.setScale(scale, scale, 1);
     }
     private choose(id: string): void {
         if (!this.visibleChoice || this.suspended) return;
@@ -266,10 +322,11 @@ export class SuitConsole {
     }
     private showChoices(title: string, options: readonly Readonly<SuitOption>[]): void {
         const large = options.some((item) => item.kind);
-        const columns = Math.min(large ? 2 : 4, options.length);
+        const details = options.some((item) => item.detail);
+        const columns = Math.min(large ? 2 : details ? 3 : 4, options.length);
         const rows = Math.ceil(options.length / columns);
-        const w = large ? 375 : Math.min(235, Math.max(181, 756 / columns));
-        const h = large ? 92 : 91;
+        const w = large ? 375 : details ? 285 : Math.min(235, Math.max(181, 756 / columns));
+        const h = details || large ? 106 : 91;
         const height = 106 + rows * (h + 8);
         const body = this.overlay(title, Math.max(500, columns * (w + 12) + 54), height);
         options.forEach((item, i) => {
@@ -286,16 +343,81 @@ export class SuitConsole {
                 el,
                 'Name',
                 0,
-                large ? 24 : 1,
+                details || large ? 26 : 1,
                 w - 65,
-                large ? 29 : h - 22,
-                large ? 21 : 23,
+                details || large ? 30 : h - 22,
+                details || large ? 21 : 23,
                 ivory,
                 item.label
             );
             text.fontFamily = '"Microsoft YaHei", "Segoe UI Symbol", sans-serif';
-            if (item.detail) caption(el, 'Detail', 0, -15, w - 26, 46, 16, pale, item.detail);
+            if (item.detail) caption(el, 'Detail', 0, -19, w - 26, 54, 16, pale, item.detail);
         });
+    }
+    private showAmount(
+        title: string,
+        options: readonly Readonly<SuitOption>[],
+        range: Readonly<SuitAmountChoice>
+    ): void {
+        const body = this.overlay(title, 720, 530);
+        const display = caption(body, 'Amount', 0, 165, 650, 50, 30, ivory);
+        this.amountDraft = { value: range.initial, fresh: true, range, display };
+        this.refreshAmount();
+        options.forEach((item, i) => {
+            const x = (i - (options.length - 1) / 2) * 164;
+            const el = element(body, 'Answer-' + i, x, 98, 156, 62);
+            plate(el);
+            button(el, () => this.choose(item.id));
+            caption(el, 'Name', 0, 12, 144, 30, 21, ivory, item.label);
+            if (item.detail) caption(el, 'Detail', 0, -13, 144, 24, 15, pale, item.detail);
+        });
+        const keys = ['1', '2', '3', 'back', '4', '5', '6', 'clear', '7', '8', '9', '0'];
+        keys.forEach((key, i) => {
+            const x = ((i % 4) - 1.5) * 114,
+                y = 21 - Math.floor(i / 4) * 58;
+            const el = element(body, 'AmountKey-' + key, x, y, 102, 48);
+            plate(el);
+            button(el, () => this.editAmount(key));
+            caption(
+                el,
+                'Name',
+                0,
+                0,
+                94,
+                44,
+                23,
+                ivory,
+                key === 'back' ? '退格' : key === 'clear' ? '清空' : key
+            );
+        });
+        const confirm = element(body, 'ConfirmAmount', 0, -174, 232, 54);
+        plate(confirm);
+        button(confirm, () => this.confirmAmount());
+        caption(confirm, 'Name', 0, 0, 222, 48, 23, gold, '确认金额');
+    }
+    private editAmount(key: string): void {
+        const draft = this.amountDraft;
+        if (!draft) return;
+        const current = String(draft.value);
+        const value =
+            key === 'clear'
+                ? 0
+                : key === 'back'
+                  ? Number(current.slice(0, -1) || '0')
+                  : Number((draft.fresh ? '' : current) + key);
+        draft.fresh = false;
+        if (Number.isSafeInteger(value) && value >= draft.range.min && value <= draft.range.max)
+            draft.value = value;
+        this.refreshAmount();
+    }
+    private refreshAmount(): void {
+        if (this.amountDraft) {
+            const { display, value, range } = this.amountDraft;
+            display.string = '已选 ' + value + ' / ' + range.max + ' 枚';
+        }
+    }
+    private confirmAmount(): void {
+        if (this.amountDraft) this.choose('amount:' + this.amountDraft.value);
     }
     private hideHelp(): void {
         this.help = false;
@@ -303,14 +425,33 @@ export class SuitConsole {
         this.refresh();
     }
     private showHelp(game: GameReadModel, s: View): void {
-        const panel = this.overlay('四色罗盘', 780, 546);
+        const panel = this.overlay('四色罗盘与底池', 780, 590);
         const enemies = battleEnemies(game.battle!).filter((e) => e.hp > 0);
         const powers = s.powers.map((kind) => suitCard(kind)?.name).join('、');
+        const quote = s.ticket ? wagerQuote(s.ticket) : undefined;
         const lines = [
-            '每回合先转到一种未亮花色。与骰面相同的牌当令，触发牌面上的额外效果。',
-            '四盏灯亮齐后，再前进一步才满轮。回复 1 体力并抽 1 张，新骰面点亮第一盏灯。',
-            '染色持续到回合结束。同名牌可配对，升级前后仍算同名。能力持续到战斗结束。',
-            '本轮染牌 ' + s.turn.dyed + '    本场染牌 ' + s.dyed + '    本场满轮 ' + s.rounds,
+            '每回合自然掷骰与提前开奖均为四色等概率。牌效向前选择未亮花色并点灯，回拨只切换花色。',
+            '四灯齐亮后，再正式掷骰或向前结算满轮，回复 1 体力并抽 1 张。',
+            '本场染牌 ' +
+                s.dyed +
+                ' · 本回合 ' +
+                s.turn.dyed +
+                ' · 满轮 ' +
+                s.rounds +
+                '。染色在回合结束恢复。',
+            '底池可跨回合保留，兑现按实际支出。共同赌单同赢同输，正掷落空时改运可补掷保本。',
+            '可用本金 ' +
+                s.pot +
+                (s.ticket && quote
+                    ? ' · 押 ' +
+                      s.ticket.colors.join('') +
+                      ' ' +
+                      quote.principal +
+                      ' 枚，命中返 ' +
+                      quote.gross +
+                      ' 枚，改运 ' +
+                      s.ticket.rescues
+                    : ' · 暂无待开奖赌单'),
             '已部署   ' + (powers || '暂无能力'),
             ...enemies.map(
                 (e) => game.scenario.enemies[e.enemy].title + '    ' + encounterDescription(e)
@@ -321,16 +462,16 @@ export class SuitConsole {
                 panel,
                 'Rule' + i,
                 0,
-                166 - 54 * i,
+                190 - 49 * i,
                 700,
-                50,
+                46,
                 19,
                 i >= 3 ? gold : pale,
                 line,
                 true
             )
         );
-        const back = element(panel, 'Close', 0, -221, 158, 48);
+        const back = element(panel, 'Close', 0, -249, 158, 48);
         plate(back);
         button(back, () => this.hideHelp());
         caption(back, 'Name', 0, 1, 136, 40, 21, ivory, '回到战斗');

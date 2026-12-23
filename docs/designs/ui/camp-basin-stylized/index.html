@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/camp-basin-stylized/"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>岩台营地 · 风格化对照</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0e1421;color:#f4ebd9;margin:0;font:15px/1.5 system-ui,sans-serif}
+main{width:min(98vw,calc((100dvh - 116px)*1.777),1672px);margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:56px}
+b{font:18px Georgia,serif;color:#e6c692}nav{display:flex;gap:4px}
+button,a{font:inherit;padding:5px 10px;text-decoration:none;border-radius:3px;color:#c7d0e0;background:none;border:1px solid transparent;cursor:pointer}
+[aria-pressed=true]{color:#fce6bd;border-color:#826a50;background:#282529}
+figure{position:relative;margin:0;aspect-ratio:1672/941;overflow:hidden;--split:0%;cursor:ew-resize;touch-action:pan-y}
+img{display:block;width:100%;height:100%;position:absolute;pointer-events:none}
+#previous{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+i{position:absolute;left:var(--split);height:100%;border-left:2px solid #efd6a2;pointer-events:none}
+i:after{content:'↔';position:absolute;top:50%;transform:translate(-50%,-50%);padding:4px 8px;color:#ffe8ba;background:#151c29;border:1px solid #efd6a2;border-radius:50%}
+input{flex:1;min-width:40px;accent-color:#e1c190}
+footer{color:#b5bed0;font-size:13px}
+@media(max-width:800px),(max-height:530px){b{display:none}header,footer{min-height:38px}nav,header,button,a{font-size:12px}button,a{padding:3px 6px}main{width:min(99vw,calc((100dvh - 80px)*1.777))}}
+</style>
+<main>
+<header><b>THE END　岩台营地</b><nav><button data-n="100">原稿</button><button data-n="50">左右对照</button><button data-n="0">风格化稿</button></nav><a href="camp.png">查看新稿原图 ↗</a></header>
+<figure><img src="camp.png" alt="风格化稿"><img src="../camp-basin/camp.png" id="previous" alt="岩台原稿"><i hidden></i></figure>
+<footer><span>左 · 原稿</span><input type="range" min="0" max="100" value="0" aria-label="原稿显示比例"><span>右 · 新稿</span></footer>
+</main>
+<script>
+const frame=document.querySelector('figure'),slider=document.querySelector('input'),bar=document.querySelector('i');
+function show(n){
+ slider.value=n;
+ frame.style.setProperty('--split',slider.value+'%');
+ bar.hidden=slider.value==='0'||slider.value==='100';
+ for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.n===slider.value));
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>show(b.dataset.n);
+slider.oninput=()=>show(slider.value);
+function drag(e){const r=frame.getBoundingClientRect();show((e.clientX-r.left)*100/r.width)}
+frame.onpointerdown=e=>{frame.setPointerCapture(e.pointerId);drag(e)};
+frame.onpointermove=e=>{if(frame.hasPointerCapture(e.pointerId))drag(e)};
+show(0);
+</script></html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/card-polish/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>卡内插画 · 色彩与材质 | THE END</title>
+<style>
+:root{color-scheme:dark;--ink:#f1e8d8;--sub:#afb6c6;--gold:#d7b784;--rule:#7e6a4f80;--ground:#12151e}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);margin:0;font:15px/1.65 "Microsoft YaHei",sans-serif}
+main{max-width:1460px;margin:auto;padding:24px clamp(12px,3vw,42px)}
+header,nav,.bar,#options,#tabs,#states{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,nav,.bar{justify-content:space-between}
+h1,h2,.brand,.mark{font-family:Georgia,"Songti SC",SimSun,serif;margin:0}
+h1{font-size:clamp(21px,2vw,30px);letter-spacing:.08em}
+.brand{color:var(--gold);letter-spacing:.22em;font-weight:400;font-size:.68em;margin-right:1.5em}
+.mark{color:var(--gold);font-size:13px;letter-spacing:.1em}
+header{border-bottom:1px solid var(--rule);padding-bottom:14px}
+nav{padding:14px 0}
+button,a{color:var(--sub);font:inherit;background:none;cursor:pointer;border:1px solid transparent;text-decoration:none;padding:6px 11px;border-radius:3px}
+button:hover,a:hover,button:focus-visible{color:var(--ink);border-color:var(--gold)}
+button[aria-pressed=true]{color:#ffe3ae;border-color:#947751;background:#342d28}
+#gray{border:1px solid var(--rule)}
+#wall{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px 10px}
+.column{display:grid;gap:5px;align-content:start}
+h2{font-size:clamp(16px,1.6vw,23px);text-align:center;letter-spacing:.09em;font-weight:500;color:var(--ink);padding:8px 0}
+h2 span{color:var(--gold);font-weight:600;margin-right:.7em}
+.tile{border:0;margin:0;padding:0;display:block;position:relative;overflow:hidden;line-height:0;width:100%;cursor:zoom-in}
+.tile:hover,.tile:focus-visible{outline:1px solid var(--gold);outline-offset:-1px}
+.crop{aspect-ratio:442/650}
+.crop img{position:absolute;width:325.792%;top:-19.23077%;left:var(--x)}
+.whole img{width:100%}
+.mono img{filter:grayscale(1)}
+#options:empty{display:none}
+#options{margin-bottom:15px;justify-content:center}
+.bar{border-top:1px solid var(--rule);margin-top:18px;padding-top:12px;font-size:13px;color:var(--sub)}
+p{margin:0}
+dialog{max-width:100vw;max-height:100dvh;background:#12151e;border:1px solid var(--rule);padding:6px}
+dialog::backdrop{background:#070911ed}
+dialog img{max-width:96vw;max-height:82dvh;display:block;margin:auto}
+dialog .bar{margin:0;padding:6px;justify-content:center}
+dialog .bar>*{padding:4px 12px}
+@media(max-width:700px){main{padding-top:10px}#wall{gap:8px;grid-template-columns:repeat(min(2,var(--n)),1fr)}button,a{font-size:13px;padding:4px 6px}nav{gap:10px}.mark{display:none}#tabs,#states{gap:4px}h1{font-size:19px}.brand{margin-right:12px}}
+.detail{aspect-ratio:1.3}
+.detail img{position:absolute;width:202%;max-width:none;left:var(--left);top:var(--top)}
+.strip{aspect-ratio:1440/270}
+.strip img{position:absolute;width:100%;bottom:0;left:0}
+.stack h2{text-align:left;font-size:17px;padding:10px 0 3px}
+small{font-size:13px;text-align:center;color:var(--sub);margin:-5px 0 8px}
+#picks{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;padding:8px 0 14px;color:var(--gold)}
+#picks:empty{display:none}
+select{font:inherit;color:var(--ink);padding:6px;border-radius:3px;background:#1a1e28;border:1px solid var(--rule);margin-left:9px}
+#wall{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+@media(max-width:700px){#wall{grid-template-columns:repeat(min(2,var(--n)),minmax(0,1fr))}#picks{gap:6px}select{margin-left:4px}small{font-size:11px}}
+</style>
+<main>
+<header><h1><span class="brand">THE END</span>卡内插画 · 色彩与材质</h1><span class="mark">打击 B　 /　 防御 C　 /　 墨染 B</span></header>
+<nav><div id="tabs"></div><div id="states"></div><button id="gray" aria-pressed="false">灰度</button></nav>
+<div id="options"></div>
+<div id="picks"></div><div id="wall"></div>
+<div class="bar"><p id="note"></p><p>试配画面 · 点击放大，左右键换稿</p></div>
+</main>
+<dialog id="zoom" aria-label="放大对照"><img id="large" alt=""><div class="bar"><button id="prev">←</button><span id="caption"></span><button id="next">→</button><a id="file" target="_blank" rel="noopener">原尺寸</a><button id="close">关闭</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const names={'00':'原稿 · 已选','01':'月夜同调','02':'材质细化','03':'精抛高光'};
+const notes={'00':'打击 B · 防御 C · 墨染 B','01':'靛蓝环境光，保留识别色','02':'细分钢刃、釉面与湿墨','03':'加深倒影，强化边缘反光'};
+const codes=['B1','B2','56'],titles=['打击','防御','墨染'];
+const tabs={art:'插画',detail:'细节',grid:'整卡',custom:'自由搭配',battle:'战斗手牌',strip:'并排看手牌'};
+const scenes={hand:'六张',repeat:'四张打击',shields:'四张防御',inks:'四张墨染',full:'满手十张',focus:'悬停墨染'};
+const states={sheet:'常态',ready:'墨染当令',locked:'体力不足'};
+const versions=Object.keys(names);
+const battleNames={...names,mix:'试配 02 / 02 / 03'};
+let tab='custom',state='sheet',scene='hand',variant='00',items=[],position=0;
+const picks=['00','00','00'];
+function buttons(id,opts,current,act){
+  const box=$(id);box.replaceChildren();
+  for(const [key,value] of Object.entries(opts)){
+    const b=document.createElement('button');b.textContent=value;
+    b.setAttribute('aria-pressed',current===key);b.onclick=()=>{act(key);display()};box.append(b);
+  }
+}
+function choose(){
+  const box=$('picks');box.replaceChildren();
+  if(tab!=='custom')return;
+  titles.forEach((name,i)=>{
+    const row=document.createElement('label');row.append(name);
+    const sel=document.createElement('select');
+    versions.forEach(k=>sel.add(new Option(k,k)));
+    sel.value=picks[i];sel.onchange=()=>{picks[i]=sel.value;display()};
+    row.append(sel);box.append(row);
+  });
+}
+function tile(parent,k,i){
+  const battle=tab==='battle'||tab==='strip',art=tab==='art'||tab==='detail';
+  const button=document.createElement('button'),img=new Image();
+  const src=battle?'filtered/'+k+'-'+scene+'.jpg':art?'art/'+codes[i]+'-'+k+'.png':'filtered/'+k+'-'+state+'.png';
+  const name=(k==='mix'?battleNames[k]:k+' · '+names[k])+'　'+(battle?scenes[scene]:titles[i]+(art?'':'　'+states[state]));
+  button.className='tile '+(tab==='strip'?'strip':tab==='detail'?'detail':art||battle?'whole':'crop');
+  button.style.setProperty('--x',-(43+456*i)/442*100+'%');
+  button.style.setProperty('--left',[-34,-65,-62][i]+'%');
+  button.style.setProperty('--top',[-92,-40,-112][i]+'%');
+  img.src=src;img.alt=name;button.append(img);parent.append(button);
+  const index=items.push({src,name,i,k})-1;
+  button.onclick=()=>{zoom(index);$('zoom').showModal()};
+}
+function display(){
+  const battle=tab==='battle',custom=tab==='custom',cards=tab==='grid'||custom;
+  buttons('tabs',tabs,tab,k=>tab=k);
+  const useScene=battle||tab==='strip';
+  buttons('states',useScene?scenes:cards?states:{},useScene?scene:state,k=>useScene?scene=k:state=k);
+  buttons('options',battle?Object.fromEntries(Object.entries(battleNames).map(([k,v])=>[k,k==='mix'?v:k+' · '+v])):{},variant,k=>variant=k);
+  choose();
+  const wall=$('wall');wall.replaceChildren();items=[];
+  wall.style.setProperty('--n',useScene?1:custom?3:4);
+  if(battle)tile(wall,variant,0);
+  else if(tab==='strip')versions.forEach(k=>{
+    const row=document.createElement('section');row.className='stack';
+    row.innerHTML='<h2><span>'+k+'</span>'+names[k]+'</h2>';wall.append(row);tile(row,k,0);
+  });
+  else (custom?picks:versions).forEach((k,n)=>{
+    const col=document.createElement('section');col.className='column';
+    col.innerHTML='<h2><span>'+k+'</span>'+names[k]+'</h2>';
+    if(!custom)col.innerHTML+='<small>'+notes[k]+'</small>';
+    wall.append(col);
+    if(custom)tile(col,k,n);else codes.forEach((_,i)=>tile(col,k,i));
+  });
+  $('note').textContent={
+    art:'从上至下为打击、防御、墨染。原画独立于帘布、费用与骰面。',
+    detail:'比较剑刃与护手、盾缘与盾心、墨水落纸处的反光。',
+    grid:'00 为本轮选定组合。各档沿用相同的卡牌组件和文字。',
+    battle:'04A 战斗试配 · 固定手牌，保留原有视野和裁切。',
+    strip:'同一组手牌 · 取战斗画面下沿，点按查看完整战场。',
+    custom:'已选 00 原稿 · 打击 B、防御 C、墨染 B。可临时切换对照，不会修改游戏。'
+  }[tab];
+}
+function zoom(index){
+  position=(index+items.length)%items.length;
+  const {src,name}=items[position];
+  $('large').src=$('file').href=src;$('caption').textContent=$('large').alt=name;
+}
+function change(step){
+  if(tab==='battle'){
+    const options=Object.keys(battleNames);
+    variant=options[(options.indexOf(variant)+step+options.length)%options.length];display();
+    if($('zoom').open)zoom(0);
+  }else zoom(position+step*(tab==='custom'||tab==='strip'?1:3));
+}
+$('gray').onclick=()=>{const on=document.body.classList.toggle('mono');$('gray').setAttribute('aria-pressed',on)};
+$('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);$('close').onclick=()=>$('zoom').close();
+$('zoom').onclick=e=>{if(e.target===$('zoom'))$('zoom').close()};
+document.addEventListener('keydown',e=>{
+  if(!$('zoom').open&&tab!=='battle')return;
+  if(e.key==='ArrowRight')change(1);if(e.key==='ArrowLeft')change(-1);
+});
+display();
+</script>
+</html>

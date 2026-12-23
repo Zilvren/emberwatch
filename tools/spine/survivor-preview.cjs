@@ -18,7 +18,7 @@ async function run(){
   if(!pkg)throw Error('Set SURVIVOR_NODE_MODULES to the local Playwright and sharp package directory.');
   const {chromium}=require(path.join(pkg,'playwright')),sharp=require(path.join(pkg,'sharp'));
   const spec=JSON.parse(fs.readFileSync(path.join(dir,'export-report.json')));
-  const draft=process.argv.includes('--authoring'),dest=draft?path.join(evidence,'draft'):path.join(dir,'preview');
+  const draft=process.argv.includes('--authoring'),dest=draft?path.join(evidence,'draft'):path.join(project,'output',path.relative(project,dir),'preview');
   fs.mkdirSync(dest,{recursive:true});fs.mkdirSync(evidence,{recursive:true});
   const server=servePreview({directory:build,port:0,label:'Native survivor capture'});await once(server,'listening');
   let browser;

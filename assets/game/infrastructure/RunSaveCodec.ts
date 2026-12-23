@@ -7,6 +7,14 @@ import { getScenario } from '../core/content/GameScenario';
 import { GAME_STATE_VERSION, V6_VISIT_WINDOW, type GameState } from '../core/state/GameState';
 import { validateGameState } from '../core/state/SaveValidation';
 const say = phrases('RunSaveCodec');
+function previousSuitCamp(state: GameState): boolean {
+    return (
+        state?.scenarioId === 'ashen-labyrinth' &&
+        (state.scenarioVersion === 2 || state.scenarioVersion === 3 || state.scenarioVersion === 4) &&
+        (state.phase === 'shelter' || state.phase === 'failure') &&
+        state.battle === null
+    );
+}
 
 function hash(text: string, initial = 2166136261): string {
     let value = initial;
@@ -15,20 +23,26 @@ function hash(text: string, initial = 2166136261): string {
 }
 
 // Shipped v1 snapshots have an independent identity. Cosmetic text and atlas changes are safe.
-const suitRules = parseInt(hash(JSON.stringify({
-    starter: SUIT_STARTER,
-    cards: SUIT_CARDS.map(({id}) => {
-        const { name, text, rank, ...rules } = suitCard(id)!;
-        return rules;
-    }),
-    monsters: Object.keys(SUIT_ENEMIES).map(id => {
-        const { title, actorId, rule, ...enemy } = SUIT_ENEMIES[id];
-        const { rule: description, ...traits } = SUIT_TRAITS[id as keyof typeof SUIT_TRAITS];
-        return [id, enemy, traits];
-    }),
-    path: SEALED_SQUARES,
-    journey: SUIT_BALANCE,
-})), 16);
+const suitRules = parseInt(
+    hash(
+        JSON.stringify({
+            starter: SUIT_STARTER,
+            cards: SUIT_CARDS.map(({ id }) => {
+                const { name, text, rank, ...rules } = suitCard(id)!;
+                return rules;
+            }),
+            monsters: Object.keys(SUIT_ENEMIES).map((id) => {
+                const { title, actorId, rule, ...enemy } = SUIT_ENEMIES[id];
+                const { rule: description, ...traits } =
+                    SUIT_TRAITS[id as keyof typeof SUIT_TRAITS];
+                return [id, enemy, traits];
+            }),
+            path: SEALED_SQUARES,
+            journey: SUIT_BALANCE,
+        })
+    ),
+    16
+);
 
 /** An unsupported version or content set is not proof that the player's data is damaged. */
 export class IncompatibleSave extends Error {}
@@ -104,10 +118,16 @@ export class RunSaveCodec {
             .filter((id) => this.content.cards[id]?.role === 'supply')
             .sort()
             .map((id) => (carried.has(id) ? [id, carried.get(id)] : [id]));
-        if (state.scenarioId === 'ashen-labyrinth' && state.scenarioVersion === SUIT_VERSION) {
+        if (
+            (state.scenarioId === 'ashen-labyrinth' && state.scenarioVersion === SUIT_VERSION) ||
+            previousSuitCamp(state)
+        ) {
             // Only a live trip depends on the rules selected at departure.
             const camp = state.phase === 'shelter' || state.phase === 'failure';
-            const fingerprint = hash(JSON.stringify(supplies), camp ? SUIT_VERSION : suitRules);
+            const fingerprint = hash(
+                JSON.stringify(supplies),
+                camp ? state.scenarioVersion : suitRules
+            );
             return { rules: fingerprint, published: fingerprint, rendered: fingerprint };
         }
         const usesFistCards = [
@@ -162,9 +182,10 @@ export class RunSaveCodec {
             throw new IncompatibleSave(say('future'));
         const { checksum, ...body } = envelope;
         if (checksum !== hash(JSON.stringify(body))) throw new Error('存档完整性校验失败。');
-        const state = body.state;
+        let state = body.state as GameState;
+        const migrateSuitCamp = previousSuitCamp(state);
         try {
-            getScenario(state?.scenarioId, state?.scenarioVersion);
+            getScenario(state?.scenarioId, migrateSuitCamp ? SUIT_VERSION : state?.scenarioVersion);
         } catch {
             throw new IncompatibleSave(say('chapter'));
         }
@@ -176,6 +197,18 @@ export class RunSaveCodec {
                   body.catalogHash === fingerprints.rendered;
         if (!compatible) throw new IncompatibleSave(say('changed'));
         if (body.earlierVisits !== undefined) restoreEarlierVisits(state, body.earlierVisits);
+        if (migrateSuitCamp) {
+            // Identical numeric card codes have different powers in the new profession.
+            // Only the settled camp and its supplies carry over. The old trip bytes remain in their slot.
+            state = {
+                ...state,
+                scenarioVersion: SUIT_VERSION,
+                cards: state.cards.filter(
+                    (card) => this.content.cards[card.kind]?.role === 'supply'
+                ),
+                discoveryPool: undefined,
+            };
+        }
         return validateGameState(state, this.content.cards);
     }
 }

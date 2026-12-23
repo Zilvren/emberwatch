@@ -15,7 +15,7 @@
 #//////////////////////////
 node_modules/
 
-# Local smoke-test output
+# Local review media, generated files and smoke-test output
 /output/
 /.playwright-cli/
 

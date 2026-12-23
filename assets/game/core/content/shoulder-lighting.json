@@ -1,0 +1,19 @@
+{
+    "surface": {
+        "effect": "art/shoulder/surface-light",
+        "strength": 0.73,
+        "reliefContrast": 0.74,
+        "farHaze": 0.34,
+        "moonlight": {
+            "paving": 0.50,
+            "reflection": 0.18,
+            "flame": 0.21,
+            "toneSeparation": 0.36
+        },
+        "shadow": {
+            "layers": 24,
+            "penumbra": [4, 7, 14, 9],
+            "contact": [3, 6, 12, 17]
+        }
+    }
+}

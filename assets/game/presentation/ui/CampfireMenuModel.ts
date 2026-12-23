@@ -1,10 +1,14 @@
 import type { GameReadModel } from '../../core/GameReadModel';
 import { nodeDefinition } from '../../core/content/GameScenario';
 import { expeditionStamina, isSuitScenario } from '../../core/content/SuitExpedition';
-import { suitCard, upgradedKind } from '../../core/content/SuitCards';
+import { suitCard, upgradedKind, type SuitCard } from '../../core/content/SuitCards';
 import { campfireBlocked, type CampfireAction } from '../../core/queries/CampfireActions';
 
 export type CampfirePage = 'deck' | 'heal' | CampfireAction;
+
+export function campfireCardName(card: SuitCard): string {
+    return card.suit === null ? card.name : card.suit + '  ' + card.name;
+}
 
 const outcomes = { heal: '已恢复血量', upgrade: '已升级一张牌', remove: '已移除一张牌' };
 

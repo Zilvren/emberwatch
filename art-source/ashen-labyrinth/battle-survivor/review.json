@@ -5,9 +5,8 @@
   "character": "青年求生者",
   "toonMotionReview": {
     "date": "2026-11-20",
-    "status": "独立 Cocos 三渲二动作试样，供视觉评审",
+    "status": "2026-12-23 已移除三维整身模型，独立场景的模型预览组件已停用",
     "scene": "assets/SurvivorToonReview.scene",
-    "model": "assets/ashen-survivor-toon/survivor.glb",
     "review": "art-source/ashen-labyrinth/battle-survivor/toon/review.md",
     "archive": "viking://~/resources/projects/the-end/designs/ashen-labyrinth-battle-survivor/animation/toon-review.md"
   },
@@ -531,7 +530,7 @@
   },
   "blenderLikenessReview": {
     "date": "2026-11-21",
-    "status": "头部校形工作稿，待继续修改。此前三维版本的角色相似度已被用户否定。",
+    "status": "2026-12-23 已移除旧三维整身模型，保留独立头部校形与深度参考。",
     "headReference": "art-source/ashen-labyrinth/battle-survivor/head-turnaround.png",
     "bodyReference": "art-source/ashen-labyrinth/battle-survivor/turnaround-golden-master.png",
     "editableCheckpoint": "art-source/ashen-labyrinth/battle-survivor/model/Survivor-head-review.blend",
@@ -542,7 +541,6 @@
       "侧脸下颌线、耳前与后颈发梢、围巾绕颈折叠仍有差异。",
       "此检查点尚待进行新的思考待机和右手弹牌动画。"
     ],
-    "savedModel": "art-source/ashen-labyrinth/battle-survivor/model/Survivor.blend",
     "orthographicDepth": {
       "status": "已从头部及全身原三视图制作，供造型对位。",
       "guide": "art-source/ashen-labyrinth/battle-survivor/model/depth-guides/guide.json",

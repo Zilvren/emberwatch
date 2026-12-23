@@ -6,7 +6,7 @@ const { createLoader } = require('../tools/load-ts.cjs');
 
 const load = createLoader();
 const { battleWindowLayout } = load(resolve(__dirname, '../assets/game/presentation/ui/BattleWindowLayout.ts'));
-const { battleHandSlots, handRevealLift } = load(resolve(__dirname, '../assets/game/presentation/cards/CardMotionCurves.ts'));
+const { battleHandSlots, handFocusScale, handRevealLift, hoverNeighborOffsets } = load(resolve(__dirname, '../assets/game/presentation/cards/CardMotionCurves.ts'));
 const handPrefab = JSON.parse(readFileSync(resolve(__dirname, '../assets/prefabs/cards/HandCard.prefab'), 'utf8'));
 const { width: cardWidth, height: cardHeight } = handPrefab[handPrefab[0].data.__id__]._components
     .map(ref => handPrefab[ref.__id__]).find(c => c.__type__ === 'cc.UITransform')._contentSize;
@@ -34,60 +34,82 @@ test('the battle fills the visible window and leaves each hand clear of the cont
             assert.ok(f.endX + turn.width / 2 < f.pileX - pile.width / 2);
             assert.ok(f.energyX - size(child(battle, 'StaminaGauge')).width / 2 > -f.pileX + pile.width / 2);
         } else {
-            assert.ok(f.handX + f.handWidth / 2 < f.endX - turn.width / 2);
-            assert.ok(f.handX - f.handWidth / 2 > f.energyX + size(child(battle, 'StaminaGauge')).width / 2);
+            assert.equal(f.handX, 0);
+            assert.ok(f.handX + f.handWidth / 2 < f.pileX - pile.width / 2);
+            assert.ok(f.handX - f.handWidth / 2 > -f.pileX + pile.width / 2);
+            assert.ok(f.handX - f.handWidth / 2 > f.energyX + size(child(battle, 'StaminaGauge')).width * f.energyScale / 2);
+            const ten = battleHandSlots(combat.handLimit, f.handWidth / f.handScale, { width: cardWidth, height: cardHeight }, cards);
+            const rightmost = ten.at(-1);
+            const rad = Math.PI / 180;
+            const restingTop = f.handY + (rightmost.y + (cardHeight * Math.cos(rightmost.angle * rad) + cardWidth * Math.abs(Math.sin(rightmost.angle * rad))) / 2 * rightmost.scale) * f.handScale;
+            assert.ok(restingTop < f.actionY - turn.height * f.turnScale / 2, 'outermost resting card clears End Turn vertically');
+            assert.ok(f.handX + (rightmost.x + rightmost.focusShift + cardWidth * cards.hoverScale / 2) * f.handScale < f.endX - turn.width * f.turnScale / 2, 'hovered outermost card clears End Turn horizontally');
         }
     }
 });
 
-test('the fan rises to the center, stays clear of the controls and reveals each entire card', () => {
-    const scale = .93;
-    const titleHeight = cardHeight * .092;
-    for (const [width, height] of [[390, 844], [1024, 768], [1160, 900], [1440, 900], [1920, 1080]]) {
-        const f = battleWindowLayout(width, height);
-        const bottom = -f.height / 2;
-        assert.equal(f.handY, bottom);
-        for (const center of [layout.titleY, 213, 250]) {
-            const drop = cardHeight * (center - 170) / 340;
-            for (let n = 1; n <= combat.handLimit; n++) {
-                const face = { width: cardWidth, height: cardHeight, titleDrop: drop, titleHeight };
-                const slots = battleHandSlots(n, f.handWidth / scale, face, cards);
-                let lastTop = 0;
-                for (const slot of slots) {
-                    const angle = slot.angle * Math.PI / 180;
-                    assert.ok(slot.y - drop * Math.cos(angle) > titleHeight / 2, 'name center below viewport');
-                    const top = slot.y + (cardHeight * Math.cos(angle) + cardWidth * Math.abs(Math.sin(angle))) / 2;
-                    if (slot.angle >= 0) assert.ok(top > lastTop, 'hand should rise from left to center');
-                    else assert.ok(top <= lastTop + .001, 'right corner should never exceed the crest');
-                    lastTop = top;
-                    const radius = (cardWidth * Math.cos(angle) + cardHeight * Math.abs(Math.sin(angle))) / 2;
-                    assert.ok((Math.abs(slot.x) + radius) * scale < f.handWidth / 2, 'tilted corner overlaps controls');
-                    assert.ok(slot.y < cardHeight / 2, 'resting card should be partially offscreen');
-                    for (const zoom of [1, cards.hoverScale]) {
-                        const lift = handRevealLift(slot.y, cardHeight, zoom, cards.hoverLift);
-                        const clearance = slot.y + lift - cardHeight * zoom / 2;
-                        assert.ok(Math.abs(clearance - cards.hoverLift) < .001);
-                        assert.ok((Math.abs(slot.x) + cardWidth * zoom / 2) * scale < f.handWidth / 2);
-                    }
+test('the fan arches across the middle, stays inside the lane and reveals intact faces on hover', () => {
+    const face = { width: cardWidth, height: cardHeight };
+    const rad = Math.PI / 180;
+    const radius = a => (cardWidth * Math.cos(a) + cardHeight * Math.abs(Math.sin(a))) / 2;
+    for (const [w, h] of [[390,844],[960,960],[1024,768],[1160,900],[1440,900],[1920,1080],[2400,900]]) {
+        const f = battleWindowLayout(w, h);
+        const lane = f.handWidth / f.handScale;
+        assert.equal(f.handY, -f.height/2);
+        let lastScale = Infinity;
+        for(let count=1; count<=combat.handLimit; count++){
+            const slots=battleHandSlots(count, lane, face, cards);
+            assert.equal(slots.length, count);
+            assert.ok(slots[0].scale < lastScale, `${w}x${h} n=${count} shrinks on each draw`);
+            if (count === 1) assert.equal(slots[0].scale, cards.handSingleScale);
+            if (count === 5) assert.ok(slots[0].scale > .94, 'a typical hand is larger than the old fixed fan');
+            if (count === combat.handLimit && w === 1440) assert.equal(slots[0].scale, cards.handFullScale);
+            lastScale = slots[0].scale;
+            const mid = Math.floor(count / 2);
+            let prevY = -Infinity;
+            for (const [i,slot] of slots.entries()) {
+                assert.equal(slot.scale, lastScale);
+                const angle=slot.angle*rad;
+                const topCenter = slot.y + (cardHeight / 2) * Math.cos(angle) * slot.scale;
+                assert.ok(topCenter <= cards.handHeight + .001, 'full fan within height budget');
+                assert.ok(Math.abs(slot.x)+radius(angle)*slot.scale < lane/2 + .001);
+                if (i <= mid) assert.ok(slot.y >= prevY - .001, 'left half rises to the center apex');
+                else assert.ok(slot.y <= prevY + .001, 'right half descends symmetrically');
+                prevY = slot.y;
+                for(const reduced of [false,true]){
+                    const zoom = handFocusScale(slot.scale, cards.hoverScale, reduced);
+                    if (!reduced) assert.equal(zoom, cards.hoverScale);
+                    const lift=handRevealLift(slot.y,cardHeight,zoom,cards.hoverLift);
+                    assert.ok(Math.abs(slot.y+lift-cardHeight*zoom/2-cards.hoverLift)<.001);
+                    assert.ok(zoom >= slot.scale, 'focused face is at least as large as its resting pose');
+                    assert.ok(Math.abs(slot.x+slot.focusShift)+cardWidth*zoom/2<lane/2 + .001);
                 }
             }
+            // Middle apex card keeps its two-line effect text cleanly above the viewport bottom.
+            const apex = slots[mid];
+            const apexLine2Bottom = apex.y - cardHeight * 0.425 * Math.cos(apex.angle * rad) * apex.scale;
+            assert.ok(apexLine2Bottom > 0, `${w}x${h} n=${count} apex description visible`);
+            // Hovering a card parts its neighbors outward symmetrically without shifting the hovered card.
+            const pushes = hoverNeighborOffsets(slots, mid, cardWidth, cards.hoverScale);
+            assert.equal(pushes[mid], 0);
+            if (mid > 0) assert.ok(pushes[mid - 1] < 0);
+            if (mid + 1 < count) assert.ok(pushes[mid + 1] > 0);
         }
     }
 });
-
-test('the resting fan leans outward and keeps a stable footprint as more cards overlap', () => {
-    const face = { width: cardWidth, height: cardHeight, titleDrop: 50, titleHeight: 24 };
-    const slots = battleHandSlots(5, 1066, face, cards);
-    assert.ok(slots[0].angle > slots[1].angle && slots[1].angle > 0);
-    assert.equal(slots[2].angle, 0);
-    assert.equal(slots[4].angle, -slots[0].angle);
-    assert.ok(slots[2].y > slots[1].y && slots[1].y > slots[0].y);
-    assert.ok(slots[2].y - slots[1].y < slots[1].y - slots[0].y);
-    const packed = battleHandSlots(10, 1066, face, cards);
-    assert.equal(packed[0].angle, slots[0].angle);
-    assert.equal(packed[0].y, slots[0].y);
-    assert.ok(packed[1].x - packed[0].x < slots[1].x - slots[0].x);
-    assert.deepEqual(battleHandSlots(0, 1066, face, cards), []);
+test('the fan grows its arch from five to ten cards with even spacing and natural overlap',()=>{
+    const face={width:cardWidth,height:cardHeight};
+    const five=battleHandSlots(5,1204,face,cards);
+    const ten=battleHandSlots(10,1204,face,cards);
+    assert.ok(five[0].angle>five[1].angle && five[1].angle>0);
+    assert.equal(five[2].angle,0);
+    assert.equal(five[4].angle,-five[0].angle);
+    assert.ok(ten[0].angle > five[0].angle, 'ten-card fan opens wider than five-card fan');
+    assert.ok(ten[4].y - ten[0].y > five[2].y - five[0].y, 'ten-card arch rises clearly in the middle');
+    assert.ok(Math.abs(ten[4].y-ten[5].y)<.001);
+    for(let i=2;i<ten.length;i++)assert.ok(Math.abs(ten[i].x-ten[i-1].x-(ten[1].x-ten[0].x))<.001);
+    assert.ok(ten[0].scale < five[0].scale && ten[0].scale >= 0.80);
+    assert.deepEqual(battleHandSlots(0,1204,face,cards),[]);
 });
 
 test('both native health meters share a baseline, track dimensions and centered values', () => {
@@ -119,6 +141,33 @@ test('battle controls bind the actual hand atlas, both live energy values and na
     for (const [index, name] of ['drawPile', 'discardPile'].entries()) {
         assert.equal(owner(controls.piles[index]), child(child(battle, name), 'CanvasDeck'));
     }
+});
+
+test('04A decorations have separate, untrimmed atlas regions for live battle values', () => {
+    const { PNG } = require('../tools/spine/bestiary-assets.cjs');
+    const atlas = require('../assets/game/core/content/battle-hud.json');
+    const file = resolve(__dirname, '../assets/resources', atlas.resource + '.png');
+    const { width, height, data } = PNG.sync.read(readFileSync(file));
+    const meta = JSON.parse(readFileSync(file + '.meta', 'utf8')).subMetas.f9941.userData;
+    assert.equal(meta.trimType, 'none');
+    assert.equal(meta.packable, false);
+    assert.deepEqual([meta.width, meta.height], [width, height]);
+    const occupied = new Uint8Array(width * height);
+    for (const [name, frame] of Object.entries(atlas.frames)) {
+        const [x, y, w, h] = frame.map(value => value * atlas.density);
+        assert.ok(x >= 0 && y >= 0 && x + w <= width && y + h <= height, name);
+        let pixels = 0;
+        for (let row = y; row < y + h; row++) {
+            for (let column = x; column < x + w; column++) {
+                const index = row * width + column;
+                assert.equal(occupied[index], 0, name);
+                occupied[index] = 1;
+                if (data[4 * index + 3]) pixels++;
+            }
+        }
+        assert.ok(pixels > 0, name + ' empty');
+    }
+    assert.ok(atlas.frames.blood[2] < atlas.frames.meter[2]);
 });
 
 test('the three enemy intents bind their painted sprite frames alongside the number', () => {

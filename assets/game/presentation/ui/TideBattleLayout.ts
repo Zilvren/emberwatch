@@ -3,18 +3,18 @@ import { Graphics, instantiate, Node, Rect, UITransform, Vec2, Vec3 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { resolveEnemySpec } from '../../core/content/LabyrinthEnemies';
 import { battleEnemies, intentDamage } from '../../core/queries/BattleQueries';
+import { suitIncomingDamage } from '../../core/queries/SuitQueries';
 import { ActorPresentation } from '../actors/ActorPresentation';
 import type { ShoulderBattle } from '../actors/ShoulderBattle';
 import { HandPresentation } from '../cards/HandPresentation';
 import { SceneAtmosphere } from '../effects/SceneAtmosphere';
 import { battleWindowLayout } from './BattleWindowLayout';
-import { finishBattleMeter } from './BattleControls';
+import { BattleControls, finishBattleMeter } from './BattleControls';
+import { BattleRelicBar } from './BattleRelicBar';
 import { ButtonAction } from './ButtonAction';
 import { UIProgress } from './UIProgress';
 import { UIValue } from './UIValue';
 import { EnemyIntent } from './EnemyIntent';
-import { phrases } from '../../core/content/GameText';
-const say = phrases('TideBattleLayout');
 
 interface EnemyControls { vitals: Node; intent: EnemyIntent; target: Node }
 
@@ -27,10 +27,16 @@ export class TideBattleLayout {
     private enemy: ActorPresentation | null = null;
     private partner: ActorPresentation | null = null;
     private readonly enemyControls: EnemyControls[];
+    private readonly relicBar: BattleRelicBar;
     constructor(private readonly screen: Node) {
         this.enemyControls = [{ vitals: screen.getChildByName('EnemyVitals')!,
             intent: screen.getChildByName('EnemyIntent')!.getComponent(EnemyIntent)!,
             target: screen.getChildByName('enemy-target')! }];
+        this.relicBar = new BattleRelicBar(screen, screen.getComponent(BattleControls)?.relicAtlas ?? null);
+    }
+    renderRelics(game: GameReadModel, reduced = false) {
+        this.relicBar.render(game, reduced);
+        return this.relicBar.dieIcon;
     }
     private addPartnerControls(): void {
         const copy = (original: Node) => {
@@ -63,12 +69,7 @@ export class TideBattleLayout {
             if (!alive) return;
             for (const value of vitals.getComponentsInChildren(UIValue)) {
                 if (value.key === 'banner/text1')
-                    value.setValue(
-                        (member.encounter
-                            ? game.scenario.enemies[member.enemy].title
-                            : resolveEnemySpec(game.scenario.enemies, member.enemy).title) +
-                            (members.length > 1 ? (slot === 0 ? say('front') : say('rear')) : '')
-                    );
+                    value.setValue(resolveEnemySpec(game.scenario.enemies, member.enemy).title);
                 if (value.key === 'battle/text5')
                     value.setValue(
                         (member.armor ?? 0) > 0
@@ -78,7 +79,7 @@ export class TideBattleLayout {
             }
             vitals.getComponentInChildren(UIProgress)!.setRatio(member.hp / member.maxHp);
             intent.render(game, canInspect, member, block);
-            if (slot >= (battle.pendingEnemy ?? 0)) block = Math.max(0, block - intentDamage(member));
+            if (slot >= (battle.pendingEnemy ?? 0)) block = Math.max(0, block - (battle.suit?suitIncomingDamage(battle.suit,member):intentDamage(member)));
         });
     }
     fitWindow(frame: ReturnType<typeof battleWindowLayout>): void {
@@ -159,12 +160,16 @@ export class TideBattleLayout {
         marker.active = !this.shoulder;
         const meters = this.shoulder ? f.meterScale : 1;
         child('PlayerVitals').setScale(meters, meters, 1);
+        this.relicBar.fit(f);
         if (this.shoulder) {
             world.setScale(1, 1, 1);
             atmosphere.setRestingHeight(0);
             this.shoulder.fit(f);
             const hero = this.shoulder.hero.node.getChildByName('VitalsAnchor')!;
-            child('PlayerVitals').setWorldPosition(hero.worldPosition);
+            const playerVitals = child('PlayerVitals');
+            playerVitals.setWorldPosition(hero.worldPosition);
+            const warning = playerVitals.getChildByName('CriticalWarning');
+            if (warning) warning.setPosition(32, -34, warning.position.z);
             message.setPosition(f.portrait > 0 ? f.width / 2 - 171 : 0,
                 f.portrait > 0 ? f.actionY + 122 * f.controlScale : Math.max(-64, f.actionY + 114));
             [enemy, this.partner].forEach((actor, slot) => {
@@ -217,8 +222,9 @@ export class TideBattleLayout {
         child('discardPile').setPosition(f.pileX, f.pileY);
         child('StaminaGauge').setPosition(f.energyX, f.actionY);
         child('end-turn').setPosition(f.endX, f.actionY);
-        for (const name of ['drawPile', 'discardPile', 'StaminaGauge'])
+        for (const name of ['drawPile', 'discardPile'])
             child(name).setScale(f.controlScale, f.controlScale, 1);
+        child('StaminaGauge').setScale(f.energyScale, f.energyScale, 1);
         const turn = child('end-turn');
         turn.setScale(f.turnScale, f.turnScale, 1);
         turn.getComponent(UITransform)!.height = 64 + 20 * f.portrait;

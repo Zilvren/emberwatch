@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/camp-painterly/">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The End · 门外营地日光手绘稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e131e;color:#eee5d7;font:15px/1.5 system-ui,sans-serif}
+header,nav,footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px}
+header{justify-content:space-between;padding:12px 2vw}
+strong{font:20px Georgia,serif;color:#ead09d;letter-spacing:.11em}
+button,a{background:none;color:#c3cddb;border:1px solid transparent;border-radius:3px;text-decoration:none;padding:6px 13px;cursor:pointer;font:inherit}
+[aria-pressed=true]{background:#332c25;border-color:#937957;color:#ffe7ba}
+button:hover,a:hover{color:white}
+main{display:flex;gap:8px;padding:0 1vw;align-items:center;justify-content:center}
+figure{min-width:0;flex:1;margin:0}
+img{display:block;width:100%;height:min(calc(100dvh - 153px),55vw);object-fit:contain}
+main:has(figure:not([hidden]) + figure) img{height:min(calc(100dvh - 153px),28vw)}
+figcaption{text-align:center;color:#e6c599;padding:8px}
+footer{color:#9facc3;font-size:13px;padding:5px 0}
+@media(max-width:1090px){strong{display:none}header{justify-content:center}button,a{padding:4px 8px;font-size:13px}}
+@media(max-height:520px){footer,figcaption{display:none}header{padding:4px}img{height:calc(100dvh - 81px)}}
+</style>
+<header><strong>THE END</strong>
+<nav aria-label="光照"><button data-key="D1">D1　阴云天光</button><button data-key="D2">D2　薄云日照</button><button data-key="D3">D3　午后斜阳</button></nav>
+<nav aria-label="左侧参照"><button data-ref="off">单图</button><button data-ref="old">上轮白天</button><button data-ref="night">星夜原稿</button><button data-ref="m3">星辉高台</button></nav></header>
+<main>
+<figure id="reference" hidden><figcaption></figcaption><img alt="参照图"></figure>
+<figure id="study"><figcaption></figcaption><img alt="营地日光候选"></figure>
+</main>
+<footer>左右键换稿　·　按住新稿查看上轮白天构图　<a target="_blank" rel="noopener">打开原图 ↗</a></footer>
+<script>
+const reference=document.querySelector('#reference'),study=document.querySelector('#study');
+const photo=study.querySelector('img'),openFile=document.querySelector('a');
+const options=['D1','D2','D3'];
+let key='D2',ref='off';
+function render(){
+    const old='../camp-day/0'+key[1]+'.png';
+    const sources={old,night:'../camp-rethink/night.png',m3:'../map-redesign/fine-v1/m3-clean.jpg'};
+    reference.hidden=ref==='off';
+    if(!reference.hidden){
+        reference.querySelector('img').src=sources[ref];
+        reference.querySelector('figcaption').textContent=document.querySelector('[data-ref="'+ref+'"]').textContent;
+    }
+    photo.src=openFile.href=key+'.png';
+    study.querySelector('figcaption').textContent=document.querySelector('[data-key="'+key+'"]').textContent;
+    for(const button of document.querySelectorAll('button'))
+        button.setAttribute('aria-pressed',String(button.dataset.key===key||button.dataset.ref===ref));
+}
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+    ref=b.dataset.ref||ref;key=b.dataset.key||key;render()
+};
+photo.draggable=false;
+photo.onpointerdown=e=>{photo.setPointerCapture(e.pointerId);photo.src='../camp-day/0'+key[1]+'.png'};
+photo.onlostpointercapture=()=>render();
+window.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();key=options[(options.indexOf(key)+(e.key==='ArrowRight'?1:2))%3];render()
+};
+render();
+</script>
+</html>

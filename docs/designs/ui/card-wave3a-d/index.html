@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/card-wave3a-d/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第三批 A 组 · 六张插画 · D / E 稿 | THE END</title>
+<style>
+:root{color-scheme:dark;--paper:#eee7d9;--sub:#bcc3d1;--accent:#dfbd86;--edge:#615545}
+*{box-sizing:border-box}
+body{margin:0;background:#12151e;color:var(--paper);font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1520px;margin:auto;padding:20px 3vw}
+header,nav,footer,.bar,#tabs,#tools,#options,.label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,nav,footer,.label{justify-content:space-between}
+header{padding:0 0 14px;border-bottom:1px solid var(--edge)}
+h1,h2,b{margin:0;font:600 24px/1.4 Georgia,SimSun,serif;letter-spacing:.075em}
+b{font-size:.76em;color:var(--accent);margin-right:14px}
+h2{font-size:18px}small,footer,#summary{color:var(--sub);font-size:13px}
+nav{padding:13px 0}
+button,select,a{background:#181d29;color:var(--sub);border:1px solid #363c4b;font:inherit;cursor:pointer;border-radius:3px;padding:5px 12px;text-decoration:none}
+button:hover,a:hover,button[aria-pressed=true],select{color:#ffdfad;background:#332a25;border-color:#9e7f52}
+#options,.bar{justify-content:center}#options:not(:empty){margin:4px 0 16px}
+#wall{display:grid;gap:14px 12px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+section{min-width:0}
+.label{font-size:14px;margin:4px 3px 7px}
+.label strong{color:var(--accent);font:600 17px Georgia,serif;margin-right:8px}
+.label small{font-size:12px}.label select{font-size:14px;padding:3px 7px}
+.tile{position:relative;overflow:hidden;display:block;border:0;padding:0;margin:0;border-radius:0;cursor:zoom-in;line-height:0;width:100%;background:transparent}
+.tile:hover{outline:1px solid var(--accent);outline-offset:-1px}
+img{display:block;width:100%}body.gray img{filter:grayscale(1)}
+.crop{aspect-ratio:442/650}
+.crop img{position:absolute;width:325.792%;left:var(--x);top:-19.23077%}
+.strip{aspect-ratio:1440/270}
+.strip img{position:absolute;bottom:0}
+footer{border-top:1px solid var(--edge);margin-top:18px;padding-top:12px}
+dialog{background:#12151e;border:1px solid var(--edge);padding:7px;max-height:100dvh;max-width:99vw}
+dialog img{width:auto;margin:auto;max-height:82dvh;max-width:95vw}
+dialog::backdrop{background:#060810ed}
+.bar{padding-top:10px}
+@media(max-width:960px){main{padding:12px}h1{font-size:20px}button,a,select{padding:4px 8px;font-size:13px}.label{font-size:13px}.label small{font-size:11px}}
+@media(max-width:740px){#wall{grid-template-columns:repeat(min(2,var(--n)),minmax(0,1fr))}.label{gap:3px}.label small{width:100%}.label strong{margin-right:4px}#tabs{gap:4px}}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pair strong{position:absolute;bottom:0;left:0;display:block;background:#111520df;padding:5px 10px;line-height:1.25;color:#edd5a9;font-weight:400}
+#wall.paired{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
+.chosen{color:var(--accent)}.label em{font:14px Georgia;color:#e7be83;margin-right:10px}
+@media(max-width:740px){#wall.paired{grid-template-columns:1fr}.pair strong{font-size:12px}.label small{width:auto}}
+.pair .crop strong{bottom:auto;top:5px;right:6px;left:auto;font-size:12px;padding:3px 7px}
+</style>
+<main>
+<header><h1><b>THE END</b>六张插画 · D / E</h1><small>第三批 A 组　 /　 新旧对照</small></header>
+<nav><div id="tabs"></div><div id="tools"><button id="gray" aria-pressed="false">灰度</button></div></nav>
+<div id="options"></div>
+<div id="wall"></div>
+<footer><span id="summary"></span><span>点击放大　·　← → 切换　·　Esc 关闭</span></footer>
+</main>
+<dialog id="lightbox"><img id="large" alt=""><div class="bar"><button id="prev">←</button><span id="caption"></span><button id="next">→</button><a id="open" target="_blank" rel="noopener">原尺寸</a><button id="close">关闭</button></div></dialog>
+<script src="sets.js"></script>
+<script>const $=id=>document.getElementById(id);
+const names={B3:'顺风一击','01':'小注突袭','03':'筹码飞射','04':'同频刺击','05':'杂色突袭','19':'稳守'};
+
+const previous={B3:'B','01':'C','03':'C','04':'C','05':'B','19':'C'};
+const edits={B3:'折痕与风','01':'纸边翻起','03':'断带飞筹','04':'三影一锋','05':'双绸下劈','19':'弧盾断矛'};
+const tabs={art:'原画对照',cards:'整卡对照',pick:'组合选稿',extra:'局部复修',strip:'手牌对照',battle:'桌面战斗',phone:'手机横屏'};
+const labels={'00':'上一轮',D:'本轮 D',E:'局部复修',mix:'已选组合'};
+const scenes={nine:'九张混排',full:'十张满手',contrast:'攻击对照',repeat:'筹码四连',wind:'顺风一击',ambush:'小注突袭',flick:'筹码飞射',echo:'同频刺击',strike:'杂色突袭',guard:'稳守'};
+const versions=Object.keys(reviewSets);
+let mode='pick',scene='nine',version='mix',picks={...reviewSets.mix},slides=[],pos=0;
+
+const details=id=>['03','04'].includes(id)?['00','D','E']:['00','D'];
+const title=(id,v)=>v==='E'?(id==='03'?'E · 断带提亮':'E · 影尖提亮'):v==='00'?'00 · 原 '+previous[id]:'D · '+edits[id];
+function buttons(box,options,current,fn){
+  for(const [k,label] of Object.entries(options)){
+    const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',current===k);
+    b.onclick=()=>{fn(k);display()};box.append(b)
+  }
+}
+function section(label,menu){
+  const el=document.createElement('section'),cap=document.createElement('div');cap.className='label';
+  cap.innerHTML=label;if(menu)cap.append(menu);el.append(cap);$('wall').append(el);return el
+}
+function imageTile(host,src,name,slot,mark){
+  const b=document.createElement('button'),img=new Image();b.className='tile';
+  if(slot!=null){b.classList.add('crop');b.style.setProperty('--x',-(43+456*slot)/442*100+'%')}
+  if(mode==='strip')b.classList.add('strip');
+  img.src=src;img.alt=name;b.append(img);
+  if(mark){const text=document.createElement('strong');text.textContent=mark;b.append(text)}
+  const n=slides.push({src,label:name})-1;
+  b.onclick=()=>{zoom(n);$('lightbox').showModal()};host.append(b)
+}
+function paintCard(id,k,allow){
+  let menu;
+  if(allow){
+    menu=document.createElement('select');menu.setAttribute('aria-label',names[id]);
+    for(const v of ['00',...details(id).filter(v=>v!=='00')])menu.add(new Option(title(id,v),v));
+    menu.value=k;menu.onchange=()=>{picks[id]=menu.value;display()}
+  }
+  const label='<span><strong>'+id+'</strong>'+names[id]+'</span>';
+  const host=section(label+(allow?'':'<small>'+title(id,k)+'</small>'),menu);
+  const i=codes.indexOf(id);
+  imageTile(host,'view/'+k+'-'+(i<3?'first':'second')+'.png',names[id]+' · '+title(id,k),i%3);
+}
+function display(){
+  const opts=$('options'),wall=$('wall');slides=[];wall.replaceChildren();opts.replaceChildren();$('tabs').replaceChildren();
+  buttons($('tabs'),tabs,mode,k=>{mode=k});
+
+  const paired=mode==='art'||mode==='cards';
+  wall.classList.toggle('paired',paired);let note='';
+  wall.style.setProperty('--n',mode==='pick'?3:mode==='extra'?2:1);
+  if(paired){
+    codes.forEach((id,i)=>{
+      const host=section('<span><strong>'+id+'</strong>'+names[id]+'</span><small>'+edits[id]+'</small>');
+      const pair=document.createElement('div');pair.className='pair';host.append(pair);
+      for(const k of ['00','D']){
+        const src=mode==='art'?'art/'+id+'-'+k+'.png':'view/'+k+'-'+(i<3?'first':'second')+'.png';
+        imageTile(pair,src,names[id]+' · '+title(id,k),mode==='art'?null:i%3,k==='00'?'00 · '+previous[id]:'D');
+      }
+    });
+    note='每组左为上一轮推荐，右为本轮调整。00 后的字母为上轮稿号。';
+  }else if(mode==='extra'){
+    for(const id of ['03','04']){
+      for(const k of ['D','E']){
+        const host=section('<span><strong>'+id+'</strong>'+names[id]+'</span><small>'+title(id,k)+'</small>');
+        imageTile(host,'art/'+id+'-'+k+'.png',names[id]+' · '+title(id,k));
+      }
+    }
+    note='左侧 D，右侧 E。比较断带位置与影刃反光。';
+  }else if(mode==='pick'){
+    buttons(opts,labels,null,k=>picks={...reviewSets[k]});
+    for(const id of codes)paintCard(id,picks[id],true);
+    note=codes.map(id=>id+' '+picks[id]).join('　/　 ')+'　·　组合只在此页预览。';
+  }else{
+    const phone=mode==='phone',strip=mode==='strip';
+    const subset=Object.fromEntries(Object.entries(scenes).filter(([k])=>phone?!['nine','contrast','repeat'].includes(k):strip?['nine','full','contrast','repeat'].includes(k):true));
+    if(!subset[scene])scene='full';
+    buttons(opts,subset,scene,k=>scene=k);
+    if(!strip){const row=document.createElement('div');row.className='bar';row.style.width='100%';opts.append(row);
+      buttons(row,labels,version,k=>version=k)}
+    for(const k of strip?versions:[version]){
+      const list=codes.map(id=>id+' '+reviewSets[k][id]).join('　');
+      const host=section('<span><strong>'+labels[k]+'</strong>'+scenes[scene]+'</span><small>'+list+'</small>');
+      imageTile(host,(phone?'landscape/':'view/')+k+'-'+scene+'.jpg',labels[k]+' · '+scenes[scene])
+    }
+    note=(phone?'844 × 390 横屏模拟':'1440 × 900 桌面')+' · 固定牌序，战斗截图使用固定组合。';
+  }
+  $('summary').textContent=note
+}
+function zoom(n){
+  pos=(n+slides.length)%slides.length;const s=slides[pos];
+  $('large').src=$('open').href=s.src;$('large').alt=$('caption').textContent=s.label;
+}
+function step(d){
+  if(mode==='battle'||mode==='phone'){
+    version=versions[(versions.indexOf(version)+d+versions.length)%versions.length];display();
+    if($('lightbox').open)zoom(0)
+  }else if($('lightbox').open)zoom(pos+d)
+}
+$('gray').onclick=()=>$('gray').setAttribute('aria-pressed',document.body.classList.toggle('gray'));
+$('close').onclick=()=>$('lightbox').close();$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+display();
+</script></html>

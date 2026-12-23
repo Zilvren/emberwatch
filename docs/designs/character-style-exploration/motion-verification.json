@@ -145,7 +145,7 @@
     465,
     500
   ],
-  "source": "docs/designs/character-style-exploration/10-08-thin-outline.png",
+  "source": "art-source/spine08/character-style-master.png",
   "idle": "Fixed source texture, local mesh deformation, 24 native float keys, three seconds",
   "otherActions": "Existing eight-frame sequences retained for subsequent review",
   "openViking": {

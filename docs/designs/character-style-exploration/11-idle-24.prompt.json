@@ -3,7 +3,7 @@
   "date": "2026-11-14",
   "status": "motion-review-revision",
   "tool": "built-in image_gen",
-  "reference": "10-08-thin-outline.png",
+  "reference": "../../../art-source/spine08/character-style-master.png",
   "prompts": [
     {
       "actor": "survivor",

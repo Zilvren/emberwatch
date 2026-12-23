@@ -5,7 +5,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from './ButtonAction';
 import { place } from './CampRoomLayout';
 
-/** The visible scene and all station bounds are authored together in a 1440 × 810 prefab. */
+/** Keep each prop, its hit box and its inscription on the same painted plane. */
 export class GateCampLayout {
     private readonly sky: CampAtmosphere;
     private readonly painting: Sprite;
@@ -13,7 +13,10 @@ export class GateCampLayout {
     private readonly receipt: Label;
     private readonly stations: { node: Node; sign: Node }[];
 
-    constructor(private readonly camp: Node) {
+    constructor(
+        private readonly camp: Node,
+        private readonly night: boolean
+    ) {
         this.sky = camp.getComponentInChildren(CampAtmosphere)!;
         this.painting = camp.getChildByName('CampPainting')!.getComponent(Sprite)!;
         this.header = camp.getChildByName('CampHeader')!;
@@ -27,9 +30,9 @@ export class GateCampLayout {
         text.fontSize = 18;
         text.lineHeight = 25;
         text.fontFamily = '"Noto Serif SC","STSong","SimSun",serif';
-        text.color = new Color(238, 198, 134);
+        text.color = new Color(217, 186, 130);
         const cog = this.header.getChildByName('settings')!.addComponent(Graphics);
-        cog.strokeColor = new Color(246, 234, 209);
+        cog.strokeColor = new Color(244, 235, 217);
         cog.lineWidth = 2;
         for (let i = 0; i < 32; i++) {
             const angle = ((i + 0.5) * Math.PI) / 16;
@@ -57,19 +60,22 @@ export class GateCampLayout {
               settled.returnedCards +
               ' 张   ·   本次战斗牌已重置'
             : game.failureReason;
-        const label = (name: string) => this.header.getChildByName(name)!.getComponent(Label)!;
-        label('Day').string = '第 ' + game.day + ' 天';
-        label('Supplies').string = '物资  ' + game.supplies;
-        label('Clears').string = '通关  ' + (game.mapClears[game.scenario.id] ?? 0);
+        this.receipt.node.active = !!this.receipt.string;
     }
 
     fit(width: number, height: number, unitsPerPixel: number): void {
         const frame = campFraming(width, height, unitsPerPixel);
         this.camp.getComponent(UITransform)!.setContentSize(width, height);
-        this.painting.spriteFrame = this.sky[frame.format];
+        const night = this.night || frame.format !== 'landscape';
+        this.painting.spriteFrame =
+            frame.format === 'landscape'
+                ? night
+                    ? this.sky.night
+                    : this.sky.day
+                : this.sky[frame.format];
         this.painting.sizeMode = Sprite.SizeMode.CUSTOM;
         place(this.painting.node, 0, 0, frame.width, frame.height);
-        this.sky.stars = frame.stars;
+        this.sky.stars = night ? frame.stars : [];
         place(this.sky.journalAnchor!, frame.book.x, frame.book.y);
         place(this.sky.node, 0, 0, width, height);
         for (const { node, sign } of this.stations) {
@@ -78,52 +84,17 @@ export class GateCampLayout {
             place(sign, box.tag.x, box.tag.y);
             sign.setScale(frame.signScale, frame.signScale, 1);
         }
-        const ink = Math.min(
-            width / 404,
-            Math.max(0.87 * unitsPerPixel, Math.min(width / 1390, height / 798))
-        );
+        const ink = Math.max(0.92 * unitsPerPixel, width / 1440);
         const bar = this.header;
         const widthInBar = width / ink;
-        const compact = widthInBar < 558;
-        const small = widthInBar < 925;
-        const left = -widthInBar / 2,
-            right = -left;
-        place(bar, 0, height / 2 - 24 * ink, widthInBar, 48);
+        place(bar, 0, height / 2 - 32 * ink, widthInBar, 64);
         bar.setScale(ink, ink, 1);
-        for (const [name, x] of [
-            ['Day', left + 72],
-            ['Supplies', left + 213],
-            ['Clears', left + 365],
-            ['audio', right - 86],
-            ['settings', right - 32],
-        ] as const) {
-            place(bar.getChildByName(name)!, x, 0);
-        }
-        bar.getChildByName('Clears')!.active = !compact;
-        this.receipt.node.setPosition(small ? 0 : 151, small ? -49 : 0);
-        this.receipt.enableOutline = small;
-        if (small) {
-            this.receipt.outlineWidth = 2;
-            this.receipt.outlineColor = new Color(15, 16, 23);
-        }
-        this.receipt.node
-            .getComponent(UITransform)!
-            .setContentSize(small ? widthInBar - 40 : Math.min(620, widthInBar - 622), 36);
-        const g = bar.getComponent(Graphics)!;
-        g.clear();
-        g.fillColor = new Color(13, 17, 27, 206);
-        g.rect(left, -24, widthInBar, 48);
-        g.fill();
-        g.strokeColor = new Color(202, 172, 127, 142);
-        g.lineWidth = 1;
-        g.moveTo(left, -24);
-        g.lineTo(right, -24);
-        for (const x of compact
-            ? [left + 136, right - 122]
-            : [left + 136, left + 289, right - 122]) {
-            g.moveTo(x, 10);
-            g.lineTo(x, -10);
-        }
-        g.stroke();
+        place(bar.getChildByName('audio')!, widthInBar / 2 - 99, 0);
+        place(bar.getChildByName('settings')!, widthInBar / 2 - 45, 0);
+        const small = widthInBar < 880;
+        this.receipt.enableOutline = true;
+        this.receipt.outlineWidth = 2;
+        this.receipt.outlineColor = new Color(15, 16, 23, 220);
+        place(this.receipt.node, 0, small ? -42 : 0, Math.min(660, widthInBar - 36), 36);
     }
 }

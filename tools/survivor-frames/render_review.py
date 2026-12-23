@@ -11,7 +11,8 @@ from PIL import Image, ImageDraw
 from pack import ART, ROOT
 
 
-PREVIEW=ART/"preview"
+PREVIEW=ROOT/"output"/ART.relative_to(ROOT)/"preview"
+PREVIEW.mkdir(parents=True, exist_ok=True)
 CAPTURE=ROOT/"temp/survivor-frames/film"
 
 
@@ -67,7 +68,7 @@ def package():
             cel=Path("cels")/(name+".png")
             output.write(ART/cel,cel.as_posix())
         output.write(ART/"registration.json","registration.json")
-        output.write(PREVIEW/"timing.json","timing.json")
+        output.write(ART/"preview/timing.json","timing.json")
     with ZipFile(ART/"survivor-frame-sequence.zip") as output:
         assert output.testzip() is None and len(output.namelist())==len(record["exposures"])+2
 

@@ -108,10 +108,10 @@
     color: var(--muted);
 }
 .cloth {
-    left: var(--cloth-x, -0.44643%);
+    left: var(--cloth-x, 2.23214%);
     top: var(--cloth-y, 14.41176%);
-    width: var(--cloth-w, 30.35714%);
-    height: var(--cloth-h, 37.05882%);
+    width: var(--cloth-w, 25%);
+    height: var(--cloth-h, 30.29412%);
 }
 .cloth::before,
 .cloth::after {

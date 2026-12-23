@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/battle-slate/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE END · 蓝灰石墙</title>
+<style>
+:root{color-scheme:dark;--gold:#e2bf89;--line:#534638;--ivory:#f0e6d6}
+*{box-sizing:border-box}
+body{background:#121318;color:var(--ivory);font-family:"Microsoft Yahei",sans-serif;margin:0}
+main{width:min(96vw,calc((100vh - 176px)*1.6),1440px);min-width:min(96vw,780px);margin:0 auto;padding:16px 0 12px}
+header,nav,footer,.brand,.tabs{display:flex;align-items:center;gap:12px}
+header,nav,footer{justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+.brand{color:var(--gold);letter-spacing:.13em;font:17px Georgia,serif}
+h1{font:600 21px SimSun,serif;color:var(--ivory);padding-left:16px;margin:0;border-left:1px solid var(--line)}
+small,footer{color:#b8b2a9;font-size:12px;letter-spacing:.03em}
+nav{padding:10px 0}.tabs{gap:5px}
+button{font:inherit;font-size:13px;border:1px solid #413e3b;background:#1c1d21;color:#d1cbc1;padding:7px 13px;cursor:pointer;border-radius:3px}
+button:hover{color:white;border-color:#ab9271}button[aria-pressed=true]{background:#352d24;border-color:#bd9a66;color:#ffdfab}
+.stage{position:relative;aspect-ratio:8/5;isolation:isolate;background:#08090c;--cut:50%;outline:1px solid var(--line)}
+.stage img{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+#base{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#rail{position:absolute;inset:0 auto 0 var(--cut);background:#f5e0b7;width:1px;box-shadow:0 0 6px black;pointer-events:none}
+#rail:after{content:"‹  ›";position:absolute;top:50%;left:0;transform:translate(-50%,-50%);white-space:pre;background:#161519e8;padding:4px 9px;color:var(--gold);border:1px solid #b59c76;border-radius:18px}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.stage:focus-within{outline:2px solid var(--gold)}
+#quad{display:grid;position:absolute;inset:0;grid-template-columns:1fr 1fr;background:black;gap:2px}
+figure{position:relative;margin:0;min-height:0;min-width:0}figcaption{position:absolute;top:3px;left:4px;padding:3px 8px;background:#121316d9;font-size:12px;color:var(--gold)}
+[hidden]{display:none!important}
+footer{padding:10px 0;line-height:1.6}#note{color:var(--ivory);font-size:14px}
+@media(max-width:760px){button{padding:7px 5px;font-size:11px}.brand{font-size:14px}h1{font-size:17px}main{min-width:96vw}}
+</style>
+<main>
+<header><div class="brand">THE END <h1>战斗美术 · 蓝灰石墙与星空</h1></div><small>02 / 地表夜战　·　01B 受光固定</small></header>
+<nav>
+<div class="tabs" id="choices"><button>01B　现版</button><button>02D　回纹</button><button>02E　折角</button><button>02F　远墙</button></div>
+<div class="tabs"><button id="plate" aria-pressed="false">只看背景</button></div>
+<div class="tabs" id="views"><button>单张</button><button>左右拖动</button><button>四张同看</button></div>
+</nav>
+<div class="stage" id="stage">
+<img id="current" src="02E.png" alt="新场景评审">
+<img id="base" src="01B.png" alt="左侧为原版">
+<div id="rail"></div>
+<input type="range" min="0" max="100" value="50" id="split" aria-label="拖动分界线，向右显示更多原版">
+<div id="quad" hidden></div>
+</div>
+<footer><span id="note"></span><span id="help"></span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), ids=['01B','02D','02E','02F'];
+const labels=['现版','回纹','折角','远墙'];
+const details=['现版地表夜战，01B 受光。','保留迷宫回纹，观察石面与边缘的冷光。','细嵌线沿折角门框转折，星带从城墙上方掠过。','单门、长墙、低雾，观察墙体的远近关系。'];
+let pick=2, mode=2, bare=false;
+const rooms=['surface.png','slate-D.png','slate-E.png','slate-F.png'];
+function source(i){return bare ? rooms[i] : ids[i]+'.png'}
+el('plate').onclick=()=>{
+  bare=!bare;
+  el('plate').setAttribute('aria-pressed',bare);
+  el('stage').style.aspectRatio=bare?'16/9':'8/5';
+  el('base').src=source(0);
+  [...el('quad').querySelectorAll('img')].forEach((img,i)=>img.src=source(i));
+  set(pick,mode);
+};
+function set(i,m){
+  if(m===1 && !i)i=2;
+  pick=i;mode=m;
+  el('current').src=source(i);
+  for(const key of ['rail','base','split'])el(key).hidden=m!==1;
+  el('quad').hidden=m!==2;
+  [...el('views').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===m));
+  [...el('choices').children].forEach((b,j)=>b.setAttribute('aria-pressed',m!==2&&i===j));
+  el('note').textContent=m===2?'点选任意一张查看大图　·　可切换纯背景':(m===1?'左 01B　/　右 '+ids[i]+'　　':ids[i]+'　　')+details[i];
+  el('help').textContent=m===1?'拖动分界线　·　按 1、2、3 换稿':'按 0 至 3 切换　·　按空格对照';
+}
+[...el('choices').children].forEach((b,i)=>{
+  b.onclick=()=>set(i,i&&mode===1?1:0);
+  const f=document.createElement('figure');
+  f.innerHTML='<img src="'+ids[i]+'.png" alt="'+labels[i]+'"><figcaption>'+ids[i]+'　'+labels[i]+'</figcaption>';
+  f.style.cursor='zoom-in';f.onclick=()=>set(i,0);el('quad').append(f);
+});
+[...el('views').children].forEach((b,m)=>b.onclick=()=>set(pick,m));
+el('split').oninput=e=>el('stage').style.setProperty('--cut',e.target.value+'%');
+document.onkeydown=e=>{
+  if(/^[0-3]$/.test(e.key))el('choices').children[+e.key].click();
+  if(e.code==='Space'){e.preventDefault();set(pick,mode===1?0:1)}
+};
+set(pick,mode);
+</script>
+</html>

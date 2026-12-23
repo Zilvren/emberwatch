@@ -31,6 +31,7 @@ function verifyPlay(g, card) {
         before = { block: b.block, hp: b.hp, hand: b.hand.length, stamina: b.stamina };
     const p = g.suitPreview(card, 0);
     assert.ok(g.play(card.id, 0).ok);
+    while(b.suit.choice)assert.ok(g.resolveCombatChoice(b.suit.choice.options[0].id).ok);
     assert.equal(before.hp - b.hp, p.totalDamage, 'actual damage matches the preview');
     assert.equal(b.block - before.block, p.block, 'actual block matches the preview');
     assert.equal(b.hand.length, before.hand - 1 + p.draw, 'actual extra draw matches the preview');
@@ -39,20 +40,20 @@ function verifyPlay(g, card) {
     return p;
 }
 
-test('cards reading attack count lock the intent before stepping on a square or breaking a bar', () => {
+test('ordinary attacks and defense still refresh authored squares and bars after a real play', () => {
     for (const id of ['b01', 'b12']) {
         for (const code of ['29', '32', '63']) {
             const g = preview(id);
             const card = temporary(g, code);
             const was = encounterHitCount(g.battle);
             const p = verifyPlay(g, card);
-            if (code === '32') assert.equal(p.draw, Number(was > 1));
-            if (code === '63') assert.equal(p.totalDamage, was > 1 ? 10 : 5);
+            if (code === '32') assert.equal(p.draw, 0);
+            if (code === '63') assert.equal(p.totalDamage, 5);
             if (id === 'b01' || code !== '63') assert.notEqual(encounterHitCount(g.battle), was);
         }
     }
     const chess = preview('b12');
-    verifyPlay(chess, temporary(chess, 'b2_d'));
+    verifyPlay(chess, temporary(chess, 'b2'));
     assert.equal(encounterHitCount(chess.battle), 1);
     verifyPlay(chess, temporary(chess, '63'));
     assert.equal(encounterHitCount(chess.battle), 2);
@@ -86,7 +87,7 @@ test('a pre-play hand index stays fixed through a suspended die choice and resol
 
 test('only the first hit loses damage and a charged seal changes the cost of one physical card', () => {
     const shell = preview('s01');
-    const p = verifyPlay(shell, temporary(shell, '10'));
+    const p = verifyPlay(shell, temporary(shell, '16'));
     assert.ok(p.hits >= 2);
     assert.equal(p.nextDamage - p.damage, 2);
     const elite = preview('e14');
@@ -121,7 +122,7 @@ test('normal draw does not ring the bell, delayed draws and natural wheel draws 
     for (const reason of ['none', 'delay', 'wheel']) {
         const g = preview('b07');
         const b = g.battle;
-        if (reason === 'delay') b.suit.nextDraw = 1;
+        if (reason === 'delay') b.suit.encoreDraw = 1;
         if (reason === 'wheel') b.suit.lit = ['♠', '♦', '♣', '♥'];
         assert.ok(g.endTurn().ok);
         assert.equal(b.encounter.ringing, reason === 'none' ? '' : 'D');
@@ -154,7 +155,7 @@ test('a guarded dog checks the block remaining after the front slot and can resu
         flow.start();
         b.block = shield;
         // A real card play refreshes both enemy intents, including the shield check in slot one.
-        const card = temporary(g, 'b1_h');
+        const card = temporary(g, 'b1');
         assert.ok(flow.play(card.id, 0).ok);
         const front = SUIT_ENEMIES.s01.cycle[0].damage;
         const extra = Number(shield <= front);
@@ -171,4 +172,17 @@ test('a guarded dog checks the block remaining after the front slot and can resu
         assert.equal(resumed.battle.encounter.round, 2);
         assert.equal(resumed.battle.companions[0].encounter.round, 2);
     }
+});
+
+test('29 applies its reduction to every real enemy segment and 20 earns chips after a fully defended enemy action',()=>{
+    const g=preview('s01'),b=g.battle;
+    const guard=temporary(g,'20');
+    assert.ok(g.play(guard.id).ok);
+    const cut=temporary(g,'29');assert.ok(g.play(cut.id).ok);
+    const incoming=encounterHitCount(b);
+    assert.ok(incoming>=1);
+    const before=g.health;
+    assert.ok(g.endTurn().ok);
+    assert.equal(g.health,before);
+    assert.equal(b.suit.pot,3);
 });

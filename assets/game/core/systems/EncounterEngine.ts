@@ -4,6 +4,7 @@ import type { BattleEnemy } from '../state/EnemyState';
 import type { CombatEvent } from '../state/CombatEvents';
 import { createEncounterState } from '../state/EncounterState';
 import { battleEnemies } from '../queries/BattleQueries';
+import { suitIncomingDamage } from '../queries/SuitQueries';
 import {
     actionIndex,
     encounterAttack,
@@ -133,7 +134,10 @@ export class EncounterEngine {
             if (s.kind === 'e15') s.defended = block >= traits.e15.blockGoal;
             const plan = encounterAttack(enemy);
             Object.assign(enemy, plan);
-            if (!s.acted) block = Math.max(0, block - guardLoss(s) - plan.attack * plan.hits);
+            if (!s.acted) {
+                const damage=this.b.suit?suitIncomingDamage(this.b.suit,enemy):plan.attack*plan.hits;
+                block=Math.max(0,block-guardLoss(s)-damage);
+            }
         }
     }
 

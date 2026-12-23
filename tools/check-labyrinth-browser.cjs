@@ -418,8 +418,8 @@ async function visitCamp(page, native) {
         }).length;
         const art = d.bounds(painting);
         const hit = d.bounds(camp.getChildByName('CampControls').getChildByName('camp-gate'));
-        const gateX = art.x + art.width * 1384 / 2001;
-        const gateY = art.y + art.height * 290 / 786;
+        const gateX = art.x + art.width * 1223 / 1671;
+        const gateY = art.y + art.height * 402 / 941;
         const ink = d.bounds(painting.getChildByName('Inscriptions').getChildByName('camp-gate-sign'));
         const registered = Math.abs(ink.x + ink.width / 2 - gateX) < 2 &&
             Math.abs(ink.y + ink.height / 2 - gateY) < 2 &&

@@ -321,6 +321,9 @@
       },
       {
         "__id__": 202
+      },
+      {
+        "__id__": 216
       }
     ],
     "_active": true,
@@ -2316,6 +2319,9 @@
       },
       {
         "__id__": 202
+      },
+      {
+        "__id__": 216
       }
     ],
     "popupRoots": [
@@ -2533,6 +2539,9 @@
       },
       {
         "__id__": 209
+      },
+      {
+        "__id__": 216
       }
     ]
   },
@@ -3633,6 +3642,90 @@
     "__type__": "CCPropertyOverrideInfo",
     "targetInfo": {
       "__id__": 212
+    },
+    "propertyPath": [
+      "_active"
+    ],
+    "value": false
+  },
+  {
+    "__type__": "cc.Node",
+    "_objFlags": 0,
+    "_parent": {
+      "__id__": 6
+    },
+    "_prefab": {
+      "__id__": 217
+    },
+    "__editorExtras__": {}
+  },
+  {
+    "__type__": "cc.PrefabInfo",
+    "root": {
+      "__id__": 216
+    },
+    "asset": {
+      "__uuid__": "1bf3eb53-de9e-4de7-9440-f29519b3da8e",
+      "__expectedType__": "cc.Prefab"
+    },
+    "fileId": "3365c03jHED15GHvh6e8AlA",
+    "instance": {
+      "__id__": 218
+    }
+  },
+  {
+    "__type__": "cc.PrefabInstance",
+    "fileId": "3f8c3vWuKkN7yR8yo6ddmuD",
+    "mountedChildren": [],
+    "mountedComponents": [],
+    "propertyOverrides": [
+      {
+        "__id__": 220
+      },
+      {
+        "__id__": 221
+      },
+      {
+        "__id__": 222
+      }
+    ],
+    "removedComponents": []
+  },
+  {
+    "__type__": "cc.TargetInfo",
+    "localID": [
+      "3365c03jHED15GHvh6e8AlA"
+    ]
+  },
+  {
+    "__type__": "CCPropertyOverrideInfo",
+    "targetInfo": {
+      "__id__": 219
+    },
+    "propertyPath": [
+      "_name"
+    ],
+    "value": "CampClassScreen"
+  },
+  {
+    "__type__": "CCPropertyOverrideInfo",
+    "targetInfo": {
+      "__id__": 219
+    },
+    "propertyPath": [
+      "_lpos"
+    ],
+    "value": {
+      "__type__": "cc.Vec3",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  {
+    "__type__": "CCPropertyOverrideInfo",
+    "targetInfo": {
+      "__id__": 219
     },
     "propertyPath": [
       "_active"

@@ -214,7 +214,15 @@ export class ButtonPresentation extends Component {
         this.panel.fill.a = this.transparentSurface ? 0 : palette.fillAlpha;
         this.panel.line = new Color().fromHEX(palette.line);
         if (this.transparentSurface) this.panel.line.a = 0;
-        this.panel.innerLine.a = this.panel.metalTrim && this.panel.fill.a ? 105 : 0;
+        this.panel.primaryTrim =
+            this.panel.metalTrim && this.variant === 'primary' && state !== 'disabled';
+        this.panel.innerLine = new Color().fromHEX(palette.line);
+        this.panel.innerLine.a =
+            this.panel.metalTrim && this.panel.fill.a
+                ? this.variant === 'primary'
+                    ? 138
+                    : 86
+                : 0;
         this.panel.redraw();
         const artwork = this.paintedSurface ?? this.paintedIcon;
         if (artwork) {

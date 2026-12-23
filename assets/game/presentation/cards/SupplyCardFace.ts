@@ -1,19 +1,18 @@
 import { pigment, inkColor, cardLayout as layout, cardStyle } from '../Palette';
 import { _decorator, Color, Component, Label, Node, Sprite, SpriteFrame, UITransform, Vec2 } from 'cc';
 import { type CardDisplayModel } from './CardViewModel';
+import {
+    applySerifFont,
+    CARD_FACE_TEXT_DENSITY,
+    CARD_NUMERAL_FONT,
+    placeCardText,
+    setCardTextFont,
+} from './CardFaceAssets';
 const { ccclass, property } = _decorator;
 
 const SUPPLY_ART_WIDTH = 220;
 const SUPPLY_ART_HEIGHT = layout.artHeight;
 const SUPPLY_ART_Y = 53 - layout.artOffset;
-const CARD_SERIF_FONT = '"Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif';
-const CARD_NUMERAL_FONT = '"Arial Rounded MT", "Arial Rounded MT Bold", "Comic Sans MS", sans-serif';
-
-function applySerifFont(label: Label, fontFamily = CARD_SERIF_FONT): void {
-    label.useSystemFont = true;
-    label.fontFamily = fontFamily;
-}
-
 @ccclass('SupplyCardFace')
 export class SupplyCardFace extends Component {
     @property(Node) heading: Node = null!;
@@ -36,27 +35,23 @@ export class SupplyCardFace extends Component {
         const longName = model.title.length > 8;
         applySerifFont(this.nameLabel);
         this.nameLabel.string = model.title;
-        this.nameLabel.fontSize = longName ? Math.max(9, cardStyle.titleSize - 4) : cardStyle.titleSize;
-        this.nameLabel.lineHeight = longName ? 20 : 24;
+        setCardTextFont(this.nameLabel, longName ? Math.max(9, cardStyle.titleSize - 4) : cardStyle.titleSize, longName ? 20 : 24);
         this.nameLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
         this.nameLabel.verticalAlign = Label.VerticalAlign.CENTER;
         this.nameLabel.isBold = true;
         this.nameLabel.color = new Color().fromHEX(pigment.SupplyCardFace.showNameLabelColor);
         this.nameLabel.outlineColor = inkColor(pigment.SupplyCardFace.showNameLabelOutlineColor);
-        this.nameLabel.outlineWidth = 0.6;
+        this.nameLabel.outlineWidth = 0.6 * CARD_FACE_TEXT_DENSITY;
         this.nameLabel.enableOutline = true;
-        this.nameLabel.node.setPosition(0, 170 - layout.titleY);
-        this.nameLabel.node.getComponent(UITransform)?.setContentSize(188, 30);
+        placeCardText(this.nameLabel, 0, 170 - layout.titleY, 188, 30);
 
         this.heading.setPosition(0, 0);
         applySerifFont(this.valueLabel);
         this.valueLabel.string = model.effect;
-        this.valueLabel.fontSize = cardStyle.bodySize;
-        this.valueLabel.lineHeight = 19;
+        setCardTextFont(this.valueLabel, cardStyle.bodySize, 19);
         this.valueLabel.isBold = false;
         this.valueLabel.color = new Color().fromHEX(pigment.SupplyCardFace.showValueLabelColor);
-        this.valueLabel.node.setPosition(0, (model.description ? -109 : -120) - layout.effectOffset);
-        this.valueLabel.node.getComponent(UITransform)?.setContentSize(188, 24);
+        placeCardText(this.valueLabel, 0, (model.description ? -109 : -120) - layout.effectOffset, 188, 24);
 
         // Unified CardTitleDivider + TypeLabel handles the centered "—— ○ 物资 ○ ——" band at y = -68.
         const leftRule = this.heading.getChildByName('LeftValueRule');
@@ -95,28 +90,24 @@ export class SupplyCardFace extends Component {
         }
         applySerifFont(this.weight, CARD_NUMERAL_FONT);
         this.weight.string = String(model.supplyWeight);
-        this.weight.fontSize = Math.round(27 * layout.weightWidth / 66);
-        this.weight.lineHeight = 31;
+        setCardTextFont(this.weight, Math.round(27 * layout.weightWidth / 66), 31);
         this.weight.isBold = true;
         this.weight.color = new Color().fromHEX(blocked ? pigment.SupplyCardFace.showWeightColor : pigment.SupplyCardFace.showWeightColor2);
         this.weight.outlineColor = inkColor(pigment.SupplyCardFace.showWeightOutlineColor);
-        this.weight.outlineWidth = 2.0;
+        this.weight.outlineWidth = 2.0 * CARD_FACE_TEXT_DENSITY;
         this.weight.enableOutline = true;
         this.weight.shadowColor = inkColor(pigment.SupplyCardFace.showWeightShadowColor);
-        this.weight.shadowOffset = new Vec2(0, -1.2);
-        this.weight.shadowBlur = 2;
+        this.weight.shadowOffset = new Vec2(0, -1.2 * CARD_FACE_TEXT_DENSITY);
+        this.weight.shadowBlur = 2 * CARD_FACE_TEXT_DENSITY;
         this.weight.enableShadow = true;
-        this.weight.node.setPosition(0, 0);
-        this.weight.node.getComponent(UITransform)?.setContentSize(42, 34);
+        placeCardText(this.weight, 0, 0, 42, 34);
 
         const longCopy = model.description.length > 34;
         applySerifFont(this.description);
         this.description.node.active = !!model.description;
         if (model.description) {
-            this.description.node.setPosition(0, (blocked ? -133 : -136) - layout.detailOffset);
-            this.description.node.getComponent(UITransform)!.setContentSize(192, blocked ? 34 : 42);
-            this.description.fontSize = longCopy ? 10.5 : 11.5;
-            this.description.lineHeight = longCopy ? 14 : 15;
+            placeCardText(this.description, 0, (blocked ? -133 : -136) - layout.detailOffset, 192, blocked ? 34 : 42);
+            setCardTextFont(this.description, longCopy ? 10.5 : 11.5, longCopy ? 14 : 15);
             this.description.color = new Color().fromHEX(pigment.SupplyCardFace.showDescriptionColor);
             this.description.string = model.description;
         }
@@ -124,9 +115,8 @@ export class SupplyCardFace extends Component {
         applySerifFont(this.status);
         this.status.string = blocked;
         this.status.node.active = !!blocked;
-        this.status.node.setPosition(0, -155);
-        this.status.fontSize = cardStyle.statusSize;
-        this.status.lineHeight = 13.5;
+        placeCardText(this.status, 0, -155, 201, 20);
+        setCardTextFont(this.status, cardStyle.statusSize, 13.5);
         this.status.color = new Color().fromHEX(pigment.SupplyCardFace.showStatusColor);
 
         return 0.71;

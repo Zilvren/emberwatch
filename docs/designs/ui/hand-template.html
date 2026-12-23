@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN"><base href="../../../output/designs/ui/">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The end · 手牌模板参照</title>
+<link rel="stylesheet" href="hand-suit/suit-divider.css">
 <style>
 :root{color-scheme:dark;--base:#16151a;--text:#e4dcd0;--sub:#b2aaa2;--gold:#d9ba82;--line:#484144;--atlas:url("../../../assets/ashen-labyrinth/interface/card-rarity.png");--serif:"Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif}
 *{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--text);font:15px/1.62 system-ui,"Microsoft YaHei",sans-serif}
@@ -141,13 +142,19 @@ body[data-muted=true] .drape:not([data-grade=ref]){filter:brightness(.855) drop-
 @media(max-width:1100px){.hemGrid{grid-template-columns:1fr 1fr}.hemGrid>div{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:18px}.hemGrid>div .hemPair{margin:0}}
 @media(max-width:540px){#hems{padding:14px 8px}.hemItem{width:69px;font-size:12px}.hemPair{gap:3px}.hemGrid{gap:6px}.hemGrid strong{font-size:15px}}
 @media(max-width:372px){.hemGrid{grid-template-columns:1fr}}
+#suitStudy{margin-top:24px;padding:22px 24px 18px;background:#232127;border:1px solid #453e42}
+#suitStudy .heading a{color:var(--gold);font-size:14px}
+#suitStudy .suit-options{display:flex;flex-wrap:wrap;gap:8px;margin:17px 0}
+#suitStudy .suit-options button{padding:5px 11px}
+#suitStudy .lineup{overflow-x:auto;grid-template-columns:repeat(4,minmax(224px,1fr));padding:8px 0 5px}
+#suitStudy .sample h3{margin-top:8px}
 </style>
 </head>
 <body>
 <main>
-<header><strong>THE END</strong><a class="jump" href="#journal">查看画风试稿 ↓</a><a class="jump" href="#proposals">比较其他挂法 ↓</a><span>美术规范　/　手牌模板　·　2026.12.17</span></header>
+<header><strong>THE END</strong><a class="jump" href="hand-hd/index.html">高清模板 · B1 镂空 →</a><a class="jump" href="#suitStudy">比较中央花色 ↓</a><a class="jump" href="#journal">查看画风试稿 ↓</a><a class="jump" href="#proposals">比较其他挂法 ↓</a><span>美术规范　/　手牌模板　·　2026.12.17</span></header>
 <h1>功能决定表现形式</h1>
-<p>先看左上角判断代价，再看垂帘辨别类型和稀有度。需要判断前置条件时，看中央菱形。</p>
+<p>左上角显示代价，垂帘区分类型和稀有度。中央用 B1 镂空旧铜表示花色。前置效果用职业图案提示，没有前置就不挂图案。</p>
 <svg class="hemSymbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <linearGradient id="hemThread" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="116">
@@ -200,6 +207,22 @@ body[data-muted=true] .drape:not([data-grade=ref]){filter:brightness(.855) drop-
 <h3>物资</h3><p>02　左提斜垂</p>
 </div></div>
 <p class="note" id="fabricNote" aria-live="polite"></p>
+</section>
+<section id="hdStudy" style="margin-top:24px">
+<div class="heading"><h2>高清母版 · B1 镂空旧铜</h2><a class="jump" href="hand-hd/index.html">切换铜边与帘布，放大查看 →</a></div>
+<a href="hand-hd/index.html"><img loading="lazy" src="hand-hd/compare.png" style="width:100%;display:block;margin-block:14px" alt="保留旧版对照，比较平磨细边、圆脊旧铜与双棱深槽三版高清模板"></a>
+<p>花色已选 B1。外框和分隔线的铜边做工待选。<a class="jump" href="hand-hd/craft.png">查看同位置放大图</a></p>
+</section>
+<section id="dieStudy" style="margin-top:24px">
+<div class="heading"><h2>职业前置标记 · 四面骰</h2><a class="jump" href="hand-hd/d4/index.html">切换挂点与触发状态 →</a></div>
+<a href="hand-hd/d4/index.html"><img loading="lazy" style="display:block;width:100%;margin-block:12px" src="hand-hd/d4/positions.png" alt="骰面嵌花、中置小骰与左端小骰在条件触发前后的对照"></a>
+<p>普通打击和物资采用完整铜线。起手拨骰保留梅花。顺风一击满足条件后提亮骰棱。<a class="jump" href="hand-hd/d4/fan.png">比较满手遮挡</a></p>
+</section>
+<section id="suitStudy">
+<div class="heading"><h2>花色分隔纹　·　<span id="suitStudyState">试配</span></h2><a id="suitCompare" href="hand-suit/index.html">对照实牌与放大细节 →</a></div>
+<div class="suit-options" id="suitOptions" role="group" aria-label="中央花色做工"></div>
+<div class="lineup" data-hem="2" id="suitSamples"></div>
+<p class="note">上一轮花色对照保留 00 原稿。现行模板中无花色且无前置的牌和物资均使用连续铜线。</p>
 </section>
 <section id="hems">
 <div class="heading"><h2>历史对照　·　缝边明暗</h2><small>定稿　武器 05 B　 /　 物资 02 B　 /　 缝边 02</small></div>
@@ -418,5 +441,38 @@ get('pair2').onclick=()=>{pair=[2,6];refreshPair()};
 get('pair3').onclick=()=>{pair=[3,7];refreshPair()};
 get('clearPair').onclick=()=>{pair=[null,null];refreshPair()};
 refreshPair();
+</script>
+<script src="hand-suit/suit-divider.js"></script>
+<script>
+// Keep the approved lineup and the curtain trials intact while previewing suit fittings.
+(()=>{
+ const {set,profiles,sizes,finishes}=window.HandSuitDivider;
+ const cells=Object.entries(profiles).map(([suit,detail],i)=>{
+  const sample=document.createElement('div');
+  sample.className='sample';
+  const face=selectedCards[[0,1,0,1][i]].cloneNode(true);
+  const caption=document.createElement('h3');
+  caption.textContent=detail.name;
+  sample.append(face,caption);
+  get('suitSamples').append(sample);
+  return {divider:face.querySelector('.divider'),suit};
+ });
+ const options=get('suitOptions');
+ function choose(v){
+  for(const {divider,suit} of cells)set(divider,suit,v);
+  for(const button of options.children)button.setAttribute('aria-pressed',String(button.value===v));
+  get('suitStudyState').textContent=v==='00'?'原菱形':(v==='B1'?'已选 ':'试配 ')+v+'  '+sizes[v[0]]+' px  '+finishes[v[1]];
+  get('suitCompare').href='hand-suit/index.html?view=metal&v='+(v==='00'?'B1':v)+'&blank=1';
+ }
+ for(const value of ['00',...Object.keys(sizes).flatMap(s=>Object.keys(finishes).map(m=>s+m))]){
+  const b=document.createElement('button');
+  b.value=value;
+  b.textContent=value==='00'?'00 原菱形':value;
+  b.title=value==='00'?'原菱形':sizes[value[0]]+' px '+finishes[value[1]];
+  b.onclick=()=>choose(value);
+  options.append(b);
+ }
+ choose('B1');
+})();
 </script>
 </body></html>

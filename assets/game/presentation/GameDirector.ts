@@ -17,7 +17,6 @@ import {
     Label,
     Node,
     Prefab,
-    ResolutionPolicy,
     SpriteFrame,
     SpriteAtlas,
     sys,
@@ -33,10 +32,15 @@ import { GameCommand, GameSession } from '../application/GameSession';
 import { loadGameContent } from '../infrastructure/GameContentLoader';
 import type { GameReadModel } from '../core/GameReadModel';
 import { battleEnemies, intentDamage } from '../core/queries/BattleQueries';
+import { suitIncomingDamage } from '../core/queries/SuitQueries';
 import type { CardKind } from '../core/content/CardCatalog';
 import { SaveRepository } from '../infrastructure/SaveRepository';
 import { ActorPresentation } from './actors/ActorPresentation';
 import { GameAudio } from './audio/GameAudio';
+import { NativeGameAudio } from './audio/NativeGameAudio';
+import { WebViewport } from './platform/WebViewport';
+import { readResolution, saveResolution } from './platform/DisplayResolution';
+import { ResolutionPicker } from './ui/ResolutionPicker';
 import { HandPresentation } from './cards/HandPresentation';
 import { CardHoverTooltip } from './cards/CardHoverTooltip';
 import { CardResolveShowcase } from './cards/CardResolveShowcase';
@@ -57,9 +61,14 @@ import { EntrySelection } from './ui/EntrySelection';
 import { CampSkillTree } from './ui/CampSkillTree';
 import { SuitConsole } from './ui/SuitConsole';
 import { CampfireMenu } from './ui/CampfireMenu';
-import { prepareSuitArt } from './cards/SuitArt';
+import { prepareSuitArt, prepareSuitDividers } from './cards/SuitArt';
+import { prepareStartingRelicArt } from './ui/StartingRelicArt';
+import { prepareTerrace } from './map/TerraceArt';
+import { prepareBattleHud } from './ui/BattleHudArt';
 import { ExpeditionBar } from './ui/ExpeditionBar';
 import { GateCampLayout } from './ui/GateCampLayout';
+import { CampClassSelection } from './ui/CampClassSelection';
+import campArt from '../core/content/camp-presentation.json';
 import { fitRestSite } from './ui/RestSiteLayout';
 import { SupplyBagPanel } from './cards/SupplyBagPanel';
 import { RecipePanel } from './ui/RecipePanel';
@@ -95,6 +104,7 @@ const { ccclass, property } = _decorator;
 export class GameDirector extends Component {
     private readonly ui = initialUiState();
     private renderer!: GameRenderer;
+    private waitingForDie = false;
     private campLayout!: GateCampLayout;
     private mapBar?: ExpeditionBar;
     private compass?: SuitConsole;
@@ -120,6 +130,10 @@ export class GameDirector extends Component {
         }
         const previousScreen = this.renderer.activeScreen;
         this.renderer.render(restoring);
+        if (this.renderer.presentingDie) {
+            this.waitingForDie = true;
+            this.ui.busy = true;
+        }
         this.campLayout.render(this.game, !!this.ui.overlay);
         this.campfire?.render(this.game, !!this.ui.overlay);
         this.mapBar?.render(this.game, !!this.ui.overlay);
@@ -200,7 +214,7 @@ export class GameDirector extends Component {
     private game!: GameReadModel;
     private session!: GameSession;
     private releaseDiagnostics?: () => void;
-    private audio = new GameAudio();
+    private audio = sys.isNative ? new NativeGameAudio() : new GameAudio();
     private toastTime = 0;
     private defeatTween?: Tween<{ opacity: number }>;
     private motionQuery: MediaQueryList | null = null;
@@ -223,7 +237,10 @@ export class GameDirector extends Component {
         });
     }
     private async initialize(): Promise<void> {
-        const query = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
+        const query =
+            sys.isNative || typeof location === 'undefined' || typeof URLSearchParams === 'undefined'
+                ? null
+                : new URLSearchParams(location.search);
         const { cards, enemies } = await loadGameContent(query?.get('cards') === 'live');
         if (!this.isValid) return;
         installGameContent(cards, enemies);
@@ -247,7 +264,9 @@ export class GameDirector extends Component {
             mapSynthesis,
             trial
         );
-        if (!saving && seed !== null && query?.get('preview') === 'encounter') {
+        if (!saving && !classic && seed !== null && query?.get('save') === 'off' && query.get('preview') === 'map') {
+            this.session.execute({ type: 'start', tier: 'standard' });
+        } else if (!saving && seed !== null && query?.get('preview') === 'encounter') {
             const enemy = query.get('enemy');
             if (!classic && enemy && query.get('save') === 'off') {
                 const partner = query.get('partner') || undefined;
@@ -257,7 +276,11 @@ export class GameDirector extends Component {
             } else enterEncounterPreview(this.session);
         }
         this.game = this.session.view;
-        if (isSuitScenario(this.game.scenario)) await Promise.all([prepareShoulderBattle(), prepareSuitArt()]);
+        if (isSuitScenario(this.game.scenario))
+            await Promise.all([
+                prepareShoulderBattle(), prepareSuitArt(), prepareSuitDividers(),
+                prepareStartingRelicArt(), prepareBattleHud(), prepareTerrace(),
+            ]);
         if (!this.isValid) return;
         this.motionQuery =
             typeof matchMedia === 'undefined'
@@ -268,10 +291,14 @@ export class GameDirector extends Component {
         // Prevent Cocos Web Pacer from dropping 60Hz frames when rAF ticks slightly under 16.67ms,
         // and unlock fluid high-refresh motion on 120Hz/144Hz desktop monitors.
         engine.frameRate = 120;
-        view.setDesignResolutionSize(1440, 900, ResolutionPolicy.SHOW_ALL);
+        const viewport = this.getComponent(WebViewport)!;
+        viewport.setResolution(readResolution(sys.localStorage));
         this.scene = bindScene(this.hud, this.screenRoots, this.popupRoots, this.game.scenario);
+        const picker = this.scene.popups.settings.getComponentInChildren(ResolutionPicker)!;
+        picker.bind(viewport);
         installScreenText(this.scene, this.defeatTransition);
-        this.campLayout = new GateCampLayout(this.scene.screens.camp);
+        const lighting = query?.get('campLight') ?? campArt.lighting;
+        this.campLayout = new GateCampLayout(this.scene.screens.camp, lighting === 'night');
         if (this.controlIcons) this.controls = new PlayerControls(this.node, this.controlIcons);
         this.cardTooltip = new CardHoverTooltip(this.node);
         this.targetArrow = new CardTargetArrowLayer(this.dragLayer ?? this.node);
@@ -295,6 +322,7 @@ export class GameDirector extends Component {
             this.ui,
             this.scene,
             this.hand,
+            this.audio.labyrinth,
             () => this.audio.muted,
             () => this.session.saveStatus,
             () => ({
@@ -312,6 +340,11 @@ export class GameDirector extends Component {
             sound: (name) => this.audio.play(name),
             toggleAudio: () => {
                 this.audio.muted = !this.audio.muted;
+            },
+            setResolution: (id) => {
+                if (viewport.resolution === id) return;
+                viewport.setResolution(id);
+                if (!saveResolution(sys.localStorage, viewport.resolution)) this.message(say('resolutionUnsaved'));
             },
             healEffect: () => this.effect('heal', this.hero, say('healed')),
         });
@@ -333,8 +366,8 @@ export class GameDirector extends Component {
         this.fitHudToWindow();
         if (this.game.battle?.pendingEnemy !== undefined) this.enemyTurn();
         view.on('canvas-resize', this.fitHudToWindow, this);
-        if (!this.scene.screens.camp.active && !this.defeatTransition.active)
-            this.message(this.session.startupMessage, this.session.restored && !this.session.saveWarning);
+        if (!this.scene.screens.camp.active && !this.defeatTransition.active && this.session.saveWarning)
+            this.message(this.session.saveWarning);
         this.releaseDiagnostics = exposeSessionDiagnostics(query, this.game, () => this.snapshot());
     }
     onDestroy(): void {
@@ -367,7 +400,7 @@ export class GameDirector extends Component {
         const transition = this.defeatTransition;
         transition.getComponent(UITransform)!.setContentSize(width, height);
         if (transition.active) this.drawDefeatCurtain(transition.getComponent(Graphics)!.fillColor.a);
-        const unitsPerPixel = (typeof window === 'undefined' ? 1 : window.devicePixelRatio) / scaleX;
+        const unitsPerPixel = view.getDevicePixelRatio() / scaleX;
         const cover = Math.max(width / 1440, height / 900), content = Math.min(width / 1320, height / 790);
         this.campLayout.fit(width, height, unitsPerPixel);
         this.mapBar?.fit(width, height);
@@ -376,6 +409,10 @@ export class GameDirector extends Component {
         this.scene.popups.recipes?.getComponentInChildren(RecipePanel)?.fitWindow(width, height);
         for (const key of CAMP_PAGES) {
             const page = this.scene.screens[key];
+            if (key === 'camp-class') {
+                page.getComponent(CampClassSelection)!.fitWindow(width, height);
+                continue;
+            }
             const surface = page.getChildByName('PageContent')!;
             page.getChildByName('Room')!.setScale(cover, cover, 1);
             if (key === 'camp-skills') {
@@ -407,11 +444,21 @@ export class GameDirector extends Component {
         const y = this.ui.overlay ? 388 : this.game.phase === 'map' ? -416 :
             this.game.phase === 'battle' ? belowHud : 345;
         this.toastRoot?.setPosition(0, y);
-        if (this.ui.overlay === 'map' && this.toastRoot && !this.session.saveWarning)
+        if (
+            (this.ui.overlay === 'map' || (this.game?.phase === 'battle' && !this.ui.overlay)) &&
+            this.toastRoot &&
+            !this.session?.saveWarning
+        )
             this.toastRoot.active = false;
     }
     update(dt: number): void {
         if (!this.renderer) return;
+        // The hand deals alongside the die. The reveal only gates player input.
+        if (this.waitingForDie && (!this.renderer.presentingDie || this.ui.reduced)) {
+            this.waitingForDie = false;
+            this.ui.busy = false;
+            this.refresh();
+        }
         const previousPhase = this.game.phase;
         if (!this.ui.busy) this.session.advanceTime(dt);
         if (previousPhase === 'map' && this.game.phase === 'shelter')
@@ -429,7 +476,8 @@ export class GameDirector extends Component {
         this.resolveShowcase?.tick(dt);
     }
     private message(text: string, routine = false): void {
-        if (routine && this.game.phase === 'map') text = this.session.saveWarning;
+        if (this.game?.phase === 'battle' && !this.ui.overlay) text = this.session?.saveWarning ?? '';
+        else if (routine && this.game?.phase === 'map') text = this.session?.saveWarning ?? '';
         if (this.toastLabel) this.toastLabel.string = text;
         if (this.toastRoot) this.toastRoot.active = !!text;
         this.toastTime = motion.feedback.toast;
@@ -882,7 +930,7 @@ export class GameDirector extends Component {
                 actor = this.renderer.opponents[slot],
                 turn = battle.turn;
             const attacking = member.intent === 'attack',
-                damage = Math.max(0, intentDamage(member) - battle.block),
+                damage = Math.max(0, (battle.suit?suitIncomingDamage(battle.suit,member):intentDamage(member)) - battle.block),
                 oldHp = member.hp;
             this.audio.play(attacking ? 'enemy' : 'block');
             let pending = 1;

@@ -52,7 +52,7 @@ npm run cards
 
 ## 原生资源
 
-美术工作先看[全项目美术规范](docs/designs/art-bible.md)与[视觉速查板](docs/designs/ui/project-art-reference.png)。功能决定表现形式。以现有手牌模板的材质、轮廓、信息层级和反馈为参照。整体画风待选。现有主角和卡内插画待重做，画风选型用无人场景和物件。[武器与物资减褶对照](docs/designs/ui/hand-template.html#folds)可分开试配。
+美术工作从[现行美术规范](docs/designs/art-bible.md)和[视觉速查](docs/designs/ui/art-direction/index.html)开始。按工作范围查[素材生产](docs/designs/production-asset-spec.md)、[验收与灰度对照](docs/designs/art-validation.md)或[历史决策](docs/designs/art-decision-log.md)。手牌模板已定稿，卡内插画另审。
 
 `assets/TheEnd.scene` 的 `Canvas/GameRoot` 由 `GameDirector` 组装。场景中挂载的 `GameView.key`、`UIValue.key` 和 `ButtonAction.actionId` 分别承担界面身份、数值绑定和输入意图。改布局时保留标识、UUID 和 Prefab fileId。
 
