@@ -14,7 +14,7 @@ async function bake() {
             const kit = makeKit(1);
             const shapes = {
                 meter: kit.meter(0), blood: kit.meter(1, true), guard: kit.guard(),
-                swords: kit.swords(), turn: kit.button(), energy: kit.energy(0, 0),
+                swords: kit.swords(), turn: kit.button(),
                 intent: kit.intent(), cards: kit.utility('bag'), bag: kit.utility('supply-bag'),
                 map: kit.utility('map'), settings: kit.utility('settings'),
             };

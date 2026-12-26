@@ -97,6 +97,7 @@ interface Departure {
     selection: EntryTierId;
     relic?: CampRelicId;
     icon: Sprite | null;
+    startingName?: string;
     budgets: string[];
 }
 
@@ -136,7 +137,7 @@ export class DepartureFolio {
         });
     }
 
-    private draw({ game, selection, relic, icon, budgets }: Departure): void {
+    private draw({ game, selection, relic, icon, startingName, budgets }: Departure): void {
         const panel = this.panel,
             root = panel.node;
         const scale = Math.min(this.width / 1440, this.height / 710);
@@ -213,8 +214,8 @@ export class DepartureFolio {
         // Leave a full line of space above the payment action when all three relics are stocked.
         const head = show.length ? y + (show.length >= 3 ? 154 : 130) : y + 55;
         if (icon) place(icon.node, other - 140, head, 76, 76);
-        ink(stock, 'BuiltIn', say('intrinsic'), other + 44, head + 24, 240, 20, brass);
-        ink(stock, 'BuiltInName', game.startingRelics[0].name, other + 44, head - 19, 240, 33);
+        ink(stock, 'BuiltIn', say('intrinsic'), other + 44, head + 24, 240, 20, brass).node.active = !!startingName;
+        ink(stock, 'BuiltInName', startingName ?? '', other + 44, head - 19, 240, 33).node.active = !!startingName;
         ink(
             stock,
             'RelicSlot',

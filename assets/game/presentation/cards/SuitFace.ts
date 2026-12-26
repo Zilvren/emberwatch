@@ -1,8 +1,10 @@
 import { suitCard, type CardSuit, type SuitCard } from '../../core/content/SuitCards';
+import { cardTemplate, type Profession } from '../../core/content/Professions';
 import type { SuitPreview } from '../../core/state/SuitState';
 
 /** Cards outside combat keep their printed effects. Piles retain instance changes without spending shared credit. */
 export interface SuitFaceContext {
+    damage?: number;
     preview?: SuitPreview;
     current?: CardSuit;
     discount?: number;
@@ -68,13 +70,30 @@ export function suitMarkLayout(mark: SuitMark, room = 224) {
 }
 
 export const suitNames = { '♠': '黑桃', '♦': '方片', '♣': '梅花', '♥': '红桃' };
+/** One atlas order for native hands and the workshop. Null is the engraved question mark. */
+export function suitDividerIndex(current: CardSuit | undefined, ready: boolean): number {
+    if (current === undefined) return 10;
+    const face = current === null ? 0 : '♠♦♣♥'.indexOf(current) + 1;
+    return face + (ready ? 5 : 0);
+}
+
+export function dividerFrame(spec: {
+    columns: number; inset: number; strideX: number; strideY: number; width: number; height: number;
+}, index: number): [number, number, number, number] {
+    return [spec.inset + (index % spec.columns) * spec.strideX,
+        spec.inset + Math.floor(index / spec.columns) * spec.strideY, spec.width, spec.height];
+}
+
+export function dividerLayout(dividerY: number) {
+    return { centerY: dividerY - 71.5, height: 48 };
+}
 const suitText = (suit: CardSuit) => suit === null ? '无花色' : suit + suitNames[suit];
 const types = { attack: '攻击', skill: '技能', power: '能力', joker: '双面' };
 const grade = { basic: '基础', common: '普通', rare: '稀有', scarce: '罕见' };
 
 function shortEffect(d: SuitCard, ctx: SuitFaceContext): [string, string] {
     const p = ctx.preview,
-        damage = p?.damage ?? d.damage,
+        damage = p?.damage ?? ctx.damage ?? d.damage,
         hits = p?.hits ?? d.hits,
         block = p?.block ?? d.block;
     const attack =
@@ -325,7 +344,8 @@ function termsFor(d: SuitCard, mark: SuitMark): Term[] {
     return terms;
 }
 
-export function suitFace(d: SuitCard, ctx: SuitFaceContext = {}) {
+export function suitFace(d: SuitCard, ctx: SuitFaceContext = {}, profession?: Profession) {
+    const die = cardTemplate(d, profession) === 'die';
     const p = ctx.preview;
     const current = p ? p.suit : ctx.current ?? d.suit;
     const mark: SuitMark = {
@@ -365,18 +385,18 @@ export function suitFace(d: SuitCard, ctx: SuitFaceContext = {}) {
         live.push('赌局中，骰面构筑收益停用。');
     if (cost !== d.cost) live.push('原费用 ' + d.cost + '，当前 ' + cost + '。');
     const body = [...live, d.text].join('\n');
-    const terms = termsFor(d, mark);
+    const terms = die ? termsFor(d, mark) : [];
     const tip = {
         kind: 'detail' as const,
         title: d.name,
-        meta: (d.suit === null ? '无花色' : d.suit + (d.rank ?? '')) + ' ' + cost + ' 体力 · ' + types[d.type],
+        meta: (die ? (d.suit === null ? '无花色' : d.suit + (d.rank ?? '')) + ' ' : '') + cost + ' 体力 · ' + types[d.type],
         ...(status
             ? { status, statusTone: p?.onSuit ? ('ready' as const) : ('unmet' as const) }
             : {}),
         body,
     };
     const fullDescription = [
-        [suitText(d.suit), types[d.type], status].filter(Boolean).join(' · '),
+        [die && suitText(d.suit), types[d.type], status].filter(Boolean).join(' · '),
         body,
         ...terms.map((term) => term.title + ' · ' + term.body),
     ].join('\n');
@@ -397,12 +417,13 @@ export function suitFace(d: SuitCard, ctx: SuitFaceContext = {}) {
 export function suitReading(
     kind: string,
     location: string,
-    ctx: SuitFaceContext = {}
+    ctx: SuitFaceContext = {},
+    profession?: Profession
 ): string | undefined {
     const d = suitCard(kind);
     if (!d) return undefined;
-    const { mark, cost, tooltips } = suitFace(d, ctx);
-    const color =
+    const { mark, cost, tooltips } = suitFace(d, ctx, profession);
+    const color = cardTemplate(d, profession) !== 'die' ? '' :
         mark.current === d.suit ? suitText(d.suit) : suitText(d.suit) + ' → ' + mark.current;
     const heading = [location, color, grade[d.rarity] + types[d.type], cost + ' 体力'].filter(
         Boolean

@@ -1,4 +1,4 @@
-import { pigment, inkColor, cardLayout as layout, cardStyle, curtainStyle } from '../Palette';
+import { pigment, inkColor, cardLayout, layoutForTemplate, cardStyle, curtainStyle } from '../Palette';
 import artworkData from '../../../config/presentation/artwork.json';
 import {
     applySerifFont,
@@ -13,7 +13,7 @@ import {
 import { curtainModel } from './CurtainModel';
 import { curtainMaterial, curtainSprite } from './CurtainVisual';
 import { suitDivider, suitIllustration } from './SuitArt';
-import { type SuitFaceContext, type SuitMark } from './SuitFace';
+import { dividerLayout, type SuitFaceContext, type SuitMark } from './SuitFace';
 import {
     _decorator,
     Animation,
@@ -178,6 +178,7 @@ export class CardPresentation extends Component {
     private tooltipEntries: readonly CardTooltipEntry[] = [];
     private tooltipShown = false;
     private suitMark?: SuitMark;
+    private layout: ReturnType<typeof layoutForTemplate> = cardLayout;
     private docked = false;
     private visibleStrip = 224;
     private textSamplingPending = true;
@@ -314,6 +315,11 @@ export class CardPresentation extends Component {
     ): void {
         const material = this.labyrinthTheme?.json ?? this.theme?.json;
         const painted = !!(this.labyrinthArt && this.labyrinthTheme);
+        const layout = layoutForTemplate(model.template);
+        if (layout !== this.layout) {
+            this.layout = layout;
+            if (painted) this.layoutPaintedFace();
+        }
         this.showSurface(model.rarity);
         const supply = model.supplyWeight !== undefined;
         const expanded =
@@ -461,7 +467,7 @@ export class CardPresentation extends Component {
                 label.enableWrapText = true;
             }
         }
-        this.suitMark = model.suitMark;
+        this.suitMark = model.template === 'die' ? model.suitMark : undefined;
         if (this.suitMark) this.showSuitMarks(this.suitMark);
         else this.showKeywords(keywords);
 
@@ -495,17 +501,18 @@ export class CardPresentation extends Component {
         if (this.titleDividerNode && this.titleDividerSprite) {
             const showDivider = !!(sprites && !this.expanded);
             this.titleDividerNode.active = showDivider;
-            const divider = this.suitMark || separateFace
+            const divider = this.suitMark || (model.template === 'supply' && separateFace)
                 ? suitDivider(this.suitMark?.current, model.conditionState === 'ready' && !blocked)
                 : null;
             this.hasDieDivider = !!divider;
             if (sprites) this.titleDividerSprite.spriteFrame = divider ?? sprites.titleDivider;
             if (faceSize) {
                 const { width, height } = faceSize;
-                const centerY = layout.dividerY - (divider ? 71.5 : 0);
+                const band = divider ? dividerLayout(layout.dividerY) : {centerY:layout.dividerY,height:155};
+                const centerY = band.centerY;
                 this.titleDividerNode.setPosition(0, height * (170 - centerY) / 340);
                 this.titleDividerNode.getComponent(UITransform)!.setContentSize(
-                    width * layout.dividerWidth / 224, height * (divider ? 48 : 155) / 340
+                    width * layout.dividerWidth / 224, height * band.height / 340
                 );
             }
         }
@@ -534,7 +541,9 @@ export class CardPresentation extends Component {
         if (this.typeLabel) this.typeLabel.node.active = painted ? !this.expanded : (!separateFace && !this.compact);
         if (this.weightLabel) this.weightLabel.node.active = !separateFace && !this.compact && !!model.weight && !painted;
         if (this.disabledOverlay) this.disabledOverlay.active = !!blocked && !this.illustrationEffect;
-        this.updateCostFlame(!!blocked, sprites);
+        if (this.costSealSprite) {
+            this.costSealSprite.color = blocked ? inkColor(pigment.CardPresentation.costSealBlocked) : Color.WHITE;
+        }
         this.updateRulePaper();
         this.applyAppearance();
         this.textSamplingPending = true;
@@ -681,16 +690,6 @@ export class CardPresentation extends Component {
     }
 
     /** Unified sunken-lantern flame: single consistent warm ember color when playable, extinguished cinder ONLY when blocked. */
-    private updateCostFlame(blocked: boolean, sprites: CardAtlasSprites | null): void {
-        if (!this.costSealSprite) return;
-        if (sprites) {
-            this.costSealSprite.spriteFrame = blocked ? sprites.flameBlocked : sprites.flameActive;
-            this.costSealSprite.color = Color.WHITE;
-        } else {
-            this.costSealSprite.color = blocked ? inkColor(pigment.CardPresentation.updateCostFlameCostSealSpriteColor) : inkColor(pigment.CardPresentation.updateCostFlameCostSealSpriteColor2);
-        }
-    }
-
     private finishIllustration(sprite: Sprite | null, painting: SpriteFrame | null): void {
         if (!sprite || !this.illustrationEffect) return;
         if (painting && !this.illustrationMaterial) {
@@ -859,6 +858,7 @@ export class CardPresentation extends Component {
     }
 
     private layoutPaintedFace(): void {
+        const layout = this.layout;
         const panel = this.panel, size = panel?.getComponent(UITransform);
         const material = this.labyrinthTheme?.json;
         if (!panel || !size || !material) return;
@@ -1070,15 +1070,18 @@ export class CardPresentation extends Component {
     }
 
     private layoutCostSeal(faceWidth: number, faceHeight: number): void {
+        const layout = this.layout;
         const badge = this.costBadge;
         const plate = badge?.getComponent(PaperPanel);
         const bounds = badge?.getComponent(UITransform);
         if (!badge || !plate || !bounds) return;
 
-        // Top-left protruding original oil-painted lantern flame with forged iron cradle (256x288) biting cleanly onto the curtain top!
-        const badgeW = Math.round(faceWidth * (layout.flameWidth / 224));
-        const badgeH = Math.round(badgeW * (288 / 256));
-        badge.setPosition(faceWidth * ((layout.badgeX - 112) / 224), faceHeight * ((170 - layout.badgeY) / 340), 0);
+        // The cost sits below the shared curtain anchor. Supply weights keep their own ring.
+        const badgeW = faceWidth * (layout.costSealWidth / 224);
+        const size = this.costSeal?.originalSize;
+        const badgeH = size?.width ? badgeW * size.height / size.width : badgeW;
+        badge.setPosition(faceWidth * ((layout.badgeX - 112) / 224),
+            faceHeight * ((170 - layout.badgeY - layout.costSealOffsetY) / 340), 0);
         bounds.setContentSize(badgeW, badgeH);
 
         let seal = badge.getChildByName('CostSeal');
@@ -1092,9 +1095,7 @@ export class CardPresentation extends Component {
         seal.getComponent(UITransform)!.setContentSize(badgeW, badgeH);
         const sprite = seal.getComponent(Sprite) ?? seal.addComponent(Sprite);
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        const sprites = getAtlasSprites(this.rarityAtlas);
-        sprite.spriteFrame = sprites?.flameActive ?? this.costSeal;
-        sprite.color = Color.WHITE;
+        sprite.spriteFrame = this.costSeal;
         this.costSealSprite = sprite;
         plate.artwork = sprite;
         plate.redraw();
@@ -1102,11 +1103,11 @@ export class CardPresentation extends Component {
         if (this.costUnitLabel) this.costUnitLabel.node.active = false;
         if (this.costLabel) {
             applySerifFont(this.costLabel, CARD_NUMERAL_FONT);
-            placeCardText(this.costLabel, 0, -badgeH * 0.068, badgeW * 0.66, badgeH * 0.48);
+            placeCardText(this.costLabel, 0, 0, badgeW, badgeH * 0.78);
             this.costLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
             this.costLabel.verticalAlign = Label.VerticalAlign.CENTER;
             this.costLabel.isBold = true;
-            setCardTextFont(this.costLabel, Math.round(badgeW * 0.34), Math.round(badgeW * 0.40));
+            setCardTextFont(this.costLabel, Math.round(badgeW * 0.50), Math.round(badgeW * 0.60));
             this.costLabel.overflow = Label.Overflow.SHRINK;
             this.costLabel.outlineColor = inkColor(pigment.CardPresentation.layoutCostSealCostLabelOutlineColor);
             this.costLabel.outlineWidth = 2.0 * CARD_FACE_TEXT_DENSITY;
@@ -1196,6 +1197,7 @@ export class CardPresentation extends Component {
     }
 
     setExpanded(value: boolean, expandedHint = say('collapse')): void {
+        const layout = this.layout;
         const changed = this.expanded !== value;
         this.expanded = value;
         const supply = !!this.supplyFace?.node.active;

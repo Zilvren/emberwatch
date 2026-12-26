@@ -71,11 +71,11 @@ export class PopupPresenter {
         if (key === 'entry')
             this.popups.entry
                 ?.getComponentInChildren(EntrySelection)
-                ?.refresh(g, this.ui.entryTier, this.ui.entryRelic);
+                ?.refresh(g, this.ui.entryTier, this.ui.entryRelic, this.ui.selectedProfession);
         if (key === 'help')
             this.view.text(this.popups.help, {
                 'modal/text1':
-                    isSuitScenario(g.scenario) ? say('fourSuitHelp') : say('inventoryHint'),
+                    isSuitScenario(g.scenario) && g.profession!=='warrior' ? say('fourSuitHelp') : say('inventoryHint'),
             });
         if (key === 'confirmation') {
             const c = g.cards.find((c) => c.id === this.ui.discardId);

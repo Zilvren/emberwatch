@@ -5,7 +5,7 @@ const { createLoader } = require('./load-ts.cjs');
 const { gameplay: base, suitNames: names } = require('./config-paths.cjs');
 const read = (name) => JSON.parse(fs.readFileSync(path.join(base, name + '.json'), 'utf8'));
 
-function validateSuitData(input) {
+function validateSuitData(input, bindings = []) {
     const errors = [];
     const requireValue = (ok, key) => {
         if (!ok) errors.push(key);
@@ -39,28 +39,23 @@ function validateSuitData(input) {
         'bossRareChance'
     );
     const rows = input['four-suit-cards'];
-    const stats = [
-        'cost',
-        'damage',
-        'hits',
-        'block',
-        'draw',
-        'boost',
-        'bonus',
-        'next',
-        'weak',
-        'vulnerable',
-        'dye',
-        'energy',
-        'chips',
-        'stake',
-        'odds',
-        'dualOdds',
-        'reduction',
-        'debt',
-    ];
+    const files = new Map([
+        ...bindings,
+        ...names.map((name) => [path.join(base, name + '.json'), input[name]]),
+    ]);
+    const load = createLoader(files);
+    const module = (name) =>
+        load(path.join(__dirname, '../assets/game/core/content', name + '.ts'));
+    let prints;
+    try {
+        prints = module('SuitCards');
+    } catch (error) {
+        return [...errors, 'four-suit-cards · ' + error.message];
+    }
+    const stats = prints.SUIT_STATS;
     const fields = new Set([
         'code',
+        'profession',
         'name',
         'type',
         'rarity',
@@ -80,11 +75,43 @@ function validateSuitData(input) {
     );
     for (const row of rows) {
         const code = row.code;
+        requireValue(
+            row.profession === undefined || module('Professions').isCardOwner(row.profession),
+            code + ' · 所属职业无效'
+        );
+        const starter = /^B[1-4]$/.test(code);
+        requireValue(starter || /^(0[1-9]|[1-6][0-9]|7[0-2])$/.test(code), 'code ' + code);
+        requireValue(
+            starter ? row.rarity === 'basic' : ['common', 'rare', 'scarce'].includes(row.rarity),
+            'rarity ' + code
+        );
+        if (!starter) requireValue(row.starter === undefined, 'starter ' + code);
+        for (const flag of ['all', 'target', 'exhaust'])
+            requireValue(
+                row[flag] === undefined || typeof row[flag] === 'boolean',
+                code + '.' + flag
+            );
+        for (const field of ['upText', 'rank'])
+            requireValue(
+                row[field] === undefined || (typeof row[field] === 'string' && row[field].trim()),
+                code + '.' + field
+            );
+        for (const key of ['text', 'upText']) {
+            if (typeof row[key] !== 'string') continue;
+            for (const ref of module('RuleText').textKeys(row[key]))
+                requireValue(
+                    stats.includes(ref) && Object.hasOwn(row, ref),
+                    'four-suit-cards.' + code + '.' + key + ' · 缺少参数 {' + ref + '}'
+                );
+        }
         requireValue(['attack', 'skill', 'power', 'joker'].includes(row.type), 'type ' + code);
         requireValue(typeof row.name === 'string' && row.name.trim().length > 0, 'name ' + code);
         requireValue(typeof row.text === 'string' && row.text.trim().length > 0, 'text ' + code);
         requireValue(row.cost !== undefined, 'cost ' + code);
-        requireValue(row.suit === undefined || row.suit === null || ['♠', '♦', '♣', '♥'].includes(row.suit), 'suit ' + code);
+        requireValue(
+            row.suit === undefined || row.suit === null || ['♠', '♦', '♣', '♥'].includes(row.suit),
+            'suit ' + code
+        );
         for (const key of Object.keys(row))
             requireValue(fields.has(key), 'unrecognized parameter ' + code + '.' + key);
         for (const key of stats) {
@@ -92,59 +119,74 @@ function validateSuitData(input) {
             const pair = Array.isArray(row[key]),
                 arr = pair ? row[key] : [row[key]];
             requireValue(
-                (!pair || arr.length === 2) && arr.every((n) => Number.isSafeInteger(n) && n >= 0),
+                (!pair || arr.length === 2) &&
+                    arr.every(
+                        (n) => Number.isSafeInteger(n) && n >= (key === 'hits' ? 1 : 0) && n <= 999
+                    ),
                 'stat ' + code + '.' + key
             );
         }
-        if (code === 'B1' || code === 'B2')
-            requireValue(row.starter === 5, 'neutral starter ' + code);
-        else if (row.starter !== undefined)
-            requireValue(
-                Array.isArray(row.starter) &&
-                    row.starter.length === 4 &&
-                    row.starter.every((n) => Number.isInteger(n) && n >= 0),
-                'starter ' + code
-            );
-    }
-    const files = new Map(names.map((name) => [path.join(base, name + '.json'), input[name]]));
-    const load = createLoader(files);
-    const module = (name) => load(path.join(__dirname, '../assets/game/core/content', name + '.ts'));
-    try {
-        const { SUITS, SUIT_CARDS, SUIT_POOL, SUIT_STARTER, suitCard, upgradedKind } =
-            module('SuitCards');
-        requireValue(SUIT_CARDS.length === 152 && SUIT_POOL.length === 72, 'catalog count');
-        requireValue(
-            Object.keys(SUIT_STARTER).length === 4 &&
-                SUIT_STARTER.suit_b1 === 5 &&
-                SUIT_STARTER.suit_b2 === 5 &&
-                suitCard('suit_b1').suit === null &&
-                suitCard('suit_b2').suit === null,
-            'neutral starter distribution'
-        );
-        for (const [type, count] of [['attack',22],['skill',34],['power',15],['joker',1]]) {
-            requireValue(SUIT_POOL.map(suitCard).filter(card=>card.type===type).length===count,'reward type '+type);
-        }
-        const distribution = [[2, 4, 3], [2, 5, 1], [3, 6, 3], [3, 4, 3], [14, 13, 6]];
-        const colors = [...SUITS, null];
-        for (const [i, suit] of colors.entries()) {
-            const same = SUIT_POOL.map(suitCard).filter((c) => c.suit === suit);
-            for (const [j, rarity] of ['common', 'rare', 'scarce'].entries()) {
+        if (starter) {
+            const count = row.starter;
+            if (code === 'B1' || code === 'B2') {
                 requireValue(
-                    same.filter((c) => c.rarity === rarity).length === distribution[i][j],
-                    suit + ' ' + rarity
+                    positive(count) &&
+                        row.type === (code === 'B1' ? 'attack' : 'skill') &&
+                        !row.all &&
+                        !row.target &&
+                        !row.exhaust,
+                    code + ' · 共用基础牌需要保留无花色和原有出牌方式'
                 );
             }
-            const starters = Object.keys(SUIT_STARTER).filter((k) => suitCard(k).suit === suit);
             requireValue(
-                starters.reduce((n, k) => n + SUIT_STARTER[k], 0) ===
-                    (suit === null ? 10 : suit === '♠' || suit === '♣' ? 1 : 0),
-                'starter count ' + suit
+                row.suit === undefined &&
+                    (positive(count) ||
+                        (Array.isArray(count) &&
+                            count.length === 4 &&
+                            count.filter((n) => n > 0).length === 1 &&
+                            count.every((n) => Number.isInteger(n) && n >= 0))),
+                'starter ' + code
             );
         }
+    }
+    try {
+        const { SUIT_CARDS, SUIT_POOL, SUIT_STARTER, suitCard, upgradedKind } = prints;
+        if (input.cards?.labyrinth) {
+            const { PROFESSIONS, availableTo } = module('Professions');
+            const { cards, labyrinth } = input.cards;
+            for (const key of Object.keys(PROFESSIONS)) {
+                const name = input['camp-presentation']?.[key]?.name || key;
+                const eligible = (c) => availableTo(c, key);
+                const hasStart =
+                    rows.some((c) => c.starter !== undefined && eligible(c)) ||
+                    cards.some((c) => labyrinth.warriorExtras?.[c.id] && eligible(c));
+                const hasReward =
+                    rows.some((c) => c.starter === undefined && eligible(c)) ||
+                    cards.some(
+                        (c) => labyrinth.discoveryPool.includes(c.id) && !c.fist && eligible(c)
+                    );
+                requireValue(hasStart, name + ' · 需要至少一张初始牌。请检查所属职业或起手数量。');
+                requireValue(hasReward, name + ' · 奖励池需要至少一张可在搜刮时出现的战斗牌。');
+            }
+        }
+        requireValue(SUIT_CARDS.length === 152 && SUIT_POOL.length === 72, 'catalog count');
+        // Balance snapshots are asserted by the campaign tests. Authoring enforces playability.
+        requireValue(
+            Object.keys(SUIT_STARTER).length === 4 &&
+                Object.values(SUIT_STARTER).reduce((sum, n) => sum + n, 0) === 12,
+            'four-suit-cards · 四种起始牌应合计 12 张'
+        );
+        for (const rarity of ['common', 'rare', 'scarce'])
+            requireValue(
+                SUIT_POOL.some((id) => suitCard(id).rarity === rarity),
+                '缺少奖励稀有度 ' + rarity
+            );
         for (const kind of [...Object.keys(SUIT_STARTER), ...SUIT_POOL]) {
             const upgrade = suitCard(upgradedKind(kind));
             requireValue(
-                upgrade && upgrade.upgraded && upgrade.code === suitCard(kind).code &&
+                upgrade &&
+                    upgrade.upgraded &&
+                    upgrade.code === suitCard(kind).code &&
                     upgrade.suit === suitCard(kind).suit,
                 'missing upgrade ' + kind
             );
@@ -159,6 +201,12 @@ function validateSuitData(input) {
             requireValue(roster.filter((e) => e.tier === tier).length === n, 'roster ' + tier);
         }
         const pools = input['suit-enemies'];
+        for (const key of ['earlyBattles', 'earlyEliteBattles']) {
+            requireValue(
+                positive(pools[key]) && pools[key] <= 10000,
+                'suit-enemies.' + key + ' · 需要正整数'
+            );
+        }
         for (const key of [
             'first',
             'early',
@@ -187,7 +235,8 @@ function validateSuitData(input) {
         );
         const { FOUR_SUIT_SCENARIO: chapter } = module('GameScenario');
         requireValue(
-            chapter.maxHealth === config.startingHealth && chapter.version === module('SuitExpedition').SUIT_VERSION,
+            chapter.maxHealth === config.startingHealth &&
+                chapter.version === module('SuitExpedition').SUIT_VERSION,
             'chapter integration'
         );
     } catch (error) {

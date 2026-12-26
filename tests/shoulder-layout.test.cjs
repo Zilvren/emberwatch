@@ -119,13 +119,12 @@ test('shoulder camera keeps the raised card and head at the C reference position
     }
 });
 
-test('03B keeps the throw lane clear and scales normal sculptures independently of hit areas', () => {
+test('03B keeps paired enemies right of center and scales normal sculptures independently of hit areas', () => {
     const f = battleWindowLayout(1440, 900);
-    const die = require('../assets/config/presentation/starting-relic-art.json').four_suit_die_roll;
     for (const [a, b] of pairs) {
         const near = shoulderOpponent(f, a, 0, true);
         const far = shoulderOpponent(f, b, 1, true);
-        assert.ok(near.x - near.width / 2 > die.dieSize * die.displayScale / 2);
+        assert.ok(near.x - near.width / 2 > 0);
         assert.ok(far.ground - near.ground >= 60);
         assert.ok(near.targetHeight > near.height + near.clearance + 30);
         assert.ok(far.targetHeight > far.height + far.clearance + 30);

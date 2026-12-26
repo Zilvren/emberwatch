@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
-const { createGameLoader } = require('../tools/load-ts.cjs');
+const { createGameLoader } = require('./fixtures/archived-cards.cjs');
 const { createEditorServer } = require('../tools/card-editor-server.cjs');
 const root = path.resolve(__dirname, '..');
 const base = () => JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'));

@@ -261,6 +261,77 @@ export function handFocusScale(rest: number, zoom: number, reduced: boolean): nu
     return Math.max(rest, reduced ? 1 : zoom);
 }
 
+const DRAG_FREQUENCY = 25; // radians per second
+
+/** Exact damped spring step for one axis of the card face, including a still pointer. */
+class DragAxis {
+    value = 0;
+    private velocity = 0;
+    private pointerSpeed = 0;
+
+    get idle(): boolean {
+        return !this.pointerSpeed && !this.value && !this.velocity;
+    }
+
+    step(delta: number, dt: number, blend: number, decay: number, cosine: number, sine: number): void {
+        // Average coalesced movement before limiting it, including frames between touch events.
+        this.pointerSpeed += (delta / dt - this.pointerSpeed) * blend;
+        if (!delta && Math.abs(this.pointerSpeed) < 1) this.pointerSpeed = 0;
+        const target = Math.tanh(this.pointerSpeed / 1050);
+        const gap = this.value - target;
+        const speed = this.velocity;
+        this.value = target + gap * cosine + (speed + decay * gap) * sine;
+        this.velocity = speed * cosine - (decay * speed + DRAG_FREQUENCY ** 2 * gap) * sine;
+        if (!target && Math.abs(this.value) < 0.002 && Math.abs(this.velocity) < 0.05) {
+            this.value = this.velocity = 0;
+        }
+    }
+}
+
+/** Only the artwork trails the pointer. Hit testing and release use the original gesture. */
+export class CardDragMotion {
+    private readonly horizontal = new DragAxis();
+    private readonly vertical = new DragAxis();
+    private readonly decay: number;
+    private readonly frequency: number;
+    private lastX = 0;
+    private lastY = 0;
+    offsetX = 0;
+    offsetY = 0;
+    angle = 0;
+
+    constructor(private readonly settings = motion.cards) {
+        // First overshoot relative to the preceding lean. Zero is critically damped.
+        const loss = -Math.log(Math.max(1, settings.dragRebound) / 100);
+        const damping = settings.dragRebound ? loss / Math.hypot(Math.PI, loss) : 1;
+        this.decay = DRAG_FREQUENCY * damping;
+        this.frequency = DRAG_FREQUENCY * Math.sqrt(1 - damping * damping);
+    }
+
+    /** Sample once per frame, independently of the number of pointer events. */
+    step(x: number, y: number, dt: number): boolean {
+        if (dt <= 0) return false;
+        const dx = x - this.lastX, dy = y - this.lastY;
+        if (!dx && !dy && this.horizontal.idle && this.vertical.idle) return false;
+        this.lastX = x;
+        this.lastY = y;
+        const blend = 1 - Math.exp(-dt / 0.022);
+        const envelope = Math.exp(-this.decay * dt);
+        const cosine = envelope * Math.cos(this.frequency * dt);
+        const sine = envelope * (this.frequency ? Math.sin(this.frequency * dt) / this.frequency : dt);
+        this.horizontal.step(dx, dt, blend, this.decay, cosine, sine);
+        this.vertical.step(dy, dt, blend, this.decay, cosine, sine);
+
+        const lean = this.horizontal.value;
+        const lift = this.vertical.value;
+        const scale = this.settings.dragInertia / Math.max(1, Math.hypot(lean, lift));
+        this.offsetX = -lean * scale;
+        this.offsetY = -lift * scale;
+        this.angle = -Math.max(-1, Math.min(1, lean)) * this.settings.dragTilt;
+        return true;
+    }
+}
+
 /** Evaluates a quadratic Bezier curve at normalized progress t in [0, 1]. */
 export function quadraticBezierPoint(p0: Point2D, p1: Point2D, p2: Point2D, t: number): Point2D {
     const u = Math.max(0, Math.min(1, t));

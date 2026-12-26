@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const load = require('../tools/load-ts.cjs').createGameLoader();
+const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const from = (file) => load(path.join(root, 'assets/game', file + '.ts'));
 const catalog = from('core/content/CardCatalog');
 const { ASHEN_LABYRINTH_SCENARIO, MAX_HEALTH, nodeTitle } = from('core/content/GameScenario');

@@ -22,7 +22,7 @@
         "visible": false,
         "minfilter": "linear",
         "magfilter": "linear",
-        "mipfilter": "none",
+        "mipfilter": "linear",
         "anisotropy": 0
       },
       "ver": "1.0.22",
@@ -45,32 +45,32 @@
         "offsetY": 0,
         "trimX": 0,
         "trimY": 0,
-        "width": 170,
-        "height": 256,
-        "rawWidth": 170,
-        "rawHeight": 256,
+        "width": 912,
+        "height": 1376,
+        "rawWidth": 912,
+        "rawHeight": 1376,
         "borderTop": 0,
         "borderBottom": 0,
         "borderLeft": 0,
         "borderRight": 0,
-        "packable": true,
+        "packable": false,
         "pixelsToUnit": 100,
         "pivotX": 0.5,
         "pivotY": 0.5,
         "meshType": 0,
         "vertices": {
           "rawPosition": [
-            -85,
-            -128,
+            -456,
+            -688,
             0,
-            85,
-            -128,
+            456,
+            -688,
             0,
-            -85,
-            128,
+            -456,
+            688,
             0,
-            85,
-            128,
+            456,
+            688,
             0
           ],
           "indexes": [
@@ -83,12 +83,12 @@
           ],
           "uv": [
             0,
-            256,
-            170,
-            256,
+            1376,
+            912,
+            1376,
             0,
             0,
-            170,
+            912,
             0
           ],
           "nuv": [
@@ -102,20 +102,20 @@
             1
           ],
           "minPos": [
-            -85,
-            -128,
+            -456,
+            -688,
             0
           ],
           "maxPos": [
-            85,
-            128,
+            456,
+            688,
             0
           ]
         },
         "isUuid": true,
         "imageUuidOrDatabaseUri": "43fd84d2-7d81-48db-83e1-5f7da7b2fecc@6c48a",
         "atlasUuid": "",
-        "trimType": "auto"
+        "trimType": "none"
       },
       "ver": "1.0.12",
       "imported": true,

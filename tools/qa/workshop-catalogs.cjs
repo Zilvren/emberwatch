@@ -14,20 +14,18 @@ async function verify(browser, origin) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
     page.on('pageerror', error => errors.push(String(error)));
-    page.on('response', r => { if (r.status() >= 400) errors.push([r.url(), r.status()]); });
+    page.on('response', r => { if (r.status() >= 400 && !(r.status()===422&&r.url().endsWith('/api/validate'))) errors.push([r.url(), r.status()]); });
     await page.goto(origin + '/four-suit');
-    await page.waitForSelector('#list button');
+    await page.waitForSelector('#card-list button');
+    await page.click('[data-action="suit-group"][data-key="magician"]');
     const slots = await page.evaluate(() => {
         const views = [];
-        const count = document.querySelectorAll('#list button').length;
-        for (let i = 0; i < count; i++) {
-            document.querySelectorAll('#list button')[i].click();
-            const style = document.querySelector('#art').style;
+        for(const row of document.querySelectorAll('#card-list .card-row')) {
+            const style=row.querySelector('.suit-art').style;
             views.push({
-                code: document.querySelector('#list button[aria-current=true] em').textContent,
-                image: style.backgroundImage,
-                position: style.backgroundPosition.split(' ').map(Number.parseFloat),
-                scale: Number.parseInt(style.backgroundSize),
+                code:row.dataset.key, image:decodeURIComponent(style.getPropertyValue('--image')),
+                position:style.getPropertyValue('--pos').split(' ').map(Number.parseFloat),
+                scale:Number.parseInt(style.getPropertyValue('--sheet'))
             });
         }
         return views;
@@ -35,7 +33,7 @@ async function verify(browser, origin) {
     assert.equal(slots.length, paintings.sheets.reduce((n, sheet) => n + sheet.codes.length, 0));
     for (const row of slots) {
         const sheet = paintings.sheets.find(s => s.codes.includes(row.code));
-        assert.ok(row.image.includes('/art/four-suit/' + sheet.name + '.png'));
+        assert.ok(row.image.includes('/studio-art/' + paintings.directory + '/' + sheet.name));
         const index = sheet.codes.indexOf(row.code), grid = sheet.grid;
         assert.equal(row.scale, grid * 100);
         assert.deepEqual(row.position, [
@@ -50,20 +48,22 @@ async function verify(browser, origin) {
         const png = fs.readFileSync(path.resolve(__dirname, '../../assets/resources', paintings.directory, file));
         assert.ok(png.equals(Buffer.from(await response.arrayBuffer())), file);
     }
-    await page.locator('#list button').first().click();
-    const input = page.locator('#fields input').nth(1);
-    const old = Number(await input.inputValue());
-    const save = async () => { await page.click('#save'); await page.click('#write'); };
+    await page.locator('#card-list button').first().click();
+    const input=page.locator('[data-bind="four-suit-cards.0.damage.0"]');
+    const old=Number(await input.inputValue());
+    const bad=page.waitForResponse(r=>r.url().endsWith('/api/validate')&&r.status()===422);
     await input.fill('');
-    await save();
-    assert.match(await page.locator('#message').innerText(), /补齐/);
-    await input.fill(String(old + 1));
-    const response = page.waitForResponse(r => r.url().endsWith('/api/four-suit') && r.request().method() === 'PUT');
-    await save();
-    assert.equal((await response).status(), 200);
+    await bad;
+    await page.waitForSelector('#warning:not([hidden])');
+    assert.equal(await page.locator('#save').isDisabled(),true);
+    await input.fill(String(old+1));
+    const response=page.waitForResponse(r=>r.url().endsWith('/api/studio')&&r.request().method()==='PUT');
+    await page.click('#save');
+    assert.equal((await response).status(),200);
+    await page.waitForSelector('#save:disabled');
     await page.reload();
-    await page.waitForSelector('#list button');
-    assert.equal(Number(await input.inputValue()), old + 1);
+    await input.waitFor();
+    assert.equal(Number(await input.inputValue()),old+1);
     assert.deepEqual(errors, []);
     return slots.length;
 }

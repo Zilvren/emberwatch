@@ -17,7 +17,7 @@ export type SynthesisState = Pick<
 >;
 export type CombatState = { readonly scenario: Pick<GameScenario, 'enemies' | 'maxHealth'> } & Pick<
     GameState,
-    'health' | 'battle' | 'entryTier' | 'phase' | 'fistUnlocks' | 'campSkills' | 'carriedRelic'
+    'health' | 'battle' | 'entryTier' | 'phase' | 'fistUnlocks' | 'campSkills' | 'carriedRelic' | 'profession'
 >;
 type NodeCompletionState = { readonly scenario: GameScenario } & Pick<
     GameState,

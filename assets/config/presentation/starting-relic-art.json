@@ -5,34 +5,5 @@
         "columns": 2,
         "tileSize": 256,
         "inset": 4
-    },
-    "four_suit_die_roll": {
-        "resource": "art/starting-die-roll",
-        "columns": 14,
-        "tileSize": 144,
-        "inset": 4,
-        "framesPerFace": 48,
-        "shadow": { "x": 8, "y": 2020, "width": 192, "height": 24 },
-        "fps": 40,
-        "displayScale": 1.26,
-        "dieSize": 146,
-        "contacts": [15, 26, 34, 39],
-        "windupSeconds": 0.14,
-        "dip": 8,
-        "windupDegrees": 16,
-        "launchRise": 108,
-        "bounceHeight": 40,
-        "settleSeconds": 0.16,
-        "revealSeconds": 0.22,
-        "holdSeconds": 0.22,
-        "fadeSeconds": 0.16
-    },
-    "four_suit_die_result": {
-        "resource": "art/starting-die-result",
-        "columns": 2,
-        "tileSize": 256,
-        "inset": 4,
-        "displaySize": 126,
-        "bevel": 0.017
     }
 }

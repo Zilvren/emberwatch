@@ -6,6 +6,17 @@ const { tableNames, files, gameplay, appearanceFiles } = require('../config-path
 const game = path.resolve(__dirname, '../../assets/game');
 const content = path.join(game, 'core/content');
 const modules = {
+    professions: 'Professions',
+    'map-state': '../systems/ExtractionMapState',
+    'map-queries': '../queries/ExplorationQueries',
+    'suit-expedition-rules': 'SuitExpedition',
+    'entry-tiers': 'EntryTiers',
+    'terrace-model': '../../presentation/map/ExtractionMapViewModel',
+    'terrace-layout': '../../presentation/map/TerraceLayout',
+    'portrait-layout': '../../presentation/map/PortraitMapLayout',
+    'illustration-catalog': '../../presentation/IllustrationCatalog',
+    'battle-window': '../../presentation/ui/BattleWindowLayout',
+    'shoulder-poses': '../../presentation/actors/ShoulderComposition',
     catalog: 'CardCatalog',
     'suit-cards': 'SuitCards',
     'suit-face': '../../presentation/cards/SuitFace',
@@ -36,6 +47,18 @@ const paths = new Map(
 const urls = new Map([...paths].map(([url, file]) => [file, url]));
 const tables = new Map(tableNames.map((name) => ['/shared/' + name + '.js', name]));
 for (const [url, name] of tables) urls.set(files[name], url);
+for (const [name, group] of Object.entries({
+    'suit-expedition': 'gameplay',
+    'suit-enemies': 'gameplay',
+    terrace: 'presentation',
+    'shoulder-composition': 'presentation',
+    'actor-atlases': 'catalogs',
+    'media-directories': 'catalogs',
+})) {
+    const url = '/shared/' + name + '.js';
+    urls.set(path.resolve(game, '../config', group, name + '.json'), url);
+    tables.set(url, name);
+}
 
 const appearances = new Map();
 for (const file of Object.values(appearanceFiles)) {
@@ -44,15 +67,27 @@ for (const file of Object.values(appearanceFiles)) {
     urls.set(file, url);
 }
 
-// Read-only game data. The legacy workshop edits only the catalog it can validate.
+// Use the same working copy as the editor, including in isolated test projects.
 const suitTable = path.resolve(gameplay, 'four-suit-cards.json');
 const suitUrl = '/shared/four-suit-cards.js';
 urls.set(suitTable, suitUrl);
 
 // Transpile only explicitly shared sources. Resolve relative imports after type erasure.
 function sharedSource(url, resources) {
-    if (appearances.has(url)) return 'export default ' + JSON.stringify(JSON.parse(fs.readFileSync(appearances.get(url), 'utf8'))) + ';';
-    if (url === suitUrl) return 'export default ' + JSON.stringify(JSON.parse(fs.readFileSync(suitTable, 'utf8'))) + ';';
+    if (appearances.has(url))
+        return (
+            'export default ' +
+            JSON.stringify(JSON.parse(fs.readFileSync(appearances.get(url), 'utf8'))) +
+            ';'
+        );
+    if (url === suitUrl)
+        return (
+            'export default ' +
+            JSON.stringify(
+                JSON.parse(fs.readFileSync(resources['four-suit-cards']?.file ?? suitTable, 'utf8'))
+            ) +
+            ';'
+        );
     const table = tables.get(url);
     if (table)
         return (

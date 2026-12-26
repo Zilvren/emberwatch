@@ -94,7 +94,7 @@ function checkFields(tables, check) {
     );
     fields(limits?.inventory, 'limits.inventory', 'supplies bagCapacity safeBoxCapacity');
     fields(cards, 'cards', 'version fixedReward cards recipes labyrinth');
-    fields(cards?.labyrinth, 'cards.labyrinth', 'starter discoveryPool');
+    fields(cards?.labyrinth, 'cards.labyrinth', 'starter warriorExtras discoveryPool');
     if (Array.isArray(cards?.cards))
         for (const c of cards.cards)
             if (c?.effect?.rage)
@@ -118,7 +118,7 @@ function checkParsedFields(input, parsed, where, check) {
 
 // Each compile binds all JSON imports to the proposed batch. No stale require cache, even if
 // an encounter group and its health, or a bag limit and a card weight, change together.
-function compileTables(tables, assets = workshopAssets()) {
+function compileTables(tables, assets = workshopAssets(), bindings = []) {
     const { camp, chapter, encounters, extraction, limits, rewards, cards, enemies } = tables;
     const failures = [];
     function check(ok, message) {
@@ -155,7 +155,7 @@ function compileTables(tables, assets = workshopAssets()) {
         check(data?.version === (name === 'extraction' ? 2 : 1), name + '.version');
     attempt('工坊', () => validateAuthored(tables, assets, check));
     const proposed = tableNames.map((name) => [files[name], structuredClone(tables[name])]);
-    const load = createLoader(new Map(proposed));
+    const load = createLoader(new Map([...proposed, ...bindings]));
     const catalogs = { ...tables };
     const core = (name) => load(path.join(root, 'assets/game/core/content', name + '.ts'));
     attempt('文案引用', () => {

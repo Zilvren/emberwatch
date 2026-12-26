@@ -1,0 +1,411 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { isDeepStrictEqual: equal } = require('node:util');
+const { compileTables } = require('../check-content.cjs');
+const { validateSuitData } = require('../check-suit-content.cjs');
+const { files, appearanceFiles } = require('../config-paths.cjs');
+const { splitAppearance } = require('./appearance.cjs');
+const { upgradeCopy } = require('./auto-links.mjs');
+const { problem } = require('./catalog-store.cjs');
+const { root } = require('./registry.cjs');
+
+function physicalTables(tables) {
+    const out = { ...tables };
+    for (const [key, file] of Object.entries(appearanceFiles)) {
+        const { rules, styles } = splitAppearance(key, tables[key]);
+        out[key] = rules;
+        out[path.basename(file, '.json')] = { ...styles };
+    }
+    return out;
+}
+
+// Reference geometry and resource contracts belong to the engine. Keep the same record shape,
+// including vector lengths and value types, when editing their authored values.
+function sameShape(value, ref, key, check) {
+    if (key === 'camp-presentation.magician.background') {
+        check(value === null || typeof value === 'string', key);
+        return;
+    }
+    if (ref === null || typeof ref !== 'object') {
+        const valid = ref === null ? value === null : typeof value === typeof ref;
+        check(valid, key + ' · 字段类型不符');
+        if (typeof ref === 'number')
+            check(Number.isFinite(value) && Math.abs(value) <= 1e7, key + ' · 数值无效');
+        if (typeof ref === 'string' && ref.trim()) {
+            check(
+                typeof value === 'string' && value.trim() && value.length < 4096,
+                key + ' · 请填写有效文字'
+            );
+            if (/^#[\da-f]{6}$/i.test(ref))
+                check(/^#[\da-f]{6}$/i.test(value), key + ' · 需要六位颜色');
+        }
+        return;
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(ref) !== Array.isArray(value)) {
+        check(false, key + ' · 结构不符');
+        return;
+    }
+    check(Object.keys(ref).length === Object.keys(value).length, key + ' · 项数与原生定义不符');
+    for (const k of Object.keys(ref)) {
+        if (!Object.hasOwn(value, k)) check(false, key + '.' + k + ' · 缺少字段');
+        else sameShape(value[k], ref[k], key + '.' + k, check);
+    }
+}
+
+function validateCards(t, before, check) {
+    const rows = t['four-suit-cards'];
+    for (const c of t.cards.cards)
+        check(
+            !String(c.id).startsWith('suit_'),
+            'cards.' + c.id + ' · 编号前缀 suit_ 由职业牌使用'
+        );
+    check(
+        t['suit-expedition'].initialSupplies <= t.limits.inventory.supplies,
+        'suit-expedition.initialSupplies · 初始物资不能超过库存上限'
+    );
+    check(
+        t['suit-expedition'].emergencyStamina <= t.limits.combat.maxStamina,
+        'suit-expedition.emergencyStamina · 体力不能超过战斗上限'
+    );
+    const old = before['four-suit-cards'];
+    const mutable = new Set(['rank', 'all', 'exhaust', 'target', 'upText', 'suit', 'profession']);
+    for (const [i, row] of rows.entries()) {
+        const prev = old[i],
+            label = 'four-suit-cards.' + row.code;
+        check(row.code === prev?.code, label + ' · 编号和顺序由原生牌效与存档共用');
+        if (!prev) continue;
+        for (const field of new Set([...Object.keys(row), ...Object.keys(prev)])) {
+            if (!mutable.has(field))
+                check(
+                    Object.hasOwn(row, field) === Object.hasOwn(prev, field),
+                    label + '.' + field + ' · 不能增删牌效参数'
+                );
+        }
+        check(!(row.all && row.target), label + ' · 全体与指定目标不能同时启用');
+        check(
+            (row.code === '35') === (row.type === 'joker'),
+            label + ' · 双面选择仅适用于双面王牌'
+        );
+    }
+    const enemies = t['suit-enemies'];
+    const template = before['suit-enemies'];
+    check(
+        equal(Object.keys(enemies).sort(), Object.keys(template).sort()) &&
+            enemies.version === template.version,
+        'suit-enemies · 编组字段或版本不符'
+    );
+    check(
+        equal(Object.keys(enemies.enemies).sort(), Object.keys(template.enemies).sort()),
+        'suit-enemies · 怪物编号需与原生机制对应'
+    );
+    for (const [id, enemy] of Object.entries(enemies.enemies)) {
+        check(
+            equal(Object.keys(enemy).sort(), Object.keys(template.enemies[id] ?? {}).sort()) &&
+                typeof enemy.title === 'string' &&
+                enemy.title.trim() &&
+                enemy.hp <= 100000 &&
+                enemy.supplies <= 10000 &&
+                enemy.cycle.every((x) =>
+                    Array.isArray(x) ? x.length === 2 && x[0] <= 10000 && x[1] <= 20 : x <= 10000
+                ),
+            'suit-enemies.enemies.' + id + ' · 名称、生命、奖励或行动无效'
+        );
+    }
+    check(
+        equal(Object.keys(t['suit-traits']).sort(), Object.keys(before['suit-traits']).sort()) &&
+            equal(Object.keys(t['suit-traits'].traits).sort(), Object.keys(enemies.enemies).sort()),
+        'suit-traits · 机制与怪物不匹配'
+    );
+    sameShape(t['suit-expedition'], before['suit-expedition'], 'suit-expedition', check);
+    for (const [key, n] of Object.entries(t['suit-expedition']))
+        if (typeof n === 'number') check(n <= 10000, 'suit-expedition.' + key + ' · 数值过大');
+}
+
+const safePath = (name) =>
+    typeof name === 'string' && /^[\p{L}\p{N}_-]+(?:\/[\p{L}\p{N}_-]+)*$/u.test(name);
+function resourceFile(name, extensions = ['png', 'jpg']) {
+    if (!safePath(name)) return;
+    for (const ext of extensions) {
+        const file = path.join(root, 'assets/resources', name + '.' + ext);
+        if (fs.statSync(file, { throwIfNoEntry: false })?.isFile() && fs.existsSync(file + '.meta'))
+            return file;
+    }
+}
+function interfaceImage(name) {
+    return (
+        typeof name === 'string' &&
+        /^[\p{L}\p{N}_-]+\.(png|jpg)$/u.test(name) &&
+        fs.existsSync(path.join(root, 'assets/ashen-labyrinth/interface', name + '.meta'))
+    );
+}
+function validatePresentation(t, assets, check) {
+    const dimensions = new Map();
+    const png = (name) => {
+        if (dimensions.has(name)) return dimensions.get(name);
+        const file = resourceFile(name, ['png']);
+        if (!file) {
+            check(false, '缺少已导入的图片 ' + name);
+            return [0, 0];
+        }
+        const fd = fs.openSync(file, 'r'),
+            header = Buffer.alloc(24);
+        try {
+            fs.readSync(fd, header, 0, 24, 0);
+        } finally {
+            fs.closeSync(fd);
+        }
+        const size = [header.readUInt32BE(16), header.readUInt32BE(20)];
+        dimensions.set(name, size);
+        return size;
+    };
+    function rect(resource, [x, y, w, h], label) {
+        const [W, H] = png(resource);
+        check(
+            [x, y, w, h].every(Number.isSafeInteger) &&
+                x >= 0 &&
+                y >= 0 &&
+                w > 0 &&
+                h > 0 &&
+                x + w <= W &&
+                y + h <= H,
+            label + ' · 裁区超出 ' + resource
+        );
+    }
+    const positive = (n) => Number.isSafeInteger(n) && n > 0;
+    const permutation = (a, b) => equal([...a].sort(), [...b].sort());
+    const cards = t['card-atlases'],
+        spec = cards.paintings,
+        div = cards.divider;
+    check(
+        permutation(
+            spec.sheets.flatMap((s) => s.codes),
+            t['four-suit-cards'].map((x) => x.code)
+        ),
+        'card-atlases · 每个职业卡号必须且只能对应一个格位'
+    );
+    check(
+        new Set(spec.sheets.map((s) => s.name)).size === spec.sheets.length,
+        'card-atlases · 图集名称重复'
+    );
+    for (const sheet of spec.sheets) {
+        const [w, h] = png(spec.directory + '/' + sheet.name);
+        check(
+            w === h &&
+                positive(sheet.grid) &&
+                sheet.grid ** 2 === sheet.codes.length &&
+                positive(sheet.targetSize) &&
+                sheet.targetSize <= 16384 &&
+                sheet.targetSize % sheet.grid === 0 &&
+                Number.isSafeInteger(spec.gutter) &&
+                spec.gutter >= 0 &&
+                spec.gutter * 2 < w / sheet.grid,
+            'card-atlases · 格位、分隔或尺寸无效 ' + sheet.name
+        );
+    }
+    check(
+        positive(div.columns) &&
+            div.frames === 11 &&
+            div.strideX >= div.width &&
+            div.strideY >= div.height,
+        'card-atlases.divider · 分隔纹行列不符'
+    );
+    for (let i = 0; i < 11; i++)
+        rect(
+            div.resource,
+            [
+                div.inset + (i % div.columns) * div.strideX,
+                div.inset + Math.floor(i / div.columns) * div.strideY,
+                div.width,
+                div.height,
+            ],
+            'card-atlases.divider'
+        );
+    const actors = t['actor-atlases'];
+    png(actors.directory + '/' + actors.player);
+    for (const [id, [name, ...bounds]] of Object.entries(actors.tiles))
+        rect(actors.directory + '/' + name, bounds, 'actor-atlases.tiles.' + id);
+    check(
+        permutation(Object.keys(actors.tiles), Object.keys(t['suit-enemies'].enemies)),
+        'actor-atlases · 怪物图集缺失'
+    );
+    for (const [key, dir] of Object.entries(t['media-directories'])) {
+        check(
+            safePath(dir) &&
+                assets.media[key]?.every((file) =>
+                    fs.existsSync(path.join(root, 'assets/resources', dir, file + '.meta'))
+                ),
+            'media-directories.' + key + ' · 资源目录或引用不完整'
+        );
+    }
+    const hud = t['battle-hud'];
+    for (const [key, bounds] of Object.entries(hud.frames))
+        rect(hud.resource, bounds, 'battle-hud.frames.' + key);
+    check(
+        hud.density > 0 &&
+            positive(hud.topFade.steps) &&
+            hud.topFade.steps <= 1024 &&
+            [...hud.topFade.rgb, hud.topFade.opacity].every(
+                (n) => Number.isInteger(n) && n >= 0 && n <= 255
+            ),
+        'battle-hud · 密度、渐变或颜色无效'
+    );
+    const die = t['starting-relic-art'].four_suit_die;
+    check(permutation(die.faces, ['♠', '♦', '♣', '♥']), 'starting-relic-art · 四个花色必须齐全');
+    const [sheetWidth, sheetHeight] = png(die.resource);
+    check(
+        positive(die.columns) &&
+            positive(die.tileSize) &&
+            die.inset >= 0 &&
+            die.inset * 2 < die.tileSize &&
+            die.columns * die.tileSize <= sheetWidth &&
+            Math.ceil(die.faces.length / die.columns) * die.tileSize <= sheetHeight,
+        'starting-relic-art · 骰面超出图集 ' + die.resource
+    );
+    const camp = t['camp-presentation'],
+        role = camp.magician;
+    check(
+        Object.hasOwn(actors.tiles, camp.warrior.actorId),
+        'camp-presentation.warrior.actorId · 未找到战士临时形象'
+    );
+    check(camp.warrior.name.trim() !== role.name.trim(), 'camp-presentation · 职业名称不能重复');
+    check(
+        ['day', 'night'].includes(camp.lighting),
+        'camp-presentation.lighting · 请选择白天或夜晚'
+    );
+    check(
+        interfaceImage(role.figure) &&
+            (role.background === null || interfaceImage(role.background)),
+        'camp-presentation.magician · 缺少选人原生图片'
+    );
+    check(
+        camp.plate.size.every(positive) &&
+            camp.plate.safe.every(positive) &&
+            camp.breeze.flight.period > 0 &&
+            camp.breeze.flight.duration > 0 &&
+            camp.breeze.obelisk.cycle > 0,
+        'camp-presentation · 营地尺寸或周期无效'
+    );
+    const map = t.terrace,
+        breeze = t['battle-breeze'];
+    check(
+        map.fog.sampleStep >= 2 &&
+            map.fog.blendRadius > 0 &&
+            map.overview >= 0.25 &&
+            map.overview <= 1 &&
+            map.radii.every((v) => v > 0 && v <= 0.5) &&
+            Object.values(map.routes)
+                .filter((v) => typeof v === 'object')
+                .every((v) => v.dash > 0 && v.gap >= 0),
+        'terrace · 采样间距和路线步长必须大于零'
+    );
+    for (const name of [map.background, map.fallbackBackground])
+        check(resourceFile(name), 'terrace · 找不到背景 ' + name);
+    const [w, h] = png(map.atlas);
+    check(
+        positive(map.columns) &&
+            positive(map.tile) &&
+            map.columns * map.tile <= w &&
+            Math.ceil(map.glyphs.length / map.columns) * map.tile <= h,
+        'terrace · 地标超出图集'
+    );
+    for (const name of [
+        map.battlefields.default,
+        ...map.battlefields.regions.map((r) => r.painting),
+    ])
+        check(Object.hasOwn(breeze.scenes, name), 'terrace · 未登记的战场 ' + name);
+    check(
+        permutation(
+            [map.battlefields.default, ...map.battlefields.regions.map((r) => r.painting)],
+            Object.keys(breeze.scenes)
+        ),
+        'terrace.battlefields · 每个地表战场必须有唯一分区'
+    );
+    for (const name of [...Object.keys(breeze.scenes), 'depths'])
+        png(actors.directory + '/' + name);
+    for (const region of map.battlefields.regions)
+        for (const polygon of region.polygons) {
+            check(
+                polygon.length >= 3 &&
+                    polygon.every(
+                        (pair) => pair.length === 2 && pair.every((n) => n >= 0 && n <= 100)
+                    ),
+                'terrace.battlefields · 坐标使用从左上角起算的百分比'
+            );
+        }
+    const light = t['shoulder-lighting'].surface;
+    for (const name of [
+        map.detailEffect,
+        light.effect,
+        camp.breeze.effect,
+        ...Object.values(breeze.scenes).map((s) => s.effect),
+    ])
+        check(resourceFile(name, ['effect']), '未找到原生特效 ' + name);
+    for (const [name, frames] of Object.entries(breeze.sheets))
+        for (const frame of frames) rect(name, frame, 'battle-breeze.sheets');
+    for (const [name, scene] of Object.entries(breeze.scenes)) {
+        for (const layer of [...scene.planes, ...scene.still, ...scene.foreground]) png(layer);
+        check(
+            Object.hasOwn(breeze.sheets, scene.atlas) &&
+                scene.gustPeriod > 0 &&
+                scene.gustDuration > 0 &&
+                Number.isInteger(scene.motes) &&
+                scene.motes >= 0 &&
+                scene.motes <= 1000,
+            'battle-breeze.scenes.' + name + ' · 图集、周期或数量不符'
+        );
+    }
+    const camera = t['shoulder-composition'];
+    check(
+        positive(light.shadow.layers) &&
+            light.shadow.layers <= 128 &&
+            camera.referenceWidth > 0 &&
+            camera.referenceHeight > 0 &&
+            camera.normalScale > 0 &&
+            camera.portraitNormalScale > 0,
+        '战斗构图与受光 · 比例或层数无效'
+    );
+}
+
+function compileProject(tables, originals, changed, info, assets) {
+    const failures = [];
+    const check = (ok, msg) => {
+        if (!ok) failures.push(msg);
+    };
+    const before = Object.fromEntries(
+        Object.entries(originals).map(([k, v]) => [k, JSON.parse(v)])
+    );
+    try {
+        for (const [key, meta] of Object.entries(info.metadata)) {
+            if (meta.locked) check(equal(tables[key], before[key]), key + ' · 工程契约只读');
+            else if (
+                !files[key] &&
+                !['four-suit-cards', 'suit-enemies', 'suit-traits', 'suit-expedition'].includes(key)
+            )
+                sameShape(tables[key], before[key], key, check);
+        }
+        if (!failures.length) {
+            validateCards(tables, before, check);
+            validatePresentation(tables, assets, check);
+            check(
+                equal([...tables.terrace.glyphs].sort(), [...before.terrace.glyphs].sort()),
+                'terrace.glyphs · 地标编号必须齐全'
+            );
+        }
+        if (!failures.length) {
+            const physical = physicalTables(tables);
+            const bindings = Object.entries(physical).map(([key, value]) => [
+                info.paths[key] ??
+                    Object.values(appearanceFiles).find((f) => path.basename(f, '.json') === key),
+                structuredClone(value),
+            ]);
+            const result = compileTables(upgradeCopy(tables), assets, bindings);
+            failures.push(...result.failures, ...validateSuitData(tables, bindings));
+            if (!failures.length) return result.catalogs;
+        }
+    } catch (error) {
+        failures.push(error.message);
+    }
+    throw problem(422, failures.join('\n'), failures);
+}
+module.exports = { compileProject, physicalTables, resourceFile, interfaceImage };

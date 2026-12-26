@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { createEditorServer } = require('../tools/card-editor-server.cjs');
 const { files, tableNames, readTables, validateTables } = require('../tools/check-content.cjs');
-const { createLoader } = require('../tools/load-ts.cjs');
+const { createLoader } = require('./fixtures/archived-cards.cjs');
 const { previewBundle } = require('../tools/card-editor/preview.cjs');
 const { createCatalogStore } = require('../tools/card-editor/catalog-store.cjs');
 
@@ -45,7 +45,9 @@ async function editor(t, partial = false) {
     const snapshot = async () => {
         const r = await api('workshop');
         assert.equal(r.status, 200);
-        return r.json();
+        const snapshot = await r.json();
+        assert.equal(snapshot['four-suit-cards'].catalog.length,76);
+        return Object.fromEntries(Object.keys(files).map(key=>[key,snapshot[key]]));
     };
     return { ...temp, api, snapshot };
 }
@@ -67,10 +69,12 @@ test('all workshop resources support a coherent dry run, backup, save and clean 
     draft.artwork.catalog.firstLayer = 'surface';
     draft.motion.catalog.cards.tooltipDelay = 0.88;
     draft.theme.catalog.layers.CardPresentation.title = '#dfccac';
-    draft.encounters.catalog.late.push(['ash-moth', 'hydra']);
-    draft.enemies.catalog.formationHealth['ash-moth+hydra'] = [11, 13];
+    assert.equal(draft.enemies.readOnly,true);
+    assert.equal(draft.encounters.readOnly,true);
     assert.equal((await api('cards', 'PUT', draft.cards)).status, 422);
-    assert.equal((await api('encounters', 'PUT', draft.encounters)).status, 422);
+    assert.equal((await api('encounters', 'PUT', draft.encounters)).status, 403);
+    delete draft.enemies;
+    delete draft.encounters;
     assert.equal((await api('validate', 'POST', { changes: draft })).status, 200);
     assert.deepEqual(texts(), original);
     assert.equal(fs.existsSync(backupDirectory), false);
@@ -142,12 +146,16 @@ test('invalid cross-table edits, missing native references and stale batches do 
     ]) {
         const bad = structuredClone(draft);
         edit(bad);
-        assert.equal((await api('workshop', 'PUT', bad)).status, 422, String(edit));
+        assert.equal((await api('validate', 'POST', {changes:bad})).status, 422, String(edit));
+        const editable=Object.fromEntries(Object.entries(bad).filter(([,row])=>!row.readOnly));
+        if (JSON.stringify(bad.encounters)===JSON.stringify(draft.encounters) &&
+            JSON.stringify(bad.enemies)===JSON.stringify(draft.enemies))
+            assert.equal((await api('workshop','PUT',editable)).status,422,String(edit));
     }
     assert.equal((await api('workshop', 'PUT', { 'not-a-table': draft.camp })).status, 400);
     assert.deepEqual(texts(), original);
     fs.appendFileSync(files.rewards, '\n');
-    assert.equal((await api('workshop', 'PUT', draft)).status, 409);
+    assert.equal((await api('workshop', 'PUT', {rewards:draft.rewards})).status, 409);
     assert.equal(fs.existsSync(backupDirectory), false);
     assert.equal(texts().cards, original.cards);
 });

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<base href="../../../../output/designs/ui/card-backs/imprints/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE END · 通用卡背构图讨论</title>
+<style>
+:root{color-scheme:dark;--base:#101723;--gold:#e4c596;--quiet:#b2bfcd;--edge:#505160}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);font:15px/1.6 "Microsoft YaHei",sans-serif;color:#f3ecde}
+main{max-width:1380px;margin:auto;padding:0 28px 22px}
+header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid #75624c}
+h1,h2{font:600 24px "Source Han Serif SC",SimSun,serif;letter-spacing:.08em;margin:0}
+h2{font-size:20px}
+small{color:var(--quiet);font-size:14px}
+b{font:18px Georgia,serif;letter-spacing:.1em;color:var(--gold);margin-right:10px}
+a,button{font:inherit;color:var(--gold);text-decoration:none}
+button{background:transparent;border:1px solid transparent;color:var(--quiet);cursor:pointer;border-radius:4px;padding:5px 11px}
+button:hover,a:hover{color:white}
+button[aria-pressed=true]{border-color:#967b58;color:var(--gold);background:#25262b}
+nav{padding:14px 0}
+footer{border-top:1px solid var(--edge);padding-top:12px;color:var(--quiet)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 0}
+article{text-align:center;min-width:0}
+article+article{border-left:1px solid #374150}
+article img{display:block;margin:auto}
+article small{display:block;margin:6px 0}
+.card{display:block;width:100%;transition:transform .5s ease-in-out}
+.flat{position:relative;margin:12px auto;width:min(75%,278px)}
+.flat .mark{position:absolute;left:2.41%;top:2.1%;width:95.18%;height:95.8%;opacity:0;pointer-events:none;transition:opacity .2s}
+.reveal .flat .mark{opacity:.83}
+.turn .card,.turn .flat .mark{transform:rotate(180deg)}
+.flat .mark{transition:opacity .15s,transform .5s ease-in-out}
+.duo{max-width:95%;width:315px}
+.stamp{padding:4px 0;margin-top:6px;color:var(--quiet)}
+#board{width:1320px;padding:0 28px 18px}
+#board:empty{display:none}
+#board .flat{width:268px}
+#board .grid{padding:19px 0 3px}
+#board .duo{width:349px}
+#board.sizes{width:1230px}
+#board.sizes .duo{width:375px}
+#board.mobile{width:1032px}
+#board.pattern{width:1110px}
+#board.pattern .flat{width:280px}
+.bare h2{font:22px Georgia,serif;letter-spacing:.09em;color:var(--gold)}
+.bare .read{visibility:hidden;font-size:15px}
+.reveal .bare .read{visibility:visible}
+.printOnly footer,.printOnly .endlinks{display:none}
+.gray article img.card{filter:grayscale(1)}
+.tiny .flat{width:53px}
+.tiny .flat+.flat{width:23px}
+.tiny{height:100px;display:flex;align-items:center;justify-content:center;gap:20px}
+.tiny .flat{margin:0}
+#board.pattern .tiny .flat{width:53px}
+#board.pattern .tiny .flat+.flat{width:23px}
+.bare .flat img{cursor:zoom-in}
+.bare .tiny img{cursor:default}
+.raw{display:flex;justify-content:center;gap:4px}
+.raw span{position:relative;width:124px;height:150px;display:block;overflow:hidden}
+.raw img{position:absolute;left:-14px;bottom:0;width:1440px;max-width:none}
+.raw span+span img{left:auto;right:-14px}
+.raw.mobile span{width:66px;height:69px}
+.raw.mobile img{width:844px;left:0}
+.raw.mobile span+span img{left:auto;right:0}
+.band{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:7px 0;border-bottom:1px solid #354353}
+.band span{position:relative;width:844px;height:105px;overflow:hidden}
+.band img{position:absolute;bottom:0;left:0;width:844px}
+.band small{display:block}
+.plate{position:relative;overflow:hidden;width:min(278px,90%);aspect-ratio:2/3;margin:12px auto}
+.plate img{position:absolute;inset:0;width:100%;height:100%;transition:transform .5s}
+.plate .other{transform:rotate(180deg)}
+.split .plate .top{transform:translateY(-28%)}
+.split .plate .other{transform:translateY(28%) rotate(180deg)}
+.plate .cut{opacity:0;transition:opacity .3s}
+.reveal .plate .cut{opacity:.8}
+.split .plate .cut{opacity:0}
+.layers .cut{opacity:.92}
+.endlinks{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:15px auto;font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:960px){main{padding:0 10px}h1{font-size:18px}h2,article b{font-size:16px}main header{padding:9px 0}nav{padding:6px 0;gap:3px}main small,main a,main button{font-size:12px}main button{padding:4px 7px}.grid{gap:4px}main .flat{width:min(65%,190px)}.line{gap:3px}main .duo{width:215px}footer{font-size:12px}}
+@media(max-width:840px){main .raw:not(.mobile) span{width:90px}main .raw:not(.mobile) img{left:-36px}main .raw:not(.mobile) span+span img{left:auto;right:-36px}}
+@media(max-width:620px){main .grid{grid-template-columns:1fr}article+article{border:0}article{margin-bottom:12px}}
+</style>
+</head>
+<body>
+<div id="board"></div>
+<main>
+<header><h1><b>THE END</b> 双头对称与正负形</h1><small>构图讨论　/　尚未选稿</small></header>
+<nav>
+<div class="line" id="tabs"></div>
+<div class="line" id="tools"></div>
+</nav>
+<div id="panel"></div>
+<footer><span>00 为游戏原版。01 至 03 均为草图，计数位置也在试配。</span><a id="play" target="_blank">从原版进入试配 ↗</a></footer>
+</main>
+<script src="study.js"></script>
+<script>
+const {choices,port}=window.cardBackStudy;
+const keys=Object.keys(choices).slice(1),$=id=>document.getElementById(id);
+const url=location.protocol==='file:'?'http://127.0.0.1:'+port:location.origin;
+const arg=new URLSearchParams(location.search);
+const image=(k,type,style='')=>'<img class="'+style+'" alt="'+choices[k].name+'" src="'+k+'-'+type+'.png">';
+const title=k=>'<h2><b>'+choices[k].code+'</b>'+choices[k].name+'</h2>';
+const notes=k=>'<small>'+choices[k].ink+'　/　'+choices[k].space+'</small>';
+const flat=k=>'<div class="flat">'+image(k,'card','card')+image(k,'void','mark')+'</div>';
+const duo=(k,cut=false)=>image(k,cut?'insetStack':'stack','duo');
+const raw=(k,phone=false,cut=false)=>'<div class="raw '+(phone?'mobile':'')+'">'+[0,1].map(()=>'<span>'+image(k,(cut?'inset':'')+(phone?'phoneSpent':'next'))+'</span>').join('')+'</div>';
+const grid=fn=>'<div class="grid">'+keys.map(k=>'<article>'+title(k)+fn(k)+'</article>').join('')+'</div>';
+const label=s=>'<div class="stamp">'+s+'</div>';
+const plate=k=>'<div class="plate"><img src="paper.png" alt="">'+image(k,'block','top')+image(k,'block','other')+image(k,'void','cut')+'</div>';
+const comparison=k=>label('内嵌数字　·　局部背纹')+duo(k,true)+label('内侧角标　·　完整背纹')+duo(k)+label('桌面原尺寸　/　角标')+raw(k)+label('模拟横屏原尺寸　/　角标')+raw(k,true);
+const modes={
+    pattern:['只看背纹','卡背构图初选',()=>'<div class="grid bare">'+keys.map(k=>'<article><h2>'+choices[k].code+'</h2>'+flat(k)+'<div class="tiny">'+flat(k)+flat(k)+'</div><small class="read">'+choices[k].ink+' → '+choices[k].space+'</small></article>').join('')+'</div>'],
+    sheet:['整卡','共用卡背构图',()=>grid(k=>notes(k)+flat(k)+label('两侧牌堆放大')+duo(k)+raw(k,true))],
+    layers:['看留白','两个同形印面与中央留白',()=>grid(k=>notes(k)+plate(k)+label('印版只上两端，中央保留纸底'))],
+    sizes:['数字位置','同一背纹，两种计数位置',()=>grid(comparison)],
+    mobile:['横屏','横屏实机局部',()=>['original',...keys].map(k=>'<div class="band"><div>'+title(k)+'<small>'+(k==='original'?'原有顶面':'完整背纹')+'</small></div><span>'+image(k,'phoneSpent')+'</span></div>').join('')]
+};
+const proof=arg.get('board');
+if(Object.hasOwn(modes,proof)){
+    document.querySelector('main').remove();
+    const b=$('board');b.className=proof;
+    b.innerHTML='<header><h1><b>THE END</b>'+modes[proof][1]+'</h1><small>未定稿　/　'+(proof==='pattern'?'底部为 53 px 与 23 px 缩略图':proof==='layers'?'暖色仅标示负形':'第 2 回合　·　抽牌 1 张，弃牌 6 张')+'</small></header>'+modes[proof][2]();
+}else{
+    $('board').remove();
+    let mode=Object.hasOwn(modes,arg.get('view'))?arg.get('view'):'pattern';
+    const btn=(parent,text,fn)=>{
+        const b=document.createElement('button');b.textContent=text;b.onclick=()=>fn(b);$(parent).append(b);return b;
+    };
+    function flag(cls,a,b){
+        const bt=btn('tools',a,el=>{const on=$('panel').classList.toggle(cls);el.textContent=on?b:a;el.setAttribute('aria-pressed',on)});
+        bt.dataset.action=cls;
+    }
+    function draw(){
+        document.querySelector('main').classList.toggle('printOnly',mode==='pattern');
+        $('panel').className='';
+        $('panel').innerHTML=modes[mode][2]();
+        for(const link of document.querySelectorAll('#tabs button'))link.setAttribute('aria-pressed',link.dataset.view===mode);
+        $('tools').replaceChildren();
+        if(mode==='pattern'){
+            flag('turn','旋转 180°','复位');flag('gray','看灰度','恢复色彩');flag('reveal','看隐藏图形','隐藏提示');
+            document.querySelectorAll('.bare article > .flat').forEach((box,i)=>{
+                const a=document.createElement('a');a.href=keys[i]+'-card.png';a.target='_blank';a.rel='noopener';
+                box.replaceWith(a);a.append(box);
+            });
+            return;
+        }
+        if(mode==='sheet'){flag('turn','旋转 180°','复位');flag('reveal','标出留白','还原纸色')}
+        if(mode==='layers'){flag('split','分开两端','合上印版');flag('reveal','标出留白','还原纸色')}
+        [...$('panel').querySelectorAll('article')].forEach((col,i)=>{
+            const k=keys[i],link=document.createElement('div');
+            link.className='endlinks';
+            link.innerHTML='<a href="'+k+'-card.png" target="_blank">看整卡</a><a href="'+url+'/play.html?back='+k+'" target="_blank">战斗试配 ↗</a>';
+            col.append(link);
+        });
+    }
+    for(const [k,config] of Object.entries(modes))btn('tabs',config[0],()=>{mode=k;draw()}).dataset.view=k;
+    $('play').href=url+'/play.html';draw();
+}
+</script>
+</body></html>

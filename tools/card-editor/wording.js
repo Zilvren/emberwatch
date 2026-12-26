@@ -1,7 +1,7 @@
 import { interfaceValues as ruleValues } from '/shared/interface-text.js';
 import { renderText, textIssues } from '/shared/rule-text.js';
 import { example } from './word-examples.js';
-import { work, ui, at } from './workshop.js';
+import { work, ui, at, currentPath } from './workshop.js';
 import {
     $,
     esc,
@@ -95,8 +95,10 @@ const titles = {
 const basePath = () => 'texts.' + ui.wordingTab + '.' + ui.textGroup + '.' + ui.textKey;
 const tokens = (line) => [...(line || '').matchAll(/\{\d+\}/g)].map((m) => m[0]).sort();
 const groupLabel = (group) => titles[group] ?? group;
+const activeGroups = tab => Object.fromEntries(Object.entries(work.data.texts[tab])
+    .filter(([group])=>currentPath('texts.'+tab+'.'+group)));
 function entries(tab) {
-    return Object.entries(work.data.texts[tab]).flatMap(([group, rows]) =>
+    return Object.entries(activeGroups(tab)).flatMap(([group, rows]) =>
         Object.entries(rows).map(([key, text]) => ({
             group,
             key,
@@ -172,7 +174,7 @@ function preview() {
     return `<div class="word-sample ${bad ? 'bad' : ''}"><span>${icon(bad ? 'alert' : 'eye')}${bad ? '缺少文字或替换标记不匹配' : '显示示例'}</span><p>${esc(result)}</p></div>`;
 }
 export function wordingPage() {
-    const data = work.data.texts[ui.wordingTab];
+    const data = activeGroups(ui.wordingTab);
     if (!data[ui.textGroup]?.hasOwnProperty(ui.textKey)) {
         ui.textCategory = '';
         ui.textFilter = '';
@@ -217,7 +219,7 @@ export function wordingPage() {
             ${note('示例优先读取当前草稿。「运行时」代表本局实际值。可以输入临时示例，清空后恢复自动预览。')}`
                     : note(
                           ui.wordingTab === 'labels'
-                              ? '保留原生布局和按钮命令。名称过长时，请在试玩中检查可读性。'
+                              ? '保留原生布局和按钮命令。名称过长时，请在游戏中检查可读性。'
                               : '仅修改文字。改变游戏数值请前往对应的数据页。'
                       )
             }

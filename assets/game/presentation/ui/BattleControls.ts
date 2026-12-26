@@ -16,7 +16,6 @@ import { inkColor, pigment } from '../Palette';
 import {
     applySerifFont,
     CARD_NUMERAL_FONT,
-    getAtlasSprites,
     sliceAtlasFrame,
 } from '../cards/CardFaceAssets';
 import { DeckStackGraphic } from '../primitives/DeckStackGraphic';
@@ -197,18 +196,18 @@ export function finishBattleMeter(group: Node, side: 'health' | 'enemy'): void {
     }
 }
 
-/** The battle HUD shares the hand's iron flame, cut corners and reading surface.
+/** The battle HUD shares the hand's stamina seal, cut corners and reading surface.
  * Native pile and button nodes still own their counters, focus, gestures and flight anchors. */
 @ccclass('BattleControls')
 export class BattleControls extends Component {
     @property(SpriteAtlas) cardAtlas: SpriteAtlas = null!;
     @property(SpriteAtlas) relicAtlas: SpriteAtlas | null = null;
-    @property(Sprite) flame: Sprite = null!;
+    @property(SpriteFrame) pilePaper: SpriteFrame = null!;
+    @property(Sprite) staminaFill: Sprite = null!;
     @property(Label) stamina: Label = null!;
-    @property(Label) maximum: Label = null!;
     @property(ButtonPresentation) endTurn: ButtonPresentation = null!;
     @property([DeckStackGraphic]) piles: DeckStackGraphic[] = [];
-    private trim?: Sprite;
+    private fineLineHud = false;
 
     onLoad(): void {
         const base = this.cardAtlas.getSpriteFrame('common')!;
@@ -217,13 +216,11 @@ export class BattleControls extends Component {
         rim.insetTop = rim.insetBottom = rim.insetLeft = rim.insetRight = 52;
         const rule = sliceAtlasFrame(base, 1280, 1319, 256, 32);
         lettering(this.stamina, true);
-        lettering(this.maximum, true);
-        this.maximum.color = inkColor(metal.capacity);
         const turn = this.endTurn;
         const plaque = turn.paintedSurface!;
         plaque.spriteFrame = stone;
         lettering(turn.caption!);
-        if (!this.trim) {
+        if (!this.fineLineHud) {
             const size = turn.surface!.getComponent(UITransform)!;
             finish(turn, inset(plaque.node, rim, size.width - 6, size.height - 6, 3),
                 turnDetails(turn.surface!));
@@ -232,19 +229,13 @@ export class BattleControls extends Component {
             const cover = stack.painted!;
             const pile = stack.node.parent!;
             const { width, height } = cover.node.getComponent(UITransform)!;
-            // Keep the two authored stairways. Only the original illustration sits
-            // above the stone count slot, inside the same bronze edge as the hand.
-            const stairs = sliceAtlasFrame(cover.spriteFrame!, 18, 36, 204, 220);
-            cover.spriteFrame = stone;
-            stack.illustration = layer(
-                cover.node,
-                'Stairway',
-                stairs,
-                width - 6,
-                height - 33,
-                13.5
-            );
-            layer(cover.node, 'CountRule', rule, width, 10, 30 - height / 2);
+            // Keep the counter clear and fit each square illustration without stretching it.
+            const icon = cover.spriteFrame!;
+            const countHeight = 30;
+            const side = Math.min(width - 2, height - countHeight - 1);
+            cover.spriteFrame = this.pilePaper;
+            stack.illustration = layer(cover.node, 'PileIcon', icon, side, side, countHeight / 2);
+            layer(cover.node, 'CountRule', rule, width, 10, countHeight - height / 2);
             const button = pile.getComponentInChildren(ButtonPresentation)!;
             finish(button, inset(cover.node, rim, width + 3, height + 3, 5));
             lettering(pile.getChildByName(pile.name + '-text0')!.getComponent(Label)!, true);
@@ -253,8 +244,8 @@ export class BattleControls extends Component {
     }
 
     useFineLineHud(): void {
-        if (this.trim) return;
-        this.trim = battleLayer(this.flame.node.parent!, 'energy', 3);
+        if (this.fineLineHud) return;
+        this.fineLineHud = true;
         const turn = this.endTurn;
         const plaque = turn.paintedSurface!;
         const rim = plaque.node.getChildByName('CopperInlay');
@@ -276,17 +267,9 @@ export class BattleControls extends Component {
     }
 
     setStamina(remaining: number, maximum: number): void {
-        const sprites = getAtlasSprites(this.cardAtlas)!;
-        this.flame.spriteFrame = remaining > 0 ? sprites.flameActive : sprites.flameBlocked;
-        if (this.trim) this.trim.color = remaining > 0 ? Color.WHITE : inkColor(metal.emptyPile);
-        const digits = String(remaining).length;
-        const wideLimit = maximum >= 10;
-        const amount = digits > 1 ? 39 : 26, limit = wideLimit ? 34 : 25;
-        meterText(this.stamina.node, digits > 1 ? 30 : 36, '#fff2d8');
-        meterText(this.maximum.node, wideLimit ? 18 : 21, '#efdab8');
-        this.stamina.getComponent(UITransform)!.setContentSize(amount, 48);
-        this.maximum.getComponent(UITransform)!.setContentSize(limit, 31);
-        this.stamina.node.setPosition(-limit / 2, -6);
-        this.maximum.node.setPosition(amount / 2, -11);
+        // Bonus stamina may exceed the turn allowance. Only the water level is capped.
+        this.staminaFill.fillRange = Math.max(0, Math.min(1, remaining / Math.max(1, maximum)));
+        meterText(this.stamina.node, remaining > 9 ? 42 : 53, '#fff2d8');
+        this.stamina.outlineWidth = 2;
     }
 }

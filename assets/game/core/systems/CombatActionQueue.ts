@@ -18,7 +18,7 @@ export type CombatAction =
     | { readonly type: 'gain-block'; readonly amount: number; readonly source: string }
     | { readonly type: 'heal-player'; readonly amount: number }
     | { readonly type: 'gain-strength'; readonly amount: number }
-    | { readonly type: 'draw-cards'; readonly count: number; readonly requireLivingEnemy?: boolean }
+    | { readonly type: 'draw-cards'; readonly count: number; readonly requireLivingEnemy?: boolean; readonly normal?: true }
     | {
           readonly type: 'apply-labyrinth';
           readonly definition: CardDefinition;
@@ -92,7 +92,7 @@ export class CombatActionQueue {
     private readonly log: CombatEvent[] = [];
     private halted = false;
 
-    constructor(private readonly maxSteps = MAX_COMBAT_QUEUE_STEPS) {}
+    constructor(private readonly maxSteps = MAX_COMBAT_QUEUE_STEPS, private readonly onEvent?: (event: CombatEvent) => void) {}
 
     get length(): number {
         return this.queue.length;
@@ -122,6 +122,7 @@ export class CombatActionQueue {
 
     emit(event: CombatEvent): void {
         this.log.push(event);
+        this.onEvent?.(event);
     }
 
     clear(): void {

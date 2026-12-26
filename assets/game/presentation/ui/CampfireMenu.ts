@@ -46,6 +46,12 @@ export class CampfireMenu {
     get blocked(): boolean {
         return this.mode !== undefined;
     }
+    get dialog(): Node | null {
+        return this.mode ? this.controls.getChildByName('CampfireMenu') : null;
+    }
+    cancel(): void {
+        this.act(this.mode === 'remove' || this.mode === 'upgrade' ? 'back' : 'cancel', '');
+    }
 
     render(g: GameReadModel, overlayOpen: boolean): void {
         const options = campfireOptions(g);
@@ -122,10 +128,10 @@ export class CampfireMenu {
             case 'card':
                 if (!options.deck.some((c) => c.id === payload)) return;
                 this.selected = payload;
-                this.mode = 'upgrade';
+                this.mode = g.profession === 'warrior' && !campfireSelection(g, payload)?.after ? 'remove' : 'upgrade';
                 break;
             case 'back':
-                this.mode = this.mode === 'remove' ? 'upgrade' : 'deck';
+                this.mode = this.mode === 'remove' && (g.profession !== 'warrior' || selected?.after) ? 'upgrade' : 'deck';
                 break;
             case 'remove':
                 if (!selected || selected.removeBlocked) return;

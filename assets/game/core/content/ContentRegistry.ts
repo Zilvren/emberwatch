@@ -11,6 +11,7 @@ import {
 } from './CardCatalog';
 import { SUIT_CARDS, SUIT_POOL, SUIT_STARTER } from './SuitCards';
 import type { FistFinisher, FistMove } from './FistCards';
+import { type Profession, availableTo } from './Professions';
 
 interface FistCardSet {
     readonly moves: Readonly<Record<FistMove, CardKind>>;
@@ -52,25 +53,92 @@ export function createGameContent(draft?: Catalog): GameContent {
     return content;
 }
 
-/** Select a run's deck once. Shared supply items remain editable in the workshop. */
-export function fourSuitContent(content: GameContent, starter = SUIT_STARTER): GameContent {
-    if (content.catalog.labyrinth?.discoveryPool === SUIT_POOL && starter === SUIT_STARTER) return content;
-    const catalog: Catalog = {
-        version: content.catalog.version,
-        cards: [...SUIT_CARDS, ...content.catalog.cards.filter(card => card.role === 'supply')],
-        fixedReward: SUIT_POOL[0],
-        recipes: [],
-        labyrinth: { starter, discoveryPool: SUIT_POOL },
-    };
-    const starters: string[] = [];
-    for (const kind of Object.keys(starter)) {
-        for (let copy = 0; copy < starter[kind]; copy++) starters.push(kind);
+// A projected view can be passed back by a save loader or encounter preview. Always bind
+// the new game's profession to its own state, never to the previous game's live getter.
+const sources = new WeakMap<GameContent, { base: GameContent; magician: GameContent }>();
+export function sourceContent(content: GameContent): GameContent {
+    return sources.get(content)?.base ?? content;
+}
+
+/** The two source formats describe effects. Ownership alone decides access to a card. */
+function profileContent(
+    base: GameContent,
+    profession: Profession,
+    preview?: Readonly<Record<string, number>>
+): GameContent {
+    const profile = base.catalog.labyrinth;
+    if (!profile) throw new Error('缺少探索牌组配置。');
+    const owns = (id: string) => availableTo(base.cards[id], profession);
+    const pool = [...SUIT_POOL, ...profile.discoveryPool].filter(owns);
+    const starter: Record<string, number> = {};
+    const counts = preview ?? { ...SUIT_STARTER, ...profile.warriorExtras };
+    const initialDeck: string[] = [];
+    for (const id of Object.keys(counts)) {
+        if (!owns(id)) continue;
+        starter[id] = counts[id];
+        for (let n = 0; n < counts[id]; n++) initialDeck.push(id);
     }
+    const cards = [...SUIT_CARDS, ...base.catalog.cards].filter((card) =>
+        availableTo(card, profession)
+    );
     return freezeData({
-        enemies: content.enemies, catalog, cards: content.cards,
-        initialDeck: starters, rewardPool: SUIT_POOL, rewardWeights: content.rewardWeights,
-        supplyPool: content.supplyPool,
+        cards: base.cards,
+        enemies: base.enemies,
+        catalog: {
+            version: base.catalog.version,
+            cards,
+            fixedReward: pool.find((id) => !base.cards[id].fist) ?? pool[0],
+            recipes: [],
+            labyrinth: { starter, discoveryPool: pool },
+        },
+        initialDeck,
+        rewardPool: pool,
+        rewardWeights: base.rewardWeights,
+        supplyPool: base.supplyPool.filter(owns),
+        ...(cards.some((card) => card.fist) ? { fist: base.fist } : {}),
     });
+}
+
+export function fourSuitContent(
+    content: GameContent,
+    starter?: Readonly<Record<string, number>>
+): GameContent {
+    const existing = sources.get(content);
+    if (existing && starter === undefined) return existing.magician;
+    const base = sourceContent(content);
+    const view = profileContent(base, 'magician', starter);
+    sources.set(view, { base, magician: view });
+    return view;
+}
+
+/** Every system sees the same selection, while both professions refer to the same definitions. */
+export function professionContent(content: GameContent, selected: () => Profession): GameContent {
+    const base = sourceContent(content);
+    const magician = fourSuitContent(content);
+    const profiles = { magician, warrior: profileContent(base, 'warrior') };
+    const active = () => profiles[selected()];
+    const view = Object.freeze({
+        cards: base.cards,
+        enemies: base.enemies,
+        get supplyPool() {
+            return active().supplyPool;
+        },
+        rewardWeights: base.rewardWeights,
+        get catalog() {
+            return active().catalog;
+        },
+        get initialDeck() {
+            return active().initialDeck;
+        },
+        get rewardPool() {
+            return active().rewardPool;
+        },
+        get fist() {
+            return active().fist;
+        },
+    });
+    sources.set(view, { base, magician });
+    return view;
 }
 
 function compile(catalog: Catalog, enemies: EnemyCatalog): GameContent {

@@ -1,80 +1,51 @@
 # The end 内容工坊设计与接入
 
-2026-12-18 · 已接入。适用于 Pink/Cocos 4.0.0-beta.1 和本地 Web 工坊。页面层级、快捷键、稿件恢复和试牌流程是本轮工程实现，最终使用感与视觉验收待用户确认。归档于 `viking://~/resources/projects/the-end/designs/card-editor.md`。
+2026-12-26 · 用户已确认游戏和工坊的范围。本地 Pink/Cocos 工程已接入，具体界面交互和数值需要使用反馈。归档于 `viking://~/resources/projects/the-end/designs/card-editor.md`。
 
-## 操作模型
+## 交付约定
 
-用户要求尽可能在网页中编辑已分离或可以分离的数据。工坊用 16 个页面编辑 13 张表，覆盖玩法、文案、资源映射、音频、动效和主题。主入口仍为 `npm run cards`。旧的 `/?page=enemies`、`/?page=rewards`、`/?page=templates`、`/recipes` 和 `/supplies` 继续可用。详细字段和入口见[使用说明](card-editor-usage.md)。
+项目只有当前这一款游戏。工坊首页、卡面、配置校验和「运行游戏」以同一组原生数据为准。魔术师和战士共享一份营地进度、同一张地图和同一组怪物。旧卡默认用于战士，旧章节入口保持撤下。新增和修改游戏内容时同步更新工坊。详见[职业系统](professions.md)。
 
-- 顶部保持搜索、修改状态、撤销、重做、试玩和保存。Ctrl+K 可按内容定位，页面之间共享草稿。卡牌页左边找对象，中间查看卡面、说明、试配和版本对比，右边编辑基本属性、战斗效果、投放与引用。窄屏通过抽屉选牌，卡面和表单纵向排列。
-- 旧页面把当前牌和属性列表放在不同的滚动区域，常用伤害、费用和插画很难同时查看。新版把常调参数收进基本属性，具体机制按类型展开。装备改用有名称的临时牌选择和排序。配方树沿用规则层的关系查询，避免另写一套配方逻辑。
-- 卡库与投放页共用起手和奖励名单。普通与稀有用相对权重，罕见按组判定。预览图只解释曲线本身。备用物资、收招优先、候选数量和保底可以调整。怪物的当前方案、基础方案、分位血量和遭遇权重分别表达。双怪的键为前排与后排编号按顺序连接，重复行共享生命和编组权重，概率按相同组合的行数合计。
-- 章节房间与正式地图分开。正式出发从生成图按节点角色进入事件。战斗池和搜刮区间由遭遇与奖励表控制。旧路线、固定房间和地表名继续供兼容流程使用。新图按节点身份区分首领，换首领房间不会将它混入普通遭遇。地图预览调用 `ExtractionMap.ts` 的生成、种子和房间分配函数，按原生纵坐标方向转成 SVG。
-- 信息层级遵循[美术规范](designs/art-bible.md)与[定稿手牌](designs/ui/hand-template-final.png)。卡面用原生图集、已选帘形和缝边。2026-12-19 用户确认安装校准后的帘布。网页与原生卡牌组件读取 `card-curtains.png` 同一图集，帘形绑定和裁区来自 `artwork.json`，亮度、独立投影浓度与偏移来自 `theme.json`，具体见[卡牌组件设计](designs/ui/card-component.md)。新增「主题 → 帘布」四类参数和十二组预览。实际牌库插画按项目数据展示，不作为新画风的定稿依据。帘布已完成原生安装及技术验证，卡内插画重绘另行验收。
+普通游戏由 `GameDirector.ts`、`GameSession.ts` 和 `SurvivalGame.ts` 启动 `FOUR_SUIT_SCENARIO`。旧书签的 `campaign=classic` 或 `cards=live` 不再选择旧玩法。正式存档交给 `FourSuitSaves.ts`。历史营地数据通过 `RunSaveCodec.ts` 验证后转换，进行中的退役旅程不在当前游戏中续玩。源槽保留。历史章节、存档和重播的回归样例位于 `tests/fixtures/`，不打入游戏。
 
-## 数据边界
+## 数据和控件
 
-2026-12-25 · The end 已接入配置分层。页面和导出继续使用原来的逻辑表名。磁盘上的卡牌与备用物资通过 `tools/card-editor/appearance.cjs` 配对，保存校验两边的修订，颜色与插画分别落到 `assets/config/presentation/classic-card-art.json` 和 `spare-parts-art.json`。同批写入的内容以一张可重新导入的逻辑表备份。角色配色、界面配色和运行挂点由表现层管理。四面骰预览与原生插画都按 `assets/config/catalogs/card-atlases.json` 中的编号选格。
+`tools/card-editor/registry.cjs` 盘点 `assets/config/**` 与 `assets/resources/data/**`。每个登记项给出显示名、分组、专用编辑页、物理来源、说明和只读属性。`tools/config-paths.cjs` 提供共用路径。`appearance.cjs` 通过稳定 ID 将卡牌和备用物资各自的外观与规则配对，写回时重新拆分。当前共 32 个源文件、30 张逻辑表，26 张可编辑。历史怪物、历史编组、旧档外观快照、原生加载契约只读。历史校验表不作为玩法页面展示。
 
-| 文件 | 可调整的内容 | 关键约束 |
-| --- | --- | --- |
-| `assets/resources/data/cards.json` | 卡牌、配方、投放与起手、武器槽占用、产牌周期、蓄势和效果 | 以 `CardCatalog.ts`、`CardTypes.ts`、`FistCards.ts` 和 `RecipeCatalog.ts` 校验。`artKey` 是可选的专用图集帧，`art` 保留回退用途。插画键不参与旧存档的卡牌指纹 |
-| `assets/resources/data/enemies.json` | 基础行动、覆盖方案、生命、编组血量 | `EnemyCatalog.ts` 校验。恢复默认只撤销覆盖，已开战的行动序列留在战斗快照 |
-| `assets/config/gameplay/encounters.json` | 物种、原生形象、战后奖励、四类池、编组权重、行动首步和切换场数 | 新物种可复用已绑定的战斗角色。物种、方案、池和编组血量联动 |
-| `camp.json` | 入场与推荐、技能、遗物与加成、任务、仓库分页和对话 | 档位顺序、技能和遗物编号对应原生入口。紧急出发保留免费 |
-| `chapter.json` | 章节初值、房间、首层别名和兼容路线 | 已有存档身份和兼容地图引用受保护 |
-| `extraction.json` | 生成参数、区域风险、叶端序列、几何偏好、特殊节点、旧图配额与房间 | 使用真实生成器校验 48～72 个节点、3～4 条首领分支、1～2 个额外裂隙、1～8 处营火预算 |
-| `rewards.json` | 深度、品级权重与概率、搜刮点数和候选数、配套材料倍率、备用物资 | 随机抽样与保底仍由 `RewardRules.ts` 执行。合成奖励倍率保存在当趟进度 |
-| `limits.json` | 战斗与容量上限、蚀血、暂缓、蓄势、掩护、武器槽、拳法组合与候选池、预警 | 伤害、条件提示和读档校验使用同一份数据。背包按实际容量向上取整行数，默认格数不变 |
-| `texts.json` | 624 条游戏文案与 67 个原生标签 | `GameText.ts` 按组读取，`LabyrinthInterface.ts` 以界面预制体为起点，按子节点路径设置静态标签。若场景外层宿主名为预制体名加 `Host` 且只有这一个子节点，先进入预制体。重名标签按同一路径的出现序号区分。占位符按原生调用参数校验，保存状态图标使用独立的信号 |
-| `artwork.json` | 房间背景、层级选择、地图图集、插画别名、技能、行囊、遗物和控件图标 | 只允许现有原生资源。图集矩形、纹理、骨骼与资源标识归引擎与美术源文件管理 |
-| `sound.json` | 营火和配乐、交叉淡化、入场物种、翻牌变化、合成短音效 | `GameAudio.ts`、`LabyrinthAudio.ts` 和 `CampfireLoop.ts` 读取。网页试听独立于游戏的静音设置 |
-| `motion.json` | 手牌扇形、悬停、抽弃牌、结算展示、地图交互和过场 | 2026-12-20 已接入。工坊 `tools/card-editor/visuals.js` 与原生手牌共用 `CardMotionCurves.ts` 的扇形和抬升计算。先让整牌进入视口，再加 `hoverLift` 留白。说明框使用独立的 `tooltipDelay` |
-| `assets/config/presentation/theme.json` | 卡面文字与挂点、按钮、弹窗、状态栏、页面容量、基础色和组件色板 | `Palette.ts` 提供颜色与尺寸。战斗手牌区的铜边、能量上限与空牌堆色调由 `layers.BattleControls` 管理。旧模板中的悬停参考不覆盖动效页 |
-
-未单列的玩法表位于 `assets/config/gameplay/`，共享文案位于 `assets/config/text/`，界面、资源映射、动效与声音位于 `assets/config/presentation/`。保留原玩法数值和手牌默认挂点。主题中与实际界面不同的旧参考值按当前展示尺寸对齐，低物资提示使用状态栏警示色。以旧档为边界的编号、版本、原生绑定、可执行效果种类、命令语义和地图算法继续由程序管理。网页不写场景、骨骼、素材、运行态或玩家进度。调低上限、移动编组、改动卡组或删除对象可能使既有存档与新配置不兼容。兼容检查仍由 `RunSaveCodec.ts`、`SaveValidation.ts`、`MapSaveValidation.ts` 和 `BattleSaveValidation.ts` 执行。
-
-四面骰编辑器在保存和试打前按字段的初始类型检查空值。无花色的 `suit: null` 是有效配置，数值栏清空仍会阻止提交。`tools/qa/workshop-catalogs.cjs` 在临时目录内检查全部图集格位、数字修改与跨表保存。
-
-## 本次检查与边界
-
-- 拳法按基础招式的固定顺序匹配，不依赖打出顺序。18 种合法组合、补招和发现池、换架配对可配置。重复出拳和直拳与招架互斥仍按战斗逻辑处理。正式武器按装备回合分别计算下次生成，装备容量、蓄势资格和间隔可独立设置。
-- 前期、后期、精英与首领池默认按行等概率，全部权重为 1 时沿用原取样步骤。区域密度和分布修改通过同一生成器进入预览与新地图，已保存地图按原图校验。十七层路线保留固定编号，以配置绑定的房间加载事件。
-- `PageSettings.ts` 统一控制战斗选牌、牌堆、商店、配方与行囊的分页。翻页按钮与卡牌索引使用同一份容量。旧仓库页和商店页彼此独立。`PlayerControls.ts`、`RecipeCardView.ts` 与 `StatusBar.ts` 读取控件图标，页面只展示可用的原生图集帧。
-- 排版页按 224 × 340 设计坐标定位。`card-layout.js` 用指针捕获完成拖动，预览移动不逐帧写草稿，松开一次提交一条可撤销操作。`CardPresentation.ts` 和 `SupplyCardFace.ts` 将相同参数应用到实际卡面。手牌模板的美术验收不随工程改动而改变。
-- 工坊管理可复用的数据和资源引用。添加全新命令、技能行为、怪物骨骼、原生节点或地图算法仍需代码或原生资源接入。旧评审场景专用的样例、图集裁切坐标、引擎标识、存档校验和诊断错误不纳入正式玩法表。
-
-## 2026-12-18 · 数值引用
-
-用户确认规则数值只在配置中维护一次，相关文案随配置变化。已接入网页、原生展示和存档兼容。当前数据在 28 张卡的 45 个字段和另外 8 处文案中使用 33 种命名引用，共 82 个引用位置。命名引用覆盖卡牌标签、简述、详情、营地技能与遗物、旧路线说明、备用物资和界面文案。临时战斗状态仍由调用端传参。
-
-- `assets/game/core/content/RuleText.ts` 把允许引用的全局配置列为字典，`CardText.ts` 和 `WorldText.ts` 加入对应卡牌、技能、遗物和路线的局部字段。数值按用途区分，哪怕两处相等也独立读取。百分比转为百分数，组合长度从实际连击路径统计，产牌时间从各件武器的间隔计算。
-- `GameText.ts` 同时处理运行时位置标记与命名引用。单次替换，结果不再插值。禁止表达式和任意属性路径。`CardCatalog.ts` 在生成运行时卡库时解析文字，持久化的定义保留模板。`CardViewModel.ts` 为网页、玩家手牌和说明生成一致的展示内容，比较模式左右分别取基准和草稿。
-- `tools/card-editor/value-fields.js` 负责选择来源、插入、预览、跳转和搜索。`auto-links.mjs` 只对有明确依据的输入和旧稿短语执行转换。`word-examples.js` 以现有设置和实际卡牌作为文案库示例。专名、叙事数字和未知句式不靠数字相等推测关系。
-- 原生预制体里 33 个数值样例改为无具体数值的占位或用途文字。体力、生命、费用、库存和回合显示取局内实际值，按钮数量单独传给 `ButtonAction`，允许重新排列标题而不误读数字。旧控件的显隐状态保持原样。
-- 纯文案修改不应破坏存档。`RunSaveCodec.ts` 新增排除卡牌标签、简述和详情的规则指纹，旧版指纹按既有目录前缀与实际物资、拳法引用复原。修改卡牌机制或稳定身份仍受兼容检查约束。
-
-## 草稿和保存流程
-
-`tools/card-editor/editor.js` 处理导航与事件，`workshop.js` 维护基准、修订号、草稿、最多 60 步撤销和按字段合并。`forms.js` 是控件层。卡牌与卡面、奖励、配方、怪物和世界数据分别由 `cards.js`、`faces.js`、`rewards.js`、`recipes.js`、`encounters.js` 和 `world.js` 维护。`proofread.js` 展示命名引用与当前值，并能按字段定位对应句子。`review.js` 展示差异，恢复和导入均经过预览。旧八表导出保留本次新增的字段和表。`author.js` 协调新增页面与全局搜索，`wording.js`、`visuals.js`、`sounds.js`、`distribution.js` 分别管理文案、视觉、声音和玩法配置。
-
-`tools/card-editor-server.cjs` 只接受本机访问，写入检查来源与 JSON 类型。文件和可共享脚本使用明确的允许列表。`tools/check-content.cjs` 和 `tools/load-ts.cjs` 将待提交的 11 张静态表注入隔离的规则模块图。这样同一批修改里的背包容量与物资重量、怪物编组与分位血量都按候选值一起验证。只缓存转译代码，不复用上次的定义实例。
-
-| 接口 | 行为 |
+| 领域 | 正式来源与受控入口 |
 | --- | --- |
-| `GET /api/workshop`、`GET /api/<表名>` | 读取整批或单表及相应 SHA-256 修订号 |
-| `POST /api/validate`、`POST /api/inspect` | 校验变动与其余表的组合。后者还返回规范化结果，供导入和恢复对比 |
-| `PUT /api/<表名>`、`PUT /api/workshop` | 单表或多表写回。只发送已修改的表。修订冲突返回 409，内容错误返回 422 |
-| `GET /api/backups` | 列出本地备份批次。按已知批次编号读取原内容，浏览器不能指定磁盘路径 |
-| `GET /api/authoring`、`GET /media/…` | 可调参数的范围和单位、允许选择的原生资源与本地预览。`authoring.cjs` 在写回与命令行检查使用同一套限制 |
-| `POST /api/preview` | 验证后建立独立试玩快照，不写项目或备份 |
+| 卡库 | `four-suit-cards.json` 维护编号牌和升级，`cards.json` 维护旧卡、新建牌和物资。两张表均以 `profession` 指定魔术师、战士或全职业共用。`card-ownership.js` 统一选择器、筛选、张数和可用奖励。`four-suit.js` 与 `cards.js` 保留各自的牌效编辑器，引用同一归属规则 |
+| 新建花色 | `tools/card-editor/card-ownership.js` 用正式分隔纹图集生成五个单选项，默认问号骰。`cards.js` 在新建时保存花色，`four-suit.js` 和 `inspector.js` 分别负责卡库筛选与字段编辑。普通魔术师战斗牌的 `suit` 由 `CardCatalog.ts` 校验，编号牌继续使用原印刷规则 |
+| 牌面 | 原生和工坊共用 `Professions.ts`、`SuitCards.ts`、`SuitFace.ts` 与 `CardViewModel.ts`。共用牌根据查看职业选择模板。`theme.layout` 供魔术师与物资使用，`theme.warriorLayout` 独立保存战士排版。比较、预览、拖动和还原操作使用该职业对应的字段 |
+| 角色 | `suit-expedition.json`、`starting-relics.json`、`camp-presentation.json`、`starting-relic-art.json` 共同提供职业与出发信息。`CampClassSelection.ts` 在运行时读取资料文字。战士临时形象来自已有角色图集。魔术师立绘与背景为原生资源引用，换图还须同步原生预制体 |
+| 战斗 | `suit-enemies.json` 管理怪物名称、行动、战斗候选数量、物资、前期场数与编组。`suit-traits.json` 管理机制、引用和封格坐标。`SuitEnemies.ts` 校验字段与怪物关系，双怪顺序对应前后手 |
+| 世界 | `camp.json`、`chapter.json`、`extraction.json`、`rewards.json`、`limits.json` 提供共用地形、营地、奖励及上限。初始生命、初始物资、紧急档体力、营火治疗和罕见牌概率直接编辑职业实际来源 |
+| 场景与资源 | `terrace.json`、`battle-breeze.json`、`battle-hud.json`、`shoulder-composition.json`、`shoulder-lighting.json`、`actor-atlases.json` 和 `media-directories.json` 由全部配置页按路径组织。`texts.json`、`motion.json`、`theme.json`、`artwork.json` 与 `sound.json` 另有专用页面 |
 
-`catalog-store.cjs` 在落盘前验证整批和修订号。备份位于 `temp/card-editor-backups/`，临时文件与原文件同目录。逐个替换时重新核对磁盘内容。中途失败逆序恢复之前的替换，保留备份并报告需要人工核对的文件。文件系统不提供跨文件的断电原子性。相同标签页刷新可从会话存储恢复，浏览器关闭前可主动导出。发生外部更新时合并无冲突字段，同一字段和结构变化须选取版本。
+`inspector.js` 遍历可见表的原始字段，按布尔、文字、数字、颜色、已知枚举等生成控件。分组和分页避免一次渲染整套风动与图集数据。新增字段自动进入路径检索。卡牌机制、怪物行为、稳定标识、图集生产及原生节点仍由对应代码与原生资源保证，修改说明不会产生新机制。
 
-## 原生试玩
+## 页面与实际数据的对应关系
 
-`preview.cjs` 检查当前导出的 SystemJS 命名模块，对本次 HTTP 响应中的11 个 JSON 模块提供快照，构建目录保持原样。若导出结构变化导致无法精确定位全部模块，会停止试玩并报错。`GameContentLoader.ts` 按同一试玩编号加载卡牌与怪物，`GameDirector.ts` 安装整批定义。普通构建仍在编译时导入 11 张表并加载原生 JsonAsset。工坊最多保留最近 12 个启动快照，已加载的会话持有自己的定义。
+- `terrace.js` 复用 `ExtractionMap.ts` 的种子与地形生成，调用 `createExtractionProgress`、`buildParchmentMapView` 和 `mistPixels`。横屏图标来自 `terrace.json` 的 24 格图集，开局迷雾与全部揭示使用不同的进度副本。分区叠层仅供编辑定位。竖屏地图仍使用对应的原生素材。
+- `resources.js` 和 `IllustrationCatalog.ts` 按同一位置判定战斗与奖励背景，地表 9 幅、地下 1 幅。`ShoulderComposition.ts` 根据视口和角色裁区生成主角与对手站位。工坊显示静态构图，原生着色器与背景动态在实际游戏中核对。
+- `RuleText.ts` 使用 `suit-expedition.json` 的主角生命、初始物资、紧急体力和恢复量，使用 `suit-enemies.json` 的前期场数。主角与遭遇、奖励与文案、怪物与提示音共用同一份实际配置。移除旧怪物的无效入场关联，不对新怪物擅自启用音效。
+- 资源页的编号插画格位、怪物形象、地标格位和战场分配采取交换操作。旧卡和自定义卡的外观仍通过原表引用。`currentPath` 将已退役或被当前版本覆盖的配置从编辑入口、检索与联动结果中排除。原有校验数据随文件保留。
+- 命令行服务通过 `live-server.cjs` 检测工坊脚本、配置清单和控件契约变化。变更后重新装配本机处理程序，保留已运行的快照。没有待保存改动时页面会重新载入。存在草稿时提示先保存。数据变更仍由修订检查和合并流程处理。
 
-整局试玩从营地开始。指定怪物时只在快照中固定前期第一战。单牌试用通过 `presentation/dev/EncounterPreview.ts` 生成临时牌组，限定已存在的战斗牌。`GameSession.ts` 只在没有存档适配器的会话使用传入的试牌内容。首战继续走出发、地图和战斗的原生命令，正式起手表和存档均不变。试配颜色不会影响原生游戏数据。
+## 草稿、保存与运行
 
-[回归与视觉记录](card-editor-verification.md) · [项目架构](architecture.md) · [开发流程](production-workflow.md)
+`editor.js`、`workshop.js` 和 `review.js` 管理整批草稿、撤销重做、会话缓存、导入导出、按字段对照、冲突合并和备份恢复。卡牌按稳定编号识别。结构变化会要求人工核对。`studio-sync.js` 定时及窗口聚焦时检查项目修订号。干净的页面在不影响编辑时重新载入，脏草稿进入合并流程。
+
+- `GET /api/studio` 与 `GET /api/workshop` 返回同一套逻辑表、修订号和写权限。旧的 `/api/four-suit` 只投影其中四张表，共用校验和备份。
+- `POST /api/validate` 与 `POST /api/inspect` 先把改动与磁盘版本组成整批候选，使用 `project-validation.cjs`、`check-content.cjs` 和 `check-suit-content.cjs`，在隔离模块中核对规则、交叉引用、图集、裁区、媒体目录和原生加载。
+- `PUT /api/studio` 只提交有变化的表。`catalog-store.cjs` 在替换前检查修订并重读依赖。先备份，再写同目录临时文件，依次替换。部分失败时逆序回滚。`GET /api/backups` 列出本地批次，载入只形成新草稿。没有跨进程数据库锁，断电或外部编辑器同时覆盖文件后需要复核。
+- `POST /api/studio/run` 使用当前 Web 导出和已校验的整批快照，从营地运行同一游戏。`preview.cjs` 精确替换本次 HTTP 响应中的静态 JSON 模块，`GameContentLoader.ts` 从同一编号读取动态表。启动时不写玩家存档，已启动的游戏不会中途换数据。种子和定向遭遇仅供调试及自动验证。工坊不改导出文件。
+- `GET /api/studio/status` 分开报告项目修订、登记问题与 Web 构建状态。`build-status.cjs` 在构建前后核对配置内容摘要及脚本、场景、预制体和主要素材的大小与修改时间。核对记录写入 `temp/workshop-build/`。没有匹配记录显示未核对。该记录不保证其他导出目录、安装包或发布环境与工程一致。
+
+## 同步更新
+
+新增配置必须登记用途、原生消费者、可写范围和测试。`npm run check:workshop` 比对文件清单、原生 JSON 引用、字段路径、整批校验与职业卡两种印刷版。新表未登记时检查失败。它已接入 `npm run check:content` 和原生构建前检查。专用控件与字段语义仍需人工维护。执行 `npm run test:workshop` 验证真实页面、配置读写、草稿与原生导出。`tools/qa/workshop-world.cjs` 还会按游戏模型逐节点比较地图、检验资源跨页联动、核对技能与怪物相关入口并遍历各分栏。配置文件的编辑与浏览器离线演示均不替代美术验收。
+
+2026-12-26 · `npm run check:workshop` 同时比较每条归属与原生定义、升级版、初始张数、战斗候选和物资候选。`tools/qa/card-ownership-web.cjs` 在临时项目副本中修改现有牌，创建三种归属的新牌，覆盖撤销、恢复草稿、保存回读、两个职业的实际发牌和出牌。
+
+[使用说明](card-editor-usage.md) · [验证记录](card-editor-verification.md) · [项目架构](architecture.md)

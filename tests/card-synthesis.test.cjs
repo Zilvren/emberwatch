@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const load = require('../tools/load-ts.cjs').createGameLoader();
+const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const path = require('node:path');
 const synthesisCatalog = require('./fixtures/card-synthesis.cjs');
 const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');

@@ -13,6 +13,7 @@ import {
 import { getScenario, hasId, nodeDefinition, playerMaxHealth } from '../content/GameScenario';
 import { isFistBattleReward } from '../content/FistCards';
 import { isSuitScenario } from '../content/SuitExpedition';
+import { DEFAULT_PROFESSION, isProfession, availableTo } from '../content/Professions';
 import { SUIT_POOL, suitCard } from '../content/SuitCards';
 import { entryTier } from '../content/EntryTiers';
 import {
@@ -49,7 +50,11 @@ export function validateGameState(
     text(saved.scenarioId, 'scenarioId', 80);
     integer(saved.scenarioVersion, 1, 100000, 'scenarioVersion');
     const scenario = getScenario(saved.scenarioId, saved.scenarioVersion);
-    const suits = isSuitScenario(scenario);
+    const current = isSuitScenario(scenario);
+    const profession = saved.profession === undefined ? DEFAULT_PROFESSION : saved.profession;
+    requireValue(isProfession(profession) && (current || profession === DEFAULT_PROFESSION), 'profession');
+    const owns = (kind: string) => !!definitions[kind] && (current
+        ? availableTo(definitions[kind], profession) : !suitCard(kind));
     let s: GameState = saved;
     if (schemaVersion === 5) {
         const { permanentRelics } = saved;
@@ -164,7 +169,7 @@ export function validateGameState(
     if (['map', 'battle', 'rest', 'rewards'].indexOf(s.phase) >= 0)
         requireValue(Array.isArray(s.discoveryPool), 'expedition discovery pool');
     if (s.discoveryPool !== undefined) {
-        list(s.discoveryPool, 200, 'discovery pool');
+        list(s.discoveryPool, Math.max(200, Object.keys(definitions).length), 'discovery pool');
         requireValue(
             new Set(s.discoveryPool).size === s.discoveryPool.length &&
                 s.discoveryPool.every(
@@ -172,9 +177,12 @@ export function validateGameState(
                 ),
             'discovery pool references'
         );
-        if (suits && (extractionMap || expeditionMap)) {
-            requireValue(s.discoveryPool.length === SUIT_POOL.length &&
-                s.discoveryPool.every(kind => SUIT_POOL.indexOf(kind) >= 0), 'four-suit rewards');
+        if (current) {
+            const offered = new Set(s.discoveryPool);
+            requireValue(s.discoveryPool.every(kind => owns(kind) &&
+                (!suitCard(kind) || SUIT_POOL.indexOf(kind) >= 0)), 'profession reward pool');
+            if (extractionMap || expeditionMap)
+                requireValue(SUIT_POOL.every(kind => !owns(kind) || offered.has(kind)), 'profession printed rewards');
         }
         if (expeditionMap || extractionMap)
             requireValue(
@@ -188,7 +196,7 @@ export function validateGameState(
             new Set(s.fistUnlocks).size === s.fistUnlocks.length &&
                 s.fistUnlocks.every(
                     (kind) =>
-                        definitions[kind]?.role === 'normal' &&
+                        owns(kind) && definitions[kind]?.role === 'normal' &&
                         definitions[kind].fist?.type === 'finisher'
                 ),
             'run finisher unlocks'
@@ -239,13 +247,13 @@ export function validateGameState(
                 Object.prototype.hasOwnProperty.call(definitions, card.kind),
             'card kind'
         );
-        if (definitions[card.kind].role !== 'supply')
-            requireValue(!!suitCard(card.kind) === suits, 'deck profession');
+        if (!temporary || !card.temporary || definitions[card.kind].role !== 'temporary')
+            requireValue(owns(card.kind), 'deck profession');
         if (temporary) {
             flag(card.temporary, 'temporary');
             requireValue(definitions[card.kind].role !== 'supply', 'supply in battle');
             if (card.origin !== undefined) requireValue(owned.has(card.origin), 'card origin');
-            if (suits) {
+            if (current) {
                 requireValue(card.temporary ? card.origin === undefined :
                     card.origin === card.id && ownedKinds.get(card.id) === card.kind, 'suit combat card');
             }
@@ -329,7 +337,7 @@ export function validateGameState(
         const pool = s.discoveryPool ?? [];
         const stock = (cards: readonly CardKind[]) =>
             cards.length > 0 && new Set(cards).size === cards.length &&
-            cards.every((kind) => definitions[kind]?.role === 'supply');
+            cards.every((kind) => owns(kind) && definitions[kind]?.role === 'supply');
         const combat = (cards: readonly CardKind[]) =>
             cards.length > 0 &&
             new Set(cards).size === cards.length &&
@@ -398,6 +406,7 @@ export function validateGameState(
         schemaVersion: GAME_STATE_VERSION,
         scenarioId: s.scenarioId,
         scenarioVersion: s.scenarioVersion,
+        ...(current ? {profession} : {}),
         seed: s.seed,
         randomState: s.randomState,
         nextId: s.nextId,

@@ -1,4 +1,45 @@
+import { isProfession, canChooseCardSuit } from '/shared/professions.js';
+import {
+    isOwnerPath,
+    isCustomSuitPath,
+    suitValue,
+    suitOptions,
+    suitKey,
+    cardGroup,
+    followCard,
+    inGroup,
+    cardRows,
+    ownerName,
+} from './card-ownership.js';
 import { startLayoutDrag } from './card-layout.js';
+import {
+    professionPage,
+    professionAction,
+    professionEdit,
+    refreshProfession,
+    professionSearch,
+    library,
+    refreshLibrary,
+    clearCatalog,
+} from './four-suit.js';
+import {
+    journeyPage,
+    bestiaryPage,
+    lineupsPage,
+    worldSearch,
+    currentAction,
+    currentEdit,
+    refreshCurrent,
+} from './current-world.js';
+import {
+    inspectorPage,
+    selectConfig,
+    refreshInspector,
+    inspectorEdit,
+    inspectorAction,
+    inspectorSearch,
+} from './inspector.js';
+import { showBuild, buildDialog, checkProject } from './studio-sync.js';
 import {
     $,
     all,
@@ -39,9 +80,7 @@ import {
     refreshCards,
     selectCard,
     resetFilter,
-    typeOptions,
     current,
-    trialDialog,
 } from './cards.js';
 import { templatesPage, picture } from './faces.js';
 import {
@@ -67,9 +106,7 @@ import {
     cardSearchValues,
     sourceFor,
 } from './value-fields.js';
-import { recipesPage, recipeAction, refreshRecipe } from './recipes.js';
 import { rewardsPage, rewardAction, rewardEdit, refreshRewards } from './rewards.js';
-import { enemyPage, encountersPage, enemyAction, enemyEdit, refreshEnemies } from './encounters.js';
 import {
     authorPages,
     authorAction,
@@ -92,42 +129,59 @@ import {
 } from './world.js';
 
 const pages = {
-    cards: ['卡牌', 'cards', cardPage],
-    supplies: ['物资卡', 'supply', cardPage],
-    rewards: ['牌组与奖励', 'rewards', rewardsPage],
-    recipes: ['配方', 'recipes', recipesPage],
-    enemies: ['怪物', 'skull', enemyPage],
-    encounters: ['遭遇', 'cross', encountersPage],
+    profession: ['卡牌库', 'cards', professionPage],
+    journey: ['角色与探索', 'star', journeyPage],
+    bestiary: ['怪物', 'skull', bestiaryPage],
+    lineups: ['遭遇', 'cross', lineupsPage],
+    config: ['全部配置', 'sliders', inspectorPage],
     camp: ['营地', 'camp', campPage],
-    chapter: ['章节', 'chapter', chapterPage],
     extraction: ['地图', 'map', mapPage],
+    chapter: ['房间', 'chapter', chapterPage],
+    supplies: ['物资卡', 'supply', cardPage],
+    rewards: ['奖励', 'rewards', rewardsPage],
     limits: ['规则', 'sliders', limitsPage],
-    templates: ['模板', 'grid', templatesPage],
     ...authorPages,
+    templates: ['模板', 'grid', templatesPage],
+    cards: ['卡牌库', 'layers', cardPage],
 };
 const isCard = () => ui.page === 'cards' || ui.page === 'supplies';
-const pathFor = (key) => (key === 'cards' ? '/' : '/' + key);
-const pageFromLocation = () => {
+const pathFor = (key) =>
+    ({ profession: '/', cards: '/archive', bestiary: '/enemies', lineups: '/encounters' })[key] ??
+    '/' + key;
+function pageFromLocation() {
     const query = new URLSearchParams(location.search);
     const key = location.pathname.slice(1) || query.get('page');
-    return Object.hasOwn(pages, key) ? key : 'cards';
-};
-function chrome() {
+    const page =
+        {
+            cards: 'profession',
+            'four-suit': 'profession',
+            archive: 'cards',
+            enemies: 'bestiary',
+            encounters: 'lineups',
+        }[key] ?? key;
+    return Object.hasOwn(pages, page) ? page : 'profession';
+}
+function navigation() {
+    if ($('.workshop-nav').children.length) return;
     $('.workshop-nav').innerHTML =
         Object.entries(pages)
+            .filter(([key]) => !['cards', 'supplies'].includes(key))
             .map(
                 ([key, [title, symbol]]) =>
                     `<a href="${pathFor(key)}" data-page="${key}">${icon(symbol, 17)}<span>${title}</span></a>`
             )
             .join('') + '<div id="proofread"></div>';
+}
+function chrome() {
+    navigation();
     $('#toolbar').innerHTML =
         `<button id="quick-find" data-action="find" aria-label="全局搜索">${icon('search')}<span>搜索内容…</span><kbd>Ctrl K</kbd></button>
-        <div class="toolbar-right"><button id="save-state" data-action="review" title="查看更改和校验结果" aria-live="polite"></button>
+        <div class="toolbar-right"><button id="build-state" data-action="build-info"></button><button id="save-state" data-action="review" title="查看更改和校验结果" aria-live="polite"></button>
         <div class="edit-tools">
             ${item('undo', '撤销 Ctrl Z', 'id="undo" data-action="undo"')}
             ${item('redo', '重做 Ctrl Y', 'id="redo" data-action="redo"')}
             ${item('reload', '重新载入项目', 'id="reload" data-action="reload"')}
-        </div><button id="play" class="btn outline" data-action="play">${icon('play', 16)}<span>试玩</span></button>
+        </div><button id="play" class="btn outline" data-action="play">${icon('play', 16)}<span>运行游戏</span></button>
         <button id="save" class="btn primary" data-action="save">${icon('save')}<span>保存</span><kbd>Ctrl S</kbd></button></div>`;
 }
 function status() {
@@ -142,7 +196,8 @@ function status() {
             ? problems + ' 个问题'
             : n
               ? n + ' 张表待保存'
-              : '已同步';
+              : '无待保存修改';
+    showBuild();
     $('#save-state').innerHTML = `<i></i><span>${label}</span>${icon('down', 13)}`;
     $('#save-state').className = problems ? 'error' : n ? 'pending' : '';
     $('#save-state').setAttribute('aria-label', label + '，查看更改记录');
@@ -157,8 +212,8 @@ function status() {
             (direction === 'undo' ? ' · Ctrl Z' : ' · Ctrl Y');
     }
     $('#play').disabled = busy || !!problems;
-    $('#play span').textContent = n ? '试玩草稿' : '试玩';
-    $('#play').title = '用当前数据打开真实游戏，不写项目和存档';
+    $('#play span').textContent = '运行游戏';
+    $('#play').title = '使用当前配置从营地运行，隔离玩家存档';
     $('#save').disabled = busy || !n || !!problems;
     $('#save').title = '保存到项目 · Ctrl S';
     $('#reload').disabled = ui.saving;
@@ -178,14 +233,18 @@ function status() {
             work.dirty.some(
                 (t) =>
                     t === key ||
-                    (t === 'cards' && ['supplies', 'recipes', 'rewards'].includes(key)) ||
-                    (t === 'encounters' && key === 'enemies')
+                    ui.registry?.[t]?.page === key ||
+                    (key === 'journey' && ['camp-presentation', 'four-suit-cards'].includes(t)) ||
+                    (key === 'lineups' && ['suit-enemies', 'suit-traits'].includes(t)) ||
+                    (t === 'cards' &&
+                        ['profession', 'journey', 'supplies', 'rewards'].includes(key))
             )
         );
     }
 }
 function render(reset = false) {
     if (!ui.ready) return;
+    navigation();
     const scrolls = new Map(
         reset
             ? []
@@ -199,9 +258,12 @@ function render(reset = false) {
     main.setAttribute('aria-busy', 'false');
     sourceFor();
     preparePreview();
-    main.innerHTML = pages[ui.page][2]();
+    main.innerHTML = isCard() ? cardPage(library()) : pages[ui.page][2]();
 
-    if (isCard()) refreshCards();
+    if (isCard()) {
+        refreshCards();
+        refreshLibrary();
+    }
     for (const el of all('[data-scroll]')) {
         const pos = scrolls.get(el.dataset.scroll);
         if (pos) [el.scrollTop, el.scrollLeft] = pos;
@@ -234,22 +296,110 @@ function render(reset = false) {
         ui.focusNew = false;
     }
     for (const el of all('.workshop-nav a')) {
-        if (el.dataset.page === ui.page) el.setAttribute('aria-current', 'page');
+        if (el.dataset.page === (isCard() ? 'profession' : ui.page))
+            el.setAttribute('aria-current', 'page');
         else el.removeAttribute('aria-current');
     }
     for (const key of work.locked)
         for (const el of all(`[data-bind^="${key}."]`)) el.disabled = true;
     status();
 }
+function currentAddress() {
+    if (ui.page === 'profession' || isCard()) {
+        const card =
+            ui.page === 'profession'
+                ? ui.suitPrint === 'plus'
+                    ? 'suit_' + ui.suitCode.toLowerCase() + '_plus'
+                    : ui.suitCode
+                : current()?.id;
+        if (!card) return '/';
+        return '/?' + new URLSearchParams({ card, profession: ui.profession, group: ui.suitGroup });
+    }
+    const path = pathFor(ui.page);
+    return ui.profession === 'warrior' &&
+        ['templates', 'journey', 'rewards', 'theme', 'artwork', 'motion'].includes(ui.page)
+        ? path + '?profession=warrior'
+        : path;
+}
 function navigate(page, target = '', push = true) {
     if (!Object.hasOwn(pages, page) || !ui.ready || ui.saving) return;
+    const query = new URLSearchParams(location.search);
+    if (!push && isProfession(query.get('profession'))) ui.profession = query.get('profession');
+    if (!push && !target && ['profession', 'cards', 'supplies'].includes(page))
+        target = query.get('card') ?? '';
+    let selected, group;
+    if (['profession', 'cards', 'supplies'].includes(page)) {
+        const requested = target.startsWith('group/')
+            ? target.slice(6)
+            : !push
+              ? query.get('group')
+              : null;
+        const code = target
+            .replace(/^suit_/, '')
+            .replace(/_plus$/, '')
+            .toUpperCase();
+        selected =
+            work.data.cards.cards.find((c) => c.id === target) ??
+            work.data['four-suit-cards'].find((c) => c.code === code);
+        group =
+            ['all', 'shared', 'stock'].includes(requested) || isProfession(requested)
+                ? requested
+                : page === 'supplies'
+                  ? 'stock'
+                  : page === 'cards'
+                    ? selected
+                        ? cardGroup(selected)
+                        : 'warrior'
+                    : 'all';
+        if (!selected && group !== 'all') selected = cardRows().find((row) => inGroup(row, group));
+        if (selected) {
+            page = selected.code ? 'profession' : selected.role === 'supply' ? 'supplies' : 'cards';
+            if (selected.code) target = target.endsWith('_plus') ? target : selected.code;
+            else target = selected.id;
+        }
+    }
     if ($('#modal').open) $('#modal').close();
     endGroup();
     ui.drawer = false;
     stopPreview();
     ui.page = page;
-    if (!push && isCard() && !target)
-        target = new URLSearchParams(location.search).get('card') ?? '';
+    if (page === 'profession' || isCard()) {
+        clearCatalog(group);
+        const row = selected ?? work.data['four-suit-cards'].find((c) => c.code === ui.suitCode);
+        if (row) followCard(row, group);
+    }
+    if (
+        target.startsWith('camp-presentation.warrior.') ||
+        target.startsWith('rewards.grades.battle.scarce')
+    )
+        ui.profession = 'warrior';
+    if (
+        /^(camp-presentation\.magician|starting-relics|suit-expedition\.(rareOffer|bossRareChance))\./.test(
+            target
+        )
+    )
+        ui.profession = 'magician';
+    if ((page === 'journey' || page === 'templates') && ['magician', 'warrior'].includes(target))
+        ui.profession = target;
+    if (page === 'profession') {
+        const code = target || (!push && new URLSearchParams(location.search).get('card'));
+        if (code) {
+            ui.suitCode = String(code)
+                .replace(/^suit_/, '')
+                .replace(/_plus$/, '')
+                .toUpperCase();
+            ui.suitPrint = String(code).endsWith('_plus') ? 'plus' : 'base';
+            ui.suitQuery = ui.suitFilter = ui.suitType = ui.suitGrade = '';
+        }
+    }
+    if (page === 'bestiary' && target) {
+        ui.suitMonster = target;
+        ui.monsterQuery = ui.monsterTier = '';
+    }
+    if (page === 'lineups' && target && !target.includes('.')) ui.lineup = target;
+    if ((page === 'journey' || page === 'lineups') && target.includes('.')) ui.jumpField = target;
+    if (page === 'config')
+        selectConfig(target || (!push && new URLSearchParams(location.search).get('table')));
     authorTarget(page, target);
     if (isCard()) {
         resetFilter();
@@ -258,9 +408,6 @@ function navigate(page, target = '', push = true) {
         ui.revealCard = true;
         const i = work.data.cards.cards.findIndex((c) => c.id === target);
         if (i !== -1) selectCard(i);
-    } else if (page === 'enemies' && work.data.enemies.plans[target]) {
-        ui.enemy = target;
-        ui.enemyTab = 'active';
     } else if (page === 'chapter' && Object.hasOwn(work.data.chapter.nodes, target)) {
         ui.room = target;
         ui.chapterTab = 'rooms';
@@ -271,17 +418,14 @@ function navigate(page, target = '', push = true) {
         ui.pool = target;
         ui.rewardFilter = 'all';
         ui.rewardSearch = '';
-    } else if (page === 'recipes' && target)
-        ui.recipe = Math.max(
-            0,
-            work.data.cards.recipes.findIndex((r) => r.id === target)
-        );
-    else if (
+    } else if (
         page === 'camp' &&
         ['entryTiers', 'relics', 'skills', 'tasks', 'dialogue'].includes(target)
     )
         ui.campTab = target;
-    if (push && pageFromLocation() !== page) history.pushState(null, '', pathFor(page));
+    if (page === 'rewards' && !['rules', 'supply'].includes(ui.pool)) ui.pool = 'rules';
+    if (push && location.pathname + location.search !== currentAddress())
+        history.pushState(null, '', currentAddress());
     render(true);
     if (!push) {
         const tab = new URLSearchParams(location.search).get('tab');
@@ -291,11 +435,14 @@ function navigate(page, target = '', push = true) {
 }
 function updateLive(input) {
     refreshValueFields();
+    if (ui.page === 'profession') return refreshProfession(input);
+    if (ui.page === 'config') return refreshInspector(input);
+    if (['journey', 'bestiary', 'lineups'].includes(ui.page)) return refreshCurrent(input);
     if (authorRefresh(input)) return;
-    if (isCard()) refreshCards(false);
-    else if (ui.page === 'recipes') refreshRecipe();
-    else if (ui.page === 'rewards') refreshRewards(input);
-    else if (['enemies', 'encounters'].includes(ui.page)) refreshEnemies();
+    if (isCard()) {
+        refreshCards(false);
+        refreshLibrary();
+    } else if (ui.page === 'rewards') refreshRewards(input);
     else refreshWorld();
 }
 let timer,
@@ -335,22 +482,26 @@ async function load(recover = false) {
     status();
     try {
         const [snapshot, info, paintings, craft, authoring] = await Promise.all([
-            request('/api/workshop'),
+            request('/api/studio'),
             request('/api/status'),
             request('/shared/ui-art.json').catch(() => null),
             request('/shared/craft-art.json').catch(() => null),
             request('/api/authoring'),
         ]);
         const local = recover && cachedDraft();
+        ui.registry = info.registry;
+        ui.generation = info.generation;
+        for (const [key, meta] of Object.entries(info.registry)) tables[key] = meta.title;
+        ui.build = info.build;
+        ui.interfaceImages = info.interfaceImages;
+        ui.disconnected = false;
+        ui.conflict = false;
         const selectedId = ui.ready && isCard() ? current()?.id : null;
         install(snapshot);
         ui.art = { paintings, craft };
         ui.authoring = authoring;
         ui.actorIds = info.actorIds;
         ui.gameBuilt = info.gameBuilt;
-        ui.enemy = work.data.enemies.plans[ui.enemy]
-            ? ui.enemy
-            : Object.keys(work.data.enemies.plans)[0];
         ui.room = work.data.chapter.nodes[ui.room] ? ui.room : work.data.extraction.battleRooms[0];
         ui.card = Math.max(
             0,
@@ -368,11 +519,13 @@ async function load(recover = false) {
                 });
                 if (work.dirty.length) {
                     notice('已恢复本标签页的草稿，可撤销。');
-                    render();
+                    // Draft-only records do not exist until the recovery merge has completed.
+                    navigate(pageFromLocation(), selectedId ?? '', false);
                     verify();
                 } else refreshDirty();
             }
         } else refreshDirty();
+        if (info.issues?.length) ui.issues = info.issues;
         if (!paintings || !craft) notice('部分插画图集暂时不可用，可重新载入。', true);
     } catch (error) {
         if (!ui.ready)
@@ -392,7 +545,10 @@ async function save() {
     status();
     try {
         const names = await saveChanges();
-        notice('已保存 ' + names.map((k) => tables[k]).join('、') + '，已备份原文件。');
+        notice(
+            '已保存并备份 ' + names.map((k) => tables[k]).join('、') + '。普通 Web 游戏需重新导出。'
+        );
+        ui.build = { state: 'outdated' };
         render();
         return true;
     } catch (error) {
@@ -404,26 +560,20 @@ async function save() {
     } finally {
         ui.saving = false;
         status();
+        void checkProject(render, status);
     }
 }
-async function play(enemy, hand) {
+async function play() {
     if (!ui.ready || ui.saving || ui.issues.length) return;
     $('#play').disabled = true;
     try {
-        const result = await request('/api/preview', 'POST', {
+        const result = await request('/api/studio/run', 'POST', {
             changes: changes(),
             seed: ui.seed,
-            enemy,
-            hand,
         });
-        ui.previewEnemy = enemy;
-        ui.previewHand = hand;
         $('#play-seed').value = ui.seed;
         $('#play-label').textContent =
-            (hand ? '试牌 · ' : '') +
-            (enemy ? work.data.encounters.enemies[enemy].title + ' · 首战单怪 · ' : '') +
-            (work.dirty.length ? '未保存草稿' : '已保存配置') +
-            ' · 不写存档';
+            '营地选角' + ' · ' + (work.dirty.length ? '未保存草稿' : '已保存配置') + ' · 不写存档';
         $('#game-frame').src = result.url;
         if (!$('#game-dialog').open) $('#game-dialog').showModal();
     } catch (error) {
@@ -437,7 +587,8 @@ function historyStep(direction) {
     if (ui.saving) return;
     const label = travel(direction);
     if (!label) return;
-    if (pageFromLocation() !== ui.page) history.replaceState(null, '', pathFor(ui.page));
+    if (location.pathname + location.search !== currentAddress())
+        history.replaceState(null, '', currentAddress());
     ui.revealCard = true;
     ui.drawer = false;
     render();
@@ -466,7 +617,7 @@ function mergeDialog(snapshot, merged) {
 }
 async function review() {
     if (ui.conflict) {
-        const snapshot = await request('/api/workshop');
+        const snapshot = await request('/api/studio');
         return mergeDialog(snapshot, reconcile(snapshot));
     }
     const issues = ui.issues
@@ -477,15 +628,16 @@ async function review() {
         .join('');
     const groups = diffView(work.base, work.data, work.dirty);
     const backups = '<code>temp/card-editor-backups/</code>';
-    const info = `<p class="hint">保存前自动备份到 ${backups}。试玩不会写入存档。修改物种、房间、卡牌或上限可能影响既有存档，发布前请重新构建。</p>`;
+    const info = `<p class="hint">保存前自动备份到 ${backups}。工坊运行不写入玩家存档。修改物种、房间、卡牌或上限可能影响既有存档，发布前请重新构建。</p>`;
     modal(
         '更改记录',
         `${issues ? `<ul class="issue-list">${issues}</ul>` : ''}${linksButton()}${groups || '<p>所有更改均已保存。</p>'}${info}`,
-        btn('备份', 'backups', 'clock') +
+        btn('构建状态', 'build-info', 'check') +
+            btn('备份', 'backups', 'clock') +
             btn('导入', 'import', 'external') +
             btn('导出', 'download', 'download') +
             btn('重新载入', 'reload', 'reload') +
-            (groups ? btn('保存并试玩', 'save-play', 'play', '', 'primary', disabled(issues)) : ''),
+            (groups ? btn('保存并运行', 'save-play', 'play', '', 'primary', disabled(issues)) : ''),
         'review-dialog'
     );
 }
@@ -501,7 +653,7 @@ function download() {
     setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 function find() {
-    const { cards, encounters, chapter, camp } = work.data;
+    const { cards, chapter, camp } = work.data;
     const display = cardSearchValues();
     const entries = [
         ...Object.entries(pages).map(([page, [title, symbol]]) => ({
@@ -510,21 +662,21 @@ function find() {
             page,
             group: '页面',
         })),
+        ...professionSearch(),
+        ...worldSearch(),
         ...cards.cards.map((c) => ({
             title: c.name,
             symbol: 'cards',
             card: c,
             key: c.id,
             page: c.role === 'supply' ? 'supplies' : 'cards',
-            group: '卡牌',
-            tags: [display(c).tag, display(c).summary, display(c).text].join(' '),
-        })),
-        ...Object.entries(encounters.enemies).map(([key, c]) => ({
-            title: c.title,
-            key,
-            page: 'enemies',
-            symbol: 'skull',
-            group: '怪物',
+            group: c.role === 'supply' ? '物资 · ' + ownerName(c) : ownerName(c),
+            tags: [
+                display(c).tag,
+                display(c).summary,
+                display(c).text,
+                suitOptions[suitKey(c)],
+            ].join(' '),
         })),
         ...Object.entries(chapter.nodes).map(([key, c]) => ({
             title: c.title,
@@ -545,16 +697,9 @@ function find() {
                     group: '营地',
                 }))
             ),
-        ...cards.recipes.map((c) => ({
-            title: c.id,
-            key: c.id,
-            page: 'recipes',
-            symbol: 'recipes',
-            group: '配方',
-            tags: c.products.map((r) => cards.cards.find((v) => v.id === r.card)?.name).join(' '),
-        })),
         ...numericSearch(),
         ...extraSearch(),
+        ...inspectorSearch(),
     ];
     const el = modal(
         '搜索内容',
@@ -628,25 +773,45 @@ function edit(input) {
     mutate(
         label,
         () => {
+            if (isCustomSuitPath(path)) {
+                put(path, suitValue(value));
+                if (isCard()) {
+                    ui.suitFilter = '';
+                    ui.suitQuery = '';
+                    ui.revealCard = true;
+                }
+                return;
+            }
+            if (isOwnerPath(path)) {
+                put(path, value);
+                const row = at(path.slice(0, path.lastIndexOf('.')));
+                if (!row.code) {
+                    if (canChooseCardSuit(row)) row.suit ??= null;
+                    else delete row.suit;
+                }
+                if (ui.page === 'profession' || isCard()) {
+                    followCard(row);
+                    ui.suitQuery = ui.suitFilter = '';
+                }
+                return;
+            }
+            if (ui.page === 'profession' && professionEdit(path, value)) return;
+            if (ui.page === 'config' && inspectorEdit(path, value)) return;
+            if (['journey', 'bestiary', 'lineups'].includes(ui.page) && currentEdit(path, value))
+                return;
             if (authorEdit(path, value, input)) return;
             if (isCard()) editCard(path, value);
             else if (ui.page === 'rewards') rewardEdit(path, value);
-            else if (['enemies', 'encounters'].includes(ui.page)) enemyEdit(path, value);
             else if (['camp', 'chapter', 'extraction', 'limits'].includes(ui.page))
                 worldEdit(path, value);
             else put(path, value);
         },
         structure ? null : path
     );
+    if ((isOwnerPath(path) || path.endsWith('.id')) && (ui.page === 'profession' || isCard()))
+        history.replaceState(null, '', currentAddress());
     if (structure) render();
     else {
-        if (path.startsWith('enemies.formationHealth.') || path.startsWith('encounters.weights.')) {
-            for (const peer of all('[data-bind]', $('#main')))
-                if (peer !== input && peer.dataset.bind === path) {
-                    peer.value = input.value;
-                    peer.toggleAttribute('data-modified', at(path) !== at(path, work.base));
-                }
-        }
         input.toggleAttribute(
             'data-modified',
             !path.startsWith('@') && at(path) !== at(path, work.base)
@@ -657,8 +822,7 @@ function edit(input) {
 }
 function searchInput(el) {
     ui[el.dataset.search] = el.value;
-    if (el.id === 'type-search') typeOptions();
-    if (isCard()) refreshCards(false, true);
+    if (isCard()) refreshLibrary();
     else updateLive();
 }
 function handleInput(e) {
@@ -674,20 +838,15 @@ document.addEventListener('compositionend', (e) => {
 });
 document.addEventListener('focusout', (e) => {
     if (e.target.dataset.bind) endGroup();
-    if (e.target.id === 'type-search' && !e.relatedTarget?.closest('#type-options'))
-        typeOptions('close');
 });
 document.addEventListener('pointerdown', (e) => {
     startLayoutDrag(e, () => {
         render();
         verify();
     });
-    if (e.target.closest('#type-options')) e.preventDefault();
-    if (!e.target.closest('.filter-group')) typeOptions('close');
 });
 
 async function click(e) {
-    if (e.target.id === 'type-search') return typeOptions();
     const el = e.target.closest('button,a,[data-action],[data-goto]');
     if (!el) return;
     if (el.matches('a[data-page]')) {
@@ -704,7 +863,7 @@ async function click(e) {
     if (el.id === 'reload-game') {
         if (!$('#play-seed').reportValidity()) return;
         ui.seed = Number($('#play-seed').value);
-        return play(ui.previewEnemy, ui.previewHand);
+        return play();
     }
     if (ui.saving) return;
     if (act === 'reload') {
@@ -732,8 +891,17 @@ async function click(e) {
         return;
     }
     if (setting) {
+        if (setting === 'mapMode') ui.mapFocus = '';
         if (setting === 'soundTab') stopPreview();
+        if (
+            setting === 'profession' &&
+            (ui.page === 'profession' || isCard()) &&
+            isProfession(ui.suitGroup)
+        )
+            clearCatalog(key);
         ui[setting] = key;
+        if (setting === 'profession' || setting === 'suitPrint')
+            history.replaceState(null, '', currentAddress());
         if (setting === 'pool') {
             ui.rewardSearch = '';
             ui.rewardFilter = 'all';
@@ -743,6 +911,26 @@ async function click(e) {
         return;
     }
     if (!act) return;
+    if (act === 'build-info') return buildDialog();
+    if (act.startsWith('suit-') || act.startsWith('current-') || act.startsWith('inspect-')) {
+        const handler = act.startsWith('suit-')
+            ? professionAction
+            : act.startsWith('inspect-')
+              ? inspectorAction
+              : currentAction;
+        if (await handler(act, key, el)) {
+            if (
+                act === 'suit-open' ||
+                act === 'suit-cycle' ||
+                act === 'suit-group' ||
+                act === 'suit-clear'
+            )
+                history.replaceState(null, '', currentAddress());
+            render();
+            verify();
+        }
+        return;
+    }
     if (act.startsWith('auth-')) {
         if (await authorAction(act, key, el)) {
             render();
@@ -752,19 +940,6 @@ async function click(e) {
     }
     if (act === 'undo' || act === 'redo') return historyStep(act);
     if (act === 'play') return play();
-    if (act === 'fight') return play(ui.enemy);
-    if (act === 'try-card') {
-        if (ui.issues.length) return review();
-        return trialDialog();
-    }
-    if (act === 'trial') {
-        const enemy = $('#trial-enemy').value,
-            extra = all('[data-trial-card]').map((el) => el.value);
-        ui.trials ??= {};
-        ui.trials[current().id] = { enemy, extra };
-        dialog.close();
-        return play(enemy, [current().id, ...extra.filter(Boolean)]);
-    }
     if (act === 'play-map') {
         ui.seed = ui.mapSeed;
         return play();
@@ -823,27 +998,7 @@ async function click(e) {
         return;
     }
     if (act === 'revert') {
-        // Monster plans, keyed formations and the encounter list may need to roll back together.
-        const related = key === 'enemies' ? 'encounters' : key === 'encounters' ? 'enemies' : null;
         const list = [key];
-        if (related && work.dirty.includes(related)) {
-            const test = { [related]: changes()[related] };
-            try {
-                await request('/api/validate', 'POST', { changes: test });
-            } catch (error) {
-                if (error.status !== 422) throw error;
-                dialog.close();
-                if (
-                    !(await confirmAction(
-                        '同时还原怪物与遭遇？',
-                        '仅还原所选表后，关联数据无法通过校验。两张表可一起还原，其他更改保留。',
-                        '一起还原'
-                    ))
-                )
-                    return;
-                list.push(related);
-            }
-        }
         mutate('还原' + tables[key], () => {
             for (const name of list) work.data[name] = copy(work.base[name]);
         });
@@ -860,6 +1015,8 @@ async function click(e) {
         return;
     }
     if (act === 'sample') {
+        if (work.data['four-suit-cards'].some((c) => c.code === key))
+            return navigate('profession', key);
         const card = work.data.cards.cards.find((c) => c.id === key);
         if (card) {
             navigate(card.role === 'supply' ? 'supplies' : 'cards', key);
@@ -868,17 +1025,17 @@ async function click(e) {
         }
         return;
     }
-    const handler = isCard()
-        ? cardAction
-        : ui.page === 'recipes'
-          ? recipeAction
-          : ui.page === 'rewards'
-            ? rewardAction
-            : ['enemies', 'encounters'].includes(ui.page)
-              ? enemyAction
+    const handler =
+        isCard() ||
+        (ui.page === 'profession' && ['add', 'add-kind', 'new-kind', 'add-supply'].includes(act))
+            ? cardAction
+            : ui.page === 'rewards'
+              ? rewardAction
               : worldAction;
     const result = await handler(act, key, el);
     if (result) {
+        if (['new-kind', 'duplicate', 'delete'].includes(act))
+            history.replaceState(null, '', currentAddress());
         ui.revealObject = [
             'create-entry',
             'create-enemy',
@@ -915,21 +1072,6 @@ document.addEventListener('keydown', (e) => {
         } else historyStep(key === 'y' || e.shiftKey ? 'redo' : 'undo');
         return;
     }
-    if (e.target.id === 'type-search') {
-        if (e.key === 'Escape') {
-            typeOptions('close');
-            e.preventDefault();
-        }
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            e.preventDefault();
-            typeOptions(e.key === 'ArrowDown' ? 1 : -1);
-        }
-        if (e.key === 'Enter' && !$('#type-options').hidden)
-            $(
-                '#type-options [aria-selected="true"],#type-options:not(:has([aria-selected="true"])) button:first-child'
-            )?.click();
-        return;
-    }
     if (e.target.id === 'search' && e.key === 'Enter') {
         e.preventDefault();
         $('#card-list .card-row')?.click();
@@ -952,7 +1094,11 @@ document.addEventListener('keydown', (e) => {
         ui.drawer = false;
         $('#main').classList.remove('drawer');
     }
-    if (!e.target.closest('input,textarea,select') && !cmd && isCard()) {
+    if (
+        !e.target.closest('input,textarea,select') &&
+        !cmd &&
+        (isCard() || ui.page === 'profession')
+    ) {
         if (e.key === '/') {
             e.preventDefault();
             $('#search')?.focus();
@@ -960,7 +1106,7 @@ document.addEventListener('keydown', (e) => {
         if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
             e.preventDefault();
             $(
-                '[data-action="cycle"][data-key="' + (e.key === 'ArrowLeft' ? -1 : 1) + '"]'
+                '[data-action="suit-cycle"][data-key="' + (e.key === 'ArrowLeft' ? -1 : 1) + '"]'
             )?.click();
         }
     }
@@ -977,5 +1123,10 @@ window.addEventListener('beforeunload', (e) => {
     }
 });
 window.addEventListener('popstate', () => navigate(pageFromLocation(), '', false));
+const poll = () => void checkProject(render, status);
+window.addEventListener('focus', poll);
+document.addEventListener('visibilitychange', poll);
+setInterval(poll, 12000);
+pageFromLocation();
 chrome();
 void load(true);

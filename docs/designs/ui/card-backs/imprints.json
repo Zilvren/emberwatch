@@ -1,0 +1,19 @@
+{
+    "seed": 17,
+    "port": 7472,
+    "defaultBack": "original",
+    "reviewOnly": true,
+    "wholeBack": true,
+    "choices": {
+        "original": { "code": "00", "name": "原版", "note": "游戏当前用图" },
+        "fan": { "code": "01", "name": "藏牌", "ink": "两扇叠牌", "space": "一张倾斜的空牌", "anchor": 0.5 },
+        "pinion": { "code": "02", "name": "翼间星", "ink": "两组羽翼", "space": "一颗四芒星", "anchor": 0.5 },
+        "arch": { "code": "03", "name": "回廊", "ink": "上下倒置的两段石廊", "space": "一只沙漏", "anchor": 0.5 }
+    },
+    "rounds": [["original","fan","pinion","arch"]],
+    "boards": ["pattern","sheet","sizes","layers","mobile"],
+    "paper": ["#1e2b42","#141d31","#101728"],
+    "stock": ["#172036","#293852","#455b77","#778da7","#a8b5c3","#dccaab","#9e7e59"],
+    "width": 1024,
+    "height": 1536
+}

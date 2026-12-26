@@ -24,7 +24,7 @@ test('the workshop checks card identity, all four distributions and progression 
     assert.ok(validateSuitData(data).includes('rareOffer'));
 });
 
-test('numeric drafts, conflicts and backups stay inside the four-suit working copy', async (t) => {
+test('the four-suit API shares full validation and backup history with the unified workshop', async (t) => {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'the-end-suit-numeric-'));
     const backupDirectory = path.join(work, 'backups');
     for (const key of names)
@@ -63,10 +63,15 @@ test('numeric drafts, conflicts and backups stay inside the four-suit working co
     assert.equal((await save({ [key]: edit })).status, 409);
     result[key].catalog.startingHealth = 5;
     assert.equal((await save({ [key]: result[key] })).status, 422);
-    result['four-suit-cards'].catalog[0].name = 'change';
+    result['four-suit-cards'].catalog[0].name = '';
     assert.equal((await save({ 'four-suit-cards': result['four-suit-cards'] })).status, 422);
     assert.equal((await save({ outside: { catalog: 1 } })).status, 400);
-    assert.equal(fs.readdirSync(path.join(backupDirectory, 'four-suit')).length, 2);
+    assert.equal(fs.readdirSync(backupDirectory).length, 2);
+    const history=await (await fetch(base+'/api/backups')).json();
+    assert.deepEqual(history[0].names.sort(),['four-suit-cards','suit-expedition']);
+    result['four-suit-cards'].catalog[0].name='起手打击';
+    assert.equal((await save({'four-suit-cards':result['four-suit-cards']})).status,200);
+    assert.equal((await (await fetch(base+'/api/workshop')).json())['four-suit-cards'].catalog[0].name,'起手打击');
     assert.equal(JSON.parse(fs.readFileSync(path.join(work, key + '.json'))).startingHealth, 76);
 });
 

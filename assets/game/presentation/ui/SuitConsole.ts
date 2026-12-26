@@ -1,3 +1,4 @@
+import { activeEffects } from '../../core/state/SuitState';
 import { inkColor, pigment } from '../Palette';
 import { BlockInputEvents, Button, Color, Graphics, Label, Node, UITransform } from 'cc';
 import { SUITS, suitCard } from '../../core/content/SuitCards';
@@ -148,6 +149,13 @@ export class SuitConsole {
     get blocked(): boolean {
         return !!this.modal;
     }
+    get dialog(): Node | null { return this.modal; }
+    cancel(): void {
+        if (this.help) return this.hideHelp();
+        const allowed = this.amountDraft ? ['amount:0', 'cancel'] : ['cancel', 'skip'];
+        const option = this.visibleChoice?.options.find(item => allowed.indexOf(item.id) >= 0);
+        if (option) this.choose(option.id);
+    }
     private closeModal(): void {
         if (this.modal?.isValid) {
             this.modal.active = false;
@@ -159,25 +167,17 @@ export class SuitConsole {
     }
     private onKey = (event: KeyboardEvent): void => {
         if (!this.blocked || !this.screen.activeInHierarchy || event.repeat) return;
-        if (event.key === 'Escape' && this.help) this.hideHelp();
+        if (event.key === 'Escape') this.cancel();
         else if (this.amountDraft) {
             if (event.key === 'Enter') this.confirmAmount();
-            else if (event.key === 'Escape') {
-                const option = this.visibleChoice?.options.find(
-                    (item) => item.id === 'amount:0' || item.id === 'cancel'
-                );
-                if (option) this.choose(option.id);
-            } else if (/^[0-9]$/.test(event.key)) this.editAmount(event.key);
+            else if (/^[0-9]$/.test(event.key)) this.editAmount(event.key);
             else if (event.key === 'Backspace') this.editAmount('back');
             else if (event.key === 'Delete') this.editAmount('clear');
         } else {
             const options = this.visibleChoice?.options;
-            const option =
-                event.key === 'Escape'
-                    ? options?.find((item) => item.id === 'cancel' || item.id === 'skip')
-                    : /^[0-9]$/.test(event.key)
-                      ? options?.[event.key === '0' ? 9 : Number(event.key) - 1]
-                      : null;
+            const option = /^[0-9]$/.test(event.key)
+                ? options?.[event.key === '0' ? 9 : Number(event.key) - 1]
+                : null;
             if (option) this.choose(option.id);
         }
         event.preventDefault();
@@ -200,7 +200,7 @@ export class SuitConsole {
     render(game: GameReadModel, suspended: boolean): void {
         this.suspended = suspended;
         const b = game.battle,
-            suit = b?.suit;
+            suit = activeEffects(b);
         // Keep the top-left compass panel hidden; only interactive card-choice modals remain active.
         this.panel.active = false;
         if (!b || !suit || suspended) {
@@ -211,7 +211,7 @@ export class SuitConsole {
         const key = [game.revision, b.turn, b.enemy, suit.face, suit.lit.join('')].join('/');
         if (key !== this.key) {
             this.key = key;
-            this.updateDial(suit);
+            if (b.suit) this.updateDial(suit);
         }
         const choice = suit.choice;
         if (!choice && !this.help) this.closeModal();

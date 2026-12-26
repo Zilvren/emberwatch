@@ -56,20 +56,23 @@ module.exports = async function checkAudio(page, url, controls) {
         await idle();
         await page.waitForTimeout(350);
     };
-    await page.goto(url + '?campaign=classic&seed=8&save=off');
+    await page.goto(url + '?seed=17&save=off');
     await idle();
     await page.mouse.click(8, 8);
     await click('camp-gate');
+    await click('camp-class-confirm');
     await click('entry-confirm');
     await click('enter-b0-n7');
-    // Seed 8 takes the unknown node next to the start, then the first moth encounter.
-    for (let i = 0; i < 2 && (await state()).phase === 'rewards'; i++) await click('rewards-done');
+    for(let i=0;i<2 && (await state()).rewards;i++) {
+        await click('reward-select-0');
+        await click('discover-confirm');
+    }
     await click('enter-b0-n6');
     await settle();
     const opened = await snapshot();
     const openingDraws = played(opened, 'draw');
     assert(opened?.context === 'running', 'Audio context was not running');
-    assert((await state()).battle?.enemy === 'ash-moth', 'Seed did not enter the moth encounter');
+    assert.match((await state()).battle?.enemy ?? '',/^s[0-9]+$/,'Expected an opening encounter');
     assert(
         openingDraws.length === (await state()).battle.hand.length,
         'The opening deal did not play one page turn per card'

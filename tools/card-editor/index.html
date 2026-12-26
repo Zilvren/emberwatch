@@ -15,10 +15,11 @@
         <link rel="stylesheet" href="/pages.css" />
         <link rel="stylesheet" href="/author.css" />
         <link rel="stylesheet" href="/bindings.css" />
+        <link rel="stylesheet" href="/four-suit.css" />
     </head>
     <body>
         <header class="topbar">
-            <a class="brand" href="/" data-page="cards" aria-label="The end 内容工坊首页">
+            <a class="brand" href="/" data-page="profession" aria-label="The end 内容工坊首页">
                 <svg
                     viewBox="0 0 44 44"
                     width="40"
@@ -38,7 +39,6 @@
                 </svg>
                 <strong>THE END</strong><span>内容工坊</span>
             </a>
-            <a href="/four-suit" class="btn subtle" target="_blank" rel="noopener">四面骰 · 调参</a>
             <div id="toolbar"></div>
         </header>
         <nav class="workshop-nav" aria-label="工坊页面"></nav>
@@ -48,18 +48,34 @@
         </main>
         <div id="notice" role="status" aria-live="polite" hidden></div>
         <dialog id="modal" aria-labelledby="modal-title"></dialog>
-        <dialog id="game-dialog" aria-label="原生游戏试玩">
+        <dialog id="game-dialog" aria-label="当前游戏">
             <header>
-                <h2>游戏试玩</h2>
+                <h2>当前游戏</h2>
                 <span id="play-label"></span>
                 <label class="seed"
                     >种子<input id="play-seed" type="number" min="1" max="4294967295" value="17"
                 /></label>
                 <button id="reload-game" class="btn subtle">重新开局</button>
-                <button id="close-game" class="btn primary">结束试玩</button>
+                <button id="close-game" class="btn primary">返回工坊</button>
             </header>
-            <iframe id="game-frame" title="游戏试玩" allow="autoplay; fullscreen"></iframe>
+            <iframe id="game-frame" title="当前游戏" allow="autoplay; fullscreen"></iframe>
         </dialog>
-        <script type="module" src="/editor.js"></script>
+        <script type="module">
+            // A pre-upgrade server can still be serving this page from disk. It lacks the new APIs.
+            const oldServer =
+                location.port === '7460' &&
+                !(await fetch('/api/status', { cache: 'no-store' }).then((r) => r.json())).registry;
+            if (oldServer) {
+                const next = new URL(location.href);
+                next.port = '7461';
+                location.replace(next);
+            } else {
+                const style=document.createElement('link');
+                style.rel='stylesheet';
+                style.href='/resources.css';
+                document.head.append(style);
+                await import('/editor.js');
+            }
+        </script>
     </body>
 </html>

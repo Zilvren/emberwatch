@@ -2,7 +2,7 @@ import { canChallengeBossAtCurrentNode, canExtractAtCurrentNode, isNodeCleared, 
 import { CardSet } from '../content/ContentRegistry';
 import rewardTable from '../../../config/gameplay/rewards.json';
 import limits from '../../../config/gameplay/limits.json';
-import { ASHEN_LABYRINTH_SCENARIO, currentNodeId, hasId, nodeDefinition, nodeTitle, playerMaxHealth } from '../content/GameScenario';
+import { FOUR_SUIT_SCENARIO, currentNodeId, hasId, nodeDefinition, nodeTitle, playerMaxHealth } from '../content/GameScenario';
 import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, generateAshenLabyrinthMap, nextMapNodes } from '../content/ExpeditionMap';
 import {
     adjacentEdges,
@@ -202,7 +202,7 @@ export class ExplorationRules {
                 return this.feedback.result(false, say('missingRelic'));
         }
         const extraction =
-            this.state.scenario.id === ASHEN_LABYRINTH_SCENARIO.id
+            this.state.scenario.id === FOUR_SUIT_SCENARIO.id
                 ? createExtractionProgress(
                       generateExtractionMap(extractionStageSeed(this.state.seed, this.state.day, 1)),
                       1

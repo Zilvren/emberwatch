@@ -2,6 +2,8 @@
 
 2026-12-20（北京时间） · Pink/Cocos Web Desktop · `codex/four-suit-rebuild` · V2.15 职业规则已实装，数值及最终美术待真人试玩。基线为 `origin/main` 的 `5a7e1ea`。归档于 `viking://~/resources/projects/the-end/designs/four-suit-rebuild.md`。
 
+2026-12-26 更新 · 本文描述魔术师。战士与魔术师共用同一款游戏和两种基础牌，选角与职业边界见[职业系统](professions.md)。旧章入口已经移除。卡牌库、角色、怪物、地图及共用配置统一由[内容工坊](../card-editor-usage.md)管理。
+
 ## 这次谁决定了什么
 
 | 来源 | 本版采用的决定 |
@@ -34,7 +36,7 @@
 - **再看罗盘。** 每回合自然掷骰从四色等概率取得结果，重复面保持灯位。46 提前开奖使用同一正式掷骰通道。主动向前只经过未亮的花色，回拨只切换已亮面。四灯齐亮后再次正式掷骰或向前才结算满轮，回复 1 体力并抽 1 张。起手罗盘从抽牌堆额外抽 1 张与实际骰面相同的牌，再普通抽五张，技能「先机」另算。手牌容量为 10。
 - **混色轮转**利用异色连打、30、48、49、52 和 54 形成满轮飞轮。原生无花色牌未染色时没有花色标志，也跳过当令、异色与同花色计数。**染牌**改变具体牌的有效花色，可以为无花色基础牌或奖励牌临时赋予花色，只有主动打出的已染色当令牌计入 12、16、31、50 的收益。**底池押注**的 17 张奖励牌均为无花色，以真实筹码收入、兑现、共同赌单和改运组成独立引擎。67、69 入局需要确认，组件获得筹码收益后普通当令与亮灯引擎停用，正式开奖继续工作。16 张通用牌也为无花色。
 - **先预览再支付。** 35 Joker 和 11 败局反扑的双模式在支付前选择，08 根据真实灯位预览群伤，21 根据真实染色预览格挡。条件光效只对应牌自身已满足的当令效果，染色状态及当令联动资格继续通过牌面标志提示。03、23 可自选兑现本金，59 实际发放收入后自选金额。赌单显示所押花色、本金、预计返还、39 次数和 10 命中追击。64、70、18 使用锁定的选择及真实剩余资源。72 预留真实候选再逐张执行。全部选择由可恢复的任务栈负责。允许成熟薄牌循环。
-- **奖励。** 发现池只放四面骰未升级的 72 张。普通战斗和探索按地区深度在 8% 到 25% 的端点之间插值，判定整组奖励是否含一张金牌，首领战默认确保一张金牌供下层使用。物资池单独抽取。拳法、菜刀合成和镇静留在以前的章节。
+- **奖励。** 魔术师的发现池只放四面骰未升级的 72 张。普通战斗和探索按地区深度在 8% 到 25% 的端点之间插值，判定整组奖励是否含一张金牌，首领战默认确保一张金牌供下层使用。物资池单独抽取。战士另有旧卡奖励池，包含拳法与武器。旧章节和旧合成入口保持关闭。
 - **以真实读数调整。** 08 单体 14/18，三灯起群伤 18/22；21 染色后格挡 11/15。54 为 2→1 费，并且仅由这次额外推进实际完成满轮时补抽。39 绑定当前赌单，10 的命中群伤随真实赌单登记，59 增加可用本金。29 的每段减伤、44 的跨回合留牌和 47 的体力债务均按实际事件保存与恢复。
 
 ## 怪物与压力
@@ -57,10 +59,10 @@
 | 数值、怪物及机制 | [suit-expedition.json](../../assets/config/gameplay/suit-expedition.json)、[suit-enemies.json](../../assets/config/gameplay/suit-enemies.json)、[suit-traits.json](../../assets/config/gameplay/suit-traits.json) |
 | 体力、日常费用及技能 | [limits.json](../../assets/config/gameplay/limits.json)、[camp.json](../../assets/config/gameplay/camp.json)。紧急和低投入档另看四面骰探索表 |
 | 玩法边界 | `assets/game/core/SurvivalGame.ts` 绑定模块端口。战斗经 `CombatRules`、`SuitBattleFlow`、`SuitCombat` 和 `EncounterEngine`。数据与状态层不依赖游戏引擎 |
-| 调参 | `npm run cards` 后在 [四面骰工坊](http://127.0.0.1:7460/four-suit) 调整。默认单牌试打为选定牌和五张基础牌，亦可选正式 12 张。试玩隔离，保存检查版本并备份。正式发布须重新导出 |
+| 调参 | `npm run cards` 打开[内容工坊](http://127.0.0.1:7460/)。同一份草稿从营地运行，隔离玩家存档。保存前整批校验，普通游戏须重新导出 |
 | 构建与回归 | `npm run check:content`、`npm run check:architecture`、`npm run test:suits`、`npm run build:web`、`npm run test:suits:web`。游戏场景为 `assets/TheEnd.scene` |
 | 平衡证据 | [验证记录](../four-suit-verification.md)。可用 `node tools/balance/four-suit.cjs 256`、`node tools/balance/suit-builds.cjs 64 --live` 和 `node tools/balance/suit-depths.cjs 256` 重跑 |
 
-**存档。** V2.15 对应 `ashen-labyrinth@5` 与独立键 `the-end.run.four-suit.v4`。V2.6、V2.13、V2.14 四面骰旧槽保留原始字节，最近旧槽中已返营或失败的进度可继承营地和物资，进行中的旧规则探索留在旧槽供对应旧构建使用。经典章节仍可通过 `?campaign=classic` 使用原槽。当前战斗持久化独立的正式掷骰、补掷、主动向前和牌堆随机状态，真实赌单编号、各笔款项、补掷与追击、选择任务及还款一并恢复。内容工坊的临时试打与正式档隔离。适配器见 `assets/game/infrastructure/FourSuitSaves.ts`、`RunSaveCodec.ts`。
+**存档。** V2.15 对应 `ashen-labyrinth@5` 与独立键 `the-end.run.four-suit.v4`。V2.6、V2.13、V2.14 四面骰旧槽保留原始字节，最近旧槽中已返营或失败的进度可继承营地和物资，进行中的旧规则探索留在旧槽供对应旧构建使用。旧版入口已移除，未结算的旧档留在原槽。当前战斗持久化独立的正式掷骰、补掷、主动向前和牌堆随机状态，真实赌单编号、各笔款项、补掷与追击、选择任务及还款一并恢复。内容工坊运行与玩家档隔离。适配器见 `assets/game/infrastructure/FourSuitSaves.ts`、`RunSaveCodec.ts`。
 
 平衡工作以本项目的起手、牌池和搜撤路线为准。可见意图与回合资源的对照参考[《杀戮尖塔 2》机制说明](https://slaythespire.wiki.gg/wiki/Slay_the_Spire_2:Mechanics)。同种子复测和追踪战损的方法参考 [Mega Crit 在 GDC 的平衡分享](https://www.gdcvault.com/play/1025731)。

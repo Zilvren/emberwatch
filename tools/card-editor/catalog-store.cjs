@@ -145,7 +145,7 @@ function createCatalogStore(resources, backupDirectory, io = fs, compile) {
         for (const entry of io.readdirSync(backupDirectory, { withFileTypes: true })) {
             if (!entry.isFile()) continue;
             const match =
-                /^([a-z]+)-(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z)-[\da-f-]{36}\.json$/.exec(
+                /^([a-z][a-z0-9-]*)-(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z)-[\da-f-]{36}\.json$/.exec(
                     entry.name
                 );
             if (!match || !Object.hasOwn(resources, match[1]) || resources[match[1]].readOnly)
@@ -175,7 +175,14 @@ function createCatalogStore(resources, backupDirectory, io = fs, compile) {
             ])
         );
     }
-    return { read: (name) => snapshot()[name], snapshot, write, history, backup };
+    function revisions() {
+        return Object.fromEntries(keys.map(name => {
+            const { file, appearance, embedded } = resources[name];
+            return [name, tableRevision(io.readFileSync(file, 'utf8'),
+                appearance && !embedded ? io.readFileSync(appearance, 'utf8') : undefined)];
+        }));
+    }
+    return { read: (name) => snapshot()[name], snapshot, write, history, backup, revisions };
 }
 
 module.exports = { createCatalogStore, problem };

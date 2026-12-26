@@ -1,3 +1,4 @@
+import { activeEffects } from '../state/SuitState';
 import { SUIT_TRAITS as traits } from '../content/SuitEnemies';
 import type { Battle, CombatCard } from '../RulesTypes';
 import type { BattleEnemy } from '../state/EnemyState';
@@ -135,7 +136,7 @@ export class EncounterEngine {
             const plan = encounterAttack(enemy);
             Object.assign(enemy, plan);
             if (!s.acted) {
-                const damage=this.b.suit?suitIncomingDamage(this.b.suit,enemy):plan.attack*plan.hits;
+                const damage=activeEffects(this.b)?suitIncomingDamage(activeEffects(this.b)!,enemy):plan.attack*plan.hits;
                 block=Math.max(0,block-guardLoss(s)-damage);
             }
         }

@@ -155,7 +155,7 @@ function readEnemies(): Readonly<Record<string, SuitEnemy>> {
             attack: cycle[0].damage,
             strongAttack: Math.max(...cycle.map((a) => a.damage)),
             rewardSupplies: row.supplies,
-            rewardChoices: 3,
+            rewardChoices: row.rewardChoices,
         };
     }
     return freezeData(result);
@@ -204,7 +204,7 @@ for (const pool of [first, early, late, firstElites, elites, firstBosses, deepBo
     freezeData(pool);
 }
 
-/** A stage starts with three solo fights. Early elite gates remain passable before a build is online. */
+/** Stage progression is authored alongside the encounter pools. */
 export function selectEncounter(
     random: Random,
     stage: number,
@@ -214,8 +214,8 @@ export function selectEncounter(
 ): string[] {
     let pool: string[][];
     if (boss) pool = stage <= 1 ? firstBosses : deepBosses;
-    else if (elite) pool = stage <= 1 && completed < 4 ? firstElites : elites;
+    else if (elite) pool = stage <= 1 && completed < table.earlyEliteBattles ? firstElites : elites;
     else if (completed === 0 && stage <= 1) pool = first;
-    else pool = completed < 3 ? early : late;
+    else pool = completed < table.earlyBattles ? early : late;
     return pool[random.int(0, pool.length - 1)].slice();
 }

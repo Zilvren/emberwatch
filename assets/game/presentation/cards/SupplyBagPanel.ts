@@ -8,6 +8,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { OwnedCard } from '../../core/RulesTypes';
 import { SLOT_COUNT } from '../../core/queries/SupplySlots';
 import { ButtonAction } from '../ui/ButtonAction';
+import { PaperPanel } from '../primitives/PaperPanel';
 import { ButtonPresentation } from '../ui/ButtonPresentation';
 import { dispatchAction } from '../ui/UIEvents';
 import type { UiState } from '../ui/UiState';
@@ -37,6 +38,8 @@ class SupplyTile {
         this.surface = node.getComponent(ButtonPresentation)!.surface!;
         this.art = this.surface.getChildByName('Item')!.getComponent(Sprite)!;
         this.outline = this.surface.getChildByName('Selection')!;
+        // The shared paper theme also paints the selection overlay. Keep the selected item visible.
+        this.outline.getComponent(PaperPanel)!.fill.a = 0;
     }
     show(card: Readonly<OwnedCard>, name: string, frame: SpriteFrame, cell: BagCell, selected: boolean): void {
         const w = Math.max(1, cell.width - 7), h = Math.max(1, cell.height - 7);
@@ -158,6 +161,15 @@ export class SupplyBagPanel extends Component {
             this.transfer.setEnabled(!move.blocked);
         }
     }
+    get dropCells(): readonly BagCell[] { return this.cells; }
+    previewDrop(id: string, cell?: BagCell): void {
+        this.highlight.clear();
+        if (!cell) {
+            this.hint.string = this.advice;
+            return;
+        }
+        this.drawDrop(id, cell, false);
+    }
     private point(event: EventTouch): Vec3 {
         const p = event.getUILocation();
         return this.node.getComponent(UITransform)!.convertToNodeSpaceAR(new Vec3(p.x, p.y, 0));
@@ -188,13 +200,20 @@ export class SupplyBagPanel extends Component {
         const cell = this.at(p);
         this.highlight.clear();
         if (!cell) { this.hint.string = say('cancel'); return; }
-        const reason = this.game!.supplyDropBlocked(hold.id, cell.zone, cell.slot);
+        this.drawDrop(hold.id, cell, true);
+    }
+    private drawDrop(id: string, cell: BagCell, dragging: boolean): void {
+        const reason = this.game!.supplyDropBlocked(id, cell.zone, cell.slot);
         this.highlight.strokeColor = new Color().fromHEX(reason ? pigment.SupplyBagPanel.moveHighlightStrokeColor : pigment.SupplyBagPanel.moveHighlightStrokeColor2);
         this.highlight.lineWidth = 4;
         this.highlight.rect(cell.x - cell.width / 2 + 2, cell.y - cell.height / 2 + 2, cell.width - 4, cell.height - 4);
         this.highlight.stroke();
+        if (!dragging) {
+            this.hint.string = reason || '';
+            return;
+        }
         const target = this.game!.supplySlots[cell.zone][cell.slot];
-        this.hint.string = reason || (target && target.id !== hold.id ? say('swap') :
+        this.hint.string = reason || (target && target.id !== id ? say('swap') :
             cell.zone === 'base' ? say('store') : say('safe'));
     }
     private release(event: EventTouch): void {

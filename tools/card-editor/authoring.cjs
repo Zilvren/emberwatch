@@ -17,7 +17,11 @@ const seconds = (label, max = 3, min = 0) => [label, min, max, 0.01, '秒'];
 const volume = (label) => [label, 0, 1, 0.001];
 group('motion.cards', {
     dragThreshold: ['手牌起拖距离', 1, 48, 1, 'px'],
-    dragLift: ['拖动时上移', 0, 120, 1, 'px'],
+    dragLift: ['非指向牌拖动上移', 0, 120, 1, 'px'],
+    dragTilt: ['非指向牌最大倾角', 0, 18, 0.5, '°'],
+    dragInertia: ['非指向牌惯性偏移', 0, 16, 1, 'px'],
+    dragRebound: ['非指向牌急停回摆', 0, 30, 1, '%'],
+    dragReturnTime: seconds('非指向牌取消归位', 0.5),
     aimLift: ['瞄准额外上移', 0, 90, 1, 'px'],
     stockThreshold: ['物资起拖距离', 1, 48, 1, 'px'],
     stockLift: ['物资拖动上移', 0, 80, 1, 'px'],
@@ -91,12 +95,6 @@ group('sound.mix', {
     exploration: volume('探索配乐'),
     battle: volume('战斗配乐'),
     moth: volume('入场提示'),
-    dieStrike: volume('铜骰初落'),
-    dieBounce: volume('铜骰回弹'),
-    dieTap: volume('铜骰轻碰'),
-    dieSettle: volume('铜骰收势'),
-    dieFadeOut: seconds('停骰配乐淡出', 0.2, 0.01),
-    dieFadeIn: seconds('揭晓配乐恢复', 0.6, 0.01),
     crossfade: seconds('交叉淡化', 6),
     cueWindow: seconds('入场音效等待上限', 3, 0.01),
     cardWindow: seconds('翻牌音效等待上限', 2, 0.01),
@@ -278,10 +276,11 @@ for (const [block, rows] of Object.entries(themeNumbers))
 Object.assign(parameters['theme.card.width'], { label: '展开目标宽度' });
 Object.assign(parameters['theme.card.height'], { label: '展开目标高度' });
 Object.assign(parameters['theme.card.smallSize'], { label: '类型字号' });
-group('theme.layout', {
+const layoutFields = {
     badgeX: ['徽章与帘布中心 X', 18, 63, 0.5],
     badgeY: ['徽章中心 Y', 15, 60, 0.5],
-    flameWidth: ['体力徽章宽度', 52, 98],
+    costSealWidth: ['体力圆槽宽度', 36, 80],
+    costSealOffsetY: ['体力圆槽纵向偏移', -12, 20, 0.25],
     weightWidth: ['重量徽章直径', 40, 90],
     curtainDrop: ['帘布中心距徽章', 48, 102, 0.5],
     curtainWidth: ['帘布宽度', 42, 94],
@@ -295,7 +294,10 @@ group('theme.layout', {
     typeY: ['类型中心 Y', 233, 270, 0.5],
     effectOffset: ['效果下移', -16, 16, 0.5],
     detailOffset: ['说明下移', -16, 16, 0.5],
-});
+};
+group('theme.layout', layoutFields);
+const { weightWidth, ...warriorLayoutFields } = layoutFields;
+group('theme.warriorLayout', warriorLayoutFields);
 const curtainLabels = { attack: '攻击', skill: '防御／技能', weapon: '武器／能力', supply: '物资' };
 for (const [type, label] of Object.entries(curtainLabels)) {
     group('theme.curtains.' + type, {
@@ -396,7 +398,8 @@ function validateAuthored(tables, assets, check) {
                 p + ' · 须保留原有颜色位数'
             );
     });
-    check(theme.layout.titleY < theme.layout.typeY, 'theme.layout.titleY · 卡名需要位于类型上方');
+    for (const key of ['layout', 'warriorLayout'])
+        check(theme[key].titleY < theme[key].typeY, 'theme.' + key + '.titleY · 卡名需要位于类型上方');
     check(theme.hud.compactMin < theme.hud.wideMin, 'theme.hud · 紧凑断点应小于宽屏断点');
     check(theme.panel.bodySize <= theme.panel.lineHeight, 'theme.panel · 行高不能小于正文字号');
     fields(motion, 'version cards flight resolve camera feedback', 'motion');
@@ -419,7 +422,7 @@ function validateAuthored(tables, assets, check) {
         'motion.camera.zoom · 初始倍率不能超过最大倍率'
     );
     fields(sound, 'version files campfire mix arrivals draw discard tones fallback', 'sound');
-    fields(sound.files, 'exploration battle draw discard moth dieStrike dieBounce dieTap dieSettle', 'sound.files');
+    fields(sound.files, 'exploration battle draw discard moth', 'sound.files');
     for (const [k, file] of Object.entries({ ...sound.files, campfire: sound.campfire.file })) {
         check(
             assets.media.sound.includes(file),
@@ -429,7 +432,8 @@ function validateAuthored(tables, assets, check) {
     check(
         only(
             sound.arrivals,
-            (id) => typeof id === 'string' && Object.hasOwn(encounters.enemies, id)
+            (id) => typeof id === 'string' && Object.hasOwn(
+                (tables['suit-enemies'] ?? read(path.join(project,'assets/config/gameplay/suit-enemies.json'))).enemies, id)
         ) && unique(sound.arrivals),
         'sound.arrivals · 请重新选择已有的入场物种'
     );

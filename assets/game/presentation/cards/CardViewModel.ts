@@ -6,7 +6,8 @@ import motion from '../../../config/presentation/motion.json';
 import { ART_IDS, BLOOD_EROSION_PERCENT, CARD, CardDefinition, effectSummary, generatedCards, hasCardCondition, labyrinthCardRarity, playableCard, type CardConditionState, type CardRarity, type LabyrinthCatalog } from '../../core/content/CardCatalog';
 import type { CardDesignReference } from './CardDesignReference';
 import { suitCard } from '../../core/content/SuitCards';
-import { suitFace, type SuitFaceContext, type SuitMark } from './SuitFace';
+import { cardTemplate, type Profession } from '../../core/content/Professions';
+import { suitFace, suitNames, type SuitFaceContext, type SuitMark } from './SuitFace';
 import { phrases } from '../InterfaceText';
 const say = phrases('CardViewModel');
 
@@ -77,7 +78,9 @@ function keywordDescription(id: string, erosionPercent = BLOOD_EROSION_PERCENT) 
         ? say('erosionTip', erosionPercent)
         : keywordDescriptions[id] ?? '';
 }
-function displayModel(input: DisplayInput, erosionPercent?: number) {
+function displayModel(input: DisplayInput, erosionPercent?: number, template = cardTemplate({
+    id: input.id, role: input.supplyWeight !== undefined ? 'supply' : undefined
+})) {
     const index = CARD_ART_IDS.indexOf(input.art);
     const labels = input.keywords.map((id) => keywordLabels[id] ?? id);
     const keywordText = input.suitMark ? '' : input.keywords
@@ -85,6 +88,7 @@ function displayModel(input: DisplayInput, erosionPercent?: number) {
         .join('\n');
     return {
         ...input,
+        template,
         cost: input.cost === null ? '—' : String(input.cost),
         displayTitle: input.supplyWeight === undefined && input.title.length > 7 ? input.title.slice(0, 6) + '…' : input.title,
         fullDescription:
@@ -113,6 +117,7 @@ export function supplyPictureLayout(description: string, artRatio: number, block
 }
 
 export interface CardViewOptions {
+    profession?: Profession;
     /** Draft percent in the workshop. A live session reads its compiled limit. */
     bloodErosionPercent?: number;
     textRules?:typeof limits;
@@ -138,10 +143,12 @@ export function cardViewModel(
     options: CardViewOptions = {}
 ): CardDisplayModel {
     const printed = suitCard(data.id);
+    const template = cardTemplate(data, options.profession);
     const artKey = illustrationKey(data);
     if (printed) {
-        const face = suitFace(printed, options.suit);
-        const state = options.suit?.preview?.onSuitEffect;
+        const die = template === 'die';
+        const face = suitFace(printed, die ? options.suit : { damage: options.damage }, options.profession);
+        const state = die ? options.suit?.preview?.onSuitEffect : undefined;
         return displayModel({
             id: data.id,
             title: face.title,
@@ -162,12 +169,18 @@ export function cardViewModel(
             conditionState: state === undefined ? 'none' : state ? 'ready' : 'unmet',
             keywords: face.keywords,
             tooltips: face.tooltips.slice(0, motion.cards.tooltipCount),
-            suitMark: face.mark,
-        });
+            suitMark: die ? face.mark : undefined,
+        }, undefined, template);
     }
     const textRules=options.textRules ?? limits;
     data = playableCard(displayCard(data,definitions,undefined,textRules));
-    const { labyrinth = true, damage, cost } = options;
+    const { labyrinth = true } = options;
+    const damage = options.damage ?? (data.effect.type === 'damage' ? options.suit?.preview?.totalDamage : undefined);
+    const cost = options.cost ?? options.suit?.preview?.cost;
+    const mark = options.suit?.preview?.suit ?? options.suit?.current ?? data.suit ?? null;
+    const colorLabel = template === 'die' ? (mark ? mark + suitNames[mark] : '无花色') : '';
+    const activeMark = mark && options.suit?.preview
+        ? (options.suit.preview.onSuit ? '当令' : '未当令') : '';
     const effect = effectSummary(data, definitions);
     // Manual notes may include the legacy equipment list. The generated effect already
     // includes both its interval and its products, so remove only that identical sentence.
@@ -291,7 +304,7 @@ export function cardViewModel(
         tooltips.push({
             kind: 'detail',
             title: data.name,
-            meta: mainMeta,
+            meta: [colorLabel,activeMark,mainMeta].filter(Boolean).join(' · '),
             ...(conditionState !== 'none'
                 ? {
                       status: conditionState === 'ready' ? say('ready') : say('unmet'),
@@ -364,9 +377,15 @@ export function cardViewModel(
         accent: cardAccent(data),
         temporary: data.role === 'temporary',
         conditionState,
+        suitMark: template === 'die' ? {
+            original: data.suit ?? null, current: mark,
+            onSuit: options.suit?.preview?.onSuit,
+            temporary: data.role === 'temporary', hint: options.suit?.hint ?? '',
+            retained: options.suit?.retained,
+        } : undefined,
         keywords,
         tooltips: tooltips.slice(0, motion.cards.tooltipCount),
-    }, options.bloodErosionPercent);
+    }, options.bloodErosionPercent, template);
 }
 
 /** Formal design preview. Missing spreadsheet costs remain missing rather than becoming zero. */

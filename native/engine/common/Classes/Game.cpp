@@ -53,6 +53,9 @@ int Game::init() {
   _xxteaKey = SCRIPT_XXTEAKEY;
 
   BaseGame::init();
+#ifdef _WIN32
+  gamepad.start();
+#endif
   return 0;
 }
 

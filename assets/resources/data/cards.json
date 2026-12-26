@@ -4,6 +4,7 @@
   "cards": [
     {
       "id": "attack",
+      "profession": "warrior",
       "name": "基础攻击",
       "tag": "固有 · 攻击",
       "cost": 0,
@@ -19,6 +20,7 @@
     },
     {
       "id": "dodge",
+      "profession": "warrior",
       "name": "基础躲避",
       "tag": "固有 · 防御",
       "cost": 0,
@@ -34,6 +36,7 @@
     },
     {
       "id": "knife",
+      "profession": "warrior",
       "name": "菜刀",
       "tag": "武器 · {weaponSlots}格",
       "cost": 2,
@@ -55,6 +58,7 @@
     },
     {
       "id": "evade",
+      "profession": "warrior",
       "name": "强化躲避",
       "tag": "技能 · 防御",
       "cost": 1,
@@ -70,6 +74,7 @@
     },
     {
       "id": "repair",
+      "profession": "warrior",
       "name": "急救",
       "tag": "技能 · 恢复",
       "cost": 2,
@@ -85,6 +90,7 @@
     },
     {
       "id": "heavy",
+      "profession": "warrior",
       "name": "重击",
       "tag": "技能 · 攻击",
       "cost": 1,
@@ -100,6 +106,7 @@
     },
     {
       "id": "follow_up",
+      "profession": "warrior",
       "name": "追击",
       "tag": "攻击 · 连击",
       "cost": 1,
@@ -119,6 +126,7 @@
     },
     {
       "id": "shield_push",
+      "profession": "warrior",
       "name": "借势反击",
       "tag": "攻击 · 掩体",
       "cost": 1,
@@ -138,6 +146,7 @@
     },
     {
       "id": "scrap_shiv",
+      "profession": "warrior",
       "name": "废铁短刃",
       "tag": "攻击 · 过牌",
       "cost": 1,
@@ -155,6 +164,7 @@
     },
     {
       "id": "rummage",
+      "profession": "warrior",
       "name": "翻找行囊",
       "tag": "技能 · 过牌",
       "cost": 1,
@@ -171,6 +181,7 @@
     },
     {
       "id": "cash",
+      "profession": "warrior",
       "name": "遗落旧币",
       "tag": "遗物 · 无战斗效果",
       "cost": 0,
@@ -186,6 +197,7 @@
     },
     {
       "id": "slash",
+      "profession": "warrior",
       "name": "挥砍",
       "tag": "战斗临时牌",
       "cost": 1,
@@ -201,6 +213,7 @@
     },
     {
       "id": "lab_throw_stone",
+      "profession": "warrior",
       "name": "投石",
       "tag": "攻击",
       "cost": 1,
@@ -217,6 +230,7 @@
     },
     {
       "id": "lab_guard_vitals",
+      "profession": "warrior",
       "name": "护住要害",
       "tag": "技能 · 防御",
       "cost": 1,
@@ -233,6 +247,7 @@
     },
     {
       "id": "lab_blood_erosion",
+      "profession": "warrior",
       "name": "蚀血",
       "tag": "攻击",
       "cost": 2,
@@ -253,6 +268,7 @@
     },
     {
       "id": "lab_press",
+      "profession": "warrior",
       "name": "压掌",
       "tag": "攻击",
       "cost": 1,
@@ -269,6 +285,7 @@
     },
     {
       "id": "lab_step",
+      "profession": "warrior",
       "name": "滑步",
       "tag": "技能 · 防御",
       "cost": 1,
@@ -285,6 +302,7 @@
     },
     {
       "id": "lab_anchor",
+      "profession": "warrior",
       "name": "沉锚",
       "tag": "攻击 · 镇静",
       "cost": 2,
@@ -305,6 +323,7 @@
     },
     {
       "id": "lab_screen",
+      "profession": "warrior",
       "name": "折光屏",
       "tag": "技能 · 镇静",
       "cost": 2,
@@ -325,6 +344,7 @@
     },
     {
       "id": "lab_cell",
+      "profession": "warrior",
       "name": "备用电芯",
       "tag": "技能 · 消耗",
       "cost": 0,
@@ -345,6 +365,7 @@
     },
     {
       "id": "lab_open",
+      "profession": "warrior",
       "name": "开匣",
       "tag": "技能 · 抽牌",
       "cost": 1,
@@ -361,6 +382,7 @@
     },
     {
       "id": "lab_bypass",
+      "profession": "warrior",
       "name": "旁路开关",
       "tag": "技能 · 体力",
       "cost": 1,
@@ -381,6 +403,7 @@
     },
     {
       "id": "lab_probe",
+      "profession": "warrior",
       "name": "逆相探针",
       "tag": "技能 · 镇静",
       "cost": 1,
@@ -401,6 +424,7 @@
     },
     {
       "id": "lab_damper",
+      "profession": "warrior",
       "name": "阻尼片",
       "tag": "技能 · 镇静",
       "cost": 1,
@@ -421,6 +445,7 @@
     },
     {
       "id": "lab_pulse",
+      "profession": "warrior",
       "name": "短效脉冲",
       "tag": "技能 · 临时镇静",
       "cost": 1,
@@ -441,6 +466,7 @@
     },
     {
       "id": "lab_test_hit",
+      "profession": "warrior",
       "name": "测隙击",
       "tag": "攻击 · 镇静",
       "cost": 1,
@@ -461,6 +487,7 @@
     },
     {
       "id": "lab_crust",
+      "profession": "warrior",
       "name": "焦壳护板",
       "tag": "技能 · 防御",
       "cost": 1,
@@ -482,6 +509,7 @@
     },
     {
       "id": "lab_loop_box",
+      "profession": "warrior",
       "name": "回线盒",
       "tag": "技能 · 回收",
       "cost": 1,
@@ -502,6 +530,7 @@
     },
     {
       "id": "lab_reading",
+      "profession": "warrior",
       "name": "临界读数",
       "tag": "能力 · 抽牌",
       "cost": 1,
@@ -522,6 +551,7 @@
     },
     {
       "id": "lab_relief",
+      "profession": "warrior",
       "name": "泄压护片",
       "tag": "技能 · 防御",
       "cost": 0,
@@ -542,6 +572,7 @@
     },
     {
       "id": "lab_valve",
+      "profession": "warrior",
       "name": "扩容阀",
       "tag": "能力 · 镇静",
       "cost": 1,
@@ -562,6 +593,7 @@
     },
     {
       "id": "lab_calibration",
+      "profession": "warrior",
       "name": "蓄压校准",
       "tag": "技能 · 倍率",
       "cost": 1,
@@ -582,6 +614,7 @@
     },
     {
       "id": "lab_bracelet",
+      "profession": "warrior",
       "name": "回压护腕",
       "tag": "技能 · 防御",
       "cost": 0,
@@ -602,6 +635,7 @@
     },
     {
       "id": "lab_vent",
+      "profession": "warrior",
       "name": "急卸阀",
       "tag": "技能 · 临时镇静",
       "cost": 1,
@@ -622,6 +656,7 @@
     },
     {
       "id": "lab_opening",
+      "profession": "warrior",
       "name": "抢隙猛击",
       "tag": "攻击 · 暂缓",
       "cost": 1,
@@ -642,6 +677,7 @@
     },
     {
       "id": "lab_steady",
+      "profession": "warrior",
       "name": "回稳屏",
       "tag": "技能 · 暂缓",
       "cost": 1,
@@ -662,6 +698,7 @@
     },
     {
       "id": "lab_clip",
+      "profession": "warrior",
       "name": "预挂夹",
       "tag": "技能 · 保留",
       "cost": 0,
@@ -682,6 +719,7 @@
     },
     {
       "id": "lab_return_shield",
+      "profession": "warrior",
       "name": "回流盾",
       "tag": "技能 · 暂缓",
       "cost": 1,
@@ -702,6 +740,7 @@
     },
     {
       "id": "long_wood_stick",
+      "profession": "warrior",
       "name": "长木棍",
       "tag": "武器 · 合成材料",
       "cost": 1,
@@ -724,6 +763,7 @@
     },
     {
       "id": "club_hit",
+      "profession": "warrior",
       "name": "棍击",
       "tag": "战斗临时牌",
       "cost": 0,
@@ -739,6 +779,7 @@
     },
     {
       "id": "scrap_blade",
+      "profession": "warrior",
       "name": "废钢短刃",
       "tag": "武器 · 合成材料",
       "cost": 1,
@@ -761,6 +802,7 @@
     },
     {
       "id": "thrust",
+      "profession": "warrior",
       "name": "刺击",
       "tag": "战斗临时牌",
       "cost": 1,
@@ -777,6 +819,7 @@
     },
     {
       "id": "metal_guard",
+      "profession": "warrior",
       "name": "金属护板",
       "tag": "武器 · 合成材料",
       "cost": 1,
@@ -799,6 +842,7 @@
     },
     {
       "id": "cover",
+      "profession": "warrior",
       "name": "掩护",
       "tag": "战斗临时牌",
       "cost": 0,
@@ -814,6 +858,7 @@
     },
     {
       "id": "rough_spear",
+      "profession": "warrior",
       "name": "粗制长矛",
       "tag": "武器 · 合成产物",
       "cost": 2,
@@ -837,6 +882,7 @@
     },
     {
       "id": "steel_spear",
+      "profession": "warrior",
       "name": "钢头长矛",
       "tag": "武器 · 合成产物",
       "cost": 2,
@@ -861,6 +907,7 @@
     },
     {
       "id": "shield_spear",
+      "profession": "warrior",
       "name": "盾矛",
       "tag": "武器 · 合成产物 · 占用{weaponSlots}格",
       "cost": 2,
@@ -886,6 +933,7 @@
     },
     {
       "id": "shield_spear_charge",
+      "profession": "warrior",
       "name": "盾矛冲阵",
       "tag": "盾矛配套 · 攻击",
       "cost": 1,
@@ -908,6 +956,7 @@
     },
     {
       "id": "shield_spear_guard",
+      "profession": "warrior",
       "name": "盾矛护阵",
       "tag": "盾矛配套 · 攻防",
       "cost": 1,
@@ -930,6 +979,7 @@
     },
     {
       "id": "whetstone_1",
+      "profession": "warrior",
       "name": "磨刀石·一阶",
       "tag": "技能 · 合成材料",
       "cost": 1,
@@ -949,6 +999,7 @@
     },
     {
       "id": "whetstone_2",
+      "profession": "warrior",
       "name": "磨刀石·二阶",
       "tag": "技能 · 合成材料",
       "cost": 1,
@@ -969,6 +1020,7 @@
     },
     {
       "id": "whetstone_3",
+      "profession": "warrior",
       "name": "磨刀石·三阶",
       "tag": "技能 · 合成材料",
       "cost": 1,
@@ -989,6 +1041,7 @@
     },
     {
       "id": "dragon_blood",
+      "profession": "warrior",
       "name": "龙血",
       "tag": "稀有合成材料",
       "cost": 1,
@@ -1009,6 +1062,7 @@
     },
     {
       "id": "sharpened_knife",
+      "profession": "warrior",
       "name": "打磨菜刀",
       "tag": "武器 · 合成产物",
       "cost": 2,
@@ -1033,6 +1087,7 @@
     },
     {
       "id": "honed_knife",
+      "profession": "warrior",
       "name": "精磨菜刀",
       "tag": "武器 · 合成产物",
       "cost": 2,
@@ -1057,6 +1112,7 @@
     },
     {
       "id": "dragon_slayer",
+      "profession": "warrior",
       "name": "屠龙宝刀",
       "tag": "武器 · 合成产物",
       "cost": 2,
@@ -1080,6 +1136,7 @@
     },
     {
       "id": "slash_rank_one",
+      "profession": "warrior",
       "name": "一阶挥砍",
       "tag": "攻击 · 战斗临时牌",
       "cost": 1,
@@ -1096,6 +1153,7 @@
     },
     {
       "id": "slash_rank_two",
+      "profession": "warrior",
       "name": "二阶挥砍",
       "tag": "攻击 · 战斗临时牌",
       "cost": 1,
@@ -1112,6 +1170,7 @@
     },
     {
       "id": "slash_dragon",
+      "profession": "warrior",
       "name": "屠龙挥砍",
       "tag": "攻击 · 战斗临时牌",
       "cost": 1,
@@ -1128,6 +1187,7 @@
     },
     {
       "id": "salvage_rope",
+      "profession": "shared",
       "name": "旧麻绳",
       "tag": "物资 · 工具",
       "cost": 0,
@@ -1146,6 +1206,7 @@
     },
     {
       "id": "sealed_battery",
+      "profession": "shared",
       "name": "封装电池",
       "tag": "物资 · 电料",
       "cost": 0,
@@ -1165,6 +1226,7 @@
     },
     {
       "id": "ration_voucher",
+      "profession": "shared",
       "name": "封章补给券",
       "tag": "物资 · 票据",
       "cost": 0,
@@ -1184,6 +1246,7 @@
     },
     {
       "id": "supply_1",
+      "profession": "shared",
       "name": "新物资卡",
       "tag": "物资",
       "cost": 0,
@@ -1201,6 +1264,7 @@
     },
     {
       "id": "fist_left_hook",
+      "profession": "warrior",
       "name": "左勾拳",
       "tag": "拳流派 · 攻击 · 连击",
       "cost": 0,
@@ -1221,6 +1285,7 @@
     },
     {
       "id": "fist_right_hook",
+      "profession": "warrior",
       "name": "右勾拳",
       "tag": "拳流派 · 攻击 · 连击",
       "cost": 1,
@@ -1240,6 +1305,7 @@
     },
     {
       "id": "fist_uppercut",
+      "profession": "warrior",
       "name": "上勾拳",
       "tag": "拳流派 · 攻击 · 连击",
       "cost": 1,
@@ -1260,6 +1326,7 @@
     },
     {
       "id": "fist_straight",
+      "profession": "warrior",
       "name": "直拳",
       "tag": "拳流派 · 攻击 · 连击",
       "cost": 0,
@@ -1279,6 +1346,7 @@
     },
     {
       "id": "fist_parry",
+      "profession": "warrior",
       "name": "招架",
       "tag": "拳流派 · 防御 · 连击",
       "cost": 0,
@@ -1298,6 +1366,7 @@
     },
     {
       "id": "fist_one_two",
+      "profession": "warrior",
       "name": "组合拳",
       "tag": "拳流派 · {comboSize}连收招",
       "cost": 1,
@@ -1320,6 +1389,7 @@
     },
     {
       "id": "fist_parry_counter",
+      "profession": "warrior",
       "name": "招架反击",
       "tag": "拳流派 · {comboSize}连收招",
       "cost": 1,
@@ -1345,6 +1415,7 @@
     },
     {
       "id": "fist_triple",
+      "profession": "warrior",
       "name": "三连拳",
       "tag": "拳流派 · {comboSize}连收招",
       "cost": 2,
@@ -1367,6 +1438,7 @@
     },
     {
       "id": "fist_straight_three",
+      "profession": "warrior",
       "name": "直拳三连",
       "tag": "拳流派 · {comboSize}连收招",
       "cost": 2,
@@ -1388,6 +1460,7 @@
     },
     {
       "id": "fist_chain_counter",
+      "profession": "warrior",
       "name": "连环反击",
       "tag": "拳流派 · {comboSize}连收招",
       "cost": 2,
@@ -1413,6 +1486,7 @@
     },
     {
       "id": "fist_straight_four",
+      "profession": "warrior",
       "name": "直拳四连",
       "tag": "拳流派 · {comboSize}连收招",
       "cost": 3,
@@ -1436,6 +1510,7 @@
     },
     {
       "id": "fist_parry_four",
+      "profession": "warrior",
       "name": "招架四连",
       "tag": "拳流派 · {comboSize}连收招",
       "cost": 3,
@@ -1462,6 +1537,7 @@
     },
     {
       "id": "fist_stance",
+      "profession": "warrior",
       "name": "摆架",
       "tag": "拳流派 · 辅助",
       "cost": 0,
@@ -1481,6 +1557,7 @@
     },
     {
       "id": "fist_switch",
+      "profession": "warrior",
       "name": "变招",
       "tag": "拳流派 · 辅助",
       "cost": 0,
@@ -1500,6 +1577,7 @@
     },
     {
       "id": "fist_follow",
+      "profession": "warrior",
       "name": "乘势",
       "tag": "拳流派 · 辅助",
       "cost": 1,
@@ -1520,6 +1598,7 @@
     },
     {
       "id": "fist_breath",
+      "profession": "warrior",
       "name": "换气",
       "tag": "拳流派 · 辅助",
       "cost": 0,
@@ -1535,6 +1614,23 @@
       "effect": {
         "type": "skill",
         "amount": 0
+      }
+    },
+    {
+      "id": "card_1",
+      "profession": "warrior",
+      "name": "新卡牌",
+      "tag": "攻击",
+      "cost": 1,
+      "weight": 0,
+      "text": "",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": false,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "damage",
+        "amount": 3
       }
     }
   ],
@@ -1671,6 +1767,7 @@
       "lab_throw_stone": 4,
       "lab_guard_vitals": 4
     },
+    "warriorExtras": {},
     "discoveryPool": [
       "knife",
       "evade",

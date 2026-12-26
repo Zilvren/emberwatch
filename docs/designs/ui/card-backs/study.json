@@ -1,0 +1,22 @@
+{
+    "seed": 17,
+    "choices": {
+        "original": { "code": "00", "name": "原版", "note": "帷幕火焰 · 牌堆保留旧石阶" },
+        "weave": { "code": "A1", "name": "暗纹织物", "note": "提花暗纹，四股丝带交扣", "anchor": 0.427 },
+        "meridian": { "code": "B1", "name": "月轮迷宫", "note": "断环与拱门，月牙藏在回廊里", "anchor": 0.445 },
+        "stars": { "code": "C1", "name": "星辉刻印", "note": "四芒星与两条交错的星轨", "anchor": 0.416 },
+        "seal": { "code": "D", "name": "极简封印", "note": "金箔圆印，门洞下留一线光", "anchor": 0.475 },
+        "weave-inset": { "code": "A2", "name": "暗纹织物", "note": "收小织结，显出底纹", "anchor": 0.471 },
+        "meridian-inset": { "code": "B2", "name": "月轮迷宫", "note": "月轮内收，外圈让出边距", "anchor": 0.469 },
+        "stars-inset": { "code": "C2", "name": "星辉刻印", "note": "收短星芒，保留星轨", "anchor": 0.458 },
+        "knot": { "code": "A3", "name": "宽带织结", "note": "移除织纹和金丝，留下四个交叠面", "anchor": 0.495 },
+        "moon": { "code": "B3", "name": "断环月门", "note": "一道断环，一弯月牙", "anchor": 0.479 },
+        "beacon": { "code": "C3", "name": "独星", "note": "去掉星轨，保留四芒剪影", "anchor": 0.473 },
+        "seal-close": { "code": "D2", "name": "金印近景", "note": "沿用 D 原画，牌堆单独放大门洞", "anchor": 0.479, "art": "seal", "fieldWidth": 0.578125 }
+    },
+    "rounds": [
+        ["original","weave","meridian","stars","seal"],
+        ["original","weave-inset","meridian-inset","stars-inset","seal"],
+        ["original","knot","moon","beacon","seal-close"]
+    ]
+}

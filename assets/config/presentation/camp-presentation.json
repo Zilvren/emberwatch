@@ -64,6 +64,12 @@
             [1492, 1603, 790, -0.16, 22, 18], [1570, 1668, 841, 0.3, 19, 17]
         ]
     },
+    "warrior": {
+        "name": "战士",
+        "subtitle": "THE WARRIOR",
+        "intro": "重甲挡下第一击，\n他等着用大剑还击。",
+        "actorId": "e07"
+    },
     "magician": {
         "name": "魔术师",
         "subtitle": "THE MAGICIAN",

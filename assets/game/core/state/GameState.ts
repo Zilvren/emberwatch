@@ -2,6 +2,7 @@ import type { NodeKind, Route } from '../content/ScenarioTypes';
 import type { ExpeditionMap } from '../content/ExpeditionMap';
 import type { ExtractionMap, SectorId } from '../content/ExtractionMap';
 import type { EntryTierId } from '../content/EntryTiers';
+import type { Profession } from '../content/Professions';
 import type { CampRelicId, CampRelicStock } from '../content/GateCamp';
 import type { TaskRewards } from '../content/CampTasks';
 import type { Battle, OwnedCard, Phase, Rewards, Settlement } from '../RulesTypes';
@@ -18,6 +19,8 @@ export interface GameState {
     schemaVersion: typeof GAME_STATE_VERSION;
     scenarioId: string;
     scenarioVersion: number;
+    /** Earlier saves of the current chapter have only the magician. */
+    profession?: Profession;
     seed: number;
     randomState: number;
     nextId: number;

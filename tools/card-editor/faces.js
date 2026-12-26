@@ -4,8 +4,12 @@ import textSource from '/shared/texts.js';
 import motionSource from '/shared/motion.js';
 import { cardViewModel } from '/shared/card-view.js';
 import { curtainModel } from '/shared/curtain-model.js';
+import { printSuitCard } from '/shared/suit-cards.js';
+import { suitFace, dividerFrame, dividerLayout, suitDividerIndex } from '/shared/suit-face.js';
 import { ui, work } from './workshop.js';
-import { esc, icon, modal, note, heading, link } from './forms.js';
+import { careerCards, careerStock } from './card-ownership.js';
+import { PROFESSIONS, cardProfession, cardTemplate } from '/shared/professions.js';
+import { esc, icon, modal, note, heading, link, tabs } from './forms.js';
 
 export const grades = { common: '普通', rare: '稀有', scarce: '罕见' };
 export const types = {
@@ -64,9 +68,10 @@ export function modelFor(card, data = work.data, options = {}) {
     return cardViewModel(card, definitions(data), data.texts.groups.CardViewModel.costUnit, {
         field: true,
         labyrinth: true,
-        labyrinthCatalog: data.cards.labyrinth,
+        labyrinthCatalog: { ...data.cards.labyrinth, starter: data.cards.labyrinth.warriorExtras },
         textRules: data.limits,
         bloodErosionPercent: data.limits.combat.bloodErosionPercent,
+        profession: ui.profession,
         ...options,
     });
 }
@@ -75,28 +80,74 @@ function curtainVariables(data, frame, rarity) {
     const atlas = data.artwork.curtainAtlas;
     const appearance = curtainModel(data.artwork, data.theme.curtains, frame, rarity);
     const position = ([x, y, width, height]) =>
-        `${x * 100 / (atlas.width - width)}% ${y * 100 / (atlas.height - height)}%`;
+        `${(x * 100) / (atlas.width - width)}% ${(y * 100) / (atlas.height - height)}%`;
     return {
         'curtain-fabric': position(appearance.fabric),
         'curtain-shadow': position(appearance.shadow),
-        'curtain-sheet': `${100 * atlas.width / atlas.tileWidth}% ${100 * atlas.height / atlas.tileHeight}%`,
+        'curtain-sheet': `${(100 * atlas.width) / atlas.tileWidth}% ${(100 * atlas.height) / atlas.tileHeight}%`,
         'curtain-pad-x': `${(1 - appearance.widthScale) * 50}%`,
         'curtain-pad-y': `${(1 - appearance.heightScale) * 50}%`,
         'curtain-padded-w': `${appearance.widthScale * 100}%`,
         'curtain-padded-h': `${appearance.heightScale * 100}%`,
         'curtain-brightness': appearance.brightness,
         'curtain-shadow-opacity': appearance.shadowOpacity,
-        'curtain-shadow-x': `${appearance.shadowX * 100 / 224}cqw`,
-        'curtain-shadow-y': `${appearance.shadowY * 100 / 224}cqw`,
+        'curtain-shadow-x': `${(appearance.shadowX * 100) / 224}cqw`,
+        'curtain-shadow-y': `${(appearance.shadowY * 100) / 224}cqw`,
     };
 }
 
-// One face for the inspector, comparison, drop grid, recipe and 12-template sheet.
+export function suitPicture(code, cls = 'thumb') {
+    const spec = work.data['card-atlases'].paintings;
+    const sheet = spec.sheets.find((s) => s.codes.includes(code));
+    if (!sheet || !sheet.grid) return `<span class="${cls} no-art">${icon('image')}</span>`;
+    const i = sheet.codes.indexOf(code),
+        n = sheet.grid;
+    const file = encodeURIComponent(spec.directory + '/' + sheet.name);
+    const pos = (v) => (n === 1 ? 0 : (v * 100) / (n - 1));
+    return `<span class="${cls} suit-art" aria-hidden="true" style="--image:url('/studio-art/${file}');--ratio:1;--pos:${pos(i % n)}% ${pos(Math.floor(i / n))}%;--sheet:${n * 100}% ${n * 100}%"><i></i></span>`;
+}
+
+function dieBand(data, mark, ready) {
+    const spec = data['card-atlases'].divider;
+    const index = suitDividerIndex(mark, ready);
+    const rect = dividerFrame(spec, index).map(Number);
+    const { centerY, height } = dividerLayout(data.theme.layout.dividerY);
+    const dividerClass = mark === undefined ? 'supply-divider' : 'die-divider';
+    return `<svg class="face-divider ${dividerClass}" aria-hidden="true" data-die-frame="${index}"
+        style="top:${((centerY - height / 2) * 100) / 340}%;height:${(height * 100) / 340}%"
+        viewBox="${rect.join(' ')}" preserveAspectRatio="none">
+        <image href="/studio-art/${encodeURIComponent(spec.resource)}"/></svg>`;
+}
+
+// One face for the inspector, comparison, drop grid and template sheet.
 export function face(card, options = {}) {
-    const model = modelFor(card, options.data);
+    const profession = options.profession ?? ui.profession;
+    if (card.code) {
+        try {
+            const printed = printSuitCard(card, !!options.plus);
+            const model = suitFace(printed, {}, profession);
+            const frameType =
+                printed.type === 'power'
+                    ? 'weapon'
+                    : printed.type === 'attack'
+                      ? 'attack'
+                      : 'skill';
+            options = {
+                ...options,
+                model: { ...model, displayTitle: model.title, frameType, conditionState: 'none' },
+                mark: printed.suit,
+                painting: suitPicture(card.code, 'painting'),
+                rarity: options.rarity ?? (printed.rarity === 'basic' ? 'common' : printed.rarity),
+            };
+        } catch (err) {
+            return note(err.message);
+        }
+    }
+    const model = options.model ?? modelFor(card, options.data);
     const frame = options.type ?? model.frameType;
     const rarity = options.rarity ?? card.rarity ?? 'common';
-    const supply = frame === 'supply';
+    const supply = card.role === 'supply' || model.supplyWeight !== undefined;
+    const template = supply ? 'supply' : cardTemplate(card, profession);
     const special = supply || frame === 'weapon';
     const cost = supply ? (model.supplyWeight ?? card.weight) : model.cost;
     const title = model.displayTitle || '未命名';
@@ -112,17 +163,31 @@ export function face(card, options = {}) {
         : model.plaqueLabel;
     const data = options.data ?? work.data;
     const styles = Object.entries({
-        ...(data !== work.data ? faceVariables(data.theme) : {}),
+        ...(data !== work.data || template === 'standard'
+            ? faceVariables(data.theme, template)
+            : {}),
         ...curtainVariables(data, frame, rarity),
     })
         .map(([k, v]) => '--' + k + ':' + v)
         .join(';');
-    return `<span style="${esc(styles)}" class="face ${options.blank ? 'blank' : ''}" data-frame-type="${frame}" data-rarity="${rarity}" data-condition="${supply ? 'none' : (options.condition ?? model.conditionState)}" aria-label="${esc(title + ' · ' + effect)}" ${options.main ? 'id="preview-card"' : ''}>
-        <span class="face-stone"></span>${options.blank ? '' : picture(card, 'painting', options.data)}
+    return `<span style="${esc(styles)}" class="face ${options.blank ? 'blank' : ''}" data-template="${template}" data-profession="${cardProfession(card)}" data-frame-type="${frame}" data-rarity="${rarity}" data-condition="${supply ? 'none' : (options.condition ?? model.conditionState)}" aria-label="${esc(title + ' · ' + effect)}" ${options.main ? 'id="preview-card"' : ''}>
+        <span class="face-stone"></span>${options.blank ? '' : (options.painting ?? picture(card, 'painting', options.data))}
         <span class="face-rim"></span>
         <span class="cloth ${special ? 'drape' : ''}"></span>
-        <span class="badge" title="${supply ? '负重' : '体力'}">${esc(cost)}</span>
-        <span class="face-divider"></span><span class="condition"></span>
+        ${card.role === 'cash' ? '' : `<span class="badge" title="${supply ? '负重' : '体力'}">${esc(cost)}</span>`}
+        ${
+            supply || template === 'die'
+                ? dieBand(
+                      data,
+                      supply
+                          ? undefined
+                          : Object.hasOwn(options, 'mark')
+                            ? options.mark
+                            : model.suitMark?.current,
+                      (options.condition ?? model.conditionState) === 'ready'
+                  )
+                : '<span class="face-divider"></span><span class="condition"></span>'
+        }
         <strong class="face-title ${title.length > 5 ? 'long' : ''}" ${options.main ? 'id="preview-name"' : ''}>${esc(title)}</strong>
         <span class="face-type">${esc(label)}</span>
         <span class="face-text ${tight ? 'tight' : ''}">
@@ -151,21 +216,34 @@ export function showDetails(card) {
         'face-dialog'
     );
 }
+export function professionTabs() {
+    return tabs(
+        'profession',
+        Object.keys(PROFESSIONS).map((id) => [id, work.data['camp-presentation'][id].name]),
+        'segmented'
+    );
+}
+
+export const professionCards = careerCards;
+
+export function templateSample(type) {
+    if (type === 'supply')
+        return careerStock()[0] ?? work.data.cards.cards.find((c) => c.role === 'supply');
+    const rows = professionCards();
+    const printed = rows.find((c) => c.type === (type === 'weapon' ? 'power' : type));
+    if (printed) return printed;
+    const effect = { attack: 'damage', skill: 'block', weapon: 'equip' }[type];
+    const candidates = rows.filter((c) => c.role === 'normal' && c.effect.type === effect);
+    return candidates.find((c) => work.data.cards.labyrinth.warriorExtras[c.id]) ?? candidates[0];
+}
+
 export function templatesPage() {
-    const defs = definitions();
-    const examples = {
-        attack: 'lab_anchor',
-        skill: 'lab_guard_vitals',
-        weapon: 'dragon_slayer',
-        supply: 'sealed_battery',
-    };
     return `<section class="scroll-page" id="template-workspace">
         ${heading('grid', '手牌模板', '四种帘形区分类型，三种帘色区分稀有度。选择一张查看示例牌。', link('调整卡面排版', 'theme', 'theme.layout'))}
+        <div class="section-head">${professionTabs()}${note(ui.profession === 'warrior' ? '战士使用原有分隔线和条件标记。物资卡使用独立模板。' : '魔术师的分隔线上显示骰面。物资卡使用独立模板。')}</div>
         <div class="template-sheet" id="template-matrix">${Object.entries(types)
             .map(([type, label]) => {
-                const card =
-                    defs[examples[type]] ??
-                    work.data.cards.cards.find((c) => modelFor(c).frameType === type);
+                const card = templateSample(type);
                 return `<section><h2>${label}<small>${shapes[type]}</small></h2>
                 ${
                     card
@@ -174,7 +252,7 @@ export function templatesPage() {
                                   ([
                                       rarity,
                                       name,
-                                  ]) => `<button data-action="sample" data-key="${esc(card.id)}" data-grade="${rarity}">
+                                  ]) => `<button data-action="sample" data-key="${esc(card.code ?? card.id)}" data-grade="${rarity}">
                     ${face(card, { type, rarity, blank: true })}<span class="grade ${rarity}">${name}</span></button>`
                               )
                               .join('')

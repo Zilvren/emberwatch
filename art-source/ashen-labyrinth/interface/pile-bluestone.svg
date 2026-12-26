@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="992" height="1456" viewBox="0 0 620 910">
+  <!-- Shared blue-green ground. Broad arcs above the rule, quieter values under the number. -->
+  <defs>
+    <linearGradient id="dusk" x1=".22" y1="0" x2=".7" y2="1">
+      <stop stop-color="#2a4955"/><stop offset=".46" stop-color="#46747c"/>
+      <stop offset=".74" stop-color="#264654"/><stop offset="1" stop-color="#2e4f5a"/>
+    </linearGradient>
+    <radialGradient id="haze" cx=".53" cy=".43" r=".6">
+      <stop stop-color="#7fb4a5" stop-opacity=".43"/><stop offset=".6" stop-color="#5c958e" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#2a4053" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wind" x1="0" y1=".9" x2=".86" y2=".2">
+      <stop stop-color="#70b1af" stop-opacity="0"/><stop offset=".58" stop-color="#92cdbb" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#94c0ae" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="foot" x2="0" y2="1">
+      <stop stop-color="#213b4b" stop-opacity="0"/><stop offset=".65" stop-color="#254654"/>
+      <stop offset="1" stop-color="#2a4c51"/>
+    </linearGradient>
+    <radialGradient id="corners" cx=".52" cy=".37" r=".76" gradientTransform="matrix(1 0 0 .86 0 .05)">
+      <stop offset=".28" stop-color="#334c56" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1f3f50" stop-opacity=".7"/>
+    </radialGradient>
+  </defs>
+  <path d="M0 0H620V910H0Z" fill="url(#dusk)"/>
+  <path d="M0 0H620V655H0Z" fill="url(#haze)"/>
+  <path d="M0 0H516Q393 6 181 138L220 104Q74 171 0 250Z" fill="#244255" opacity=".35"/>
+  <path d="M0 192Q109 94 280 61L195 100 298 79Q101 142 0 301Z" fill="#72a09f" opacity=".29"/>
+  <path d="M0 276C60 177 176 126 317 97L252 125Q384 78 535 0H620V23Q347 160 254 182L326 149Q109 209 0 372Z" fill="#7db1a4" opacity=".23"/>
+  <path d="M0 450Q81 289 319 190Q154 282 95 412L103 372 0 522Z" fill="#254d59" opacity=".38"/>
+  <path d="M620 44Q511 456 113 557L175 534Q67 565 0 557V910H620Z" fill="#28465b" opacity=".55"/>
+  <path d="M620 28Q558 340 323 467L362 433Q230 547 8 575C223 570 348 503 444 414L410 463Q562 337 620 184Z" fill="url(#wind)"/>
+  <path d="M620 268Q494 498 246 553L335 515Q196 580 0 595V654Q293 641 469 506L431 544Q541 489 620 404Z" fill="#649194" opacity=".35"/>
+  <path d="M620 417Q519 562 247 615L304 578Q85 635 0 628V910H620Z" fill="#223f50" opacity=".62"/>
+  <path d="M0 517H620V910H0Z" fill="url(#foot)"/>
+  <path d="M0 795Q146 666 410 648Q193 700 0 851Z M620 694Q534 827 178 866Q416 860 620 738Z" fill="#76a99e" opacity=".13"/>
+  <path d="M0 0H620V910H0Z" fill="url(#corners)"/>
+</svg>

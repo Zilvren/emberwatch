@@ -1,6 +1,7 @@
 import { initialRecipeBrowse, RecipeBrowseState } from './RecipePanelModel';
 import type { CampPage, WarehouseTab } from './CampViewModel';
 import { CAMP_RELICS, type CampRelicId } from '../../core/content/GateCamp';
+import { DEFAULT_PROFESSION, type Profession } from '../../core/content/Professions';
 import type { BattlePile } from '../cards/BattlePileModel';
 import type { BagFilter, BagSort } from '../cards/InventoryViewModel';
 
@@ -40,6 +41,7 @@ export interface UiState {
     entryRelic: CampRelicId | undefined;
     campPage: CampPage | null;
     classRelicOpen: boolean;
+    selectedProfession: Profession;
     stockPage: number;
     warehouseTab: WarehouseTab;
     warehouseKind: string;
@@ -76,6 +78,7 @@ export function initialUiState(): UiState {
         entryRelic: undefined,
         campPage: null,
         classRelicOpen: false,
+        selectedProfession: DEFAULT_PROFESSION,
         stockPage: 0,
         warehouseTab: 'supplies',
         warehouseKind: '',

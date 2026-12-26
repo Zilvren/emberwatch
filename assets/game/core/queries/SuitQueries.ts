@@ -1,3 +1,4 @@
+import { activeEffects } from '../state/SuitState';
 import { suitCard, type CardSuit, type Suit, type SuitCard, type SuitPlayType } from '../content/SuitCards';
 import type { Battle, CombatCard } from '../RulesTypes';
 import type { BattleEnemy, EnemyView } from '../state/EnemyState';
@@ -14,13 +15,17 @@ import { SUIT_BALANCE } from '../content/SuitExpedition';
 
 /** Preview calls these too. Implementations only read combat state. */
 export interface SuitModifiers {
+    cardInfo?(kind: string): {
+        type: 'attack'|'skill'|'power'|'joker'; name:string; text:string; cost:number; block?:number;
+        suit?: CardSuit; code?: string; exhaust?: boolean; equip?: boolean; target?: boolean;
+    } | undefined;
     adjustCost?(amount: number, card: CombatCard): number;
     adjustDamage?(base: number, kind: string, target: BattleEnemy): number;
     adjustBlock?(base: number, kind: string, card?: Readonly<CombatCard>): number;
 }
 
-export function effectiveSuit(state: SuitBattleState, card: SuitEntity): CardSuit {
-    return state.turn.dye[card.id] ?? suitCard(card.kind)!.suit;
+export function effectiveSuit(state: SuitBattleState, card: SuitEntity, modifiers?: SuitModifiers): CardSuit {
+    return state.turn.dye[card.id] ?? (suitCard(card.kind) ?? modifiers?.cardInfo?.(card.kind))?.suit ?? null;
 }
 
 export function powerCount(state: SuitBattleState, code: string): number {
@@ -45,22 +50,23 @@ export function snapshot(
     b: Battle,
     card: CombatCard,
     type: SuitPlayType,
-    auto = false
+    auto = false,
+    modifiers: SuitModifiers = {}
 ): SuitSnapshot {
-    const s = b.suit!,
+    const s = activeEffects(b)!,
         t = s.turn,
-        def = suitCard(card.kind)!;
-    const suit = effectiveSuit(s, card);
+        def = suitCard(card.kind) ?? modifiers.cardInfo?.(card.kind);
+    const suit = effectiveSuit(s, card,modifiers);
     const rest = b.hand.filter((c) => c.id !== card.id);
     return {
         kind: card.kind,
         type,
         suit,
-        dyed: suit !== def.suit,
+        dyed: suit !== (def?.suit ?? null),
         onSuit: suit !== null && !s.gamble && (auto || naturalMatch(s, suit) || usesGambit(s, suit, type)),
-        lastAttack: !rest.some((c) => suitCard(c.kind)!.type === 'attack'),
+        lastAttack: !rest.some((c) => (suitCard(c.kind) ?? modifiers.cardInfo?.(c.kind))?.type === 'attack'),
         hand: rest.length,
-        matches: s.gamble ? 0 : rest.filter((c) => effectiveSuit(s, c) === s.face).length,
+        matches: s.gamble ? 0 : rest.filter((c) => effectiveSuit(s, c,modifiers) === s.face).length,
         different: suit !== null && t.colors.some((c) => c !== suit),
         colors: t.colors.length,
         played: t.played,
@@ -81,9 +87,9 @@ export function copies(s: SuitBattleState, shot: SuitSnapshot): number {
 }
 
 export function payment(b: Battle, card: CombatCard, shot: SuitSnapshot, modifiers: SuitModifiers) {
-    const s = b.suit!,
+    const s = activeEffects(b)!,
         t = s.turn,
-        def = suitCard(card.kind)!;
+        def = suitCard(card.kind) ?? modifiers.cardInfo?.(card.kind)!;
     let base = def.cost;
     if (def.code === '17') base -= t.rounds;
     if (def.code === '72') base -= t.colors.length;
@@ -106,7 +112,7 @@ export function attackValue(
     const raw = modifiers?.adjustDamage?.(base, kind, target) ?? base;
     return Math.max(
         0,
-        Math.floor(raw * (b.suit!.playerWeak ? 0.75 : 1) * (target.vulnerable ? 1.5 : 1))
+        Math.floor(raw * (activeEffects(b)!.playerWeak ? 0.75 : 1) * (target.vulnerable ? 1.5 : 1))
     );
 }
 
@@ -175,7 +181,7 @@ export function suitIncomingDamage(state: SuitDefense, enemy: EnemyView): number
 
 /** Locked hand and history counts; chips and the actual lamps are read live for each resolution. */
 export function amounts(b: Battle, shot: SuitSnapshot) {
-    const s = b.suit!,
+    const s = activeEffects(b)!,
         d = suitCard(shot.kind)!,
         on = shot.onSuit;
     let damage = shot.type === 'attack' ? d.damage : 0;
@@ -291,7 +297,7 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
     return { damage, hits, block, draw, nextBlock, cash, follow };
 }
 
-export function actionType(d: SuitCard): SuitPlayType {
+export function actionType(d: Pick<SuitCard,'type'>): SuitPlayType {
     return d.type === 'joker' ? 'attack' : d.type;
 }
 
@@ -325,12 +331,12 @@ export function suitPreview(
     slot?: number,
     modifiers: SuitModifiers = {}
 ): SuitPreview {
-    const s = b.suit!,
+    const s = activeEffects(b)!,
         def = suitCard(card.kind)!;
     const enemies = battleEnemies(b);
     const enemy =
         (slot === undefined ? undefined : enemies[slot]) ?? enemies.find((e) => e.hp) ?? b;
-    const shot = snapshot(b, card, actionType(def));
+    const shot = snapshot(b, card, actionType(def), false, modifiers);
     const values = amounts(b, shot);
     const damage = attackValue(b, enemy, card.kind, values.damage, modifiers);
     const nextEnemy =
@@ -368,7 +374,7 @@ export function suitPreview(
             '）。';
     }
     if (def.code === '35') {
-        const guard = snapshot(b, card, 'skill');
+        const guard = snapshot(b, card, 'skill', false, modifiers);
         const guardCost = payment(b, card, guard, modifiers).cost;
         block = blockValue(amounts(b, guard).block, card.kind, modifiers, card);
         text =

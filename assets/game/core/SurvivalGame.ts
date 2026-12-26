@@ -16,10 +16,11 @@ import { CardKind } from './content/CardCatalog';
 import { campfireBlocked, type CampfireAction } from './queries/CampfireActions';
 import { upgradedKind } from './content/SuitCards';
 import { expeditionStamina, isSuitScenario } from './content/SuitExpedition';
-import { GameContent, createGameContent, fourSuitContent } from './content/ContentRegistry';
+import { GameContent, createGameContent, professionContent } from './content/ContentRegistry';
+import { DEFAULT_PROFESSION, isProfession, type Profession } from './content/Professions';
 import {
     GameScenario,
-    ASHEN_LABYRINTH_SCENARIO,
+    FOUR_SUIT_SCENARIO,
     getScenario,
     scenarioSnapshot,
     playerMaxHealth,
@@ -96,14 +97,15 @@ export class SurvivalGame {
     readonly content: GameContent;
     private chapter: GameScenario;
     get scenario(): GameScenario { return this.chapter; }
-    get startingRelics(): readonly StartingRelic[] { return startingRelicsForScenario(this.scenario); }
+    profession: Profession = DEFAULT_PROFESSION;
+    get startingRelics(): readonly StartingRelic[] { return startingRelicsForScenario(this.scenario, this.profession); }
     constructor(
         public readonly seed: number,
-        scenario: GameScenario = ASHEN_LABYRINTH_SCENARIO,
+        scenario: GameScenario = FOUR_SUIT_SCENARIO,
         content: GameContent = createGameContent()
     ) {
         this.chapter = scenarioSnapshot(scenario);
-        if (isSuitScenario(scenario)) content = fourSuitContent(content);
+        if (isSuitScenario(scenario)) content = professionContent(content, () => this.profession);
         this.content = content;
         this.random = new Random(seed);
         this.feedback = new RuleFeedback(this);
@@ -111,6 +113,7 @@ export class SurvivalGame {
         this.inventoryRules = new InventoryRules(this, this.feedback, content, newId);
         this.shelterRules = new ShelterRules(this, this.feedback, content);
         this.rewardRules = new RewardRules(this, this.feedback, content, this.random, {
+            usesSuits: () => this.startingRelics.some(relic => relic.id === 'four_suit_die'),
             depth: source => this.explorationRules.rewardDepth(source),
             bossRoom: source => source === this.extractionMap?.map.bossNodeId,
             take: kind => this.inventoryRules.acceptReward(kind),
@@ -146,6 +149,7 @@ export class SurvivalGame {
                 schemaVersion: this.schemaVersion,
                 scenarioId: this.scenario.id,
                 scenarioVersion: this.scenario.version,
+                ...(isSuitScenario(this.scenario) ? { profession: this.profession } : {}),
                 seed: this.seed,
                 randomState: this.random.state,
                 nextId: this.nextId,
@@ -198,6 +202,7 @@ export class SurvivalGame {
     }
     reset(scenario?: GameScenario): void {
         if (scenario) this.chapter = scenarioSnapshot(scenario);
+        this.profession = DEFAULT_PROFESSION;
         this.phase = 'shelter';
         this.day = this.scenario.initialDay;
         this.mapClears = {};
@@ -250,9 +255,15 @@ export class SurvivalGame {
     get incomingDamage(): number {
         return this.combatRules.incomingDamage;
     }
-    start(tier?: EntryTierId, relic?: CampRelicId): ActionResult {
+    start(tier?: EntryTierId, relic?: CampRelicId, profession: Profession = this.profession): ActionResult {
+        if (!isProfession(profession) || (profession !== DEFAULT_PROFESSION && !isSuitScenario(this.scenario)))
+            return this.feedback.result(false, '请选择有效的职业。');
+        if (this.phase !== 'shelter') return this.explorationRules.start(tier, relic);
+        const previous = this.profession;
+        this.profession = profession;
         const completedRun = this.settlement !== null;
         const result = this.explorationRules.start(tier, relic);
+        if (!result.ok) this.profession = previous;
         if (result.ok) {
             this.inventoryRules.restoreStarter();
             this.health = this.scenario.initialHealth;
@@ -365,7 +376,7 @@ export class SurvivalGame {
         if (!isSuitScenario(this.scenario) || this.phase !== 'rest' || !map?.activeNode)
             return this.feedback.result(false, '只能在新的营火处整理牌组。');
         if (map.restAction) return this.feedback.result(false, '这处营火已经使用过了。');
-        const reason = campfireBlocked(this.cards, action, id, expeditionStamina(this.entryTier, true));
+        const reason = campfireBlocked(this.cards, action, id, expeditionStamina(this.entryTier, true), this.content.cards);
         if (reason) return this.feedback.result(false, reason);
         const index = this.cards.findIndex(card => card.id === id);
         const card = this.cards[index], name = this.content.cards[card.kind].name;
@@ -406,6 +417,7 @@ export class SurvivalGame {
         this.shelterRules.storeSupplyCards(secured);
         this.shelterRules.consumeCarriedRelic();
         const day = this.day,
+            profession = this.profession,
             mapClears = this.mapClears,
             taskRewards = this.taskRewards,
             storedSupplies = this.storedSupplies,
@@ -413,6 +425,7 @@ export class SurvivalGame {
             relicShopSales = this.relicShopSales,
             storedRelics = this.storedRelics;
         this.reset();
+        this.profession = profession;
         this.day = day + 1;
         this.mapClears = mapClears;
         this.taskRewards = taskRewards;

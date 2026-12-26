@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createLoader } = require('../tools/load-ts.cjs');
+const { createLoader } = require('./fixtures/archived-cards.cjs');
 const { readTables, files, tableNames, validateTables } = require('../tools/check-content.cjs');
 const { upgradeCopy, upgradeWording, autoLink } = require('../tools/card-editor/auto-links.mjs');
 

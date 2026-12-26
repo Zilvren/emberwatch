@@ -154,16 +154,16 @@ export class CampfirePanel {
         options.deck.slice(l.offset, l.offset + l.columns).forEach((card, i) => {
             const x = l.cardX(i);
             this.face(i, g, card.kind, x, l.cardY, l.cardScale, card.id);
-            const spec = suitCard(card.kind)!;
+            const spec = suitCard(card.kind);
             this.label(
                 'Badge' + i,
-                campfireCardName(spec),
+                spec ? campfireCardName(spec) : g.content.cards[card.kind].name,
                 x,
                 l.cardY - 173 * l.cardScale - 27,
                 226 * l.cardScale,
                 33,
                 20,
-                spec.upgraded ? gold : ink
+                spec?.upgraded ? gold : ink
             );
         });
         const gap = Math.min(l.w / 3.2, 224);
@@ -308,7 +308,7 @@ export class CampfirePanel {
             );
         }
         const gap = Math.min(l.w / 3.2, 262);
-        this.button('back', removing ? '返回对比' : '重新选牌', -gap, l.footerY);
+        this.button('back', removing && (g.profession !== 'warrior' || after) ? '返回对比' : '重新选牌', -gap, l.footerY);
         if (removing) {
             this.button('confirm', '确认移除', 0, l.footerY, 'danger', 168, !removeBlocked);
         } else {

@@ -3,15 +3,18 @@ import rewards from '../../../config/gameplay/rewards.json';
 import chapter from '../../../config/gameplay/chapter.json';
 import camp from '../../../config/gameplay/camp.json';
 import extraction from '../../../config/gameplay/extraction.json';
-import encounters from '../../../config/gameplay/encounters.json';
+import journey from '../../../config/gameplay/suit-expedition.json';
+import roster from '../../../config/gameplay/suit-enemies.json';
 
 /** Named substitutions are read only from this dictionary. Text is never evaluated. */
 export type Values = Readonly<Record<string, number | string>>;
-const sources = { limits, rewards, chapter, camp, extraction, encounters };
+const sources = { limits, rewards, chapter, camp, extraction, 'suit-expedition': journey, 'suit-enemies': roster };
 export type TextSources = typeof sources;
 
 export function ruleValues(data: TextSources = sources): Values {
-    const { limits, rewards, chapter, camp, extraction, encounters } = data;
+    const { limits, rewards, chapter, camp, extraction } = data;
+    const balance = data['suit-expedition'] ?? journey;
+    const enemies = data['suit-enemies'] ?? roster;
     const result: Record<string, string | number> = {
         ...limits.combat,
         ...limits.inventory,
@@ -19,10 +22,11 @@ export function ruleValues(data: TextSources = sources): Values {
         supplyWarning: limits.warnings.supplies,
         returnSeconds: limits.returnSeconds,
         undergroundTitle: chapter.undergroundTitle,
-        initialHealth: chapter.initialHealth,
-        maxHealth: chapter.maxHealth,
+        initialHealth: balance.startingHealth,
+        maxHealth: balance.startingHealth,
         initialDay: chapter.initialDay,
-        initialSupplies: chapter.initialSupplies,
+        initialSupplies: balance.initialSupplies,
+        recovery: balance.recovery,
         shelfSize: camp.shelfSize,
         entryReward: camp.tasks['enter-labyrinth'].rewardSupplies,
         salvageBonus: camp.relics.salvage_magnet.bonusSupplies,
@@ -34,12 +38,13 @@ export function ruleValues(data: TextSources = sources): Values {
         unknownChoices: rewards.fieldChoices.unknown,
         discoveryChoices: rewards.fieldChoices.discovery,
         spareValue: rewards.spareParts.supplyValue,
-        earlyBattles: encounters.earlyThreshold,
+        earlyBattles: enemies.earlyBattles,
+        earlyEliteBattles: enemies.earlyEliteBattles,
         ...extraction.config,
     };
     for (const id of Object.keys(camp.entryTiers) as (keyof typeof camp.entryTiers)[]) {
         result[id + 'Cost'] = camp.entryTiers[id].cost;
-        result[id + 'Stamina'] = camp.entryTiers[id].stamina;
+        result[id + 'Stamina'] = id === 'emergency' ? balance.emergencyStamina : camp.entryTiers[id].stamina;
     }
     return result;
 }

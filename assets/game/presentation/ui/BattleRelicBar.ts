@@ -1,3 +1,4 @@
+import { activeEffects } from '../../core/state/SuitState';
 import { inkColor, pigment } from '../Palette';
 import artwork from '../../../config/presentation/artwork.json';
 import { campRelic, type CampRelic } from '../../core/content/GateCamp';
@@ -61,14 +62,10 @@ export class BattleRelicBar {
         this.positionSlots();
     }
 
-    get dieIcon(): Sprite | undefined {
-        return this.slots.find(slot => slot.relic?.id === 'four_suit_die')?.icon;
-    }
-
     render(game: GameReadModel, reduced = false): void {
         this.reduced = reduced;
         const relics = game.phase === 'battle' ? carriedRelics(game) : [];
-        const freeSkillReady = !!game.battle?.suit?.turn.freeSkill;
+        const freeSkillReady = !!(activeEffects(game.battle)?.turn.freeSkill || game.battle?.calm?.freeSkill);
         const face = game.battle?.suit?.face;
         const nextSignature = relics.map((item) => item.id).join(',') + '|' + (freeSkillReady ? 1 : 0) + '|' + (face ?? '');
         this.container.active = relics.length > 0;
@@ -131,6 +128,7 @@ export class BattleRelicBar {
         root.on(Node.EventType.MOUSE_ENTER, () => this.setHovered(view, true));
         root.on(Node.EventType.MOUSE_LEAVE, () => this.setHovered(view, false));
         root.on(Node.EventType.TOUCH_START, () => this.setHovered(view, !view.hovered));
+        root.on('control-key-focus', (focused: boolean) => this.setHovered(view, focused));
         return view;
     }
 

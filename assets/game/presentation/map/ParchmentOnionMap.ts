@@ -1166,7 +1166,28 @@ export class ParchmentOnionMap extends Component {
             controls.legend.x, controls.legend.width, 19, () => this.toggleLegend());
     }
 
-    private toggleLegend(): void {
+    get showingLegend(): boolean { return this.legendOpen; }
+
+    panBy(x: number, y: number): void {
+        if (this.legendOpen || this.model?.previewPopup) return;
+        const pan = this.clampPan(this.targetPanX - x, this.targetPanY - y, this.targetZoom);
+        this.targetPanX = pan.x;
+        this.targetPanY = pan.y;
+    }
+
+    revealDestination(node: Node): boolean {
+        if (!this.model || node.parent !== this.interactiveLayer) return false;
+        const x = this.targetPanX + node.position.x * this.targetZoom;
+        const y = this.targetPanY + node.position.y * this.targetZoom;
+        if (Math.abs(x) < this.model.scrollWidth / 2 - 64 && Math.abs(y) < this.model.scrollHeight / 2 - 85) return false;
+        const previousX = this.targetPanX, previousY = this.targetPanY;
+        this.panBy(x, y);
+        if (previousX === this.targetPanX && previousY === this.targetPanY) return false;
+        this.setLinearZoom(this.targetZoom, true);
+        return true;
+    }
+
+    toggleLegend(): void {
         if (!this.model?.portrait && !this.model?.zones) return;
         this.legendOpen = !this.legendOpen;
         this.popupRoot!.active = !this.legendOpen;

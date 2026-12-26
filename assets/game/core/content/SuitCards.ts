@@ -1,15 +1,15 @@
 import table from '../../../config/gameplay/four-suit-cards.json';
-import type { CardDefinition, CardRarity } from './CardTypes';
+import { SUITS, type Suit, type CardSuit, type CardDefinition, type CardRarity } from './CardTypes';
 import { freezeData } from './ImmutableData';
 import { renderText } from './RuleText';
+import { cardProfession, isCardOwner, canChooseCardSuit, type CardOwner } from './Professions';
 
-export const SUITS = Object.freeze(['♠', '♦', '♣', '♥'] as const);
-export type Suit = (typeof SUITS)[number];
-export type CardSuit = Suit | null;
+export { SUITS };
+export type { Suit, CardSuit };
 export type SuitPlayType = 'attack' | 'skill' | 'power';
 export type SuitCardType = SuitPlayType | 'joker';
 
-const stats = [
+export const SUIT_STATS = [
     'cost',
     'damage',
     'hits',
@@ -29,10 +29,11 @@ const stats = [
     'reduction',
     'debt',
 ] as const;
-type Stat = (typeof stats)[number];
+type Stat = (typeof SUIT_STATS)[number];
 type Values = Record<Stat, number>;
 type Entry = Partial<Record<Stat, number | number[]>> & {
     code: string;
+    profession?: CardOwner;
     name: string;
     type: SuitCardType;
     rarity: CardRarity | 'basic';
@@ -49,6 +50,7 @@ type Entry = Partial<Record<Stat, number | number[]>> & {
 /** The code is the shared name key. A kind additionally fixes print suit and upgrade. */
 export interface SuitCard extends Readonly<Values> {
     readonly id: string;
+    readonly profession: CardOwner;
     readonly code: string;
     readonly name: string;
     readonly suit: CardSuit;
@@ -94,6 +96,7 @@ function definition(card: SuitCard): CardDefinition {
                 : { type: 'skill', amount: 0 };
     return {
         id,
+        profession: card.profession,
         name,
         cost,
         text,
@@ -110,23 +113,36 @@ function definition(card: SuitCard): CardDefinition {
     };
 }
 
-function register(
-    entry: Entry,
-    suit: CardSuit,
-    upgraded: boolean,
-    starterCount?: number
-): void {
+/** Shared by the game and the workshop. A draft must never mutate the installed index. */
+export function printedSuit(entry: Entry): CardSuit {
+    if (typeof entry.starter === 'number') return null;
+    if (entry.starter !== undefined) {
+        const positive = entry.starter.findIndex(n => n > 0);
+        if (positive < 0 || entry.starter.filter(n => n > 0).length !== 1)
+            throw new Error('起始牌需要唯一花色 ' + entry.code);
+        return SUITS[positive];
+    }
+    if (entry.suit !== undefined) return entry.suit;
+    const suit = SUITS[Math.floor((Number(entry.code) - 1) / 18)];
+    if (suit === undefined) throw new Error('无效的四面骰牌号 ' + entry.code);
+    return suit;
+}
+
+export function printSuitCard(entry: Entry, upgraded: boolean): SuitCard {
+    if (entry.profession !== undefined && !isCardOwner(entry.profession))
+        throw new Error('卡牌所属职业无效 ' + entry.code);
+    const suit = printedSuit(entry);
     const { code, type, rarity, rank, name } = entry;
     const id = 'suit_' + code.toLowerCase() + (upgraded ? '_plus' : '');
-    if (index[id]) throw new Error('重复的四面骰卡牌 ' + id);
     const values = {} as Values;
-    for (const key of stats) values[key] = value(entry, key, upgraded);
+    for (const key of SUIT_STATS) values[key] = value(entry, key, upgraded);
     const text = renderText(upgraded && entry.upText ? entry.upText : entry.text, values);
     if (/[{}]/.test(text)) throw new Error('无法解析的四面骰牌面 ' + code);
-    const card: SuitCard = freezeData({
+    return freezeData({
         ...values,
         id,
         code,
+        profession: cardProfession(entry),
         type,
         rarity,
         rank,
@@ -138,6 +154,12 @@ function register(
         all: !!entry.all,
         target: !!entry.target || (type === 'attack' && !entry.all),
     });
+}
+
+function register(entry: Entry, upgraded: boolean, starterCount?: number): void {
+    const card = printSuitCard(entry, upgraded);
+    const { id } = card;
+    if (index[id]) throw new Error('重复的四面骰卡牌 ' + id);
     index[id] = card;
     definitions.push(definition(card));
     if (upgraded) return;
@@ -150,25 +172,9 @@ function register(
 // A numeric starter count denotes cards without a printed suit.
 // The four counts on a suited starter follow the same order as SUITS.
 for (const entry of table as Entry[]) {
-    if (typeof entry.starter === 'number') {
-        register(entry, null, false, entry.starter);
-        register(entry, null, true);
-        continue;
-    }
-    if (entry.starter === undefined) {
-        const suit = entry.suit === undefined
-            ? SUITS[Math.floor((Number(entry.code) - 1) / 18)]
-            : entry.suit;
-        if (suit === undefined) throw new Error('无效的四面骰牌号 ' + entry.code);
-        register(entry, suit, false);
-        register(entry, suit, true);
-        continue;
-    }
-    for (let i = 0; i < SUITS.length; i++) {
-        if (!entry.starter[i]) continue;
-        register(entry, SUITS[i], false, entry.starter[i]);
-        register(entry, SUITS[i], true);
-    }
+    const count = Array.isArray(entry.starter) ? entry.starter.find(n => n > 0) : entry.starter;
+    register(entry, false, count);
+    register(entry, true);
 }
 
 export const SUIT_CARDS: readonly CardDefinition[] = freezeData(definitions);
@@ -177,6 +183,25 @@ export const SUIT_POOL: readonly string[] = freezeData(pool);
 
 export function suitCard(kind: string): SuitCard | undefined {
     return index[kind];
+}
+
+/** Custom cards keep their normal effect definitions. Only their suit and play type enter
+ * the same payment, color tracking and replay rules as the numbered cards. */
+export function customSuitPrint(card?: CardDefinition) {
+    if (!card || index[card.id] || !canChooseCardSuit(card)) return undefined;
+    const effect=card.effect;
+    const type: SuitPlayType = effect.type === 'damage' ? 'attack'
+        : effect.type === 'power' || effect.type === 'equip' ? 'power' : 'skill';
+    return {code:'',type,suit:card.suit ?? null,cost:card.cost,name:card.name,text:card.text,
+        equip:effect.type==='equip',target:type==='attack',
+        exhaust: !!card.oncePerBattle || effect.labyrinth?.rule==='gain-stamina'};
+}
+
+/** Pure strike/guard use the ordinary damage pipeline without a die. Other neutral prints
+ * can carry a pending choice, delayed block or another scripted effect. */
+export function usesNeutralScript(kind: string): boolean {
+    const card = index[kind];
+    return !!card && card.suit === null && card.code !== 'B1' && card.code !== 'B2';
 }
 
 export function upgradedKind(kind: string): string | undefined {

@@ -47,6 +47,7 @@ function fixture() {
     }
     const api = compile('SuitArt', {
         '../../core/content/SuitCards': cards,
+        './SuitFace': createLoader()(resolve(root, 'assets/game/presentation/cards/SuitFace.ts')),
         './CardFaceAssets': compile('CardFaceAssets', {}),
     });
     function deliver({ path, done }) {
@@ -60,6 +61,23 @@ function fixture() {
     }
     return { ...api, pending, deliver };
 }
+
+test('the native divider uses the engraved question mark, four suits and their illuminated variants',async()=>{
+    const {prepareSuitDividers,suitDivider,pending} = fixture();
+    const ready = prepareSuitDividers();
+    assert.equal(pending.length,1);
+    const spec = require('../assets/config/catalogs/card-atlases.json').divider;
+    assert.equal(pending[0].path,spec.resource+'/spriteFrame');
+    pending[0].done(null,{addRef(){},originalSize:{width:1024,height:1024},texture:spec.resource});
+    await ready;
+    for (const [i,suit] of [null,'♠','♦','♣','♥',undefined].entries()) {
+        for(const lit of [false,true]) {
+            const index = i===5 ? 10 : i+(lit?5:0);
+            const {x,y,width,height}=suitDivider(suit,lit).rect;
+            assert.deepEqual([x,y,width,height],[8+(index%2)*440,8+Math.floor(index/2)*112,424,96]);
+        }
+    }
+});
 
 test('76 painted scenes cover every printed variant, and never leak onto other decks', async () => {
     const { prepareSuitArt, suitIllustration, pending, deliver } = fixture();

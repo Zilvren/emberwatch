@@ -18,6 +18,7 @@ export class RewardSelection extends Component {
     @property(Label) hint: Label | null = null;
     private canvas: HTMLCanvasElement | null = null;
     private rightButtonBlocked = false;
+    showingPointerHint = false;
 
     onEnable(): void {
         if (typeof window === 'undefined') return;
@@ -109,6 +110,7 @@ export class RewardSelection extends Component {
             ? say('unlock', game.content.cards[unlocked].name) : '';
         const selected = kind && game.content.cards[kind];
         const selectedRules = selected && selected.fist && !taken ? selected.text : '';
+        this.showingPointerHint = !battleChoice && !stock && !unlockHint && !selectedRules && !kind;
         if (this.confirm) {
             this.confirm.actionId = battleChoice ? 'resolve-choice-confirm' : 'discover-confirm';
             this.confirm.setText(

@@ -21,7 +21,8 @@ const tints = theme.layers.SuitCards;
 const accents = { '♠': tints.spades, '♦': tints.diamonds, '♣': tints.clubs, '♥': tints.hearts };
 
 export function cardAccent(card: CardDefinition): string {
-    const suit = suitCard(card.id)?.suit;
+    const printed = suitCard(card.id);
+    const suit = printed ? printed.suit : card.suit;
     return suit === undefined ? (appearance(card)?.color ?? tints.neutral) : suit === null ? tints.neutral : accents[suit];
 }
 

@@ -137,20 +137,23 @@
 .face .badge {
     display: grid;
     place-items: center;
-    width: var(--flame-w, 36.60714%);
-    height: var(--flame-h, 27.05882%);
-    top: var(--flame-top, -3.5294%);
-    left: var(--flame-left, -3.5714%);
-    padding-top: 5.35714%;
-    background: var(--atlas) 57.14286% 78.04878%/800% 555.55556% no-repeat;
+    width: var(--seal-w, 24.55357%);
+    aspect-ratio: 537 / 554;
+    top: var(--seal-top, 11.83824%);
+    left: var(--seal-left, 2.45536%);
+    translate: 0 -50%;
+    background: url('/art/stamina-seal.png') center / contain no-repeat;
     font:
-        700 var(--flame-text, 12.5cqw)/1 Arial,
+        700 var(--seal-text, 12.5cqw)/1 Arial,
         sans-serif;
     text-shadow:
         0 0.5cqw 1cqw #100b09,
         0 0 1.8cqw #000;
 }
 .face[data-frame-type='supply'] .badge {
+    translate: none;
+    aspect-ratio: auto;
+    background-image: var(--atlas);
     width: var(--mark-w, 29.46429%);
     height: var(--mark-h, 19.41176%);
     top: var(--mark-top, 0.2941%);

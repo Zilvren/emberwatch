@@ -41,6 +41,12 @@ export class WhiteboxActor extends Component {
         if (this.opacity) this.opacity.opacity = 255;
     }
 
+    setPlayerFrame(frame: SpriteFrame, mirror: boolean): void {
+        if (!this.player) return;
+        this.art.spriteFrame = frame;
+        this.art.node.setScale(mirror ? -1 : 1, 1, 1);
+    }
+
     place(pose: SculptPose, light?: ShoulderLighting): void {
         const { x, ground, width, height, clearance } = pose;
         this.node.setPosition(x, ground);

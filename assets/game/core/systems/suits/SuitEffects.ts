@@ -8,7 +8,7 @@ import { executeWager, rollAndSettle } from './SuitWagers';
 function reserveFour(r: SuitRuntime): void {
     const reserved: SuitPlay[] = [];
     for (const color of SUITS) {
-        const candidates = r.b.draw.filter((card) => effectiveSuit(r.s, card) === color);
+        const candidates = r.b.draw.filter((card) => effectiveSuit(r.s, card, r.ports) === color);
         if (!candidates.length) continue;
         const card = r.pick(candidates);
         r.b.draw.splice(r.b.draw.indexOf(card), 1);
@@ -37,10 +37,15 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
         shot = finish?.shot ?? task.shot,
         mode = task.mode;
     const { b, s } = r,
-        d = suitCard(shot.kind)!;
+        d = suitCard(shot.kind);
     const activeCard = mode === 'active' ? finish?.card : undefined;
     if (task.remaining > 0)
         s.stack.push({ ...task, shot, mode: 'copy', remaining: task.remaining - 1 });
+    if (!d) {
+        if (!r.ports.customEffect) throw new Error('缺少自定义卡牌效果 ' + shot.kind);
+        r.ports.customEffect(task,finish?.card,r.ports.emit);
+        return;
+    }
     if (shot.type === 'power') {
         if (d.code === '67' || d.code === '69') r.enterGamble();
         s.powers.push(shot.kind);
@@ -159,7 +164,7 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             break;
         case '45':
             r.draw(d.draw);
-            if (!s.gamble && b.hand.filter((c) => effectiveSuit(s, c) === s.face).length >= 3)
+            if (!s.gamble && b.hand.filter((c) => effectiveSuit(s, c,r.ports) === s.face).length >= 3)
                 r.energy(d.energy);
             break;
         case '46':

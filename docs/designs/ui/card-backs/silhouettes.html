@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<base href="../../../../output/designs/ui/card-backs/silhouettes/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE END · 单色卡背轮廓</title>
+<style>
+:root{color-scheme:dark;--ink:#101723;--gold:#dbbe91;--cream:#eee5d5;--dim:#a6b3c4;--stroke:#485164}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--cream);font:15px "Microsoft YaHei",sans-serif}
+main{max-width:1350px;padding:0 25px 19px;margin:auto}
+header,footer,nav,section,.samples,h2{display:flex;align-items:center;justify-content:center;gap:16px}
+header,footer{justify-content:space-between;padding:16px 0;border-bottom:1px solid #79684f}
+h1,h2{font:600 23px "Source Han Serif SC",SimSun,serif;margin:0;letter-spacing:.05em}
+h1 span,b{color:var(--gold);font:20px Georgia,serif;letter-spacing:.065em}
+h1 span{padding-right:22px;border-right:1px solid #79684f;margin-right:21px;letter-spacing:.16em}
+header small,footer,p{color:var(--dim);font-size:15px}
+section{gap:8px;align-items:flex-start;padding:18px 0}
+section+section{border-top:1px solid #394051}
+article{flex:1;text-align:center;min-width:0;max-width:364px}
+article+article{border-left:1px solid #2c384b}
+p{margin:6px 0 12px}h2{font-size:22px}
+a{display:block;text-decoration:none}img{display:block;object-fit:contain}
+.full{width:min(82%,265px);margin:auto}
+.samples{margin-top:14px;gap:23px}
+.rotated img{transform:rotate(180deg)}
+.gray img{filter:grayscale(1)}
+footer{border:0;padding:12px 0}
+button{font:14px "Microsoft YaHei",sans-serif;padding:6px 14px;border:1px solid var(--stroke);cursor:pointer;color:var(--dim);background:transparent;border-radius:4px}
+button[aria-pressed=true],button:hover{color:var(--gold);border-color:var(--gold)}
+nav{margin-top:10px;gap:8px}
+main:not([class]) a:hover{opacity:.91}
+.print{width:1280px;padding:0 27px 18px}
+.print section{padding-bottom:3px}
+.others{width:1006px}
+.all{width:1190px}
+.all .full{width:203px}
+.all p{font-size:15px}
+.all .samples{margin-top:10px}
+.all section{padding:13px 0}
+.all article{max-width:285px}
+@media(max-width:980px){
+  main:not(.print){padding:0 10px 14px}
+  main:not(.print) .full{width:min(75%,190px)}
+  header,footer{gap:7px;flex-wrap:wrap}
+  h1{font-size:18px}h2,b{font-size:17px}header small,footer,p{font-size:12px}
+  h2{gap:6px}.samples{gap:10px}
+}
+@media(max-width:650px){
+section{display:grid;grid-template-columns:1fr 1fr;row-gap:28px}nav{flex-wrap:wrap}button{padding:5px 9px}
+article:nth-child(odd){border:0}h1 span{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header><h1><span>THE END</span><strong>单色卡背轮廓</strong></h1><small>未定稿　 /　 缩略图宽 54 px 和 23 px</small></header>
+<nav></nav>
+<div id="rows"></div>
+<footer>点任一张看大图。旋转和灰度仅用于检查轮廓，不会更改游戏。</footer>
+</main>
+<script src="marks.js"></script>
+<script>
+const root=document.querySelector('main'),nav=document.querySelector('nav'),items=window.markStudies;
+const sheet=new URLSearchParams(location.search).get('sheet');
+const sets={all:[items.slice(0,4),items.slice(4)],spires:[items.slice(0,4)],others:[items.slice(4)]};
+const caption={all:'通用卡背　·　单一剪影',spires:'方尖碑　·　轮廓变化',others:'门前与迷宫　·　其他剪影'};
+function display(id){
+  const content=document.getElementById('rows');content.replaceChildren();
+  document.querySelector('strong').textContent=caption[id];
+  for(const row of sets[id]){
+    const section=document.createElement('section');
+    for(const {id:slug,code,name,note} of row){
+      const c=document.createElement('article');
+      c.innerHTML='<h2><b>'+code+'</b>'+name+'</h2><p>'+note+'</p>'+
+        '<a href="'+slug+'.png" target="_blank" rel="noopener"><img class="full" src="'+slug+'.png" alt="'+name+'"></a>'+
+        '<div class="samples"><img width="54" height="81" src="'+slug+'.png" alt=""><img width="23" height="35" src="'+slug+'.png" alt=""></div>';
+      section.append(c);
+    }
+    content.append(section);
+  }
+  for(const b of nav.querySelectorAll('[data-set]'))b.setAttribute('aria-pressed',b.dataset.set===id);
+}
+if(Object.hasOwn(sets,sheet)){
+  display(sheet);root.className='print '+sheet;nav.remove();document.querySelector('footer').remove();
+}else{
+  for(const [k,caption] of [['all','全部'],['spires','碑形'],['others','其他剪影']]){
+    const b=document.createElement('button');b.textContent=caption;b.dataset.set=k;
+    b.onclick=()=>display(k);nav.append(b);
+  }
+  for(const [k,caption] of [['rotated','旋转 180°'],['gray','灰度']]){
+    const b=document.createElement('button');b.textContent=caption;b.setAttribute('aria-pressed','false');
+    b.onclick=()=>b.setAttribute('aria-pressed',root.classList.toggle(k));nav.append(b);
+  }
+  display('all');
+}
+</script></body></html>

@@ -1,6 +1,8 @@
-import { work } from './workshop.js';
+import { work, currentPath } from './workshop.js';
 import { esc, btn, modal, link, icon, $, all } from './forms.js';
-import { textKeys } from '/shared/rule-text.js';
+import { textKeys, renderText } from '/shared/rule-text.js';
+import { printSuitCard } from '/shared/suit-cards.js';
+import { worldLabels } from './current-world.js';
 import { fieldValues, renderedLine, textLabel } from './value-fields.js';
 
 export function linksButton() {
@@ -9,9 +11,53 @@ export function linksButton() {
 
 function bindings(data) {
     const items = [];
+    function local(owner, title, path, line, values, page, target) {
+        const keys = textKeys(line);
+        if (!keys.length) return;
+        items.push({
+            owner,
+            title,
+            path,
+            keys,
+            page,
+            target,
+            visible: renderText(line, values),
+            labels: keys.map((k) => (worldLabels[k] ?? k) + ' ' + (values[k] ?? '待填写')),
+        });
+    }
+    data['four-suit-cards'].forEach((row, i) => {
+        for (const plus of [false, true]) {
+            const key = plus && row.upText ? 'upText' : 'text';
+            let values = {};
+            try {
+                values = printSuitCard(row, plus);
+            } catch {
+                /* Missing values are reported by validation. */
+            }
+            local(
+                row.name,
+                plus ? '职业牌 · 升级' : '职业牌 · 普通',
+                'four-suit-cards.' + i + '.' + key,
+                row[key],
+                values,
+                'profession',
+                row.code + (plus ? '_plus' : '')
+            );
+        }
+    });
+    for (const [id, trait] of Object.entries(data['suit-traits'].traits))
+        local(
+            data['suit-enemies'].enemies[id].title,
+            '怪物机制',
+            'suit-traits.traits.' + id + '.rule',
+            trait.rule,
+            trait,
+            'bestiary',
+            id
+        );
     const add = (row, key, prefix, owner, title, page, target) => {
         const text = row?.[key];
-        if (!text) return;
+        if (!text || !currentPath(prefix + '.' + key)) return;
         const keys = textKeys(text);
         if (!keys.length) return;
         const path = prefix + '.' + key;
@@ -56,16 +102,6 @@ function bindings(data) {
             '备用物资',
             'rewards',
             'rules'
-        );
-    for (const key of Object.keys(data.chapter.routeDescriptions))
-        add(
-            data.chapter.routeDescriptions,
-            key,
-            'chapter.routeDescriptions',
-            '路线 ' + key,
-            '说明',
-            'chapter',
-            'routes'
         );
     for (const section of ['groups', 'labels']) {
         for (const [name, lines] of Object.entries(data.texts[section]))

@@ -1,0 +1,12 @@
+{
+  "project": "The end",
+  "stamp": "2026-12-26",
+  "paper": ["#202b40","#141c2e","#0f1726"],
+  "colors": ["#142033","#354965","#59738a","#849ba7","#b9c9c2","#d7c7a6","#ae8960"],
+  "pairs": [
+    {"id":"shoal","code":"04","title":"逆流","first":"卷起的浪头","second":"深色的游鱼"},
+    {"id":"eclipse","code":"05","title":"侧影","first":"相对的两弯月","second":"相背的侧脸"},
+    {"id":"ways","code":"06","title":"双径","first":"两条浅色折带","second":"纸底里的通路"},
+    {"id":"forest","code":"07","title":"松隙","first":"两侧的山脊","second":"向两端生长的松树"}
+  ]
+}

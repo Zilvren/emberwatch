@@ -1,6 +1,25 @@
+// Retired bindings are retained for saved content and regression samples, never offered
+// as if they controlled the current campaign. Existing cards remain independently editable.
+export function currentPath(path) {
+    return ![
+        /^(enemies|encounters|classic-v1)(\.|$)/,
+        /^artwork\.(rooms|defaultRoom|firstLayer|inventoryOrder)(\.|$)/,
+        /^artwork\.controls\.(rules-help|recipe-|painted-recipe|painted-close)/,
+        /^chapter\.(initialHealth|maxHealth|initialSupplies|fixedNodeId|routes|routeDescriptions)(\.|$)/,
+        /^chapter\.nodes\.[^.]+\.(enemyId|companions|restoreHealth)(\.|$)/,
+        /^extraction\.legacy(\.|$)/,
+        /^camp\.entryTiers\.emergency\.stamina$/,
+        /^cards\.(fixedReward|recipes)(\.|$)/,
+        /^cards\.labyrinth\.starter(\.|$)/,
+        /^limits\.returnSeconds(\.|$)/,
+        /^rewards\.(synthesisBoost|fieldChoices\.discovery)(\.|$)/,
+        /^theme\.(pages\.(recipes|inventory)|layers\.RecipeCardView|card\.(hoverScale|hoverLift))(\.|$)/,
+        /^texts\.(groups\.(RecipePanel|RecipePanelModel|SynthesisRules|LabyrinthEnemies|MapPointPresentation)|labels\.recipes)(\.|$)/,
+    ].some((re) => re.test(path));
+}
 // A project is edited as one draft. Never send an unchanged table in a save.
 export const tables = {
-    cards: '卡牌与配方',
+    cards: '自定义卡牌与物资',
     enemies: '怪物数值',
     encounters: '遭遇编组',
     camp: '营地',
@@ -15,7 +34,24 @@ export const tables = {
     theme: '界面主题',
 };
 export const ui = {
-    page: 'cards',
+    page: 'profession',
+    suitCode: 'B1',
+    suitQuery: '',
+    suitFilter: '',
+    suitType: '',
+    suitGrade: '',
+    suitTab: 'numbers',
+    suitPrint: 'base',
+    suitScope: 'all',
+    suitGroup: 'all',
+    profession: 'magician',
+    suitMonster: 's01',
+    monsterQuery: '',
+    monsterTier: '',
+    lineup: 'first',
+    configTable: 'camp-presentation',
+    configPart: '',
+    configQuery: '',
     card: 0,
     supply: 0,
     tab: 'basic',
@@ -44,7 +80,7 @@ export const ui = {
     textGroup: 'CardViewModel',
     textKey: 'erosionTip',
     textFilter: '',
-    toneCard: 'lab_anchor',
+    toneCard: 'B3',
     themeTab: 'card',
     tintGroup: 'CardPresentation',
     artworkTab: 'rooms',
@@ -52,6 +88,15 @@ export const ui = {
     artRoom: 'hornCourt',
     seed: 17,
     mapSeed: 17,
+    mapStage: 1,
+    mapMode: 'opening',
+    fieldArt: '',
+    assetSearch: '',
+    assetCard: 'B1',
+    assetEnemy: 's01',
+    assetPair: '',
+    assetSlot: 'hero',
+    campAsset: 'camp-gate',
     preview: {},
     art: {},
     actorIds: [],
@@ -109,14 +154,8 @@ export function changes() {
 }
 export async function saveChanges() {
     const keys = work.dirty;
-    const one = keys.length === 1 ? keys[0] : '';
     const payload = changes();
-    const result = await request(
-        '/api/' + (one || 'workshop'),
-        'PUT',
-        one ? payload[one] : payload
-    );
-    const saved = one ? { [one]: result } : result;
+    const saved = await request('/api/studio', 'PUT', payload);
     for (const key of keys) {
         work.base[key] = saved[key].catalog;
         work.data[key] = copy(saved[key].catalog);
@@ -203,6 +242,17 @@ function checkpoint(label) {
             poolGroup,
             ...Object.fromEntries(
                 [
+                    'suitCode',
+                    'suitGroup',
+                    'profession',
+                    'suitScope',
+                    'suitTab',
+                    'suitPrint',
+                    'suitMonster',
+                    'lineup',
+                    'configTable',
+                    'configPart',
+                    'configQuery',
                     'placementTab',
                     'limitsTab',
                     'toneCard',
@@ -269,11 +319,11 @@ function merge(base, mine, disk, path, conflicts) {
     }
     if (
         [base, mine, disk].every(Array.isArray) &&
-        base.every((v) => v?.id) &&
+        base.every((v) => v?.id || v?.code) &&
         [mine, disk].every((list) =>
             same(
-                list.map((v) => v?.id),
-                base.map((v) => v.id)
+                list.map((v) => v?.id ?? v?.code),
+                base.map((v) => v.id ?? v.code)
             )
         )
     ) {

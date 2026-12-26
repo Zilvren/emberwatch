@@ -1,3 +1,4 @@
+import { activeEffects } from '../../core/state/SuitState';
 import motion from '../../../config/presentation/motion.json';
 import { chargesRage } from '../../core/content/CardCatalog';
 import {
@@ -144,6 +145,7 @@ export class HandPresentation extends Component {
     private rightCancelActive = false;
     private lastPointerUI: Vec2 | null = null;
     private hoveredId = '';
+    private focusedCard = '';
     private reflowing = false;
     private readonly hoverScratch = new Vec3();
 
@@ -160,6 +162,7 @@ export class HandPresentation extends Component {
         this.stopAllMotions();
         this.resolvingIds.clear();
         this.hoveredId = '';
+        this.focusedCard = '';
         this.lastPointerUI = null;
         this.canvas?.removeEventListener('mousedown', this.onRightDown, true);
         this.canvas?.removeEventListener('contextmenu', this.onContextMenu, true);
@@ -232,7 +235,7 @@ export class HandPresentation extends Component {
             !this.discarding &&
             this.game?.phase === 'battle' &&
             !this.game.battle?.cardChoice &&
-            !this.game.battle?.suit?.choice
+            !activeEffects(this.game.battle)?.choice
         );
     }
 
@@ -278,6 +281,7 @@ export class HandPresentation extends Component {
      * dropped MOUSE_ENTER during draw flights, and stationary-cursor reflow misses.
      */
     updatePointerHover(point: Vec2 | null): void {
+        this.focusedCard = '';
         if (point) {
             if (!this.lastPointerUI) this.lastPointerUI = point.clone();
             else this.lastPointerUI.set(point);
@@ -323,6 +327,16 @@ export class HandPresentation extends Component {
         if (this.hoveredId) raise(this.hoveredId);
     }
 
+    get acceptingFocus(): boolean {
+        return !this.locked && !this.discarding && !this.dealingIds.size && !this.queuedDraws.size;
+    }
+
+    focusCard(id: string): void {
+        this.lastPointerUI = null;
+        this.focusedCard = id;
+        this.syncPointerHover();
+    }
+
     private syncPointerHover(forceOrder = false): void {
         for (const card of this.cards.values()) {
             if (card.isValid && card.getComponent(CardInteraction)?.hasActiveGesture()) return;
@@ -336,7 +350,8 @@ export class HandPresentation extends Component {
             !!this.lastPointerUI &&
             this.lastPointerUI.y >= this.node.worldPosition.y;
 
-        let nextHoveredId = '';
+        let nextHoveredId = this.acceptingFocus && this.cards.has(this.focusedCard)
+            ? this.focusedCard : '';
         if (canHover && this.lastPointerUI) {
             const hand = this.game?.battle?.hand ?? [];
             const candidates: HandHoverCandidate[] = [];
@@ -461,6 +476,7 @@ export class HandPresentation extends Component {
                     labyrinth: true,
                     suit,
                     labyrinthCatalog: game.content.catalog.labyrinth,
+                    profession: game.profession,
                     bloodErosionDamage: firstTarget ? bloodErosionDamage(firstTarget) : 0,
                     damage:
                         !suit && game.content.cards[entry.kind].effect.type === 'damage' &&
@@ -472,7 +488,8 @@ export class HandPresentation extends Component {
                             ? game.attackDamage(entry.kind)
                             : undefined,
                     cost: suit?.preview?.cost ?? game.cardCost(entry.kind, entry.id),
-                    conditionState: suit ? undefined : game.cardConditionState(entry),
+                    conditionState: suit && game.content.cards[entry.kind].suit === undefined
+                        ? undefined : game.cardConditionState(entry),
                     reduced,
                     rageReady:
                         rageWeaponEquipped &&
@@ -562,7 +579,7 @@ export class HandPresentation extends Component {
             card.setSelected(false);
             card.getComponent(CardInteraction)?.cancelGesture();
             const isFist = !!game.content.cards[entry.kind]?.fist;
-            const suitRetained = (b.suit?.turn.retained.indexOf(entry.id) ?? -1) >= 0;
+            const suitRetained = (activeEffects(b)?.turn.retained.indexOf(entry.id) ?? -1) >= 0;
             const fate = classifyEndTurnFate(entry, suitRetained ? entry.id : retainedId, isFist);
             if (fate !== 'retain') {
                 this.slotsById.delete(entry.id);
@@ -1197,13 +1214,14 @@ export class HandPresentation extends Component {
             zoom: () => this.hoverScale,
             handSlot: () => this.slotsById.get(card.cardId),
             externalHover: true,
-            targeted: () => {
+            onReturn: () => this.syncPointerHover(true),
+            dragMode: () => {
                 const entry = this.game?.battle?.hand.find((c) => c.id === card.cardId);
-                if (!entry || !this.game) return false;
-                return (
-                    (this.game.suitPreview?.(entry)?.target ?? isTargetedCardEffect(this.game.content.cards[entry.kind]?.effect.type)) &&
-                    !this.game.cardBlocked(entry)
-                );
+                if (!entry || !this.game) return 'hold';
+                const targeted = this.game.suitPreview?.(entry)?.target ??
+                    isTargetedCardEffect(this.game.content.cards[entry.kind]?.effect.type);
+                if (!targeted) return 'free';
+                return this.game.cardBlocked(entry) ? 'hold' : 'aim';
             },
             focus: () => {
                 if (this.node.parent)

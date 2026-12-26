@@ -21,6 +21,10 @@
         "hoverTime": 0.14,
         "dragThreshold": 9,
         "dragLift": 38,
+        "dragTilt": 11,
+        "dragInertia": 8,
+        "dragRebound": 23,
+        "dragReturnTime": 0.19,
         "aimLift": 18,
         "stockThreshold": 8,
         "stockLift": 9

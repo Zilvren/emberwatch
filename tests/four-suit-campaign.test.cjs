@@ -4,7 +4,7 @@ const path = require('node:path');
 const load = require('../tools/load-ts.cjs').createGameLoader();
 const game = (file) => load(path.join(__dirname, '../assets/game/', file + '.ts'));
 const { SurvivalGame } = game('core/SurvivalGame');
-const { FOUR_SUIT_SCENARIO: campaign, ASHEN_LABYRINTH_SCENARIO: previous } = game(
+const { FOUR_SUIT_SCENARIO: campaign } = game(
     'core/content/GameScenario'
 );
 const { GameSession } = game('application/GameSession');
@@ -171,9 +171,13 @@ test('the fire action is durable, cannot be doubled, and supplies survive a succ
 });
 
 test('v5 reads settled persistent progress from the classic slot, leaving live and previous bytes intact', () => {
+    const archived = require('./fixtures/archived-cards.cjs').createGameLoader();
+    const oldGame = name => archived(path.resolve(__dirname,'../assets/game',name+'.ts'));
+    const { GameSession: SavedSession } = oldGame('application/GameSession');
+    const { SaveRepository: SavedRepository } = oldGame('infrastructure/SaveRepository');
     const storage = store();
-    const old = new SaveRepository(storage);
-    const v1 = new GameSession(88, old, previous);
+    const old = new SavedRepository(storage);
+    const v1 = new SavedSession(88, old);
     ok(v1.execute({ type: 'learn-camp-skill', id: 'footing' }));
     const prior = storage.getItem(old.key);
     const slot = new FourSuitSaves(storage);
@@ -188,12 +192,12 @@ test('v5 reads settled persistent progress from the classic slot, leaving live a
     assert.equal(new GameSession(4, new FourSuitSaves(storage), campaign).view.phase, 'map');
     assert.equal(storage.getItem(old.key), prior);
     const mid = store();
-    const v1run = new GameSession(88, new SaveRepository(mid), previous);
+    const v1run = new SavedSession(88, new SavedRepository(mid));
     ok(v1run.execute({ type: 'start', tier: 'standard' }));
     const v2 = new GameSession(5, new FourSuitSaves(mid), campaign);
     assert.equal(v2.restored, false);
     assert.equal(v2.view.phase, 'shelter');
-    assert.equal(new GameSession(42, new SaveRepository(mid), previous).view.phase, 'map');
+    assert.equal(new SavedSession(42, new SavedRepository(mid)).view.phase, 'map');
 });
 
 test('real commands on generated maps cover success, failure, supply loss, retry, descent and deterministic continuation', () => {

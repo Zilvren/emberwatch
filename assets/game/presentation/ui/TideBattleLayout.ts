@@ -1,3 +1,4 @@
+import { activeEffects } from '../../core/state/SuitState';
 import { pigment, inkColor } from '../Palette';
 import { Graphics, instantiate, Node, Rect, UITransform, Vec2, Vec3 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
@@ -34,9 +35,8 @@ export class TideBattleLayout {
             target: screen.getChildByName('enemy-target')! }];
         this.relicBar = new BattleRelicBar(screen, screen.getComponent(BattleControls)?.relicAtlas ?? null);
     }
-    renderRelics(game: GameReadModel, reduced = false) {
+    renderRelics(game: GameReadModel, reduced = false): void {
         this.relicBar.render(game, reduced);
-        return this.relicBar.dieIcon;
     }
     private addPartnerControls(): void {
         const copy = (original: Node) => {
@@ -79,7 +79,7 @@ export class TideBattleLayout {
             }
             vitals.getComponentInChildren(UIProgress)!.setRatio(member.hp / member.maxHp);
             intent.render(game, canInspect, member, block);
-            if (slot >= (battle.pendingEnemy ?? 0)) block = Math.max(0, block - (battle.suit?suitIncomingDamage(battle.suit,member):intentDamage(member)));
+            if (slot >= (battle.pendingEnemy ?? 0)) block = Math.max(0, block - (activeEffects(battle)?suitIncomingDamage(activeEffects(battle)!,member):intentDamage(member)));
         });
     }
     fitWindow(frame: ReturnType<typeof battleWindowLayout>): void {

@@ -2,7 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createLoader } = require('../tools/load-ts.cjs');
+const { createLoader } = require('./fixtures/archived-cards.cjs');
 const { readTables, tableNames, files, validateTables } = require('../tools/check-content.cjs');
 
 function runtime(change) {
@@ -333,6 +333,10 @@ test('non-painted controls require a real atlas frame and UI pagination stays wi
         ['theme.pages.choices', 4],
         ['theme.pages.inventory', 7],
         ['motion.cards.dragThreshold', -1],
+        ['motion.cards.dragTilt', 19],
+        ['motion.cards.dragInertia', -1],
+        ['motion.cards.dragRebound', 31],
+        ['motion.cards.dragReturnTime', -0.1],
         ['motion.cards.handFullScale', 1.1],
         ['motion.cards.handSingleScale', 0.7],
         ['theme.pages.shop', 0],

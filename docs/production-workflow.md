@@ -1,8 +1,18 @@
 # The end 开发与交付流程
 
-## 2026-12-20 · 四面骰发布分支
+## 2026-12-26 · 内容和工具同时交付
+
+The end 已确认只有当前游戏。修改内容时同步检查 `tools/card-editor/registry.cjs`、专用编辑页、全部配置、跨表校验与原生加载。新增 JSON 在登记前阻止通过 `npm run check:workshop`，该命令已接入内容检查与构建。已登记表的字段自动进入通用编辑器，专用页面和行为语义仍需开发与测试。普通 Web 导出前后记录配置摘要和运行资源状态，记录留在 `temp/workshop-build/`。
+
+## 既有四面骰检查
 
 新增 `npm run check:suits`、`npm run test:suits`、`npm run balance:suits -- 256`，分别检查四张规则表、聚焦回归与战斗录数。`npm run check:content` 同时检查原有表和四面骰表。`npm run build:web` 使用原生 Pink 导出及项目级桌面视口设置，完成后用 `npm run test:suits:web` 验证新局。新分支触点与场景证据见[验证记录](four-suit-verification.md)。
+
+2026-12-26 · [职业系统](designs/professions.md)的回归入口为 `tests/professions.test.cjs`、`tools/qa/professions-web.cjs` 和 `npm run test:workshop`。改共用牌时检查两种职业的原生卡面、同一份草稿、持久化和两套排版。测试证据索引见[工坊验证记录](card-editor-verification.md)。
+
+调整卡牌所属职业时，连同 `tests/card-ownership.test.cjs` 和 `tools/qa/card-ownership-web.cjs` 核对已有卡牌修改、三种归属的新建、存读档、普通和升级版模板、战斗牌池与物资池。工坊回归使用隔离副本，测试牌不写入正式项目。
+
+`npm run test:web` 由 `tools/qa/web-snapshot.cjs` 在启动时复制一份完整的本地 Web 导出。正常游戏、工坊草稿和职业流程均从这份临时副本加载，结束后清理。这样另一轮 Pink 导出替换资源时，读档和换页仍使用本轮的脚本与图集。工坊正常运行仍读取项目文件和当前导出。
 
 2026-12-18，适用于 Pink/Cocos 4.0.0-beta.1 项目。状态为本地工程流程已接入，玩法、画面和发行决策仍需单独确认。归档于 `viking://~/resources/projects/the-end/docs/production-workflow.md`。
 
@@ -14,7 +24,7 @@
 | --- | --- | --- |
 | 修改数据或规则，机器没有 Pink | `npm run verify:core` | 表间引用与模块边界通过，无 DOM、无引擎类型的严格编译通过，核心回归通过 |
 | 日常集成和合并前 | `npm run verify` | 增加原生 UUID、预制体与脚本绑定、引擎类型检查、全部自动测试 |
-| 只复核内容工坊，已有最新 Web 构建 | `npm run test:workshop` | 13 张表的临时副本、原生试牌和试怪、排版拖动、声音试听、控件覆盖、跨页保存、撤销、恢复、冲突合并及四种宽度 |
+| 只复核内容工坊，已有最新 Web 构建 | `npm run test:workshop` | 整套配置的隔离副本、卡牌与骰面、角色、怪物和场景、原生启动、跨页保存、撤销、恢复、冲突合并及四种宽度 |
 | 验收一段可玩流程 | `npm run verify:web` | 增加真实构建、普通入口、工坊保存、音效、首领通关、撤离、战败和读档 |
 | 定位某个故障 | `npm run check:content`、`npm run check:assets`、`npm run check:architecture` | 能从失败信息找到具体表、资源或导入路径 |
 | 测量逻辑会话与保存开销 | `npm run measure:core` | 得到预热后九组样本和每次操作的中位耗时。此命令不测渲染和磁盘 |
