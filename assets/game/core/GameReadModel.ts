@@ -10,6 +10,7 @@ import type { CombatEvent } from './state/CombatEvents';
 type VisibleState = Pick<
     GameState,
     | 'phase'
+    | 'profession'
     | 'day'
     | 'mapClears'
     | 'taskRewards'

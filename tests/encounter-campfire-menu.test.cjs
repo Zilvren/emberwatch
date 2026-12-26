@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const load = require('../tools/load-ts.cjs').createGameLoader();
+const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const moduleAt = (file) => load(path.join(root, 'assets/game', file + '.ts'));
 const { SurvivalGame } = moduleAt('core/SurvivalGame');
 const { FOUR_SUIT_SCENARIO, ASHEN_LABYRINTH_SCENARIO } = moduleAt('core/content/GameScenario');

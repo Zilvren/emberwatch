@@ -1,7 +1,21 @@
 import { inkColor, pigment } from '../Palette';
-import { _decorator, Color, Component, Graphics, Label, Node, Sprite, UITransform } from 'cc';
+import {
+    _decorator,
+    Color,
+    Component,
+    Graphics,
+    Label,
+    Node,
+    Sprite,
+    SpriteFrame,
+    UITransform,
+} from 'cc';
+import type { Profession } from '../../core/content/Professions';
+import { startingRelicsForScenario } from '../../core/content/StartingRelics';
+import { sculptFrame } from '../ExpeditionArt';
 import type { GameReadModel } from '../../core/GameReadModel';
 import limits from '../../../config/gameplay/limits.json';
+import camp from '../../../config/presentation/camp-presentation.json';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
 import { startingRelicFrame } from './StartingRelicArt';
 import { place } from './CampRoomLayout';
@@ -26,7 +40,7 @@ function star(g: Graphics, x: number, y: number, radius: number): void {
     g.fill();
 }
 
-/** C3-01. The active scenario owns the starting relic and combat values. */
+/** Changing the highlighted portrait previews a profession without committing an expedition. */
 @ccclass('CampClassSelection')
 export class CampClassSelection extends Component {
     private get page(): Node {
@@ -38,21 +52,33 @@ export class CampClassSelection extends Component {
     private readonly highlights: { control: ButtonPresentation; caption: Label; color: Color }[] =
         [];
 
+    private magician!: SpriteFrame;
+    private warrior!: SpriteFrame;
+    private selected?: Profession;
+    private width = 1440;
+    private height = 900;
+
     onLoad(): void {
-        const room = this.node.getChildByName('Room')!;
-        const portrait = this.page
-            .getChildByPath('Roster/camp-class-magician/Portrait')!
-            .getComponent(Sprite)!;
-        const figure = room.getChildByName('Figure')!.getComponent(Sprite)!.spriteFrame!;
-        const side = Math.round(figure.originalSize.width * 0.48);
-        portrait.spriteFrame = sliceAtlasFrame(
-            figure,
-            Math.round((figure.originalSize.width - side) / 2),
-            20,
-            side,
-            side
-        );
-        this.drawRoster(this.page.getChildByName('Roster')!.getComponent(Graphics)!);
+        const frame = this.node.getChildByPath('Room/Figure')!.getComponent(Sprite)!.spriteFrame!;
+        this.magician = frame;
+        this.warrior = sculptFrame(camp.warrior.actorId);
+        const portrait = (
+            id: Profession,
+            source: SpriteFrame,
+            size: number,
+            dx: number,
+            dy: number
+        ) => {
+            const sprite = this.page
+                .getChildByPath('Roster/camp-class-' + id + '/Portrait')!
+                .getComponent(Sprite)!;
+            const side = Math.round(source.originalSize.width * size);
+            const x = source.rect.x + Math.round((source.originalSize.width - side) * dx);
+            const y = source.rect.y + Math.round(dy);
+            sprite.spriteFrame = sliceAtlasFrame(source, x, y, side, side);
+        };
+        portrait('magician', frame, 0.48, 0.5, 20);
+        portrait('warrior', this.warrior, 0.55, 0.57, 30);
         const divider = this.page.getChildByName('Profile')!.getComponent(Graphics)!;
         divider.fillColor = inkColor(pigment.CampClassSelection.divider);
         divider.rect(-200, 28, 308, 2);
@@ -109,18 +135,41 @@ export class CampClassSelection extends Component {
         }
     }
 
-    render(game: GameReadModel, detailOpen: boolean, preparing: boolean): void {
+    render(
+        game: GameReadModel,
+        selected: Profession,
+        detailOpen: boolean,
+        preparing: boolean
+    ): void {
+        const relic = startingRelicsForScenario(game.scenario, selected)[0];
+        const relicButton = this.page.getChildByName('camp-class-relic')!;
+        if (this.selected !== selected) {
+            this.selected = selected;
+            const role = camp[selected];
+            const figure = this.node.getChildByPath('Room/Figure')!.getComponent(Sprite)!;
+            figure.spriteFrame = selected === 'warrior' ? this.warrior : this.magician;
+            const title = this.page.getChildByPath('Profile/Name')!.getComponent(Label)!;
+            title.string = [...role.name].join(' ');
+            this.page.getChildByPath('Profile/Subtitle')!.getComponent(Label)!.string = [
+                ...role.subtitle,
+            ].join(' ');
+            this.page.getChildByPath('Profile/Intro')!.getComponent(Label)!.string = role.intro;
+            const roster = this.page.getChildByName('Roster')!;
+            this.drawRoster(roster.getComponent(Graphics)!, selected);
+            this.fitWindow(this.width, this.height);
+        }
         this.page.active = !preparing;
-        if (preparing) return;
-        const relic = game.startingRelics[0];
+        relicButton.active = !!relic;
+        this.detail.active = !!relic && detailOpen && !preparing;
         this.page.getChildByPath('Profile/Stats')!.getComponent(Label)!.string =
             `生命  ${game.scenario.initialHealth}    ·    每回合抽  ${limits.combat.drawPerTurn}  张`;
-        const relicButton = this.page.getChildByName('camp-class-relic')!;
+        if (!relic || preparing) return;
         relicButton.getChildByName('Die')!.getComponent(Sprite)!.spriteFrame = startingRelicFrame(
             relic.id
         );
         relicButton.getChildByName('RelicName')!.getComponent(Label)!.string = relic.name;
-        this.detail.active = detailOpen && !preparing;
+        relicButton.getChildByName('Rule')!.getComponent(Label)!.string =
+            camp.magician.relicSummary;
         if (this.detail.active) {
             this.detail.getChildByName('Title')!.getComponent(Label)!.string =
                 '固有遗物 · ' + relic.name;
@@ -131,6 +180,8 @@ export class CampClassSelection extends Component {
     }
 
     fitWindow(width: number, height: number): void {
+        this.width = width;
+        this.height = height;
         const room = this.node.getChildByName('Room')!;
         const full = (node: Node) => node.getComponent(UITransform)!.setContentSize(width, height);
         full(this.node);
@@ -146,8 +197,13 @@ export class CampClassSelection extends Component {
         }
         const figure = room.getChildByName('Figure')!;
         const size = figure.getComponent(Sprite)!.spriteFrame!.originalSize;
-        const scale = Math.min((0.86 * height) / size.height, (0.4 * width) / size.width);
-        place(figure, 0, height * 0.01, size.width * scale, size.height * scale);
+        const warrior = this.selected === 'warrior';
+        const scale = warrior
+            ? Math.min((0.78 * height) / size.height, (0.4 * width) / size.width)
+            : Math.min((0.86 * height) / size.height, (0.4 * width) / size.width);
+        // The atlas is tightly cropped to the feet, unlike the tall magician illustration.
+        const y = warrior ? (size.height * scale) / 2 - height * 0.407 : height * 0.01;
+        place(figure, 0, y, size.width * scale, size.height * scale);
         const wide = width / height > 1.88;
         const ink = Math.min(width / 1440, height / (wide ? 680 : 850));
         const anchor = (id: string, x: number, y: number) => {
@@ -179,16 +235,21 @@ export class CampClassSelection extends Component {
         g.stroke();
     }
 
-    private drawRoster(g: Graphics): void {
+    private drawRoster(g: Graphics, selected: Profession): void {
+        g.clear();
+        const index = selected === 'warrior' ? 1 : 0;
         for (let i = 0; i < 4; i++) {
             const x = -151 + i * 101;
-            g.fillColor = i ? inkColor(pigment.CampClassSelection.mutedMarker) : gold;
+            g.fillColor = i !== index ? inkColor(pigment.CampClassSelection.mutedMarker) : gold;
             g.rect(x - 46, -46, 92, 92);
             g.fill();
-            g.fillColor = i ? inkColor(pigment.CampClassSelection.emptySlot) : inkColor(pigment.CampClassSelection.filledSlot);
+            g.fillColor =
+                i !== index
+                    ? inkColor(pigment.CampClassSelection.emptySlot)
+                    : inkColor(pigment.CampClassSelection.filledSlot);
             g.rect(x - 44, -44, 88, 88);
             g.fill();
-            if (i) {
+            if (i >= 2) {
                 g.lineWidth = 2.6;
                 g.strokeColor = inkColor(pigment.CampClassSelection.outline);
                 g.circle(x, 10, 13);
@@ -197,7 +258,7 @@ export class CampClassSelection extends Component {
                 g.quadraticCurveTo(x, 6, x + 25, -28);
                 g.close();
                 g.stroke();
-            } else {
+            } else if (i === index) {
                 g.fillColor = gold;
                 star(g, x, 46, 10);
             }

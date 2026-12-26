@@ -130,15 +130,24 @@ export class ButtonFocusGroup extends Component {
         this.focused?.setKeyboardFocus(false);
         this.focused = button;
         button.setKeyboardFocus(true);
-        if (this.modal) this.reveal(button.node);
+        if (this.modal) ButtonFocusGroup.reveal(button.node);
     }
-    private reveal(node: Node): void {
-        for (let parent = node.parent; parent && parent !== this.node; parent = parent.parent) {
+    static releaseKeyboard(scene: Node | null): void {
+        const group = scene && activeGroups.get(scene);
+        if (!group) return;
+        group.clearHeld();
+        group.focused?.setKeyboardFocus(false);
+        group.keyboardFocus = false;
+        group.focused = null;
+    }
+    static reveal(node: Node): void {
+        for (let parent = node.parent; parent; parent = parent.parent) {
             const scroll = parent.getComponent(ScrollView);
             if (!scroll?.content || !scroll.vertical) continue;
             const content = scroll.content.getComponent(UITransform)!;
             const center = content.convertToNodeSpaceAR(node.worldPosition);
-            const halfHeight = (node.getComponent(UITransform)?.height ?? 0) / 2;
+            const halfHeight = (node.getComponent(UITransform)?.height ?? 0) *
+                Math.abs(node.worldScale.y / scroll.content.worldScale.y) / 2;
             const top = content.height * (1 - content.anchorY) - center.y - halfHeight;
             const height = parent.getComponent(UITransform)!.height;
             const offset = scroll.getScrollOffset();

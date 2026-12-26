@@ -3,10 +3,11 @@ import { nodeDefinition } from '../../core/content/GameScenario';
 import { expeditionStamina, isSuitScenario } from '../../core/content/SuitExpedition';
 import { suitCard, upgradedKind, type SuitCard } from '../../core/content/SuitCards';
 import { campfireBlocked, type CampfireAction } from '../../core/queries/CampfireActions';
+import { isBattleCard } from '../../core/content/CardCatalog';
 
 export type CampfirePage = 'deck' | 'heal' | CampfireAction;
 
-export function campfireCardName(card: SuitCard): string {
+export function campfireCardName(card: Pick<SuitCard, 'name' | 'suit'>): string {
     return card.suit === null ? card.name : card.suit + '  ' + card.name;
 }
 
@@ -20,7 +21,9 @@ export function campfireOptions(g: GameReadModel) {
     if (room?.type !== 'rest') return;
     const used = map.restAction;
     const heal = Math.max(0, Math.min(room.restoreHealth, g.maxHealth - g.health));
-    const deck = g.cards.filter((c) => !!suitCard(c.kind));
+    const deck = g.cards.filter(
+        (c) => g.content.cards[c.kind] && isBattleCard(g.content.cards[c.kind])
+    );
     return {
         deck,
         heal,
@@ -36,14 +39,26 @@ export type CampfireOptions = NonNullable<ReturnType<typeof campfireOptions>>;
 /** Keep duplicate cards separate, including duplicate names printed in different suits. */
 export function campfireSelection(g: GameReadModel, id: string) {
     const card = g.cards.find((c) => c.id === id);
-    const before = card && suitCard(card.kind);
+    const definition = card && g.content.cards[card.kind];
+    const before =
+        card &&
+        (suitCard(card.kind) ??
+            (definition && isBattleCard(definition)
+                ? {
+                      id: card.kind,
+                      name: definition.name,
+                      cost: definition.cost,
+                      text: definition.text,
+                      suit: null,
+                  }
+                : undefined));
     if (!before) return;
     const upgrade = upgradedKind(before.id);
     const stamina = expeditionStamina(g.entryTier, true);
     const reason = (action: CampfireAction) =>
         g.extractionMap?.restAction
             ? '这处营火已经使用。'
-            : campfireBlocked(g.cards, action, id, stamina);
+            : campfireBlocked(g.cards, action, id, stamina, g.content.cards);
     return {
         before,
         after: upgrade ? suitCard(upgrade) : undefined,

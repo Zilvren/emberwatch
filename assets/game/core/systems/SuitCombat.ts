@@ -49,7 +49,7 @@ export class SuitCombat {
         b.stamina -= repayment;
         s.debt -= repayment;
         s.stack.push({ step: 'dawn', openingDraw: openingExtraDraw });
-        rollAndSettle(r, true);
+        if (b.suit) rollAndSettle(r, true);
         this.drain();
     }
 
@@ -66,13 +66,13 @@ export class SuitCombat {
         r.energy(s.encoreEnergy * living);
         r.draw(s.encoreDraw * living);
         s.encoreEnergy = s.encoreDraw = 0;
-        if (b.turn === 1) r.draw(1, true, true);
+        if (b.suit && b.turn === 1) r.draw(1, true, true);
         r.draw(limits.combat.drawPerTurn + openingDraw, false, true);
         if (!s.gamble) {
             for (const kind of s.powers) {
                 const power = suitCard(kind)!;
                 if (power.code !== '66') continue;
-                const candidates = b.hand.filter((c) => effectiveSuit(s, c) !== s.face);
+                const candidates = b.hand.filter((c) => effectiveSuit(s, c,r.ports) !== s.face);
                 for (let i = 0; i < power.dye && candidates.length; i++) {
                     const card = r.pick(candidates);
                     candidates.splice(candidates.indexOf(card), 1);
@@ -127,8 +127,8 @@ export class SuitCombat {
     }
     cost(card: CombatCard): number {
         const { b, ports } = this.r,
-            d = suitCard(card.kind)!;
-        const normal = payment(b, card, snapshot(b, card, actionType(d)), ports).cost;
+            d = suitCard(card.kind) ?? ports.cardInfo?.(card.kind)!;
+        const normal = payment(b, card, snapshot(b, card, actionType(d),false,ports), ports).cost;
         return d.type === 'joker'
             ? Math.min(normal, payment(b, card, snapshot(b, card, 'skill'), ports).cost)
             : normal;
@@ -137,8 +137,8 @@ export class SuitCombat {
         const { b, s } = this.r;
         if (b.pendingEnemy !== undefined || !this.r.active) return '当前不能出牌。';
         if (s.choice) return '先完成当前选择。';
-        const d = suitCard(card.kind);
-        if (!d || !b.hand.some((c) => c.id === card.id && c.kind === card.kind))
+        const d = suitCard(card.kind) ?? this.r.ports.cardInfo?.(card.kind);
+        if (!d || d.suit === undefined || !b.hand.some((c) => c.id === card.id && c.kind === card.kind))
             return '这张牌不在手中。';
         if (d.code === '43' && s.turn.locked) return '本回合骰面已固定。';
         if (d.code === '43' && s.gamble) return '赌局中无法向前转骰。';
@@ -158,7 +158,8 @@ export class SuitCombat {
             return { ok: false, message: '目标已经失效。' };
         s.stack.push({ step: 'play', card, target, auto: false });
         this.drain();
-        return { ok: true, message: s.choice?.title ?? '打出' + suitCard(card.kind)!.name + '。' };
+        const name = (suitCard(card.kind) ?? r.ports.cardInfo?.(card.kind))!.name;
+        return { ok: true, message: s.choice?.title ?? '打出' + name + '。' };
     }
 
     choose(id: string): ActionResult {
@@ -284,7 +285,14 @@ export class SuitCombat {
         const r = this.r,
             { b, s, ports } = r,
             { card, auto } = task,
-            d = suitCard(card.kind)!;
+            d = suitCard(card.kind);
+        if (!d) {
+            const custom = ports.cardInfo?.(card.kind);
+            if (!custom || custom.suit === undefined || (auto && ports.canAutoPlay?.(card) === false))
+                return this.discardAuto(task);
+            const target = task.target ?? (auto && custom.target ? r.pick(r.living) : r.living[0]);
+            return this.schedule(task, snapshot(b,card,actionType(custom),auto,ports),target);
+        }
         if (answer === 'cancel' || (auto && d.code === '43' && (s.gamble || s.turn.locked))) {
             this.discardAuto(task);
             return;
@@ -389,11 +397,17 @@ export class SuitCombat {
             task.wager = decision;
         }
         const shot = {
-            ...snapshot(b, card, type, auto),
+            ...snapshot(b, card, type, auto, ports),
             ...(task.cashAmount !== undefined ? { cashAmount: task.cashAmount } : {}),
             ...(task.cashAll !== undefined ? { cashAll: task.cashAll } : {}),
             ...(task.wager ? { wager: task.wager } : {}),
         };
+        this.schedule(task,shot,target);
+    }
+
+    /** One payment, copy reservation and finish record for either authoring format. */
+    private schedule({card,auto}: SuitPlay,shot: SuitSnapshot,target: number): void {
+        const { s,ports } = this.r;
         const cost = auto ? 0 : this.pay(card, shot);
         if (cost === undefined) return;
         const extra = auto ? 0 : this.reserveCopies(shot);
@@ -448,7 +462,7 @@ export class SuitCombat {
         const r = this.r,
             { s, b, ports } = r,
             { shot, auto, card } = task,
-            d = suitCard(card.kind)!,
+            d = suitCard(card.kind),
             t = s.turn;
         const previous = s.gamble ? task.previousColor : t.lastColor;
         const changed = shot.onSuit && previous !== undefined && previous !== shot.suit;
@@ -479,13 +493,14 @@ export class SuitCombat {
             if (!r.active) break;
             if (r.advance().full) r.draw(suitCard(kind)!.draw);
         }
-        const exhausted = d.exhaust || shot.type === 'power';
+        const custom = !d ? ports.cardInfo?.(card.kind) : undefined;
+        const exhausted = d?.exhaust || custom?.exhaust || (!d && card.temporary) || shot.type === 'power';
         if (!exhausted) b.discard.push(card);
         ports.emit({
             type: 'card-disposed',
             cardId: card.id,
             kind: card.kind,
-            destination: exhausted ? 'exhausted' : 'discard',
+            destination: custom?.equip ? 'equipped' : exhausted ? 'exhausted' : 'discard',
         });
         if (!auto && r.active) ports.afterPlay?.(card, shot.type);
     }

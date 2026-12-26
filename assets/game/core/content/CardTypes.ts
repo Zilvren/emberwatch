@@ -1,6 +1,10 @@
 import limits from '../../../config/gameplay/limits.json';
+import type { CardOwner } from './Professions';
 /** Data contracts shared by the card, recipe and fist validators. No registry or rule execution. */
 export type CardKind = string;
+export const SUITS = Object.freeze(['♠', '♦', '♣', '♥'] as const);
+export type Suit = (typeof SUITS)[number];
+export type CardSuit = Suit | null;
 export type EffectType =
     'damage' | 'block' | 'heal' | 'equip' | 'draw' | 'strength' | 'skill' | 'power' | 'none';
 export type CardRole = 'basic' | 'normal' | 'temporary' | 'cash' | 'supply';
@@ -32,6 +36,8 @@ export interface LabyrinthEffect {
 }
 export interface LabyrinthCatalog {
     starter: Readonly<Record<string, number>>;
+    /** Historic wire key for extra starts. Ownership determines which decks receive each card. */
+    warriorExtras?: Readonly<Record<string, number>>;
     discoveryPool: readonly string[];
 }
 export interface RageEffect {
@@ -42,6 +48,9 @@ export interface RageEffect {
 }
 export interface CardDefinition {
     id: string;
+    profession?: CardOwner;
+    /** Native suit on an authored magician card. Null is an intentional unmarked print. */
+    suit?: CardSuit;
     name: string;
     tag: string;
     cost: number;

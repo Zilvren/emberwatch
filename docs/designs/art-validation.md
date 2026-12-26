@@ -2,6 +2,15 @@
 
 2026-12-22 · 供新稿、返修和接入复核。画法以[现行美术规范](art-bible.md)为准，配置见[生产规格](production-asset-spec.md)，旧方案查[决策记录](art-decision-log.md)。
 
+## 2026-12-26 · 共用牌与职业模板
+
+The end · Pink/Cocos Web Desktop 已实机核对，战士白模为临时占位，正式造型和最终观感待确认。用户确定的模板分工见[美术规范](art-bible.md)，数据关系见[职业系统](professions.md)。
+
+- 选角展示[战士重甲白模](../../output/playwright/professions-20261226/professions/warrior-pick.png)和[魔术师](../../output/playwright/professions-20261226/professions/magician-pick.png)。两者都不展示起手牌。战士不显示魔术师固有遗物，仍有随行遗物槽。
+- 同一张「打击」在[魔术师模板](../../output/playwright/professions-20261226/B1-magician.png)和[战士模板](../../output/playwright/professions-20261226/B1-warrior.png)中沿用相同剑刃插画、名称、费用与伤害。「防御」也可对照[魔术师](../../output/playwright/professions-20261226/B2-magician.png)和[战士](../../output/playwright/professions-20261226/B2-warrior.png)。魔术师正面有问号骰，战士为无骰分隔线。
+- 已查看[战士战斗](../../output/playwright/professions-20261226/professions/warrior-battle.png)、[旧卡奖励](../../output/playwright/professions-20261226/professions/warrior-reward.png)和[营火升级](../../output/playwright/professions-20261226/professions/warrior-upgrade.png)。同一张打击在营火升级前后均无职业骰。对照[魔术师战斗](../../output/playwright/professions-20261226/professions/magician-battle.png)，四面骰和卡上骰面保留。
+- 实现入口为 `CampClassSelection.ts`、`CardViewModel.ts`、`CardPresentation.ts`、`tools/card-editor/faces.js` 和 `theme.json`。对应测试为 `tools/qa/professions-web.cjs`。本轮未评审战士最终美术或实体手机性能。
+
 [灰度与同帧对照](ui/art-validation/index.html) · [灰度示例](../../output/designs/ui/art-validation/comparison.jpg) · [四图速查](ui/art-direction/overview.jpg) · [原始量产前评审](ui/battle-star-terrace/production-review.md)
 
 ## 1. 怎样记录结论
@@ -74,7 +83,7 @@
 
 | 场景 | 验收动作 |
 | --- | --- |
-| [投骰与抽牌](../../output/designs/ui/starting-relic/turn-die.mp4) | 同一回合开场同时投骰与发牌，声音随接触和飞行，黑色花色居中揭晓。连续相同花色仍有一次投骰。同回合刷新、读档不重复，减少动态后恢复音乐与输入 |
+| [静态骰面与抽牌](#static-die) | 开战、换回合和读档时核对遗物图标与当前花色。连续同花色不闪烁，发牌和抽弃音效正常，操作不等待骰子演出 |
 | 战斗 | 录起手、命中、恢复、死亡和下一次可操作的过渡。双怪分别选敌，意图、目标框、受击和掉血对应同一只。攻击特效及时收束 |
 | 手牌与 HUD | 抬牌、拖动、取消、连续抽弃、多张同时就绪、耗尽与补充能量。确认无闪烁、意外重播、叠光吞字或误触。检查禁用、悬停、键盘焦点和按压 |
 | 尺寸 | 先看 1440 × 900，再看 1024 × 768、实际手机横屏和超宽裁切。对比常规与减少动态、静音与有声。记录尚未覆盖的设备 |
@@ -579,3 +588,157 @@ Web Desktop 构建后运行 `node docs/designs/ui/card-wave3a-live/capture.cjs`�
 **导入与回归。** 第一次构建日志显示 alchemy 导入时读到不完整的 PNG。烘焙改为在资源目录外编码并校验，再替换完成的文件。重新导入和构建后无该错误。四项隔离烘焙测试覆盖中断、缺失、内容篡改与重复生成，九张图集重复生成的字节一致。制作表、内容、资源、类型检查和 442 项自动测试通过。四面骰 Web 流程使用 73 次输入，留存 [39 张截图及记录](../../output/playwright/suit-release-20261226/four-suit/web-check.json)，含[奖励](../../output/playwright/suit-release-20261226/four-suit/reward-0.png)、[背包](../../output/playwright/suit-release-20261226/four-suit/run-deck.png)、[营火升级](../../output/playwright/suit-release-20261226/four-suit/campfire-upgrade.png)，无控制台错误。
 
 **显示观察。** 桌面 1440 × 900 和横屏 844 × 390 隔离手牌通过原生加载路径取图，未覆盖贴图。逐牌检查图集对象、区域和 Mipmap。三折纸壁与基础蓝盾的轮廓已分开。20-A 靠近右侧的筹码和 43-B 左端的暗影在十张叠牌下仍会部分遮挡，按用户选择原样保留。整卡呈现基础效果，实际手牌含当前战斗修正。实体手机与最终观感另验。
+
+## 55. 魔术师选人立绘 · 门前致意 · 2026-12-26
+
+**The end · 新试稿，待选。** [交互对照](../../output/designs/ui/gambler-new-20261226/index.html) · [全身](../../output/designs/ui/gambler-new-20261226/立绘并排.png) · [面孔](../../output/designs/ui/gambler-new-20261226/面孔并排.png) · [夜景试配](../../output/designs/ui/gambler-new-20261226/夜景并排.png)
+
+**内容。** 依照[主角方向](art-bible.md#magician)与[文字稿](magician-character-brief.md)，用内置 ImageGen 分别从文字起稿，没有恢复之前撤下的候选。01 断环用大幅弧形衣摆，02 折袖用单侧大袖，03 旧约用缝补过的围巾。名称仅用来区分选项。保持青年、无面具、抚胸致意和隐藏疯狂的初见状态。01 的嘴角有轻微弧度，02 的米色袖口在小图中显眼，03 的眼神更沉静。均为视觉观察，用户尚未确认人物方案。
+
+**复核。** 使用现有 Pink/Cocos Web Desktop，按 `CampClassSelection.ts` 和 `DepartureFolio.ts` 检查选人及出发准备。独立浏览器内加载三张 1024 × 1536 透明 PNG，按 `drafts.json` 试配方形头像与水平位置，保留原始比例。另用 `assets/resources/art/shoulder/星辉台顶.png` 加两侧遮暗和脚底阴影，仅检查人物与游戏环境关系。1440 × 900 和模拟触控 844 × 390 下三张稿均能进入、取消和返回，导出状态不变，未见控制台报错。共 18 张界面截图。评审页在桌面、横屏、窄屏共 123 次视图检查通过。02、03 个别鞋底像素碰到原图下边缘，正式排图集前需核对外沿留量。未改游戏资源或存档，未做真机与战斗动画验收。
+
+<a id="card-backs"></a>
+## 56. 通用卡背小尺寸试配 · 2026-12-26
+
+**The end · 候选，暂不定稿。** [评审说明](ui/card-backs/README.md) · [原尺寸与整卡](../../output/designs/ui/card-backs/readability.png) · [简化前后](../../output/designs/ui/card-backs/paired.png) · [与手牌并排](../../output/designs/ui/card-backs/sizes.png) · [状态核对](../../output/designs/ui/card-backs/checks.json)
+
+**观察。** 主纹在 844 × 390 模拟横屏中可用的宽度约 23 个 CSS 像素。按用户要求减少装饰，A3 用宽面织带，B3 用断环和月牙，C3 去除星轨。D2 改用同一原画的中央局部，D 与 D2 的大卡输出一致。C3 在小尺寸下轮廓清楚，B3 更容易联系到营地月轮，金色也更突出。
+
+**复核。** [试配](ui/card-backs/live.js)仅在独立的 Pink/Cocos Web Desktop 预览中切换图片。共用当前手牌边框、读数、按钮及叠牌状态。对照原版与 11 个候选状态，开局、出牌及下一回合共 5 个桌面与横屏场景，未改变对局数据和按钮位置。检查双牌堆打开与关闭。评审页在四档窗口核对原尺寸截取，未测手机真机或完整通关。
+
+## 57. 魔术师选人立绘 · 断环和旧约卡通化 · 2026-12-26
+
+**The end · 试稿，未定稿。** 用户认为第 55 节的 01 和 03 可以继续打磨，随后指出卡通感不足。本轮保留两个人的抚胸致意、无面具、无笑容和配色方向，02 不再扩展。[原稿与新稿切换](../../output/designs/ui/gambler-polish-20261226/index.html) · [两档并排](../../output/designs/ui/gambler-polish-20261226/卡通并排.png) · [01 原稿和两档](../../output/designs/ui/gambler-polish-20261226/断环三版.png) · [03 原稿和两档](../../output/designs/ui/gambler-polish-20261226/旧约三版.png) · [神态](../../output/designs/ui/gambler-polish-20261226/神态并排.png) · [越肩试配](../../output/designs/ui/gambler-polish-20261226/战斗对照.png)
+
+**画面观察。** 前期 A、B、C 处理视线、手势与衣褶。原比例仍偏写实，改用 E 修长版和 F 夸张版比较。E 约五头身，F 约四头身，头高含头发。两档都有较大的眼白、简化鼻口、粗细变化的深墨线和局部受光笔触。01 的卷发与衣摆形成两道弧，03 的围巾缝线与手套互相呼应。03 修长版目光偏高，夸张版眼神较平。对比例的观察与本轮推荐都不能代替选稿。
+
+**隔离复核。** 在现有 Pink/Cocos Web Desktop 中使用 `CampClassSelection.ts` 与 `DepartureFolio.ts` 布局，核对原稿、修形和卡通稿共 12 张 1024 × 1536 图。按透明度 128 取可见边界，01 的 E、F 距下边缘 17、18 像素，03 的 E、F 距下边缘 6、15 像素。1440 × 900 桌面与 844 × 390 触控模拟各核对选人原底、临时星辉台顶与出发页，取消返回后游戏导出状态一致，未见控制台报错。夜景的遮暗、脚底阴影、立绘位置和头像均为临时试配。战斗按 `ShoulderComposition.ts` 原机位，在种子 17 双怪遭遇中暂停演出，单独替换 `World/ShoulderStage/hero/Clay` 的贴图并停用白模受光。01 收短顶部卷发，前景贴图使用边缘钳制清除接缝。保留正常手牌和敌人白模，只比较静态构图。未做动画、真机或全流程验收，未更换正式资源。
+
+## 58. 断环与旧约 · 赛璐璐试配 · 2026-12-26
+
+**The end · 画法依用户要求调整，人物及比例待选。** [对照页](../../output/designs/ui/gambler-cel-paint-20261226/index.html) · [全身](../../output/designs/ui/gambler-cel-paint-20261226/赛璐璐全身.png) · [面部新旧对比](../../output/designs/ui/gambler-cel-paint-20261226/夸张版神态前后.png) · [越肩同场](../../output/designs/ui/gambler-cel-paint-20261226/越肩对照.png)
+
+**观察。** 沿用第 57 节的两人及两种比例，以内置 ImageGen 重绘 4 张全身和 2 张战斗越肩。发束反光、围巾和衣摆均改用连贯色块，保留一手抚胸的选人姿态。新稿的阴影较原稿简化，局部轮廓和视线有细微变化。03 修长版的目光仍略偏上。两种比例及星辉台顶背景仅供试配。
+
+**技术检查。** 四张全身透明 PNG 均为 1024 × 1536，按透明度 128 检查四边没有人物像素，鞋底下方留量为 8 至 18 像素。用 `CampClassSelection.ts`、`DepartureFolio.ts` 与 `ShoulderComposition.ts` 所在的 Pink/Cocos Web Desktop 构建独立试配。1440 × 900 桌面和 844 × 390 触控模拟分别检查灰底选人、临时夜景、出发和取消返回，存档状态一致。越肩试配使用双怪静态帧，保留白模对照。评审页含前后切换、局部与灰度，三种宽度合计 347 项视图检查通过。未替换游戏正式资源，未测实体手机或出牌动画。
+
+<a id="card-backs-curtain-archive"></a>
+## 59. 共用卡背 · 关闭整面窗帘试配 · 2026-12-26
+
+**The end · 旧稿归档。** 用户确认所有职业共用卡背，随后明确不希望卡背是一幅窗帘。整面布料的构图已淘汰。原版与旧稿均不作为新稿的美术结论。[历史正反面对照](../../output/designs/ui/card-backs/curtains/depth.png) · [小尺寸核对](../../output/designs/ui/card-backs/curtains/finish.png) · [实机记录](../../output/designs/ui/card-backs/curtains/checks.json)
+
+这次试配通过 `docs/designs/ui/card-backs/preview.cjs --curtains` 在隔离的 Web Desktop 实例切换原版、C3、E0 及六个闭帘版本。检查开局、出牌、换回合、两个牌堆的查看与返回。原尺寸样例在四种窗口宽度下核对。评审页翻面只用于查看正反图，未改变正式卡背、原生动画、职业能力或存档。
+
+<a id="camp-entry-restored"></a>
+## 60. 营地常规入口回归 · 2026-12-26
+
+**The end · 已按用户要求撤销独立选场和临时试打。** 恢复 [营地预制体](../../assets/prefabs/screens/GateCampScreen.prefab) 与原有会话路径。玩家从「进入迷宫」选职业、确认出发，战斗和领奖按实际节点选取[同层九处战场](#highland-battles)。战场动效、地图生成和存档规则不变。
+
+**复核。** Web Desktop 重新构建后，在 7457 预览检查 [1440 × 900 桌面](../../output/playwright/highland-camp-restore/mouse-home.jpg) 与 [844 × 390 模拟触控](../../output/playwright/highland-camp-restore/touch-home.jpg)。两者均确认营地只有原五处场景入口，无独立选场热区，能从圆拱进入 60 个节点的地图。分别从相邻节点进入断崖草甸和风过花坡，验证动效正常且无退出试打控件。442 项测试通过。未做实体手机验证。
+
+<a id="card-backs-imprints"></a>
+## 61. 通用卡背 · 双头对称与正负形构图 · 2026-12-26
+
+**The end · 仅构图方向已确认。** [三张构图草图](../../output/designs/ui/card-backs/imprints/sheet.png) · [负形演示](../../output/designs/ui/card-backs/imprints/layers.png) · [数字位置对照](../../output/designs/ui/card-backs/imprints/sizes.png) · [实机记录](../../output/designs/ui/card-backs/imprints/checks.json)
+
+01 藏牌、02 翼间星、03 回廊已全部淘汰。03 曾用于说明竖版图案在牌堆内的裁切，不能作选稿依据。牌堆内嵌数字与内侧角标仅作观察，正式包仍用原卡背、石阶图和内嵌数字。旧稿留档。见[第二轮无提示对照](ui/card-backs/README.md#counterforms)。
+
+[制图代码](ui/card-backs/plates.cjs)将同一组图形旋转 180° 成对放置，纸色留出第二个轮廓。[对称核对](../../output/designs/ui/card-backs/imprints/registration.json)只针对背纹，不包含外框和角标。用独立 Web Desktop 预览检查开局、出牌、换回合、两堆查阅和模拟横屏。可在构建完成后依次运行 `node docs/designs/ui/card-backs/imprints.cjs` 和 `node docs/designs/ui/card-backs/preview.cjs --imprints`。未做整局或真机测试。
+
+<a id="guest-back-battle"></a>
+## 62. 归客 · 战斗背影三稿 · 2026-12-26
+
+**The end · 试配，未选稿。** 本轮只画背面，以[《口袋传奇》的战斗画面](https://store.steampowered.com/app/3129790/Pocket_Legend/?l=schinese)参考头身比例、赛璐璐明暗与手绘线条。保留归客的墨黑翘发、半披靛衣和红绳铜钱。三稿均收起手中的牌。
+
+[同机位三稿](../../output/designs/ui/guest-battle-20261226/归客-背面三稿.png) · [场景与抬牌切换](../../output/designs/ui/guest-battle-20261226/背面实战.html) · [抢步桌面](../../output/designs/ui/guest-battle-20261226/step/桌面-双怪-归客.png) · [抢步横屏](../../output/designs/ui/guest-battle-20261226/step/横屏-首领-抬牌.png)
+
+**画面观察。** A 静候时手腕低，桌面第一张牌遮到铜钱。B 探身把手臂横收到背后，抬牌时仍能看到腕绳和铜钱。C 抢步把重心压向右前方，衣摆向左扬，桌面抬牌会遮到部分前臂。
+
+**复核范围。** 用 Pink/Cocos Web Desktop 在 `assets/game/presentation/actors/ShoulderComposition.ts` 原机位暂停并临时替换 `World/ShoulderStage/hero/Clay` 的贴图，停用白模材质。三张 1024 × 1536 透明 PNG 分别检查风过花坡双怪（种子 17）与星辉台顶首领（种子 3），覆盖 1440 × 900 桌面及 844 × 390 模拟横屏的起手与抬牌。替换前后节点尺寸、位置、手牌顺序和游戏导出状态一致。未验证动画或实体手机，正式资源仍为白模。
+
+<a id="static-die"></a>
+## 63. 四面骰静态结果 · 2026-12-26
+
+**The end · 已按要求撤下旧动画，未加入替代演出。** 在 Web Desktop 普通动效设置下检查[桌面第二回合](../../output/playwright/die-static/desktop-turn-2.jpg)、[横屏第四回合](../../output/playwright/die-static/touch-turn-4.jpg)和[战斗读档](../../output/playwright/die-static/restore-battle.jpg)。[逐帧检查记录](../../output/playwright/die-static/checks.json)。
+
+1440 × 900 鼠标以种子 1 连续观察黑桃、梅花、黑桃，打开抽牌堆后出牌。844 × 390 模拟触控以种子 2 连续观察黑桃、黑桃、方块、红桃。回合开始发牌时，左上遗物图标和规则结果已一致，未出现中央骰子或额外的等待。用既有战斗存档读回后再刷新，花色、点灯和战斗状态未变。未做实体手机测试。
+
+相关实现为 `assets/game/presentation/ui/StartingRelicArt.ts`、`BattleRelicBar.ts`、`GameRenderer.ts` 与 `GameDirector.ts`。旧投骰的专用图集和落地录音均从运行目录移除，原手牌动画与抽弃音效保留。
+
+<a id="guest-front-detail"></a>
+## 64. 归客 · 正面立绘与小尺寸简化 · 2026-12-26
+
+**The end · 候选，未定稿。** 00 为原稿，A 在保持青年身形的前提下放大头部和眼睛，A2 在 A 的脸型与身形基础上合并发束、衣褶和腰封的细线，B 进一步加粗轮廓、缩短下颌。A 与 A2 用于观察同一人物调节细节密度的效果。
+
+[切换全身、头像与完整选人页](../../output/designs/ui/guest-full-20261226/review/index.html) · [模拟横屏四稿](../../output/designs/ui/guest-full-20261226/review/横屏-全身对照.png) · [桌面 A 与 A2](../../output/designs/ui/guest-full-20261226/review/桌面-同造型.png) · [头像取景](../../output/designs/ui/guest-full-20261226/review/头像取景对照.png)
+
+**观察与限制。** 844 × 390 模拟横屏里，全身画框约高 335 像素。A 和 A2 的眼神、单侧卷袖、肩上三道补线与红绳铜钱都可辨认。B 的线条更醒目，年龄感偏小。建议选人页按 A 的精度制作，越肩背影保留同样的头身与发型轮廓，试用 A2 的简化程度。该建议只据正面比较，未验证背影和动态表现。
+
+**检查。** 仅在独立 Pink/Cocos Web Desktop 预览中临时替换 `assets/game/presentation/ui/CampClassSelection.ts` 对应的全身图和头像。1440 × 900 桌面与 844 × 390 模拟横屏沿用同一布局。四图均为 1024 × 1536 透明 PNG，按透明度 128 检查全身未触边。头像按现有规则从左上 (266, 20) 取 492 像素见方，顶端翘发略有裁切，眉眼和下颌完整。返回营地前后导出状态一致。未做实体手机测试，正式资源未替换。
+
+<a id="single-mark"></a>
+## 65. 通用卡背 · 单一剪影 · 2026-12-26
+
+**The end · 简洁度讨论，造型与配色未定。** [单张草图](../../output/designs/ui/card-backs/single/proof.png) · [54 与 23 像素缩略图](../../output/designs/ui/card-backs/single/sizes.png) · [完整尺寸](../../output/designs/ui/card-backs/single/keystone.png)
+
+[评审脚本](ui/card-backs/single-mark.cjs)以一个封闭路径生成单色纵向剪影，两侧留出方向相反的小切口。沿用 `card-rarity.png` 的卡框。去掉外框后，印面旋转 180° 逐像素一致。23 像素下整体仍可辨认，缺口仅隐约可见。这是独立背面试稿，未接入战斗，未改动牌堆计数、功能或动画。
+
+<a id="battle-card-drag"></a>
+## 66. 战斗拖牌与取消归位 · 2026-12-26
+
+**The end · 指向牌固定，非指向牌急停轻摆。交互方向已确认，具体参数待玩家试玩。** [「防御」新旧实机录像与急停特写](../../output/playwright/drag-swing/compare.html) · [当前版录像](../../output/playwright/drag-swing/after.webm) · [指向牌换目标](../../output/playwright/drag-swing/desktop-rear.jpg)
+
+**画面观察。** 「打击」抬起后留在原牌位上方。从薄壳螺切到探路犬时，牌心、角度、缩放与箭尾保持不变，箭头和伤害预览切换到新目标。体力耗尽时不显示瞄准箭头。「防御」跟手移动，横向急停时先越过正中轻摆一次，随后收稳。上下拖动也有少量惯性。取消后从当前姿态滑回手牌。减少动态时跳过惯性、倾斜和回程动画。
+
+**实测。** [改前逐帧位置与角度](../../output/playwright/drag-swing/before-frames.json)和[改后逐帧位置与角度](../../output/playwright/drag-swing/after-frames.json)按时间、横坐标、纵坐标、角度记录。相同路线两次独立录制。向右急停时，上一版从 −7.71° 直接收至 0°，本次从 −10.41° 摆至 +1.45°，约 0.3 秒后剩余摆幅低于 0.5°。向左急停的反向摆幅约 1.32°。这些是该次录像中的采样值，实际幅度随拖动速度变化。
+
+**实现与调节。** `assets/game/presentation/cards/HandPresentation.ts` 根据出牌预览判断是否需要目标。`CardInteraction.ts` 只在自由拖动时启用 `CardMotionCurves.ts` 的阻尼弹簧，逻辑位置和松手判定仍使用指针。工坊「动效 → 手牌与悬停 → 非指向牌拖动」通过 `tools/card-editor/visuals.js` 复用相同曲线。本次在 `assets/config/presentation/motion.json` 的 `cards` 设置惯性偏移上限 8 像素、急停回摆系数 23%，倾角上限仍为 11°，取消归位仍为 0.19 秒。
+
+**验证。** Pink/Cocos Web Desktop，种子 17，关闭存档。[1440 × 900 鼠标](../../output/playwright/drag-swing/desktop-verification.json)、[844 × 390 模拟触控](../../output/playwright/drag-swing/touch-verification.json)和[减少动态](../../output/playwright/drag-swing/reduced-verification.json)均复核换目标、急停、取消、实际出牌与体力不足。后排 28 → 22，前排维持 26，防御后格挡 0 → 5，各耗 1 体力。80 项相关回归、原生手牌回归及工坊参数的检索、预览、草稿恢复、保存和回读通过。未做实体手机测试。
+
+**并行修改期间的复查。** [最新导出拖牌复测](../../output/playwright/drag-swing/live-check-verification.json)通过。拖牌参数已完成单独回归。随后重跑全项目检查时，工作区仍在改动手柄输入相关代码。[类型检查](../../output/playwright/drag-swing/last-typecheck.log)与[工坊检查](../../output/playwright/drag-swing/last-workshop-check.log)当次未通过，工坊整套浏览器复测在读取手柄文案时中断。本次未修改手柄功能。
+
+<a id="single-motifs"></a>
+## 67. 通用卡背 · 单色主形选择 · 2026-12-26
+
+**The end · 简洁程度已认可，具体图案待选。** [三款同尺寸对照](../../output/designs/ui/card-backs/single-motifs/comparison.png)。A 双头方尖碑复用第 65 节原稿，以营地石碑为造型参照，省去技能树枝纹。B 双向门取自迷宫圆拱，C 裂晶取自折光裂隙。小图下 B 容易读成字母 S，C 容易联想到闪电。建议保留 A，未定稿。
+
+[评审脚本](ui/card-backs/single-motifs.cjs)沿用同一牌框、纸底、墨色和中心线。A 对照与前一版文件一致。54 与 23 像素图仅检查轮廓。未修改正式牌背、界面、工坊数据或战斗规则。
+
+<a id="obelisk-live"></a>
+## 68. 通用卡背 A 双头方尖碑 · 2026-12-26
+
+**The end · 当前选用 A，已接入主游戏。** [开局](../../output/designs/ui/card-backs/obelisk-live/start.png) · [打出三张](../../output/designs/ui/card-backs/obelisk-live/spent-3.png) · [第二回合](../../output/designs/ui/card-backs/obelisk-live/next.png) · [模拟横屏](../../output/designs/ui/card-backs/obelisk-live/phone-next.png) · [检查记录](../../output/designs/ui/card-backs/obelisk-live/checks.json)
+
+**核对。** [整张卡背](../../assets/ashen-labyrinth/interface/card-back.png)与第 67 节三款对照的 A 文件逐字节一致。牌堆顶图复用同一母版，适配数字上方的插图位。保留内嵌张数、叠层、空堆压暗和原点击位置。营火撤离继续使用原石阶。
+
+**验证。** 运行 `node tools/author-card-back.cjs --check` 和 `node tools/qa/obelisk-back.cjs`。构建期间其他源文件有改动，改用[清单与工作区一致的最新导出](../../output/designs/ui/card-backs/obelisk-live/source-check.json)复核。桌面依次检查弃牌堆 0 至 3 张，换回合后抽牌堆 1 张、弃牌堆 6 张。桌面与模拟横屏均可打开和关闭两个牌堆。工坊提供的 PNG 与游戏资源一致。工坊校验、工坊交互测试、33 项卡牌专项测试通过。未做实体手机测试或整局回归。
+
+<a id="pile-swords"></a>
+## 69. 战斗牌堆 · 直剑与断剑 · 2026-12-26
+
+**The end · 用户指定断剑构图，当前配色已试装，待视觉确认。** [用户草图与贴图](../../output/designs/ui/sword-piles/sketch.png) · [空堆与有牌局部](../../output/designs/ui/sword-piles/detail.png) · [同布局配色对照](../../output/designs/ui/sword-piles/palette.png) · [开局](../../output/designs/ui/sword-piles/live/start.png) · [打出三张](../../output/designs/ui/sword-piles/live/spent-3.png) · [第二回合](../../output/designs/ui/sword-piles/live/next.png) · [模拟横屏](../../output/designs/ui/sword-piles/live/phone-next.png)
+
+**构图。** 左边抽牌堆用完整直剑，右边弃牌堆按草图左右展开。两截剑身相差 90°，剑尖略高于柄尾，两片碎钢在断口上方，左高右低。[透明贴图轮廓检查](../../output/designs/ui/sword-piles/geometry.json)分别识别出一块和四块独立轮廓。小尺寸主要看两截的剪影，手机横屏下碎片细节较弱。当前游戏使用浅金护手，冷银仅供配色比较。两侧后层继续共用 A 卡背。
+
+**核对范围。** 通过 `node tools/author-card-back.cjs --check`、Web Desktop 构建和 `node tools/qa/battle-piles.cjs`。[导出清单](../../output/designs/ui/sword-piles/live/source-check.json)与项目一致。开局 6 / 0，连续出牌至 6 / 3，换回合 1 / 6。检查了空堆压暗、数字与层数、两端的贴图引用、鼠标和触控打开与关闭、工坊返回文件与项目资源一致性。见[实机记录](../../output/designs/ui/sword-piles/live/checks.json)。本轮工坊校验、工坊交互测试及 35 项卡牌专项测试通过。未做整局回归或实体手机验证。
+
+<a id="pile-bluestone"></a>
+## 70. 战斗牌堆 · 青石底与剑形占比 · 2026-12-26
+
+**The end · 用户选定 3「青石」，已接入。** [占比试配](../../output/designs/ui/pile-coverage/comparison.png) · [三种底色](../../output/designs/ui/pile-coverage/background.png) · [实机局部](../../output/designs/ui/pile-coverage/detail.png) · [开局](../../output/designs/ui/pile-coverage/live/start.png) · [打出三张](../../output/designs/ui/pile-coverage/live/spent-3.png) · [第二回合](../../output/designs/ui/pile-coverage/live/next.png) · [模拟横屏](../../output/designs/ui/pile-coverage/live/phone-next.png)
+
+图案沿用底色对照第 3 款的构图。以计数线上方区域为分母，按剑形贴图中 Alpha 不低于 127 的像素和原生挂点尺寸估算，直剑覆盖约 12.8% → 24.1%，断剑约 8.2% → 20.7%。[测量记录](../../output/designs/ui/pile-coverage/coverage.json)不计卡框、底纹和数字。断刃两截与两粒碎钢分别可辨。青石底延伸至计数区，空堆仍保留蓝绿色调。后层卡背与第 68 节的 A 原件一致。
+
+检查了 [Web Desktop 导出与四张贴图](../../output/designs/ui/pile-coverage/live/source-check.json)和[牌堆交互](../../output/designs/ui/pile-coverage/live/checks.json)。桌面实测张数从 6 / 0 到 6 / 3，换回合为 1 / 6。桌面与横屏触控模拟均可打开、关闭两个牌堆，图案未越过计数线。工坊校验与交互测试、35 项卡牌专项测试通过。未做实体手机或整局测试。
+
+<a id="stamina-seal"></a>
+## 71. 体力与牌角费用 · 01 青蓝圆槽 · 2026-12-26
+
+**The end · 用户选定 01，已接入。** [正式状态对照](../../output/designs/ui/battle-hud/energy/selected/stamina.png) · [满体力](../../output/designs/ui/battle-hud/energy/selected/states/desktop-3.png) · [支出一点](../../output/designs/ui/battle-hud/energy/selected/states/desktop-2.png) · [耗尽](../../output/designs/ui/battle-hud/energy/selected/states/desktop-0.png) · [下一回合](../../output/designs/ui/battle-hud/energy/selected/states/desktop-next.png) · [模拟横屏](../../output/designs/ui/battle-hud/energy/selected/states/landscape-1.png)
+
+**观察与验收。** [正式构建记录](../../output/designs/ui/battle-hud/energy/selected/states/checks.json)覆盖桌面与横屏模拟。在同场战斗依次打出三张《打击》，确认数字 3、2、1、0，回合补充后为 3。检查了剩余比例、牌角与主读数共用贴图、各档出牌后的费用显示。[交付校验](../../output/designs/ui/battle-hud/energy/selected/native.json)确认 01 裁片的像素与选稿一致，项目、导出和本地试玩页使用同一份贴图。未做整局回归或实体手机验证。
+
+**工坊与回归。** [魔术师](../../output/designs/ui/battle-hud/energy/selected/magician-cards.png)和[战士](../../output/designs/ui/battle-hud/energy/selected/warrior-cards.png)各验九张费用牌及三张物资牌。[独立副本](../../output/designs/ui/battle-hud/energy/selected/templates.json)调整战士圆槽宽度和偏移，保存并重载，魔术师模板未受影响。构建、工坊校验与交互测试及 62 项相关测试通过。正式复核入口为 [capture.cjs](ui/battle-hud/energy/capture.cjs)。
+
+**选稿留档。** [三种读数](../../output/designs/ui/battle-hud/energy/in-battle.png) · [原版与候选四档](../../output/designs/ui/battle-hud/energy/readouts.png) · [图集](../../output/designs/ui/battle-hud/energy/energy-bases.png) · [绘制提示](../../output/designs/ui/battle-hud/energy/selected/art-prompt.md)。01 取单个大数字和牌角同形的思路，参考[《怪物火车 2》](https://store.steampowered.com/app/2742830/Monster_Train_2/)。02 参考[《杀戮尖塔 2》](https://store.steampowered.com/app/2868840/Slay_the_Spire_2/)的当前值与上限并列，03 参考[《口袋传奇》](https://store.steampowered.com/app/3129790/)的读数靠近手牌。候选只用于选稿。

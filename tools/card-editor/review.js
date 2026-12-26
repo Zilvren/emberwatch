@@ -191,7 +191,11 @@ export function diffView(base, data, keys, canRevert = true) {
     const lookup = names();
     return keys
         .map((key) => {
-            const rows = differences(base[key], data[key]);
+            const rows = differences(
+                base[key],
+                data[key],
+                key === 'four-suit-cards' ? '职业牌' : ''
+            );
             if (!rows.length) return '';
             return `<section class="diff"><div class="section-head"><h3>${tables[key]} <small>${key}.json · ${rows.length} 项</small></h3>
             ${canRevert ? btn('还原此表', 'revert', 'undo', key) : ''}</div>
@@ -216,7 +220,14 @@ export function diffView(base, data, keys, canRevert = true) {
                         path.endsWith('loopStart') && typeof v === 'number'
                             ? '第 ' + (v + 1) + ' 步'
                             : valueHtml(v, values);
-                    return `<div class="diff-row"><span title="${esc(path)}">${esc(label(path, lookup))}</span><del>${display(from)}</del>${icon('arrow', 14)}<ins>${display(to)}</ins></div>`;
+                    const tag =
+                        key === 'four-suit-cards'
+                            ? path.replace(/^职业牌\.(\d+)/, (_, i) => {
+                                  const row = data[key][Number(i)];
+                                  return row ? row.code + ' ' + row.name : i;
+                              })
+                            : label(path, lookup);
+                    return `<div class="diff-row"><span title="${esc(path)}">${esc(tag)}</span><del>${display(from)}</del>${icon('arrow', 14)}<ins>${display(to)}</ins></div>`;
                 })
                 .join('')}</section>`;
         })
@@ -252,6 +263,8 @@ export async function inspectDraft(input, title) {
     )
         throw new Error('请使用本工坊导出的数据表。');
     upgradeWording(input, work.data);
+    // Older drafts could move the card while aiming. Targeted faces now stay in their slots.
+    if (input.motion?.cards) delete input.motion.cards.aimFollow;
     // Old exports have no weapon cadence/charging controls. Preserve these for matching weapons.
     if (
         input.limits?.combat &&
@@ -276,10 +289,17 @@ export async function inspectDraft(input, title) {
         'artwork.relicFrames',
         'motion.cards.dragThreshold',
         'motion.cards.dragLift',
+        'motion.cards.dragTilt',
+        'motion.cards.dragInertia',
+        'motion.cards.dragRebound',
+        'motion.cards.dragReturnTime',
         'motion.cards.aimLift',
         'motion.cards.stockThreshold',
         'motion.cards.stockLift',
         'chapter.undergroundTitle',
+        'camp-presentation.warrior',
+        'theme.warriorLayout',
+        'cards.labyrinth.warriorExtras',
         'camp.autoEntry',
         'camp.dialogue',
         'camp.shelfSize',
@@ -307,7 +327,13 @@ export async function inspectDraft(input, title) {
         if (target && typeof target === 'object' && !Object.hasOwn(target, leaf))
             target[leaf] = copy(current[leaf]);
     }
-    const keys = Object.keys(input);
+    const keys = Object.keys(input).filter((key) => !work.locked.includes(key));
+    for (const key of Object.keys(input))
+        if (
+            work.locked.includes(key) &&
+            JSON.stringify(input[key]) !== JSON.stringify(work.data[key])
+        )
+            throw new Error(tables[key] + ' 只读，不能用导入文件覆盖。');
     const batch = changes();
     for (const key of keys) batch[key] = { catalog: input[key], revision: work.revisions[key] };
     const canonical = await request('/api/inspect', 'POST', { changes: batch });
@@ -375,25 +401,25 @@ export function issueDestination(message) {
             (c) => c.id === key || message.startsWith('cards · ' + c.name + '：')
         );
         if (card) return { page: card.role === 'supply' ? 'supplies' : 'cards', target: card.id };
-        const recipe = work.data.cards.recipes.find((r) =>
-            message.includes('配方「' + r.id + '」')
-        );
-        if (recipe) return { page: 'recipes', target: recipe.id };
-        if (message.includes('基础牌组')) return { page: 'rewards', target: 'starter' };
+        return { page: 'profession' };
     }
-    if (table === 'enemies') {
-        const enemy = Object.keys(work.data.enemies.plans).find((k) => message.includes(k));
-        return { page: message.includes('编组') ? 'encounters' : 'enemies', target: enemy };
-    }
-    if (table === 'encounters' && key === 'enemies') return { page: 'enemies', target: id };
+    if (table === 'enemies' || table === 'encounters') return null;
     if (table === 'chapter') {
         if (key === 'nodes' || key === 'surfaceTitles') return { page: 'chapter', target: id };
-        if (message.includes('route')) return { page: 'chapter', target: 'routes' };
+        if (message.includes('route')) return null;
         return { page: 'chapter', target: 'initial' };
     }
     if (table === 'camp') return { page: 'camp', target: key };
     if (table === 'rewards') return { page: 'rewards', target: 'rules' };
-    if (Object.hasOwn(tables, table)) return { page: table };
+    if (table === 'four-suit-cards') return { page: 'profession', target: key };
+    if (
+        (table === 'suit-enemies' && key === 'enemies') ||
+        (table === 'suit-traits' && key === 'traits')
+    )
+        return { page: 'bestiary', target: id };
+    if (table === 'suit-enemies') return { page: 'lineups', target: key };
+    if (table === 'suit-expedition') return { page: 'journey', target: path };
+    if (Object.hasOwn(tables, table)) return { page: 'config', target: path };
     return null;
 }
 export function problemText(msg) {

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const load = require('../tools/load-ts.cjs').createGameLoader();
+const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
 const source = structuredClone(require('../assets/resources/data/cards.json'));
 source.cards.push({

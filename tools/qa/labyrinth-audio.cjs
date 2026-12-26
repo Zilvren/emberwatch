@@ -94,7 +94,7 @@ module.exports = async function checkAudio(page, url, controls) {
             return Math.round(10 * Math.log10(energy / (samples.length * 12)) * 10) / 10;
         });
     }
-    await page.goto(url + '?campaign=classic&seed=8&save=on');
+    await page.goto(url + '?seed=17&save=on');
     await idle();
     await page.mouse.click(8, 8);
     await waitFire();
@@ -105,6 +105,7 @@ module.exports = async function checkAudio(page, url, controls) {
     );
     await click('camp-gate');
     assert(!(await snapshotAudio()).playing.length, 'Gate menu started music');
+    await click('camp-class-confirm');
     await click('entry-confirm');
     await waitMusic('exploration');
     const exploration = await snapshotAudio();
@@ -113,14 +114,16 @@ module.exports = async function checkAudio(page, url, controls) {
     assert(explorationDb > -68, 'Exploration music output was silent');
     await click('enter-b0-n7');
     assert(count(await snapshotAudio(), 'exploration') === 1, 'Map refresh restarted the music');
-    // Seed 8 takes the unknown node next to the start, then the first moth encounter.
-    for (let i = 0; i < 2 && (await state()).phase === 'rewards'; i++) await click('rewards-done');
+    for(let i=0;i<2 && (await state()).rewards;i++) {
+        await click('reward-select-0');
+        await click('discover-confirm');
+    }
     await click('enter-b0-n6');
     await waitMusic('battle');
-    assert((await state()).battle?.enemy === 'ash-moth', 'Seed did not enter the moth encounter');
+    assert.match((await state()).battle?.enemy ?? '',/^s[0-9]+$/,'Expected an opening encounter');
     const opened = await snapshotAudio();
     const openingDraws = count(opened, 'draw');
-    assert(count(opened, 'moth') === 1 && openingDraws >= 1, 'Opening cues did not play');
+    assert(count(opened, 'moth') === 0 && openingDraws >= 1, 'Opening cues did not play');
     // The draw and discard foley are two cuts of a recorded book page turn; both must decode to 0.28 s clips.
     const cardClips = await page.evaluate(async () => {
         const mix = cc.director.getScene().getComponentInChildren('GameDirector').audio.labyrinth;
@@ -151,13 +154,13 @@ module.exports = async function checkAudio(page, url, controls) {
     await click('modal-close');
     const unmuted = await snapshotAudio();
     assert(
-        count(unmuted, 'moth') === 1 && count(unmuted, 'draw') === openingDraws,
+        count(unmuted, 'moth') === 0 && count(unmuted, 'draw') === openingDraws,
         'A menu replayed arrival or draw'
     );
     await click('end-turn');
     const second = await snapshotAudio();
     assert(
-        count(second, 'draw') > openingDraws && count(second, 'moth') === 1,
+        count(second, 'draw') > openingDraws && count(second, 'moth') === 0,
         'Turn draw did not play'
     );
     assert(
@@ -225,7 +228,7 @@ module.exports = async function checkAudio(page, url, controls) {
         { times: 1 }
     );
     const fetchStarted = page.waitForRequest(battleUrl);
-    await page.goto(url + '?campaign=classic&seed=8&save=off&preview=encounter', { waitUntil: 'domcontentloaded' });
+    await page.goto(url + '?seed=17&save=off&preview=encounter&enemy=s01', { waitUntil: 'domcontentloaded' });
     await idle();
     await page.mouse.click(8, 8);
     await fetchStarted;

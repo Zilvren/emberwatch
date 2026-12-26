@@ -1,6 +1,7 @@
 import { resources, SpriteFrame } from 'cc';
 import { suitCard, type CardSuit } from '../../core/content/SuitCards';
 import { sliceAtlasFrame } from './CardFaceAssets';
+import { dividerFrame, suitDividerIndex } from './SuitFace';
 import atlas from '../../../config/catalogs/card-atlases.json';
 
 const { paintings: spec, divider } = atlas;
@@ -62,11 +63,8 @@ export function prepareSuitDividers(): Promise<void> {
                 return;
             }
             sheet.addRef();
-            const { width, height, columns, frames, inset, strideX, strideY } = divider;
-            for (let i = 0; i < frames; i++) {
-                const x = inset + (i % columns) * strideX;
-                const y = inset + Math.floor(i / columns) * strideY;
-                dividers.push(sliceAtlasFrame(sheet, x, y, width, height));
+            for (let i = 0; i < divider.frames; i++) {
+                dividers.push(sliceAtlasFrame(sheet, ...dividerFrame(divider,i)));
             }
             resolve();
         });
@@ -78,7 +76,5 @@ export function prepareSuitDividers(): Promise<void> {
 }
 
 export function suitDivider(current: CardSuit | undefined, ready: boolean): SpriteFrame | null {
-    if (current === undefined) return dividers[10] ?? null;
-    const face = current === null ? 0 : '♠♦♣♥'.indexOf(current) + 1;
-    return dividers[face + (ready ? 5 : 0)] ?? null;
+    return dividers[suitDividerIndex(current,ready)] ?? null;
 }

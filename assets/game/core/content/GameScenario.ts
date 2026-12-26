@@ -11,7 +11,7 @@ import {
     type ExpeditionMap,
 } from './ExpeditionMap';
 import { extractionRoomId, type ExtractionMap } from './ExtractionMap';
-import { isLabyrinthEnemy, LABYRINTH_ENEMIES } from './LabyrinthEnemies';
+import { isLabyrinthEnemy } from './LabyrinthEnemies';
 
 import type { GameScenario, NodeKind, Route } from './ScenarioTypes';
 export type {
@@ -220,14 +220,12 @@ const routeDescriptions: Record<string,string> = {};
 for (const id of Object.keys(chapter.routes) as (keyof typeof chapter.routes)[]) {
     routeDescriptions[id]=renderText(chapter.routeDescriptions[id],routeValues(chapter.routes[id],chapter.nodes));
 }
-export const ASHEN_LABYRINTH_SCENARIO = registerScenario({
-    ...definition,
-    routeDescriptions,
-    enemies: LABYRINTH_ENEMIES,
-});
-const fourSuitRooms: Record<string, GameScenario['nodes'][string]> = {};
-for (const id of Object.keys(ASHEN_LABYRINTH_SCENARIO.nodes)) {
-    const room = ASHEN_LABYRINTH_SCENARIO.nodes[id];
+// Keep the JSON shape until registerScenario validates the assembled chapter.
+type ChapterRoom = (typeof definition.nodes)[keyof typeof definition.nodes];
+const fourSuitRooms: Record<string, ChapterRoom> = {};
+const rooms: Readonly<Record<string, ChapterRoom>> = definition.nodes;
+for (const id of Object.keys(rooms)) {
+    const room = rooms[id];
     if (room.type === 'rest') {
         fourSuitRooms[id] = { ...room, restoreHealth: SUIT_BALANCE.recovery };
     } else if (room.type === 'battle') {
@@ -239,9 +237,10 @@ for (const id of Object.keys(ASHEN_LABYRINTH_SCENARIO.nodes)) {
     }
 }
 
-/** New departures use the same terrain contract with an independently versioned roster. */
+/** The only campaign shipped by this project. */
 export const FOUR_SUIT_SCENARIO = registerScenario({
-    ...ASHEN_LABYRINTH_SCENARIO,
+    ...definition,
+    routeDescriptions,
     version: SUIT_VERSION,
     nodes: fourSuitRooms,
     enemies: SUIT_ENEMIES,

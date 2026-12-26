@@ -1,14 +1,19 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { appearanceFiles } = require('./config-paths.cjs');
+const { appearanceFiles, suitNames } = require('./config-paths.cjs');
 const { createCatalogStore, problem } = require('./card-editor/catalog-store.cjs');
-const { files, tableNames, compileTables, parameters } = require('./check-content.cjs');
+const { files, tableNames, parameters } = require('./check-content.cjs');
 const { workshopAssets } = require('./card-editor/assets.cjs');
-const { createSuitStore } = require('./card-editor/suit-store.cjs');
 const { createPreviews } = require('./card-editor/preview.cjs');
 const { sharedSource } = require('./card-editor/shared.cjs');
-const { upgradeCopy } = require('./card-editor/auto-links.mjs');
+const { registry, projectResources } = require('./card-editor/registry.cjs');
+const {
+    compileProject,
+    resourceFile,
+    interfaceImage,
+} = require('./card-editor/project-validation.cjs');
+const { buildStatus } = require('./card-editor/build-status.cjs');
 
 const project = path.resolve(__dirname, '..');
 const editor = path.join(__dirname, 'card-editor');
@@ -34,9 +39,15 @@ const mime = {
 };
 const routes = new Set([
     '/',
+    '/four-suit',
+    '/profession',
+    '/journey',
+    '/bestiary',
+    '/lineups',
+    '/config',
+    '/archive',
     '/cards',
     '/supplies',
-    '/recipes',
     '/templates',
     '/rewards',
     '/enemies',
@@ -52,9 +63,8 @@ const routes = new Set([
     '/theme',
 ]);
 const staticFiles = new Map([
-    ['/four-suit',path.join(editor,'four-suit.html')],
-    ['/four-suit.js',path.join(editor,'four-suit.js')],
-    ['/four-suit.css',path.join(editor,'four-suit.css')],
+    ['/four-suit.js', path.join(editor, 'four-suit.js')],
+    ['/four-suit.css', path.join(editor, 'four-suit.css')],
     ['/shared/ui-theme.json', files.theme],
     ['/shared/ui-art.json', path.join(art, 'illustrations.json')],
     ['/shared/item-art.json', path.join(itemArt, 'items-manifest.json')],
@@ -66,13 +76,18 @@ const cardAtlases = path.join(project, 'assets/config/catalogs/card-atlases.json
 const { paintings } = JSON.parse(fs.readFileSync(cardAtlases, 'utf8'));
 staticFiles.set('/shared/card-atlases.json', cardAtlases);
 for (const { name } of paintings.sheets) {
-    staticFiles.set('/art/four-suit/' + name + '.png',
-        path.join(project, 'assets/resources', paintings.directory, name + '.png'));
+    staticFiles.set(
+        '/art/four-suit/' + name + '.png',
+        path.join(project, 'assets/resources', paintings.directory, name + '.png')
+    );
 }
-staticFiles.set('/art/four-suit/camp.png',path.join(art,'starlit-camp.png'));
+staticFiles.set('/art/four-suit/camp.png', path.join(art, 'starlit-camp.png'));
 for (const file of [
     'craft-items',
     'card-back',
+    'pile-bluestone',
+    'draw-sword',
+    'discard-broken-sword',
     'weight-mark',
     'card-rarity',
     'card-curtains',
@@ -86,22 +101,41 @@ for (const file of [
 ])
     staticFiles.set('/art/' + file + '.png', path.join(art, file + '.png'));
 const { mapIcons } = require(files.artwork);
-for (const role of ['monster', 'boss', 'elite', 'chest', 'campfire', 'unknown', 'start', 'hero', 'gate', 'rift']) {
+for (const role of [
+    'monster',
+    'boss',
+    'elite',
+    'chest',
+    'campfire',
+    'unknown',
+    'start',
+    'hero',
+    'gate',
+    'rift',
+]) {
     const icon = mapIcons[role === 'rift' ? 'riftCrystal' : role];
-    staticFiles.set('/art/map-' + role + '.png', path.join(project, 'assets/resources', directories.icons, icon + '.png'));
+    staticFiles.set(
+        '/art/map-' + role + '.png',
+        path.join(project, 'assets/resources', directories.icons, icon + '.png')
+    );
 }
 for (const file of ['hand-curtain-options', 'curtain-reduction'])
     staticFiles.set('/art/' + file + '.png', path.join(project, 'docs/designs/ui', file + '.png'));
 for (const file of [
     'editor.js',
+    'inspector.js',
+    'studio-sync.js',
+    'current-world.js',
+    'terrace.js',
+    'resources.js',
+    'resources.css',
     'editor.css',
     'card-component.css',
     'cards.js',
     'faces.js',
+    'card-ownership.js',
     'card-layout.js',
     'forms.js',
-    'encounters.js',
-    'recipes.js',
     'world.js',
     'rewards.js',
     'workshop.js',
@@ -169,7 +203,7 @@ function createEditorServer(options = {}) {
     if (options.contentDirectory)
         for (const name of tableNames)
             custom[name] = path.join(options.contentDirectory, name + '.json');
-    const isolated = Object.keys(custom).length > 0;
+    const isolated = Object.keys(custom).length > 0 || !!options.suitDirectory;
     const resources = Object.fromEntries(
         Object.entries(files).map(([name, file]) => [
             name,
@@ -189,12 +223,7 @@ function createEditorServer(options = {}) {
         for (const file of files)
             media.set(
                 '/media/' + key + '/' + file,
-                path.join(
-                    project,
-                    'assets/resources',
-                    directories[key],
-                    file
-                )
+                path.join(project, 'assets/resources', directories[key], file)
             );
     const portraits = new Map(
         artAssets.actorIds.map((id) => [
@@ -202,15 +231,25 @@ function createEditorServer(options = {}) {
             path.join(project, 'art-source/ashen-labyrinth/battle-bestiary', id, 'setup.png'),
         ])
     );
-    const store = createCatalogStore(resources, backups, fs, (tables) => {
-        const { failures, catalogs } = compileTables(upgradeCopy(tables), artAssets);
-        if (failures.length) throw problem(422, failures.join('\n'), failures);
-        return catalogs;
-    });
-    const previews = createPreviews(build);
-    const suitStore = createSuitStore(options.suitDirectory ?? require('./config-paths.cjs').gameplay,
-        backups, isolated && !options.suitDirectory);
-    const catalogs = new Map(Object.keys(files).map((name) => ['/api/' + name, name]));
+    const info = registry();
+    const projectTables = projectResources(resources, options, isolated, info);
+    const store = createCatalogStore(projectTables, backups, fs, (tables, originals, changed) =>
+        compileProject(tables, originals, changed, info, artAssets)
+    );
+    const health = () => {
+        const current = registry();
+        const issues = [...current.issues];
+        if (JSON.stringify(current.paths) !== JSON.stringify(info.paths))
+            issues.push('配置目录已变化，重新启动内容工坊后再编辑。');
+        return {
+            revisions: store.revisions(),
+            build: buildStatus(build, info),
+            issues,
+            generation: options.generation,
+        };
+    };
+    const previews = options.previews ?? createPreviews(build);
+    const catalogs = new Map(Object.keys(projectTables).map((name) => ['/api/' + name, name]));
     return http.createServer(async (request, response) => {
         try {
             const host = request.headers.host ?? '';
@@ -226,17 +265,38 @@ function createEditorServer(options = {}) {
             const url = address.pathname;
             const method = request.method;
             const resource = catalogs.get(url);
-            if (url === '/api/four-suit') {
-                if (method==='GET') return json(response,200,suitStore.snapshot());
-                if (method!=='PUT') throw problem(405,'不支持此操作。');
+            if (url === '/api/studio/status' && method === 'GET')
+                return json(response, 200, health());
+            if (url === '/api/studio/run' && method === 'POST') {
                 const input = await readInput(request);
-                suitStore.write(input);
-                return json(response,200,suitStore.snapshot());
+                const snapshot = store.snapshot(input?.changes ?? {});
+                return json(
+                    response,
+                    200,
+                    previews.startSuits(
+                        snapshot,
+                        input?.seed ?? 17,
+                        input?.enemy,
+                        input?.card,
+                        input?.partner,
+                        input?.mode ?? 'journey'
+                    )
+                );
             }
-            if (url === '/api/four-suit/preview' && method === 'POST') {
-                const input = await readInput(request);
-                const snapshot = suitStore.snapshot(input?.changes ?? {});
-                return json(response,200,previews.startSuits(snapshot,input?.seed ?? 17,input?.enemy,input?.card));
+            if (url === '/api/four-suit') {
+                // Older numeric clients see a projection of the same transaction and backup history.
+                if (method === 'PUT') {
+                    const input = await readInput(request);
+                    if (Object.keys(input ?? {}).some((k) => !suitNames.includes(k)))
+                        throw problem(400, '未知的职业配置。');
+                    store.write(input);
+                } else if (method !== 'GET') throw problem(405, '不支持此操作。');
+                const snapshot = store.snapshot();
+                return json(
+                    response,
+                    200,
+                    Object.fromEntries(suitNames.map((k) => [k, snapshot[k]]))
+                );
             }
             if (method === 'GET' && url === '/api/backups') {
                 const id = address.searchParams.get('batch');
@@ -246,7 +306,7 @@ function createEditorServer(options = {}) {
                 const staged = store.snapshot((await readInput(request))?.changes ?? {});
                 return json(response, 200, staged);
             }
-            if (resource || url === '/api/workshop') {
+            if (resource || url === '/api/workshop' || url === '/api/studio') {
                 if (method === 'GET') {
                     const run = address.searchParams.get('workshop');
                     const snapshot = run ? previews.get(run).snapshot : store.snapshot();
@@ -257,15 +317,10 @@ function createEditorServer(options = {}) {
                 const result = store.write(resource ? { [resource]: input } : input);
                 return json(response, 200, resource ? result[resource] : result);
             }
-            if (method === 'POST' && (url === '/api/validate' || url === '/api/preview')) {
+            if (method === 'POST' && url === '/api/validate') {
                 const input = await readInput(request);
-                const snapshot = store.snapshot(input?.changes ?? {});
-                if (url === '/api/validate') return json(response, 200, { valid: true });
-                return json(
-                    response,
-                    200,
-                    previews.start(snapshot, input?.seed ?? 17, input?.enemy, input?.hand)
-                );
+                store.snapshot(input?.changes ?? {});
+                return json(response, 200, { valid: true });
             }
             if (method !== 'GET' && method !== 'HEAD') throw problem(405, '不支持此操作。');
             if (media.has(url)) return sendFile(response, media.get(url));
@@ -279,23 +334,47 @@ function createEditorServer(options = {}) {
             if (url === '/api/status')
                 return json(response, 200, {
                     gameBuilt: previews.ready(),
+                    generation: options.generation,
                     actorIds: artAssets.actorIds,
+                    registry: info.metadata,
+                    issues: info.issues,
+                    build: buildStatus(build, info),
+                    interfaceImages: fs.readdirSync(art).filter(interfaceImage),
                 });
+            if (url.startsWith('/studio-art/')) {
+                const file = resourceFile(decodeURIComponent(url.slice('/studio-art/'.length)));
+                if (!file) throw problem(404, '图片未导入。');
+                return sendFile(response, file);
+            }
+            if (url.startsWith('/studio-interface/')) {
+                const name = decodeURIComponent(url.slice('/studio-interface/'.length));
+                if (!interfaceImage(name)) throw problem(404, '缺少界面图片。');
+                return sendFile(response, path.join(art, name));
+            }
             if (url === '/favicon.ico') return sendFile(response, path.join(build, 'favicon.ico'));
             if (url === '/shared/craft-art.json') return json(response, 200, artAssets.craft);
             if (staticFiles.has(url)) return sendFile(response, staticFiles.get(url));
             if (portraits.has(url)) return sendFile(response, portraits.get(url));
             if (url.startsWith('/shared/')) {
-                const source = sharedSource(url, resources);
+                const source = sharedSource(url, projectTables);
                 if (source) return send(response, 200, '.js', source);
             }
             if (routes.has(url)) return sendFile(response, path.join(editor, 'index.html'));
             if (url === '/play') {
-                response.writeHead(302, { Location: '/play/?cards=live&save=off' });
+                response.writeHead(302, {
+                    Location: previews.startSuits(
+                        store.snapshot(),
+                        17,
+                        undefined,
+                        undefined,
+                        undefined,
+                        'journey'
+                    ).url,
+                });
                 return response.end();
             }
             if (url.startsWith('/play/')) {
-                if (!previews.ready()) throw problem(503, '首次试玩请先运行 npm run build:web。');
+                if (!previews.ready()) throw problem(503, '请先运行 npm run build:web。');
                 const match = url.match(/^\/play\/session\/([a-f0-9-]+)\//);
                 const preview = match && previews.get(match[1]);
                 const relative =
@@ -315,7 +394,16 @@ function createEditorServer(options = {}) {
 
 if (require.main === module) {
     const port = Number(process.env.CARD_EDITOR_PORT ?? 7460);
-    const server = createEditorServer({ buildDirectory: process.env.CARD_EDITOR_BUILD_DIR });
+    const buildDirectory = path.resolve(
+        process.env.CARD_EDITOR_BUILD_DIR ?? path.join(project, 'build/web-desktop')
+    );
+    const server = require('./card-editor/live-server.cjs').createDevelopmentServer(
+        createEditorServer,
+        {
+            buildDirectory,
+            previews: createPreviews(buildDirectory),
+        }
+    );
     server.listen(port, '127.0.0.1', () =>
         console.log('The end · 内容工坊 http://127.0.0.1:' + port + '/')
     );

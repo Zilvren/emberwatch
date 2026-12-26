@@ -4,10 +4,11 @@ import { ActionResult, type OwnedCard, SurvivalGame } from '../core/SurvivalGame
 import {
     Route,
     GameScenario,
-    ASHEN_LABYRINTH_SCENARIO,
+    FOUR_SUIT_SCENARIO,
     scenarioSnapshot,
 } from '../core/content/GameScenario';
 import { EntryTierId } from '../core/content/EntryTiers';
+import type { Profession } from '../core/content/Professions';
 import type { PlayableEnemyId } from '../core/content/LabyrinthEnemies';
 import type { CampRelicId } from '../core/content/GateCamp';
 import type { RunPersistence } from './RunPersistence';
@@ -29,7 +30,7 @@ export type GameCommand =
     | { type: 'close-recipes' }
     | { type: 'undo-synthesis' }
     | { type: 'new-game' }
-    | { type: 'start'; tier?: EntryTierId; relic?: CampRelicId }
+    | { type: 'start'; tier?: EntryTierId; relic?: CampRelicId; profession?: Profession }
     | { type: 'preview-enemy'; enemy: PlayableEnemyId; partner?: string }
     | { type: 'enter-node'; id?: string }
     | { type: 'breach-gate'; edgeId: string }
@@ -60,7 +61,7 @@ export class GameSession {
     constructor(
         seed?: number,
         private readonly saves?: RunPersistence,
-        private readonly defaultScenario: GameScenario = ASHEN_LABYRINTH_SCENARIO,
+        private readonly defaultScenario: GameScenario = FOUR_SUIT_SCENARIO,
         private readonly mapSynthesisUnlocked = false,
         unsavedContent?: GameContent
     ) {
@@ -97,6 +98,7 @@ export class GameSession {
         const g = this.game,
             revision = g.revision;
         if (command.type === 'open-recipes') {
+            if (!g.content.catalog.recipes.length) return { ok: false, message: say('blockedRecipes') };
             if (['rest', 'map', 'battle'].indexOf(g.phase) < 0)
                 return { ok: false, message: say('blockedRecipes') };
             this.recipesOpen = true;
@@ -119,7 +121,7 @@ export class GameSession {
                 result = g.synthesis.undo(this.mapSynthesisUnlocked);
                 break;
             case 'start':
-                result = g.start(command.tier, command.relic);
+                result = g.start(command.tier, command.relic, command.profession);
                 break;
             case 'preview-enemy':
                 if (this.saves) return { ok: false, message: '遭遇预览不能写入正式存档。' };

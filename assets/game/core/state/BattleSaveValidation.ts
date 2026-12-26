@@ -3,7 +3,9 @@ import { requireValue, integer, object, flag, list } from './SaveFields';
 import type { GameState } from './GameState';
 import { hasId, type GameScenario } from '../content/GameScenario';
 import { expeditionStamina, isSuitScenario } from '../content/SuitExpedition';
-import { validateSuitState } from './SuitState';
+import { DEFAULT_PROFESSION, usesDie } from '../content/Professions';
+import { suitCard, usesNeutralScript } from '../content/SuitCards';
+import { activeEffects, validateSuitState } from './SuitState';
 import { validateEncounter } from '../queries/EncounterQueries';
 import { validEnemyActions } from '../content/EnemyCatalog';
 import { stepIntent, battleEnemies, hasLivingEnemy } from '../queries/BattleQueries';
@@ -98,22 +100,33 @@ export function validateSavedBattle(
                 'last defense card'
             );
         if (isSuitScenario(scenario)) {
-            requireValue(validateSuitState(b.suit) && !b.cardChoice && !b.fist && !b.calm &&
-                !b.weapon && !b.weapons?.length && !b.pendingEquip, 'four-suit combat');
-            requireValue(b.pendingEnemy === undefined || !b.suit!.choice, 'pending player decision');
-            requireValue(b.suit!.turn.retained.every(id=>b.hand.some(card=>card.id===id)),'retained suit cards');
+            const skipped = b.calm?.skippedEnemyTurns ?? 0;
+            integer(skipped, 0, b.turn - 1, 'deferred enemy turns');
             battleEnemies(b).forEach((member, slot) => {
                 if (member.hp <= 0) return;
                 const acted = slot < (b.pendingEnemy ?? 0);
                 requireValue(member.encounter?.acted === acted &&
-                    member.encounter.round === b.turn + Number(acted), 'encounter turn');
+                    member.encounter.round === b.turn - skipped + Number(acted), 'encounter turn');
             });
-            for (const op of b.suit!.stack) {
+        }
+        const current = isSuitScenario(scenario);
+        const die = current && usesDie(s.profession ?? DEFAULT_PROFESSION);
+        const scripted = current && !die && s.cards.some(c=>usesNeutralScript(c.kind));
+        requireValue((b.suit !== undefined) === die && (b.cardEffects !== undefined) === scripted, 'profession combat state');
+        if (die || scripted) {
+            const effects = activeEffects(b)!;
+            requireValue(validateSuitState(effects,b.hand,die,definitions), 'card effects');
+            requireValue(!effects.choice || (!b.cardChoice && b.pendingEnemy === undefined), 'pending player decision');
+            requireValue(effects.turn.retained.every(id=>b.hand.some(card=>card.id===id)), 'retained cards');
+            for (const op of effects.stack) {
                 if (op.step === 'finish' || (op.step === 'play' && op.auto)) validateCard(op.card);
             }
-            return;
+            if (die && !s.cards.some(c=>definitions[c.kind].role !== 'supply' && !suitCard(c.kind))) {
+                requireValue(!b.cardChoice && !b.fist && !b.calm && !b.weapon &&
+                    !b.weapons?.length && !b.pendingEquip, 'four-suit combat');
+                return;
+            }
         }
-        requireValue(b.suit === undefined, 'legacy combat');
         const calm = b.calm!;
         object(calm, 'calm');
         integer(calm.limit, CALM_LIMIT, MAX_CALM_LIMIT, 'calm limit');

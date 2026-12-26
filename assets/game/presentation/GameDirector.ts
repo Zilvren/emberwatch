@@ -1,3 +1,4 @@
+import { activeEffects } from '../core/state/SuitState';
 import interfaceStyle from '../../config/presentation/theme.json';
 import motion from '../../config/presentation/motion.json';
 import { installGameContent } from '../core/content/ContentRegistry';
@@ -34,7 +35,6 @@ import type { GameReadModel } from '../core/GameReadModel';
 import { battleEnemies, intentDamage } from '../core/queries/BattleQueries';
 import { suitIncomingDamage } from '../core/queries/SuitQueries';
 import type { CardKind } from '../core/content/CardCatalog';
-import { SaveRepository } from '../infrastructure/SaveRepository';
 import { ActorPresentation } from './actors/ActorPresentation';
 import { GameAudio } from './audio/GameAudio';
 import { NativeGameAudio } from './audio/NativeGameAudio';
@@ -49,6 +49,7 @@ import { isTargetedCardEffect } from './cards/CardTargetArrowMath';
 import { DeckStackGraphic } from './primitives/DeckStackGraphic';
 import { GameRenderer } from './GameRenderer';
 import { PlayerControls } from './ui/PlayerControls';
+import { GamepadNavigation } from './ui/GamepadNavigation';
 import { MapPointPresentation } from './map/MapPointPresentation';
 import { ButtonAction } from './ui/ButtonAction';
 import { StatusBar } from './ui/StatusBar';
@@ -75,11 +76,10 @@ import { RecipePanel } from './ui/RecipePanel';
 import { ringImpact } from './effects/TideResonance';
 import { prepareExpeditionArt } from './ExpeditionArt';
 import { prepareSurfaceLight } from './actors/ShoulderLighting';
-import { FOUR_SUIT_SCENARIO, ASHEN_LABYRINTH_SCENARIO } from '../core/content/GameScenario';
-import { isSuitScenario } from '../core/content/SuitExpedition';
+import { FOUR_SUIT_SCENARIO } from '../core/content/GameScenario';
 import { suitCard } from '../core/content/SuitCards';
 import { FourSuitSaves } from '../infrastructure/FourSuitSaves';
-import { enterEncounterPreview, previewSuitCard, trialContent } from './dev/EncounterPreview';
+import { previewSuitCard } from './dev/EncounterPreview';
 import { RouteMap } from './map/RouteMap';
 import { installLabyrinthInterface, installScreenText } from './ui/LabyrinthInterface';
 import { UiActionRouter } from './ui/UiActionRouter';
@@ -105,13 +105,14 @@ const { ccclass, property } = _decorator;
 export class GameDirector extends Component {
     private readonly ui = initialUiState();
     private renderer!: GameRenderer;
-    private waitingForDie = false;
     private campLayout!: GateCampLayout;
     private mapBar?: ExpeditionBar;
     private compass?: SuitConsole;
     private campfire?: CampfireMenu;
     private router!: UiActionRouter;
     private controls?: PlayerControls;
+    private gamepad?: GamepadNavigation;
+    private padTarget?: number;
     private cardTooltip?: CardHoverTooltip;
     private targetArrow?: CardTargetArrowLayer;
     private resolveShowcase?: CardResolveShowcase;
@@ -131,10 +132,6 @@ export class GameDirector extends Component {
         }
         const previousScreen = this.renderer.activeScreen;
         this.renderer.render(restoring);
-        if (this.renderer.presentingDie) {
-            this.waitingForDie = true;
-            this.ui.busy = true;
-        }
         this.campLayout.render(this.game, !!this.ui.overlay);
         this.campfire?.render(this.game, !!this.ui.overlay);
         this.mapBar?.render(this.game, !!this.ui.overlay);
@@ -168,6 +165,7 @@ export class GameDirector extends Component {
         this.syncSelectedTargetArrow();
         this.syncActorMotionPreference();
         this.placeToast();
+        this.gamepad?.invalidate();
     }
     private refreshBattle(screen: Node): void {
         this.renderer.renderBattle(screen);
@@ -242,46 +240,41 @@ export class GameDirector extends Component {
             sys.isNative || typeof location === 'undefined' || typeof URLSearchParams === 'undefined'
                 ? null
                 : new URLSearchParams(location.search);
-        const { cards, enemies } = await loadGameContent(query?.get('cards') === 'live');
+        // Only isolated authoring sessions load the dynamic catalogs over HTTP.
+        const studio = query?.get('cards') === 'studio' && query.get('save') === 'off' &&
+            query.has('workshop');
+        const { cards, enemies } = await loadGameContent(studio);
         if (!this.isValid) return;
         installGameContent(cards, enemies);
         const seed = query?.get('seed') ?? null;
-        const classic = query?.get('campaign') === 'classic' || query?.get('cards') === 'live';
         const saving =
             query?.get('save') !== 'off' &&
             (seed === null || query?.get('save') === 'on');
-        const mapSynthesis = query?.get('save') === 'off' && query?.get('mapCraft') === '1';
-        const workshopTrial = !saving && seed !== null && query?.has('workshop') &&
-            query.get('preview') === 'encounter' && query.get('save') === 'off';
-        let trial;
-        if (query && workshopTrial) {
-            if (classic) trial = trialContent(query.getAll('trialCard'));
-            else if (query.get('trialCard')) trial = previewSuitCard(query.get('trialCard')!);
-        }
+        const trial = studio && seed !== null && query.get('preview') === 'encounter'
+            ? query.get('trialCard') : null;
         this.session = new GameSession(
             seed === null ? undefined : Number(seed),
-            !saving ? undefined : classic ? new SaveRepository(sys.localStorage) : new FourSuitSaves(sys.localStorage),
-            classic ? ASHEN_LABYRINTH_SCENARIO : FOUR_SUIT_SCENARIO,
-            mapSynthesis,
-            trial
+            saving ? new FourSuitSaves(sys.localStorage) : undefined,
+            FOUR_SUIT_SCENARIO,
+            false,
+            trial ? previewSuitCard(trial) : undefined
         );
-        if (!saving && !classic && seed !== null && query?.get('save') === 'off' && query.get('preview') === 'map') {
+        if (!saving && seed !== null && query?.get('save') === 'off' && query.get('preview') === 'map') {
             this.session.execute({ type: 'start', tier: 'standard' });
         } else if (!saving && seed !== null && query?.get('preview') === 'encounter') {
             const enemy = query.get('enemy');
-            if (!classic && enemy && query.get('save') === 'off') {
+            if (enemy && query.get('save') === 'off') {
                 const partner = query.get('partner') || undefined;
                 this.session.execute({ type: 'start', tier: 'standard' });
                 const preview = this.session.execute({ type: 'preview-enemy', enemy, partner });
                 if (!preview.ok) this.message(preview.message);
-            } else enterEncounterPreview(this.session);
+            }
         }
         this.game = this.session.view;
-        if (isSuitScenario(this.game.scenario))
-            await Promise.all([
-                prepareExpeditionArt(), prepareSurfaceLight(), prepareSuitArt(), prepareSuitDividers(),
-                prepareStartingRelicArt(), prepareBattleHud(), prepareTerrace(),
-            ]);
+        await Promise.all([
+            prepareExpeditionArt(), prepareSurfaceLight(), prepareSuitArt(), prepareSuitDividers(),
+            prepareStartingRelicArt(), prepareBattleHud(), prepareTerrace(),
+        ]);
         if (!this.isValid) return;
         this.motionQuery =
             typeof matchMedia === 'undefined'
@@ -323,7 +316,6 @@ export class GameDirector extends Component {
             this.ui,
             this.scene,
             this.hand,
-            this.audio.labyrinth,
             () => this.audio.muted,
             () => this.session.saveStatus,
             () => ({
@@ -349,12 +341,21 @@ export class GameDirector extends Component {
             },
             healEffect: () => this.effect('heal', this.hero, say('healed')),
         });
-        if (isSuitScenario(this.game.scenario)) {
-            this.mapBar = new ExpeditionBar(this.scene.screens.map);
-            this.compass = new SuitConsole(this.scene.screens.battle,
-                id => this.resolveSuit(id), () => this.refresh());
-            this.campfire = new CampfireMenu(this.scene.screens.rest, command => this.act(command));
-        }
+        this.mapBar = new ExpeditionBar(this.scene.screens.map);
+        this.compass = new SuitConsole(this.scene.screens.battle,
+            id => this.resolveSuit(id), () => this.refresh());
+        this.campfire = new CampfireMenu(this.scene.screens.rest, command => this.act(command));
+        this.gamepad = new GamepadNavigation({
+            root: this.node, scene: this.scene, ui: this.ui, game: this.game,
+            hand: this.hand, compass: this.compass, campfire: this.campfire,
+            screen: () => this.renderer.activeScreen,
+            aim: slot => {
+                this.padTarget = slot;
+                this.scene.screens.battle.getChildByName('TargetGuide')!.active =
+                    slot === undefined && !!this.ui.selectedCard;
+                this.syncSelectedTargetArrow();
+            },
+        });
         this.node.on(ACTION_EVENT, this.onActionInput, this);
         this.node.on(CARD_DROP_EVENT, this.onDropInput, this);
         this.node.on(CARD_AIM_EVENT, this.onAimInput, this);
@@ -372,6 +373,7 @@ export class GameDirector extends Component {
         this.releaseDiagnostics = exposeSessionDiagnostics(query, this.game, () => this.snapshot());
     }
     onDestroy(): void {
+        this.gamepad?.dispose();
         this.releaseDiagnostics?.();
         this.renderer?.breeze.clear();
         view.off('canvas-resize', this.fitHudToWindow, this);
@@ -399,6 +401,7 @@ export class GameDirector extends Component {
         const width = design.width + 2 * bounds.x / scaleX;
         const height = design.height + 2 * bounds.y / scaleY;
         if (width <= 0 || height <= 0) return;
+        this.gamepad?.invalidate();
         const transition = this.defeatTransition;
         transition.getComponent(UITransform)!.setContentSize(width, height);
         if (transition.active) this.drawDefeatCurtain(transition.getComponent(Graphics)!.fillColor.a);
@@ -456,17 +459,12 @@ export class GameDirector extends Component {
     update(dt: number): void {
         if (!this.renderer) return;
         this.renderer.breeze.update(dt, this.ui.reduced);
-        // The hand deals alongside the die. The reveal only gates player input.
-        if (this.waitingForDie && (!this.renderer.presentingDie || this.ui.reduced)) {
-            this.waitingForDie = false;
-            this.ui.busy = false;
-            this.refresh();
-        }
         const previousPhase = this.game.phase;
         if (!this.ui.busy) this.session.advanceTime(dt);
         if (previousPhase === 'map' && this.game.phase === 'shelter')
             this.message(say('camp'));
         if (this.game.revision !== this.renderer.revision && !this.ui.busy) this.refresh();
+        this.gamepad?.update(dt, this.dragAimActive);
         if (this.toastTime > 0) {
             this.toastTime -= dt;
             if (this.toastTime <= 0 && this.toastRoot) this.toastRoot.active = false;
@@ -625,13 +623,13 @@ export class GameDirector extends Component {
             return;
         }
         const origin = new Vec2(anchor.center.x, anchor.yMax - 4);
-        const slot = this.renderer.enemyTargetAt(this.lastPointerUI);
+        const slot = this.padTarget ?? this.renderer.enemyTargetAt(this.lastPointerUI);
         this.hand?.previewTarget(card.cardId, slot >= 0 ? slot : undefined);
         const box = slot >= 0 ? this.renderer.enemyTargetBox(slot) : null;
         this.targetArrow?.show(
             card.cardId,
             origin,
-            this.lastPointerUI,
+            this.padTarget !== undefined && box ? box.center : this.lastPointerUI,
             slot,
             box,
             this.ui.reduced,
@@ -672,7 +670,7 @@ export class GameDirector extends Component {
     }
     private resolveSuit(id: string): void {
         const b = this.game.battle;
-        if (!b?.suit?.choice || this.ui.busy || this.ui.overlay) return;
+        if (!activeEffects(b)?.choice || this.ui.busy || this.ui.overlay) return;
         const result = this.session.execute({ type: 'resolve-combat-choice', id });
         if (!result.ok) this.message(result.message);
         else {
@@ -754,7 +752,7 @@ export class GameDirector extends Component {
             !!g.battle?.hand.some((entry) => entry.id === id);
         if (keptInHand) {
             this.hand?.endResolving(id);
-            this.message(g.battle?.suit?.choice ? '' : result.message);
+            this.message(activeEffects(g.battle)?.choice ? '' : result.message);
             this.refresh();
             return;
         }
@@ -775,11 +773,11 @@ export class GameDirector extends Component {
             else if (item.type === 'equip-weapon') equipped = true;
             else if (item.type === 'card-disposed') disposed = item.destination;
         }
-        if (b.suit) this.showAdditionalHits(slot);
+        if (activeEffects(b)) this.showAdditionalHits(slot);
         const dealt = eventDamage || Math.max(0, oldHp - victim.hp);
         const healed = eventHeal || Math.max(0, g.health - oldHealth);
         const battleEnded = g.phase !== 'battle';
-        const choiceOpened = !!(g.battle?.cardChoice || g.battle?.suit?.choice);
+        const choiceOpened = !!(g.battle?.cardChoice || activeEffects(g.battle)?.choice);
 
         this.message(choiceOpened ? '' : result.message);
         this.audio.play(isAttack ? 'attack' : cardEffectType === 'heal' ? 'heal' : 'block');
@@ -916,7 +914,7 @@ export class GameDirector extends Component {
     private enemyTurn(): void {
         const g = this.game,
             b = g.battle;
-        if (this.ui.busy || !b || b.cardChoice || b.suit?.choice) return;
+        if (this.ui.busy || !b || b.cardChoice || activeEffects(b)?.choice) return;
         const run = g.run;
         const startingTurnEnd = b.pendingEnemy === undefined;
         const executeEnemyPhase = () => {
@@ -933,7 +931,7 @@ export class GameDirector extends Component {
                 actor = this.renderer.opponents[slot],
                 turn = battle.turn;
             const attacking = member.intent === 'attack',
-                damage = Math.max(0, (battle.suit?suitIncomingDamage(battle.suit,member):intentDamage(member)) - battle.block),
+                damage = Math.max(0, (activeEffects(battle)?suitIncomingDamage(activeEffects(battle)!,member):intentDamage(member)) - battle.block),
                 oldHp = member.hp;
             this.audio.play(attacking ? 'enemy' : 'block');
             let pending = 1;
@@ -1089,6 +1087,7 @@ export class GameDirector extends Component {
         return {
             phase: g.phase,
             ready: true,
+            gamepad: this.gamepad?.inspect(),
             reducedMotion: this.ui.reduced,
             scenario: g.scenario.id,
             saveStatus: this.session.saveStatus,
@@ -1101,6 +1100,8 @@ export class GameDirector extends Component {
             busy: this.ui.busy,
             overlay: this.ui.overlay,
             campPage: this.ui.campPage,
+            profession: g.profession,
+            selectedProfession: this.ui.selectedProfession,
             synthesisBlocked: this.session.synthesisBlocked,
             canUndoSynthesis: this.session.canUndoSynthesis,
             inventoryMode: this.ui.deckEdit ? 'deck' : 'inspect',
@@ -1110,7 +1111,7 @@ export class GameDirector extends Component {
             rewardSelection: this.ui.rewardSelection,
             scenarioVersion: g.scenario.version,
             entryTier: g.entryTier,
-            decision: g.battle?.suit?.choice?.title,
+            decision: activeEffects(g.battle)?.choice?.title,
             suitFace: g.battle?.suit?.face,
             deckActions: !!this.campfire?.blocked,
             stamina: g.battle?.stamina,

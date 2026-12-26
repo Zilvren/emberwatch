@@ -55,8 +55,6 @@ export function applySerifFont(label: Label | null, fontFamily = CARD_SERIF_FONT
 }
 
 export interface CardAtlasSprites {
-    flameActive: SpriteFrame;
-    flameBlocked: SpriteFrame;
     weightRing: SpriteFrame;
     titleDivider: SpriteFrame;
     conditionUnmet: SpriteFrame;
@@ -92,8 +90,6 @@ export function getAtlasSprites(atlas: SpriteAtlas | null): CardAtlasSprites | n
     if (cached) return cached;
 
     const sprites: CardAtlasSprites = {
-        flameActive: sliceAtlasFrame(base, 1024, 1024, 256, 288),
-        flameBlocked: sliceAtlasFrame(base, 1280, 1024, 256, 288),
         weightRing: sliceAtlasFrame(base, 1024, 1312, 256, 256),
         titleDivider: sliceAtlasFrame(base, 1280, 1312, 256, 188),
         conditionUnmet: sliceAtlasFrame(base, 1280, 1504, 64, 64),

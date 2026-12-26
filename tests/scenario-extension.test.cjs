@@ -3,7 +3,7 @@ const { test } = require('node:test'),
     fs = require('node:fs'),
     path = require('node:path');
 const root = path.resolve(__dirname, '..'),
-    load = require('../tools/load-ts.cjs').createGameLoader(),
+    load = require('./fixtures/archived-cards.cjs').createGameLoader(),
     file = (p) => path.join(root, 'assets/game', p);
 load(file('core/content/CardCatalog.ts')).installCatalog(
     JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'))

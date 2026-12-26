@@ -26,6 +26,9 @@
 #pragma once
 
 #include "cocos/cocos.h"
+#ifdef _WIN32
+#include "WindowsGamepad.h"
+#endif
 
 /**
  @brief    The cocos2d Application.
@@ -34,6 +37,9 @@
  by Director.
  */
 class Game : public cc::BaseGame {
+#ifdef _WIN32
+  WindowsGamepad gamepad;
+#endif
 public:
   Game();
   int init() override;

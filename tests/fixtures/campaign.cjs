@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 function openEngine(root = path.resolve(__dirname, '../..')) {
-    const { createGameLoader } = require(path.join(root, 'tools/load-ts.cjs'));
+    const { createGameLoader } = require('./archived-cards.cjs');
     const load = createGameLoader();
     const from = (file) => load(path.join(root, 'assets/game', file + '.ts'));
     return {

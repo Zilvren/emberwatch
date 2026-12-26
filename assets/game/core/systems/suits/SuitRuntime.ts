@@ -18,10 +18,13 @@ import {
     type SuitRandomState,
     type SuitSnapshot,
     type SuitTask,
+    type SuitEffect,
 } from '../../state/SuitState';
 import { Random } from '../../Random';
 
 export interface SuitPorts extends SuitModifiers {
+    customEffect?(task: SuitEffect, card: CombatCard | undefined, emit: (event: CombatEvent) => void): void;
+    canAutoPlay?(card: CombatCard): boolean;
     nextId(prefix: string): string;
     emit(event: CombatEvent): void;
     beforePlay?(card: CombatCard, type: SuitPlayType): void;
@@ -40,7 +43,7 @@ export class SuitRuntime {
         random: Random,
         readonly ports: SuitPorts
     ) {
-        this.s = b.suit ?? (b.suit = newSuitBattleState(random));
+        this.s = b.suit ?? b.cardEffects ?? (b.suit = newSuitBattleState(random));
     }
     get active(): boolean {
         return hasLivingEnemy(this.b) && !this.ports.stopped?.();
@@ -93,7 +96,7 @@ export class SuitRuntime {
                 reshuffled = true;
             }
             const matches = compass
-                ? b.draw.filter((c) => effectiveSuit(this.s, c) === this.s.face)
+                ? b.draw.filter((c) => effectiveSuit(this.s, c,this.ports) === this.s.face)
                 : [];
             const card = matches.length ? this.pick(matches) : b.draw[0];
             b.draw.splice(b.draw.indexOf(card), 1);
@@ -112,7 +115,9 @@ export class SuitRuntime {
     dye(card: CombatCard, suit: Suit): void {
         if (this.s.gamble) return;
         const colors = this.s.turn.dye;
-        if (suit === suitCard(card.kind)!.suit) delete colors[card.id];
+        const original = (suitCard(card.kind) ?? this.ports.cardInfo?.(card.kind))?.suit;
+        if (original === undefined) return;
+        if (suit === original) delete colors[card.id];
         else colors[card.id] = suit;
     }
     deposit(amount: number): void {

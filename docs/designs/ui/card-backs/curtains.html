@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<base href="../../../../output/designs/ui/card-backs/curtains/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE END · 闭帘试配存档</title>
+<style>
+:root{color-scheme:dark;--ink:#101723;--paper:#f0e6d6;--gold:#ddbc88;--sub:#aab9cc;--line:#354353;--trim:#70614e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--paper);font:15px/1.55 "Microsoft YaHei",sans-serif}
+h1,h2,strong,b{font-family:"Source Han Serif SC","Songti SC",SimSun,serif}
+h1,h2,p,figure{margin:0}
+h1{font-size:25px;letter-spacing:.13em}
+h2{font-size:20px;letter-spacing:.07em}
+button,a{color:var(--sub);font:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}
+button{background:none;border:1px solid transparent;padding:7px 13px;border-radius:4px}
+button:hover,a:hover{color:var(--paper)}
+button[aria-pressed=true],a.lit{color:#f7dfb5;border:1px solid #947d58;background:#2c2825}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+a.lit{padding:7px 14px;border-radius:5px;display:inline-block}
+header,nav,footer,.row,.tools,.title{display:flex;align-items:center;gap:13px}
+header,nav,footer,.row{justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--trim);padding:19px 0}
+.title{gap:20px}
+.brand{letter-spacing:.23em;color:var(--gold);font:18px Georgia,serif;padding-right:20px;border-right:1px solid var(--trim)}
+.muted{color:var(--sub)}
+.code{color:var(--gold);font:21px Georgia,serif;letter-spacing:.05em}
+#board:empty{display:none}
+#board{width:1560px;padding:0 32px 22px}
+#board header .muted{color:var(--gold);font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px}
+.cardCol{display:flex;align-items:center;flex-direction:column;gap:7px;padding:17px 0 0}
+.cardCol h2{display:flex;gap:14px;align-items:center;font-size:23px}
+.cardCol .code{font-size:22px}
+.cardCol .muted{white-space:nowrap;font-size:15px}
+.art{width:228px;display:block;height:auto}
+.stack{width:222px;display:block;margin:auto}
+.caption{display:flex;align-items:center;color:#c5cbd0;font-size:16px;gap:16px;letter-spacing:.05em;margin:18px 0 8px}
+.caption:after{content:"";height:1px;background:var(--line);flex:1}
+.rawPair{display:flex;align-items:center;justify-content:center;gap:3px}
+.rawPair figure{position:relative;overflow:hidden;width:98px;height:146px}
+.rawPair img{display:block;position:absolute;width:1440px;height:900px;max-width:none;bottom:0;left:-27px}
+.rawPair figure+figure img{left:auto;right:-27px}
+.rawPair.phone figure{width:66px;height:72px}
+.rawPair.phone img{width:844px;height:390px;left:0}
+.rawPair.phone figure+figure img{left:auto;right:0}
+#board.in-hand{width:1040px;padding:0 25px 18px}
+.band{display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:12px;border-bottom:1px solid var(--line)}
+.band section{text-align:center;width:131px}
+.band figure{position:relative;height:102px;width:844px;overflow:hidden}
+.band img{position:absolute;width:844px;bottom:0;left:0}
+.band h2{font-size:18px;margin-top:5px}
+.in-hand h1{font-size:22px}
+#board.finish{width:1272px;padding:0 20px 18px}
+.finish .grid{gap:5px}
+.finish .art{width:159px}
+#board.depth{width:1500px}
+.depth .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.depth .art{width:254px}
+.depth .stack{width:246px}
+.face{aspect-ratio:440/640;overflow:hidden;position:relative;width:240px;flex:none}
+.face img{position:absolute;width:327.27273%;max-width:none;left:var(--shift);top:-20.3125%}
+.rel{display:flex;align-items:center;justify-content:center;gap:38px;margin:12px 0}
+.rel .art{width:208px}
+.rel .face{width:218px}
+.rel small{font-size:15px;color:var(--sub);letter-spacing:.04em}
+main{max-width:1560px;margin:auto;padding:0 25px 20px}
+main header{padding:15px 0}
+nav{padding:11px 0;border-bottom:1px solid var(--line)}
+.tools{flex-wrap:wrap;gap:4px}
+#stage{display:grid;justify-items:center;padding:15px 0 6px}
+#options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;align-items:start;gap:10px}
+#options button{padding:9px 6px 12px;display:grid;justify-items:center;gap:10px;color:var(--paper)}
+#options h2{display:flex;align-items:baseline;gap:12px}
+#options .art{width:min(100%,217px)}
+#options button:hover{background:#1a2231}
+#options button .muted{font-size:13px}
+#options .rawPair img{max-height:none}
+footer{padding-top:11px;color:var(--sub);font-size:14px;border-top:1px solid var(--line)}
+footer a{color:var(--gold)}
+.screenshot{display:block;max-width:100%;max-height:calc(100dvh - 218px);width:auto;height:auto}
+.sample{display:flex;align-items:center;justify-content:center;gap:clamp(25px,6vw,130px);width:100%;min-height:min(60vh,520px)}
+.sample .stack{width:min(350px,39vw)}
+.sample section{display:flex;flex-direction:column;align-items:center;gap:13px}
+.sample .tools{justify-content:center}
+#flip{position:relative;width:min(380px,39vw,42vh);aspect-ratio:456 / 688;padding:0;border:0;perspective:1800px}
+#flip .leaf{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 420ms cubic-bezier(.21,.75,.26,1)}
+#flip.front .leaf{transform:rotateY(180deg)}
+.side{position:absolute;inset:0;backface-visibility:hidden;background:var(--ink)}
+.side img.art{width:100%}
+.side.reverse{transform:rotateY(180deg);display:grid;place-items:center}
+#flip .face{height:100%;width:auto}
+#flip+small{color:var(--sub);font-size:14px}
+.previewLabel{font:20px "Source Han Serif SC",SimSun,serif}
+#action{color:var(--gold)}
+#backLink{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){#flip .leaf{transition:none}}
+@media(max-width:1240px){#options{grid-template-columns:repeat(3,minmax(0,1fr))}main .screenshot{max-height:none}nav,nav .tools{justify-content:center;gap:3px}nav button{padding:5px 9px}}
+@media(max-width:900px){main{padding:0 10px 12px}main header{padding:7px 0}main h1{font-size:19px}.brand{font-size:14px}main .tools,main .row,main nav{gap:3px}main button,main a,main footer{font-size:12px}main .title{gap:12px}#options .art{width:130px}#options h2,#options .code{font-size:17px}#options button{gap:5px}#options .muted{display:none}.sample .stack{width:215px}.sample section{gap:5px}#stage{padding-top:7px}.sample #flip{width:min(37vh,45vw)}.sample .previewLabel{font-size:15px}.sample .tools button{padding:5px}main header .muted{display:none}}
+@media(max-width:570px){main .brand{display:none}#options{grid-template-columns:repeat(2,minmax(0,1fr))}.sample{flex-wrap:wrap}#options button{padding:4px 0}#options .art{width:min(128px,100%)}}
+.previewLabel h2{display:flex;align-items:center;gap:12px}
+@media(min-width:705px) and (max-height:540px){
+  main{padding:0 6px}
+  main header{padding:4px 0}
+  main header a.lit{padding:4px 8px}
+  nav{padding:4px 0;gap:1px}
+  nav .tools{gap:1px}
+  nav button{padding:5px 7px}
+  #options{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+  #options button{padding:2px 0;gap:6px}
+  #options h2,#options .code{font-size:14px;gap:6px}
+  #options .art{width:min(25vh,110px)}
+  #options .rawPair.phone figure{width:54px;height:66px}
+  #options .rawPair.phone img{left:-6px}
+  #options .rawPair.phone figure+figure img{left:auto;right:-6px}
+  #stage{padding:6px 0}
+  footer{padding:5px 4px}
+}
+</style>
+</head>
+<body>
+<div id="board"></div>
+<main>
+<header><div class="title"><span class="brand">THE END</span><h1>闭帘试配存档</h1><span class="muted">已撤下　·　未用于正式游戏</span></div>
+<a class="lit" id="play" target="_blank" rel="noopener">查看历史试配 ↗</a></header>
+<nav><div id="choices" class="tools"></div><div id="views" class="tools"></div></nav>
+<div id="stage"></div>
+<footer><p id="hint"></p><div class="tools"><a href="curtains.png" target="_blank">整卡</a>　<a href="finish.png" target="_blank">原尺寸</a>　<a href="depth.png" target="_blank">明度与材质</a>　<a href="in-hand.png" target="_blank">横屏</a>　<a id="open" target="_blank">打开原图 ↗</a></div></footer>
+</main>
+<script src="study.js"></script>
+<script>
+const {choices,defaultBack,port}=window.cardBackStudy;
+const $=s=>document.getElementById(s);
+const params=new URLSearchParams(location.search);
+const keys=['fall','glint','overlap','catch','graphite','lining'];
+const all=['original','plain',...keys,'beacon'];
+const views={all:'合看',flip:'正反面',start:'开局',spent:'出牌后',next:'换回合',phone:'横屏',phoneSpent:'横屏次回合'};
+const mark=k=>'<span class="code">'+choices[k].code+'</span>';
+const name=k=>'<h2>'+mark(k)+choices[k].name+'</h2>';
+const pic=(k,shot,cls='')=>'<img class="'+cls+'" alt="'+choices[k].code+' '+choices[k].name+'" src="'+k+'-'+shot+'.png">';
+const card=k=>pic(k,'card','art');
+const pair=(k,phone=false)=>'<div class="rawPair'+(phone?' phone':'')+'">'+[0,1].map(()=>'<figure>'+pic(k,phone?'phoneSpent':'next')+'</figure>').join('')+'</div>';
+const face=id=>'<div class="face" style="--shift:'+(-(44+456*id)/440*100)+'%"><img src="fronts.png" alt="'+(id?'防御':'打击')+'"></div>';
+const heading=(text,note)=>'<header><div class="title"><span class="brand">THE END</span><h1>'+text+'</h1></div><span class="muted">'+note+'</span></header>';
+const caption=text=>'<p class="caption">'+text+'</p>';
+function proof(id){
+    document.querySelector('main').remove();const board=$('board');board.className=id;
+    let group=keys;
+    const grid=fn=>'<div class="grid">'+group.map(fn).join('')+'</div>';
+    const row=k=>'<div class="cardCol">'+name(k)+'<span class="muted">'+choices[k].note+'</span>'+card(k)+'</div>';
+    if(id==='curtains'){
+        board.innerHTML=heading('闭合帷幕　·　共用卡背','同一副牌框　/　六种闭合效果')+grid(row)+
+         caption('牌堆放大　·　第 2 回合，抽牌 1 张 / 弃牌 6 张')+grid(k=>pic(k,'stack','stack'))+
+         caption('模拟手机横屏　·　844 × 390　/　原尺寸截取')+grid(k=>pair(k,true));
+    } else if(id==='depth'){
+        group=['original','plain','fall','graphite','lining'];
+        board.innerHTML=heading('明度与材质　·　原版参照','00 原版　/　E0 暗灰　/　E 靛蓝　/　E2、F2 灰绒')+grid(row)+
+            caption('同一背面　·　两种正面帘形')+
+            '<div class="rel">'+face(0)+'<small>打击　／　攻击帘</small>'+card('lining')+'<small>防御　／　技能帘</small>'+face(1)+'</div>';
+    } else if(id==='in-hand'){
+        board.innerHTML=heading('闭合帷幕　·　横屏实机局部','同一手牌　/　844 × 390')+group.map(k=>
+          '<div class="band"><section>'+mark(k)+'<h2>'+choices[k].name+'</h2></section><figure>'+pic(k,'phoneSpent')+'</figure></div>').join('');
+    } else if(id==='finish'){
+        board.innerHTML=heading('闭合帷幕　·　缩小后','同一游戏画面截取　/　原图 1:1')+grid(k=>'<div class="cardCol">'+name(k)+'</div>')+
+          caption('模拟手机横屏　·　主纹约 23 px 宽')+grid(k=>pair(k,true))+
+          caption('桌面　·　主纹约 53 px 宽')+grid(k=>pair(k))+caption('整卡参照')+grid(card);
+    }else throw Error(id);
+}
+function gallery() {
+    let key=all.includes(params.get('back'))?params.get('back'):defaultBack;
+    let view=Object.hasOwn(views,params.get('view'))?params.get('view'):'all';
+    let front=0;
+    const live=location.protocol==='file:'?'http://127.0.0.1:'+port+'/':location.origin+'/';
+    function select(k,m){key=k;view=m;render()}
+    function button(group,value,label,fn){
+        const b=document.createElement('button');b.textContent=label;b.dataset.value=value;
+        b.onclick=fn;$(group).append(b);
+    }
+    function render(){
+        for(const b of document.querySelectorAll('nav button')){
+            const v=b.dataset.value;
+            b.setAttribute('aria-pressed',v===view||(v===key&&view!=='all'));
+        }
+        $('play').href=live+'play.html?back='+key;
+        $('open').href=view==='all'?'curtains.png':key+'-'+(view==='flip'?'card':view)+'.png';
+        $('hint').textContent=view==='all'?'点击一款翻看正反面。下方是模拟横屏的原尺寸牌堆。':choices[key].code+'　'+choices[key].name+'　·　'+choices[key].note;
+        if(view==='all'){
+            $('stage').innerHTML='<div id="options">'+keys.map(k=>'<button data-pick="'+k+'">'+name(k)+card(k)+
+                '<span class="muted">'+choices[k].note+'</span>'+pair(k,true)+'</button>').join('')+'</div>';
+            for(const el of document.querySelectorAll('[data-pick]'))el.onclick=()=>select(el.dataset.pick,'flip');
+        }else if(view==='flip'){
+            $('stage').innerHTML='<div class="sample"><section><button id="flip" aria-label="翻看卡牌" aria-pressed="false">'+
+              '<div class="leaf"><div class="side">'+card(key)+'</div><div class="side reverse">'+face(front)+'</div></div></button>'+
+              '<small>点卡牌翻面　·　仅供评审</small></section><section><div class="previewLabel">'+name(key)+'</div>'+
+              pic(key,'stack','stack')+'<div class="tools"><button id="strike">看打击</button><button id="guard">看防御</button><button id="reverse">看卡背</button></div></section></div>';
+            function turn(show){
+                $('flip').classList.toggle('front',show);
+                $('flip').setAttribute('aria-pressed',show);
+                $('open').href=show?'fronts.png':key+'-card.png';
+            }
+            $('flip').onclick=()=>turn(!$('flip').classList.contains('front'));
+            $('reverse').onclick=()=>turn(false);
+            for(const [id,i] of [['strike',0],['guard',1]])$(id).onclick=()=>{
+                front=i;document.querySelector('.side.reverse').innerHTML=face(front);turn(true);
+            };
+        }else{
+            $('stage').innerHTML='<a target="_blank" href="'+key+'-'+view+'.png">'+pic(key,view,'screenshot')+'</a>';
+        }
+    }
+    for(const k of all)button('choices',k,choices[k].code,()=>select(k,view==='all'?'flip':view));
+    for(const [v,label] of Object.entries(views))button('views',v,label,()=>select(key,v));
+    window.onkeydown=e=>{
+        if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+        const horiz=['ArrowLeft','ArrowRight'].includes(e.key);
+        const seq=horiz?all:Object.keys(views),delta=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1;
+        e.preventDefault();document.querySelector('button[data-value="'+seq[(seq.indexOf(horiz?key:view)+delta+seq.length)%seq.length]+'"]').click();
+    };
+    render();
+}
+if(params.get('board'))proof(params.get('board'));else gallery();
+</script>
+</body></html>

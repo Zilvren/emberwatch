@@ -1,6 +1,6 @@
 import { cardSearchValues } from './value-fields.js';
 import { extraRewards } from './distribution.js';
-import { isLabyrinthRewardCard, ART_IDS } from '/shared/catalog.js';
+import { ART_IDS } from '/shared/catalog.js';
 import { ui, work, mutate, put } from './workshop.js';
 import {
     $,
@@ -12,6 +12,7 @@ import {
     empty,
     heading,
     tabs,
+    toggle,
     search,
     optionList,
     num,
@@ -21,22 +22,14 @@ import {
     select,
     notice,
 } from './forms.js';
-import { grades, face, picture, artLabels } from './faces.js';
-import { membership, included, starter } from './cards.js';
+import { grades, face, picture, artLabels, professionTabs } from './faces.js';
+import { membership, included } from './cards.js';
+import { careerStock } from './card-ownership.js';
 
 const data = () => work.data.cards;
-const groups = { battle: '战斗奖励', supply: '搜刮物资', starter: '起手牌组', rules: '掉落规则' };
-const starterTab = () => ui.pool === 'starter';
-const active = (card) => (starterTab() ? !!starter(card) : included(card));
-function eligible() {
-    return data().cards.filter((c) =>
-        starterTab()
-            ? c.role === 'normal' && c.chapter
-            : ui.pool === 'supply'
-              ? c.role === 'supply'
-              : isLabyrinthRewardCard(c)
-    );
-}
+const groups = { rules: '掉落规则', supply: '搜刮物资' };
+const active = included;
+const eligible = () => careerStock();
 function shown() {
     const resolved = cardSearchValues();
     const q = ui.rewardSearch.trim().toLowerCase();
@@ -52,20 +45,7 @@ function listHeading() {
     const cards = eligible(),
         selected = cards.filter(active),
         values = shown();
-    const n = selected.reduce((sum, c) => sum + starter(c), 0);
-    const total = starterTab()
-        ? `${n} 张 · ${selected.length} 种`
-        : `已加入 ${selected.length} / ${cards.length}`;
-    const cost =
-        starterTab() && n
-            ? `平均费用 ${(selected.reduce((sum, c) => sum + c.cost * starter(c), 0) / n).toFixed(2)}`
-            : '';
-    const fallback =
-        ui.pool === 'battle' && !selected.some((c) => !c.fist)
-            ? data().cards.find((c) => c.id === data().fixedReward)
-            : null;
-    return `<strong>${total}</strong>${cost ? `<span>${cost}</span>` : ''}
-        ${fallback ? `<span>开局补入「${esc(fallback.name)}」保底</span>` : ''}
+    return `<strong>已加入 ${selected.length} / ${cards.length}</strong>
         ${ui.pool === 'supply' && !selected.length ? `<span>改用「${esc(work.data.rewards.spareParts.name)}」</span>` : ''}
         <span>显示 ${values.length} 张</span>`;
 }
@@ -78,11 +58,7 @@ function gridCards() {
                   const toggle = `<label title="${esc((on ? '移出' : '加入') + groups[ui.pool])}">
             <input type="checkbox" data-bind="@membership.${esc(c.id)}" aria-label="${esc(c.name)}" ${on ? 'checked' : ''}>
             ${face(c)}<span class="picked">${icon(on ? 'check' : 'plus', 15)}${on ? '已加入' : '加入'}</span></label>`;
-                  const count = starterTab()
-                      ? num(c.name + ' · 起手数量', '@starter.' + c.id, 0, 20, {
-                            value: starter(c),
-                        })
-                      : `<div class="weight-tag"><i class="grade ${c.rarity ?? 'common'}"></i> 权重 ${c.rewardWeight ?? 1}</div>`;
+                  const count = `<div class="weight-tag"><i class="grade ${c.rarity ?? 'common'}"></i> 权重 ${c.rewardWeight ?? 1}</div>`;
                   return `<section class="pool-card ${on ? 'in-pool' : ''}" data-pool-id="${esc(c.id)}">
             ${toggle}<div class="pool-caption">${count}${link('编辑', c.role === 'supply' ? 'supplies' : 'cards', c.id, 'external')}</div>
         </section>`;
@@ -103,14 +79,17 @@ function ruleFields() {
         ]
             .map((grade) => {
                 const fraction = grade === 'scarce';
-                const p = prefix + 'grades.' + key + '.' + grade + '.';
+                const p =
+                    fraction && key === 'battle' && ui.profession === 'magician'
+                        ? 'suit-expedition.rareOffer.'
+                        : prefix + 'grades.' + key + '.' + grade + '.';
                 return `<div><b class="grade ${grade}">${grades[grade]}${fraction ? '概率' : '权重'}</b>
                 ${[0, 1].map((i) => num(title + ' · ' + grades[grade] + (i ? '深层' : '浅层'), p + i, 0, fraction ? 1 : 100000, { plain: true, step: fraction ? 0.001 : 0.01 })).join('')}</div>`;
             })
             .join('')}</div>`
         );
     const item = prefix + 'spareParts.';
-    return `<div class="rule-layout">
+    return `<div class="section-head">${professionTabs()}${note('罕见战斗卡概率按职业配置。物资、区域深度和其他权重共用。')}</div><div class="rule-layout">
         <div class="sheet">
             ${sect(
                 '区域深度',
@@ -127,7 +106,22 @@ function ruleFields() {
         </div>
         <div class="stack">
             <div class="sheet" id="probability">${charts()}</div>${extraRewards()}
-            <div class="sheet">${sect('合成材料', num('配套材料奖励权重倍率', 'rewards.synthesisBoost', 1, 100, { hint: '数值 1 代表不加权。已触发的倍率保存在当趟存档里。' }), link('调整配方', 'recipes'))}</div>
+            <div class="sheet">${
+                ui.profession === 'warrior'
+                    ? sect(
+                          '战士奖励',
+                          toggle('保底发放新解锁的终结技', 'rewards.guaranteeFinisher') +
+                              note('战士的首领战沿用区域概率。'),
+                          link('调整战士牌池', 'cards')
+                      )
+                    : sect(
+                          '首领战',
+                          num('罕见牌出现率', 'suit-expedition.bossRareChance', 0, 1, {
+                              step: 0.01,
+                          }),
+                          link('调整当前卡池', 'profession')
+                      )
+            }</div>
             <div class="sheet">${sect(
                 '搜刮物资点与战斗卡',
                 `<div class="stack">${[
@@ -139,8 +133,7 @@ function ruleFields() {
                             `<div class="fields third">${num(t + '下限', prefix + 'fieldSupplies.' + k + '.0')}${num('上限', prefix + 'fieldSupplies.' + k + '.1')}${num('候选张数', prefix + 'fieldChoices.' + k, 0, 3)}</div>`
                     )
                     .join('')}
-                ${num('兼容地图 · 发现候选数', prefix + 'fieldChoices.discovery', 0, 3)}
-                ${link('编辑怪物战后奖励', 'enemies')}</div>`
+                ${link('编辑怪物战后奖励', 'bestiary')}</div>`
             )}</div>
             <div class="sheet">${sect(
                 '备用物资',
@@ -177,7 +170,12 @@ function charts() {
                     })
                         .map(([region, title]) => {
                             const weight = (grade) => {
-                                const [a, b] = grades[key][grade];
+                                const [a, b] =
+                                    key === 'battle' &&
+                                    grade === 'scarce' &&
+                                    ui.profession === 'magician'
+                                        ? work.data['suit-expedition'].rareOffer
+                                        : grades[key][grade];
                                 return a + (b - a) * depth[region];
                             };
                             const sum = weight('common') + weight('rare'),
@@ -191,7 +189,7 @@ function charts() {
             )
             .join('')}</div>` +
             note(
-                '灰蓝条展示普通和稀有都可选时的相对比例，右侧显示罕见卡单独判定的概率。未计算空池和收招保底。'
+                '灰蓝条展示普通和稀有都可选时的相对比例，右侧显示罕见卡单独判定的概率。没有候选牌时按实际牌池处理。'
             )
     );
 }
@@ -203,11 +201,11 @@ export function rewardsPage() {
             ${
                 settings
                     ? ''
-                    : `<div class="pool-tools">
+                    : `${professionTabs()}<div class="pool-tools">
                 <div id="reward-pool-count">${listHeading()}</div>
                 ${search('rewardSearch', '搜索卡名或稀有度')}
                 <select id="reward-filter" aria-label="加入状态" data-search="rewardFilter">${optionList({ all: '全部卡牌', included: '已加入', excluded: '未加入' }, ui.rewardFilter)}</select>
-                ${starterTab() ? '' : btn('加入筛选结果', 'mass-pool', 'plus', 'on') + btn('移出筛选结果', 'mass-pool', 'minus', 'off')}
+                ${btn('加入筛选结果', 'mass-pool', 'plus', 'on') + btn('移出筛选结果', 'mass-pool', 'minus', 'off')}
             </div>`
             }
         </div>
@@ -222,23 +220,13 @@ export function refreshRewards(input) {
         return;
     }
     $('#reward-pool-count').innerHTML = listHeading();
-    if (input?.dataset.bind?.startsWith('@starter.')) {
-        const row = input.closest('.pool-card');
-        const on = Number(input.value) > 0;
-        row.classList.toggle('in-pool', on);
-        $('input[type=checkbox]', row).checked = on;
-        $('.picked', row).innerHTML = icon(on ? 'check' : 'plus', 15) + (on ? '已加入' : '加入');
-    } else $('#reward-grid').innerHTML = gridCards();
+    $('#reward-grid').innerHTML = gridCards();
 }
 export function rewardEdit(key, value) {
     const [what, id] = key.split('.');
     if (!what.startsWith('@')) return put(key, value);
     const card = data().cards.find((c) => c.id === id);
-    if (what === '@starter' || starterTab()) {
-        const n = what === '@starter' ? value : Number(value);
-        if (n === 0) delete data().labyrinth.starter[id];
-        else data().labyrinth.starter[id] = n;
-    } else membership(card, value);
+    membership(card, value);
 }
 export function rewardAction(act, key) {
     if (act === 'clear-reward') {

@@ -1,4 +1,6 @@
-import { ui, work, at, put } from './workshop.js';
+import { artPages, assetTabs, dieAssets, refreshResources, resourceEdit } from './resources.js';
+import { mapArt, mapModel } from './terrace.js';
+import { ui, work, at, put, currentPath } from './workshop.js';
 import {
     $,
     all,
@@ -16,94 +18,36 @@ import {
     empty,
     search,
 } from './forms.js';
-import { artLabels, face, frameId, frameName, picture, definitions, shapes, types, grades } from './faces.js';
+import {
+    face,
+    frameId,
+    frameName,
+    picture,
+    definitions,
+    shapes,
+    types,
+    grades,
+    templateSample,
+    professionCards,
+    professionTabs,
+} from './faces.js';
 import { parameter } from './distribution.js';
-import { battleHandSlots, handFanSlots, handRevealLift, quadraticBezierPoint, easeFlightProgress } from '/shared/card-motion.js';
+import { selectedLayout } from './card-layout.js';
+import { careerStock } from './card-ownership.js';
+import {
+    CardDragMotion,
+    battleHandSlots,
+    handFanSlots,
+    handRevealLift,
+    quadraticBezierPoint,
+    easeFlightProgress,
+} from '/shared/card-motion.js';
 
 const art = () => work.data.artwork;
 const base = () => work.data;
-const pictures = () => ui.authoring.media.rooms;
-const terrain = { surface: '地表', underground: '地下' };
-const iconNames = {
-    scrollBg: '卷轴背景',
-    fogCloud: '迷雾',
-    fogWisp: '薄雾',
-    riftCrystal: '裂隙',
-    moteGlow: '光点',
-    boss: '首领',
-    hero: '玩家',
-    gate: '石门',
-    monster: '普通战斗',
-    elite: '精英',
-    chest: '古石匣',
-    campfire: '营火',
-    unknown: '未知地点',
-    start: '起点',
-};
 const sheet = (body) => `<section class="sheet">${body}</section>`;
-const objectChoices = (obj) =>
-    Object.entries(obj).map(([id, row]) => [id, row.title ?? row.name ?? id]);
-const stripExt = (s) => s.slice(0, s.lastIndexOf('.'));
 const frameList = () =>
     Object.keys(ui.art.paintings?.cards ?? {}).map((id) => [id, frameName(id) + ' · ' + id]);
-function artRooms() {
-    const roomList = objectChoices(base().chapter.nodes);
-    if (!base().chapter.nodes[ui.artRoom]) ui.artRoom = roomList[0][0];
-    const room = ui.artRoom;
-    const options = pictures().map((f) => [stripExt(f), stripExt(f)]);
-    return `<section class="sheet image-options">
-       ${select('查看房间', '@room', roomList, { value: room })}
-       ${select('首层战斗使用', 'artwork.firstLayer', terrain)}
-       ${select('默认地下背景', 'artwork.defaultRoom', options)}
-       ${link('编辑房间属性', 'chapter', room)}
-    </section>
-    <div class="sides room-art">${Object.entries(terrain)
-        .map(([k, title]) => {
-            const value = art().rooms[room]?.[k] ?? '';
-            const fallback = k === 'underground' ? art().defaultRoom : '';
-            const effective = value || fallback;
-            return sheet(`<div class="section-head"><h2>${title}</h2><small>${value ? '专用背景' : '默认背景'}</small></div>
-           ${
-               effective
-                   ? `<button data-action="auth-inspect-room" data-key="${esc(effective)}" class="backdrop" title="放大"><img src="/media/rooms/${esc(effective)}.jpg" alt="${esc(title + base().chapter.nodes[room].title)}">${icon('expand')}</button>`
-                   : `<div class="backdrop no-picture">${icon('image', 27)}<span>使用原生场景的地表底图</span></div>`
-           }
-           ${select(title + '绑定', '@room-picture.' + k, [['', '沿用默认'], ...options], { value })}`);
-        })
-        .join('')}</div>
-    ${sheet(
-        sect(
-            '选择已有背景',
-            `<div class="picture-library">${pictures()
-                .map(
-                    (f) =>
-                        `<div><img loading="lazy" alt="${esc(f)}" src="/media/rooms/${esc(f)}"><div>${btn('用于地表', 'auth-surface', '', stripExt(f))}${btn('用于地下', 'auth-underground', '', stripExt(f))}</div></div>`
-                )
-                .join('')}</div>`
-        )
-    )}`;
-}
-export function setPainting(region, name) {
-    const room = ui.artRoom;
-    const binding = art().rooms[room] ?? {};
-    if (name) binding[region] = name;
-    else delete binding[region];
-    if (Object.keys(binding).length) art().rooms[room] = binding;
-    else delete art().rooms[room];
-}
-function iconLibrary() {
-    const files = ui.authoring.media.icons.map(stripExt);
-    return `<div class="image-set">${Object.entries(art().mapIcons)
-        .map(([id, k]) => {
-            const options = files.map((f) => [f, f]);
-            return sheet(
-                `<div class="plate-mini"><img src="/media/icons/${esc(k)}.png" alt="${iconNames[id]}"></div>${select(iconNames[id], 'artwork.mapIcons.' + id, options)}`
-            );
-        })
-        .join(
-            ''
-        )}</div>${note('图标会保持原节点的大小与功能。大幅底图、雾面和节点标记使用的比例不同，替换后请核对原生试玩。')}`;
-}
 function cardBindings() {
     const cards = base().cards.cards,
         defs = definitions();
@@ -139,47 +83,28 @@ function skills() {
         ${select(s.name, 'artwork.skillFrames.' + s.id, frames)}`)
         )
         .join('')}</div>
-       ${sheet(
-           sect(
-               '旧行囊插画槽',
-               note('原生预制体的八个插画位置。选择另一项会与原位置交换，只影响兼容行囊。') +
-                   `<div class="slots">${art()
-                       .inventoryOrder.map((key, i) =>
-                           select(
-                               '位置 ' + (i + 1),
-                               '@inventory-frame.' + i,
-                               art().inventoryOrder.map((id) => [id, artLabels[id] ?? id]),
-                               { value: key }
-                           )
-                       )
-                       .join('')}</div>`
-           )
-       )}`;
+    `;
 }
 export function artworkPage() {
     const tabsList = [
-        ['rooms', '房间背景'],
-        ['map', '地图图集'],
-        ['cards', '插画别名'],
-        ['skills', '技能与行囊'],
-        ['controls', '按钮与提示'],
+        ...assetTabs,
         ['relics', '遗物'],
+        ['skills', '技能'],
+        ['controls', '按钮与提示'],
+        ['cards', '自定义卡图'],
     ];
-    const body =
-        ui.artworkTab === 'rooms'
-            ? artRooms()
-            : ui.artworkTab === 'map'
-              ? iconLibrary()
-              : ui.artworkTab === 'controls'
-                ? controlGallery()
-                : ui.artworkTab === 'relics'
-                  ? relicBindings()
-                  : ui.artworkTab === 'skills'
-                    ? skills()
-                    : sheet(`<div class="section-head"><h2>卡牌默认插画</h2>${search('aliasFilter', '搜索绑定')}</div>
-        ${note('指定插画优先于别名。清空别名后按卡牌编号和备用图解析。')}<div id="art-aliases">${cardBindings()}</div>`);
-    return `<div class="collection-page"><div class="collection-tools">${heading('image', '资源映射', '', tabs('artworkTab', tabsList, 'segmented'))}</div>
-        <section class="scroll-page" data-scroll="art-${ui.artworkTab}"><div class="page-limit asset-content">${body}</div></section></div>`;
+    const tab = ui.artworkTab;
+    let body;
+    if (Object.hasOwn(artPages, tab)) body = artPages[tab]();
+    else if (tab === 'skills') body = skills();
+    else if (tab === 'controls') body = controlGallery();
+    else if (tab === 'relics') body = dieAssets() + relicBindings();
+    else
+        body =
+            sheet(`<div class="section-head"><h2>自定义卡牌与物资插画</h2>${search('aliasFilter', '查找绑定')}</div>
+        ${note('单独指定的插画优先于默认绑定。「编号卡图」按卡号关联。共用牌的插画对所有职业同时生效。')}<div id="art-aliases">${cardBindings()}</div>`);
+    return `<div class="collection-page resource-page"><div class="collection-tools">${heading('image', '资源', '', tabs('artworkTab', tabsList, 'segmented'))}</div>
+        <section class="scroll-page" data-scroll="art-${tab}"><div class="page-limit asset-content">${body}</div></section></div>`;
 }
 const categories = {
     cards: '手牌与悬停',
@@ -201,37 +126,24 @@ function fan() {
     const { cards, flight, resolve, camera, feedback } = base().motion;
     const mode = ui.motionTab;
     if (mode === 'camera') {
-        return `<div class="camera-preview"><div id="zoom-mini" style="transform:scale(${camera.zoom})">
-            <svg viewBox="0 0 500 380" aria-hidden="true"><g fill="none" stroke="#91795b"><circle cx="250" cy="190" r="121" stroke-dasharray="3 6"/><path stroke-width="2" d="M80 140 170 120 250 190 260 308 360 285 426 224M250 190 325 120 389 68 M170 120 202 43 M260 308 127 300"/></g>
-            ${[
-                [250, 190, 'boss'],
-                [170, 120, 'monster'],
-                [80, 140, 'start'],
-                [202, 43, 'elite'],
-                [260, 308, 'campfire'],
-                [360, 285, 'monster'],
-                [426, 224, 'riftCrystal'],
-                [325, 120, 'chest'],
-                [389, 68, 'unknown'],
-                [127, 300, 'gate'],
-            ]
-                .map(
-                    ([x, y, key]) =>
-                        `<image x="${x - 20}" y="${y - 20}" class="symbol ${key}" width="40" height="40" href="/media/icons/${art().mapIcons[key]}.png"/>`
-                )
-                .join('')}</svg>
-        </div></div>`;
+        try {
+            return `<div class="camera-preview"><div id="zoom-mini" style="transform:scale(${camera.zoom})">${mapArt(mapModel('opening'), 'opening', false)}</div></div>`;
+        } catch (e) {
+            return note(e.message);
+        }
     }
     if (mode === 'feedback')
         return `<div class="defeat-preview"><span id="preview-curtain"></span><b id="preview-caption">${esc(base().texts.labels.defeat.Caption)}</b></div>`;
-    const list = base().cards.cards;
-    const sample = ['lab_throw_stone', 'lab_guard_vitals', 'lab_anchor', 'lab_blood_erosion'].map(
-        (id) => list.find((c) => c.id === id) ?? list[0]
-    );
+    const list = professionCards();
+    if (!list.length) return note('当前职业没有战斗牌。请先在卡牌库配置所属职业。');
+    const sample =
+        ui.profession === 'warrior'
+            ? ['attack', 'skill', 'weapon', 'skill'].map((type) => templateSample(type) ?? list[0])
+            : ['B1', 'B2', 'B3', 'B4'].map((code) => list.find((c) => c.code === code) ?? list[0]);
     const docked = mode === 'cards';
-    const height = 174 * 340 / 224;
+    const height = (174 * 340) / 224;
     const poses = docked
-        ? battleHandSlots(sample.length, 914, {width:174, height}, cards)
+        ? battleHandSlots(sample.length, 914, { width: 174, height }, cards)
         : handFanSlots(sample.length, 174, cards.spacing, 914, cards.fanCurve, cards.fanAngle);
     const showcase = mode === 'resolve';
     return `<div class="motion-stage${docked ? ' battle-hand' : ''}">
@@ -240,10 +152,12 @@ function fan() {
               const slot = poses[i];
               const x = showcase ? 0 : slot.x,
                   y = showcase ? resolve.centerY : docked ? slot.y : slot.y - 58;
-              const scale = showcase ? resolve.scale : slot.scale ?? 1;
-              const raise = docked ? handRevealLift(slot.y, height, cards.hoverScale, cards.hoverLift) / scale : cards.hoverLift;
+              const scale = showcase ? resolve.scale : (slot.scale ?? 1);
+              const raise = docked
+                  ? handRevealLift(slot.y, height, cards.hoverScale, cards.hoverLift) / scale
+                  : cards.hoverLift;
               const magnify = docked ? cards.hoverScale / scale : cards.hoverScale;
-              return `<div class="fan-card" style="--x:${x};--y:${y};--angle:${showcase ? 0 : -slot.angle}deg;--scale:${scale};--raise:${raise};--magnify:${magnify};--speed:${cards.hoverTime}s;--dock-offset:${cards.handReadOffset / 340 * 100}%;--dock-cloth:${1 - cards.handReadOffset / 340};--dock-text-inset:${(1 - (slot.textWidthRatio ?? .84)) * 50}%">
+              return `<div class="fan-card" style="--x:${x};--y:${y};--angle:${showcase ? 0 : -slot.angle}deg;--scale:${scale};--raise:${raise};--magnify:${magnify};--speed:${cards.hoverTime}s;--dock-offset:${(cards.handReadOffset / 340) * 100}%;--dock-cloth:${1 - cards.handReadOffset / 340};--dock-text-inset:${(1 - (slot.textWidthRatio ?? 0.84)) * 50}%">
             ${face(card)}</div>`;
           })
           .join('')}
@@ -253,7 +167,7 @@ export function motionPreview() {
     const { cards, flight, resolve, feedback, camera } = base().motion;
     const mode = ui.motionTab;
     const actions = {
-        cards: [],
+        cards: [['drag', '非指向牌拖动']],
         flight: [
             ['draw', '抽牌'],
             ['discard', '弃牌'],
@@ -267,13 +181,13 @@ export function motionPreview() {
         feedback: [['defeat', '过场']],
     }[mode];
     const message = {
-        cards: `移入即展开整张手牌。战斗中停留 ${cards.tooltipDelay} 秒后显示详细说明，最多 ${cards.tooltipCount} 个说明框。`,
+        cards: `悬停 ${cards.tooltipDelay} 秒后最多显示 ${cards.tooltipCount} 个说明框。指向牌留在原位瞄准。非指向牌跟手移动，急停时轻摆，取消后归位。`,
         flight: `连续四张 · 抽牌 ${(flight.drawTime + flight.drawSpacing * 3).toFixed(2)} 秒 · 弃牌 ${(flight.discardTime + flight.discardSpacing * 3).toFixed(2)} 秒`,
         resolve: `入场 ${resolve.enter} 秒 · 停留 ${resolve.hold} 秒 · 快速离场 ${resolve.quick} 秒`,
         camera: `初始 ${camera.zoom} 倍 · 最大 ${camera.zoomMax} 倍。图中为缩放示例。`,
         feedback: `完整过场约 ${(feedback.defeatFadeIn + feedback.captionIn + feedback.hold + feedback.captionOut + feedback.defeatFadeOut).toFixed(2)} 秒，减少动态效果时会跳过淡化。`,
     }[mode];
-    return `<div class="section-head"><h2>${categories[mode]}</h2><small>节奏示意</small></div>
+    return `<div class="section-head"><h2>${categories[mode]}</h2>${['cards', 'flight', 'resolve'].includes(mode) ? professionTabs() : '<small>节奏示意</small>'}</div>
         <div class="motion-bed">${fan()}</div>
         <footer class="motion-footer"><div>${note(message)}</div>
         <div class="inline">${actions.map(([k, label]) => btn(label, 'auth-motion', 'play', k)).join('')}</div></footer>`;
@@ -284,7 +198,7 @@ export function motionPage() {
         <section class="scroll-page" data-scroll="motion-${ui.motionTab}"><div class="page-limit effects-layout">
         <div class="sheet motion-preview" id="motion-preview">${motionPreview()}</div>
         <div class="sheet stack"><div class="section-head"><h2>调节参数</h2>${btn('还原本组', 'auth-reset-value', 'undo', 'motion.' + ui.motionTab)}</div>
-        ${motionParams()}${note('示意使用当前草稿参数。原生输入、骨骼与完整动效可通过顶部试玩检查。')}</div></div></section></div>`;
+        ${motionParams()}${note('示意使用当前草稿参数。原生输入、骨骼与完整动效可通过顶部「运行游戏」检查。')}</div></div></section></div>`;
 }
 export function playMotion(which) {
     stopMotion();
@@ -292,15 +206,50 @@ export function playMotion(which) {
     preview.innerHTML = motionPreview();
     const mode = ui.motionTab,
         start = performance.now();
-    const { flight: f, resolve: r, feedback: g, camera: c } = base().motion;
+    const { cards, flight: f, resolve: r, feedback: g, camera: c } = base().motion;
     const nodes = all('.fan-card', preview);
+    const drag = new CardDragMotion(cards);
+    let last = 0;
     const clamp = (t) => Math.min(1, Math.max(0, t));
     const progress = (t, d) => clamp(t / Math.max(0.001, d));
     function tick(now) {
         if (!preview.isConnected) return;
         const t = (now - start) / 1000;
         let end = 0;
-        if (mode === 'flight') {
+        if (mode === 'cards') {
+            // B2 is the non-targeted starter. B1 stays in its slot when aiming.
+            const el = nodes[1],
+                s = el.style;
+            const release = 2.2;
+            end = release + cards.dragReturnTime;
+            if (t >= end) {
+                preview.innerHTML = motionPreview();
+                return;
+            }
+            const ease = (p) => (1 - Math.cos(Math.PI * p)) / 2;
+            const dx = 355 * progress(t - 0.25, 0.3) - 460 * progress(t - 1.15, 0.35);
+            const dy = 180 * ease(progress(t, 0.4));
+            drag.step(dx, dy, Math.min(t, release) - last);
+            last = t;
+            const mix =
+                ease(progress(t, cards.hoverTime)) *
+                (1 - progress(t - release, cards.dragReturnTime)) ** 3;
+            const restY = Number(s.getPropertyValue('--y'));
+            const restScale = Number(s.getPropertyValue('--scale'));
+            const restAngle = parseFloat(s.getPropertyValue('--angle'));
+            s.zIndex = '2';
+            s.pointerEvents = 'none';
+            s.left =
+                50 + (Number(s.getPropertyValue('--x')) + mix * (dx + drag.offsetX)) / 10 + '%';
+            s.top =
+                'calc(100% - ' + (restY + mix * (cards.dragLift + dy + drag.offsetY)) / 10 + 'cqw)';
+            s.transform =
+                'translate(-50%,-50%) rotate(' +
+                (restAngle - mix * (restAngle + drag.angle)) +
+                'deg) scale(' +
+                (restScale + mix * (Math.max(1, restScale) - restScale)) +
+                ')';
+        } else if (mode === 'flight') {
             const draw = which === 'draw',
                 duration = draw ? f.drawTime : f.discardTime,
                 gap = draw ? f.drawSpacing : f.discardSpacing;
@@ -378,6 +327,7 @@ export function playMotion(which) {
     raf = requestAnimationFrame(tick);
 }
 export function refreshVisual() {
+    if (ui.page === 'artwork') refreshResources();
     if (ui.page === 'motion') {
         stopMotion();
         $('#motion-preview').innerHTML = motionPreview();
@@ -514,7 +464,7 @@ const tokens = {
     layoutPaintedFace: '卡面',
     layoutCostSeal: '费用徽章',
     updateConditionGem: '条件宝石',
-    updateCostFlame: '体力火焰',
+    costSealBlocked: '体力圆槽不可用',
     showModelArtwork: '插画',
     showKeywords: '关键词',
     applyAppearance: '状态',
@@ -592,41 +542,45 @@ function swatch(path, value) {
 function themePart(path, group) {
     const nums = [],
         paints = [],
-        nested = [],
-        legacy = [];
+        nested = [];
     for (const [k, v] of Object.entries(group)) {
         const key = path + '.' + k;
-        if (key === 'theme.card.hoverScale' || key === 'theme.card.hoverLift')
-            legacy.push(parameter(key));
-        else if (typeof v === 'number') nums.push(parameter(key));
+        if (!currentPath(key)) continue;
+        if (typeof v === 'number') nums.push(parameter(key));
         else if (typeof v === 'string') paints.push(swatch(key, v));
         else nested.push(sect(styleNames[k] ?? k, themePart(key, v)));
     }
     return (
-        (paints.length ? `<div class="swatches">${paints.join('')}</div>` : '') +
+        (paints.length ? '<div class="swatches">' + paints.join('') + '</div>' : '') +
         (nums.length ? grid(...nums) : '') +
-        nested.join('') +
-        (legacy.length
-            ? '<details class="reference-fields"><summary>旧模板悬停参考</summary>' +
-              note('当前手牌使用动效页的展开留白和缩放。此处仅保留原模板参考值。') +
-              link('前往手牌动效', 'motion', 'motion.cards.hoverLift') +
-              grid(...legacy) +
-              '</details>'
-            : '')
+        nested.join('')
     );
 }
 function demoTheme() {
     const t = base().theme;
     if (ui.themeTab === 'pages') return pageExamples(t.pages);
     if (ui.themeTab === 'curtains') {
-        const card = base().cards.cards[0];
-        return `<div class="curtain-review">${Object.entries(types).map(([type, label]) =>
-            `<section><h3>${label}</h3><div class="curtain-samples">${Object.entries(grades).map(([rarity, name]) =>
-                `<div><span class="curtain-tile">${face(card, { type, rarity, blank: true })}</span><small>${name}</small></div>`
-            ).join('')}</div></section>`
-        ).join('')}</div>`;
+        return `<div class="curtain-review">${Object.entries(types)
+            .map(
+                ([type, label]) =>
+                    `<section><h3>${label}</h3><div class="curtain-samples">${Object.entries(grades)
+                        .map(
+                            ([rarity, name]) =>
+                                `<div><span class="curtain-tile">${templateSample(type) ? face(templateSample(type), { type, rarity, blank: true }) : note('暂无卡牌')}</span><small>${name}</small></div>`
+                        )
+                        .join('')}</div></section>`
+            )
+            .join('')}</div>`;
     }
-    const card = base().cards.cards.find((c) => c.id === ui.toneCard) ?? base().cards.cards[0];
+    const allCards =
+        ui.themeTab === 'layout' && ui.profession === 'warrior'
+            ? professionCards()
+            : [...professionCards(), ...careerStock()];
+    const card =
+        allCards.find((c) => (c.code ?? c.id) === ui.toneCard) ??
+        templateSample('attack') ??
+        allCards[0];
+    if (!card) return note('当前职业没有可预览的卡牌。');
     if (ui.themeTab === 'layout' || ui.themeTab === 'card') {
         const editing = ui.themeTab === 'layout';
         return (
@@ -638,8 +592,8 @@ function demoTheme() {
             select(
                 '预览卡牌',
                 '@tone-card',
-                base().cards.cards.map((c) => [c.id, c.name]),
-                { value: card.id }
+                allCards.map((c) => [c.code ?? c.id, c.name]),
+                { value: card.code ?? card.id }
             ) +
             note(
                 editing
@@ -660,7 +614,7 @@ function demoTheme() {
         <div class="tone-strip">${Object.values(t.colors)
             .map((color) => `<i style="background:${color}"></i>`)
             .join('')}</div>
-        ${note('示例展示战斗卡面文字、基础色与按钮常态。部分尺寸由预制体固定，组件色和不同交互状态请在原生试玩中核对。')}`;
+        ${note('示例展示战斗卡面文字、基础色与按钮常态。部分尺寸由预制体固定，组件色和不同交互状态请在游戏中核对。')}`;
 }
 export function themePage() {
     const kind = ui.themeTab;
@@ -677,7 +631,9 @@ export function themePage() {
         'layers',
     ];
     const isLayer = kind === 'layers';
-    const path = isLayer ? 'theme.layers.' + ui.tintGroup : 'theme.' + kind;
+    const path = isLayer
+        ? 'theme.layers.' + ui.tintGroup
+        : 'theme.' + (kind === 'layout' ? selectedLayout() : kind);
     return `<div class="collection-page">
         <div class="collection-tools">${heading(
             'palette',
@@ -690,7 +646,7 @@ export function themePage() {
             )
         )}</div>
         <section class="scroll-page" data-scroll="tokens-${path}"><div class="page-limit theme-layout">
-            <div class="theme-sample sheet" id="demo-tone">${demoTheme()}</div>
+            <div class="theme-sample sheet">${professionTabs()}<div id="demo-tone">${demoTheme()}</div></div>
             <div class="sheet stack">
                 <div class="section-head"><h2>${isLayer ? '组件颜色' : styleNames[kind]}</h2>${btn('还原本组', 'auth-reset-value', 'undo', path)}</div>
                 ${
@@ -698,10 +654,9 @@ export function themePage() {
                         ? select(
                               '组件',
                               '@tint-group',
-                              Object.keys(base().theme.layers).map((id) => [
-                                  id,
-                                  layerLabels[id] ?? id,
-                              ]),
+                              Object.keys(base().theme.layers)
+                                  .filter((id) => currentPath('theme.layers.' + id))
+                                  .map((id) => [id, layerLabels[id] ?? id]),
                               { value: ui.tintGroup }
                           )
                         : ''
@@ -714,11 +669,23 @@ export function themePage() {
     </div>`;
 }
 function curtainControls() {
-    return note('独立投影与帘布分别叠放。攻击和防御原画带有固有布边阴影，默认独立投影浓度为零。') + Object.entries(types).map(([type, label]) =>
-        sect(label, select('帘形', 'artwork.curtainShapes.' + type, Object.entries(shapes)) +
-            grid(...['brightness', 'shadowOpacity', 'shadowX', 'shadowY'].map(key =>
-                parameter('theme.curtains.' + type + '.' + key))))
-    ).join('') + btn('还原帘形绑定', 'auth-reset-value', 'undo', 'artwork.curtainShapes');
+    return (
+        note('独立投影与帘布分别叠放。攻击和防御原画带有固有布边阴影，默认独立投影浓度为零。') +
+        Object.entries(types)
+            .map(([type, label]) =>
+                sect(
+                    label,
+                    select('帘形', 'artwork.curtainShapes.' + type, Object.entries(shapes)) +
+                        grid(
+                            ...['brightness', 'shadowOpacity', 'shadowX', 'shadowY'].map((key) =>
+                                parameter('theme.curtains.' + type + '.' + key)
+                            )
+                        )
+                )
+            )
+            .join('') +
+        btn('还原帘形绑定', 'auth-reset-value', 'undo', 'artwork.curtainShapes')
+    );
 }
 export function refreshTheme(el) {
     if (el?.closest('[data-swatch]')) {
@@ -728,6 +695,7 @@ export function refreshTheme(el) {
     $('#demo-tone').innerHTML = demoTheme();
 }
 export function visualEdit(path, value) {
+    if (resourceEdit(path, value)) return true;
     if (path.startsWith('@rgb.')) {
         const key = path.slice(5);
         put(key, value + at(key).slice(7));
@@ -737,26 +705,31 @@ export function visualEdit(path, value) {
     } else if (path === '@tint-group') ui.tintGroup = value;
     else if (path === '@control-key') ui.controlKey = value;
     else if (path === '@tone-card') ui.toneCard = value;
-    else if (path === '@room') ui.artRoom = value;
-    else if (path.startsWith('@room-picture.')) setPainting(path.split('.')[1], value);
-    else if (path.startsWith('@inventory-frame.')) {
-        const ids = art().inventoryOrder,
-            i = Number(path.split('.')[1]),
-            j = ids.indexOf(value);
-        if (j >= 0) [ids[i], ids[j]] = [ids[j], ids[i]];
-    } else return false;
+    else return false;
     return true;
 }
 
 function layoutControls() {
-    const fields = (...keys) => grid(...keys.map((k) => parameter('theme.layout.' + k)));
+    const prefix = 'theme.' + selectedLayout() + '.';
+    const fields = (...keys) =>
+        grid(
+            ...keys
+                .filter((k) => ui.authoring.parameters[prefix + k])
+                .map((k) => parameter(prefix + k))
+        );
     return (
+        note(
+            ui.profession === 'warrior'
+                ? '排版只应用于战士卡。'
+                : '魔术师排版沿用原有坐标。物资卡共用这里的重量徽章和位置。'
+        ) +
         sect(
             '挂点与帘布',
             fields(
                 'badgeX',
                 'badgeY',
-                'flameWidth',
+                'costSealWidth',
+                'costSealOffsetY',
                 'weightWidth',
                 'curtainWidth',
                 'curtainHeight',
@@ -776,6 +749,7 @@ export function searchColors() {
     function visit(obj, path, scope) {
         for (const [key, v] of Object.entries(obj)) {
             const id = path + '.' + key;
+            if (!currentPath(id)) continue;
             if (typeof v === 'object') visit(v, id, layerLabels[key] ?? styleNames[key] ?? scope);
             else if (typeof v === 'string' && v.startsWith('#'))
                 rows.push({
@@ -838,7 +812,7 @@ const controlNames = {
     'tier-cost': '入场费用',
     'tier-energy': '出发体力',
     saved: '进度已保存',
-    unsaved: '试玩不保存',
+    unsaved: '运行不保存',
     warning: '存档异常',
     'recipe-ready': '配方可合成',
     'recipe-partial': '材料不足',
@@ -913,8 +887,10 @@ function sprite(group, key) {
         file = group === 'controls' ? 'control-icons' : 'relic-objects';
     return `<i aria-hidden="true" class="sprite-panel" style="background-image:url('/art/${file}.png');background-position:${(x * 100) / (width - w)}% ${(y * 100) / (height - h)}%;background-size:${(width * 100) / w}% ${(height * 100) / h}%"></i>`;
 }
+const currentControls = () =>
+    Object.keys(art().controls).filter((k) => currentPath('artwork.controls.' + k));
 export function searchIcons() {
-    return Object.keys(art().controls).map((id) => ({
+    return currentControls().map((id) => ({
         title: controlNames[id] ?? id,
         key: 'artwork.controls.' + id,
         group: '图标',
@@ -928,7 +904,7 @@ function controlGallery() {
         choices = Object.keys(ui.authoring.atlas.controls.frames);
     if (ui.authoring.nativeIcons.includes(id)) choices.unshift('native');
     const key = 'artwork.controls.' + id,
-        labels = Object.keys(art().controls).map((id) => [id, controlNames[id] ?? id]);
+        labels = currentControls().map((id) => [id, controlNames[id] ?? id]);
     return `<div class="bindings-panel">
     <section class="sheet stack">
         ${select('选择用途', '@control-key', labels, { value: id })}
@@ -980,19 +956,22 @@ function relicBindings() {
 
 function pageExamples(pages) {
     const count = (n) => Math.max(1, Math.min(6, Number(n) || 1));
-    const demo = base()
-        .cards.cards.filter((c) => c.role === 'normal' && c.effect.type === 'damage')
+    const demo = professionCards()
+        .filter((c) => c.type === 'attack' || c.effect?.type === 'damage')
         .slice(0, count(pages.choices));
     const examples = [
         ['抽牌堆', base().limits.combat.handLimit, pages.pile],
-        ['战斗选牌', base().limits.combat.comboChoices, pages.choices],
-        ['配方', base().cards.recipes.length, pages.recipes],
+        [
+            '战斗选牌',
+            base()['suit-enemies'].enemies[ui.suitMonster]?.rewardChoices ?? 3,
+            pages.choices,
+        ],
         ['遗物商店', Object.keys(base().camp.relics).length, pages.shop],
     ];
     return `<div class="page-demo">
         <div class="section-head"><h2>战斗选牌</h2><small>单页示意</small></div>
         <div class="mini-choice">${demo.map((c) => '<div>' + face(c) + '</div>').join('')}</div>
         ${examples.map(([title, total, step]) => `<div class="meter-line"><b>${title}</b><span>${total} 项</span><span>${Math.max(1, Math.ceil(total / count(step)))} 页</span></div>`).join('')}
-        ${note('页数示例按手牌上限、连击发现候选数、现有配方和遗物总数估算。实际手牌会随战斗变化。')}
+        ${note('页数示例按手牌上限、当前战斗候选数和遗物总数估算。实际手牌会随战斗变化。')}
     </div>`;
 }

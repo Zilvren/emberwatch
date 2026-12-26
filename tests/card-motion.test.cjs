@@ -6,6 +6,53 @@ const root = path.resolve(__dirname, '..');
 const load = require('../tools/load-ts.cjs').createLoader();
 const curves = load(path.join(root, 'assets/game/presentation/cards/CardMotionCurves.ts'));
 
+const dragSettings = { dragInertia: 8, dragTilt: 11, dragRebound: 23 };
+
+function dragAndStop(fps, inputHz, speed, settings = dragSettings) {
+    const drag = new curves.CardDragMotion(settings);
+    const stopped = [];
+    for (let i = 1; i <= fps * 1.5; i++) {
+        const x = speed * Math.floor(Math.min(i / fps, 0.5) * inputHz) / inputHz;
+        drag.step(x, 0, 1 / fps);
+        if (i >= fps / 2) stopped.push(drag.angle);
+        assert.ok(Math.abs(drag.angle) <= settings.dragTilt);
+        assert.ok(Math.hypot(drag.offsetX, drag.offsetY) <= settings.dragInertia + 1e-8);
+    }
+    assert.equal(drag.step(speed / 2, 0, 1 / fps), false);
+    assert.ok(drag.angle === 0 && drag.offsetX === 0 && drag.offsetY === 0);
+    return stopped;
+}
+
+test('a quick stop produces a small counter-swing and settles even between touch samples', () => {
+    for (const fps of [30, 60, 120, 144]) {
+        const angles = dragAndStop(fps, Math.min(fps, 60), 1400);
+        assert.ok(angles[0] < -9);
+        const peak = Math.max(...angles);
+        assert.ok(peak > 1.4 && peak < 2.3);
+        assert.ok(angles.slice(Math.ceil(0.4 * fps)).every(a => Math.abs(a) < 0.2));
+    }
+});
+
+test('slow adjustment barely swings and zero rebound returns without passing upright', () => {
+    assert.ok(Math.max(...dragAndStop(60, 60, 90)) < 0.25);
+    const none = dragAndStop(60, 60, 1400, { ...dragSettings, dragRebound: 0 });
+    assert.ok(none.every(angle => angle <= 0));
+});
+
+test('vertical inertia, reversal and long frames stay within the configured travel', () => {
+    const drag = new curves.CardDragMotion(dragSettings);
+    for (let i = 1; i <= 25; i++) drag.step(0, i * 20, 1 / 60);
+    assert.ok(drag.offsetY < -5 && drag.angle === 0);
+    for (let i = 1; i <= 10; i++) drag.step(0, 500, 1 / 60);
+    assert.ok(drag.offsetY > 0);
+    for (let i = 1; i <= 18; i++) drag.step(i * 30, 500, 1 / 60);
+    assert.ok(drag.angle < 0);
+    for (let i = 1; i <= 12; i++) drag.step(540 - i * 30, 500 - i * 30, 1 / 60);
+    assert.ok(drag.angle > 0 && Math.hypot(drag.offsetX, drag.offsetY) <= 8.00001);
+    drag.step(180, 140, 2);
+    assert.ok(drag.angle === 0 && drag.offsetX === 0 && drag.offsetY === 0);
+});
+
 test('fan changes ease both ends, finish exactly and stay in sync across frame rates', () => {
     const face = { width: 174, height: 258 };
     const from = curves.battleHandSlots(1, 1204, face)[0];

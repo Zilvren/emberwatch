@@ -14,6 +14,7 @@ const STANDARD_GRADES = ['common', 'rare'] as const;
 const LABYRINTH_REWARDS = rewardTable.grades;
 
 export interface RewardPorts {
+    usesSuits?(): boolean;
     depth(source: string): number;
     bossRoom?(source: string): boolean;
     take(kind: CardKind): { ok: false; message: string } | { ok: true; zone: OwnedCard['zone'] };
@@ -90,7 +91,8 @@ export class RewardRules {
         const depth = this.ports.depth(source);
         const table = LABYRINTH_REWARDS[type];
         const weight = (grade: CardRarity) => {
-            const suited = grade === 'scarce' && type === 'battle' && !!suitCard(pool[0]);
+            const suited = grade === 'scarce' && type === 'battle' &&
+                (this.ports.usesSuits?.() ?? !!suitCard(pool[0]));
             if (suited && this.ports.bossRoom?.(source)) return SUIT_BALANCE.bossRareChance;
             const [early, late] = suited ? SUIT_BALANCE.rareOffer : table[grade];
             return early + (late - early) * depth;

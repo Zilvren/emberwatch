@@ -28,6 +28,7 @@ export class RewardChoice extends Component {
                     field: true,
                     labyrinth: true,
                     labyrinthCatalog: game.content.catalog.labyrinth,
+                    profession: game.profession,
                 }
             );
         if (this.claim) {

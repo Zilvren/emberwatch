@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 // Real pointer input in the unscaled desktop battle. Visibility is measured on
 // the native face, not the stationary hit box or its decorative child bounds.
 module.exports = async function checkBattleHand(page, url, { ready, ui, state, click }) {
-    await page.goto(url + '?campaign=classic&seed=17&save=off&preview=encounter');
+    await page.goto(url + '?seed=17&save=off&preview=encounter&enemy=s01');
     await ready();
     const read = () =>
         page.evaluate(() => {
@@ -16,6 +16,8 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
                 const height = face.getComponent('cc.UITransform').height * face.worldScale.y;
                 return {
                     id: c.cardId,
+                    kind: c.kind,
+                    pose: [face.worldPosition.x, face.worldPosition.y, face.worldScale.x, face.angle + c.node.angle],
                     hovered: c.inspect().hovered,
                     detail:
                         c.effectLabel.node.activeInHierarchy && c.typeLabel.node.activeInHierarchy,
@@ -26,18 +28,19 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
                     top: face.worldPosition.y + height / 2,
                     bottom: face.worldPosition.y - height / 2,
                     front: c.node.getSiblingIndex() === hand.node.children.length - 1,
-                    attack: director.game.content.cards[c.kind].effect.type === 'damage',
                 };
             });
             return {
                 cards,
-                energy: controls.stamina.string + controls.maximum.string,
+                energy: controls.stamina.string,
+                fill: controls.staminaFill.fillRange,
                 counts: controls.piles.map((stack) => stack.count),
             };
         });
     const base = await state();
     const initial = await read();
-    assert.equal(initial.energy, base.battle.stamina + '/' + base.battle.maxStamina);
+    assert.equal(initial.energy, String(base.battle.stamina));
+    assert.ok(Math.abs(initial.fill - Math.min(1, base.battle.stamina / base.battle.maxStamina)) < 1e-5);
     assert.deepEqual(initial.counts, [base.battle.draw.length, base.battle.discard.length]);
     for (const c of initial.cards) {
         assert.ok(c.detail && c.titleY >= 10);
@@ -66,18 +69,45 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
         return active[0];
     };
     await hover(initial.cards.at(-1));
-    const attack = initial.cards.find((c) => c.attack);
+    const attack = initial.cards.find((c) => c.kind === 'suit_b1');
     const raised = await hover(attack);
     await page.mouse.move(raised.titleX, 900 - raised.top + 35);
     await page.mouse.down();
+    await page.mouse.move(620, 480, { steps: 4 });
+    await page.waitForFunction(() => __emberUI.snapshot().targetArrow?.active);
+    const fixed = (await read()).cards.find((c) => c.id === attack.id);
+    const arrow = (await ui()).targetArrow;
     const target = (await ui()).hits.find((h) => h.id === 'enemy-target');
     await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 5 });
-    await page.waitForFunction(() => __emberUI.snapshot().targetArrow?.active);
-    assert.ok((await read()).cards.find((c) => c.id === attack.id).detail);
+    const aimed = (await read()).cards.find((c) => c.id === attack.id);
+    const locked = (await ui()).targetArrow;
+    assert.ok(aimed.detail);
+    assert.deepEqual(aimed.pose, fixed.pose);
+    assert.deepEqual(locked.origin, arrow.origin);
+    assert.notDeepEqual(locked.tip, arrow.tip);
+    assert.equal(locked.lockedSlot, 0);
     await page.mouse.down({ button: 'right' });
     await page.mouse.up({ button: 'right' });
     await page.mouse.up();
     assert.equal((await ui()).targetArrow.active, false);
+    const guard = initial.cards.find((c) => c.kind === 'suit_b2');
+    const liftedGuard = await hover(guard);
+    await page.mouse.move(liftedGuard.titleX, 900 - liftedGuard.titleY);
+    await page.mouse.down();
+    await page.mouse.move(580, 500);
+    const free = (await read()).cards.find((c) => c.id === guard.id);
+    await page.mouse.move(930, 400);
+    const moved = (await read()).cards.find((c) => c.id === guard.id);
+    assert.ok(moved.pose[0] > free.pose[0] + 300 && moved.pose[1] > free.pose[1] + 90);
+    assert.equal((await ui()).targetArrow.active, false);
+    await page.mouse.move(600, 808);
+    await page.mouse.up();
+    await page.mouse.move(10, 80);
+    await page.waitForFunction(({ id, pose }) => {
+        const face = cc.director.getScene().getComponentInChildren('GameDirector').hand.getCard(id).visualRoot;
+        return Math.hypot(face.worldPosition.x - pose[0], face.worldPosition.y - pose[1]) < 0.1;
+    }, guard);
+    assert.deepEqual(await state(), base);
     for (const pile of ['draw-pile', 'discard-pile']) {
         await click(pile);
         assert.equal((await ui()).overlay, pile);

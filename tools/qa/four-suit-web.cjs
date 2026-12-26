@@ -446,7 +446,8 @@ async function verify(page, url) {
 }
 
 async function main() {
-    const server = servePreview({ directory, port: 0, label: 'Four-suit QA' });
+    const snapshot = require('./web-snapshot.cjs').snapshotWeb(directory);
+    const server = servePreview({ directory:snapshot.directory, port: 0, label: 'Four-suit QA' });
     await once(server, 'listening');
     let browser;
     try {
@@ -481,7 +482,8 @@ async function main() {
             })
         );
         if (browser) await browser.close();
-        server.close();
+        await new Promise(resolve=>server.close(resolve));
+        snapshot.dispose();
     }
 }
 main().catch((e) => {

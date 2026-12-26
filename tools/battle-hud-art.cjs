@@ -166,7 +166,7 @@ function armor(g, player) {
     const icon = child(g,digits,'StatIcon');
     if (icon !== undefined) g.graph[icon]._active=false;
 }
-function paintedPile(g, name, art) {
+function paintedPile(g, name) {
     const pile = named(g,name), stack = child(g,pile,'CanvasDeck');
     const side = name === 'drawPile' ? 1 : -1;
     place(g,pile,-648*side,-375,110,132);
@@ -174,7 +174,8 @@ function paintedPile(g, name, art) {
     g.graph[stack]._lscale=N.vec(.84,.84,1);
     const rear = sprite(g,stack,'RearLeaf','card-back',-8*side,6,60,88);
     const middle = sprite(g,stack,'MiddleLeaf','card-back',-4*side,3,61,90);
-    const front = sprite(g,stack,'Painted'+(side===1 ? 'Draw' : 'Discard')+'Cover',art,side,0,62,91);
+    const icon = side === 1 ? 'draw-sword' : 'discard-broken-sword';
+    const front = sprite(g,stack,'Painted'+(side===1 ? 'Draw' : 'Discard')+'Cover',icon,side,0,62,91);
     for (const [id,angle,tint] of [[rear,-2,'afa7ad'],[middle,-4.5,'d7cfd0'],[front,-7,'ffffff']]) {
         const radians = angle * side * Math.PI / 180;
         g.graph[id]._euler = N.vec(0,0,angle*side);
@@ -237,25 +238,23 @@ function battle(g) {
 }
 function battleControls(g) {
     const gauge = named(g,'StaminaGauge');
-    place(g,gauge,-648,-228,120,135);
-    g.graph[gauge]._lscale=N.vec(.74,.74,1);
+    place(g,gauge,-642,-228,120,135);
+    g.graph[gauge]._lscale=N.vec(.86,.86,1);
     for (const type of ['cc.Graphics',N.script('ShapeGraphic')]) component(g,gauge,type)._enabled=false;
     for (const title of ['StaminaTitle','StaminaHint']) g.graph[child(g,gauge,title)]._active=false;
     const digits = child(g,gauge,'StaminaValue');
-    const seal = sprite(g,gauge,'StaminaSeal',null,0,0,120,135);
+    const size = N.read('assets/ashen-labyrinth/interface/stamina-seal.png.meta').subMetas.f9941.userData;
+    const height = 94 * size.height / size.width;
+    const seal = sprite(g,gauge,'StaminaSeal','stamina-seal',0,0,94,height);
+    const fill = sprite(g,gauge,'StaminaFill','stamina-seal',0,0,94,height);
+    component(g,seal,'cc.Sprite')._color = N.color('7b8799');
+    Object.assign(component(g,fill,'cc.Sprite'), {_type:3,_fillType:1,_fillStart:0,_fillRange:1});
     before(g,gauge,seal,digits);
-    place(g,digits,-10,-7,34,49);
-    face(g,digits,38);
+    before(g,gauge,fill,digits);
+    place(g,digits,0,11,111,77);
+    face(g,digits,53);
     component(g,digits,'cc.Label')._string='—';
-    const maximum = node(g,gauge,'StaminaMaximum');
-    if (!component(g,maximum,'cc.Label')) {
-        g.component(maximum,'cc.Label',{...N.cleanComponent(N.labelTemplate),_string:'/—'});
-        g.component(maximum,N.script('UIValue'),{key:'battle/stamina-maximum',format:'/{value}'});
-    }
-    place(g,maximum,13,-13,32,28);
-    face(g,maximum,20);
-    component(g,maximum,'cc.Label')._outlineWidth=1.4;
-    const piles = [paintedPile(g,'drawPile','draw-gate'), paintedPile(g,'discardPile','discard-descent')];
+    const piles = [paintedPile(g,'drawPile'), paintedPile(g,'discardPile')];
     const end = named(g,'end-turn'), style = component(g,end,N.script('ButtonPresentation'));
     place(g,end,640,-228,190,64);
     g.graph[end]._lscale=N.vec(.74,.74,1);
@@ -274,9 +273,9 @@ function battleControls(g) {
     const controls = component(g,g.root,type) ?? g.graph[g.component(g.root,type)];
     Object.assign(controls, {
         cardAtlas: N.asset(N.uuid('assets/ashen-labyrinth/interface/card-rarity.plist'),'cc.SpriteAtlas'),
-        flame: N.ref(g.graph.indexOf(component(g,seal,'cc.Sprite'))),
+        pilePaper: N.asset(N.uuid('assets/ashen-labyrinth/interface/pile-bluestone.png') + '@f9941','cc.SpriteFrame'),
+        staminaFill: N.ref(g.graph.indexOf(component(g,fill,'cc.Sprite'))),
         stamina: N.ref(g.graph.indexOf(component(g,digits,'cc.Label'))),
-        maximum: N.ref(g.graph.indexOf(component(g,maximum,'cc.Label'))),
         endTurn: N.ref(g.graph.indexOf(style)),
         piles,
     });

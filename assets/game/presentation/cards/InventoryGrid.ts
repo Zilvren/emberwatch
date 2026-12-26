@@ -160,7 +160,7 @@ export class InventoryGrid extends Component {
         const readerView = this.readerCardHost?.getComponentInChildren(SelectableCard);
         if (!readerView)
             throw new Error('Inventory reader is missing its SelectableCard prefab binding.');
-        const reading = suitReading(selected.kind, state.status);
+        const reading = suitReading(selected.kind, state.status, undefined, game.profession);
         readerView.hoverTooltipEnabled = !!reading;
         readerView?.show(
             selected.kind,

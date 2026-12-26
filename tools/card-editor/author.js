@@ -1,5 +1,6 @@
+import { chooseAsset, resourceSearch } from './resources.js';
 import { styleFace } from './card-layout.js';
-import { work, ui, put, at, copy, mutate } from './workshop.js';
+import { work, ui, put, at, copy, mutate, currentPath } from './workshop.js';
 import { $, esc, modal, notice } from './forms.js';
 import { distributionAction } from './distribution.js';
 import { wordingPage, refreshText, chooseText, wordAction, searchWording } from './wording.js';
@@ -15,7 +16,6 @@ import {
     visualEdit,
     playMotion,
     stopMotion,
-    setPainting,
 } from './visuals.js';
 
 export const authorPages = {
@@ -27,16 +27,18 @@ export const authorPages = {
 };
 export function extraSearch() {
     return [
-        ...Object.entries(ui.authoring.parameters).map(([path, field]) => {
-            const page = path.split('.')[0];
-            return {
-                title: field.label,
-                key: path,
-                page,
-                symbol: authorPages[page]?.[1] ?? 'sliders',
-                group: '参数',
-            };
-        }),
+        ...Object.entries(ui.authoring.parameters)
+            .filter(([k]) => currentPath(k))
+            .map(([path, field]) => {
+                const page = path.split('.')[0];
+                return {
+                    title: field.label,
+                    key: path,
+                    page,
+                    symbol: authorPages[page]?.[1] ?? 'sliders',
+                    group: '参数',
+                };
+            }),
         ...work.data.camp.dialogue.map((r) => ({
             page: 'camp',
             key: 'dialogue',
@@ -45,14 +47,7 @@ export function extraSearch() {
             tags: r.line,
             symbol: 'chapter',
         })),
-        {
-            title: '拳法组合与收招',
-            key: 'limits.fist',
-            page: 'limits',
-            tags: '连击 发现 候选 换架 勾拳',
-            symbol: 'sliders',
-            group: '规则',
-        },
+        ...resourceSearch(),
         ...searchColors(),
         ...searchIcons(),
         ...searchWording(),
@@ -61,9 +56,26 @@ export function extraSearch() {
 export function authorTarget(page, key) {
     if (!key) return;
     if (page === 'texts') chooseText(key);
-    if (page === 'artwork' && work.data.chapter.nodes[key]) {
-        ui.artRoom = key;
+    if (page === 'artwork' && key.startsWith('painting/')) {
+        ui.artworkTab = 'paintings';
+        ui.assetCard = key.slice(9);
+        ui.assetSearch = '';
+        return;
+    }
+    if (page === 'artwork' && key.startsWith('field/')) {
         ui.artworkTab = 'rooms';
+        ui.fieldArt = key.slice(6);
+        return;
+    }
+    if (page === 'artwork' && key.startsWith('art/')) {
+        ui.artworkTab = key.slice(4);
+        return;
+    }
+    if (page === 'extraction' && key.startsWith('region/')) {
+        ui.mapFocus = key.slice(7);
+        ui.mapStage = ui.mapFocus === 'depths' ? 2 : 1;
+        ui.mapMode = ui.mapStage === 1 ? 'regions' : 'all';
+        return;
     }
     const [table, section] = key.split('.');
     if (table !== page || !section) return;
@@ -84,7 +96,8 @@ export function authorTarget(page, key) {
     if (page === 'limits') ui.limitsTab = section === 'fist' ? 'combos' : 'basic';
     if (page === 'motion') ui.motionTab = section;
     if (page === 'theme') {
-        ui.themeTab = section;
+        ui.themeTab = section === 'warriorLayout' ? 'layout' : section;
+        if (section === 'warriorLayout') ui.profession = 'warrior';
         const group = key.split('.')[2];
         if (section === 'layers' && Object.hasOwn(work.data.theme.layers, group))
             ui.tintGroup = group;
@@ -191,6 +204,10 @@ export function authorEdit(path, value, input) {
     return visualEdit(path, value);
 }
 export async function authorAction(act, key, el) {
+    if (act === 'auth-clear-region') {
+        ui.mapFocus = '';
+        return true;
+    }
     if (act === 'auth-set-icon') {
         mutate('更换控件图标', () => put('artwork.controls.' + ui.controlKey, key));
         return true;
@@ -207,23 +224,9 @@ export async function authorAction(act, key, el) {
         playMotion(key);
         return false;
     }
-    if (act === 'auth-inspect-room') {
-        modal(
-            '房间背景',
-            `<img src="/media/rooms/${esc(key)}.jpg" style="max-width:100%" alt="${esc(key)}">`,
-            '',
-            'gallery'
-        );
-        return false;
-    }
+    if (act === 'auth-asset') return chooseAsset(el.dataset.kind, key);
     if (act === 'auth-reset-value') {
         mutate('恢复已保存值', () => put(key, copy(at(key, work.base))));
-        return true;
-    }
-    if (act === 'auth-surface' || act === 'auth-underground') {
-        const slot = act.slice(5);
-        mutate('切换房间背景', () => setPainting(slot, key));
-        notice('已更新' + (slot === 'surface' ? '地表' : '地下') + '背景');
         return true;
     }
     return wordAction(act, key) || distributionAction(act, key, el);

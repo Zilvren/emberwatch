@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const load = require('../tools/load-ts.cjs').createGameLoader();
+const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const {
     DEFAULT_EXTRACTION_MAP_CONFIG,
     adjacentEdges,

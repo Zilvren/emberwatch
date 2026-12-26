@@ -1,10 +1,12 @@
 import releasedStyles from '../../config/compatibility/classic-v1.json';
 import { phrases } from '../core/content/GameText';
-import type { GameContent } from '../core/content/ContentRegistry';
+import { sourceContent, type GameContent } from '../core/content/ContentRegistry';
 import { SUIT_STARTER, SUIT_CARDS, suitCard } from '../core/content/SuitCards';
+import { availableTo } from '../core/content/Professions';
+import { generatedCards } from '../core/content/CardText';
 import { SUIT_ENEMIES, SUIT_TRAITS, SEALED_SQUARES } from '../core/content/SuitEnemies';
 import { SUIT_BALANCE, SUIT_VERSION } from '../core/content/SuitExpedition';
-import { getScenario } from '../core/content/GameScenario';
+import { FOUR_SUIT_SCENARIO, getScenario } from '../core/content/GameScenario';
 import { GAME_STATE_VERSION, V6_VISIT_WINDOW, type GameState } from '../core/state/GameState';
 import { validateGameState } from '../core/state/SaveValidation';
 const say = phrases('RunSaveCodec');
@@ -29,7 +31,7 @@ const suitRules = parseInt(
         JSON.stringify({
             starter: SUIT_STARTER,
             cards: SUIT_CARDS.map(({ id }) => {
-                const { name, text, rank, ...rules } = suitCard(id)!;
+                const { name, text, rank, profession, ...rules } = suitCard(id)!;
                 return rules;
             }),
             monsters: Object.keys(SUIT_ENEMIES).map((id) => {
@@ -72,11 +74,15 @@ export class RunSaveCodec {
     private readonly publishedPrefix: number;
     private readonly fistRules: string;
     private readonly fistRendered: string;
+    private readonly warriorRules: number;
+    private readonly warriorGameplay: number;
+    private readonly magicianRules: (state: GameState) => number;
+    private readonly earlierMagicianRules: number;
 
     constructor(private readonly content: GameContent, useReleasedStyles = false) {
         // Cache only the immutable catalog fragments. Supplies and fist participation depend on this save.
-        const { version, labyrinth, cards } = content.catalog;
-        const rendered = cards.map(({ summary, rarity, rewardWeight, artKey, ...card }) => {
+        const { version, labyrinth, cards } = sourceContent(content).catalog;
+        const rendered = cards.map(({ summary, rarity, rewardWeight, artKey, profession, ...card }) => {
             const displayed = content.cards[card.id];
             // Older builds included the authored appearance in both fingerprints. Replay
             // the shipped fields in their original property order only for legacy decoding.
@@ -100,15 +106,55 @@ export class RunSaveCodec {
                     JSON.stringify({
                         version,
                         starter: labyrinth?.starter,
+                        // Only the pre-gameplayHash reader reconstructs the published catalog.
+                        // A new workshop card did not exist when that camp was saved.
                         cards: entries.filter(
-                            (card) =>
-                                !card.fist && (card.role === 'normal' || card.role === 'temporary')
+                            (card) => !card.fist &&
+                                (card.role === 'normal' || card.role === 'temporary') &&
+                                (!useReleasedStyles || Object.prototype.hasOwnProperty.call(releasedStyles, card.id))
                         ),
                     }).slice(0, -1)
                 ),
                 16
             );
         this.gameplayPrefix = prefix(gameplay);
+        const professionCards = (profession: 'magician' | 'warrior') =>
+            gameplay.filter((c,i) => c.role !== 'cash' && c.role !== 'supply' && availableTo(cards[i],profession));
+        const additions = professionCards('magician').map(({name,...rules})=>rules);
+        this.earlierMagicianRules = additions.length
+            ? parseInt(hash(JSON.stringify(additions), suitRules), 16)
+            : suitRules;
+        // A running expedition has its own reward pool. Adding a new magician card to the
+        // workshop must not invalidate an old trip in which that card cannot appear.
+        this.magicianRules = state => {
+            if (!additions.length) return suitRules;
+            const kinds=new Set([...state.cards.map(c=>c.kind), ...(state.discoveryPool ?? []),
+                ...(state.fistUnlocks ?? [])]);
+            let hasFist=false;
+            for (const id of Array.from(kinds)) {
+                const card=content.cards[id];
+                if (!card) continue;
+                if (card.fist) hasFist=true;
+                for (const generated of generatedCards(card.effect)) kinds.add(generated);
+            }
+            const active=additions.filter(card=>kinds.has(card.id) || (hasFist && card.fist));
+            return active.length ? parseInt(hash(JSON.stringify(active),suitRules),16) : suitRules;
+        };
+        const warrior = {
+            profession: 'warrior',
+            deck: labyrinth?.warriorExtras,
+            rewards: labyrinth?.discoveryPool,
+            shared: SUIT_CARDS.filter(c => availableTo(c,'warrior')).map(({ id, cost, effect, oncePerBattle }) =>
+                [id, SUIT_STARTER[id], cost, effect, oncePerBattle]),
+            cards: professionCards('warrior'),
+            enemies: SUIT_ENEMIES, traits: SUIT_TRAITS, board: SEALED_SQUARES, journey: SUIT_BALANCE,
+        };
+        // Retain the first warrior build's compatibility key. A cosmetic rename should
+        // never invalidate a trip made with the new editor.
+        this.warriorRules = parseInt(hash(JSON.stringify(warrior)), 16);
+        this.warriorGameplay = parseInt(hash(JSON.stringify({
+            ...warrior, cards:warrior.cards.map(({name,...rules})=>rules)
+        })),16);
         this.fistGameplay = JSON.stringify(gameplay.filter((card) => !!card.fist));
         this.rulesPrefix = prefix(rules);
         this.renderedPrefix = prefix(rendered);
@@ -144,9 +190,15 @@ export class RunSaveCodec {
             const camp = state.phase === 'shelter' || state.phase === 'failure';
             const fingerprint = hash(
                 JSON.stringify(supplies),
-                camp ? state.scenarioVersion : suitRules
+                camp ? state.scenarioVersion : state.profession === 'warrior' ? this.warriorRules : this.magicianRules(state)
             );
-            return { rules: fingerprint, published: fingerprint, rendered: fingerprint };
+            return {
+                rules: fingerprint, published: fingerprint, rendered: fingerprint,
+                ...(!camp && state.profession !== 'warrior'
+                    ? { earlierMagician: hash(JSON.stringify(supplies),this.earlierMagicianRules) } : {}),
+                ...(!camp && state.profession === 'warrior'
+                    ? {gameplay:hash(JSON.stringify(supplies),this.warriorGameplay)} : {})
+            };
         }
         const usesFistCards = [
             ...referenced,
@@ -205,14 +257,18 @@ export class RunSaveCodec {
         if (checksum !== hash(JSON.stringify(body))) throw new Error('存档完整性校验失败。');
         let state = body.state as GameState;
         const migrateSuitCamp = previousSuitCamp(state);
+        let retiredCamp = false;
         try {
             getScenario(state?.scenarioId, migrateSuitCamp ? SUIT_VERSION : state?.scenarioVersion);
         } catch {
-            throw new IncompatibleSave(say('chapter'));
+            // Read only settled progress from the retired chapter. Never register or resume it.
+            retiredCamp = state?.scenarioId === FOUR_SUIT_SCENARIO.id && state.scenarioVersion === 1 &&
+                (state.phase === 'shelter' || state.phase === 'failure') && state.battle === null;
+            if (!retiredCamp) throw new IncompatibleSave(say('chapter'));
         }
         const fingerprints = this.fingerprints(state);
         const matchesLegacy = (keys: typeof fingerprints) => body.rulesHash !== undefined
-            ? body.rulesHash === keys.rules
+            ? body.rulesHash === keys.rules || ('earlierMagician' in keys && body.rulesHash === keys.earlierMagician)
             : body.catalogHash === keys.published || body.catalogHash === keys.rendered;
         // Never fall back from a mismatched gameplay identity. Legacy fallback still
         // recomputes all rules from the installed catalog, including optional fist cards.
@@ -222,6 +278,7 @@ export class RunSaveCodec {
                 matchesLegacy(new RunSaveCodec(this.content, true).fingerprints(state)));
         if (!compatible) throw new IncompatibleSave(say('changed'));
         if (body.earlierVisits !== undefined) restoreEarlierVisits(state, body.earlierVisits);
+        if (retiredCamp) state = migrateSettledCamp(state);
         if (migrateSuitCamp) {
             // Identical numeric card codes have different powers in the new profession.
             // Only the settled camp and its supplies carry over. The old trip bytes remain in their slot.
@@ -236,4 +293,20 @@ export class RunSaveCodec {
         }
         return validateGameState(state, this.content.cards);
     }
+}
+
+function migrateSettledCamp(state: GameState): GameState {
+    if (state.scenarioId !== FOUR_SUIT_SCENARIO.id || state.scenarioVersion !== 1 ||
+        (state.phase !== 'shelter' && state.phase !== 'failure') || state.battle !== null)
+        throw new IncompatibleSave(say('chapter'));
+    return {
+        ...state,
+        scenarioVersion: FOUR_SUIT_SCENARIO.version,
+        health: state.phase === 'failure' ? 0 : FOUR_SUIT_SCENARIO.initialHealth,
+        cards: [], battle: null, rewards: null, discoveryPool: undefined,
+        entryTier: null, carriedRelic: undefined, fixedDone: false,
+        visited: [], route: null, pathIndex: 0, expeditionMap: null, extractionMap: null,
+        returnElapsed: 0, fistUnlocks: undefined, synthesisRewardBoosts: {},
+        synthesisBoostedRecipes: [], synthesisMaterialBoostedRecipes: [], revision: state.revision + 1,
+    };
 }

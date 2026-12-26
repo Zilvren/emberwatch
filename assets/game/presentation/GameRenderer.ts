@@ -27,8 +27,6 @@ import { BattleBreeze } from './effects/BattleBreeze';
 import { backdropKey } from './ExpeditionArt';
 import { SceneAtmosphere } from './effects/SceneAtmosphere';
 import { TideBattleLayout } from './ui/TideBattleLayout';
-import { RelicDieRoll } from './ui/RelicDieRoll';
-import type { DieRollAudio } from './audio/DieRollAudio';
 import { BattleControls } from './ui/BattleControls';
 import type { battleWindowLayout } from './ui/BattleWindowLayout';
 import { DeckStackGraphic } from './primitives/DeckStackGraphic';
@@ -56,8 +54,6 @@ export class GameRenderer extends NativeViewWriter {
     private lookApplied = false;
     private hiddenCombatUi: Node[] = [];
     private readonly battleLayout: TideBattleLayout;
-    private dieRoll?: RelicDieRoll;
-    get presentingDie(): boolean { return !!this.dieRoll?.node.activeInHierarchy; }
     private shoulder: ShoulderBattle | null = null;
     readonly breeze = new BattleBreeze();
     fitEncounterWindow(frame: ReturnType<typeof battleWindowLayout>): void {
@@ -69,7 +65,6 @@ export class GameRenderer extends NativeViewWriter {
         private readonly ui: UiState,
         private readonly scene: SceneBindings,
         private readonly hand: HandPresentation | null,
-        private readonly dieAudio: DieRollAudio,
         private readonly isMuted: () => boolean,
         private readonly saveStatus: () => string,
         synthesisView: () => { blocked: string; canUndo: boolean } = () => ({
@@ -138,7 +133,8 @@ export class GameRenderer extends NativeViewWriter {
         if (camp) {
             if (screenKey === 'camp') screen.getChildByName('CampControls')!.active = !this.ui.overlay;
             else if (screenKey === 'camp-class')
-                screen.getComponent(CampClassSelection)!.render(g, this.ui.classRelicOpen, !!this.ui.overlay);
+                screen.getComponent(CampClassSelection)!.render(g, this.ui.selectedProfession,
+                    this.ui.classRelicOpen, !!this.ui.overlay);
             else if (screenKey === 'camp-keeper') {
                 const counter = screen.getChildByName('PageContent')!;
                 counter.active = !this.ui.overlay;
@@ -243,7 +239,7 @@ export class GameRenderer extends NativeViewWriter {
             this.button(screen, 'shelter-done', summary.doneCaption);
         }
         this.popups.render();
-        this.hand?.setLocked(discovery || this.presentingDie || this.ui.busy || !!this.ui.overlay);
+        this.hand?.setLocked(discovery || this.ui.busy || !!this.ui.overlay);
         this.revision = g.revision;
     }
     private renderStatusBar(): void {
@@ -259,7 +255,7 @@ export class GameRenderer extends NativeViewWriter {
             saveStatus: this.saveStatus(),
             saveIndicator: this.saveIndicator(),
             muted: this.isMuted(),
-            actionsEnabled: !this.presentingDie && !this.ui.busy && !this.ui.overlay,
+            actionsEnabled: !this.ui.busy && !this.ui.overlay,
             recipesVisible: !this.shoulder && (g.phase === 'map' || g.phase === 'battle'),
             shoulderBattle: !!this.shoulder && g.phase === 'battle',
             rulesNotice: '',
@@ -282,14 +278,9 @@ export class GameRenderer extends NativeViewWriter {
             : this.showLegacyBattle(world);
         this.enemy = this.opponents[members.findIndex(member => member.hp > 0)];
         this.battleLayout.show(this.opponents[0], this.opponents[1], this.shoulder);
-        const dieIcon = this.battleLayout.renderRelics(g, this.ui.reduced);
-        if (b.suit && dieIcon) {
-            this.dieRoll ??= RelicDieRoll.attach(screen, this.dieAudio);
-            const skip = restoring || this.ui.reduced || !!this.ui.overlay || !!this.ui.selectedCard || !!b.cardChoice;
-            this.dieRoll.render(g, dieIcon, skip);
-        }
+        this.battleLayout.renderRelics(g, this.ui.reduced);
         if (this.scene.hud.active) this.renderStatusBar();
-        const locked = this.presentingDie || this.ui.busy || !!this.ui.overlay;
+        const locked = this.ui.busy || !!this.ui.overlay;
         const drawCount = b.draw.length;
         const calm = b.calm;
         const strength = g.strength;
@@ -330,7 +321,6 @@ export class GameRenderer extends NativeViewWriter {
             'discardPile/text0': b.discard.length,
             'battle/stamina-hint':say('staminaHint',b.maxStamina),
             'battle/stamina-value': b.stamina,
-            'battle/stamina-maximum': b.maxStamina,
         });
         screen.getChildByName('PlayerVitals')!.getChildByName('CriticalWarning')!.active = g.lowHealth;
         screen.getChildByName('drawPile')!.getComponentInChildren(DeckStackGraphic)!.setCount(drawCount);

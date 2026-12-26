@@ -2,6 +2,7 @@ import definitions from '../../../config/gameplay/starting-relics.json';
 import type { GameScenario } from './ScenarioTypes';
 import { freezeData } from './ImmutableData';
 import { isSuitScenario } from './SuitExpedition';
+import { DEFAULT_PROFESSION, usesDie, type Profession } from './Professions';
 
 export type StartingRelicId = keyof typeof definitions.fourSuit;
 
@@ -20,6 +21,6 @@ const fourSuitRelics: readonly StartingRelic[] = freezeData(
 const empty: readonly StartingRelic[] = Object.freeze([]);
 
 /** Intrinsic relics follow the profession for the character's entire lifetime. */
-export function startingRelicsForScenario(scenario: Pick<GameScenario, 'id' | 'version'>): readonly StartingRelic[] {
-    return isSuitScenario(scenario) ? fourSuitRelics : empty;
+export function startingRelicsForScenario(scenario: Pick<GameScenario, 'id' | 'version'>, profession: Profession = DEFAULT_PROFESSION): readonly StartingRelic[] {
+    return isSuitScenario(scenario) && usesDie(profession) ? fourSuitRelics : empty;
 }

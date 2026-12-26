@@ -1,0 +1,18 @@
+{
+    "seed": 17,
+    "defaultBack": "glint",
+    "choices": {
+        "original": {"code":"00", "name":"原版", "note":"旧帘幕与火焰，牌堆用石阶"},
+        "fall": {"code":"E", "name":"闭幕", "note":"两片布自然合拢", "anchor":0.50},
+        "glint": {"code":"F", "name":"微光", "note":"交界处留一小段暖色反光", "anchor":0.50},
+        "overlap": {"code":"G", "name":"叠帘", "note":"右片压左片，斜向交叠", "anchor":0.50},
+        "catch": {"code":"H", "name":"束帘", "note":"用一枚素扣收住两片布", "anchor":0.50},
+        "graphite": {"code":"E2", "name":"灰绒", "note":"石墨灰布，保留中缝暗部", "anchor":0.50},
+        "lining": {"code":"F2", "name":"灰绒微光", "note":"石墨灰底，缝边一点暖光", "anchor":0.50},
+        "plain": {"code":"E0", "name":"暗版", "note":"原始灰布，检查明度", "anchor":0.50},
+        "beacon": {"code":"C3", "name":"旧独星", "note":"上一轮的小尺寸参照", "anchor":0.473}
+    },
+    "rounds":[["original","graphite","lining","overlap","catch"],["original","fall","glint","overlap","catch"]],
+    "boards":["curtains","in-hand","depth","finish"],
+    "port":7471
+}

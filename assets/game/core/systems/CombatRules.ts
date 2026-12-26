@@ -1,7 +1,10 @@
-import { newSuitBattleState, type SuitPreview } from '../state/SuitState';
+import { suitCard, usesNeutralScript, customSuitPrint } from '../content/SuitCards';
+import { activeEffects, newSuitBattleState, type SuitPreview, type SuitEffect } from '../state/SuitState';
 import { SuitBattleFlow } from './SuitBattleFlow';
-import { expeditionStamina } from '../content/SuitExpedition';
-import { suitIncomingDamage } from '../queries/SuitQueries';
+import { expeditionStamina, SUIT_BALANCE } from '../content/SuitExpedition';
+import { isSuitEnemy } from '../content/SuitEnemies';
+import { EncounterEngine } from './EncounterEngine';
+import { suitIncomingDamage, suitHitDamage, snapshot, copies } from '../queries/SuitQueries';
 import type { CardDisposalDestination, CombatEvent } from '../state/CombatEvents';
 import limits from '../../../config/gameplay/limits.json';
 import { GameContent } from '../content/ContentRegistry';
@@ -47,6 +50,7 @@ export interface CombatPorts {
     win(supplies: number, choices: number, unlocked: readonly CardKind[]): void;
 }
 
+interface CardPlayOptions { targetId?: string; replaceWeapon?: string; enemy?: BattleEnemy }
 interface QueueOutcome {
     message: string;
     counterDamage: number;
@@ -174,17 +178,75 @@ export class CombatRules {
     get incomingDamage(): number {
         const b = this.state.battle;
         return b ? battleEnemies(b).slice(b.pendingEnemy ?? 0).reduce((sum, member) =>
-            sum + (b.suit ? suitIncomingDamage(b.suit,member) : intentDamage(member)), 0) : 0;
+            sum + (activeEffects(b) ? suitIncomingDamage(activeEffects(b)!,member) : intentDamage(member)), 0) : 0;
     }
     combatCard(card: Readonly<OwnedCard>): CombatCard {
         return { id: card.id, kind: card.kind, origin: card.id, temporary: false };
     }
-    private suitFlow(): SuitBattleFlow {
-        return new SuitBattleFlow(this.state, this.state.battle!, this.random, this.ports.nextId);
+    private cardInfo(kind: string) {
+        const card = this.content.cards[kind];
+        const print = customSuitPrint(card);
+        return card && {
+            ...print, type: this.playType(kind), name: card.name, text: card.text,
+            cost: print ? staminaCost(card,this.state.battle?.calm) : card.cost, block: blockAmount(card.effect)
+        };
+    }
+    private suitFlow(emit?: (event: CombatEvent) => void, options: CardPlayOptions = {}): SuitBattleFlow {
+        return new SuitBattleFlow(this.state, this.state.battle!, this.random, this.ports.nextId, {
+            cardInfo: kind=>this.cardInfo(kind), strength:this.strength, emit,
+            customEffect: (task,card,send) => this.resolveCustomEffect(task,card,send,options),
+            canAutoPlay: card => {
+                const b = this.state.battle!, d = this.content.cards[card.kind];
+                if (d.effect.type==='equip') return this.usedWeaponSlots(b)+this.weaponSlots(card.kind)<=limits.combat.weaponCapacity;
+                return !d.fist || !this.fist.targetChoice(b,card);
+            },
+        });
+    }
+    private usesPrint(kind: string): boolean {
+        const b=this.state.battle;
+        return !!(b?.suit ? suitCard(kind) : b?.cardEffects && usesNeutralScript(kind));
+    }
+    private playType(kind: string) {
+        const type = this.content.cards[kind].effect.type;
+        return type === 'damage' ? 'attack' as const :
+            type === 'power' || type === 'equip' ? 'power' as const : 'skill' as const;
+    }
+    /** Generic card effects and printed effects share the current encounter. */
+    private queueEnemies(emit?: (event: CombatEvent) => void, ctx?: CombatQueueContext, outcome?: QueueOutcome) {
+        const b = this.state.battle;
+        if (!b || !isSuitEnemy(b.enemy)) return undefined;
+        return new EncounterEngine(b, {
+            cardInfo: kind => suitCard(kind) ?? this.cardInfo(kind),
+            stopped: () => !this.state.health || !hasLivingEnemy(b),
+            emit: event => emit?.(event),
+            hit: (slot, amount, hits = 1) => {
+                if (!ctx || !outcome) throw new Error('怪物伤害必须在战斗结算中处理。');
+                return this.receiveStrike(b, slot, amount, hits, ctx, outcome);
+            },
+        });
+    }
+    private actionQueue(): CombatActionQueue {
+        const enemies = this.queueEnemies();
+        return new CombatActionQueue(undefined, enemies ? event => enemies.onEvent(event) : undefined);
     }
     suitPreview(card: Readonly<CombatCard>, target?: number): SuitPreview | undefined {
-        if (!this.state.battle?.suit) return undefined;
-        return this.suitFlow().cards.preview(card, target);
+        if (this.usesPrint(card.kind)) return this.suitFlow().cards.preview(card, target);
+        const b=this.state.battle, d=this.content.cards[card.kind];
+        if (!b?.suit || !customSuitPrint(d)) return undefined;
+        const shot=snapshot(b,card,this.playType(card.kind),false,{cardInfo:kind=>this.cardInfo(kind)});
+        const enemies=battleEnemies(b);
+        const enemy = enemies[target ?? -1] ?? enemies.find(e=>e.hp>0);
+        const totalDamage=shot.type==='attack'?this.attackDamage(card.kind,true,enemy):0;
+        const hits=d.effect.hits??1, damage=totalDamage/hits;
+        const block=blockAmount(d.effect);
+        return {
+            original:d.suit??null, suit:shot.suit, dyed:shot.dyed, onSuit:shot.onSuit,
+            cost:this.cardCost(card.kind,card.id), copies:copies(b.suit,shot),
+            damage,nextDamage:damage,totalDamage,hits,
+            block:block ? this.queueEnemies()?.adjustBlock(block,card.kind,card) ?? block : 0,
+            draw:d.effect.type==='draw'?d.effect.amount:d.effect.extraDraw??0,
+            target:shot.type==='attack',all:false,nextBlock:0,text:d.text,
+        };
     }
     private completeSuit(flow: SuitBattleFlow, result: ActionResult): ActionResult {
         if (!result.ok) return result;
@@ -209,13 +271,16 @@ export class CombatRules {
         const suits = !!this.ports.usesSuits?.();
         const suit = suits ? newSuitBattleState(this.random) : undefined;
         const shuffler = suit ? new Random(suit.rng.cards) : this.random;
-        const draw = shuffler.shuffle(this.ports.deck().map((c) => this.combatCard(c)));
+        const deck = this.ports.deck();
+        const generic = !suit || deck.some(c => !suitCard(c.kind));
+        const extraScripts = !suit && isSuitEnemy(enemy) && deck.some(c => usesNeutralScript(c.kind));
+        const draw = shuffler.shuffle(deck.map((c) => this.combatCard(c)));
         if (suit) suit.rng.cards = shuffler.state;
         this.state.phase = 'battle';
         this.state.battle = {
             ...formation,
             stamina: 0,
-            maxStamina: expeditionStamina(this.state.entryTier, suits),
+            maxStamina: expeditionStamina(this.state.entryTier, suits || isSuitEnemy(enemy)),
             turn: 1,
             block: 0,
             draw,
@@ -226,15 +291,18 @@ export class CombatRules {
             rage: 0,
             weapon: null,
             equippedTurn: 0,
-            ...(suit ? { suit } : { calm: initialCalm() }),
+            ...(suit ? {suit} : {}),
+            ...(generic ? {calm:initialCalm()} : {}),
+            ...(extraScripts ? {cardEffects:newSuitBattleState(this.random)} : {}),
         };
-        if (suits) {
+        if (suits || extraScripts) {
             const flow = this.suitFlow();
             flow.start();
             this.lastEvents = flow.events;
             return;
         }
-        const queue = new CombatActionQueue();
+        this.queueEnemies()?.init();
+        const queue = this.actionQueue();
         queue.addToBottom({ type: 'begin-player-turn', draw: true });
         queue.addToBottom({ type: 'apply-opening-bonuses' });
         this.runQueue(queue, { message: '', counterDamage: 0, finishedEarly: false });
@@ -242,7 +310,7 @@ export class CombatRules {
     attackDamage(kind: string, playedCard = true, target?: BattleEnemy): number {
         const card = this.content.cards[kind];
         const b = this.state.battle;
-        if (b?.suit) {
+        if (b && this.usesPrint(kind)) {
             const card = b.hand.find(c => c.kind === kind);
             if (card) {
                 const p = this.suitPreview(card, target ? battleEnemies(b).indexOf(target) : undefined)!;
@@ -251,7 +319,7 @@ export class CombatRules {
         }
         const rage = playedCard ? this.chargedEffect(card.effect) : undefined;
         const enemy = b ? (target ?? battleEnemies(b).find((member) => member.hp > 0) ?? b) : target;
-        return calculateAttackDamage({
+        const amount = calculateAttackDamage({
             card,
             battle: b,
             strength: this.strength,
@@ -259,19 +327,25 @@ export class CombatRules {
             target: enemy,
             rage,
         }).total;
+        return enemy ? this.queueEnemies()?.adjustDamage(amount, kind, enemy) ?? amount : amount;
     }
     cardCost(kind: string, id?: string): number {
         const b = this.state.battle;
-        if (b?.suit) {
+        if (b && (this.usesPrint(kind) || (b.suit && customSuitPrint(this.content.cards[kind])))) {
             const card = b.hand.find(c => c.kind === kind && (!id || id === c.id));
             if (card) return this.suitFlow().cards.cost(card);
         }
-        return staminaCost(this.content.cards[kind], this.state.battle?.calm);
+        const effects=activeEffects(b);
+        if (effects?.turn.freeSkill && this.playType(kind)==='skill') return 0;
+        const base = Math.max(0,staminaCost(this.content.cards[kind], b?.calm)
+            - (id ? effects?.turn.discounts[id] ?? 0 : 0));
+        const card = b?.hand.find(c=>c.kind === kind && (!id || c.id === id));
+        return card ? this.queueEnemies()?.adjustCost(base,card) ?? base : base;
     }
     resolveChoice(id: string | null): ActionResult {
         const battle = this.state.battle, choice = battle?.cardChoice;
-        if (battle?.suit) {
-            if (!battle.suit.choice || !id || battle.pendingEnemy !== undefined)
+        if (battle && activeEffects(battle)?.choice) {
+            if (!id || battle.pendingEnemy !== undefined)
                 return this.feedback.result(false, say('selectionExpired'));
             const flow = this.suitFlow();
             return this.completeSuit(flow, flow.answer(id));
@@ -288,7 +362,7 @@ export class CombatRules {
             }
             if (!pending || !replacement)
                 return this.feedback.result(false, say('chooseWeapon'));
-            const cost = this.cardCost(pending.kind);
+            const cost = this.cardCost(pending.kind,pending.id);
             if (this.state.battle!.stamina < cost)
                 return this.feedback.result(false, say('needStamina'));
             delete battle.pendingEquip;
@@ -311,7 +385,7 @@ export class CombatRules {
             const target = battle.hand.find((card) => card.id === id);
             if (!pending || !target || !fistTargetMatches(choice.mode, this.content.cards[target.kind]))
                 return this.feedback.result(false, say('moveInvalid'));
-            const cost = this.cardCost(pending.kind);
+            const cost = this.cardCost(pending.kind,pending.id);
             if (battle.stamina < cost)
                 return this.feedback.result(false, say('exhausted'));
             delete battle.cardChoice;
@@ -346,17 +420,17 @@ export class CombatRules {
         return { drawn, reshuffled };
     }
     beginPlayerTurn(draw = true): void {
-        const queue = new CombatActionQueue();
+        const queue = this.actionQueue();
         queue.addToBottom({ type: 'begin-player-turn', draw });
         this.runQueue(queue, { message: '', counterDamage: 0, finishedEarly: false });
     }
     cardBlocked(card: CombatCard): string {
         const battle = this.state.battle;
         if (battle?.pendingEnemy !== undefined) return say('acting');
-        if (battle?.suit) return this.suitFlow().cards.blocked(card);
-        if (battle?.cardChoice) return say('pendingChoice');
+        if (battle?.cardChoice || activeEffects(battle)?.choice) return say('pendingChoice');
+        if (this.usesPrint(card.kind)) return this.suitFlow().cards.blocked(card);
         const definition = this.content.cards[card.kind], effect = definition.effect;
-        if ((battle?.stamina ?? 0) < this.cardCost(card.kind)) return say('noStamina');
+        if ((battle?.stamina ?? 0) < this.cardCost(card.kind,card.id)) return say('noStamina');
         if (effect.type === 'none') return say('notPlayable');
         if (effect.type === 'equip') {
             const slots = this.weaponSlots(card.kind), used = this.usedWeaponSlots(battle!);
@@ -372,7 +446,8 @@ export class CombatRules {
         return '';
     }
     cardConditionState(card: CombatCard): CardConditionState {
-        if (this.state.battle?.suit) return this.suitPreview(card)?.onSuit ? 'ready' : 'unmet';
+        if (this.usesPrint(card.kind)) return this.state.battle?.suit
+            ? (this.suitPreview(card)?.onSuit ? 'ready' : 'unmet') : 'none';
         const definition = this.content.cards[card.kind];
         if (!definition || !hasCardCondition(definition)) return 'none';
         const b = this.state.battle;
@@ -419,15 +494,15 @@ export class CombatRules {
         if (this.state.phase !== 'battle' || !this.state.battle)
             return this.feedback.result(false, say('notInBattle'));
         const b = this.state.battle;
-        if (b.suit) {
+        const card = b.hand.find(c=>c.id===id);
+        if (!card) return this.feedback.result(false, say('notInHand'));
+        if (this.usesPrint(card.kind)) {
             if (b.pendingEnemy !== undefined) return this.feedback.result(false, say('acting'));
-            const flow = this.suitFlow();
-            return this.completeSuit(flow, flow.play(id, targetSlot));
+            if (b.cardChoice) return this.feedback.result(false, say('pendingChoice'));
+            const flow=this.suitFlow();
+            return this.completeSuit(flow, flow.play(id,targetSlot));
         }
-        const index = b.hand.findIndex((c) => c.id === id);
-        if (index < 0) return this.feedback.result(false, say('notInHand'));
-        const card = b.hand[index];
-        const definition = this.content.cards[card.kind], effect = definition.effect, cost = this.cardCost(card.kind);
+        const definition = this.content.cards[card.kind], effect = definition.effect, cost = this.cardCost(card.kind,card.id);
         const reason = this.cardBlocked(card);
         if (reason) return this.feedback.result(false, reason);
         const members = battleEnemies(b);
@@ -457,16 +532,31 @@ export class CombatRules {
         b: NonNullable<CombatState['battle']>,
         card: CombatCard,
         cost: number,
-        options: { targetId?: string; replaceWeapon?: string; enemy?: BattleEnemy } = {}
+        options: CardPlayOptions = {}
     ): ActionResult {
-        const definition = this.content.cards[card.kind], effect = definition.effect;
+        const definition = this.content.cards[card.kind];
+        if (b.suit && customSuitPrint(definition)) {
+            const flow=this.suitFlow(undefined,options);
+            return this.completeSuit(flow,flow.play(card.id, options.enemy ? battleEnemies(b).indexOf(options.enemy) : undefined));
+        }
         const members = battleEnemies(b);
         const enemy = options.enemy ?? members.find((member) => member.hp > 0)!;
         const enemySlot = Math.max(0, members.indexOf(enemy));
+        const queue = this.actionQueue();
+        const opponents = this.queueEnemies(event => queue.emit(event));
+        opponents?.beforePlay(card,this.playType(card.kind));
         const index = b.hand.indexOf(card);
         b.hand.splice(index, 1);
         if (b.calm?.retained === card.id) b.calm.retained = null;
         b.stamina -= cost;
+        const effects=activeEffects(b);
+        if (effects) {
+            effects.turn.played++;
+            effects.turn.paid+=cost;
+            effects.turn.retained=effects.turn.retained.filter(id=>id!==card.id);
+            if(this.playType(card.kind)==='skill') effects.turn.freeSkill=false;
+            delete effects.turn.discounts[card.id];
+        }
         consumeDiscount(definition, b.calm);
 
         const outcome: QueueOutcome = {
@@ -474,15 +564,45 @@ export class CombatRules {
             counterDamage: 0,
             finishedEarly: false,
         };
-        const queue = new CombatActionQueue();
         queue.emit({ type: 'card-play-start', cardId: card.id, kind: card.kind, cost });
 
+        this.queueCardEffect(queue,b,definition,enemySlot,card,options);
+        queue.addToBottom({ type: 'dispose-played-card', card, definition });
+        queue.addToBottom({ type: 'check-battle-resolution', primaryEnemySlot: enemySlot });
+
+        this.runQueue(queue, outcome);
+        return this.feedback.result(true, outcome.message);
+    }
+
+    /** SuitCombat owns payment, disposal and suit triggers. Share the effect queue with
+     * ordinary plays so a copy or replay cannot spend or discard a card twice. */
+    private resolveCustomEffect(task: SuitEffect, entity: CombatCard | undefined, emit:(event: CombatEvent)=>void, options:CardPlayOptions):void {
+        const b=this.state.battle!, definition=this.content.cards[task.shot.kind];
+        const active = task.mode==='active';
+        const card = active || task.mode==='auto' ? entity : undefined;
+        if (active) {
+            if(b.calm && b.calm.retained===card?.id) b.calm.retained=null;
+            consumeDiscount(definition,b.calm);
+        }
+        const enemies=battleEnemies(b);
+        const slot=enemies[task.target]?.hp ? task.target : enemies.findIndex(e=>e.hp>0);
+        if(slot<0) return;
+        const queue = new CombatActionQueue(undefined,emit);
+        this.queueCardEffect(queue,b,definition,slot,card,active?options:{});
+        const outcome: QueueOutcome = {message:'',counterDamage:0,finishedEarly:false};
+        queue.drain((action,ctx)=>this.executeQueuedAction(action,ctx,outcome));
+    }
+
+    private queueCardEffect(queue:CombatActionQueue,b:NonNullable<CombatState['battle']>,
+        definition:CardDefinition,enemySlot:number,card:CombatCard|undefined,options:CardPlayOptions):void {
+        const effect=definition.effect,enemy=battleEnemies(b)[enemySlot];
+        const adjustBlock = (n:number) => this.queueEnemies()?.adjustBlock(n,definition.id,card) ?? n;
         if (effect.type === 'equip') {
-            queue.addToBottom({ type: 'equip-weapon', card, replaceWeapon: options.replaceWeapon });
+            if (card) queue.addToBottom({ type: 'equip-weapon', card, replaceWeapon: options.replaceWeapon });
         } else {
             if (effect.type === 'damage') {
                 const rage = this.chargedEffect(effect);
-                const damage = this.attackDamage(card.kind, true, enemy);
+                const damage = this.attackDamage(definition.id, true, enemy);
                 const preserveDamageBuff = !!rage?.copyDefenseTimes && !!b.calm?.calibrated;
                 if (rage) queue.addToBottom({ type: 'consume-rage' });
                 queue.addToBottom({
@@ -490,10 +610,11 @@ export class CombatRules {
                     enemySlot,
                     amount: damage,
                     consumeCalibration: !preserveDamageBuff,
-                    sourceCardKind: card.kind,
+                    sourceCardKind: definition.id,
+                    ...(!card ? {copied:true}:{}),
                 });
                 if (effect.block) {
-                    queue.addToBottom({ type: 'gain-block', amount: effect.block, source: card.kind });
+                    queue.addToBottom({ type: 'gain-block', amount: adjustBlock(effect.block), source: definition.id });
                 }
                 if (rage?.copyDefenseTimes) {
                     queue.addToBottom({
@@ -504,7 +625,7 @@ export class CombatRules {
                     });
                 }
             } else if (effect.type === 'block') {
-                queue.addToBottom({ type: 'gain-block', amount: effect.amount, source: card.kind });
+                queue.addToBottom({ type: 'gain-block', amount: adjustBlock(effect.amount), source: definition.id });
             }
             if (effect.type === 'heal') {
                 queue.addToBottom({ type: 'heal-player', amount: effect.amount });
@@ -528,43 +649,39 @@ export class CombatRules {
                 });
             }
             if (hasBlockEffect(effect)) {
-                queue.addToBottom({ type: 'record-defense-card', kind: card.kind });
+                queue.addToBottom({ type: 'record-defense-card', kind: definition.id });
             }
-            if (definition.fist?.type === 'support') {
+            if (card && definition.fist?.type === 'support') {
                 queue.addToBottom({ type: 'fist-support', definition, targetId: options.targetId });
             }
         }
 
-        if (this.fistEnabled) {
+        if (card && this.fistEnabled) {
             queue.addToBottom({ type: 'fist-after-play', card });
         }
-        queue.addToBottom({ type: 'dispose-played-card', card, definition });
-        queue.addToBottom({ type: 'check-battle-resolution', primaryEnemySlot: enemySlot });
-
-        this.runQueue(queue, outcome);
-        return this.feedback.result(true, outcome.message);
     }
 
     endTurn(slot?: number, turn?: number): ActionResult {
         if (this.state.phase !== 'battle' || !this.state.battle)
             return this.feedback.result(false, say('notInBattle'));
         const b = this.state.battle;
-        if (b.cardChoice) return this.feedback.result(false, say('finishChoice'));
+        if (b.cardChoice || activeEffects(b)?.choice) return this.feedback.result(false, say('finishChoice'));
         const members = battleEnemies(b);
         const next = b.pendingEnemy ?? members.findIndex((member) => member.hp > 0);
         if (slot !== undefined && (slot !== next || turn !== b.turn))
             return this.feedback.result(false, say('cannotAct'));
 
-        if (b.suit) {
+        if (b.suit && !b.calm) {
             const flow = this.suitFlow();
             return this.completeSuit(flow, flow.end(slot));
         }
         const outcome: QueueOutcome = { message: '', counterDamage: 0, finishedEarly: false };
-        const queue = new CombatActionQueue();
+        const queue = this.actionQueue();
         if (b.pendingEnemy === undefined) {
             queue.addToBottom({ type: 'end-turn-discard' });
         }
         if (b.calm?.deferred === 'scheduled') {
+            if (b.encounter) b.calm.skippedEnemyTurns = (b.calm.skippedEnemyTurns ?? 0) + 1;
             queue.addToBottom({ type: 'advance-turn' });
             this.runQueue(queue, outcome);
             return this.feedback.result(true, say('defer'));
@@ -605,7 +722,67 @@ export class CombatRules {
 
     private runQueue(queue: CombatActionQueue, outcome: QueueOutcome): void {
         const summary = queue.drain((action, ctx) => this.executeQueuedAction(action, ctx, outcome));
+        if (!activeEffects(this.state.battle) && summary.events.some(event=>event.type==='turn-started')) this.queueEnemies()?.afterDraw();
         this.lastEvents = summary.events;
+    }
+
+    private receiveStrike(
+        b: NonNullable<CombatState['battle']>,
+        slot: number, perHit: number, hits: number,
+        ctx: CombatQueueContext, outcome: QueueOutcome
+    ): {blocked:number;hpLoss:number} {
+        const member = battleEnemies(b)[slot];
+        const effects=activeEffects(b);
+        if(effects) perHit=suitHitDamage(effects,perHit);
+        const incoming = perHit * hits;
+        let blocked = 0;
+        let damage = 0;
+        for (let i = 0; i < hits; i++) {
+            const hitDamage = Math.max(0, perHit - b.block);
+            blocked += perHit - hitDamage;
+            b.block = Math.max(0, b.block - perHit);
+            if (hitDamage && effects && effects.preventHits>0) {
+                effects.preventHits--;
+                blocked+=hitDamage;
+                continue;
+            }
+            this.state.health = Math.max(0, this.state.health - hitDamage);
+            damage += hitDamage;
+            if (this.state.health === 0) break;
+        }
+        if(effects){effects.turn.enemyAttacked=true;effects.turn.enemyLoss+=damage;}
+        ctx.emit({
+            type: 'enemy-attack',
+            enemySlot: slot,
+            incoming,
+            blocked,
+            hpLoss: damage,
+            ...(hits > 1 ? { hits } : {}),
+        });
+        if (this.state.health === 0) {
+            const reason = say('dead');
+            this.ports.lose(reason);
+            outcome.message = say('retreat');
+            outcome.finishedEarly = true;
+            ctx.emit({ type: 'battle-lost', reason });
+            ctx.stop();
+            return {blocked,hpLoss:damage};
+        }
+        const fistCounter = this.fist.counterDamage(b, incoming, damage === 0, member);
+        const calmCounter = damage === 0 && b.calm?.deferred === 'extra-turn' ? b.calm.counter : 0;
+        const counter =
+            fistCounter +
+            calmCounter +
+            (calmCounter ? bloodErosionDamage(member, member.hp - fistCounter) : 0);
+        if (counter > 0) {
+            ctx.addToTop({
+                type: 'counter-damage',
+                enemySlot: slot,
+                amount: counter,
+                fromFist: fistCounter > 0,
+            });
+        }
+        return { blocked, hpLoss: damage };
     }
 
     private executeQueuedAction(
@@ -697,6 +874,7 @@ export class CombatRules {
                     requested: action.count,
                     drawn,
                     reshuffled,
+                    ...(action.normal && b.encounter ? {normal:true as const} : {}),
                 });
                 return;
             }
@@ -836,6 +1014,8 @@ export class CombatRules {
                 return;
             }
             case 'dispose-played-card': {
+                this.queueEnemies(ctx.emit,ctx,outcome)?.afterPlay(action.card,this.playType(action.card.kind));
+                if (!this.state.health) return;
                 const effect = action.definition.effect;
                 let destination: CardDisposalDestination = 'exhausted';
                 if (effect.type === 'equip') {
@@ -883,10 +1063,12 @@ export class CombatRules {
             case 'end-turn-discard': {
                 b.stamina = 0;
                 const retained = b.calm?.retained ?? null;
+                const effects = activeEffects(b);
+                const keep = (card:CombatCard)=>card.id===retained || !!effects?.turn.retained.some(id=>id===card.id);
                 let discarded = 0;
                 let vanished = 0;
                 for (const card of b.hand) {
-                    if (card.id === retained) continue;
+                    if (keep(card)) continue;
                     if (!card.temporary || !!this.content.cards[card.kind].fist) {
                         b.discard.push(card);
                         discarded += 1;
@@ -894,57 +1076,24 @@ export class CombatRules {
                         vanished += 1;
                     }
                 }
-                b.hand = b.hand.filter((card) => card.id === retained);
+                b.hand = b.hand.filter(keep);
+                if (effects) {
+                    effects.turn.retained=[];
+                    effects.turn.dye={};
+                    effects.turn.discounts={};
+                    if (effects.playerWeak>0) effects.playerWeak--;
+                }
                 ctx.emit({ type: 'end-turn-discard', discarded, vanished, retainedId: retained });
                 return;
             }
             case 'enemy-attack': {
                 const member = members[action.enemySlot];
                 if (!member || !member.hp) return;
-                if (member.armor) member.armor = 0;
-                const hits = Math.max(1, member.hits ?? 1);
-                const perHit = intentPerHitDamage(member);
-                const incoming = perHit * hits;
-                let blocked = 0;
-                let damage = 0;
-                for (let i = 0; i < hits; i++) {
-                    const hitDamage = Math.max(0, perHit - b.block);
-                    blocked += perHit - hitDamage;
-                    b.block = Math.max(0, b.block - perHit);
-                    this.state.health = Math.max(0, this.state.health - hitDamage);
-                    damage += hitDamage;
-                    if (this.state.health === 0) break;
-                }
-                ctx.emit({
-                    type: 'enemy-attack',
-                    enemySlot: action.enemySlot,
-                    incoming,
-                    blocked,
-                    hpLoss: damage,
-                    ...(hits > 1 ? { hits } : {}),
-                });
-                if (this.state.health === 0) {
-                    const reason = say('dead');
-                    this.ports.lose(reason);
-                    outcome.message = say('retreat');
-                    outcome.finishedEarly = true;
-                    ctx.emit({ type: 'battle-lost', reason });
-                    ctx.stop();
-                    return;
-                }
-                const fistCounter = this.fist.counterDamage(b, incoming, damage === 0, member);
-                const calmCounter = damage === 0 && b.calm?.deferred === 'extra-turn' ? b.calm.counter : 0;
-                const counter =
-                    fistCounter +
-                    calmCounter +
-                    (calmCounter ? bloodErosionDamage(member, member.hp - fistCounter) : 0);
-                if (counter > 0) {
-                    ctx.addToTop({
-                        type: 'counter-damage',
-                        enemySlot: action.enemySlot,
-                        amount: counter,
-                        fromFist: fistCounter > 0,
-                    });
+                if (member.encounter) {
+                    this.queueEnemies(ctx.emit,ctx,outcome)!.act(action.enemySlot);
+                } else {
+                    if (member.armor) member.armor=0;
+                    this.receiveStrike(b,action.enemySlot,intentPerHitDamage(member),Math.max(1,member.hits??1),ctx,outcome);
                 }
                 return;
             }
@@ -1001,7 +1150,7 @@ export class CombatRules {
             }
             case 'advance-enemy-intent': {
                 const member = members[action.enemySlot];
-                if (!member) return;
+                if (!member || member.encounter) return;
                 advanceEnemyIntent(member);
                 return;
             }
@@ -1018,6 +1167,11 @@ export class CombatRules {
                 for (const enemy of battleEnemies(b)) {
                     if (enemy.bloodErosionTurns) enemy.bloodErosionTurns--;
                 }
+                const effects=activeEffects(b);
+                if (effects) {
+                    this.suitFlow(ctx.emit).cards.finishEnemyTurn();
+                    if (effects.playerVulnerable>0) effects.playerVulnerable--;
+                }
                 if (b.calm) advanceCalmRound(b.calm);
                 b.block = 0;
                 b.turn++;
@@ -1026,6 +1180,11 @@ export class CombatRules {
             }
             case 'begin-player-turn': {
                 b.stamina = b.maxStamina;
+                if (b.encounter) {
+                    if (this.state.entryTier === 'low' && (b.turn-1)%SUIT_BALANCE.lowBonusInterval===0)
+                        b.stamina += SUIT_BALANCE.lowEntryBonus;
+                    this.queueEnemies()?.beginTurn();
+                }
                 this.fist.resetTurn(b);
                 delete b.lastDefenseCardKind;
                 b.attackedThisTurn = false;
@@ -1039,7 +1198,8 @@ export class CombatRules {
                 }
                 ctx.emit({ type: 'turn-started', turn: b.turn, stamina: b.stamina });
                 if (action.draw !== false) {
-                    ctx.addToTop({ type: 'draw-cards', count: this.turnDraw });
+                    if (activeEffects(b)) this.suitFlow(ctx.emit).cards.startTurn();
+                    else ctx.addToTop({ type: 'draw-cards', count: this.turnDraw, normal:true });
                 }
                 return;
             }

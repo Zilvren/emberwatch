@@ -1,10 +1,15 @@
 import { work, ui, mutate, put } from './workshop.js';
+import { PROFESSIONS, templateLayout } from '/shared/professions.js';
+
+export const selectedLayout = () => templateLayout(PROFESSIONS[ui.profession].template);
 
 // Positions are specified from the top left of the 224 × 340 design, just like the native theme.
 const x = (n) => (n * 100) / 224 + '%';
 const y = (n) => (n * 100) / 340 + '%';
 const size = (n) => (n * 100) / 224 + 'cqw';
-export function faceVariables({ layout: l, card: c, layers }) {
+export function faceVariables({ layout, warriorLayout, card: c, layers }, template) {
+    const l =
+        templateLayout(template) === 'warriorLayout' ? { ...layout, ...warriorLayout } : layout;
     const p = layers.CardPresentation;
     return {
         'demo-title': p.title,
@@ -13,11 +18,10 @@ export function faceVariables({ layout: l, card: c, layers }) {
         'demo-common': p.common,
         'demo-rare': p.rare,
         'demo-scarce': p.scarce,
-        'flame-left': x(l.badgeX - l.flameWidth / 2),
-        'flame-top': y(l.badgeY - (l.flameWidth * 288) / 512),
-        'flame-w': x(l.flameWidth),
-        'flame-h': y((l.flameWidth * 288) / 256),
-        'flame-text': size(l.flameWidth * 0.34),
+        'seal-left': x(l.badgeX - l.costSealWidth / 2),
+        'seal-top': y(l.badgeY + l.costSealOffsetY),
+        'seal-w': x(l.costSealWidth),
+        'seal-text': size(Math.round(l.costSealWidth * 0.5)),
         'mark-left': x(l.badgeX - l.weightWidth / 2),
         'mark-top': y(l.badgeY - l.weightWidth / 2),
         'mark-w': x(l.weightWidth),
@@ -62,24 +66,26 @@ const targets = [
     ['face-type', 'typeY'],
     ['face-divider', 'dividerY'],
     ['condition', 'dividerY'],
-    ['face-text', 'effectOffset'],
     ['detail-copy', 'detailOffset'],
+    ['face-text', 'effectOffset'],
 ];
 export function startLayoutDrag(event, commit) {
     const canvas = event.target.closest?.('#layout-card');
     if (!canvas || event.button !== 0 || !event.isPrimary || ui.saving) return;
-    const selected = targets.find(([cls]) => event.target.classList.contains(cls));
+    const selected = targets.find(([cls]) => event.target.closest('.' + cls));
     if (!selected) return;
     const face = canvas.querySelector('.face'),
         box = face.getBoundingClientRect();
     const theme = work.data.theme,
-        l = theme.layout,
+        keyName = templateLayout(face.dataset.template),
+        l = theme[keyName],
+        original = face.style.cssText,
         preview = { ...l },
         id = event.pointerId;
     const keys = selected.slice(1),
         info = canvas.querySelector('output');
     const rows = keys.map((key) => {
-        const path = 'theme.layout.' + key;
+        const path = 'theme.' + keyName + '.' + key;
         return {
             key,
             path,
@@ -97,7 +103,7 @@ export function startLayoutDrag(event, commit) {
             const value = Math.round((l[key] + delta[index]) / step) * step;
             field.value = preview[key] = Math.max(min, Math.min(max, value));
         });
-        styleFace(face, { ...theme, layout: preview });
+        styleFace(face, { ...theme, layout: { ...theme.layout, ...preview } });
         info.textContent = rows.map((r) => r.shape.label + ' ' + preview[r.key]).join('  ·  ');
     };
     const up = (e) => {
@@ -115,7 +121,7 @@ export function startLayoutDrag(event, commit) {
             commit();
         } else {
             rows.forEach((r) => (r.field.value = l[r.key]));
-            face.removeAttribute('style');
+            face.style.cssText = original;
         }
     };
     event.preventDefault();

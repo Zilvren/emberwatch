@@ -35,7 +35,7 @@ figcaption{display:flex;align-items:center;gap:12px;padding:6px 0 8px;color:var(
 <header><h1><span>THE END</span>站位与战斗信息</h1><small>03　/　布局评审　 ·　 EF3 地表夜战</small></header>
 <nav>
 <div class="bar" id="tabs"><button>00　实机</button><button>03A</button><button>03B</button><button>03C</button></div>
-<div class="bar" id="types"><button>单怪</button><button>双怪</button><button>掷骰</button></div>
+<div class="bar" id="types"><button>单怪</button><button>双怪</button></div>
 <div class="bar"><select id="compare" aria-label="选择对照图"><option value="-1">单张查看</option><option value="0">对照实机</option><option value="1">对照 03A</option><option value="2">对照 03B</option><option value="3">对照 03C</option></select>
 <button id="before">对照 EF3 原稿</button><button id="all">三稿纵览</button></div>
 </nav>
@@ -52,11 +52,11 @@ const names=['00','03A','03B','03C'];
 const labels=['当前实机','中轴留空','前后错层','信息集中'];
 const notes=['EF3 定稿，角色与界面保持现状。','双怪向右侧移动，单怪维持原位。','前排靠近玩家、后排向上，生命显示在各自脚下。','名称、血条、意图在怪物上方并排。'];
 let view=1,pick=0,overview=false, before=false;
-function src(i){return names[i]+'-'+['single','pair','roll'][view]+'.png'}
+function src(i){return names[i]+'-'+['single','pair'][view]+'.png'}
 function show(i,all=false){
   pick=i;overview=all;
   if(+$('compare').value===pick)$('compare').value=-1;
-  if (all || i!==0 || view===2) before=false;
+  if (all || i!==0) before=false;
   $('before').setAttribute('aria-pressed',before);
   const ref=before?4:+$('compare').value;
   $('picture').hidden=all;$('gallery').hidden=!all;
@@ -87,7 +87,7 @@ function show(i,all=false){
 [...$('tabs').children].forEach((b,i)=>b.onclick=()=>show(i));
 [...$('types').children].forEach((b,i)=>b.onclick=()=>{view=i;show(pick,overview)});
 $('all').onclick=()=>show(pick,!overview);
-$('before').onclick=()=>{before=!before;if(view===2)view=1;$('compare').value=-1;show(0)};
+$('before').onclick=()=>{before=!before;$('compare').value=-1;show(0)};
 $('compare').onchange=()=>{before=false;show(+$('compare').value===pick?(pick===2?1:2):pick)};
 $('cut').oninput=e=>$('picture').style.setProperty('--at',e.target.value+'%');
 document.onkeydown=e=>{

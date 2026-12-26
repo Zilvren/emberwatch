@@ -1,3 +1,5 @@
+import { activeEffects } from '../state/SuitState';
+import type { SuitPorts } from './suits/SuitRuntime';
 import type { Battle, ActionResult } from '../RulesTypes';
 import { Random } from '../Random';
 import { battleEnemies, hasLivingEnemy } from '../queries/BattleQueries';
@@ -20,24 +22,33 @@ export class SuitBattleFlow {
         private readonly state: CombatState,
         private readonly battle: Battle,
         random: Random,
-        nextId: (prefix: string) => string
+        nextId: (prefix: string) => string,
+        modifiers: Pick<SuitPorts, 'cardInfo' | 'customEffect' | 'canAutoPlay'> & {
+            strength?: number;
+            emit?: (event: CombatEvent) => void;
+        } = {}
     ) {
         this.enemies = new EncounterEngine(battle, {
             hit: (slot, amount, count) => this.receive(slot, amount, count),
             emit: (event) => this.events.push(event),
             stopped: () => this.over,
-            cardInfo: suitCard,
+            cardInfo: (kind) => suitCard(kind) ?? modifiers.cardInfo?.(kind),
         });
         this.cards = new SuitCombat(battle, random, {
+            cardInfo: modifiers.cardInfo,
+            customEffect: modifiers.customEffect,
+            canAutoPlay: modifiers.canAutoPlay,
             nextId: () => nextId('slash'),
             emit: (event) => {
+                if (modifiers.emit) return modifiers.emit(event);
                 this.events.push(event);
                 this.enemies.onEvent(event);
             },
             stopped: () => this.over,
             adjustCost: (n, card) => this.enemies.adjustCost(n, card),
             adjustBlock: (n, kind, card) => this.enemies.adjustBlock(n, kind, card),
-            adjustDamage: (n, kind, target) => this.enemies.adjustDamage(n, kind, target),
+            adjustDamage: (n, kind, target) =>
+                this.enemies.adjustDamage(n + (modifiers.strength ?? 0), kind, target),
             beforePlay: (card, type) => this.enemies.beforePlay(card, type),
             afterPlay: (card, type) => this.enemies.afterPlay(card, type),
             onStaminaGained: (amount) => this.enemies.onStaminaGained(amount),
@@ -64,7 +75,7 @@ export class SuitBattleFlow {
         b.block = 0;
         b.stamina = b.maxStamina + bonus;
         b.attackedThisTurn = false;
-        const repayment = Math.min(b.suit!.debt, b.maxStamina, b.stamina);
+        const repayment = Math.min(activeEffects(b)!.debt, b.maxStamina, b.stamina);
         this.events.push({ type: 'turn-started', turn: b.turn, stamina: b.stamina - repayment });
         this.enemies.beginTurn();
         let extra = 0;
@@ -104,13 +115,13 @@ export class SuitBattleFlow {
     /** Cocos asks for one slot at a time. Simulations may issue a single whole-turn command. */
     end(slot?: number): ActionResult {
         const b = this.battle;
-        if (b.suit!.choice) return { ok: false, message: '先完成当前选择。' };
+        if (activeEffects(b)!.choice) return { ok: false, message: '先完成当前选择。' };
         const members = battleEnemies(b);
         const first = b.pendingEnemy ?? members.findIndex((enemy) => enemy.hp > 0);
         if (b.pendingEnemy === undefined) {
             this.cards.endTurn();
             b.stamina = 0;
-            if (b.suit!.playerWeak > 0) b.suit!.playerWeak--;
+            if (activeEffects(b)!.playerWeak > 0) activeEffects(b)!.playerWeak--;
         }
         for (let i = first; i < members.length && !this.over; i++) {
             if (members[i].hp <= 0) continue;
@@ -123,7 +134,7 @@ export class SuitBattleFlow {
         if (!this.over) {
             delete b.pendingEnemy;
             this.cards.finishEnemyTurn();
-            if (b.suit!.playerVulnerable > 0) b.suit!.playerVulnerable--;
+            if (activeEffects(b)!.playerVulnerable > 0) activeEffects(b)!.playerVulnerable--;
             b.turn++;
             this.beginTurn();
         }
@@ -133,7 +144,7 @@ export class SuitBattleFlow {
     /** Armor, prevention and overkill are applied to each hit independently. */
     private receive(slot: number, amount: number, hits = 1): { blocked: number; hpLoss: number } {
         const b = this.battle,
-            suit = b.suit!;
+            suit = activeEffects(b)!;
         const scaled = suitHitDamage(suit, amount);
         let blocked = 0,
             hpLoss = 0,

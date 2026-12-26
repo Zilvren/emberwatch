@@ -1,5 +1,72 @@
 # The end 内容工坊验证记录
 
+## 2026-12-26 · 魔术师自定义卡牌花色
+
+The end · 用户确认新建魔术师牌可选择四种花色或无花色。已接入正式工坊与 Pink/Cocos Web Desktop。字段与交互见[使用说明](card-editor-usage.md)和[职业系统](designs/professions.md)。
+
+- **新建与修改**  在运行中的工坊以 1440 × 900 和 390 × 844 查看。五个选项均使用正式骰面，默认问号骰。战士、全职业共用及物资类型会隐藏选择。自定义卡牌的详情页可重新指定花色，修改时同步更新预览，支持撤销。
+- **保存与筛选**  `tools/qa/card-ownership-web.cjs` 在隔离副本中新建五张牌。磁盘分别读回 `null`、`♠`、`♦`、`♣`、`♥`。逐项匹配花色过滤结果与骰面序号。原生手牌中的红桃新牌显示正确，实际打出消耗 1 点体力并造成 3 点伤害。未向正式卡库写入测试牌。
+- **规则与存档**  `tests/card-ownership.test.cjs` 核对同花色计数、当令费用抵扣、临时染色、回合恢复、自动打出、额外结算和读档。新牌不会阻止先前未使用它的魔术师对局继续。旧营地依照当时发布的卡牌清单核对，修改原有卡牌费用仍按规则不兼容处理。
+- **回归**  一次并发导出造成中间记录被先行清理，随后独立导出成功。两层类型检查、架构与内容检查、474 项自动化测试和 `npm run test:web` 均通过。工坊实际打开 156 条记录，覆盖 16 页和 155 次分页访问。浏览器模拟尺寸不代表实体手机验收。
+
+可查[新建窗口](../output/playwright/magician-suits-20261226/magician-create.png)、[窄屏](../output/playwright/magician-suits-20261226/magician-compact.png)、[卡面编辑](../output/playwright/magician-suits-20261226/card-ownership/magician-suit-edit.png)、[战斗截图](../output/playwright/magician-suits-20261226/card-ownership/magician-custom-run.png)、[五种花色读回与出牌报告](../output/playwright/magician-suits-20261226/card-ownership/report.json)、[构建与自动化测试](../output/playwright/magician-suits-20261226/build-and-node.log)和[完整浏览器日志](../output/playwright/magician-suits-20261226/web-full.log)。
+
+## 2026-12-26 · 逐卡职业归属与新建流程
+
+The end · 已在本地 Pink/Cocos Web Desktop 和运行中的工坊核对。本节记录职业改为逐卡配置后的状态，日期相同的下一节为此前双职业接入记录。数据和界面约定见[职业系统](designs/professions.md)与[使用说明](card-editor-usage.md)。
+
+| 检查 | 结果 |
+| --- | --- |
+| 正式源数据 | 逐条比对 155 条记录。原编号、顺序、文案、数值、效果和奖励清单均保留。默认 74 条魔术师专属记录，75 条战士记录，2 种共用战斗牌和 4 种共用物资 |
+| 已有卡 | 运行中的工坊逐条检查，155 条均有可操作的魔术师、战士、全职业共用选项。编号牌普通与升级版使用同一归属。临时副本把稳守改给战士、重击改为共用、旧麻绳改为战士专属。验证筛选、模板、牌池和搜刮物资 |
+| 新建卡 | 11 种可选牌型均通过配置校验。分别创建魔术师攻击、战士格挡、共用攻击牌。测试加入奖励、设置份数、切换职业、撤销与重做、草稿刷新、保存、读回，以及 390 像素宽的共用模板切换 |
+| 原生载入 | 测试副本每种新牌额外发放 3 张。魔术师得到自身新牌与共用牌，战士同理。原生战斗中魔术师新牌消耗 1 点体力造成 3 点伤害，战士新牌消耗 1 点体力获得 1 点格挡。共用记录仅写入一次。正式项目没有新增测试牌 |
+| 规则与交付 | `tests/card-ownership.test.cjs` 覆盖跨来源归属、临时牌、普通牌结算、无骰编号牌的延迟选择、升级版、存档和旧数据读取。`npm run check:workshop` 覆盖 32 个文件、30 张逻辑表和 8266 个字段。两层 TypeScript 检查、原生导出及 468 项 Node 测试通过，无跳过。`npm run test:web` 整套通过，含 16 页和 155 次分页访问 |
+
+证据在 `output/playwright/card-ownership-20261226/`。详见[已有卡选择器](../output/playwright/card-ownership-20261226/owner-inspector.png)、[新建窗口](../output/playwright/card-ownership-20261226/new-card-window.png)、[正式记录核对](../output/playwright/card-ownership-20261226/unchanged.json)、[运行中工坊](../output/playwright/card-ownership-20261226/live-report.json)、[创建与原生出牌](../output/playwright/card-ownership-20261226/card-ownership/report.json)、[构建与回归](../output/playwright/card-ownership-20261226/build-and-tests.log)和[浏览器日志](../output/playwright/card-ownership-20261226/web-complete.log)。
+
+## 2026-12-26 · 职业、共用牌和模板
+
+The end · Pink/Cocos Web Desktop。职业功能与工坊已接入。此节替代下方早期记录中关于保留卡牌、起手和投放的说明。规则见[职业系统](designs/professions.md)。角色造型为临时白模，本轮不作正式美术或平衡验收。
+
+| 检查 | 已验证结果 |
+| --- | --- |
+| 共用引用 | `tests/professions.test.cjs` 核对 B1、B2 的普通与升级对象在两个职业的卡库中严格相同。隔离草稿把伤害、格挡改为 8、7，把张数改为 4、6，两职业发牌和实际出牌结果均同步。正式配置仍为 6 点伤害、5 点格挡，各 5 张 |
+| 职业与保存 | 同一章节和地图，魔术师 12 张、战士 10 张，初始奖励分别 72 与 32 种。旧档缺失职业标识时恢复魔术师。检查错误专属牌、错误战斗状态、额外回合、双怪行动中途保存、武器临时牌和 30 种当前敌人 |
+| 原生游戏 | `tools/qa/professions-web.cjs` 实际点选两职业、返回选角、出发、重新加载地图和战斗。选角与出发准备不列起手牌，战士无职业骰。战士领取「磨刀石·一阶」并抽入手牌，完成首战、营火升级、重载、返营和次日改选魔术师。覆盖 1440 × 900、1024 × 768 与 896 × 414 的战士选角 |
+| 工坊 | 155 条记录逐一打开。共用筛选 2 条，魔术师可见 76 条，战士可见 77 条，物资 4 条。验证职业模板、原画、升级版、独立排版、动效和战场站位。16 个页面检查 1440、1024、390 与 360 像素宽，另检查 153 次分页切换 |
+| 校验与导出 | `npm run check:content`、核心与引擎类型检查、463 项 Node 测试和 `npm run test:web` 均通过。工坊检查 32 个文件、30 张逻辑表和 8 111 个字段。整套浏览器检查退出码 0 |
+
+早期运行遇到并发导出期间文件暂缺、资源返回 503 和一次浏览器进程崩溃。`tools/qa/web-snapshot.cjs` 已扩展为整套检查固定同一份临时导出，验证期间另一次构建未打断读档。保存、回退和草稿运行使用隔离目录与浏览器上下文。未改写玩家存档。
+
+证据位于 `output/playwright/professions-20261226/`。查阅[测试日志](../output/playwright/professions-20261226/verification-final.log)、[浏览器整套日志](../output/playwright/professions-20261226/pinned-web.log)、[双职业截图与报告](../output/playwright/professions-20261226/professions/report.json)、[工坊交互](../output/playwright/professions-20261226/workshop/result.json)、[模板与资源](../output/playwright/professions-20261226/workshop-world/report.json)和[共用牌链接](../output/playwright/professions-20261226/shared-live.json)。
+
+## 2026-12-26 · 职业接入前的统一工坊记录
+
+The end，Pink/Cocos Web Desktop。用户确认只有一款当前游戏，旧玩法退役，已有卡牌保留。以下为本轮技术验证和界面观察，正式视觉及日常使用体验仍由用户确认。2026-12-18 的旧工坊结果在后文留作历史记录。
+
+| 核对项 | 本轮证据 |
+| --- | --- |
+| 项目数据 | `npm run check:workshop` 盘点 32 份源文件、30 张逻辑表，26 张可编辑。原生加载、历史怪物及编组、旧档外观快照受保护。静态表、运行时资源、存档和规则边界检查通过 |
+| 卡牌 | 默认卡库 155 条，职业 76、保留 75、物资 4。逐张打开，核对普通和升级骰面、问号骰、物资分隔线、76 个插画格位和 9 张图集。保留牌不进入当前起手和奖励。实际职业起手 12 张、奖励 72 种 |
+| 运行与持久化 | 从一份跨页草稿启动原生游戏，验证生命、打击伤害、卡名、怪物、遗物和玩家槽隔离。测试副本执行整批保存与备份还原、冲突合并、干净页面响应外部修改、撤销重做、无效数值拦截。旧书签无法切换玩法。历史营地继承及未结束旧旅程保留有回归样例 |
+| 地图与资源 | 对照种子 17 的原生模型逐个核对 60 个节点、坐标、迷雾、门和实际背景。核对地表 9 幅、地下 1 幅。交换背景、地标、卡图、敌人形象，切换营地光照并设置怪物提示音，验证跨页和磁盘结果 |
+| 页面 | 16 个主导航页面在 1440、1024、390、360 像素宽度检查。桌面与窄屏 131 次分栏访问检查遗留绑定、越界与资源加载。核对 73 个原生固定标签。检查普通游戏启动、手牌悬停、取消拖拽、牌堆、音效、恢复和当前职业流程 |
+
+实现见 `tools/card-editor-server.cjs`、`tools/card-editor/registry.cjs`、`tools/card-editor/terrace.js`、`tools/card-editor/resources.js`、`tools/card-editor/project-validation.cjs`、`tools/check-workshop.cjs` 与 `assets/game/`。浏览器检查通过 `tools/qa/workshop-copy.cjs` 创建临时项目副本。界面支持生效范围见[使用说明](card-editor-usage.md)和[接入设计](card-editor-design.md)。
+
+证据位于 `output/playwright/workshop-current-20261226/`。可查[工坊报告](../output/playwright/workshop-current-20261226/workshop/result.json)、[地图和资源报告](../output/playwright/workshop-current-20261226/workshop-world/report.json)、[游戏入口与交互](../output/playwright/workshop-current-20261226/result.json)、[职业流程](../output/playwright/workshop-current-20261226/four-suit/web-check.json)和[单元测试](../output/playwright/workshop-current-20261226/unit-delivery.log)。
+
+界面观察发现卡面遗漏了骰子、地图沿用旧节点示意、资源从旧房间查背景、声音列出退役怪物、窄屏怪物列表遮挡编辑区。已逐项修正并复核。当前地图使用真实数据和原画生成可交互的横屏总览。编辑器不会复刻全部原生材质、风动和相机状态，游戏内效果通过原生运行核对。未发布或上传发行包。
+
+最终数据与本机 Web 导出于 2026-12-26 核对。`node --test --test-concurrency=3 --test-reporter=tap tests/*.test.cjs` 通过 446 项，无跳过。工作区持续更新手牌交互期间，较早的 447 项统计已由本次结果取代。工坊当前接口与全部 32 份来源逐一比对，差异为零。职业牌原表、原有卡牌表、插画和图集绑定未被测试改动。
+
+`npm run test:web` 的入口、交互、音效和工坊检查通过，最后一段遇到其他构建替换 Web 资源，返回 404。完整命令的这一次运行记为失败。构建完成后在最新导出上分别执行 `npm run test:workshop` 和 `npm run test:suits:web`，均通过。后者从 `tools/qa/web-snapshot.cjs` 创建的临时导出副本运行，执行 73 次交互、采集 39 张截图，未记录浏览器错误。工坊回归覆盖 9 张表一起保存和回滚到备份值、指向牌与非指向牌动效控制。脚本与输出见[整套运行日志](../output/playwright/workshop-current-20261226/web-all.log)、[工坊复跑](../output/playwright/workshop-current-20261226/workshop-delivery.log)、[原生游戏复跑](../output/playwright/workshop-current-20261226/web-recovered.log)。
+
+**最终复核。** 2026-12-26 18 时 33 分，最新导出上重新执行完整的 `npm run test:web`，退出码 0。[最终整套运行日志](../output/playwright/workshop-current-20261226/web-delivery.log)覆盖正常开局、旧地址、手牌、声音、保存恢复、统一工坊、资源地图与当前职业流程，所有分项连续通过。证据目录里仍保留重跑前的失败日志，不能用它覆盖此次结果。
+
+## 历史记录
+
 2026-12-18 · 技术检查通过，完成桌面和窄屏的界面观察。最终视觉与工作流体验待用户确认。适用版本为当前工作区的 Pink/Cocos 4.0.0-beta.1。归档于 `viking://~/resources/projects/the-end/docs/card-editor-verification.md`。
 
 实现入口为 `tools/card-editor-server.cjs`、`tools/card-editor/`、`tools/check-content.cjs`、`assets/game/core/content/`、`assets/game/infrastructure/GameContentLoader.ts` 和 `assets/game/presentation/dev/EncounterPreview.ts`。[使用说明](card-editor-usage.md) · [接入设计](card-editor-design.md)

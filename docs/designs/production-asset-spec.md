@@ -25,9 +25,28 @@
 | 战斗 UI | [04A 切片表](../../assets/config/presentation/battle-hud.json)、[图集](../../assets/resources/art/battle-hud.png) | [BattleHudArt](../../assets/game/presentation/ui/BattleHudArt.ts) 按密度切片，[UIProgress](../../assets/game/presentation/ui/UIProgress.ts) 处理动态填充。底板、血量与数字分离 |
 | 物品、卡面和文字 | [主题](../../assets/config/presentation/theme.json)、[卡牌 Prefab](../../assets/prefabs/cards/HandCard.prefab) | [CardPresentation](../../assets/game/presentation/cards/CardPresentation.ts)、[物资牌](../../assets/game/presentation/cards/SupplyCardFace.ts)、[卡牌组件记录](ui/card-component.md) |
 | 牌内画与职业骰 | [基础牌内容](../../assets/config/gameplay/four-suit-cards.json)、[全 76 张插画总表](card-illustration-plan.md)、[高清原画源](../../art-source/ashen-labyrinth/suit-paintings/)、[插画图集](../../assets/resources/art/suit-paintings/)、[分隔图集](../../assets/resources/art/hand-dividers.png) | [SuitArt](../../assets/game/presentation/cards/SuitArt.ts) 按基础编号取画，[离线烘焙脚本](../../tools/author-suit-paintings.py) 分离原画与运行时图集 |
-| 手牌、遗物与声音 | [动作配置](../../assets/config/presentation/motion.json)、[投骰配置](../../assets/config/presentation/starting-relic-art.json)、[声音配置](../../assets/config/presentation/sound.json) | [HandPresentation](../../assets/game/presentation/cards/HandPresentation.ts)、[RelicDieRoll](../../assets/game/presentation/ui/RelicDieRoll.ts)、[DieRollAudio](../../assets/game/presentation/audio/DieRollAudio.ts) |
+| 手牌、遗物与声音 | [动作配置](../../assets/config/presentation/motion.json)、[静态骰面配置](../../assets/config/presentation/starting-relic-art.json)、[声音配置](../../assets/config/presentation/sound.json) | [HandPresentation](../../assets/game/presentation/cards/HandPresentation.ts)、[StartingRelicArt](../../assets/game/presentation/ui/StartingRelicArt.ts)、[BattleRelicBar](../../assets/game/presentation/ui/BattleRelicBar.ts) |
 
 ## 卡牌的分层交付
+
+<a id="obelisk-card-back"></a>
+### 通用卡背 · 双头方尖碑
+
+- [卡背母版](../../art-source/ashen-labyrinth/interface/obelisk-card-back.json)保存 A 的轮廓、纸色和印色。[完整卡背](../../assets/ashen-labyrinth/interface/card-back.png)保留原 UUID，继续用于牌堆的后两层。
+- [牌堆图标母版](../../art-source/ashen-labyrinth/interface/pile-swords.svg)使用两个等大的正方形。完整剑和断剑复用同一把剑的剑身与剑柄。左格导出[抽牌直剑](../../assets/ashen-labyrinth/interface/draw-sword.png)，右格导出[弃牌断剑](../../assets/ashen-labyrinth/interface/discard-broken-sword.png)。导出保留透明边距，原生导入关闭裁边，开启线性多级纹理过滤。持柄段、脱落的剑尖和上方两粒碎片由 `broken-hilt`、`detached-tip`、`chips` 分组控制。调整构图时，两个断段共用同一组横纵比例，保持剑脊与握柄共线。
+- [青石底纹母版](../../art-source/ashen-labyrinth/interface/pile-bluestone.svg)覆盖从图案到数字的整块牌面，导出一张[共用底纹](../../assets/ashen-labyrinth/interface/pile-bluestone.png)。上部保留弧形色块，数字下方降低对比度。底纹与透明剑形分层，空堆时分别着色。
+- [BattleScreen](../../assets/prefabs/screens/BattleScreen.prefab)通过 `pilePaper` 引用共用底纹，两个入口各自绑定剑形。[BattleControls](../../assets/game/presentation/ui/BattleControls.ts)在计数线上方等比排入，保留原卡框和计数。重建预制体时由 `tools/battle-hud-art.cjs` 保持引用。内容工坊通过 `tools/card-editor-server.cjs` 直接提供同一套 PNG，营火撤离仍用原有的 `draw-gate.png`。
+- 用 `node tools/author-card-back.cjs` 离线生成整卡、青石底纹与两枚图标，追加 `--check` 只核对输出。普通构建直接打包资源。导出 Web 后运行 `node tools/qa/battle-piles.cjs` 核对真实贴图、牌堆计数、空堆状态、点击和工坊资源。
+
+<a id="stamina-seal"></a>
+### 体力与牌角费用
+
+- [青蓝圆槽](../../assets/ashen-labyrinth/interface/stamina-seal.png)独立成图。保留现有 `stamina-seal` UUID，使用第一格原分辨率与透明边距，不裁切，不合图。数字由引擎绘制。原图集其余画面仅供选稿追溯。
+- [战斗预制体](../../assets/prefabs/screens/BattleScreen.prefab)中，`StaminaSeal` 作暗底，`StaminaFill` 从底向上显示同一贴图，`StaminaValue` 显示当前点数。[BattleControls](../../assets/game/presentation/ui/BattleControls.ts)按当前值与本回合上限计算比例。超过上限时水位封顶，点数照实显示。重建用 `tools/battle-hud-art.cjs`。
+- [卡牌表现](../../assets/game/presentation/cards/CardPresentation.ts)通过手牌、奖励、选牌共用的 `costSeal` 读取同图。费用数字随牌值更新，圆槽底色表示可用状态。两套模板的 `costSealWidth` 和 `costSealOffsetY` 由 [主题](../../assets/config/presentation/theme.json)管理，内容工坊的模板预览读相同贴图和参数。调整费用徽章不移动帘布与重量铜环。
+- 导出后执行 `node docs/designs/ui/battle-hud/energy/capture.cjs` 检查 [各档水位与回合恢复](art-validation.md#stamina-seal)。脚本只观察原生游戏读数，截图及对照图输出到 `output/designs/ui/battle-hud/energy/selected/`。
+
+### 卡牌正面
 
 1. **模板**。以 [定稿手牌](ui/hand-template-final.png) 检查轮廓及信息分区。标准母版 224 × 340 设计单位，位置、大小与材质以主题的 `layout`、`curtains` 及原生绑定为准。牌名、费用、类型、正文、物资重量与提示保持可编辑，按高清文字方案检查小字号和缩放。[CardFaceAssets](../../assets/game/presentation/cards/CardFaceAssets.ts) 对独立的卡面 Label 保留两倍文字密度，在支持非二次幂多级纹理的渲染设备上启用线性 Mipmap 过滤。纤细的类型和正文使用同色亚像素笔画补偿，保持原字号和挂点。WebGL 1 保留线性采样，手牌运动不触发额外文字重绘。
 2. **帘布**。保留[稀有度图集](../../assets/ashen-labyrinth/interface/card-rarity.png)的透明边距和挂点，使用 [CurtainVisual](../../assets/game/presentation/cards/CurtainVisual.ts) 与现有主题配置校准。四种帘形各验三档品级。定稿后收短的比例已经体现在布局中，出图不再缩一次。

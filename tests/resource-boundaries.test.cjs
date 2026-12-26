@@ -7,10 +7,11 @@ const { canReadTable } = require('../tools/check-architecture.cjs');
 const source = require('../assets/resources/data/cards.json');
 const original = fs.readFileSync(path.join(__dirname, 'fixtures/classic-v1-save.json'), 'utf8').trim();
 
-function gameWith(change) {
+function gameWith(change, archived = false) {
     const cards = structuredClone(source);
     change?.(cards.cards.find(card => card.id === 'knife'));
-    const load = createGameLoader({ cards });
+    const loader = archived ? require('./fixtures/archived-cards.cjs').createGameLoader : createGameLoader;
+    const load = loader({ cards });
     const get = file => load(path.join(__dirname, '../assets/game', file + '.ts'));
     const content = get('core/content/ContentRegistry').createGameContent();
     const { RunSaveCodec } = get('infrastructure/RunSaveCodec');
@@ -45,7 +46,11 @@ test('repainting a card preserves shipped saves, camp inheritance and new expedi
     }).load();
     assert.equal(inherited.state.scenarioVersion, b.FOUR_SUIT_SCENARIO.version);
     assert.equal(memory.get('the-end.run.v1'), original);
-    for (const scenario of [a.ASHEN_LABYRINTH_SCENARIO, a.FOUR_SUIT_SCENARIO]) {
+    for (const archived of [true,false]) {
+        const a = gameWith(null,archived);
+        const b = gameWith(c => Object.assign(c, { color: '#123456', art: 'attack', artKey: 'attack' }),archived);
+        const changed = gameWith(c => c.cost++,archived);
+        const scenario = archived ? a.ASHEN_LABYRINTH_SCENARIO : a.FOUR_SUIT_SCENARIO;
         const game = new a.SurvivalGame(17, scenario);
         for (const phase of ['shelter','map']) {
             if (phase === 'map') assert.ok(game.start('standard').ok);

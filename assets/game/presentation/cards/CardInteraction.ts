@@ -1,9 +1,10 @@
 import motion from '../../../config/presentation/motion.json';
 import { _decorator, Component, EventTouch, Node, Tween, tween, UITransform, Vec2, Vec3 } from 'cc';
 import { dispatchAction, dispatchCardAim, dispatchCardDrop } from '../ui/UIEvents';
-import { handFocusScale, handRevealLift, type HandSlotPose } from './CardMotionCurves';
+import { CardDragMotion, handFocusScale, handRevealLift, type HandSlotPose } from './CardMotionCurves';
 import { CardPresentation } from './CardPresentation';
 const { ccclass } = _decorator;
+type CardDragMode = 'free' | 'aim' | 'hold';
 export interface CardInputContext {
     enabled: () => boolean;
     selected: () => boolean;
@@ -12,7 +13,8 @@ export interface CardInputContext {
     lift: () => number;
     zoom: () => number;
     handSlot?: () => HandSlotPose | undefined;
-    targeted?: () => boolean;
+    dragMode?: () => CardDragMode;
+    onReturn?: () => void;
     focus?: () => void;
     externalHover?: boolean;
 }
@@ -27,8 +29,10 @@ export class CardInteraction extends Component {
     private homeScale = new Vec3(1, 1, 1);
     private down: Vec2 | null = null;
     private lastPoint: Vec2 | null = null;
-    private dragging = false;
-    private aiming = false;
+    private dragMode: CardDragMode | null = null;
+    private dragMotion: CardDragMotion | null = null;
+    private readonly returnPose = { position: new Vec3(), scale: new Vec3(), angle: 0, remaining: 0 };
+    private readonly returnScratch = new Vec3();
     private hovering = false;
     private pointerInside = false;
     private neighborPush = 0;
@@ -64,7 +68,7 @@ export class CardInteraction extends Component {
         this.node.on(Node.EventType.TOUCH_CANCEL, this.onPointerCancel, this);
     }
     sync(): void {
-        if (!this.context || this.dragging) return;
+        if (!this.context || this.dragMode) return;
         if (!this.context.externalHover) {
             const enabled = this.context.enabled();
             if (this.pointerInside && enabled && !this.hovering) {
@@ -81,7 +85,7 @@ export class CardInteraction extends Component {
         this.pose(this.hovering || this.context.selected());
     }
     setExternalHover(active: boolean, neighborPush = 0): void {
-        if (!this.context || this.dragging) return;
+        if (!this.context || this.dragMode) return;
         const next = active && this.context.enabled();
         const push = next ? 0 : neighborPush;
         this.pointerInside = next;
@@ -97,7 +101,7 @@ export class CardInteraction extends Component {
         this.pose(next || this.context.selected());
     }
     hasActiveGesture(): boolean {
-        return !!this.down || this.dragging;
+        return !!this.down || !!this.dragMode;
     }
     // Keep a press on the name captured by the stationary slot while the face
     // rises away from the finger. A raised face also accepts new presses above it.
@@ -185,7 +189,7 @@ export class CardInteraction extends Component {
     /** Interpolate the amount of focus, then compensate for the slot's current transform. */
     syncHandPose(): void {
         const slot = this.context.handSlot?.();
-        if (!slot || this.dragging || this.card.expanded) return;
+        if (!slot || this.dragMode || this.card.expanded) return;
         const { focus, push } = this.handPose;
         const rest = slot.scale ?? 1;
         const zoom = handFocusScale(rest, this.context.zoom(), this.context.reduced());
@@ -201,9 +205,20 @@ export class CardInteraction extends Component {
         );
         this.visual.setScale(this.homeScale.x * scale, this.homeScale.y * scale, this.homeScale.z);
         this.visual.angle = -slot.angle * focus;
+        // The fan can reflow or gain hover again before a cancelled drag has landed.
+        const from = this.returnPose;
+        if (from.remaining > 0) {
+            const t = from.remaining;
+            this.visual.setPosition(Vec3.lerp(this.returnScratch, this.visual.position, from.position, t));
+            this.visual.setScale(Vec3.lerp(this.returnScratch, this.visual.scale, from.scale, t));
+            this.visual.angle += (from.angle - this.visual.angle) * t;
+        }
     }
     private resetHandPose(): void {
         Tween.stopAllByTarget(this.handPose);
+        Tween.stopAllByTarget(this.returnPose);
+        this.returnPose.remaining = 0;
+        this.dragMotion = null;
         this.handPose.focus = this.focusTarget = 0;
         this.handPose.push = this.pushTarget = 0;
         this.neighborPush = 0;
@@ -214,7 +229,7 @@ export class CardInteraction extends Component {
         this.card?.emitTooltip(false, this.context?.reduced?.() ?? false);
         this.down = null;
         this.lastPoint = null;
-        this.dragging = false;
+        this.dragMode = null;
         this.hovering = false;
         this.pointerInside = false;
         this.resetHandPose();
@@ -239,7 +254,7 @@ export class CardInteraction extends Component {
         if (this.node.parent) {
             this.node.setSiblingIndex(this.node.parent.children.length - 1);
         }
-        if (!this.dragging) this.card.emitTooltip(true, this.context.reduced());
+        if (!this.dragMode) this.card.emitTooltip(true, this.context.reduced());
     }
     private leave(): void {
         if (this.context.externalHover) return;
@@ -247,14 +262,14 @@ export class CardInteraction extends Component {
         this.hovering = false;
         this.card.setHovered(false);
         this.card.emitTooltip(false, this.context.reduced());
-        if (!this.dragging) this.pose(this.context.selected());
+        if (!this.dragMode) this.pose(this.context.selected());
     }
     private onPointerDown(event: EventTouch): void {
         if (this.down || !this.context.enabled()) return;
         const point = event.getUILocation();
         this.down = point;
         this.lastPoint = point.clone();
-        this.dragging = false;
+        this.dragMode = null;
         this.parent = this.node.parent;
         this.position = this.node.position.clone();
         this.restingScale.set(this.node.scale);
@@ -266,58 +281,67 @@ export class CardInteraction extends Component {
         if (!this.down || !this.context.enabled() || !layer) return;
         const point = event.getUILocation();
         this.lastPoint = point.clone();
-        if (!this.dragging && point.clone().subtract(this.down).length() < motion.cards.dragThreshold) return;
-        if (!this.dragging) {
-            this.dragging = true;
-            this.aiming = !!this.context.targeted?.();
+        if (!this.dragMode) {
+            if (Vec2.distance(point, this.down) < motion.cards.dragThreshold) return;
+            this.dragMode = this.context.dragMode?.() ?? 'free';
             this.card.emitTooltip(false, this.context.reduced());
             this.node.setParent(layer, true);
             this.card.setHovered(true);
             Tween.stopAllByTarget(this.visual);
             this.resetHandPose();
-            const slot = this.context.handSlot?.();
-            const rest = slot?.scale ?? 1;
-            if (this.aiming) {
-                this.card.setSelected(true);
-                this.node.angle = 0;
-                this.handPose.focus = this.focusTarget = 1;
-                const zoom = handFocusScale(rest, this.context.zoom(), this.context.reduced());
-                const lift = slot
-                    ? handRevealLift(slot.y, this.node.getComponent(UITransform)!.height, zoom, this.context.lift())
-                    : this.context.lift();
-                this.visual.setPosition(
-                    this.home.x + (slot?.focusShift ?? 0) / rest,
-                    this.home.y + (lift + motion.cards.aimLift) / rest,
-                    this.home.z
-                );
-                this.visual.setScale(
-                    this.homeScale.x * zoom / rest,
-                    this.homeScale.y * zoom / rest,
-                    this.homeScale.z
-                );
-                this.visual.angle = 0;
-            } else {
-                // Free drags follow the pointer, with only the configured drag offset.
+            this.node.angle = 0;
+            this.visual.angle = 0;
+            if (this.dragMode === 'free') {
+                if (!this.context.reduced()) this.dragMotion = new CardDragMotion();
                 this.visual.setPosition(this.home);
+                const rest = this.context.handSlot?.()?.scale ?? 1;
                 const scale = Math.max(1, 1 / rest);
                 this.visual.setScale(this.homeScale.x * scale, this.homeScale.y * scale, this.homeScale.z);
-                this.visual.angle = 0;
+            } else {
+                this.holdAtSlot();
             }
         }
-        if (this.aiming) {
+        if (this.dragMode === 'aim') {
             dispatchCardAim(this.node, {
                 id: this.card.cardId,
                 active: true,
                 origin: this.aimOrigin(),
                 point,
             });
-            return;
+        } else if (this.dragMode === 'free') {
+            const local = layer.getComponent(UITransform)!.convertToNodeSpaceAR(new Vec3(point.x, point.y));
+            this.node.setPosition(local.x, local.y + motion.cards.dragLift);
         }
-        const local = layer
-            .getComponent(UITransform)!
-            .convertToNodeSpaceAR(new Vec3(point.x, point.y));
-        this.node.setPosition(local.x, local.y + motion.cards.dragLift);
-        this.node.angle = 0;
+    }
+    /** Set the raised face once. Moving between targets only updates the arrow and preview. */
+    private holdAtSlot(): void {
+        const slot = this.context.handSlot?.();
+        const aiming = this.dragMode === 'aim';
+        this.card.setSelected(aiming);
+        this.handPose.focus = this.focusTarget = 1;
+        const rest = this.restingScale.x;
+        const zoom = handFocusScale(rest, this.context.zoom(), this.context.reduced());
+        const height = this.node.getComponent(UITransform)!.height;
+        const lift = handRevealLift(this.position.y, height, zoom, this.context.lift());
+        this.visual.setPosition(
+            this.home.x + (slot?.focusShift ?? 0) / rest,
+            this.home.y + (lift + (aiming ? motion.cards.aimLift : 0)) / rest,
+            this.home.z
+        );
+        this.visual.setScale(this.homeScale.x * zoom / rest, this.homeScale.y * zoom / rest, this.homeScale.z);
+    }
+    private updateFreeDrag(dt: number): void {
+        const drag = this.dragMotion;
+        if (!drag || !this.down || !this.lastPoint || !this.parent) return;
+        const dx = (this.lastPoint.x - this.down.x) / this.parent.worldScale.x;
+        const dy = (this.lastPoint.y - this.down.y) / this.parent.worldScale.y;
+        if (!drag.step(dx, dy, dt)) return;
+        this.visual.setPosition(
+            this.home.x + drag.offsetX / this.restingScale.x,
+            this.home.y + drag.offsetY / this.restingScale.y,
+            this.home.z
+        );
+        this.visual.angle = drag.angle;
     }
     private onPointerUp(event?: EventTouch): void {
         if (!this.down) return;
@@ -328,45 +352,44 @@ export class CardInteraction extends Component {
                 : (this.lastPoint ?? this.down);
         this.down = null;
         this.lastPoint = null;
+        this.dragMotion = null;
         this.stopAim();
         if (!this.context.enabled()) {
             this.restore();
             return;
         }
-        if (!this.dragging) {
+        if (!this.dragMode) {
             dispatchAction(this.node, { id: 'card-select', payload: this.card.cardId });
             return;
         }
-        this.dragging = false;
+        // A rejected drop refreshes the hand synchronously. Hold the visible pose until restore().
         let accepted = false;
         dispatchCardDrop(this.node, {
             id: this.card.cardId,
             point: dropPoint,
             accept: () => {
                 accepted = true;
+                this.dragMode = null;
             },
         });
         if (!accepted) this.restore();
     }
-    // Cocos fires TOUCH_CANCEL instead of TOUCH_END whenever pointer releases outside the node's own bounds,
-    // which always happens when aiming a targeted card onto an enemy while the card stays docked above hand.
+    // Cocos also reports an ordinary release outside the original slot as TOUCH_CANCEL.
     private onPointerCancel(event?: EventTouch): void {
-        if (this.down && this.dragging && this.context.enabled()) {
+        if (this.down && this.dragMode && this.context.enabled()) {
             this.onPointerUp(event);
             return;
         }
         this.cancelGesture();
     }
     private aimOrigin(): Vec2 {
-        const box = (this.visual ?? this.node)
-            .getComponent(UITransform)
-            ?.getBoundingBoxToWorld();
-        if (!box) return new Vec2(this.node.worldPosition.x, this.node.worldPosition.y);
-        return new Vec2(box.center.x, box.yMax - 6);
+        const face = this.visual.getComponent(UITransform)!;
+        const top = face.convertToWorldSpaceAR(new Vec3(0, face.height * (1 - face.anchorY) - 4));
+        return new Vec2(top.x, top.y);
     }
     private stopAim(): void {
-        if (!this.aiming) return;
-        this.aiming = false;
+        if (this.dragMode !== 'aim') return;
+        this.dragMode = 'hold';
         if (this.node?.isValid) {
             dispatchCardAim(this.node, {
                 id: this.card?.cardId ?? '',
@@ -378,7 +401,16 @@ export class CardInteraction extends Component {
     }
     private restore(): void {
         this.stopAim();
-        this.dragging = false;
+        const wasDragged = !!this.dragMode;
+        const animate = this.dragMode === 'free' && !this.context.reduced() && motion.cards.dragReturnTime > 0;
+        const from = this.returnPose;
+        if (animate) {
+            from.position.set(this.visual.worldPosition);
+            from.scale.set(this.visual.worldScale);
+            from.angle = this.visual.angle;
+        }
+        this.dragMotion = null;
+        this.dragMode = null;
         if (this.parent?.isValid) {
             this.node.setParent(this.parent);
             const slot = this.context.handSlot?.();
@@ -390,15 +422,26 @@ export class CardInteraction extends Component {
                 this.node.setScale(this.restingScale);
             }
             this.node.angle = slot?.angle ?? this.angle;
+            if (slot && animate) {
+                this.node.getComponent(UITransform)!.convertToNodeSpaceAR(from.position, from.position);
+                Vec3.divide(from.scale, from.scale, this.node.worldScale);
+                from.angle -= slot.angle;
+                from.remaining = 1;
+                tween(from).to(motion.cards.dragReturnTime, { remaining: 0 }, {
+                    easing: 'cubicOut',
+                    onUpdate: () => this.syncHandPose(),
+                }).call(() => this.context.onReturn?.()).start();
+            }
         }
         this.hovering = false;
         this.pointerInside = false;
         this.card.setHovered(false);
         this.card.setSelected(this.context.selected());
         this.pose(this.context.selected());
+        if (wasDragged && !from.remaining) this.context.onReturn?.();
     }
     cancelGesture(): void {
-        if (!this.down && !this.aiming) return;
+        if (!this.hasActiveGesture()) return;
         this.stopAim();
         this.card?.emitTooltip(false, this.context?.reduced?.() ?? false);
         this.down = null;
@@ -413,7 +456,7 @@ export class CardInteraction extends Component {
         this.card?.emitTooltip(false, this.context?.reduced?.() ?? false);
         this.down = null;
         this.lastPoint = null;
-        this.dragging = false;
+        this.dragMode = null;
         this.hovering = false;
         this.pointerInside = false;
         if (this.visual?.isValid) {
@@ -424,18 +467,19 @@ export class CardInteraction extends Component {
         }
     }
     cancelActive(): boolean {
-        if (this.dragging || this.down || this.aiming) {
+        if (this.hasActiveGesture()) {
             this.cancelGesture();
             return true;
         }
         return false;
     }
-    update(): void {
-        if ((this.down || this.aiming) && !this.context.enabled()) this.cancelGesture();
+    update(dt: number): void {
+        if (this.hasActiveGesture() && !this.context.enabled()) this.cancelGesture();
+        if (this.dragMotion) this.updateFreeDrag(dt);
     }
     onDestroy(): void {
         this.stopAim();
-        Tween.stopAllByTarget(this.handPose);
+        this.resetHandPose();
         if (this.visual?.isValid) {
             this.visual.targetOff(this);
             Tween.stopAllByTarget(this.visual);

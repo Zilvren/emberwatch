@@ -1,5 +1,5 @@
 import { interfaceValues as ruleValues, interfaceTextValues } from '/shared/interface-text.js';
-import { work, ui, at, put, mutate, endGroup } from './workshop.js';
+import { work, ui, at, put, mutate, endGroup,currentPath } from './workshop.js';
 import { $, all, esc, icon, modal } from './forms.js';
 import textSource from '/shared/texts.js';
 import { renderText, gameValues, textKeys, textIssues } from '/shared/rule-text.js';
@@ -66,6 +66,8 @@ const fields = {
     tooltipDelay: '悬停延时',
     tooltipCount: '说明框上限',
     earlyBattles: '前期战斗场数',
+    earlyEliteBattles: '首层精英前期场数',
+    recovery: '营火恢复',
     totalNodes: '地图节点总数',
     bossDegreeMin: '首领最少分支',
     bossDegreeMax: '首领最多分支',
@@ -347,7 +349,13 @@ const globalPaths = {
     unknownChoices: 'rewards.fieldChoices.unknown',
     discoveryChoices: 'rewards.fieldChoices.discovery',
     spareValue: 'rewards.spareParts.supplyValue',
-    earlyBattles: 'encounters.earlyThreshold',
+    earlyBattles: 'suit-enemies.earlyBattles',
+    earlyEliteBattles: 'suit-enemies.earlyEliteBattles',
+    initialHealth: 'suit-expedition.startingHealth',
+    maxHealth: 'suit-expedition.startingHealth',
+    initialSupplies: 'suit-expedition.initialSupplies',
+    emergencyStamina: 'suit-expedition.emergencyStamina',
+    recovery: 'suit-expedition.recovery',
     tooltipDelay: 'motion.cards.tooltipDelay',
     tooltipCount: 'motion.cards.tooltipCount',
 };
@@ -368,11 +376,16 @@ function globalPath(key) {
     }
     return '';
 }
+function targetPage(table) {
+    if(table==='suit-expedition') return 'journey';
+    if(table==='suit-enemies') return 'lineups';
+    return table;
+}
 export function numericSearch() {
     return Object.keys(ruleValues(work.data))
         .map((key) => {
             const path = globalPath(key),
-                page = path.split('.')[0];
+                page = targetPage(path.split('.')[0]);
             return {
                 key: path,
                 title: textLabel(key),
@@ -382,13 +395,13 @@ export function numericSearch() {
                 symbol: 'sliders',
             };
         })
-        .filter((row) => row.key && !ui.authoring.parameters[row.key]);
+        .filter((row) => row.key && currentPath(row.key) && !ui.authoring.parameters[row.key]);
 }
 export function focusValue(key, path, navigate, render) {
     const global = globalPath(key);
     if (global) {
         const table = global.split('.')[0];
-        navigate(table, global);
+        navigate(targetPage(table), global);
         return;
     }
     const [table, section, index] = path.split('.');

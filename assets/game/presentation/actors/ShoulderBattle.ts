@@ -9,6 +9,7 @@ import { ActorPresentation } from './ActorPresentation';
 import { WhiteboxActor } from './WhiteboxActor';
 import { ShoulderLighting } from './ShoulderLighting';
 import { shoulderHero, shoulderOpponent, type ShoulderWindow } from './ShoulderComposition';
+import camp from '../../../config/presentation/camp-presentation.json';
 
 function layer(parent: Node, name: string): Node {
     const node = new Node(name);
@@ -35,8 +36,7 @@ function figure(parent: Node, id: string, actorId: string): ActorPresentation {
     return actor;
 }
 
-/** Native battle art for the two-depth map. Legacy prefab actors stay dormant
- * and remain available if a campaign switches back to the v1 rules. */
+/** Both professions fight on the same native stage. */
 export class ShoulderBattle {
     readonly hero: ActorPresentation;
     private readonly stage: Node;
@@ -49,6 +49,7 @@ export class ShoulderBattle {
     private light?: ShoulderLighting;
     private currentWindow?: ShoulderWindow;
     private ids: string[] = [];
+    private warrior = false;
 
     constructor(world: Node) {
         this.edge = world.parent!.getChildByName('SceneEdgeShade')!.getComponent(SceneShade)!;
@@ -65,6 +66,11 @@ export class ShoulderBattle {
     }
 
     show(game: GameReadModel, members: readonly EnemyView[]): ActorPresentation[] {
+        const changed = this.warrior !== (game.profession === 'warrior');
+        if (changed) {
+            this.warrior = !this.warrior;
+            this.hero.sculpt!.setPlayerFrame(sculptFrame(this.warrior ? camp.warrior.actorId : 'hero'), this.warrior);
+        }
         const stage = game.extractionMap?.stage ?? game.expeditionMap?.stage ?? 1;
         const previousRoom = this.backdrop.spriteFrame;
         this.light = stage === 1 ? this.surfaceLight : undefined;
@@ -87,7 +93,7 @@ export class ShoulderBattle {
         if (formation.length === 2) formation[1].node.setSiblingIndex(1);
         this.hero.node.setSiblingIndex(this.stage.children.length - 1);
         // The layout can reuse the same formation when the backdrop changes.
-        if (this.currentWindow && previousRoom !== this.backdrop.spriteFrame) {
+        if (this.currentWindow && (changed || previousRoom !== this.backdrop.spriteFrame)) {
             this.fit(this.currentWindow);
         }
         return formation;
@@ -104,7 +110,8 @@ export class ShoulderBattle {
         this.backdrop.node.setPosition(0, crop.y);
         this.backdrop.getComponent(UITransform)!.setContentSize(crop.width, crop.height);
         // Each landscape has painted moonlight. Light only the figures and contact shadows.
-        this.hero.sculpt!.place(shoulderHero(frame), this.light);
+        const hero = shoulderHero(frame, this.warrior ? camp.warrior.actorId : undefined);
+        this.hero.sculpt!.place(hero, this.light);
         this.ids.forEach((id, i) =>
             this.figures
                 .get(id)!

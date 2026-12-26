@@ -58,7 +58,7 @@ export class CardReader extends Component {
         }
         const face = this.cardHost.getComponentInChildren(SelectableCard)!;
         const suit = selection.from === 'bag' ? undefined : suitPileContext(game, selection.card);
-        const reading = suitReading(definition.id, status, suit);
+        const reading = suitReading(definition.id, status, suit, game.profession);
         face.hoverTooltipEnabled = !!reading;
         // The body shows the card's source. The area below the face holds the details button.
         face.show(selection.card.kind, game, 'reader-card', false, '', false, '',

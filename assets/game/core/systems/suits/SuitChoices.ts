@@ -16,8 +16,8 @@ function colorOptions(colors: readonly Suit[]): SuitOption[] {
 }
 function cardOptions(r: SuitRuntime, cards: CombatCard[]): SuitOption[] {
     return cards.map((card) => {
-        const d = suitCard(card.kind)!,
-            color = effectiveSuit(r.s, card);
+        const d = suitCard(card.kind) ?? {suit:null, name:card.kind, text:'', ...r.ports.cardInfo?.(card.kind)},
+            color = effectiveSuit(r.s, card,r.ports);
         const mark = color === d.suit ? color : (d.suit ?? '无色') + '→' + color;
         return {
             id: card.id,

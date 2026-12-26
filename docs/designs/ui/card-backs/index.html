@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../../../output/designs/ui/card-backs/">
+<title>THE END · 战斗卡背选稿</title>
+<style>
+:root{--dusk:#101723;--blue:#141f30;--light:#f2e8d4;--muted:#a2b0c3;--accent:#e1c08f;--line:#485061;--gold:#877355;color-scheme:dark}
+*{box-sizing:border-box}
+body{font:15px "Microsoft YaHei",sans-serif;background:var(--dusk);color:var(--light);margin:0}
+h1,h2,h3,b,strong{font-family:"Source Han Serif SC","Songti SC",SimSun,serif}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:27px;letter-spacing:.12em}
+h2{font-size:21px;letter-spacing:.08em}
+header,.row,nav,footer,.group,.intro{display:flex;align-items:center;gap:13px}
+header,footer,.row,nav,.intro{justify-content:space-between}
+header{height:75px;border-bottom:1px solid var(--gold)}
+.brand{font:500 18px Georgia,serif;letter-spacing:.2em;color:var(--accent);padding-right:20px;border-right:1px solid var(--gold);margin-right:8px}
+.meta{color:var(--muted);font:15px "Microsoft YaHei",sans-serif;letter-spacing:.06em}
+.code{font:20px Georgia,serif;letter-spacing:.04em;color:var(--accent)}
+a{color:var(--accent);text-decoration:none}
+button,a{font-size:inherit;font-family:inherit}
+button{cursor:pointer;color:#cbd3de;border:1px solid transparent;padding:8px 12px;background:transparent;border-radius:4px;touch-action:manipulation}
+button:hover,a:hover{color:#fff4d3}
+button[aria-pressed=true],.outline{border-color:var(--gold);background:#272529;color:var(--accent)}
+:focus-visible{outline:2px solid #eec583}
+button:disabled{opacity:.42;cursor:default}
+#board{width:1600px;padding:0 37px 23px;background:var(--dusk)}
+#board:empty{display:none}
+#board header .meta{color:#d5bc98}
+.rack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:11px;padding-top:21px}
+.cell h2{display:flex;align-items:center;gap:15px;font-size:24px}
+.cell .code{font-size:23px}
+.cell .meta{letter-spacing:.02em;font-size:16px}
+.print{display:block;width:272px;height:auto;box-shadow:0 10px 16px #060a1250}
+.mini{display:block;width:270px}
+.sublabel{display:flex;align-items:center;gap:17px;margin:27px 10px 0;color:#b6bfca;font-size:17px;letter-spacing:.08em}
+.sublabel:after{content:"";height:1px;background:#394656;flex-grow:1}
+.marks{display:flex;justify-content:center;align-items:center;gap:23px;border-bottom:1px solid #293546;padding:5px 0}
+.marks strong{display:block;font-size:21px;margin-top:11px;letter-spacing:.07em;font-weight:500}
+.marks>div{width:105px;text-align:center}
+.band{position:relative;width:1380px;height:164px;overflow:hidden;display:block}
+.band img{position:absolute;bottom:0;left:50%;width:1440px;max-width:none;transform:translateX(-50%)}
+#board.piles{padding-bottom:14px}
+.piles header{margin-bottom:12px}
+.spacing .rack{display:flex;gap:24px}
+.pair{display:flex;flex:1;gap:10px;justify-content:center;position:relative}
+.pair+.pair:before{content:"";height:96%;top:4%;width:1px;background:#3d475c;position:absolute;left:-12px}
+.spacing .print{width:231px}
+.spacing .mini{width:235px}
+.spacing .cell .code{font-size:22px}
+.spacing .cell h2{font-size:21px}
+.smallcap{text-align:center;font-size:15px;color:#a7b6c9;letter-spacing:.15em}
+main{max-width:1552px;margin:auto;padding:0 24px 22px}
+nav{flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #384052}
+nav .group{gap:3px;flex-wrap:wrap}
+#gallery img{max-width:100%;display:block;max-height:calc(100dvh - 179px);object-fit:contain}
+#gallery{display:grid;place-items:center}
+#gallery figure{position:relative;display:grid;place-items:center}
+#gallery .sheet{display:flex;align-items:center;gap:60px;max-width:100%;padding-top:22px}
+.sheet .print{width:auto;max-width:46vw!important;max-height:calc(100dvh - 220px)!important}
+.sheet .mini{width:min(38vw,410px)}
+.sheet figcaption{color:var(--muted);margin:10px auto;font-size:14px}
+footer{color:var(--muted);gap:10px;flex-wrap:wrap;line-height:1.65;margin-top:14px;font-size:14px}
+footer div{display:flex;gap:20px;align-items:center}
+#hold{user-select:none;border-color:var(--line)}
+#hold:active{color:var(--light)}
+#note{color:var(--light)}
+#link{display:inline-block;border:1px solid var(--gold);border-radius:4px;letter-spacing:.04em;padding:8px 13px}
+#gallery .plate{max-height:calc(100dvh - 174px)}
+@media(max-width:1240px){
+  #gallery img{max-height:none}
+  nav{justify-content:center;padding:8px 0}
+  nav .group{justify-content:center}
+  button{padding:6px 9px}
+  #gallery .plate{max-height:none}
+}
+@media(max-width:900px){
+  main{padding:0 8px 9px}header{height:50px}
+  h1{font-size:18px}main .brand{font-size:13px;padding-right:10px}
+  #link{font-size:12px;padding:5px 8px}button,footer{font-size:12px}
+  .sheet .print{max-height:none!important}
+  #gallery .sheet{gap:12px}
+  .sheet figcaption{font-size:11px}
+  #note{width:100%}
+}
+@media(max-width:480px){main .brand{display:none}footer div{gap:8px}}
+#board.readability{width:1112px;padding:0 28px 25px}
+#board.readability header{height:72px}
+.readability .rack{gap:14px}
+.readability .cell{padding:14px 0 0}
+.readability h2{font-size:20px}
+.readability .meta{font-size:15px}
+.readability .sublabel{margin:21px 0 14px;color:var(--accent);font-size:16px;letter-spacing:.06em}
+.fullsize{display:flex;justify-content:center;gap:3px}
+.fullsize>div{position:relative;overflow:hidden;width:98px;height:146px}
+.fullsize img{position:absolute;height:900px;width:1440px;max-width:none;bottom:0}
+.fullsize>div:first-child img{left:-27px}
+.fullsize>div:last-child img{right:-27px}
+.narrow .fullsize>div{height:72px;width:66px}
+.narrow .fullsize img{height:390px;width:844px}
+.narrow .fullsize>div:first-child img{left:0}
+.narrow .fullsize>div:last-child img{right:0}
+.readability .mini{width:195px;display:block;margin:auto}
+.readability .print{width:153px;margin:auto;box-shadow:none}
+.sizes .band,.sizes .band img{width:844px;height:390px}
+.sizes .band{height:101px}
+#board.sizes{width:1048px;padding:0 27px 24px}
+#board.sizes header{margin-bottom:12px}
+.sizes .marks strong{font-size:18px}
+.sizes .brand,.readability .brand{font-size:16px}
+.sizes h1,.readability h1{font-size:22px}
+.paired .mini{margin:9px auto 13px}
+.paired .narrow{margin:16px 0 9px}
+.paired .print{width:158px;margin:auto}
+.paired .pair{gap:9px}
+.paired .pair>div{width:175px}
+.paired .mini{width:174px}
+.paired .cell h2{font-size:18px;gap:7px}
+.paired .cell{padding-top:16px}
+nav button{padding:7px 9px}
+#styles button[data-value="knot"],#styles button[data-value="moon"],#styles button[data-value="beacon"],#styles button[data-value="seal-close"]{color:var(--accent)}
+@media(max-width:1050px){#gallery .plate{max-height:none}nav button{padding:5px 7px}}
+#actual{width:min(100%,1080px);min-width:0}
+#actual .rack{column-gap:4px;row-gap:12px;grid-template-columns:repeat(auto-fit,minmax(201px,1fr))}
+#actual .rack.narrow{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+#gallery:has(#actual){grid-template-columns:minmax(0,1fr)}
+#gallery .fullsize img{max-width:none;max-height:none}
+#actual .sublabel{font-size:15px;margin-top:17px;margin-bottom:12px}
+#actual .cell{padding:0;gap:8px;min-width:0}
+#actual .cell .code{font-size:17px}
+#actual .cell h2{font-size:17px;gap:9px}
+#actual .print{margin:0;width:144px}
+#actual .cell a{display:block}
+#actual .cell button{padding:0}
+#actual .cell button:hover{filter:brightness(1.08)}
+#actual .cell button:focus-visible{outline-offset:3px}
+#actual .cell button,#actual .cell a{margin:auto}
+@media(max-width:1070px){
+  #actual .rack:not(.narrow){grid-template-columns:repeat(auto-fit,minmax(161px,1fr))}
+  #actual .rack:not(.narrow) .fullsize>div{width:79px}
+  #actual .rack:not(.narrow) .fullsize>div:first-child img{left:-36px}
+  #actual .rack:not(.narrow) .fullsize>div:last-child img{right:-36px}
+}
+@media(max-width:900px){
+  #actual .cell h2,#actual .cell .code{font-size:14px}
+  #actual .sublabel {font-size:13px}
+  #actual .print{width:111px}
+}
+</style>
+</head>
+<body>
+<div id="board"></div>
+<main>
+<header><div class="group"><span class="brand">THE END</span><h1>通用卡背</h1></div>
+<div class="group"><a id="link" target="_blank" rel="noopener">进入战斗试配 ↗</a></div></header>
+<nav><div class="group" id="styles"></div><div class="group" id="views"></div></nav>
+<div id="gallery"></div>
+<footer>
+<span id="note"></span><div><button id="hold">按住看原版</button><a target="_blank" id="open">打开原图 ↗</a><a target="_blank" href="simplified.png">简化稿 ↗</a></div>
+</footer>
+</main>
+<script src="study.js"></script>
+<script>
+const {choices}=window.cardBackStudy;
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const finalists=['original','weave-inset','meridian-inset','stars-inset','seal'];
+const reduced=window.cardBackStudy.rounds[2];
+const order=['original','weave','weave-inset','knot','meridian','meridian-inset','moon','stars','stars-inset','beacon','seal','seal-close'];
+const label=k=>choices[k].code+' '+choices[k].name;
+const pic=(k,mode,cls)=>'<img class="'+cls+'" alt="'+label(k)+'" src="'+k+'-'+mode+'.png">';
+const title=(name,meta)=>'<header><div class="group"><span class="brand">THE END</span><h1>'+name+'</h1></div><span class="meta">'+meta+'</span></header>';
+const cell=(k,extra=true)=>'<div class="cell"><h2><span class="code">'+choices[k].code+'</span>'+choices[k].name+'</h2>'+
+ (extra?'<div class="meta">'+choices[k].note+'</div>':'')+pic(k,'card','print')+'</div>';
+const exact=(k,view)=>'<div class="fullsize">'+[0,1].map(()=>'<div>'+pic(k,view,'crop')+'</div>').join('')+'</div>';
+const nameTag=k=>'<div class="cell"><h2><span class="code">'+choices[k].code+'</span>'+choices[k].name+'</h2></div>';
+function board(id){
+    document.querySelector('main').remove();const el=$('board');el.className=id;
+    if(id==='readability'){
+        const series=(subtitle,css,body)=>'<div class="sublabel">'+subtitle+'</div><div class="rack '+css+'">'+reduced.map(body).join('')+'</div>';
+        el.innerHTML=title('通用卡背　·　小尺寸辨识','第 2 回合　 /　 左侧抽牌 1 张　 /　 右侧弃牌 6 张')+
+          '<div class="rack">'+reduced.map(nameTag).join('')+'</div>'+
+          series('模拟横屏　844 × 390　 /　 原尺寸截取','narrow',k=>exact(k,'phoneSpent'))+
+          series('桌面　1440 × 900　 /　 原尺寸截取','',k=>exact(k,'next'))+
+          series('整张卡背　 /　 同一手牌边框','',k=>pic(k,'card','print'));
+    }else if(id==='sizes'){
+        el.innerHTML=title('横屏手牌　·　实机局部','844 × 390　 /　 第 2 回合　 /　 同一手牌')+
+          reduced.map(k=>'<div class="marks"><div><span class="code">'+choices[k].code+'</span><strong>'+choices[k].name+'</strong></div><figure class="band">'+pic(k,'phoneSpent','bar')+'</figure></div>').join('');
+    }else if(id==='paired'){
+        el.classList.add('spacing');
+        el.innerHTML=title('卡背简化　·　前后对照','每组左为上一版，右为新稿　 /　 D2 只改牌堆取景')+
+          '<div class="rack">'+[1,2,3,4].map(i=>'<div class="pair">'+[finalists[i],reduced[i]].map(k=>
+          '<div>'+nameTag(k)+'<div class="narrow">'+exact(k,'phoneSpent')+'</div>'+pic(k,'stack','mini')+
+          pic(k,'card','print')+'</div>').join('')+'</div>').join('')+'</div>';
+    }else if(id==='proof'||id==='simplified'){
+        const group=id==='proof'?finalists:reduced;
+        el.innerHTML=title(id==='proof'?'通用卡背　·　四个方向':'通用卡背　·　简化主纹','首排为整张卡背　 /　 下排为实机牌堆放大')+
+        '<div class="rack">'+group.map(k=>cell(k)).join('')+'</div>'+
+        '<div class="sublabel">抽牌堆与弃牌堆　·　第 2 回合　 /　 1 张与 6 张</div>'+
+        '<div class="rack">'+group.map(k=>'<div class="cell" style="padding-top:8px">'+pic(k,'stack','mini')+'</div>').join('')+'</div>';
+    }else if(id==='spacing'){
+        el.innerHTML=title('主纹留边　·　两轮对照','每组左侧为初稿　 /　 右侧为留边版')+
+            '<div class="rack">'+['weave','meridian','stars'].map(k=>'<div class="pair">'+
+            [k,k+'-inset'].map(id=>'<div>'+cell(id,false)+pic(id,'stack','mini')+'</div>').join('')+'</div>').join('')+'</div>';
+    }else{
+        el.innerHTML=title('战斗实机　·　手牌与牌堆','同一场战斗　 /　 1440 × 900　 /　 左侧 6 张　 /　 右侧 3 张')+
+         finalists.map(k=>'<div class="marks"><div><span class="code">'+choices[k].code+'</span><strong>'+choices[k].name+'</strong></div><figure class="band">'+pic(k,'spent','bar')+'</figure></div>').join('');
+    }
+}
+const modes={readability:'原尺寸',paired:'简化前后',sizes:'横屏对照',spacing:'前两稿',card:'整卡',start:'开局',spent:'出三张',next:'次回合',phone:'横屏',phoneSpent:'横屏次回合'};
+const overview=mode=>['readability','paired','sizes','spacing'].includes(mode);
+function gallery(){
+   let key=order.includes(params.get('back'))?params.get('back'):'moon',mode=Object.hasOwn(modes,params.get('view'))?params.get('view'):'readability';
+   const liveURL=location.protocol==='file:'?'http://127.0.0.1:7469/':location.origin+'/';
+   const option=(id,value,title,click)=>{
+       const b=document.createElement('button');b.textContent=title;b.dataset.value=value;
+       b.onclick=click;$(id).append(b);
+   };
+   let previous=false;
+   function draw(k=key){
+      for(const b of document.querySelectorAll('button[data-value]'))
+          b.setAttribute('aria-pressed',b.dataset.value===mode||(!overview(mode)&&b.dataset.value===k));
+      const src=overview(mode)?mode+'.png':k+'-'+mode+'.png';
+      $('open').href=src;
+      $('link').href=liveURL+'play.html?back='+k;
+      $('hold').textContent=mode==='readability'?'按住看上一轮':'按住看原版';
+      $('hold').disabled=mode!=='readability'&&(overview(mode)||key==='original');
+      $('note').textContent=overview(mode)?'点上方编号看整卡与牌堆，选择镜头看实机。':label(k)+'　·　'+choices[k].note;
+      if(mode==='readability'){
+         const sample=document.createElement('div');sample.id='actual';sample.className='readability';
+         const group=previous?finalists:reduced;
+         const line=(caption,css,item)=>'<div class="sublabel">'+caption+'</div><div class="rack '+css+'">'+group.map(id=>
+           '<div class="cell"><button data-choice="'+id+'" aria-label="看 '+label(id)+' 整卡">'+item(id)+'</button></div>').join('')+'</div>';
+         sample.innerHTML=line('模拟横屏　844 × 390　 /　 卡背图案约 23 px 宽','narrow',
+           id=>nameTag(id)+exact(id,'phoneSpent'))+
+           line('桌面　1440 × 900　 /　 卡背图案约 53 px 宽','',id=>exact(id,'next'))+
+           line('整卡　/　点击看大图','',id=>pic(id,'card','print'));
+         sample.querySelectorAll('[data-choice]').forEach(button=>button.onclick=()=>{
+             key=button.dataset.choice;mode='card';draw();
+         });
+         $('gallery').replaceChildren(sample);
+         $('note').textContent='按游戏画布原尺寸显示。两边分别为抽牌 1 张、弃牌 6 张。';
+      }else if(mode==='card'){
+         $('gallery').innerHTML='<div class="sheet"><figure>'+pic(k,'card','print')+
+           '<figcaption>整张卡背</figcaption></figure><figure>'+pic(k,'stack','mini')+
+           '<figcaption>第 2 回合　·　牌堆放大</figcaption></figure></div>';
+      }else{
+         const link=document.createElement('a');link.href=src;link.target='_blank';link.rel='noopener';
+         const image=new Image();image.src=src;image.alt=overview(mode)?modes[mode]:label(k)+' '+modes[mode];
+         if(overview(mode))image.className='plate';
+         link.append(image);$('gallery').replaceChildren(link);
+      }
+   }
+   for(const k of order) option('styles',k,choices[k].code,()=>{
+       key=k;if(overview(mode))mode='card';draw();
+   });
+   for(const [v,label] of Object.entries(modes))option('views',v,label,()=>{mode=v;draw()});
+   function flip(held){previous=held;draw(held?'original':key)}
+   $('hold').onpointerdown=e=>{$('hold').setPointerCapture(e.pointerId);flip(true)};
+   $('hold').onlostpointercapture=()=>flip(false);
+   $('hold').onkeydown=e=>{if(e.key===' ')flip(true)};
+   $('hold').onkeyup=()=>flip(false);
+   window.onkeydown=e=>{
+       if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+       e.preventDefault();
+       const styles=['ArrowLeft','ArrowRight'].includes(e.key),seq=styles?order:Object.keys(modes);
+       const delta=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1;
+       const next=seq[(seq.indexOf(styles?key:mode)+delta+seq.length)%seq.length];
+       document.querySelector('[data-value="'+next+'"]').click();
+   };
+   draw();
+}
+if(params.get('board'))board(params.get('board'));else gallery();
+</script>
+</body>
+</html>

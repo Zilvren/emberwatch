@@ -1,3 +1,4 @@
+import { activeEffects } from '../../core/state/SuitState';
 import { inkColor, pigment } from '../Palette';
 import { _decorator, Color, Component, Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import { applySerifFont } from '../cards/CardFaceAssets';
@@ -103,7 +104,7 @@ export class EnemyIntent extends Component {
     }
 
     private renderEncounter(enemy: EnemyView, game: GameReadModel): void {
-        const suit = game.battle?.suit;
+        const suit = activeEffects(game.battle);
         const total = suit ? suitIncomingDamage(suit, enemy) : intentDamage(enemy);
         const attack = String(total);
         const intent = encounterIntent(enemy);
@@ -187,6 +188,7 @@ export class EnemyIntent extends Component {
     }
 
     onEnable(): void {
+        this.node.on('control-key-focus', (focused: boolean) => focused ? this.showHint() : this.hideHint(), this);
         this.node.on(Node.EventType.MOUSE_ENTER, this.showHint, this);
         this.node.on(Node.EventType.MOUSE_LEAVE, this.hideHint, this);
         this.node.on(Node.EventType.TOUCH_START, this.showHint, this);

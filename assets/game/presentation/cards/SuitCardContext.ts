@@ -1,3 +1,4 @@
+import { activeEffects } from '../../core/state/SuitState';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { CombatCard } from '../../core/RulesTypes';
 import { battleEnemies } from '../../core/queries/BattleQueries';
@@ -9,7 +10,7 @@ export function suitPileContext(
     game: GameReadModel,
     entry?: Readonly<CombatCard>
 ): SuitFaceContext | undefined {
-    const turn = game.battle?.suit?.turn;
+    const turn = activeEffects(game.battle)?.turn;
     if (!turn || !entry) return undefined;
     return {
         current: turn.dye[entry.id],
@@ -25,18 +26,19 @@ export function suitHandContext(
     slot?: number
 ): SuitFaceContext | undefined {
     const b = game.battle;
-    if (!b?.suit) return undefined;
+    const effects = activeEffects(b);
+    if (!b || !effects) return undefined;
     const preview = game.suitPreview(entry, slot);
     if (!preview) return undefined;
     const ctx: SuitFaceContext = {
         preview,
         temporary: entry.temporary,
         hint: encounterCardHint(b, entry),
-        locked: b.suit.turn.locked,
-        gamble: b.suit.gamble,
-        retained: b.suit.turn.retained.indexOf(entry.id) >= 0,
-        colors: b.suit.turn.colors.length,
-        history: b.suit.history.length,
+        locked: effects.turn.locked,
+        gamble: effects.gamble,
+        retained: effects.turn.retained.indexOf(entry.id) >= 0,
+        colors: effects.turn.colors.length,
+        history: effects.history.length,
     };
     if (b.companions?.length && (preview.totalDamage || preview.all || preview.target)) {
         const targets: string[] = [],

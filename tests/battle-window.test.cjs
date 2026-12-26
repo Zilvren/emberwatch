@@ -123,19 +123,31 @@ test('both native health meters share a baseline, track dimensions and centered 
     }
 });
 
-test('battle controls bind the actual hand atlas, both live energy values and native stack anchors', () => {
-    const controls = graph.find(c => c.cardAtlas && c.flame && c.piles);
+test('battle controls bind one live stamina value and the same blue gauge as the cards', () => {
+    const controls = graph.find(c => c.cardAtlas && c.staminaFill && c.piles);
     const hand = handPrefab.find(c => c.rarityAtlas);
     assert.deepEqual(controls.cardAtlas, hand.rarityAtlas);
     const owner = ref => graph[graph[ref.__id__].node.__id__];
-    assert.equal(owner(controls.flame)._name, 'StaminaSeal');
-    for (const [ref, key, format] of [
-        [controls.stamina, 'battle/stamina-value', '{value}'],
-        [controls.maximum, 'battle/stamina-maximum', '/{value}'],
-    ]) {
-        const bindings = owner(ref)._components.map(r => graph[r.__id__]);
-        assert.ok(bindings.some(item => item.key === key && item.format === format));
+    const gauge = child(battle, 'StaminaGauge');
+    const back = child(gauge, 'StaminaSeal');
+    const fill = graph[controls.staminaFill.__id__];
+    assert.equal(owner(controls.staminaFill)._name, 'StaminaFill');
+    assert.deepEqual(size(back), size(owner(controls.staminaFill)));
+    assert.deepEqual([fill._type, fill._fillType, fill._fillStart], [3, 1, 0]);
+    const base = back._components.map(r => graph[r.__id__]).find(c => c.__type__ === 'cc.Sprite');
+    assert.deepEqual(base._spriteFrame, fill._spriteFrame);
+    const source = JSON.parse(readFileSync(resolve(__dirname, '../assets/ashen-labyrinth/interface/stamina-seal.png.meta')));
+    assert.equal(fill._spriteFrame.__uuid__, source.subMetas.f9941.uuid);
+    for (const name of ['HandCard', 'SelectableCard', 'RewardCard']) {
+        const cards = JSON.parse(readFileSync(resolve(__dirname, '../assets/prefabs/cards/' + name + '.prefab')));
+        assert.deepEqual(cards.find(c => c.costSeal).costSeal, fill._spriteFrame);
     }
+    const bindings = owner(controls.stamina)._components.map(r => graph[r.__id__]);
+    assert.ok(bindings.some(c => c.key === 'battle/stamina-value' && c.format === '{value}'));
+    assert.equal(graph.some(c => c.key === 'battle/stamina-maximum'), false);
+    assert.equal(owner(controls.stamina)._lpos.x, 0);
+    assert.ok(gauge._children.findIndex(r => r.__id__ === fill.node.__id__) <
+        gauge._children.findIndex(r => graph[r.__id__] === owner(controls.stamina)));
     assert.equal(owner(controls.endTurn), child(battle, 'end-turn'));
     assert.equal(controls.piles.length, 2);
     for (const [index, name] of ['drawPile', 'discardPile'].entries()) {

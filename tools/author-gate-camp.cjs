@@ -156,7 +156,7 @@ function campScreen() {
     saveCampPrefab(g);
 }
 
-// C3-01. The silhouette is temporary, and the three spare frames have no actions.
+// C3-01. Two playable professions. The warrior frame is bound from the native sculpt atlas at runtime.
 function classScreen() {
     const key='camp-class', name=campPages[key], role=layout.magician;
     const g=prefab(pageFile(name), name, key);
@@ -198,11 +198,15 @@ function classScreen() {
     ink(roster);
     const selected=click(roster,'camp-class-magician',-151,0,90,90);
     paintedProp(g,selected,'Portrait',role.figure,720,450,86,86,'ffffff');
+    const warrior=click(roster,'camp-class-warrior',-50,0,90,90);
+    const portrait=g.node('Portrait',warrior,0,0,86,86);
+    g.component(portrait,'cc.Sprite',{...N.cleanComponent(N.spriteTemplate),_spriteFrame:null,
+        _sizeMode:0,_type:0,_customMaterial:null,_color:N.color('ffffff')});
     const confirm=click(page,'camp-class-confirm',546,-365,248,76);
     ink(confirm);
     caption(confirm,text(confirm,'Caption','确 认 职 业',-36,0,168,30,1,'fff0ce'));
     g.component(page,N.script('ButtonFocusGroup'),{backAction:'camp-back',initialButton:N.ref(confirm),
-        buttons:[back,relic,selected,confirm].map(N.ref)});
+        buttons:[back,relic,selected,warrior,confirm].map(N.ref)});
     const close=click(g.root,'camp-class-dismiss',0,0,1440,900);
     ink(close);
     text(close,'Title','',0,80,530,29,1,'edd19a');

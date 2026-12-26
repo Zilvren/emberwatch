@@ -3,7 +3,6 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import directories from '../../../config/catalogs/media-directories.json';
 import sound from '../../../config/presentation/sound.json';
 import type { GameAudio } from './GameAudio';
-import { dieClips } from './DieRollAudio';
 
 type SoundKind = Parameters<GameAudio['play']>[0];
 type ToneKind = keyof typeof sound.tones;
@@ -101,8 +100,6 @@ export class NativeGameAudio {
     private readonly fades = new Map<number, ReturnType<typeof setInterval>>();
     private readonly preloads = new Map<string, Promise<boolean>>();
     private readonly tonePaths = new Map<ToneKind, string>();
-    private dieQuiet = false;
-    private readonly diePaths = new Map<number, string>();
     private readonly runs = {
         draw: { last: -Infinity, count: 0 },
         discard: { last: -Infinity, count: 0 },
@@ -110,18 +107,6 @@ export class NativeGameAudio {
 
     readonly labyrinth = {
         update: (game: GameReadModel, restoring: boolean) => this.updateLabyrinth(game, restoring),
-        playDieContact: (index: number) => {
-            const path = this.diePaths.get(index);
-            if (path && this.audible && this.score === 'battle' && !this.camp) {
-                this.start(path, false, sound.mix[dieClips[index]]);
-            }
-        },
-        setDieQuiet: (quiet: boolean) => {
-            this.dieQuiet = quiet;
-            if (this.track?.kind !== 'battle' || this.requested !== 'battle') return;
-            this.fade(this.track.id, quiet ? 0 : sound.mix.battle,
-                quiet ? sound.mix.dieFadeOut : sound.mix.dieFadeIn);
-        },
     };
 
     listenForActivation(): void {
@@ -130,11 +115,7 @@ export class NativeGameAudio {
         game.on(Game.EVENT_SHOW, this.show);
         void this.preload(this.resourcePath(sound.campfire.file));
         for (const key of Object.keys(sound.files) as (keyof typeof sound.files)[]) {
-            const path = this.resourcePath(sound.files[key]);
-            const index = dieClips.findIndex(clip => clip === key);
-            void this.preload(path).then(ready => {
-                if (ready && index >= 0) this.diePaths.set(index, path);
-            });
+            void this.preload(this.resourcePath(sound.files[key]));
         }
         for (const kind of Object.keys(sound.tones) as ToneKind[]) {
             void this.preload(this.tonePath(kind));
@@ -203,7 +184,7 @@ export class NativeGameAudio {
             }
         }
         this.sync();
-        if (entered && battle && !restoring && sound.arrivals.indexOf(battle.enemy) >= 0) {
+        if (entered && battle && !restoring && sound.arrivals.some(id => id === battle.enemy)) {
             void this.playEffect(this.resourcePath(sound.files.moth), sound.mix.moth);
         }
     }
@@ -303,8 +284,7 @@ export class NativeGameAudio {
             this.track = { kind: desired, id };
             this.fade(
                 id,
-                desired === 'campfire' ? sound.campfire.volume :
-                    desired === 'battle' && this.dieQuiet ? 0 : sound.mix[desired],
+                desired === 'campfire' ? sound.campfire.volume : sound.mix[desired],
                 desired === 'campfire' ? sound.campfire.fadeIn : sound.mix.crossfade
             );
         });

@@ -45,6 +45,8 @@ export interface FistBattle {
 
 export interface Battle extends BattleEnemy {
     suit?: SuitBattleState;
+    /** Pending printed-card effects on a deck without the magician's innate die. */
+    cardEffects?: SuitBattleState;
     stamina: number;
     maxStamina: number;
     companions?: BattleEnemy[];
@@ -74,6 +76,8 @@ export interface CalmBattle {
     applied: number;
     limit: number;
     deferred: 'scheduled' | 'extra-turn' | null;
+    /** Extra player turns already taken while current opponents kept their intent. */
+    skippedEnemyTurns?: number;
     freeSkill: boolean;
     calibrated: boolean;
     spent: number;

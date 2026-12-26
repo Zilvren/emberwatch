@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<base href="../../../../output/designs/ui/card-backs/counterforms/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE END · 卡背结构第二轮</title>
+<style>
+:root{color-scheme:dark;--bg:#101723;--ink:#f4e9d6;--sub:#abb9ca;--gold:#e1be89;--line:#796249}
+*{box-sizing:border-box}
+body{background:var(--bg);margin:0;font:15px/1.6 "Microsoft YaHei",sans-serif;color:var(--ink)}
+button,a{font:inherit;cursor:pointer;text-decoration:none;color:var(--sub);touch-action:manipulation}
+button{background:none;border-radius:4px;border:1px solid #454b54;padding:6px 14px}
+button:hover,a:hover{color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button[aria-pressed=true]{border-color:var(--line);color:var(--gold);background:#292623}
+main{margin:0 auto;max-width:1440px;padding:0 2.6vw 20px}
+header,footer,nav,.group{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1,h2{font:600 24px "Source Han Serif SC","SimSun",serif;letter-spacing:.09em}
+h2{font-size:19px}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font:19px Georgia,serif;letter-spacing:.2em;color:var(--gold);border-right:1px solid var(--line);padding-right:20px;margin-right:6px}
+.sub,.reading,footer{color:var(--sub)}
+nav{margin-top:16px}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;text-align:center;margin:18px auto}
+article{min-width:0}
+article+article{border-left:1px solid #364152}
+h2 b{font:22px Georgia,serif;color:var(--gold);letter-spacing:.06em;margin-right:12px}
+.reading{font-size:15px;min-height:1.6em;margin:5px 0 12px}
+.art{position:relative;display:block;width:min(93%,290px);margin:0 auto;perspective:1000px}
+.art a{display:block}
+.art img{display:block;width:100%;height:auto}
+.mark{opacity:0;pointer-events:none;position:absolute;width:95.176%!important;left:2.412%;top:2.108%;height:95.784%!important}
+.surface,.mark{transition:transform .36s ease,opacity .18s ease}
+.turn .art img{transform:rotate(180deg)}
+.reveal .mark{opacity:.75}
+.mono .surface{filter:grayscale(1)}
+.strip{display:flex;justify-content:center;align-items:center;gap:24px;padding:16px 0 0}
+.strip .art{margin:0;width:54px}
+.strip .art+.art{width:23px}
+footer{font-size:14px;padding:14px 0;border-top:1px solid #384659}
+footer a{color:var(--gold)}
+#proof{width:1380px;max-width:none;padding:0 32px 16px}
+#proof #grid{margin-top:22px}
+#proof footer{border-top:1px solid #37404b}
+#proof .art{cursor:default}
+#proof .reading{font-size:16px}
+.neutral .name,.neutral .reading{display:none}
+.neutral h2{margin-bottom:13px}
+.neutral h2 b{margin-right:0}
+.reveal .name{display:inline}
+.reveal .reading{display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:980px){
+  main{padding:0 12px 16px}header,footer{padding:10px 0}nav{margin-top:10px}
+  #grid{gap:6px;margin:12px auto}
+  .group,nav{gap:6px}h1{font-size:19px}.brand{font-size:16px}h2,h2 b{font-size:16px}
+  h2 b{margin-right:7px}button,.reading,body,footer{font-size:12px}button{padding:4px 8px}
+  .strip{gap:13px;padding-top:9px}
+}
+@media(max-height:500px) and (min-width:620px){
+  header{padding:6px 0}nav{margin-top:5px}
+  .art{width:min(76%,30vh)}
+  .strip .art{width:39px}
+  .strip .art+.art{width:23px}
+  #grid{margin:6px auto}.reading{margin:0 0 3px;font-size:11px}
+  footer{padding:7px 0}
+}
+@media(min-width:981px) and (max-height:825px){
+ main .art{width:min(86%,33vh)}main header{padding:11px 0}main .strip{padding-top:7px}
+ main nav{margin-top:10px}main #grid{margin:11px 0}main .reading{margin:5px 0}
+}
+@media(min-width:620px) and (max-height:540px){
+ main{padding-bottom:0}main .art{width:min(72%,28vh)}main .strip .art{width:39px}main .strip .art+.art{width:23px}
+ main .strip{padding-top:4px}main .reading{margin:0 0 3px;font-size:11px}
+ main header{padding:5px 0}main nav{margin-top:4px}main .neutral h2{margin-bottom:3px}
+ main #grid{margin:5px auto}main footer{padding:4px 0}main.neutral h2{margin-bottom:5px}
+}
+@media(max-width:620px){
+  #grid{grid-template-columns:repeat(2,1fr);row-gap:20px}
+  article:nth-child(3){border:0}.brand{display:none}nav .sub,header .sub{display:none}
+  .group{flex-wrap:nowrap}h2 b{margin-right:5px}
+}
+</style>
+</head>
+<body>
+<main class="neutral">
+<header><div class="group"><span class="brand">THE END</span><h1>卡背构图　/　第二轮</h1></div><span class="sub">双头对称　·　正负形　 /　 未选稿</span></header>
+<nav><span class="sub">先看轮廓，再找藏在纸底里的形状。</span>
+<div class="group"><button id="show">显示读法</button><button id="hint">标出负形</button><button id="rotate">旋转 180°</button><button id="gray">灰度</button></div></nav>
+<div id="grid"></div>
+<footer><p id="foot">缩略图仅比较背纹，点击大图查看细节。</p><div class="group"><a href="neutral.png" target="_blank">无提示图</a>　<a href="proof.png" target="_blank">构图对照</a>　<a href="key.png" target="_blank">负形说明</a></div></footer>
+</main>
+<script src="counterforms.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const mode=new URLSearchParams(location.search).get('print'),root=document.querySelector('main');
+const art=(p,small=false)=>{
+ const src=p.id+'-card.png';
+ const pair='<img class="surface" src="'+src+'" alt="'+p.code+' 号草图"><img class="mark" src="'+p.id+'-key.png" alt="">';
+ return '<div class="art">'+(small?pair:'<a href="'+src+'" target="_blank" rel="noopener">'+pair+'</a>')+'</div>';
+};
+for(const p of window.deckPrints.pairs){
+ const el=document.createElement('article');
+ el.innerHTML='<h2><b>'+p.code+'</b><span class="name">'+p.title+'</span></h2>'+
+   '<div class="reading">'+p.first+'　/　'+p.second+'</div>'+art(p)+
+   '<div class="strip">'+art(p,true)+art(p,true)+'</div>';
+ $('grid').append(el);
+}
+if(['neutral','proof','key'].includes(mode)){
+ root.id='proof';root.querySelector('nav').remove();document.querySelector('footer .group').remove();
+ root.classList.toggle('neutral',mode==='neutral');
+ root.classList.toggle('reveal',mode==='key');
+ $('foot').textContent=mode==='key'?'暖色只用来标示藏在纸底里的形状。':'同一牌框和色板　 /　 下面两张分别缩到 54 px 和 23 px 宽';
+}else{
+ const toggle=(id,flag,on,off,flip=false)=>{
+    const el=$(id);el.setAttribute('aria-pressed','false');
+    el.onclick=()=>{
+      const active=el.getAttribute('aria-pressed')!=='true';
+      el.setAttribute('aria-pressed',active);el.textContent=active?off:on;root.classList.toggle(flag,flip?!active:active);
+      $('foot').textContent=root.classList.contains('reveal')?'暖色只用来标示藏在纸底里的形状。':'缩略图仅比较背纹，点击大图查看细节。';
+    }
+ };
+ toggle('show','neutral','显示读法','隐藏读法',true);toggle('hint','reveal','标出负形','隐藏负形');
+ toggle('rotate','turn','旋转 180°','复位');toggle('gray','mono','灰度','彩色');
+}
+</script>
+</body></html>

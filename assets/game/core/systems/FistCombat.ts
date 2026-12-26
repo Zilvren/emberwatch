@@ -1,4 +1,5 @@
 import { FIST_TARGET_COUNT } from '../content/CardTypes';
+import { availableTo } from '../content/Professions';
 import { fetchNames, moveNames } from '../content/CardText';
 import { FIST_RECOVERY, TEMPORARY_FIST_RECOVERY, type CardDefinition } from '../content/CardCatalog';
 import limits from '../../../config/gameplay/limits.json';
@@ -18,7 +19,7 @@ const say = phrases('FistCombat');
 
 export class FistCombat {
     constructor(
-        private readonly state: Pick<CombatState, 'fistUnlocks'>,
+        private readonly state: Pick<CombatState, 'fistUnlocks' | 'profession'>,
         private readonly content: Pick<CardSet, 'cards' | 'fist'>,
         private readonly random: Random,
         private readonly newId: (prefix: string) => string
@@ -136,9 +137,12 @@ export class FistCombat {
         const combo = this.advanceCombo(battle, move, handLimit);
         if (move && !card.temporary && progress.lastPlayed && hasLivingEnemy(battle)) {
             if (this.content.cards[progress.lastPlayed.kind].fist) {
-                const options = this.random.shuffle(limits.fist.discovery as FistMove[]).slice(0, limits.combat.comboChoices)
+                const choices = (limits.fist.discovery as FistMove[]).filter(move =>
+                    !battle.encounter || !this.state.profession ||
+                    availableTo(this.content.cards[this.content.fist!.moves[move]], this.state.profession));
+                const options = this.random.shuffle(choices).slice(0, limits.combat.comboChoices)
                     .map((item) => fistTemporaryKind(this.content.fist!.moves[item]));
-                battle.cardChoice = { mode: 'fist-discovery', ids: options };
+                if (options.length) battle.cardChoice = { mode: 'fist-discovery', ids: options };
             } else {
                 const options = this.ownedChoices(battle);
                 if (options.length) battle.cardChoice = { mode: 'deck-discovery', ids: options };
@@ -187,7 +191,9 @@ export class FistCombat {
         finisher.kind = fistTemporaryKind(kind);
         progress.finisherId = finisher.id;
         const unlocked = this.state.fistUnlocks ??= [];
-        if (unlocked.indexOf(kind) < 0) {
+        // A combo can generate its temporary move. Only an eligible permanent card enters rewards.
+        if (unlocked.indexOf(kind) < 0 && (!battle.encounter || !this.state.profession ||
+            availableTo(this.content.cards[kind], this.state.profession))) {
             unlocked.push(kind);
             progress.unlockedHere.push(kind);
         }

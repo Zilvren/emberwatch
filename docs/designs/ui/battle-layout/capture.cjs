@@ -7,7 +7,7 @@ const {once} = require('node:events');
 const {chromium} = require('playwright');
 const {servePreview} = require('../../../../tools/serve-preview.cjs');
 
-function review({pair, roll}) {
+function review({pair}) {
     const director = cc.director.getScene().getComponentInChildren('GameDirector');
     const renderer = director.renderer;
     const battle = renderer.shoulder;
@@ -52,7 +52,6 @@ function review({pair, roll}) {
         });
         output[id] = draw();
     }
-    if (roll && !renderer.presentingDie) throw Error('Missing center die');
     return output;
 }
 
@@ -65,29 +64,11 @@ async function run(page,base,pair){
     await page.goto(base+'/?seed=1&save=off&preview=encounter&enemy=s01'+(pair?'&partner=s02':''));
     await ready(1);
     const hit=await page.evaluate(()=>__emberUI.snapshot().hits.find(h=>h.enabled&&h.id==='end-turn'));
-    if(pair) await page.evaluate(()=>cc.game.pause());
     await page.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2);
     await page.mouse.move(700,595);
-    if(pair){
-        await page.evaluate(()=>{
-            const r=cc.director.getScene().getComponentInChildren('GameDirector').renderer;
-            for(let n=0;n<260;n++){
-                cc.director.tick(.02);
-                if (r.presentingDie && r.dieRoll.elapsed>=.38) return;
-            }
-            throw Error('Roll not reached');
-        });
-        const shots = await page.evaluate(review, {pair,roll:true});
-        save(shots,'roll');
-        // Start a fresh encounter so the comparison hasn't moved any resting anchors.
-        await page.reload();
-        await ready(1);
-        await page.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2);
-        await page.mouse.move(700,595);
-    }
     await ready(2);
     await page.evaluate(()=>cc.game.pause());
-    save(await page.evaluate(review,{pair,roll:false}),pair?'pair':'single');
+    save(await page.evaluate(review,{pair}),pair?'pair':'single');
 }
 function save(shots,phase) {
     for (const [key,bytes] of Object.entries(shots))

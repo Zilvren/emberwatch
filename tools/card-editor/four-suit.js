@@ -1,438 +1,466 @@
-'use strict';
+import { SUIT_STATS, SUITS, printSuitCard } from '/shared/suit-cards.js';
+import { ui, work, mutate, copy } from './workshop.js';
+import {
+    $,
+    esc,
+    icon,
+    btn,
+    item,
+    action,
+    disabled,
+    selected,
+    tabs,
+    search,
+    num,
+    select,
+    textField,
+    toggle,
+    grid,
+    sect,
+    note,
+    link,
+    optionList,
+    empty,
+    modal,
+} from './forms.js';
+import { instrument, selectCard, current } from './cards.js';
+import { face, grades, picture, suitPicture, professionTabs } from './faces.js';
+import {
+    ownerField,
+    ownerName,
+    suitOptions as suits,
+    suitKey as color,
+    inGroup as belongs,
+    cardRows as everyCard,
+    inRewardPool,
+    cardCount,
+    deckCount,
+    careerRewards,
+    followCard,
+} from './card-ownership.js';
+import { isSharedCard, isProfession } from '/shared/professions.js';
 
-const $ = (id) => document.getElementById(id);
-const modes = { cards: 'four-suit-cards', enemies: 'suit-enemies', journey: 'suit-expedition' };
-const labels = {
-    cost: '体力',
+export const labels = {
+    cost: '体力费用',
     damage: '伤害',
-    hits: '段数',
+    hits: '攻击段数',
     block: '格挡',
     draw: '抽牌',
-    boost: '强化数值',
-    bonus: '额外收益',
-    next: '下回合收益',
+    boost: '强化值',
+    bonus: '额外数值',
+    next: '下回合',
     weak: '虚弱',
     vulnerable: '易伤',
     dye: '染牌张数',
     energy: '回复体力',
-    chips: '筹码收入',
+    chips: '获得筹码',
     stake: '定额下注',
-    odds: '单色返还倍率',
-    dualOdds: '双色返还倍率',
-    debt: '预支还款',
-    hp: '生命值',
-    supplies: '物资奖励',
-    startingHealth: '主角生命上限',
-    initialSupplies: '初始物资',
-    recovery: '营火恢复',
-    emergencyStamina: '紧急档体力',
-    lowEntryBonus: '低投入档额外体力',
-    lowBonusInterval: '额外体力间隔',
-    vulnerablePercent: '易伤后伤害百分比',
-    rareOffer: '金牌出现率',
-    bossRareChance: '首领战金牌出现率',
-    shell: '薄壳',
-    armor: '护甲',
-    armorCap: '护甲上限',
+    odds: '单色倍率',
+    dualOdds: '双色倍率',
     reduction: '减伤',
-    bite: '补咬',
-    blast: '爆炸',
-    reward: '收益',
-    penalty: '追加伤害',
-    barDamage: '撞闩追加伤害',
-    barCap: '每回合撞闩次数',
-    strength: '力量',
-    strengthCap: '力量上限',
-    echoDamage: '回声追击',
-    guards: '格挡次数',
-    shave: '削减格挡',
-    gaps: '裂缝',
-    nails: '钉子数量',
-    marks: '标记数',
-    pounce: '追击',
-    shot: '射击',
-    earlyHit: '提前攻击',
-    followUp: '追击值',
-    fee: '额外体力',
-    turns: '回合数',
-    position: '位置',
-    slot: '手牌位置',
-    locks: '锁环数',
-    threshold: '触发阈值',
-    length: '记忆张数',
-    armorPercent: '护甲转化比例',
-    spike: '地刺伤害',
-    leftSlot: '左刺位置',
-    rightSlot: '右刺位置',
-    weightCap: '砝码上限',
-    smelt: '熔铸需求',
-    blockPerEcho: '回声所需格挡',
-    tunedBlock: '调音后格挡',
-    echoCap: '回声上限',
-    occupiedCap: '封格上限',
-    start: '起点',
-    size: '格数',
-    damageGoal: '攻击目标',
-    blockGoal: '格挡目标',
-    bonusCap: '加伤上限',
-    limit: '次数上限',
+    debt: '预支还款',
+    type: '类别',
+    rank: '牌阶',
+    rarity: '稀有度',
+    starter: '起手张数',
+    upText: '升级说明',
+    name: '名称',
+    text: '规则说明',
+    suit: '花色',
+    all: '全体目标',
+    target: '指定目标',
+    exhaust: '消耗',
+    code: '编号',
 };
-const ranks = { basic: '基础', common: '白', rare: '蓝', scarce: '金' };
 const types = { attack: '攻击', skill: '技能', power: '能力', joker: '双面' };
-const tiers = { s: '普通', e: '精英', b: '首领' };
-const symbols = ['♠', '♦', '♣', '♥'];
-const illustrations = new Map();
-const symbol = (code) =>
-    code === 'B1' || code === 'B2'
-        ? '无花色'
-        : code === 'B3'
-          ? '♠'
-          : code === 'B4'
-            ? '♣'
-            : symbols[Math.floor((Number(code) - 1) / 18)];
-const clone = (value) => JSON.parse(JSON.stringify(value));
-let original,
-    draft,
-    items = [],
-    current,
-    mode = 'cards',
-    busy = false;
-
-function cell(tag, value) {
-    const el = document.createElement(tag);
-    el.textContent = value;
-    return el;
-}
-async function request(endpoint, method = 'GET', data) {
-    const response = await fetch('/api/four-suit' + endpoint, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: data ? JSON.stringify(data) : undefined,
-        cache: 'no-store',
-    });
-    const value = await response.json();
-    if (!response.ok) throw new Error(value.error || '没有收到工坊回应');
-    return value;
-}
-function changes() {
-    const changed = {};
-    for (const key of Object.keys(draft ?? {})) {
-        if (JSON.stringify(draft[key].catalog) !== JSON.stringify(original[key].catalog))
-            changed[key] = draft[key];
-    }
-    return changed;
-}
-function changed(item) {
-    return item.groups.some((g) => JSON.stringify(g.before) !== JSON.stringify(g.values));
-}
-function updateStatus() {
-    const n = Object.keys(changes()).length;
-    $('state').textContent = busy ? '处理中…' : n ? n + ' 张数据表有修改' : '与项目一致';
-    $('save').disabled = busy || !n || Object.values(draft).some((x) => x.readOnly);
-    $('reset').disabled = busy || !changed(current);
-    $('preview').disabled = busy;
-    for (const el of $('list').children)
-        el.classList.toggle('active-change', changed(items[Number(el.dataset.i)]));
-}
-function group(key, index) {
-    const take = (src) => {
-        const data = src[key].catalog;
-        return key === modes.enemies
-            ? data.enemies[index]
-            : key === 'suit-traits'
-              ? data.traits[index]
-              : key === modes.cards
-                ? data[index]
-                : data;
-    };
-    return { values: take(draft), before: take(original) };
-}
-function selectMode(key, index = 0) {
-    mode = key;
-    $('search').value = '';
-    $('suit').hidden = key !== 'cards';
-    $('suit').value = '';
-    $('type').hidden = $('search').hidden = key === 'journey';
-    const categories = key === 'cards' ? types : tiers;
-    $('type').replaceChildren(
-        new Option('全部类型', ''),
-        ...Object.entries(categories).map(([k, v]) => new Option(v, k))
+const ranks = { basic: '基础', ...grades };
+const catalog = () => work.data['four-suit-cards'];
+const index = () =>
+    Math.max(
+        0,
+        catalog().findIndex((c) => c.code === ui.suitCode)
     );
-    document
-        .querySelectorAll('nav button')
-        .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === key)));
-    const table = draft[modes[key]].catalog;
-    if (key === 'cards')
-        items = table.map((x, i) => ({
-            id: x.code,
-            name: x.name,
-            type: x.type,
-            rank: ranks[x.rarity],
-            suit: x.suit === null ? '无花色' : x.suit ?? symbol(x.code),
-            groups: [group(modes.cards, i)],
-        }));
-    else if (key === 'enemies')
-        items = Object.entries(table.enemies).map(([id, x]) => ({
-            id,
-            name: x.title,
-            type: id[0],
-            groups: [group(modes.enemies, id), group('suit-traits', id)],
-        }));
-    else items = [{ id: '旅程', name: '主角与探索', groups: [group(modes.journey)] }];
-    select(items[index] ?? items[0]);
-    $('list').scrollTop = 0;
+const card = () => catalog()[index()];
+const path = () => 'four-suit-cards.' + index() + '.';
+const changed = (row, i) => JSON.stringify(work.base['four-suit-cards'][i]) !== JSON.stringify(row);
+export const countOf = (row) =>
+    Array.isArray(row.starter) ? row.starter.reduce((n, v) => n + (v || 0), 0) : row.starter;
+export function professionSearch() {
+    return catalog().map((r) => ({
+        page: 'profession',
+        key: r.code,
+        group: ownerName(r),
+        title: r.name,
+        symbol: 'cards',
+        tags: [
+            r.text,
+            r.upText,
+            types[r.type],
+            ranks[r.rarity],
+            suits[color(r)],
+            'suit_' + r.code.toLowerCase(),
+        ].join(' '),
+    }));
+}
+const active = () => (ui.page === 'profession' ? card() : current());
+const typesForCatalog = { ...types, equip: '武器', supply: '物资', other: '其他' };
+const kindOf = (r) =>
+    r.type ??
+    (r.role === 'supply'
+        ? 'supply'
+        : ({
+              damage: 'attack',
+              skill: 'skill',
+              power: 'power',
+              equip: 'equip',
+              heal: 'skill',
+              block: 'skill',
+              draw: 'skill',
+          }[r.effect?.type] ?? 'other'));
+function visible() {
+    const q = ui.suitQuery.trim().toLowerCase();
+    return everyCard().filter(
+        (r) =>
+            (ui.suitGroup === 'all' || belongs(r, ui.suitGroup)) &&
+            (!ui.suitType || kindOf(r) === ui.suitType) &&
+            (!ui.suitGrade || (r.rarity ?? 'basic') === ui.suitGrade) &&
+            (!ui.suitFilter || color(r) === ui.suitFilter) &&
+            (ui.suitScope === 'all' ||
+                (ui.suitScope === 'dirty'
+                    ? r.code
+                        ? changed(r, catalog().indexOf(r))
+                        : JSON.stringify(r) !==
+                          JSON.stringify(work.base.cards.cards.find((b) => b.id === r.id))
+                    : ui.suitScope === 'start'
+                      ? cardCount(r) > 0
+                      : inRewardPool(r))) &&
+            [
+                r.name,
+                r.code,
+                r.id,
+                r.tag,
+                r.summary,
+                r.text,
+                r.upText,
+                ownerName(r),
+                suits[color(r)],
+                isSharedCard(r)
+                    ? '共用 共有 ' +
+                      ['magician', 'warrior']
+                          .map((key) => work.data['camp-presentation'][key].name)
+                          .join(' ')
+                    : '',
+                r.code ? 'suit_' + String(r.code).toLowerCase() : '',
+            ]
+                .join(' ')
+                .toLowerCase()
+                .includes(q)
+    );
 }
 function list() {
-    const needle = $('search').value.toLocaleLowerCase().trim();
-    const type = $('type').value,
-        suit = $('suit').value;
-    $('list').replaceChildren();
-    items.forEach((item, i) => {
-        if (type && item.type !== type) return;
-        if (suit && item.suit !== suit) return;
-        if (!(item.id + ' ' + item.name).toLocaleLowerCase().includes(needle)) return;
-        const row = document.createElement('button');
-        row.dataset.i = i;
-        if (item === current) row.setAttribute('aria-current', 'true');
-        row.classList.toggle('active-change', changed(item));
-        const pip = cell('b', item.suit || '');
-        pip.dataset.symbol = item.suit || '';
-        if (mode === 'journey') row.append(cell('span', item.name));
-        else
-            row.append(
-                cell('em', item.id.toUpperCase()),
-                pip,
-                cell('span', item.name),
-                cell('small', item.rank ? item.rank + ' · ' + types[item.type] : tiers[item.type])
-            );
-        row.onclick = () => select(item);
-        $('list').append(row);
-    });
-    if (!$('list').children.length) $('list').append(cell('p', '没有匹配项'));
-}
-function info() {
-    const first = current.groups[0].values;
-    const text = $('text');
-    text.replaceChildren();
-    function line(title, string) {
-        const p = cell('p', '');
-        p.append(cell('strong', title), cell('span', string));
-        text.append(p);
-    }
-    const format = (template, values, side) =>
-        template.replace(/\{(\w+)\}/g, (_, k) => {
-            const n = values[k];
-            return String(Array.isArray(n) ? n[side] : n);
-        });
-    if (mode === 'cards') {
-        const cost = [first.cost].flat();
-        line('普通', cost[0] + ' 费  ·  ' + format(first.text, first, 0));
-        line(
-            '升级',
-            (cost[1] ?? cost[0]) + ' 费  ·  ' + format(first.upText ?? first.text, first, 1)
-        );
-    } else if (mode === 'enemies') {
-        const trait = current.groups[1].values;
-        line('招式', first.cycle.map((v) => (Array.isArray(v) ? v.join(' × ') : v)).join('  →  '));
-        line('机制', format(trait.rule, trait, 0));
-    } else {
-        line('牌组', '5 张无花色打击、5 张无花色防御、顺风一击和起手拨骰。');
-        line('奖励', '72 张奖励牌，其中 39 张有花色、33 张无花色。金牌出现率按低危至核心区插值，0.1 表示 10%。');
-    }
-}
-function fields() {
-    $('fields').replaceChildren();
-    for (const { values, before } of current.groups) {
-        for (const [key, v] of Object.entries(values)) {
-            if (
-                key === 'starter' ||
-                key === 'version' ||
-                !(Array.isArray(v) || typeof v === 'number')
-            )
-                continue;
-            const add = (rowTitle, obj, prior, indexes, fieldTitles) => {
-                const label = document.createElement('label');
-                if (indexes.length === 1) label.className = 'single';
-                const title = cell('span', rowTitle);
-                title.append(cell('small', fieldTitles.join('  /  ')));
-                label.append(title);
-                indexes.forEach((i, j) => {
-                    const input = document.createElement('input');
-                    const rate = key === 'rareOffer' || key === 'bossRareChance';
-                    input.type = 'number';
-                    input.min = rate || mode === 'cards' ? 0 : 1;
-                    input.max = rate ? 1 : 10000;
-                    input.step = rate ? '.01' : 1;
-                    input.required = true;
-                    input.value = obj[i];
-                    input.setAttribute('aria-label', rowTitle + ' ' + fieldTitles[j]);
-                    input.classList.toggle('changed', obj[i] !== prior[i]);
-                    input.oninput = () => {
-                        obj[i] = input.validity.valid ? input.valueAsNumber : null;
-                        input.classList.toggle('changed', obj[i] !== prior[i]);
-                        info();
-                        updateStatus();
-                        $('message').textContent = '';
-                    };
-                    label.append(input);
-                });
-                $('fields').append(label);
-            };
-            if (key === 'cycle')
-                v.forEach((step, i) => {
-                    const label = '第 ' + (i + 1) + ' 招';
-                    if (Array.isArray(step))
-                        add(label, step, before.cycle[i], [0, 1], ['每段伤害', '段数']);
-                    else add(label, v, before.cycle, [i], ['伤害']);
-                });
-            else if (Array.isArray(v))
-                add(
-                    labels[key] || key,
-                    v,
-                    before[key],
-                    [0, 1],
-                    key === 'rareOffer' ? ['起始值', '终点值'] : ['普通', '升级']
-                );
-            else
-                add(
-                    labels[key] || key,
-                    values,
-                    before,
-                    [key],
-                    [mode === 'cards' ? '普通和升级共用' : key]
-                );
-        }
-    }
-}
-function select(item) {
-    current = item;
-    $('message').textContent = '';
-    $('name').textContent = item.name;
-    $('meta').textContent =
-        mode === 'cards'
-            ? [item.id, item.suit, types[item.type], item.rank].join('  ·  ')
-            : mode === 'enemies'
-              ? item.id.toUpperCase() + '  ·  ' + tiers[item.type]
-              : '四面骰  /  探索参数';
-    $('loadout').hidden = mode !== 'cards';
-    const art = $('art');
-    art.className = mode === 'cards' ? 'card' : '';
-    if (mode === 'cards') {
-        const { name, grid: n, slot } = illustrations.get(item.id);
-        art.style.backgroundImage = 'url("/art/four-suit/' + name + '.png")';
-        art.style.backgroundSize = 100 * n + '% ' + 100 * n + '%';
-        art.style.backgroundPosition =
-            ((slot % n) * 100) / (n - 1) + '% ' + (Math.floor(slot / n) * 100) / (n - 1) + '%';
-    } else {
-        art.style.background = 'center / cover url("/art/four-suit/camp.png")';
-        if (mode === 'enemies') $('enemy').value = item.id;
-    }
-    list();
-    info();
-    fields();
-    updateStatus();
-}
-function setup(tables) {
-    original = tables;
-    draft = clone(tables);
-    const last = $('enemy').value;
-    $('enemy').replaceChildren(
-        ...Object.entries(tables[modes.enemies].catalog.enemies).map(
-            ([id, e]) => new Option(id.toUpperCase() + '  ' + e.title, id)
-        )
+    const rows = visible();
+    return (
+        rows
+            .map((row) => {
+                const stock = row.role === 'supply',
+                    cost = stock ? row.weight : [row.cost].flat()[0];
+                const owner = isSharedCard(row) ? '共用' : ownerName(row);
+                const detail = [
+                    owner,
+                    stock
+                        ? '物资卡'
+                        : cardCount(row)
+                          ? '起手 ×' + cardCount(row)
+                          : inRewardPool(row)
+                            ? '奖励'
+                            : row.role === 'temporary'
+                              ? '生成'
+                              : '',
+                ]
+                    .filter(Boolean)
+                    .join(' · ');
+                const modified = row.code
+                    ? changed(row, catalog().indexOf(row))
+                    : JSON.stringify(row) !==
+                      JSON.stringify(work.base.cards.cards.find((c) => c.id === row.id));
+                const mark = color(row) ?? 'neutral';
+                return `<button class="card-row" data-action="suit-open" data-key="${esc(row.code ?? row.id)}" ${selected(row === active())}>
+            ${row.code ? suitPicture(row.code) : picture(row)}<span class="row-info"><b>${esc(row.name || '未命名')}${modified ? '<i class="edited"></i>' : ''}</b>
+            <small><i class="grade ${esc(row.rarity ?? 'common')}"></i>${row.code ? esc(row.code) + ' · ' : ''}${typesForCatalog[kindOf(row)]} · ${esc(detail)}</small></span>
+            <span class="suit-symbol" data-suit="${esc(mark)}">${esc(mark === 'neutral' ? '' : mark)}</span>
+            <span class="row-cost" title="${stock ? '重量' : '费用'}">${esc(cost ?? '–')}</span></button>`;
+            })
+            .join('') || empty('没有匹配的牌', btn('清除筛选', 'suit-clear', 'reload'))
     );
-    $('enemy').value = last || 's03';
-    selectMode(mode, items.indexOf(current));
 }
-// An explicit null suit is valid. Only a previously numeric field can be an empty input.
-function missingNumber(original, value) {
-    if (typeof original === 'number') return !Number.isFinite(value);
-    return original !== null && typeof original === 'object' &&
-        Object.keys(original).some(key => missingNumber(original[key], value?.[key]));
+export function clearCatalog(group = 'all') {
+    ui.suitGroup = group;
+    if (isProfession(group)) ui.profession = group;
+    ui.suitType = ui.suitQuery = ui.suitFilter = ui.suitGrade = '';
+    ui.suitScope = 'all';
 }
-async function apply(save) {
-    if (busy) return;
-    if (!save && (!$('seed').validity.valid || !Number.isSafeInteger($('seed').valueAsNumber))) {
-        $('message').textContent = '请填写 1 到 4294967295 之间的整数种子。';
-        return;
-    }
-    if (Object.entries(changes()).some(([key, row]) => missingNumber(original[key].catalog, row.catalog))) {
-        $('message').textContent = '先补齐标红的数字，再试打或保存。';
-        return;
-    }
-    busy = true;
-    updateStatus();
-    $('message').textContent = '';
-    const main = document.querySelector('main');
-    main.inert = true;
+function openRow(row) {
+    if (!row) return;
+    const next = row.code ? 'profession' : row.role === 'supply' ? 'supplies' : 'cards';
+    if (ui.page !== next) ui.tab = 'basic';
+    ui.page = next;
+    followCard(row);
+    if (row.code) ui.suitCode = row.code;
+    else selectCard(work.data.cards.cards.indexOf(row));
+    ui.drawer = false;
+    ui.revealCard = true;
+}
+export function groups() {
+    const count = (key) => everyCard().filter((r) => belongs(r, key)).length;
+    return [
+        ['all', '全部', everyCard().length],
+        ['shared', '共用', count('shared')],
+        ['magician', work.data['camp-presentation'].magician.name, count('magician')],
+        ['warrior', work.data['camp-presentation'].warrior.name, count('warrior')],
+        ['stock', '物资卡', count('stock')],
+    ];
+}
+function filter(key, caption, items) {
+    return `<select data-search="${key}" aria-label="${caption}">${optionList({ '': caption, ...items }, ui[key])}</select>`;
+}
+export function library() {
+    const stock = ui.suitGroup === 'stock',
+        warrior = ui.suitGroup === 'warrior';
+    return `<aside class="library"><div class="library-top"><div class="section-head"><h1>卡牌库 <small id="card-count">${visible().length}</small></h1>
+        ${stock ? btn('新建物资', 'add-supply', 'plus') : btn('新建卡牌', 'add', 'plus')}
+        ${item('close', '收起卡牌库', 'data-action="close-list"')}</div>
+        <div class="card-groups">${groups()
+            .map(
+                ([key, label, n]) =>
+                    `<button data-action="suit-group" data-key="${key}" aria-pressed="${ui.suitGroup === key}">${esc(label)} <strong>${n}</strong></button>`
+            )
+            .join('')}</div>
+        ${search('suitQuery', '搜索全部牌名、编号或效果', 'id="search"')}
+        <div class="suit-filters" ${warrior || stock ? 'style="grid-template-columns:1fr 1fr"' : ''}>${filter('suitType', '类型', typesForCatalog)}${warrior || stock ? '' : filter('suitFilter', '花色', suits)}${filter('suitGrade', '稀有度', ranks)}</div>
+        ${tabs(
+            'suitScope',
+            [
+                ['all', '全部'],
+                ['start', '起手'],
+                ['reward', '入池'],
+                ['dirty', '已改'],
+            ],
+            'scope-tabs'
+        )}</div>
+        <div id="card-list" class="card-list" data-scroll="suit-list">${list()}</div>
+        <div class="library-bottom">${icon('layers')}共 ${everyCard().length} 种${link('管理奖励', 'rewards', 'rules')}</div></aside>`;
+}
+export function refreshLibrary() {
+    const rows = visible(),
+        i = rows.indexOf(active());
+    $('#card-list').innerHTML = list();
+    $('#card-count').textContent = rows.length;
+    $('#position').textContent = (i < 0 ? '—' : i + 1) + ' / ' + rows.length;
+}
+function illustration(row, plus) {
+    return face(row, { plus });
+}
+function description(row, plus) {
     try {
-        if (save) {
-            const next = await request('', 'PUT', changes());
-            setup(next);
-            $('message').textContent = '本地数据和备份已保存。下一次导出将使用这些数值。';
-        } else {
-            const code = current.id.toLowerCase();
-            const suffix = code === 'b1' ? '_s' : code === 'b2' ? '_d' : '';
-            const kind =
-                mode === 'cards' && $('print').value !== 'normal'
-                    ? 'suit_' + code + suffix + ($('print').value === 'plus' ? '_plus' : '')
-                    : undefined;
-            const { url } = await request('/preview', 'POST', {
-                changes: changes(),
-                seed: $('seed').valueAsNumber,
-                enemy: $('enemy').value,
-                card: kind,
-            });
-            $('test-title').textContent =
-                '无存档试打  ·  ' +
-                $('enemy').selectedOptions[0].text +
-                '  ·  种子 ' +
-                $('seed').value;
-            document.querySelector('iframe').src = url;
-            $('trial').showModal();
-        }
-    } catch (e) {
-        $('message').textContent = e.message;
-    } finally {
-        main.inert = false;
-        busy = false;
-        updateStatus();
+        return esc(printSuitCard(row, plus).text);
+    } catch {
+        return '请补齐参数并检查引用。';
     }
 }
-$('search').oninput = $('type').onchange = $('suit').onchange = list;
-$('reset').onclick = () => {
-    for (const { values, before } of current.groups) Object.assign(values, clone(before));
-    select(current);
-};
-$('save').onclick = () => {
-    $('changed').textContent = '将更新 ' + Object.keys(changes()).join('、') + '。';
-    $('confirm').showModal();
-};
-$('cancel').onclick = () => $('confirm').close();
-$('write').onclick = () => {
-    $('confirm').close();
-    apply(true);
-};
-$('preview').onclick = () => apply(false);
-$('close').onclick = () => $('trial').close();
-$('trial').onclose = () => {
-    document.querySelector('iframe').src = 'about:blank';
-};
-document
-    .querySelectorAll('nav button')
-    .forEach((b) => (b.onclick = () => selectMode(b.dataset.mode)));
-window.addEventListener('beforeunload', (event) => {
-    if (Object.keys(changes()).length) {
-        event.preventDefault();
-        event.returnValue = true;
-    }
-});
-Promise.all([request(''), fetch('/shared/card-atlases.json').then(r => r.json())])
-    .then(([tables, { paintings }]) => {
-        for (const { name, grid, codes } of paintings.sheets)
-            codes.forEach((code, slot) => illustrations.set(code, { name, grid, slot }));
-        setup(tables);
-    })
-    .catch((e) => {
-        $('state').textContent = e.message;
+function meta() {
+    const r = card();
+    return `<span class="grade ${r.rarity}">${ranks[r.rarity]}</span><span>${types[r.type]}</span><span>${isSharedCard(r) ? '全职业共用' : suits[color(r)]}</span>`;
+}
+function mainFace() {
+    return `<button data-action="suit-compare" aria-label="对照普通与升级版">${illustration(card(), ui.suitPrint === 'plus')}</button>`;
+}
+function numbers(c, p) {
+    const controls = SUIT_STATS.filter((k) => Object.hasOwn(c, k)).map((k) => {
+        const v = c[k],
+            pair = Array.isArray(v),
+            min = k === 'hits' ? 1 : 0;
+        return `<div class="suit-stat"><div><b>${esc(labels[k] || k)}</b><code>{${k}}</code></div>
+        <div class="suit-values ${pair ? '' : 'joined'}">${
+            pair
+                ? [0, 1]
+                      .map((i) =>
+                          num((i ? '升级' : '普通') + labels[k], p + k + '.' + i, min, 999, {
+                              plain: true,
+                          })
+                      )
+                      .join('')
+                : num('共用' + labels[k], p + k, min, 999, { plain: true })
+        }</div>
+        ${item(pair ? 'link' : 'layers', pair ? '共用普通值' : '分别设置普通与升级值', `data-action="suit-pair" data-key="${k}"`)}</div>`;
     });
+    return `<div class="suit-key"><span>牌效参数</span><span>普通</span><span>升级</span></div>${controls.join('')}
+        ${note('单栏数值由两个版本共用。点右侧图标可拆开调整，合并时沿用普通值。')}
+        ${sect('完整牌效', `<div class="rule-pair" id="rule-pair">${rulePair()}</div>`, btn('编辑说明', 'suit-copy', 'ink'))}`;
+}
+function rulePair() {
+    return [false, true]
+        .map(
+            (plus) =>
+                `<div><small>${plus ? '升级' : '普通'}</small><p>${description(card(), plus)}</p></div>`
+        )
+        .join('');
+}
+function copyForm(c, p) {
+    return (
+        ['text', 'upText']
+            .map((key, i) =>
+                sect(
+                    i ? '升级说明' : '普通说明',
+                    textField(i ? '升级规则' : '普通规则', p + key, {
+                        rows: 4,
+                        optional: i ? '' : undefined,
+                        placeholder: i ? '留空时沿用普通规则并读取升级数值' : '',
+                    }) +
+                        `<div class="ref-chips">${SUIT_STATS.filter((k) => Object.hasOwn(c, k))
+                            .map(
+                                (k) =>
+                                    `<button data-action="suit-insert" data-target="${p + key}" data-key="${k}">＋ ${labels[k]}</button>`
+                            )
+                            .join('')}</div>
+        <p class="live-rule" id="copy-${i}">${description(c, !!i)}</p>`
+                )
+            )
+            .join('') + note('引用随数值变化。手牌短句由游戏按实际机制生成，完整说明用于详情。')
+    );
+}
+function attributes(c, p) {
+    const isStarter = c.starter !== undefined;
+    const basic = c.code === 'B1' || c.code === 'B2';
+    const spec = work.data['card-atlases'].paintings;
+    const sheet = spec.sheets.find((s) => s.codes.includes(c.code));
+    return `<div class="stack">${textField('卡名', p + 'name', { max: 36 })}
+        ${grid(
+            select(
+                '卡牌类型',
+                p + 'type',
+                c.code === '35' ? types : { attack: '攻击', skill: '技能', power: '能力' },
+                { readonly: c.code === '35' || basic }
+            ),
+            select('稀有度', p + 'rarity', isStarter ? { basic: '基础' } : grades, {
+                readonly: isStarter,
+            }),
+            basic ? '' : select('花色', '@suit.color', suits, { value: color(c) }),
+            textField('牌阶', p + 'rank', { optional: '', max: 12, placeholder: '无' })
+        )}
+        ${isStarter ? num('起手张数', '@suit.count', 1, 12, { value: countOf(c), hint: isSharedCard(c) ? '所有职业共用这个数量。' : '仅加入所属职业的初始牌组。' }) : ''}
+        ${
+            basic
+                ? note('基础牌的效果、插画和升级数值沿用同一份定义。')
+                : toggle('打出后消耗', p + 'exhaust', { optional: false }) +
+                  toggle('全体生效', p + 'all', { optional: false }) +
+                  toggle('指定目标', p + 'target', {
+                      value: c.target || (c.type === 'attack' && !c.all),
+                      readonly: c.type === 'attack' || c.all,
+                      optional: false,
+                  })
+        }
+        ${sect('插画格位', note(sheet ? sheet.name + ' · 第 ' + (sheet.codes.indexOf(c.code) + 1) + ' 格' : '尚未关联图集'), link('调整插画', 'artwork', 'painting/' + c.code))}
+        ${note('卡号关联原生结算逻辑。修改属性不会生成新的牌效脚本。')}</div>`;
+}
+function inspector() {
+    const c = card(),
+        p = path();
+    return `<aside class="inspector"><div class="inspector-heading"><div><h1 id="inspector-title">${esc(c.name)}</h1><code>${esc(c.code)} · ${esc(ownerName(c))}</code></div>
+        ${btn('还原此牌', 'suit-revert', 'undo', '', 'subtle', disabled(!changed(c, index())))}</div>
+        ${ownerField(c, p)}
+        ${tabs('suitTab', [
+            ['numbers', '数值'],
+            ['attributes', '属性'],
+            ['copy', '规则说明'],
+        ])}
+        <div id="inspector-content" data-scroll="suit-${c.code}-${ui.suitTab}">${ui.suitTab === 'numbers' ? numbers(c, p) : ui.suitTab === 'attributes' ? attributes(c, p) : copyForm(c, p)}</div></aside>`;
+}
+export function professionPage() {
+    const c = card(),
+        rows = visible();
+    const dir =
+        action('left', '上一张', 'suit-cycle', '-1') + action('right', '下一张', 'suit-cycle', '1');
+    return `<div class="studio profession" data-scroll="print-${c.code}"><div class="mobile-row"><button data-action="open-list">${icon('list')}卡牌库 ${icon('down')}</button>${dir}<b>${esc(c.name)}</b></div>
+        <div class="scrim" data-action="close-list"></div>${library()}
+        <section class="stage"><div class="stage-heading"><h2>${icon('eye')}卡面预览</h2><div class="inline"><span id="position">${rows.indexOf(c) + 1} / ${rows.length}</span>${dir}</div></div>
+        <div class="stage-center">${instrument}<div id="main-face">${mainFace()}</div></div><div id="stage-meta">${meta()}</div>
+        <div class="stage-tools">${isSharedCard(c) ? professionTabs() : ''}${tabs(
+            'suitPrint',
+            [
+                ['base', '普通'],
+                ['plus', '升级'],
+            ],
+            'segmented'
+        )}${btn('对照', 'suit-compare', 'compare')}</div>
+        <div class="stage-footer"><button data-goto="journey">${icon('layers')}起手 <b id="deck-count">${deckCount()}</b></button>
+        <button data-goto="rewards">${icon('rewards')}奖励牌 <b>${careerRewards().length}</b></button>
+        <button data-goto="bestiary">${icon('skull')}怪物 <b>${Object.keys(work.data['suit-enemies'].enemies).length}</b></button></div>
+        </section>${inspector()}</div>`;
+}
+export function refreshProfession(input) {
+    refreshLibrary();
+    if (!input) return;
+    $('#main-face').innerHTML = mainFace();
+    $('#inspector-title').textContent = card().name;
+    $('#stage-meta').innerHTML = meta();
+    $('#deck-count').textContent = deckCount();
+    $('[data-action="suit-revert"]').disabled = !changed(card(), index());
+    if ($('#rule-pair')) $('#rule-pair').innerHTML = rulePair();
+    for (const i of [0, 1])
+        if ($('#copy-' + i)) $('#copy-' + i).innerHTML = description(card(), !!i);
+}
+function setStarter(c, suit, count) {
+    c.starter = suit === 'neutral' ? count : SUITS.map((v) => (v === suit ? count : 0));
+}
+export function professionEdit(key, value) {
+    const c = card();
+    if (key === '@suit.count') setStarter(c, color(c), value);
+    else if (key === '@suit.color') {
+        if (c.starter !== undefined) setStarter(c, value, countOf(c));
+        else c.suit = value === 'neutral' ? null : value;
+    } else if (key === path() + 'all' && value) {
+        c.all = true;
+        delete c.target;
+    } else return false;
+    return true;
+}
+export async function professionAction(act, key, el) {
+    const c = card(),
+        rows = visible();
+    if (act === 'suit-open' || act === 'suit-cycle') {
+        if (act === 'suit-cycle' && !rows.length) return false;
+        openRow(
+            act === 'suit-open'
+                ? rows.find((r) => (r.code ?? r.id) === key)
+                : rows[(rows.indexOf(active()) + Number(key) + rows.length) % rows.length]
+        );
+    } else if (act === 'suit-group' || act === 'suit-clear') {
+        clearCatalog(act === 'suit-clear' ? 'all' : key);
+        openRow(visible()[0]);
+    } else if (act === 'suit-pair')
+        mutate('切换升级数值', () => {
+            c[key] = Array.isArray(c[key]) ? c[key][0] : [c[key], c[key]];
+        });
+    else if (act === 'suit-revert')
+        mutate('还原 ' + c.name, () => {
+            catalog()[index()] = copy(work.base['four-suit-cards'][index()]);
+            followCard(card());
+        });
+    else if (act === 'suit-copy') ui.suitTab = 'copy';
+    else if (act === 'suit-insert') {
+        const field = $('[data-bind="' + el.dataset.target + '"]');
+        field.setRangeText('{' + key + '}', field.selectionStart, field.selectionEnd, 'end');
+        field.focus();
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        return false;
+    } else if (act === 'suit-compare') {
+        modal(
+            c.name + ' · 升级对照',
+            `<div class="print-compare">${[false, true].map((plus) => `<div>${illustration(c, plus)}<p>${description(c, plus)}</p></div>`).join('')}</div>`,
+            '',
+            'face-dialog'
+        );
+        return false;
+    }
+    return true;
+}

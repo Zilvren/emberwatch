@@ -1,4 +1,5 @@
-import { SUITS, suitCard, type CardSuit, type Suit, type SuitPlayType } from '../content/SuitCards';
+import type { CardDefinition } from '../content/CardTypes';
+import { SUITS, suitCard, customSuitPrint, type CardSuit, type Suit, type SuitPlayType } from '../content/SuitCards';
 import type { Random } from '../Random';
 import { SUIT_VERSION } from '../content/SuitExpedition';
 
@@ -259,6 +260,10 @@ export function newSuitTurn(): SuitTurn {
     };
 }
 
+export function activeEffects<T>(battle?: { readonly suit?: T; readonly cardEffects?: T } | null): T | undefined {
+    return battle?.suit ?? battle?.cardEffects;
+}
+
 export function newSuitBattleState(random?: Random): SuitBattleState {
     const seed = (fallback: number) =>
         random ? Math.floor(random.next() * 4294967296) || fallback : fallback;
@@ -316,20 +321,21 @@ const validWager = (v: WagerDecision | undefined): boolean =>
         (v.amount === 0 ? !v.colors.length : v.colors.length === 1 || v.colors.length === 2));
 const validRng = (n: unknown) => count(n) && n > 0 && n <= 0xffffffff;
 
-function validCard(card: SuitEntity): boolean {
+type SuitLookup = (kind:string)=>ReturnType<typeof suitCard> | ReturnType<typeof customSuitPrint>;
+function validCard(card: SuitEntity, lookup:SuitLookup): boolean {
     return (
         !!card &&
         text(card.kind) &&
-        !!suitCard(card.kind) &&
+        !!lookup(card.kind) &&
         flag(card.temporary) &&
         text(card.id) &&
         (card.origin === undefined || text(card.origin))
     );
 }
 
-function validSnapshot(v: SuitSnapshot): boolean {
+function validSnapshot(v: SuitSnapshot,lookup:SuitLookup): boolean {
     if (!v || !text(v.kind) || (v.suit !== null && !suit(v.suit))) return false;
-    const card = suitCard(v.kind);
+    const card = lookup(v.kind);
     if (
         !card ||
         (card.type !== v.type &&
@@ -368,11 +374,11 @@ function ownsEffect(state: SuitBattleState, owner: string): boolean {
     return state.stack.some((task) => task.step === 'finish' && task.card.id === owner);
 }
 
-function validTask(task: SuitTask, state: SuitBattleState): boolean {
+function validTask(task: SuitTask, state: SuitBattleState,lookup:SuitLookup): boolean {
     switch (task?.step) {
         case 'play':
             return (
-                validCard(task.card) &&
+                validCard(task.card,lookup) &&
                 flag(task.auto) &&
                 optionalCount(task.target) &&
                 optionalFlag(task.entered) &&
@@ -386,7 +392,7 @@ function validTask(task: SuitTask, state: SuitBattleState): boolean {
             );
         case 'effect':
             return (
-                validSnapshot(task.shot) &&
+                validSnapshot(task.shot,lookup) &&
                 count(task.remaining) &&
                 count(task.target) &&
                 ['active', 'auto', 'copy', 'history'].indexOf(task.mode) >= 0 &&
@@ -396,8 +402,8 @@ function validTask(task: SuitTask, state: SuitBattleState): boolean {
             );
         case 'finish':
             return (
-                validCard(task.card) &&
-                validSnapshot(task.shot) &&
+                validCard(task.card,lookup) &&
+                validSnapshot(task.shot,lookup) &&
                 task.card.kind === task.shot.kind &&
                 flag(task.auto) &&
                 count(task.powers) &&
@@ -486,7 +492,7 @@ function validTicket(state: SuitBattleState): boolean {
     );
 }
 
-function validChoice(state: SuitBattleState): boolean {
+function validChoice(state: SuitBattleState, hand: readonly {id:string;kind:string}[]): boolean {
     const { choice, stack } = state;
     if (!choice) return choice === undefined && stack.length === 0;
     const pending = stack[stack.length - 1];
@@ -513,7 +519,8 @@ function validChoice(state: SuitBattleState): boolean {
             !text(option.id) ||
             !text(option.label) ||
             ids.has(option.id) ||
-            (option.kind !== undefined && (!text(option.kind) || !suitCard(option.kind))) ||
+            (option.kind !== undefined && (!text(option.kind) || (!suitCard(option.kind) &&
+                !hand.some(c => c.id === option.id && c.kind === option.kind)))) ||
             (option.detail !== undefined && typeof option.detail !== 'string')
         )
             return false;
@@ -523,7 +530,9 @@ function validChoice(state: SuitBattleState): boolean {
 }
 
 /** The enclosing save validator owns the card piles, origins and enemy slots. */
-export function validateSuitState(value: unknown): value is SuitBattleState {
+export function validateSuitState(value: unknown, hand: readonly {id:string;kind:string}[] = [], die = true,
+    definitions?:Readonly<Record<string,CardDefinition>>): value is SuitBattleState {
+    const lookup:SuitLookup = kind=>suitCard(kind) ?? (die ? customSuitPrint(definitions?.[kind]) : undefined);
     if (!object(value)) return false;
     const state = value as unknown as SuitBattleState;
     const t = state.turn;
@@ -533,7 +542,7 @@ export function validateSuitState(value: unknown): value is SuitBattleState {
         !flag(state.gamble) ||
         !suit(state.face) ||
         !unique(state.lit, suit) ||
-        (state.gamble ? !!state.lit.length : state.lit.indexOf(state.face) < 0)
+        (!die || state.gamble ? !!state.lit.length : state.lit.indexOf(state.face) < 0)
     )
         return false;
     if (
@@ -609,14 +618,14 @@ export function validateSuitState(value: unknown): value is SuitBattleState {
         return false;
     if (
         !Array.isArray(state.history) ||
-        !state.history.every((h) => validSnapshot(h) && h.type === 'attack' && h.onSuit)
+        !state.history.every((h) => validSnapshot(h,lookup) && h.type === 'attack' && h.onSuit)
     )
         return false;
     return (
         t.rounds <= state.rounds &&
         t.dyed <= state.dyed &&
         Array.isArray(state.stack) &&
-        state.stack.every((task) => validTask(task, state)) &&
-        validChoice(state)
+        state.stack.every((task) => validTask(task,state,lookup)) &&
+        validChoice(state, hand)
     );
 }

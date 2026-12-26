@@ -1,19 +1,18 @@
 # The end
 
-## 四面骰 · 可玩重做分支
+## 当前游戏
 
-2026-12-20，`codex/four-suit-rebuild`。从主线快照 `5a7e1ea` 建立。默认 Web 入口已经是 64 血四面骰、12 张起手、72 张奖励牌、30 种怪物及越肩白模战斗。查看[玩法与数据表](docs/designs/four-suit-rebuild.md)和[验证范围](docs/four-suit-verification.md)。旧版表、工坊和前代存档继续兼容。
+2026-12-26 · 营地可选择[魔术师或战士](docs/designs/professions.md)，两者进入同一个 Pink/Cocos 游戏，共用地图和 30 种怪物。「打击」「防御」各有一份定义，卡面随职业切换。[魔术师](docs/designs/four-suit-rebuild.md)持有四面骰，战士使用无骰模板和旧卡奖励池。
 
-- `npm run build:web` 导出，再用 `npm run preview` 进入[星空营地](http://127.0.0.1:7457/)。
-- [直接试打](http://127.0.0.1:7457/?seed=17&save=off&preview=encounter)使用隔离局。可指定 `enemy=b01` 或 `enemy=s01&partner=s02`。旧版保存的旅程使用 [classic 入口](http://127.0.0.1:7457/?campaign=classic)。
-- `npm run cards` 启动[四面骰数值工坊](http://127.0.0.1:7460/four-suit)。`npm run test:suits` 跑规则与内容回归，`npm run test:suits:web` 核对最近导出的原生界面。
-- 默认存档键 `the-end.run.four-suit.v1` 和原来的 `the-end.run.v1` 分开。需要沿用营地进度时，请在原来的浏览器与地址打开。
+- `npm run build:web` 导出当前游戏，再用 `npm run preview` 进入[营地](http://127.0.0.1:7457/)。
+- `npm run cards` 启动[内容工坊](http://127.0.0.1:7460/)。`npm run check:workshop` 核对配置覆盖，`npm run test:workshop` 验证编辑和游戏加载。
+- 当前存档使用 `the-end.run.four-suit.v4`。旧版已经结算的可兼容营地进度可继承，进行中的旧规则旅程留在原槽，当前游戏不再启动旧章节。
 
-## 项目基础与旧版开发入口
+## 项目基础
 
 Pink/Cocos 回合制探索卡牌游戏。当前新局从焦土迷宫门前营地出发，进入 60 个节点的树状地图。玩家可以搜刮、作战、清理路径后折返，或通过裂隙撤离。抵达中央后可直接穿过，也可主动挑战首领。
 
-适用项目为 The end。2026-12-18 更新，状态为本地开发与验证入口。OpenViking 归档于 `viking://~/resources/projects/the-end/docs/README.md`。
+适用项目为 The end。2026-12-26 更新，状态为本地开发与验证入口。OpenViking 归档于 `viking://~/resources/projects/the-end/docs/README.md`。
 
 ## 开始开发
 
@@ -31,7 +30,7 @@ npm run build:web
 npm run preview
 ```
 
-[正常入口](http://127.0.0.1:7457/) 使用玩家进度。[独立试玩](http://127.0.0.1:7457/?seed=17&save=off) 固定种子且不保存。[直接进入遭遇](http://127.0.0.1:7457/?seed=17&save=off&preview=encounter) 使用相同的场景和游戏命令。
+[正常入口](http://127.0.0.1:7457/) 使用玩家进度。[固定种子调试](http://127.0.0.1:7457/?seed=17&save=off) 固定种子且不保存。[直接进入遭遇](http://127.0.0.1:7457/?seed=17&save=off&preview=encounter) 使用相同的场景和游戏命令。
 
 - 地图支持滚轮缩放、拖拽平移、预览石门和取消。确认开门不强制移动。
 - 可点击选牌再点目标，或拖向有效区域。长按手牌可读详情，战斗中可查看牌堆。
@@ -44,11 +43,9 @@ npm run preview
 npm run cards
 ```
 
-[本地内容工坊](http://127.0.0.1:7460/)的 16 个页面编辑 13 张表。按 Ctrl+K 切页或查找卡牌、怪物、房间、文案、参数和色值。可直接进入[手牌排版](http://127.0.0.1:7460/theme?tab=layout)、[拳法组合](http://127.0.0.1:7460/limits?tab=combos)或[文案库](http://127.0.0.1:7460/texts)。卡面下方可选对手和搭配牌直接试打，顶部「试玩草稿」可从营地试整局。两者均不写项目或存档。首次试玩和修改游戏脚本后要先构建。
+[本地内容工坊](http://127.0.0.1:7460/)首页默认列出全部卡牌。选牌后在右侧「所属职业」设置魔术师、战士或全职业共用。点「新建卡牌」时也能指定职业和是否入池。「共用」可对照同一张牌的两个职业模板。职业页签同时列出共用牌和专属牌。按 Ctrl+K 查找卡牌、怪物、房间、文案与配置路径。「运行游戏」载入整份草稿，隔离玩家存档。普通游戏读取导出时的配置。
 
-在[翻找行囊](http://127.0.0.1:7460/?card=rummage)中，卡面简述和详情均引用 `{handLimit}`。点来源可前往规则表修改。其他自定义说明通过「＋数值」插入引用，顶部「数值联动」可查找使用位置。
-
-2026-12-25 更新。玩法和表现的目录见[分层说明](docs/architecture.md#数据分离)。静态表按职责放在 `assets/config/`，可动态加载的经典卡牌和怪物仍在 `assets/resources/data/`。经典卡图和备用物资的外观在 `assets/config/presentation/`。工坊保持原有编辑页面和导出格式。Ctrl+S 校验整批后只写有变化的表，备份在 `temp/card-editor-backups/`。独立发行前重新构建。详见[工坊手册](docs/card-editor-usage.md)及[工坊验证](docs/card-editor-verification.md)。
+修改游戏内容时同步更新工坊，确保从同一份数据编辑、校验、保存和运行。Ctrl+S 仅写有变化的表，备份在 `temp/card-editor-backups/`。详见[使用手册](docs/card-editor-usage.md)、[接入设计](docs/card-editor-design.md)与[验证记录](docs/card-editor-verification.md)。
 
 ## 原生资源
 

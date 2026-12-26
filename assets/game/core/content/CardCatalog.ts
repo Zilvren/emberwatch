@@ -1,6 +1,7 @@
 import limits from '../../../config/gameplay/limits.json';
 import rewards from '../../../config/gameplay/rewards.json';
-import { SUIT_CARDS, suitCard } from './SuitCards';
+import { SUIT_CARDS, SUITS, suitCard } from './SuitCards';
+import { isCardOwner, cardProfession, canChooseCardSuit } from './Professions';
 /** Card catalog schema shared by the game and local editor; no engine dependencies. */
 import { freezeData, snapshotData } from './ImmutableData';
 import { RecipeDefinition, validateRecipes } from './RecipeCatalog';
@@ -140,6 +141,11 @@ export function validateCatalog(raw: unknown): Catalog {
         if (seen.has(card.id)) issues.push(`${label}：ID「${card.id}」重复。`);
         if (card.id === LABYRINTH_SPARE_PARTS) issues.push(`${label}：该 ID 由系统备用物资使用。`);
         seen.add(card.id);
+        if (card.profession !== undefined && !isCardOwner(card.profession))
+            issues.push(`${label}：所属职业无效。`);
+        if (card.suit !== undefined && (!canChooseCardSuit(card) ||
+            (card.suit !== null && !SUITS.some(symbol => symbol === card.suit))))
+            issues.push(`${label}：魔术师战斗牌的花色可选黑桃、方片、梅花、红桃或无花色。`);
         if (typeof card.name !== 'string' || !card.name.trim() || card.name.length > 18)
             issues.push(`${label}：名称需为 1～18 个字符。`);
         if (typeof card.tag !== 'string' || card.tag.length > 1024)
@@ -303,6 +309,8 @@ export function validateCatalog(raw: unknown): Catalog {
         if (card.id === 'slash' && effect.type !== 'damage') issues.push('挥砍必须保留伤害效果。');
         cards.push({
             id: card.id,
+            profession: cardProfession(card),
+            ...(card.suit !== undefined ? { suit: card.suit } : {}),
             name: typeof card.name === 'string' ? card.name.trim() : '',
             tag: card.tag,
             cost: card.cost,
@@ -385,7 +393,7 @@ export function validateCatalog(raw: unknown): Catalog {
     if (cards.reduce((sum, card) => sum + card.initialCount, 0) > 30)
         issues.push('初始卡牌数量不能超过 30 张。');
     const recipes = validateRecipes(input.recipes, definitions, issues);
-    const rawLabyrinth = input.labyrinth as { starter?: Record<string, number>; discoveryPool?: unknown; enemyActions?: unknown } | undefined;
+    const rawLabyrinth = input.labyrinth as { starter?: Record<string, number>; warriorExtras?: Record<string, number>; discoveryPool?: unknown; enemyActions?: unknown } | undefined;
     let labyrinth: LabyrinthCatalog | undefined;
     if (rawLabyrinth !== undefined) {
         const eligibleStarter = (value: unknown) =>
@@ -398,11 +406,15 @@ export function validateCatalog(raw: unknown): Catalog {
             Object.keys(starter).some((id) => !eligibleStarter(id) || !integer(starter[id], 1, 20)) ||
             !Object.keys(starter).some((id) => definitions[id]?.effect.type === 'damage'))
             issues.push('地下迷宫的基础牌组无效，至少需要一张攻击牌。');
+        const extra = rawLabyrinth.warriorExtras;
+        if (extra !== undefined && (!extra || typeof extra !== 'object' || Array.isArray(extra) ||
+            Object.keys(extra).some(id => !eligibleReward(id) || !integer(extra[id], 1, 20))))
+            issues.push('追加初始牌需要引用现有普通战斗牌，每种 1 至 20 张。');
         const discoveryPool = rawLabyrinth?.discoveryPool;
         if (!Array.isArray(discoveryPool) || new Set(discoveryPool).size !== discoveryPool.length ||
             !discoveryPool.every(eligibleReward))
             issues.push('焦土迷宫奖励池需要引用不同的普通战斗牌。');
-        else labyrinth = { starter: { ...starter }, discoveryPool: [...discoveryPool] };
+        else labyrinth = { starter: { ...starter }, warriorExtras: { ...extra }, discoveryPool: [...discoveryPool] };
         if (rawLabyrinth?.enemyActions !== undefined)
             issues.push('怪物动作已移到 enemies.json，请在怪物动作页单独编辑。');
     }
@@ -492,8 +504,9 @@ export function cardReferences(catalog: Catalog, id: string): string[] {
     if (card?.initialCount) refs.push(`初始卡组 ${card.initialCount} 张`);
     if (card?.reward) refs.push('随机奖励池');
     if (card?.fist?.type === 'move' || card?.fist?.type === 'finisher') refs.push('拳流派连段');
-    if (catalog.labyrinth?.starter[id]) refs.push(`地下迷宫基础牌组 ${catalog.labyrinth.starter[id]} 张`);
-    if ((catalog.labyrinth?.discoveryPool.indexOf(id) ?? -1) >= 0) refs.push('地下迷宫奖励池');
+    if (catalog.labyrinth?.starter[id]) refs.push(`存档兼容引用 ${catalog.labyrinth.starter[id]} 张`);
+    if (catalog.labyrinth?.warriorExtras?.[id]) refs.push(`追加初始牌 ${catalog.labyrinth.warriorExtras[id]} 张`);
+    if ((catalog.labyrinth?.discoveryPool.indexOf(id) ?? -1) >= 0) refs.push('战斗奖励池');
     if (catalog.fixedReward === id) refs.push('固定搜刮奖励');
     for (const source of catalog.cards)
         if (generatedCards(source.effect).indexOf(id) >= 0) refs.push(`${source.name}的生成牌`);

@@ -2,7 +2,6 @@ import directories from '../../../config/catalogs/media-directories.json';
 import sound from '../../../config/presentation/sound.json';
 import { assetManager, resources } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { dieClips, type DieRollAudio } from './DieRollAudio';
 
 const files = sound.files;
 type Clip = keyof typeof files;
@@ -33,8 +32,7 @@ function scoreFor(game: GameReadModel): Score | null {
     return null;
 }
 
-export class LabyrinthAudio implements DieRollAudio {
-    private dieQuiet = false;
+export class LabyrinthAudio {
     private score: Score | null = null;
     private requested: Score | null = null;
     private generation = 0;
@@ -65,7 +63,7 @@ export class LabyrinthAudio implements DieRollAudio {
         this.encounter = battle;
         this.sync();
         if (!battle) return;
-        if (entered && !restoring && sound.arrivals.indexOf(battle.enemy) >= 0) this.playCue('moth');
+        if (entered && !restoring && sound.arrivals.some(id => id === battle.enemy)) this.playCue('moth');
     }
 
     /**
@@ -91,28 +89,6 @@ export class LabyrinthAudio implements DieRollAudio {
             }
         }).catch(() => onUnavailable?.());
         return true;
-    }
-
-    playDieContact(index: number): void {
-        const context = this.audibleContext();
-        const clip = dieClips[index];
-        const buffer = this.decoded.get(clip);
-        // A late decode must never replay a missed impact during the reveal.
-        if (this.score === 'battle' && context?.state === 'running' && buffer) {
-            this.start(context, buffer, clip);
-        }
-    }
-
-    setDieQuiet(quiet: boolean): void {
-        this.dieQuiet = quiet;
-        if (this.score !== 'battle' || !this.music || this.music.buffer !== this.decoded.get('battle')) return;
-        const gain = this.voices.get(this.music)?.gain;
-        if (!gain) return;
-        const now = this.music.context.currentTime;
-        const level = gain.value;
-        gain.cancelScheduledValues(now);
-        gain.setValueAtTime(level, now);
-        gain.linearRampToValueAtTime(quiet ? 0 : volume.battle, now + (quiet ? volume.dieFadeOut : volume.dieFadeIn));
     }
 
     sync(): void {
@@ -143,7 +119,7 @@ export class LabyrinthAudio implements DieRollAudio {
             if (generation === this.generation) this.requested = null;
             console.warn('[the end] Labyrinth music unavailable', error);
         });
-        for (const cue of ['moth', 'draw', 'discard', ...dieClips] as const) {
+        for (const cue of ['moth', 'draw', 'discard'] as const) {
             void this.buffer(context, cue).catch(() => {});
         }
     }
@@ -238,7 +214,7 @@ export class LabyrinthAudio implements DieRollAudio {
         return source;
     }
 
-    private start(context: AudioContext, buffer: AudioBuffer, clip: Score | 'moth' | typeof dieClips[number], loopOffset?: number): AudioBufferSourceNode {
+    private start(context: AudioContext, buffer: AudioBuffer, clip: Score | 'moth', loopOffset?: number): AudioBufferSourceNode {
         const source = context.createBufferSource(), gain = context.createGain();
         source.buffer = buffer;
         source.loop = loopOffset !== undefined;
@@ -247,8 +223,7 @@ export class LabyrinthAudio implements DieRollAudio {
         const now = context.currentTime;
         if (source.loop) {
             gain.gain.setValueAtTime(0, now);
-            const target = clip === 'battle' && this.dieQuiet ? 0 : volume[clip];
-            gain.gain.linearRampToValueAtTime(target, now + crossfade);
+            gain.gain.linearRampToValueAtTime(volume[clip], now + crossfade);
         } else gain.gain.value = volume[clip];
         this.voices.set(source, gain);
         source.onended = () => {

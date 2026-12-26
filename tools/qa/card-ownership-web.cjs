@@ -1,0 +1,355 @@
+'use strict';
+// Real editor changes stay in temporaryStudio. Both native runs use the saved snapshot.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { temporaryStudio } = require('./workshop-copy.cjs');
+const root = path.resolve(__dirname, '../..');
+const output = path.resolve(
+    root,
+    process.env.PLAYWRIGHT_EVIDENCE_DIR ?? 'output/playwright',
+    'card-ownership'
+);
+const report = { passed: false, screens: [], errors: [], roles: {} };
+async function run() {
+    assert.ok(output.startsWith(path.join(root, 'output/playwright') + path.sep));
+    fs.mkdirSync(output, { recursive: true });
+    const { origin, disk, close, read } = await temporaryStudio();
+    const before = disk();
+    let browser, page;
+    async function shot(name) {
+        await page.waitForTimeout(220);
+        await page.screenshot({ path: path.join(output, name + '.png') });
+        report.screens.push(name);
+    }
+    try {
+        browser = await chromium.launch({
+            headless: true,
+            args: ['--enable-unsafe-swiftshader', '--mute-audio'],
+            executablePath: [
+                process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+                chromium.executablePath(),
+                'C:/Program Files/Google/Chrome/Application/chrome.exe',
+                'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+            ].find((f) => f && fs.existsSync(f)),
+        });
+        page = await browser.newPage({
+            viewport: { width: 1440, height: 900 },
+            reducedMotion: 'reduce',
+        });
+        page.setDefaultTimeout(18000);
+        page.on('pageerror', (e) => report.errors.push(e.stack));
+        page.on('response', (r) => {
+            if (r.status() >= 400) report.errors.push([r.url(), r.status()]);
+        });
+        const button = (what, name, key) =>
+            page
+                .locator(
+                    '[data-' + what + '="' + name + '"]' + (key ? '[data-key="' + key + '"]' : '')
+                )
+                .first()
+                .click();
+        const action = (name, key) => button('action', name, key);
+        const tab = (name, key) => button('ui', name, key);
+        const ready = () => page.waitForSelector('#main[aria-busy=false]');
+        const owner = () => page.locator('.owner-control select[data-bind$=".profession"]');
+        const template = () => page.locator('#main-face .face').getAttribute('data-template');
+        const title = () => page.locator('#inspector-title').innerText();
+        const members = () =>
+            page
+                .locator('#card-list .card-row')
+                .evaluateAll((rows) => rows.map((r) => r.dataset.key));
+        const group = (key) => action('suit-group', key),
+            open = (key) => action('suit-open', key);
+        const update = async (key) => {
+            await owner().selectOption(key);
+            assert.equal(await owner().inputValue(), key);
+        };
+        await page.goto(origin + '/');
+        await ready();
+        const originalSize = (await members()).length;
+        assert.deepEqual(
+            await owner()
+                .locator('option')
+                .evaluateAll((rows) => rows.map((r) => r.value)),
+            ['magician', 'warrior', 'shared']
+        );
+        await open('19');
+        await update('warrior');
+        assert.equal(await template(), 'standard');
+        await tab('suitPrint', 'plus');
+        assert.equal(await template(), 'standard');
+        await tab('suitPrint', 'base');
+        await group('warrior');
+        assert.ok((await members()).includes('19'));
+        await open('heavy');
+        await update('shared');
+        await tab('profession', 'magician');
+        assert.equal(await template(), 'die');
+        await tab('profession', 'warrior');
+        assert.equal(await template(), 'standard');
+        await shot('reassigned');
+        await group('stock');
+        await open('salvage_rope');
+        await update('warrior');
+        assert.equal(await template(), 'supply');
+        await group('all');
+        const symbols = ['neutral', '♠', '♦', '♣', '♥'];
+        const suitPicker = page.locator('#new-card-suit');
+        const editSuit = page.locator('.owner-control [data-bind$=".suit"]');
+        const die = () => page.locator('#main-face .die-divider').getAttribute('data-die-frame');
+        const samples = [];
+        for (const [i, key] of symbols.slice(0, 4).entries()) {
+            await action('add');
+            await page.selectOption('#new-card-profession', 'magician');
+            assert.equal(await suitPicker.locator('input:checked').inputValue(), 'neutral');
+            assert.deepEqual(
+                await suitPicker.locator('input').evaluateAll((nodes) => nodes.map((n) => n.value)),
+                symbols
+            );
+            await page.fill(
+                '#new-card-name',
+                ['无花色练习', '黑桃练习', '方片练习', '梅花练习'][i]
+            );
+            if (i) await suitPicker.locator('input[value="' + key + '"]').check();
+            await action('new-kind');
+            assert.equal(await editSuit.inputValue(), key);
+            assert.equal(await die(), String(i));
+            samples.push({
+                id: await page.inputValue('input[data-bind$=".id"]'),
+                suit: i ? key : null,
+            });
+        }
+        const create = async (target, type, name, shots = false) => {
+            await action('add');
+            await page.fill('#new-card-name', name);
+            await page.selectOption('#new-card-profession', target);
+            await page.selectOption('#new-card-type', type);
+            assert.equal(await suitPicker.isVisible(), target === 'magician');
+            if (target === 'magician') {
+                await suitPicker.locator('input[value="♥"]').check();
+                await page.selectOption('#new-card-type', 'supply');
+                assert.ok(!(await suitPicker.isVisible()));
+                await page.selectOption('#new-card-type', type);
+                await page.selectOption('#new-card-profession', 'warrior');
+                assert.ok(!(await suitPicker.isVisible()));
+                await page.selectOption('#new-card-profession', target);
+                assert.equal(await suitPicker.locator('input:checked').inputValue(), '♥');
+                await shot('magician-suit-picker');
+            }
+            await page.locator('label.toggle:has(#new-card-pool)').click();
+            assert.ok(await page.isChecked('#new-card-pool'));
+            if (shots) await shot('new-card');
+            await action('new-kind');
+            assert.equal(await title(), name);
+            assert.equal(await owner().inputValue(), target);
+            const id = await page.inputValue('input[data-bind$=".id"]');
+            await tab('tab', 'placement');
+            await page.fill('[data-bind="@starter"]', '3');
+            await page.locator('[data-bind="@starter"]').blur();
+            assert.ok(await page.isChecked('[data-bind="@membership"]'));
+            return id;
+        };
+        const magician = await create('magician', 'damage', '戏法练习');
+        assert.equal(await template(), 'die');
+        samples.push({ id: magician, suit: '♥' });
+        await editSuit.selectOption('neutral');
+        assert.equal(await die(), '0');
+        await page.keyboard.press('Control+z');
+        assert.equal(await editSuit.inputValue(), '♥');
+        assert.equal(await die(), '4');
+        await shot('magician-suit-edit');
+        const warrior = await create('warrior', 'block', '铁壁练习');
+        assert.equal(await template(), 'standard');
+        const shared = await create('shared', 'damage', '共用练习', true);
+        await update('magician');
+        await page.keyboard.press('Control+z');
+        assert.equal(await owner().inputValue(), 'shared');
+        await page.keyboard.press('Control+y');
+        assert.equal(await owner().inputValue(), 'magician');
+        await update('shared');
+        await tab('profession', 'magician');
+        assert.equal(await template(), 'die');
+        await tab('profession', 'warrior');
+        assert.equal(await template(), 'standard');
+        await shot('shared');
+        await page.reload();
+        await ready();
+        await page.waitForFunction(
+            () => document.querySelector('#inspector-title')?.textContent === '共用练习'
+        );
+        assert.equal(await owner().inputValue(), 'shared');
+        assert.equal(await template(), 'standard');
+        assert.deepEqual(disk(), before);
+        const saving = page.waitForResponse(
+            (r) => r.url().endsWith('/api/studio') && r.request().method() === 'PUT'
+        );
+        await page.click('#save:enabled');
+        const saved = await saving;
+        assert.equal(saved.status(), 200, (await saved.text()).slice(0, 180));
+        await page.waitForFunction(() =>
+            document.querySelector('#save-state').innerText.includes('无待保存')
+        );
+        const raw = read('cards');
+        for (const sample of samples)
+            assert.equal(raw.cards.find((c) => c.id === sample.id).suit, sample.suit);
+        for (const id of [shared, warrior])
+            assert.equal(raw.cards.find((c) => c.id === id).suit, undefined);
+        report.customSuits = samples;
+        assert.equal(read('four-suit-cards').find((c) => c.code === '19').profession, 'warrior');
+        for (const [id, p] of [
+            [magician, 'magician'],
+            [warrior, 'warrior'],
+            [shared, 'shared'],
+            ['salvage_rope', 'warrior'],
+            ['heavy', 'shared'],
+        ])
+            assert.equal(raw.cards.find((c) => c.id === id).profession, p);
+        assert.equal(raw.cards.filter((c) => c.id === shared).length, 1);
+        assert.equal(raw.labyrinth.warriorExtras[shared], 3);
+        await page.reload();
+        await ready();
+        await group('all');
+        assert.equal((await members()).length, originalSize + 7);
+        await group('magician');
+        for (const { id, suit } of samples) {
+            await page.selectOption('[data-search="suitFilter"]', suit ?? 'neutral');
+            const visible = await members();
+            assert.deepEqual(
+                visible.filter((k) => samples.some((s) => s.id === k)),
+                [id]
+            );
+        }
+        await page.selectOption('[data-search="suitFilter"]', '');
+        for (const profession of ['magician', 'warrior']) {
+            const mage = profession === 'magician',
+                owned = mage ? magician : warrior,
+                foreign = mage ? warrior : magician;
+            await group(profession);
+            const rows = await members();
+            assert.ok(
+                rows.includes(owned) &&
+                    rows.includes(shared) &&
+                    rows.includes('heavy') &&
+                    !rows.includes(foreign)
+            );
+            assert.equal(rows.includes('19'), !mage);
+            await open(shared);
+            assert.equal(await template(), mage ? 'die' : 'standard');
+            await page.click('#play');
+            const iframe = await page.waitForSelector('#game-dialog[open] #game-frame');
+            const frame = await iframe.contentFrame();
+            await frame.waitForFunction(() => globalThis.__emberUI?.snapshot().ready, null, {
+                timeout: 55000,
+            });
+            const result = await frame.evaluate(
+                ({ profession, shared }) => {
+                    const g = __survivalGame,
+                        director = cc.director.getScene().getComponentInChildren('GameDirector');
+                    const start = g.start('standard', undefined, profession);
+                    const state = g.exportState();
+                    const custom = g.content.cards[shared];
+                    const battle = g.startPreviewEncounter('s02');
+                    director.refresh();
+                    return {
+                        start: start.ok,
+                        battle: battle.ok,
+                        profession: g.profession,
+                        deck: state.cards.map((c) => c.kind),
+                        rewards: state.discoveryPool,
+                        stock: g.content.supplyPool,
+                        shared: custom?.profession,
+                        die: !!g.battle.suit,
+                    };
+                },
+                { profession, shared }
+            );
+            assert.ok(result.start && result.battle);
+            assert.equal(result.profession, profession);
+            assert.equal(result.die, mage);
+            assert.equal(result.shared, 'shared');
+            assert.equal(result.stock.includes('salvage_rope'), !mage);
+            assert.equal(result.rewards.includes('suit_19'), !mage);
+            assert.ok(result.rewards.includes('heavy'));
+            for (const id of [owned, shared]) {
+                assert.equal(result.deck.filter((k) => k === id).length, 3);
+                assert.ok(result.rewards.includes(id));
+            }
+            assert.ok(!result.deck.includes(foreign) && !result.rewards.includes(foreign));
+            await frame.waitForFunction(
+                () =>
+                    !__emberUI.snapshot().handMotion?.dealing &&
+                    cc.director.getScene().getComponentInChildren('GameDirector').hand.entries()
+                        .length >= 5
+            );
+            result.hand = await frame.evaluate(() =>
+                cc.director
+                    .getScene()
+                    .getComponentInChildren('GameDirector')
+                    .hand.entries()
+                    .map((c) => ({ kind: c.kind, die: !!c.suitMark, suit: c.suitMark?.current }))
+            );
+            assert.ok(
+                result.hand.every((c) => c.die === mage),
+                JSON.stringify(result.hand)
+            );
+            assert.ok(result.hand.some((c) => [owned, shared].includes(c.kind)));
+            if (mage) assert.equal(result.hand.find((c) => c.kind === owned)?.suit, '♥');
+            report.roles[profession] = result;
+            await shot(profession + '-custom-run');
+            const played = await frame.evaluate(
+                ({ shared, owned }) => {
+                    const g = __survivalGame,
+                        b = g.battle;
+                    const card =
+                        b.hand.find((c) => c.kind === owned) ||
+                        b.hand.find((c) => c.kind === shared);
+                    const hp = b.hp,
+                        block = b.block,
+                        cost = b.stamina;
+                    const result = g.play(card.id);
+                    return {
+                        ok: result.ok,
+                        kind: card.kind,
+                        damage: hp - b.hp,
+                        block: b.block - block,
+                        spent: cost - b.stamina,
+                    };
+                },
+                { owned, shared }
+            );
+            assert.ok(played.ok);
+            assert.equal(played.spent, 1);
+            assert.ok(played.damage > 0 || played.block > 0);
+            result.played = played;
+            await page.click('#close-game');
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator('[data-ui="profession"][data-key="magician"]').click();
+        assert.equal(await template(), 'die');
+        await page.locator('[data-ui="profession"][data-key="warrior"]').click();
+        assert.equal(await template(), 'standard');
+        await shot('compact');
+        assert.ok(
+            await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
+        );
+        assert.deepEqual(report.errors, []);
+        report.passed = true;
+        console.log(
+            'Card ownership OK: existing prints, old cards, stock, all three creation options, draft reload, save and both native roles.'
+        );
+    } catch (e) {
+        report.error = e.stack;
+        if (page) await shot('failure').catch(() => {});
+        throw e;
+    } finally {
+        fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
+        await browser?.close();
+        await close();
+    }
+}
+run().catch((e) => {
+    console.error(e, report.errors.slice(0, 3));
+    process.exitCode = 1;
+});

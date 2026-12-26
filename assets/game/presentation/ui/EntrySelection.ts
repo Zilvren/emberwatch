@@ -7,7 +7,8 @@ import {
     type CampRelicId,
 } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
-import type { StartingRelic } from '../../core/content/StartingRelics';
+import { startingRelicsForScenario, type StartingRelic } from '../../core/content/StartingRelics';
+import { DEFAULT_PROFESSION, type Profession } from '../../core/content/Professions';
 import {
     type EntryTier,
     ENTRY_TIER_IDS,
@@ -38,6 +39,7 @@ export class EntrySelection extends Component {
     private startingRelicIcon: Sprite | null = null;
     private startingRelic?: StartingRelic;
     private startingTooltipOpen = false;
+    get relicIcon(): Node | undefined { return this.startingRelicIcon?.node; }
 
     fitWindow(width: number, height: number): void {
         this.folio.fit(width, height);
@@ -56,7 +58,8 @@ export class EntrySelection extends Component {
         return say('cycleBudget', stamina, lowBonusInterval, lowEntryBonus);
     }
 
-    refresh(game: GameReadModel, selection: EntryTierId, selectedRelic?: CampRelicId): void {
+    refresh(game: GameReadModel, selection: EntryTierId, selectedRelic?: CampRelicId,
+            profession: Profession = game.profession ?? DEFAULT_PROFESSION): void {
         const suits = isSuitScenario(game.scenario);
         this.choices.forEach((button, index) => {
             const tier = ENTRY_TIERS[ENTRY_TIER_IDS[index]];
@@ -80,16 +83,18 @@ export class EntrySelection extends Component {
         }
         this.confirm?.setText(tier.cost ? say('start', tier.cost) : say('suitFree'), tier.cost);
         this.confirm?.setEnabled(game.supplies >= tier.cost);
-        this.refreshRelics(game, selectedRelic);
+        const starting = startingRelicsForScenario(game.scenario, profession);
+        this.refreshRelics(game, starting, selectedRelic);
         if (suits) {
             this.folio.refresh({
                 game, selection, relic: selectedRelic, icon: this.startingRelicIcon,
+                startingName: starting[0]?.name,
                 budgets: ENTRY_TIER_IDS.map(id => this.budget(ENTRY_TIERS[id], true)),
             });
         }
     }
 
-    private refreshRelics(game: GameReadModel, selectedRelic?: CampRelicId): void {
+    private refreshRelics(game: GameReadModel, starting: readonly StartingRelic[], selectedRelic?: CampRelicId): void {
         if (!this.relicLoadout) return;
         const show = atGateCamp(game);
         this.relicLoadout.active = show;
@@ -98,7 +103,6 @@ export class EntrySelection extends Component {
         if (!show) return;
         const stocked = stockedCampRelics(game.storedRelics);
         const relic = campRelic(selectedRelic);
-        const starting = game.startingRelics;
         this.refreshStartingRelic(starting[0]);
         this.relicSlot!.string = starting.length
             ? say('startingRelicSlot', starting.map(item => item.name).join('、'), relic ? 1 : 0, RELIC_SLOT_COUNT)
@@ -139,6 +143,7 @@ export class EntrySelection extends Component {
             node.on(Node.EventType.MOUSE_ENTER, () => this.showStartingTooltip(true));
             node.on(Node.EventType.MOUSE_LEAVE, () => this.showStartingTooltip(false));
             node.on(Node.EventType.TOUCH_START, () => this.showStartingTooltip(!this.startingTooltipOpen));
+            node.on('control-key-focus', (focused: boolean) => this.showStartingTooltip(focused));
         }
         this.startingRelicIcon.spriteFrame = startingRelicFrame(relic.id);
         this.startingRelicIcon.node.active = !!this.startingRelicIcon.spriteFrame;

@@ -6,6 +6,7 @@ import type { ButtonActionEvent } from './UIEvents';
 import type { UiState } from './UiState';
 import { entryTier, affordableEntryTier } from '../../core/content/EntryTiers';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
+import { DEFAULT_PROFESSION, isProfession, usesDie } from '../../core/content/Professions';
 import { initialRecipeBrowse, recipeBrowse } from './RecipePanelModel';
 import { atGateCamp, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
 import { CAMP_RELICS, CAMP_SKILLS, campRelic } from '../../core/content/GateCamp';
@@ -203,7 +204,8 @@ export class UiActionRouter {
             if (event.payload && (!relic || !g.storedRelics?.[relic.id])) return;
             this.ui.entryRelic = relic?.id;
         } else if (id === 'entry-confirm' && this.ui.overlay === 'entry') {
-            const result = this.session.execute({ type: 'start', tier: this.ui.entryTier, relic: this.ui.entryRelic });
+            const result = this.session.execute({ type: 'start', tier: this.ui.entryTier, relic: this.ui.entryRelic,
+                ...(isSuitScenario(g.scenario) ? {profession:this.ui.selectedProfession} : {}) });
             if (result.ok) {
                 this.ui.overlay = null;
                 this.ui.entryRelic = undefined;
@@ -363,6 +365,7 @@ export class UiActionRouter {
         if (!atGateCamp(this.session.view) || this.ui.overlay) return;
         if (id === 'camp-gate') {
             if (!isSuitScenario(this.session.view.scenario)) return this.openEntry();
+            this.ui.selectedProfession = this.session.view.profession ?? DEFAULT_PROFESSION;
             this.ui.classRelicOpen = false;
             this.ui.campPage = 'camp-class';
             this.actions.refresh();
@@ -383,9 +386,13 @@ export class UiActionRouter {
             if (id !== 'camp-back' && id !== 'camp-class-dismiss') return;
             this.ui.classRelicOpen = false;
         } else if (id === 'camp-back') this.ui.campPage = null;
-        else if (id === 'camp-class-relic') this.ui.classRelicOpen = true;
+        else if (id === 'camp-class-relic' && usesDie(this.ui.selectedProfession)) this.ui.classRelicOpen = true;
         else if (id === 'camp-class-confirm') return this.openEntry();
-        else return;
+        else {
+            const choice = id.slice('camp-class-'.length);
+            if (!id.startsWith('camp-class-') || !isProfession(choice)) return;
+            this.ui.selectedProfession = choice;
+        }
         this.actions.refresh();
     }
 

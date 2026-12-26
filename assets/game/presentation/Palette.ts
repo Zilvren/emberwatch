@@ -1,8 +1,11 @@
 import { Color } from 'cc';
 import theme from '../../config/presentation/theme.json';
+import { templateLayout, type cardTemplate } from '../core/content/Professions';
 
 export const pigment = theme.layers;
 export const cardLayout = theme.layout;
+export const layoutForTemplate = (template: ReturnType<typeof cardTemplate>) =>
+    theme[templateLayout(template)];
 export const cardStyle = theme.card;
 export const curtainStyle = theme.curtains;
 export const hudStyle = theme.hud;

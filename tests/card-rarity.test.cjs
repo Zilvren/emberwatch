@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const load = require('../tools/load-ts.cjs').createGameLoader();
+const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const from = file => load(path.resolve(__dirname, '../assets/game', file + '.ts'));
 const source = require('../assets/resources/data/cards.json');
 const { installCatalog, validateCatalog } = from('core/content/CardCatalog');

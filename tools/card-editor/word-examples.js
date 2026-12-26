@@ -1,7 +1,7 @@
+import { deckCount } from './card-ownership.js';
 import { work, ui } from './workshop.js';
 import { generatedCards, moveNames, fetchNames } from '/shared/card-text.js';
 import { renderText, gameValues } from '/shared/rule-text.js';
-import { activeEnemyPlan } from '/shared/enemy-catalog.js';
 
 // A preview may use a real example card. Never invent a number for a battle or inventory that is not running.
 function exampleValues() {
@@ -19,10 +19,15 @@ function exampleValues() {
         relic = Object.values(t.camp.relics)[0],
         task = t.camp.tasks['enter-labyrinth'];
     const tier = t.camp.entryTiers.standard;
-    const { initialDay, initialHealth, maxHealth, initialSupplies } = t.chapter;
-    const plan = t.enemies.plans[ui.enemy],
-        monster = t.encounters.enemies[ui.enemy];
-    const total = Object.values(t.cards.labyrinth.starter).reduce((sum, n) => sum + n, 0);
+    const { initialDay } = t.chapter;
+    const {
+        startingHealth: initialHealth,
+        startingHealth: maxHealth,
+        initialSupplies,
+        recovery,
+    } = t['suit-expedition'];
+    const monster = t['suit-enemies'].enemies[ui.suitMonster];
+    const total = deckCount();
     const selectedRoom = t.chapter.nodes[ui.room];
     const room = (type) =>
         selectedRoom?.type === type
@@ -120,6 +125,19 @@ function exampleValues() {
         BattlePilePanel: { orderDraw: [time], orderDiscard: [time] },
         StatusBarModel: { day: [initialDay], deck: [total] },
         EntrySelection: {
+            available: [initialSupplies],
+            remaining: [Math.max(0, initialSupplies - tier.cost)],
+            budget: [tier.stamina],
+            alternating: [
+                t.camp.entryTiers.low.stamina,
+                t.camp.entryTiers.low.stamina + t['suit-expedition'].lowEntryBonus,
+            ],
+            cycleBudget: [
+                t.camp.entryTiers.low.stamina,
+                t['suit-expedition'].lowBonusInterval,
+                t['suit-expedition'].lowEntryBonus,
+            ],
+            suitTier: [tier.name, tier.cost, tier.stamina],
             tier: [tier.name, '入场 ' + tier.cost + ' 物资', tier.stamina],
             summary: [tier.name, tier.cost, Math.max(0, initialSupplies - tier.cost), tier.stamina],
             start: [tier.cost],
@@ -147,22 +165,28 @@ function exampleValues() {
         ExplorationRules: {
             fee: [room('scavenge')?.cost, initialSupplies],
             enter: [selectedRoom?.title],
-            healed: [room('rest')?.restoreHealth],
+            healed: [recovery],
         },
         GameRenderer: {
             staminaHint: [tier.stamina],
             health: [initialHealth, maxHealth],
             restDay: [initialDay],
-            restore: [room('rest')?.restoreHealth],
+            restore: [recovery],
             fee: [room('scavenge')?.cost],
             rageCount: [undefined, combat.rageLimit],
         },
         CombatRules: {
             win: [monster?.title],
-            winBonus: [monster?.title, monster?.rewardSupplies],
+            winBonus: [monster?.title, monster?.supplies],
             enemyTurn: [monster?.title],
         },
-        EnemyIntent: { charged: [plan ? activeEnemyPlan(plan).strongAttack : undefined] },
+        EnemyIntent: {
+            charged: [
+                monster
+                    ? Math.max(...monster.cycle.map((v) => (Array.isArray(v) ? v[0] * v[1] : v)))
+                    : undefined,
+            ],
+        },
         ShelterRules: {
             learned: [skill.name],
             sold: [supply.name, supply.supplyValue],

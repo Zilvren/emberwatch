@@ -28,12 +28,18 @@ export class SelectableCard extends Component {
         this.card?.setHovered(true);
         if (this.hoverTooltipEnabled && this.card) this.card.emitTooltip(true);
     }
+    setFocused(active: boolean): void {
+        if (active) this.enter();
+        else {
+            this.card?.setHovered(false);
+            this.card?.emitTooltip(false);
+        }
+    }
     private leave(event: EventMouse): void {
         const bounds = this.getComponent(UITransform);
         // The card and its children share one hover area even when Cocos switches targets.
         if (!bounds?.hitTest(event.getLocation(), event.windowId)) {
-            this.card?.setHovered(false);
-            this.card?.emitTooltip(false);
+            this.setFocused(false);
         }
     }
     show(
@@ -59,6 +65,7 @@ export class SelectableCard extends Component {
                 field: true,
                 labyrinth: true,
                 labyrinthCatalog: game.content.catalog.labyrinth,
+                profession: game.profession,
                 neededForSynthesis,
                 packedWeight,
                 suit,

@@ -52,13 +52,17 @@ export function battleRelicBarLayout(frame: ShoulderWindow): RelicBarLayout {
 
 /** C uses the lower-left corner as the fixed point, including the actual card
  * in the hero's hand. Extend the cloak below the window to keep its aspect. */
-export function shoulderHero(frame: ShoulderWindow) {
+export function shoulderHero(frame: ShoulderWindow, actorId?: string) {
     const { width, height, stacked, portrait, meterScale } = frame;
     const head = height * 0.17;
     const w = stacked
         ? Math.min(width * (0.39 + 0.267 * portrait), height * 0.407)
         : Math.min(Math.max(width * 0.318, height * 0.45), height * 0.56, width * 0.39);
-    const h = w * 1.5;
+    const tile = actorId && sculptTiles[actorId];
+    // Keep the helmet above the hand even for a short, wide temporary sculpt.
+    const ratio = tile ? tile[4] / tile[3] : 1.5;
+    const heroWidth = tile ? Math.min(w * 1.18, height * 0.68 / ratio) : w;
+    const h = heroWidth * ratio;
     const ground = Math.min(head - h, -height / 2 - 7);
     // Anchor player vitals directly beneath the transparent top-left relic bar.
     const relics = battleRelicBarLayout(frame);
@@ -66,7 +70,7 @@ export function shoulderHero(frame: ShoulderWindow) {
         // Leave the front enemy's tappable left edge clear of the hair tips.
         x: -width / 2 + w / 2 - 12 - 14 * portrait,
         ground,
-        width: w,
+        width: heroWidth,
         height: h,
         clearance: 0,
         vitalsX: relics.left + 122.5 * meterScale,
