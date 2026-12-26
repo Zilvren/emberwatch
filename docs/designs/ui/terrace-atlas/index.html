@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星辉高台 · 俯视地图与战场</title>
+<style>
+:root{color-scheme:dark;--gold:#e3c697;--line:#394653;--text:#f3ead7;--note:#adbfce}
+*{box-sizing:border-box}body{margin:0;background:#101822;color:var(--text);font:15px/1.55 "Microsoft YaHei UI",sans-serif}
+main,#sheet{width:min(96%,1900px);margin:24px auto}header,nav,.bar,.group,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,.bar,footer{justify-content:space-between}header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1,h2,b,strong{font-family:"Noto Serif SC","Songti SC",SimSun,serif;margin:0;font-weight:600;letter-spacing:.05em}
+h1{font-size:clamp(22px,2.1vw,36px)}h2{font-size:clamp(18px,1.45vw,28px)}small,p,footer,.note{color:var(--note)}
+small{font-size:13px}p{margin:10px 0 18px;line-height:1.7}button,select,a{color:inherit;background:transparent;border:1px solid var(--line);font:inherit;padding:5px 10px;cursor:pointer;border-radius:3px;text-decoration:none}
+option{background:#15202e}button:hover,a:hover,button[aria-pressed=true],select:hover{color:var(--gold);border-color:#a88d62;background:#302e2a}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+nav{margin:17px 0 8px;gap:7px}nav button{flex:1;min-width:max-content}
+em{font:italic 15px Georgia,serif;color:var(--gold);margin-right:9px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:22px}article{min-width:0}
+.bar{min-height:50px;align-content:center}.group{gap:5px;font-size:14px}.bar h2{display:flex;align-items:center;gap:10px}
+img{display:block;width:100%}#board,#frame{width:100%;position:relative;isolation:isolate;overflow:hidden;background:#080f18;outline:1px solid var(--line)}
+#frame{aspect-ratio:1672 / 941;cursor:zoom-in}#frame[data-mode=duo],#frame[data-mode=boss]{aspect-ratio:8/5}
+#frame[data-mode=phone]{aspect-ratio:844/390}#image{height:100%;object-fit:contain}
+#board{aspect-ratio:16/9;container-type:inline-size}#terrain{height:100%}
+#overlay,svg{position:absolute;inset:0;width:100%;height:100%}#overlay{pointer-events:none}
+line{stroke:#fff0be;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:.1 7;filter:drop-shadow(0px 1px 1px #091421)}
+.pin{position:absolute;width:2.9%;aspect-ratio:1;transform:translate(-50%,-50%);padding:0;border:none;pointer-events:auto;border-radius:50%;background:none}
+.pin i{display:block;width:100%;height:100%;background:url("terrace-icons.png") no-repeat;background-size:400% 500%;filter:drop-shadow(0 1px 1px #0a101d) drop-shadow(0 0 2px #0a101d)}
+.pin[data-combat=false]{pointer-events:none;width:2.3%}.pin[data-boss=true]{width:3.7%}
+.dense .pin{width:1.7%}.dense .pin[data-combat=false]{width:1.42%}.dense .pin[data-boss=true]{width:2.25%}
+.pin:hover,.pin[aria-pressed=true],.pin:focus-visible{outline:2px solid #ffe8b7;outline-offset:2px;background:#31271e;z-index:1}
+.pin[aria-pressed=true]:before{content:"";position:absolute;top:-.95em;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#ffdf99}
+footer{border-top:1px solid var(--line);margin-top:18px;padding-top:14px;font-size:13px}
+.gold,b{color:var(--gold)}.note{padding-top:10px;font-size:14px}
+dialog{background:#101822;color:var(--text);border:1px solid #6a746f;max-width:98vw;max-height:97vh;width:max-content;padding:12px}
+dialog::backdrop{background:#050c14ec}dialog .bar{position:sticky;left:0;top:0;background:#101822;z-index:3;max-width:calc(98vw - 28px)}
+#zoom{overflow:auto;max-width:calc(98vw - 28px);max-height:calc(96vh - 85px)}
+#zoom>img{width:auto;max-width:min(94vw,1800px);max-height:calc(96vh - 93px)}
+#zoom #board{width:clamp(1300px,94vw,1850px)}#zoom #board.dense{width:1850px}
+#sheet{margin:0 auto;padding:22px 0 28px}#pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 15px}
+#pairs button{border:0;outline-offset:3px;padding:0;min-width:0;text-align:left}
+#pairs button:hover{background:#162331;outline:1px solid #b69b6a}
+#pairs div{display:flex;align-items:baseline;gap:10px;margin:12px 0 9px}
+#pairs img+img{margin-top:3px}#pairs b,#pairs strong{font-size:clamp(17px,1.45vw,26px)}#pairs span{color:var(--note);font-size:13px;margin-left:auto}
+#pairs em{margin-right:0}#pairs small{color:var(--gold)}[hidden]{display:none!important}
+@media(max-width:1160px){section{grid-template-columns:1fr;gap:12px}.bar{padding:7px 0}.note{padding-top:5px}main{width:min(94%,900px);margin:16px auto}#pairs{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){#pairs{grid-template-columns:1fr}main,#sheet{width:94%}nav button{min-width:28%;padding:6px 4px}button,select,a{font-size:13px;padding:5px 7px}.group{gap:4px}section{gap:8px}header{gap:6px}h1{font-size:21px}.note,footer,p{font-size:13px}p{margin:9px 0}.bar{min-height:39px}#pairs span{font-size:12px}dialog{padding:8px}}
+</style>
+<main id="review">
+<header><h1>星辉高台 <small>／</small> 地图与战场</h1><div class="group"><small>候选稿　·　2026.12.26</small><button id="all">六组总览</button></div></header>
+<nav id="places" aria-label="地点"></nav>
+<p id="story"></p>
+<section>
+<article>
+<div class="bar"><h2 id="name"></h2><div class="group"><button id="routes">叠加路线</button><select id="seed" aria-label="地图种子" hidden></select><button id="expand">放大地图</button></div></div>
+<div id="mapbox"><div id="board"><img id="terrain" alt=""><div id="overlay"></div></div></div>
+<div class="note" id="legend"></div>
+</article>
+<article>
+<div class="bar"><h2 id="label"></h2><div class="group" id="modes"></div></div>
+<div id="frame" role="button" tabindex="0" aria-label="放大战场"><img id="image" alt=""></div>
+<div class="bar"><div class="note" id="detail" aria-live="polite"></div><div class="group"><button id="original" hidden>原有取景</button><button id="first" hidden>台顶初稿</button><button id="reset" hidden>主取景</button><button id="larger">放大战场</button></div></div>
+</article>
+</section>
+<footer><span>俯视图和取景分区供评审。战斗截图使用同一场临时遭遇，切换节点只更换背景。</span><span>← → 切换地图　·　Esc 关闭大图</span></footer>
+</main>
+<div id="sheet" hidden>
+<header><h1>星辉高台 <small>／</small> 六处地形</h1><div class="group"><small>上方为俯视地图　·　下方为对应战场　　候选稿</small><button id="back">返回单组</button></div></header>
+<div id="pairs"></div>
+</div>
+<dialog id="viewer"><div class="bar"><h2 id="caption"></h2><div class="group"><a id="source" target="_blank" rel="noopener">打开原图 ↗</a><button id="close">关闭</button></div></div><div id="zoom"></div></dialog>
+<script src="routes.js"></script>
+<script>
+const {maps,scenes,glyphs,samples}=window.atlas;
+const $=id=>document.getElementById(id);
+const button=(host,label,fn)=>{
+    const b=document.createElement('button'); b.textContent=label; b.onclick=fn; $(host).append(b); return b;
+};
+const press=(b,on)=>b.setAttribute('aria-pressed',String(on));
+let place=0,mode='art',show=false,selected=-1,original=false,first=false;
+const names={monster:'普通战斗',elite:'精英',boss:'首领'};
+const modes={art:'原画',duo:'双怪',boss:'首领',phone:'手机横屏'};
+const sample=()=>samples[$('seed').value], nodes=()=>sample().maps[maps[place][0]];
+function mainNode(){
+    const k=maps[place][1];
+    return nodes().findIndex(n=>n.combat && n.scene===k);
+}
+function drawBattle(){
+    const n=nodes()[selected], k=original?n.old:n.scene;
+    const pic=first?'first':k, label=scenes[k]+(first?' · 初稿':'');
+    $('label').textContent=label;
+    $('image').alt=label+' '+modes[mode];
+    $('frame').dataset.mode=mode;
+    $('image').src=mode==='art'?scenes[k]+(first?'-初稿':'')+'.png':pic+'-'+mode+'.jpg';
+    $('detail').textContent=(show?names[n.role]+' · '+n.id+'　':'')+(mode==='art'?'无人场景':mode==='phone'?'844 × 390 模拟横屏':'1440 × 900 引擎试配');
+    $('original').hidden=place!==6; press($('original'),original); $('original').textContent=original?'看扩展取景':'看原有取景';
+    $('first').hidden=k!=='summit'; press($('first'),first); $('first').textContent=first?'看修订稿':'台顶初稿';
+    $('reset').hidden=selected===mainNode();
+    [...$('modes').children].forEach((b,i)=>press(b,Object.keys(modes)[i]===mode));
+    document.querySelectorAll('.pin[data-combat=true]').forEach(b=>press(b,+b.dataset.i===selected));
+}
+function selectNode(i) {
+    selected=i;first=false;drawBattle();
+    if($('viewer').open) $('viewer').close();
+}
+function drawMap(){
+    const [name,key,area,story]=maps[place];
+    $('name').textContent=name;
+    $('story').textContent=area+'　·　'+story;
+    $('terrain').src=place===6?'terrace-m3-4k.jpg':name+'.png';
+    $('terrain').alt=name+'俯视地图';
+    $('seed').hidden=!show;press($('routes'),show);$('routes').textContent=show?'收起路线':'叠加路线';
+    $('board').classList.toggle('dense',place===5);
+    [...$('places').children].forEach((b,i)=>press(b,i===place));
+    $('legend').textContent=show?'60 个节点 · 59 条连线　点双剑、精英或首领看取景。放大后可拖动滚动条。':'俯视原画　·　叠加路线后可选择战斗节点。';
+    const overlay=$('overlay'); overlay.replaceChildren();
+    if(show){
+        const points=nodes();
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox','0 0 1672 941');svg.setAttribute('preserveAspectRatio','none');overlay.append(svg);
+        for (const [i,j] of sample().edges){
+            const a=points[i],b=points[j],line=document.createElementNS(svg.namespaceURI,'line');
+            const dx=(b.x-a.x)*16.72,dy=(b.y-a.y)*9.41,d=Math.hypot(dx,dy);
+            const pad=Math.min(d*.32,place===5?16:26)/d;
+            for(const [attr,v] of Object.entries({x1:a.x*16.72+dx*pad,y1:a.y*9.41+dy*pad,x2:b.x*16.72-dx*pad,y2:b.y*9.41-dy*pad}))line.setAttribute(attr,v);
+            svg.append(line);
+        }
+        points.forEach((n,i)=>{
+            const b=document.createElement(n.combat?'button':'span');
+            b.className='pin';b.dataset.i=i;b.dataset.combat=n.combat;b.dataset.boss=n.role==='boss';
+            b.style.left=n.x+'%';b.style.top=n.y+'%';
+            const icon=document.createElement('i'),g=glyphs.indexOf(n.role);
+            const rows=Math.ceil(glyphs.length/4);
+            icon.style.backgroundSize='400% '+rows*100+'%';
+            icon.style.backgroundPosition=(g%4)*100/3+'% '+Math.floor(g/4)*100/(rows-1)+'%';b.append(icon);
+            if(n.combat){
+                b.title=names[n.role]+' · '+n.id+' · '+scenes[original?n.old:n.scene];
+                b.setAttribute('aria-label',b.title);b.onclick=()=>selectNode(i);
+            }
+            overlay.append(b);
+        });
+    }
+    drawBattle();
+}
+function showSheet(on){
+    $('sheet').hidden=!on;$('review').hidden=on;window.scrollTo(0,0);
+}
+function choose(i){
+    place=(i+maps.length)%maps.length;original=first=false;selected=mainNode();
+    drawMap();showSheet(false);
+}
+for(const seed of Object.keys(samples))$('seed').add(new Option('种子 '+seed,seed));
+for(const [k,v] of Object.entries(modes))button('modes',v,()=>{mode=k;drawBattle()});
+maps.forEach(([name,key,area],i)=>{
+    const no=i===6?'M3':'0'+(i+1);
+    button('places','',()=>choose(i)).innerHTML='<em>'+no+'</em>'+(i===6?'原图对照':name);
+    if(i===6)return;
+    button('pairs','',()=>choose(i)).innerHTML='<div><em>'+no+'</em><strong>'+name+'</strong><small>／</small><b>'+scenes[key]+'</b><span>'+area+'</span></div><img alt="'+name+'" src="'+name+'.png"><img alt="'+scenes[key]+'" src="'+scenes[key]+'.png">';
+});
+$('routes').onclick=()=>{show=!show;if(!show){selected=mainNode();first=false}drawMap()};
+$('seed').onchange=()=>{selected=mainNode();first=false;drawMap()};
+$('original').onclick=()=>{original=!original;first=false;drawMap()};
+$('first').onclick=()=>{first=!first;drawBattle()};
+$('reset').onclick=()=>selectNode(mainNode());
+$('all').onclick=()=>showSheet(true);$('back').onclick=()=>showSheet(false);
+function enlarge(map){
+    const target=map?$('terrain'):$('image'), zoom=$('zoom');
+    $('source').href=target.src;$('caption').textContent=target.alt;
+    zoom.replaceChildren(map?$('board'):target.cloneNode());
+    $('viewer').showModal();
+    if(map) {
+        const n=nodes()[selected];
+        zoom.scrollLeft=zoom.scrollWidth*n.x/100-zoom.clientWidth/2;
+        zoom.scrollTop=zoom.scrollHeight*n.y/100-zoom.clientHeight/2;
+    }
+}
+$('expand').onclick=()=>enlarge(true);
+$('frame').onclick=$('larger').onclick=()=>enlarge(false);
+$('frame').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();enlarge(false)}};
+$('close').onclick=()=>$('viewer').close();
+$('viewer').onclose=()=>{if(!$('mapbox').firstChild)$('mapbox').append($('board'));$('zoom').replaceChildren()};
+window.addEventListener('keydown',e=>{
+    if($('viewer').open||e.target.tagName==='SELECT')return;
+    if(e.key==='Escape')showSheet(false);
+    if($('sheet').hidden&&['ArrowLeft','ArrowRight'].includes(e.key))choose(place+(e.key==='ArrowLeft'?-1:1));
+});
+choose(0);
+if(location.hash==='#all')showSheet(true);
+</script>
+</html>

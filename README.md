@@ -48,7 +48,7 @@ npm run cards
 
 在[翻找行囊](http://127.0.0.1:7460/?card=rummage)中，卡面简述和详情均引用 `{handLimit}`。点来源可前往规则表修改。其他自定义说明通过「＋数值」插入引用，顶部「数值联动」可查找使用位置。
 
-卡牌、物资、配方、起手和奖励池共用 `assets/resources/data/cards.json`。怪物数值在同目录的 `enemies.json`。营地、章节、遭遇、地图、掉落、规则上限、文案、资源映射、声音和动效在 `assets/game/core/content/*.json`。原生主题与卡面排版在 `assets/ashen-labyrinth/interface/theme.json`。Ctrl+S 校验整批后只写有变化的表，备份在 `temp/card-editor-backups/`。独立发行前重新构建。详见[工坊手册](docs/card-editor-usage.md)及[工坊验证](docs/card-editor-verification.md)。
+2026-12-25 更新。玩法和表现的目录见[分层说明](docs/architecture.md#数据分离)。静态表按职责放在 `assets/config/`，可动态加载的经典卡牌和怪物仍在 `assets/resources/data/`。经典卡图和备用物资的外观在 `assets/config/presentation/`。工坊保持原有编辑页面和导出格式。Ctrl+S 校验整批后只写有变化的表，备份在 `temp/card-editor-backups/`。独立发行前重新构建。详见[工坊手册](docs/card-editor-usage.md)及[工坊验证](docs/card-editor-verification.md)。
 
 ## 原生资源
 

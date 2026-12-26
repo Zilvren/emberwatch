@@ -50,7 +50,7 @@ test('all active actors reference SDK-imported Spine data and keep legacy render
   assert.ok(actor.spineRig,'Missing active Spine rig: '+id);
   const rig=d[actor.spineRig.__id__];assert.equal(rig.__type__,scripts.script('SpineActorRig'));
   const skeleton=d[rig.skeleton.__id__];assert.equal(skeleton.__type__,'sp.Skeleton');assert.equal(skeleton._cacheMode,0);
-  const meta=read('assets/resources/actors/spine08/'+id+'.json.meta');
+  const meta=read('assets/compatibility/actors/spine08/'+id+'.json.meta');
   assert.equal(meta.importer,'spine-data');assert.equal(meta.imported,true);assert.equal(skeleton._skeletonData.__uuid__,meta.uuid);
   assert.ok(d.filter(o=>o.__type__===scripts.script('NativeActorSkin')).every(o=>o._enabled===false));
   assert.ok(d.filter(o=>o.__type__==='cc.Node'&&o._name==='NativeBones').every(o=>o._active===false));
@@ -58,7 +58,7 @@ test('all active actors reference SDK-imported Spine data and keep legacy render
 });
 test('Spine character data includes articulated limbs, foot IK and every required action',()=>{
  for(const id of ids){
-  const d=read('assets/resources/actors/spine08/'+id+'.json'),c=read('assets/resources/actors/spine08/'+id+'.contract.json');
+  const d=read('assets/compatibility/actors/spine08/'+id+'.json'),c=read('assets/compatibility/actors/spine08/'+id+'.contract.json');
   assert.match(d.skeleton.spine,/^3\.8\./);assert.ok(d.bones.length>=26);
   for(const n of ['Hips','Torso','Chest','Head','FrontUpperArm','FrontForearm','FrontHand','RearUpperArm','RearForearm','RearHand','FrontThigh','FrontShin','FrontFoot','RearThigh','RearShin','RearFoot','AttackTip','Approach'])assert.ok(d.bones.some(b=>b.name===n),id+' '+n);
   assert.equal(d.ik.length,2);for(const ik of d.ik){assert.equal(ik.bones.length,2);assert.match(ik.target,/FootTarget$/);}
@@ -70,7 +70,7 @@ test('Spine character data includes articulated limbs, foot IK and every require
 });
 test('every body part has its own PNG, atlas region and correctly registered bone attachment',()=>{
  for(const id of ids){
-  const d=read('assets/resources/actors/spine08/'+id+'.json'),c=read('assets/resources/actors/spine08/'+id+'.contract.json'),manifest=read('art-source/spine08/parts/'+id+'/parts.json'),atlas=fs.readFileSync(path.join(root,'assets/resources/actors/spine08/'+id+'.atlas'),'utf8');
+  const d=read('assets/compatibility/actors/spine08/'+id+'.json'),c=read('assets/compatibility/actors/spine08/'+id+'.contract.json'),manifest=read('art-source/spine08/parts/'+id+'/parts.json'),atlas=fs.readFileSync(path.join(root,'assets/compatibility/actors/spine08/'+id+'.atlas'),'utf8');
   assert.equal(c.parts.length,id==='survivor'?19:id==='brute'?18:16);assert.equal(d.slots.some(s=>s.name==='Artwork'),false);
   for(const p of c.parts){const slot=d.slots.find(s=>s.name===p.name),image=fs.readFileSync(path.join(root,p.image)),region=d.skins[0].attachments[p.name][p.name],source=manifest.parts.find(s=>s.name===p.name);
    assert.equal(image.subarray(1,4).toString(),'PNG');assert.equal(image.readUInt32BE(16),source.width);assert.equal(image.readUInt32BE(20),source.height);
@@ -82,7 +82,7 @@ test('every body part has its own PNG, atlas region and correctly registered bon
  }
 });
 test('isolated arm and shin rotations cannot move the backpack, torso or opposite limb',()=>{
- for(const id of ids){const d=read('assets/resources/actors/spine08/'+id+'.json'),c=read('assets/resources/actors/spine08/'+id+'.contract.json');
+ for(const id of ids){const d=read('assets/compatibility/actors/spine08/'+id+'.json'),c=read('assets/compatibility/actors/spine08/'+id+'.contract.json');
   const vertex=(part,pose)=>{const m=poseMatrices({bones:d.bones},pose),p=c.parts.find(p=>p.name===part),w=c.influences[p.vertexStart];return w.reduce((p,[i,x,y,k])=>{const v=point(m[c.boneNames[i]],x,y);return[p[0]+v[0]*k,p[1]+v[1]*k];},[0,0]);};
   for(const [bone,stays,moves]of [['RearUpperArm',['Torso','Head','FrontHand',...(id==='survivor'?['Pack']:[])],'RearHand'],['FrontForearm',['Torso','RearHand'],'FrontHand'],['FrontShin',['RearFoot','Pelvis'],'FrontFoot']]){
    const pose={[bone]:{rotate:65}};for(const name of stays){const a=vertex(name,{}),b=vertex(name,pose);assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-6,id+' '+bone+' drags '+name);}
@@ -93,16 +93,16 @@ test('isolated arm and shin rotations cannot move the backpack, torso or opposit
 });
 test('idle preserves head, pelvis and planted feet without global squash',()=>{
  for(const id of ids){
-  const a=read('assets/resources/actors/spine08/'+id+'.json').animations.idle;
+  const a=read('assets/compatibility/actors/spine08/'+id+'.json').animations.idle;
   for(const n of ['PoseRoot','Hips','Chest','Neck','Head','FrontFoot','RearFoot','FrontFootTarget','RearFootTarget'])assert.equal(a.bones?.[n],undefined,id+' idle drifts '+n);
   for(const t of Object.values(a.bones))assert.equal(t.scale,undefined);
  }
 });
 test('death keeps every independent part editable and lands the articulated body on the floor',()=>{
  for(const id of ids){
-  const d=read('assets/resources/actors/spine08/'+id+'.json'),a=d.animations.death,matrices=poseMatrices({bones:d.bones},poseAtEnd(a));
+  const d=read('assets/compatibility/actors/spine08/'+id+'.json'),a=d.animations.death,matrices=poseMatrices({bones:d.bones},poseAtEnd(a));
   for(const track of Object.values(a.ik))assert.equal(track.at(-1).mix??1,0);
-  const c=read('assets/resources/actors/spine08/'+id+'.contract.json');
+  const c=read('assets/compatibility/actors/spine08/'+id+'.contract.json');
   for(const p of c.parts){assert.equal(a.slots[p.name].attachment.at(-1).name,p.name);assert.equal(a.slots[p.name].color.at(-1).color??'ffffffff','ffffffff');}
   assert.ok(d.slots.every(s=>!['Corpse','CorpseHead','Artwork'].includes(s.name)));
   for(const bone of ['FrontThigh','FrontShin','RearThigh','RearShin','FrontForearm','RearForearm'])assert.ok(a.bones[bone]?.rotate?.length>2,id+' death does not articulate '+bone);
@@ -112,8 +112,8 @@ test('death keeps every independent part editable and lands the articulated body
 });
 test('original 08 art and the shared Spine texture are byte-identical',()=>{
  const expected='42c8f2393d8b08eb7f69f4900e12b9e04d9e768587b96aff3637964900243e1f';
- assert.equal(hash('assets/resources/actors/sketch08/master08-thin.png'),expected);
- assert.equal(hash('assets/resources/actors/spine08/master08-thin.png'),expected);
+ assert.equal(hash('assets/compatibility/actors/sketch08/master08-thin.png'),expected);
+ assert.equal(hash('assets/compatibility/actors/spine08/master08-thin.png'),expected);
 });
 const keeperFile = 'assets/ashen-labyrinth/lantern-keeper/lantern-keeper';
 test('Lantern Keeper cloth, lining and limbs sample their original pixels on one registered grid', () => {

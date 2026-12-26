@@ -2,7 +2,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { OwnedCard } from '../../core/RulesTypes';
 import { SAFE_BOX_ZONE } from '../../core/RulesTypes';
 import { effectSummary } from '../../core/content/CardCatalog';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('InventoryViewModel');
 
 export type BagFilter = 'all' | 'deck' | 'overflow' | 'found' | 'supplies';

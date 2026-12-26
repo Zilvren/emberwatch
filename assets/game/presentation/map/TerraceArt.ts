@@ -1,14 +1,23 @@
-import { makeSprite } from './MapGraphics';
-import { Color, director, EffectAsset, Material, Node, resources, Sprite, SpriteFrame, Vec4 } from 'cc';
-import layout from '../../core/content/terrace.json';
+import { mapArtPath } from '../IllustrationCatalog';
+import { hex, makeSprite } from './MapGraphics';
+import {
+    director,
+    EffectAsset,
+    Graphics,
+    Material,
+    Node,
+    resources,
+    Sprite,
+    SpriteFrame,
+    Vec4,
+} from 'cc';
+import layout from '../../../config/presentation/terrace.json';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
 import type { ExtractionNodeRole } from '../../core/content/ExtractionMap';
 
+export type Landmark = ExtractionNodeRole | 'hero' | 'gate' | 'hidden';
 export type Glyph =
-    | ExtractionNodeRole
-    | 'hero'
-    | 'gate'
-    | 'hidden'
+    | Landmark
     | 'hp'
     | 'supplies'
     | 'deck'
@@ -85,7 +94,7 @@ export function prepareTerrace(): Promise<void> {
         ready = Promise.all([
             loadTerrain(),
             load(layout.atlas),
-            load('art/onion-map/fog-wisp'),
+            load(mapArtPath('fogWisp')),
             prepareDetail(),
         ]).then(([painting, sheet, fog, effect]) => {
             if (effect) {
@@ -109,7 +118,9 @@ export function prepareTerrace(): Promise<void> {
         });
     return ready;
 }
-export function terraceFrame(key: Glyph | 'painting' | 'mist'): SpriteFrame {
+export function terraceFrame(
+    key: Glyph | 'painting' | 'mist' | 'contact' | 'ember' | 'ice' | 'moon'
+): SpriteFrame {
     return frames.get(key)!;
 }
 
@@ -122,8 +133,36 @@ export function placeGlyph(
     name: string,
     alpha = 255
 ) {
-    const sp = makeSprite(parent, name, terraceFrame(key), size, size);
+    // Size describes the visible mark, excluding the painted tile's transparent padding.
+    const painted = key in layout.landmarks.size && key !== 'hidden' && key !== 'start';
+    const side = painted ? size / layout.landmarks.coverage : size;
+    const cool = key === 'monster' || key === 'chest' || key === 'unknown';
+    const tint = cool ? layout.landmarks.coolTint : '#ffffff';
+    const sp = makeSprite(parent, name, terraceFrame(key), side, side, hex(tint, alpha));
     sp.node.setPosition(x, y);
-    if (alpha !== 255) sp.color = new Color(210, 216, 219, alpha);
     return sp.node;
+}
+
+/** Shared between the map and the legend. */
+export function drawReachable(g: Graphics, x: number, y: number, r: number) {
+    g.lineWidth = 4.5;
+    g.strokeColor = hex('#17212b', 212);
+    g.circle(x, y, r);
+    g.stroke();
+    g.lineWidth = 2.3;
+    g.strokeColor = hex('#ffe1a0');
+    g.circle(x, y, r);
+    g.stroke();
+    g.fillColor = hex('#ffe4ab');
+    g.moveTo(x - 6, y + r + 7);
+    g.lineTo(x, y + r - 2);
+    g.lineTo(x + 6, y + r + 7);
+    g.close();
+    g.fill();
+    g.moveTo(x - 3, y - r);
+    g.lineTo(x, y - r + 3);
+    g.lineTo(x + 3, y - r);
+    g.lineTo(x, y - r - 3);
+    g.close();
+    g.fill();
 }

@@ -1,13 +1,13 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),read=file=>JSON.parse(fs.readFileSync(path.join(root,file),'utf8'));
-const data=read('assets/resources/actors/sketch08/motion-manifest.json');
+const data=read('assets/compatibility/actors/sketch08/motion-manifest.json');
 test('08 actor resources contain 144 distinct, bounded, registered native sprite frames',()=>{
  let total=0;
  for(const [actor,definition]of Object.entries(data.actors))for(const [action,sheet]of Object.entries(definition.actions)){
   const frameCount=action==='idle'?24:8;
   assert.equal(sheet.frames.length,frameCount);assert.equal(sheet.uniqueFrames,frameCount);assert.ok(sheet.alphaZeroRatio>(action==='idle'?0.35:0.60));
   if(action==='idle'){assert.equal(sheet.duration,3);assert.equal(new Set(sheet.frames.map(frame=>frame.scale)).size,1);}
-  const meta=read('assets/resources/actors/sketch08/'+sheet.atlas+'.meta');const imported=new Set(Object.values(meta.subMetas).map(frame=>frame.uuid));
+  const meta=read('assets/compatibility/actors/sketch08/'+sheet.atlas+'.meta');const imported=new Set(Object.values(meta.subMetas).map(frame=>frame.uuid));
   for(const frame of sheet.frames){const[x,y,width,height]=frame.rect;assert.ok(x>=0&&y>=0&&width>0&&height>0&&x+width<=sheet.width&&y+height<=sheet.height);assert.ok(imported.has(frame.uuid));assert.ok(Number.isFinite(frame.offset[0])&&Number.isFinite(frame.offset[1]));total++;}
   const clip=read('assets/animations/sketch08/Sketch08_'+actor+'_'+action+'.anim'),curve=clip.find(item=>item.__type__==='cc.ObjectCurve');assert.equal(clip[0]._duration,sheet.duration);
   if(action==='idle'){
@@ -21,10 +21,10 @@ test('08 actor resources contain 144 distinct, bounded, registered native sprite
 test('stable idle uses the exact approved 08 pixels and locks head and feet',()=>{
  const crypto=require('node:crypto');
  const approved=fs.readFileSync(path.join(root,'art-source/spine08/character-style-master.png'));
- assert.deepEqual(fs.readFileSync(path.join(root,'assets/resources/actors/sketch08/master08-thin.png')),approved);
+ assert.deepEqual(fs.readFileSync(path.join(root,'assets/compatibility/actors/sketch08/master08-thin.png')),approved);
  const hash=crypto.createHash('sha256').update(approved).digest('hex');
  for(const actor of Object.keys(data.actors)){
-  const rig=read('assets/resources/actors/sketch08/'+actor+'-rig.json');assert.equal(rig.sourceSha256,hash);assert.equal(rig.sourcePixelsChanged,false);
+  const rig=read('assets/compatibility/actors/sketch08/'+actor+'-rig.json');assert.equal(rig.sourceSha256,hash);assert.equal(rig.sourcePixelsChanged,false);
   assert.ok(rig.vertices.length>100&&rig.vertices.length<4000);
   assert.ok(rig.indices.every(index=>index>=0&&index<rig.vertices.length));
   assert.ok(rig.vertices.some(v=>v[4]!==0||v[5]!==0));

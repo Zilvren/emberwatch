@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../../../output/designs/ui/pine-wind/">
+<title>A01 · 枝叶边缘复核</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#0b121a;color:#ebe3d3;font:15px/1.6 system-ui,sans-serif}
+main{width:min(96vw,1700px)}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:23px 'SimSun',serif;letter-spacing:2px}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+article{margin:12px 0}
+section{aspect-ratio:8/5;position:relative;overflow:hidden;background:#050d15}
+video{position:absolute;max-width:none}
+h2{font:18px 'SimSun',serif;color:#ead1a4;font-weight:normal}
+button,a{font:inherit;border:1px solid #56616b;color:inherit;background:none;padding:5px 12px;cursor:pointer;text-decoration:none}
+[aria-pressed=true],button:hover,a:hover{color:#ffdda7;border-color:#ab8859;background:#312b23}
+input{accent-color:#dfbf8b;flex:1}
+footer{color:#afc0c9;font-size:14px;border-top:1px solid #394859;padding-top:18px}
+@media(max-width:850px){body{font-size:12px}h1,h2{font-size:15px}button,a{padding:3px 6px}footer{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>林间空地　/　枝叶边缘</h1><nav>
+<button id="west">左侧星空</button><button id="east">右侧远树</button>
+<a href="tips.mp4">新版特写 ↗</a></nav></header>
+<div id="pair">
+<article><h2>原试稿　·　按颜色分离</h2><section><video muted playsinline preload="auto" src="mask-review/living.mp4"></video></section></article>
+<article><h2>修订稿　·　手绘独立松枝</h2><section><video muted playsinline preload="auto" src="living.mp4"></video></section></article>
+</div>
+<footer>
+<button id="play">暂停</button><button id="rate" aria-pressed="true">半速</button>
+<input id="scrub" type="range" min="0" max="5.9" value="0" step=".01" aria-label="同步时间">
+<span id="clock"></span><a href="http://127.0.0.1:7465/play.html?wind=living">进实机 ↗</a></footer>
+</main>
+<script>
+const pair=Array.from(document.querySelectorAll('video'));
+const byId=id=>document.getElementById(id);
+let active=false,rate=.5;
+function focusWest(west){
+    byId('west').setAttribute('aria-pressed',west);
+    byId('east').setAttribute('aria-pressed',!west);
+    const x=west?247:978,y=west?86:49,w=west?384:256;
+    for(const v of pair){v.style.width=1440/w*100+'%';v.style.left=-x/w*100+'%';v.style.top=-y/(w*.625)*100+'%'}
+}
+function toggle(){
+    if(!active&&pair[0].currentTime>=5.9)seek(0);
+    active=!active;
+    for(const v of pair){v.playbackRate=rate;if(active)v.play();else v.pause()}
+    byId('play').textContent=active?'暂停':'播放';
+}
+function seek(t){for(const v of pair)v.currentTime=t}
+function tick(){
+    const t=pair[0].currentTime;
+    if(t>=5.96){if(active){toggle();byId('play').textContent='重播'}}
+    else if(active&&Math.abs(t-pair[1].currentTime)>.045)pair[1].currentTime=t;
+    byId('scrub').value=t;
+    byId('clock').textContent=t.toFixed(2)+' s';
+    requestAnimationFrame(tick);
+}
+byId('east').onclick=()=>focusWest(false);
+byId('west').onclick=()=>focusWest(true);
+byId('play').onclick=toggle;
+byId('scrub').oninput=e=>seek(+e.target.value);
+byId('rate').onclick=()=>{
+    rate=rate===1?.5:1;
+    byId('rate').setAttribute('aria-pressed',rate===.5);
+    for(const v of pair)v.playbackRate=rate;
+};
+focusWest(true);
+Promise.all(pair.map(v=>v.readyState>=2?true:new Promise(r=>v.onloadeddata=r))).then(()=>{toggle();tick()});
+</script>
+</body>
+</html>

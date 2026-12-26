@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星辉高台 · 地表战场</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#e3c69a;--ink:#f5ecd6;--muted:#afc5ce;--line:#40505e}
+body{margin:0;color:var(--ink);background:#0e1721;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:2000px;margin:auto;padding:22px 2.2vw}
+header,nav,footer,.bar,figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:16px}
+h1,h2,b{font:600 26px/1.4 "Noto Serif SC",SimSun,serif;letter-spacing:.08em;margin:0}
+b,h2{font-size:clamp(17px,1.32vw,24px)}
+small,footer{font-size:14px;color:var(--muted)}
+i{font:italic 17px Georgia,serif;color:var(--gold);margin-right:12px}
+button,a{font:inherit;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:transparent;border-radius:3px;cursor:pointer;padding:5px 12px}
+button:hover,button[aria-pressed=true],a:hover{color:var(--gold);border-color:var(--gold);background:#2b2b2a}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 1.2vw;margin:6px 0 18px}
+figure{margin:0}figcaption{padding:11px 0 9px}.tile{display:block;width:100%;padding:0;border:none;border-radius:0;overflow:hidden}
+.tile:hover{outline:1px solid var(--gold);outline-offset:3px}
+img,video{display:block;width:100%;background:#040a12}
+footer{padding-top:13px;border-top:1px solid var(--line)}
+dialog{max-width:min(96vw,1490px);margin:auto;padding:12px;background:#0e1721;border:1px solid var(--line)}
+dialog::backdrop{background:#040911ee}.bar{margin-bottom:12px}
+#stage>*{max-height:calc(94vh - 85px);max-width:92vw;object-fit:contain}#stage video{width:1440px}
+@media(max-width:1180px){section{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){section{grid-template-columns:1fr}main{padding:14px}h1{font-size:21px}button,a{font-size:13px;padding:5px 8px}}
+</style>
+<main>
+<header><div><h1>星辉高台 · 地表战场</h1><small id="subtitle">同一层的六处新增取景　／　主游戏实机</small></div>
+<nav><button id="combat">战斗</button><button id="phone">手机横屏</button><button id="rewards">战后奖励</button><button id="reel">播放合辑</button></nav></header>
+<section id="grid"></section>
+<footer><span id="note">点击画面播放该地点的 12 秒动效。</span><span>四面骰　·　第一层　·　种子 2</span></footer>
+</main>
+<dialog id="detail" aria-labelledby="name"><div class="bar"><h2 id="name"></h2><nav><a href="" id="original" target="_blank" rel="noopener">打开文件</a><button id="close">关闭</button></nav></div><div id="stage"></div></dialog>
+<script>
+const prefix=location.pathname.includes('/designs/ui/')?'../../../playwright/highland/':'';
+const shots=[
+    ['field','风过花坡','草浪与白花'],
+    ['pass','夹岩隘口','峡口薄雾'],
+    ['north','雾松北湖','雾带与松林倒影'],
+    ['beach','月白石滩','湖心孤松与碎光'],
+    ['steps','环台石阶','层岩与垂蕨'],
+    ['summit','星辉台顶','星光与远湖']
+];
+const $=id=>document.getElementById(id);
+const suffix={combat:'',phone:'-phone',rewards:'-rewards'};
+function openMedia(title,file){
+    const video=file.endsWith('.mp4');
+    const el=document.createElement(video?'video':'img');
+    if(video){el.controls=true;el.playsInline=true;el.muted=true}
+    el.src=prefix+file;
+    $('original').href=el.src;
+    $('stage').replaceChildren(el);
+    $('name').textContent=title;
+    $('detail').showModal();
+    if(video)el.play().catch(()=>{});
+}
+function show(mode){
+    for(const key in suffix)$(key).setAttribute('aria-pressed',String(key===mode));
+    $('note').textContent=mode==='combat'?'点击画面播放该地点的 12 秒动效。':'点击查看大图。';
+    $('subtitle').textContent=['同一层的六处新增取景',mode==='phone'?'模拟横屏触控 844 × 390':mode==='rewards'?'战后奖励 1440 × 900':'实机战斗 1440 × 900'].join('　／　');
+    $('grid').replaceChildren();
+    shots.forEach(([file,name,motif],i)=>{
+        const panel=document.createElement('figure');
+        const image=file+suffix[mode]+'.png';
+        panel.innerHTML='<figcaption><b><i>0'+(i+1)+'</i>'+name+'</b><small>'+motif+'</small></figcaption><button class="tile"><img alt="'+name+'" src="'+prefix+image+'"></button>';
+        panel.querySelector('button').onclick=()=>openMedia(name,mode==='combat'?file+'.mp4':image);
+        $('grid').append(panel);
+    });
+}
+for(const mode in suffix)$(mode).onclick=()=>show(mode);
+$('reel').onclick=()=>openMedia('星辉高台 · 六处战场','星辉高台-六处战场.mp4');
+$('close').onclick=()=>$('detail').close();
+$('detail').onclose=()=>{document.querySelector('video')?.pause();$('stage').replaceChildren()};
+show('combat');
+</script>
+</html>

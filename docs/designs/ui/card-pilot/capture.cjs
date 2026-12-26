@@ -39,7 +39,7 @@ async function prepare({files,mipmaps}) {
 
 // The game still composes every label, curtain, cost, die and border. Only the sample hand and
 // availability/trigger flags are isolated fixtures. Nothing is added to the game deck or save.
-function render({cards,artKeys,phase,mat,focus}){
+function render({cards,artKeys,phase,mat,focus,printed,atlas}){
     const {d,frames}=deckReview;
     const hand=cards.map((code,i)=>({id:'pilot-'+i,kind:'suit_'+code.toLowerCase()}));
     const battle=d.game.battle;
@@ -48,6 +48,7 @@ function render({cards,artKeys,phase,mat,focus}){
         battle:{value:{...battle,hand,stamina:blocked?0:battle.stamina}},
         cardBlocked:{value:()=>blocked?'体力不足':''},
         suitPreview:{value:(card,slot)=>{
+            if (printed) return undefined;
             const p=d.game.suitPreview(card,slot);
             if(!p || card.kind!=='suit_56')return p;
             return {...p,onSuit:ready,onSuitEffect:ready};
@@ -65,9 +66,19 @@ function render({cards,artKeys,phase,mat,focus}){
             art.spriteFrame=frame;
             c.finishIllustration(art,frame);
         }else if(Object.values(frames).includes(art.spriteFrame))throw Error('Original art not restored');
+        if(atlas){
+            const code=cards[i], sheet=atlas.sheets.find(s=>s.codes.includes(code));
+            const source=cc.resources.get(atlas.directory+'/'+sheet.name+'/spriteFrame',cc.SpriteFrame);
+            const cell=sheet.targetSize/sheet.grid, slot=sheet.codes.indexOf(code), g=atlas.gutter;
+            const frame=art.spriteFrame, rect=frame?.rect;
+            if(!source || frame?.texture!==source.texture || source.originalSize.width!==sheet.targetSize ||
+               rect.x!==slot%sheet.grid*cell+g || rect.y!==Math.floor(slot/sheet.grid)*cell+g ||
+               rect.width!==cell-2*g || rect.height!==cell-2*g || frame.texture.getGFXTexture().levelCount<2)
+                throw Error('Incorrect native tile '+code+' on '+sheet.name);
+        }
         if(!art.customMaterial || !c.titleLabel.string || !c.effectLabel.string || !c.typeLabel.string ||
            !c.hasDieDivider || !!c.blocked!==blocked)throw Error('Missing part on '+c.titleLabel.string);
-        if(cards[i]==='56' && c.conditionState!==(ready?'ready':'unmet'))throw Error('Wrong ink state '+c.conditionState);
+        if(!printed && cards[i]==='56' && c.conditionState!==(ready?'ready':'unmet'))throw Error('Wrong ink state '+c.conditionState);
         details.push([c.titleLabel.string,c.typeLabel.string,c.effectLabel.string,c.descriptionLabel.string,c.conditionState]);
     }
     const undo=[];
@@ -103,6 +114,7 @@ function render({cards,artKeys,phase,mat,focus}){
 }
 async function capture(directory,variants,artKey,{
     mipmaps=false,folder='view',hands=kinds,desk=['sheet','ready','locked'],hover={focus:2},
+    artDirectory=path.join(directory,'art'),printedDesk=false,atlas=null,
     viewport={width:1440,height:900},mobile=false
 }={}){
     const server=servePreview({directory:'build/web-desktop',port:0,label:'Illustration review'});
@@ -121,7 +133,7 @@ async function capture(directory,variants,artKey,{
         });
         const files=[...new Set(sets.flatMap(s=>Object.values(s.artKeys??{})))];
         for(const file of files)await page.route('**/pilot/'+file+'.png',r=>r.fulfill({
-            path:path.join(directory,'art',file+'.png'),contentType:'image/png'
+            path:path.join(artDirectory,file+'.png'),contentType:'image/png'
         }));
         await page.goto('http://127.0.0.1:'+server.address().port+'/?seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
         await page.waitForFunction(()=>{
@@ -135,7 +147,7 @@ async function capture(directory,variants,artKey,{
             let ref;
             for(const {version,artKeys} of sets){
                 const {data,details,ext}=await page.evaluate(render,{
-                    cards,artKeys,phase,mat:desk.includes(phase),focus:hover[phase]
+                    cards,artKeys,phase,mat:desk.includes(phase),focus:hover[phase],printed:printedDesk && desk.includes(phase),atlas
                 });
                 if(!ref)ref=details;
                 assert.deepEqual(details,ref);

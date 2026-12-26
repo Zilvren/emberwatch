@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { createLoader } = require('../tools/load-ts.cjs');
 const root = path.join(__dirname, '../assets/game/core');
-const source = path.join(root, 'content/suit-traits.json');
+const source = path.join(root, '../../config/gameplay/suit-traits.json');
 const defaults = require(source);
 
 /** Use an isolated content graph. Tests never rewrite project assets or the loaded campaign. */

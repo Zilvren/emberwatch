@@ -5,37 +5,14 @@ const { createLoader } = require('./load-ts.cjs');
 const { workshopAssets } = require('./card-editor/assets.cjs');
 const root = path.resolve(__dirname, '..');
 const { validateAuthored, parameters } = require('./card-editor/authoring.cjs');
-const tableNames = [
-    'camp',
-    'chapter',
-    'encounters',
-    'extraction',
-    'limits',
-    'rewards',
-    'motion',
-    'sound',
-    'artwork',
-    'texts',
-    'theme',
-];
-
-const files = Object.fromEntries([
-    ...tableNames.map((name) => [
-        name,
-        name === 'theme'
-            ? path.join(root, 'assets/ashen-labyrinth/interface/theme.json')
-            : path.join(root, 'assets/game/core/content', name + '.json'),
-    ]),
-    ...['cards', 'enemies'].map((name) => [
-        name,
-        path.join(root, 'assets/resources/data', name + '.json'),
-    ]),
-]);
+const { files, tableNames } = require('./config-paths.cjs');
+const { readTable, appearanceFiles } = require('./card-editor/appearance.cjs');
 function readTables() {
     return Object.fromEntries(
         Object.entries(files).map(([name, file]) => [
             name,
-            JSON.parse(fs.readFileSync(file, 'utf8')),
+            readTable(name, fs.readFileSync(file, 'utf8'),
+                appearanceFiles[name] && fs.readFileSync(appearanceFiles[name], 'utf8')),
         ])
     );
 }
@@ -183,6 +160,8 @@ function compileTables(tables, assets = workshopAssets()) {
     const core = (name) => load(path.join(root, 'assets/game/core/content', name + '.ts'));
     attempt('文案引用', () => {
         const { gameValues, renderText, textIssues } = core('RuleText');
+        const { interfaceValues } = load(path.join(root, 'assets/game/presentation/InterfaceText.ts'));
+        const uiValues = interfaceValues();
         const { skillValues, relicValues, routeValues } = core('WorldText');
         const verify = (path, line, fields = gameValues, positional = false, max = Infinity) => {
             if (typeof line !== 'string') return;
@@ -196,7 +175,7 @@ function compileTables(tables, assets = workshopAssets()) {
                     verify(
                         'texts.' + section + '.' + group + '.' + id,
                         line,
-                        gameValues,
+                        uiValues,
                         section === 'groups'
                     );
         }
@@ -235,6 +214,10 @@ function compileTables(tables, assets = workshopAssets()) {
         for (const row of cards.cards)
             check(row?.proposedId === undefined, 'cards · 请完成新卡编号');
         const registry = core('ContentRegistry');
+        for (const card of cards.cards) {
+            check(typeof card.color === 'string' && typeof card.art === 'string',
+                'cards.' + card.id + ' · 缺少插画或标识色');
+        }
         registry.installGameContent(cards, enemies);
         const compiled = registry.createGameContent();
         catalogs.cards = compiled.catalog;

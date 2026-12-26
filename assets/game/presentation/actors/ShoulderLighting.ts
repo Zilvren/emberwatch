@@ -1,5 +1,5 @@
 import { Color, EffectAsset, Graphics, Material, resources, Sprite, UITransform, Vec4 } from 'cc';
-import lighting from '../../core/content/shoulder-lighting.json';
+import lighting from '../../../config/presentation/shoulder-lighting.json';
 
 const { surface } = lighting;
 let effect: EffectAsset | undefined;

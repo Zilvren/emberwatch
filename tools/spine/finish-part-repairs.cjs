@@ -45,7 +45,7 @@ for(const actor of ['survivor','wanderer','brute']){
   const [left,top,right,bottom]=item.alphaBounds;p.outline=item.contour.map(([x,y])=>[(x-left)/(right-left),(y-top)/(bottom-top)]);
   if(item.mode==='reconstructed-limb'){
    const c=roles[actor],side=p.name.startsWith('Front')?'Front':'Rear',points=p.name.includes('Shin')?c.legs[side]:(side==='Front'?c.front:c.rear),k=p.name.includes('Shin')||p.name.includes('Forearm')?1:0;
-   const g=JSON.parse(fs.readFileSync(path.join(root,'assets/resources/actors/native08',actor+'-geometry.json'))),a=g.vertices[0],b=g.vertices.find(v=>Math.abs(v[0]-a[0])>20),scale=(b[0]-a[0])/(Math.round(b[2]*1536)-Math.round(a[2]*1536));
+   const g=JSON.parse(fs.readFileSync(path.join(root,'assets/compatibility/actors/native08',actor+'-geometry.json'))),a=g.vertices[0],b=g.vertices.find(v=>Math.abs(v[0]-a[0])>20),scale=(b[0]-a[0])/(Math.round(b[2]*1536)-Math.round(a[2]*1536));
    p.targetWidth=(p.name.includes('Shin')?(actor==='brute'?52:25):(actor==='brute'?82:actor==='survivor'?20:19))*scale;p.targetLength=Math.hypot(points[k+1][0]-points[k][0],points[k+1][1]-points[k][1])*scale*1.12;
   }
  }

@@ -1,4 +1,4 @@
-import limits from './limits.json';
+import limits from '../../../config/gameplay/limits.json';
 /** Data contracts shared by the card, recipe and fist validators. No registry or rule execution. */
 export type CardKind = string;
 export type EffectType =
@@ -48,8 +48,9 @@ export interface CardDefinition {
     weight: number;
     text: string;
     summary?: string;
-    color: string;
-    art: string;
+    /** Optional fields in the classic workshop wire format. Four-suit cards omit these. */
+    color?: string;
+    art?: string;
     /** Explicit atlas frame, or use the card's automatic binding and fallback art. */
     artKey?: string;
     role: CardRole;

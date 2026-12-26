@@ -17,7 +17,7 @@ import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { SelectableCard } from './SelectableCard';
 import { suitReading } from './SuitFace';
 import { missingSynthesisMaterials } from '../../core/content/RecipeCatalog';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('InventoryGrid');
 const { ccclass, property } = _decorator;
 

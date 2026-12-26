@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-DIRECTORY = ROOT / 'assets/resources/actors/sketch08'
+DIRECTORY = ROOT / 'assets/compatibility/actors/sketch08'
 ACTORS = ['survivor', 'wanderer', 'brute']
 ACTIONS = ['idle', 'attack', 'hurt', 'death']
 TIMINGS = {

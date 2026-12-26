@@ -1,8 +1,9 @@
+import tables from '../../config/loading/bundled-tables.json';
 import { JsonAsset, resources } from 'cc';
 
-function fromBundle(name: string): Promise<unknown> {
+function fromBundle(name: keyof typeof tables): Promise<unknown> {
     return new Promise((resolve, reject) =>
-        resources.load('data/' + name, JsonAsset, (error, asset) =>
+        resources.load(tables[name], JsonAsset, (error, asset) =>
             error ? reject(error) : resolve(asset.json)
         )
     );

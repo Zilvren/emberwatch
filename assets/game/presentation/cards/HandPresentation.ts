@@ -1,4 +1,4 @@
-import motion from '../../core/content/motion.json';
+import motion from '../../../config/presentation/motion.json';
 import { chargesRage } from '../../core/content/CardCatalog';
 import {
     _decorator,
@@ -44,7 +44,7 @@ import {
 } from './CardMotionCurves';
 import { CardPresentation } from './CardPresentation';
 import { suitHandContext } from './SuitCardContext';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('HandPresentation');
 const { ccclass, property } = _decorator;
 

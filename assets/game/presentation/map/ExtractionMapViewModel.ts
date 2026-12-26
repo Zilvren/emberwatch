@@ -20,7 +20,7 @@ import {
     isSectorRevealed,
     previewGateBreach,
 } from '../../core/queries/ExplorationQueries';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('ExtractionMapViewModel');
 
 export interface ParchmentNodeView {
@@ -172,16 +172,16 @@ const LEGEND_Y = -25;
 const LEGEND_W = 194;
 const LEGEND_H = 462;
 
-function nodeDashMargin(role: ExtractionNodeRole): number {
+function nodeDashMargin(role: ExtractionNodeRole, hidden = false): number {
     switch (role) {
         case 'boss':
             return 44;
         case 'rift':
             return 34;
         case 'elite':
-            return 25;
+            return hidden ? 9 : 25;
         default:
-            return 23;
+            return hidden ? 9 : 23;
     }
 }
 
@@ -290,7 +290,7 @@ export function buildParchmentMapView(
         if (terrace && !aRev && !bRev) {
             edges.push({
                 id: edge.id, x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y,
-                fromMargin: 9, toMargin: 9,
+                fromMargin: nodeDashMargin(a.role, true), toMargin: nodeDashMargin(b.role, true),
                 crossSector: edge.crossSector, danger: edgeDanger, state:'fog',
             });
             continue;
@@ -322,7 +322,7 @@ export function buildParchmentMapView(
                 x2: terrace ? pSeal.x : gx,
                 y2: terrace ? pSeal.y : gy,
                 fromMargin: nodeDashMargin(revealedNode.role),
-                toMargin: 17,
+                toMargin: terrace ? nodeDashMargin(sealedNode.role, true) : 17,
                 crossSector: true,
                 danger: sealedNode.danger,
                 state: terrace ? 'gate' : 'revealed', next: !!terrace && adjacent,

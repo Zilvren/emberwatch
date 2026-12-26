@@ -81,17 +81,7 @@ const ranks = { basic: '基础', common: '白', rare: '蓝', scarce: '金' };
 const types = { attack: '攻击', skill: '技能', power: '能力', joker: '双面' };
 const tiers = { s: '普通', e: '精英', b: '首领' };
 const symbols = ['♠', '♦', '♣', '♥'];
-const sheets = [
-    'foundation',
-    'edge',
-    'reckoning',
-    'bastion',
-    'oath',
-    'movement',
-    'clockwork',
-    'alchemy',
-    'fortune',
-];
+const illustrations = new Map();
 const symbol = (code) =>
     code === 'B1' || code === 'B2'
         ? '无花色'
@@ -328,12 +318,8 @@ function select(item) {
     const art = $('art');
     art.className = mode === 'cards' ? 'card' : '';
     if (mode === 'cards') {
-        const starter = item.id.startsWith('B');
-        const pos = Number(starter ? item.id.slice(1) : item.id) - 1;
-        const n = starter ? 2 : 3,
-            slot = pos % (n * n);
-        art.style.backgroundImage =
-            'url("/art/four-suit/' + sheets[starter ? 0 : 1 + Math.floor(pos / 9)] + '.png")';
+        const { name, grid: n, slot } = illustrations.get(item.id);
+        art.style.backgroundImage = 'url("/art/four-suit/' + name + '.png")';
         art.style.backgroundSize = 100 * n + '% ' + 100 * n + '%';
         art.style.backgroundPosition =
             ((slot % n) * 100) / (n - 1) + '% ' + (Math.floor(slot / n) * 100) / (n - 1) + '%';
@@ -358,13 +344,19 @@ function setup(tables) {
     $('enemy').value = last || 's03';
     selectMode(mode, items.indexOf(current));
 }
+// An explicit null suit is valid. Only a previously numeric field can be an empty input.
+function missingNumber(original, value) {
+    if (typeof original === 'number') return !Number.isFinite(value);
+    return original !== null && typeof original === 'object' &&
+        Object.keys(original).some(key => missingNumber(original[key], value?.[key]));
+}
 async function apply(save) {
     if (busy) return;
     if (!save && (!$('seed').validity.valid || !Number.isSafeInteger($('seed').valueAsNumber))) {
         $('message').textContent = '请填写 1 到 4294967295 之间的整数种子。';
         return;
     }
-    if (Object.values(changes()).some((row) => JSON.stringify(row.catalog).includes('null'))) {
+    if (Object.entries(changes()).some(([key, row]) => missingNumber(original[key].catalog, row.catalog))) {
         $('message').textContent = '先补齐标红的数字，再试打或保存。';
         return;
     }
@@ -435,8 +427,12 @@ window.addEventListener('beforeunload', (event) => {
         event.returnValue = true;
     }
 });
-request('')
-    .then(setup)
+Promise.all([request(''), fetch('/shared/card-atlases.json').then(r => r.json())])
+    .then(([tables, { paintings }]) => {
+        for (const { name, grid, codes } of paintings.sheets)
+            codes.forEach((code, slot) => illustrations.set(code, { name, grid, slot }));
+        setup(tables);
+    })
     .catch((e) => {
         $('state').textContent = e.message;
     });

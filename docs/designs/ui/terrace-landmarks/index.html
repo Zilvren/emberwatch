@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<base href="../../../../output/designs/ui/terrace-landmarks/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星辉高台 · 地图节点试配</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#e2c48f;--ivory:#f2ebda;--slate:#9daeba;--fine:#394553}
+body{margin:0;background:#0b121b;color:var(--ivory);font:15px "Microsoft YaHei",sans-serif}
+main{max-width:1510px;margin:auto;padding:16px 24px}
+h1{margin:0;font:600 24px "Noto Serif SC",SimSun,serif;letter-spacing:2px}
+h1 small{margin-left:18px;font:13px sans-serif;color:var(--slate);letter-spacing:1px}
+header,nav,footer,.tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{padding-bottom:14px;border-bottom:1px solid var(--fine)}nav{padding:12px 0}
+button,a{font:inherit;color:var(--slate);text-decoration:none}
+button{cursor:pointer;border:1px solid transparent;border-radius:4px;background:transparent;padding:8px 12px;touch-action:manipulation}
+button:hover,a:hover{color:var(--ivory)}
+button[aria-pressed=true]{color:var(--gold);border-color:#907957;background:#302a24}
+#views button{font-size:14px;padding:6px 9px}
+#views button[aria-pressed=true]{border-color:transparent;border-bottom:1px solid var(--gold);background:none}
+figure{margin:auto;position:relative;max-width:1440px;line-height:0;text-align:center}
+#image{width:100%;max-height:calc(100vh - 198px);object-fit:contain;cursor:ew-resize;touch-action:pan-y;user-select:none}
+footer{font-size:14px;color:var(--slate);padding:12px 0}
+#summary{color:var(--ivory)}#reset{border-color:var(--fine);user-select:none}
+#open{color:var(--gold);margin-left:18px}
+#links{display:flex;gap:16px}
+#board{display:none}
+@media (max-width:1000px){main{padding:10px}header,nav,.tabs{gap:2px}button{font-size:13px;padding:6px}#image{max-height:none}footer{font-size:12px}h1 small{display:none}}
+body.proof #board{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:1448px}
+body.proof main{display:none}
+section{position:relative;height:540px;width:720px;overflow:hidden}
+section header{height:54px;padding:0 21px;background:#111e29}
+section b{font:600 22px "Noto Serif SC",SimSun,serif;color:var(--gold);letter-spacing:1px}
+section span{font:16px "Microsoft YaHei",sans-serif;color:#b8c5ca}
+section div{overflow:hidden;position:relative;height:486px}
+section img{position:absolute;width:1440px;height:900px;max-width:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>星辉高台<small>节点设计试配　/　同一路线　同一镜头</small></h1>
+<div id="links"><a href="near-grid.png">山坡对照</a><a href="summit-grid.png">高台对照</a><a href="checks.json">检查记录</a></div>
+</header>
+<nav><div class="tabs" id="styles"></div><div class="tabs" id="views"></div></nav>
+<figure><img id="image" draggable="false" alt="星辉高台实机试配"></figure>
+<footer><span id="summary"></span><span>← → 切换方案　 ↑ ↓ 切换镜头</span>
+<div><button id="reset">按住看原图标</button><a id="open" target="_blank" rel="noopener">查看原图 ↗</a></div>
+</footer>
+</main>
+<div id="board"></div>
+<script src="review-data.js"></script>
+<script>
+const {styles,cameras}=window.reviewData;
+const keys=Object.keys(styles),views=Object.keys(cameras),el=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const src=(key,view)=>key+'-'+view+'.png';
+const proof=params.get('proof');
+if (['near','summit'].includes(proof)) {
+    document.body.className='proof';
+    const [x,y]=proof==='near'?[132,306]:[245,198];
+    for(const key of keys.slice(0,4)){
+        const section=document.createElement('section');
+        section.innerHTML='<header><b>'+styles[key].title+'</b><span>'+styles[key].caption+'</span></header><div><img alt="" style="left:-'+x+'px;top:-'+y+'px" src="'+src(key,proof)+'"></div>';
+        el('board').append(section);
+    }
+} else {
+    let style=keys.includes(params.get('style'))?params.get('style'):'landmarks';
+    let view=views.includes(params.get('view'))?params.get('view'):'field';
+    function draw(key=style){
+        const url=src(key,view);
+        el('image').src=url; el('open').href=url;
+        el('image').alt=styles[key].title+' · '+cameras[view];
+        el('summary').textContent=styles[key].caption;
+        document.querySelectorAll('button[data-id]').forEach(b=>b.setAttribute('aria-pressed',[key,view].includes(b.dataset.id)));
+    }
+    for(const [id,items] of [['styles',keys],['views',views]]) for(const name of items){
+        const b=document.createElement('button');b.dataset.id=name;
+        b.textContent=styles[name]?.title||cameras[name];b.onclick=()=>{
+            if(id==='styles')style=name;else view=name;
+            draw();
+        };
+        el(id).append(b);
+    }
+    function step(k){const row=k.startsWith('Arrow')&&['ArrowLeft','ArrowRight'].includes(k)?keys:views;
+        const value=row===keys?style:view,delta=['ArrowLeft','ArrowUp'].includes(k)?-1:1;
+        document.querySelector('[data-id="'+row[(row.indexOf(value)+delta+row.length)%row.length]+'"]').click();}
+    window.addEventListener('keydown',e=>{
+        if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();step(e.key);}
+    });
+    el('image').onclick=e=>step(e.offsetX<el('image').clientWidth/2?'ArrowLeft':'ArrowRight');
+    el('reset').onpointerdown=e=>{el('reset').setPointerCapture(e.pointerId);draw('original')};
+    el('reset').onlostpointercapture=()=>draw();
+    el('reset').onkeydown=e=>{if(e.key===' ')draw('original')};
+    el('reset').onkeyup=()=>draw();
+    draw();
+}
+</script>
+</body>
+</html>

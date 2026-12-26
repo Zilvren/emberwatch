@@ -14,7 +14,7 @@ const code=`async (page) => {
   await page.route('**/__parts/'+actor+'/data',r=>r.fulfill({path:root+'/temp/spine08-decomposition/'+actor+'/source-parts.json',contentType:'application/json'}));
   await page.route('**/__parts/'+actor+'/layout',r=>r.fulfill({path:root+'/temp/spine08-decomposition/'+actor+'/layout.json',contentType:'application/json'}));
  }
- await page.route('**/__parts/source.png',r=>r.fulfill({path:root+'/assets/resources/actors/sketch08/master08-thin.png',contentType:'image/png'}));
+ await page.route('**/__parts/source.png',r=>r.fulfill({path:root+'/assets/compatibility/actors/sketch08/master08-thin.png',contentType:'image/png'}));
  await page.evaluate(async()=>{
   const scene=cc.director.getScene(),rig=scene.getComponentsInChildren('SpineActorRig').find(a=>a.ready),base=rig.skeleton.skeletonData;
   const image=await new Promise((resolve,reject)=>cc.assetManager.loadRemote('/__parts/source.png',{ext:'.png'},(e,a)=>e?reject(e):resolve(a))),texture=new base.textures[0].constructor();texture.image=image;

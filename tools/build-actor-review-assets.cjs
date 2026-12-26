@@ -1,8 +1,8 @@
 // Build native actor clips and the isolated motion review scene.
 const fs=require('node:fs'),path=require('node:path');
 const {root,read,copy,ref,vec,color,asset,identifier,ensureMeta,uuid,script,prune,write,Graph,cleanComponent,spriteTemplate}=require('./native-assets.cjs');
-const manifest = read('assets/resources/actors/sketch08/motion-manifest.json');
-const detailedAttack = path.join(root, 'assets/resources/actors/sketch08/survivor-attack-detail.json');
+const manifest = read('assets/compatibility/actors/sketch08/motion-manifest.json');
+const detailedAttack = path.join(root, 'assets/compatibility/actors/sketch08/survivor-attack-detail.json');
 if (fs.existsSync(detailedAttack) && JSON.parse(fs.readFileSync(detailedAttack, 'utf8')).status === 'native-connected')
     throw Error('Detailed survivor attack is active. This legacy full-generation tool would replace it. Use prepare-attack-detail.py / Pink import / connect-attack-detail.cjs for that asset; npm run build:actors only builds the current native review scene.');
 const clips = {};
@@ -11,7 +11,7 @@ fs.mkdirSync(path.join(root, 'assets/prefabs/actors/sketch08'), { recursive: tru
 for (const [actor, definition] of Object.entries(manifest.actors)) {
     clips[actor] = {};
     for (const [action, sheet] of Object.entries(definition.actions)) {
-        const meta = read('assets/resources/actors/sketch08/' + sheet.atlas + '.meta');
+        const meta = read('assets/compatibility/actors/sketch08/' + sheet.atlas + '.meta');
         for (const frame of sheet.frames) {
             const entry = Object.values(meta.subMetas).find(value => value.name === frame.name);
             if (!entry) throw Error('Frame was not imported: ' + frame.name);
@@ -21,7 +21,7 @@ for (const [actor, definition] of Object.entries(manifest.actors)) {
         const curve = graph.find(object => object.__type__ === 'cc.ObjectCurve');
         curve._times = sheet.frames.map(frame => frame.time); curve._values = sheet.frames.map(frame => asset(frame.uuid, 'cc.SpriteFrame'));
         if (action === 'idle') {
-            const masterMeta = read('assets/resources/actors/sketch08/master08-thin.png.meta');
+            const masterMeta = read('assets/compatibility/actors/sketch08/master08-thin.png.meta');
             const master = Object.values(masterMeta.subMetas).find(value => value.importer === 'sprite-frame');
             if (!master) throw Error('Approved master drawing was not imported');
             curve._times = [0, 3]; curve._values = [asset(master.uuid, 'cc.SpriteFrame'), asset(master.uuid, 'cc.SpriteFrame')];
@@ -50,14 +50,14 @@ for (const [actor, definition] of Object.entries(manifest.actors)) {
     const targetHeight = { survivor: 430, wanderer: 465, brute: 500 }[actor];
     graph.graph[actorNode]._lscale = vec(targetHeight / (definition.baseHeight * 2), targetHeight / (definition.baseHeight * 2), 1);
     const visual = graph.node('Visual', actorNode, 0, 224, 640, 256); graph.graph[visual]._lscale = vec(2, 2, 1);
-    const master = Object.values(read('assets/resources/actors/sketch08/master08-thin.png.meta').subMetas).find(value => value.importer === 'sprite-frame');
-    const sprite = graph.component(visual, script('StableActorSprite'), { ...cleanComponent(spriteTemplate), geometry: asset(uuid('assets/resources/actors/sketch08/' + actor + '-rig.json'), 'cc.JsonAsset'), _spriteFrame: asset(master.uuid, 'cc.SpriteFrame'), _sizeMode: 0, _isTrimmedMode: false });
+    const master = Object.values(read('assets/compatibility/actors/sketch08/master08-thin.png.meta').subMetas).find(value => value.importer === 'sprite-frame');
+    const sprite = graph.component(visual, script('StableActorSprite'), { ...cleanComponent(spriteTemplate), geometry: asset(uuid('assets/compatibility/actors/sketch08/' + actor + '-rig.json'), 'cc.JsonAsset'), _spriteFrame: asset(master.uuid, 'cc.SpriteFrame'), _sizeMode: 0, _isTrimmedMode: false });
     graph.component(actorNode, 'cc.Animation', { playOnLoad: false, _clips: Object.values(clips[actor]), _defaultClip: clips[actor].idle });
     graph.component(actorNode, script('SpriteActorMotion'), { artwork: ref(sprite), ...clips[actor] });
     graph.node('ImpactPoint', actorNode, 0, 250, 1, 1);
     graph.save();
 }
-fs.writeFileSync(path.join(root, 'assets/resources/actors/sketch08/motion-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+fs.writeFileSync(path.join(root, 'assets/compatibility/actors/sketch08/motion-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
 const sceneFile = 'assets/ActorMotionReview.scene', sceneUuid = ensureMeta(sceneFile, 'scene');
 const scene = new Graph(sceneFile, 'ActorMotionReview');

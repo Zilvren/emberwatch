@@ -1,4 +1,4 @@
-import camp from './camp.json';
+import camp from '../../../config/gameplay/camp.json';
 import { freezeData } from './ImmutableData';
 
 export type EntryTierId = keyof typeof camp.entryTiers;

@@ -35,7 +35,7 @@ dialog::backdrop{background:#080912ef}dialog img{max-height:82vh;cursor:zoom-out
 <main>
 <header><h1><span>THE END</span>美术验收</h1><small>现有样本　 /　 仅切换显示，不改变原始素材</small></header>
 <nav><div class="group" id="scenes"><button>轮廓</button><button>区域</button><button>节点</button><button>卡牌</button><button>竖屏</button></div>
-<div class="group" id="options"><label for="plate">取景</label><select id="plate"><option>A</option><option>B</option><option>C</option><option selected>D</option></select></div>
+<div class="group" id="options"><label for="plate">取景</label><select id="plate"><option selected value="A01">A01 林间空地</option><option value="B">B 断崖草甸</option><option value="C">C 星辉湖岸</option><option>M3A</option><option>M3B</option><option>M3C</option><option>M3D</option></select></div>
 <div class="group" id="modes"><button>原色</button><button>灰度</button><button>低亮灰度</button></div></nav>
 <p id="brief"></p>
 <section id="views" aria-label="并排检查画面"></section>
@@ -47,8 +47,8 @@ const $=id=>document.getElementById(id);
 const data=[
  ['白模 · EF3 与 {id}','固定双怪阵容，检查持牌手、触角、爪尖和脚底投影。记下哪一条边在亮草或雾带上消失。','只能用于白模遮挡与背景压力检查，不能给上色定标签字。',[
   ['建筑对照 · EF3','battle-star-terrace/EF3-battle.png'],
-  ['取景试配 · {id}','battle-star-terrace/{id}-battle.png']]],
- ['地图与战场','隐藏界面后，能否凭岩层走向、草甸受光和林线认出同一地点？','M3 已定画风，四种取景仍待选择。',[
+  ['战斗取景 · {id}','battle-star-terrace/{id}-battle.png']]],
+ ['地图与战场','隐藏界面后，能否凭岩层走向、草甸受光和林线认出同一地点？','断崖、岩坡用 B，两处湖岸用 C，其余地表用 A01。M3A 至 M3D 为历史对照。',[
   ['星辉高台 · 俯视原画','map-redesign/fine-v1/m3-clean.jpg'],
   ['星辉高台 · {id} 背景','battle-star-terrace/{id}.png']]],
  ['地图可读性','在灰度下找当前位置、目的地和下一步。分别辨认路线、锁定与危险，检查珠点有没有误穿水面。','两张都是节点示意。可达性、平移与实际点击仍需真机检查。',[
@@ -62,8 +62,18 @@ const data=[
   ['{id} · 竖屏试配','battle-star-terrace/{id}-phone.png']]]
 ];
 let scene=0,mode=0;
-const format=t=>t.replaceAll('{id}','M3'+$('plate').value);
+const format=t=>t.replaceAll('{id}',$('plate').value);
+const terrain = {
+ 'battle-star-terrace/A01-battle.png':'../../../playwright/pine-hollow/duo.png',
+ 'battle-star-terrace/A01.png':'../../../../assets/resources/art/shoulder/surface.png',
+ 'battle-star-terrace/B-battle.png':'../terrace-close/slate-shelf-duo.png',
+ 'battle-star-terrace/B.png':'../../../../assets/resources/art/shoulder/slate-shelf.png',
+ 'battle-star-terrace/C-battle.png':'../terrace-close/reed-bank-duo.png',
+ 'battle-star-terrace/C.png':'../../../../assets/resources/art/shoulder/reed-bank.png'
+};
 function render(){
+ if(scene===4 && !$('plate').value.startsWith('M3')) $('plate').value='M3D';
+ for(const option of $('plate').options)option.disabled=scene===4 && !option.value.startsWith('M3');
  const [,brief,note,pairs]=data[scene];
  $('options').hidden=scene===2||scene===3;
  for(const [id,current] of [['scenes',scene],['modes',mode]])
@@ -74,7 +84,7 @@ function render(){
  view.className=['','mono','dark'][mode]+(scene===4?' phone':'');
  view.replaceChildren();
  for(const [name,src] of pairs){
-    const f=document.createElement('figure'),url='../'+format(src);
+    const f=document.createElement('figure'),url=terrain[format(src)]??'../'+format(src);
     f.innerHTML='<figcaption><b>'+format(name)+'</b><small>查看大图</small></figcaption><button class="inspect"><img src="'+url+'" alt="'+format(name)+'"></button>';
     f.querySelector('button').onclick=()=>{
        $('big').src=url;$('caption').textContent=format(name);$('zoom').className=view.className;$('zoom').showModal();

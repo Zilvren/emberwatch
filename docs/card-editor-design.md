@@ -14,11 +14,13 @@
 
 ## 数据边界
 
+2026-12-25 · The end 已接入配置分层。页面和导出继续使用原来的逻辑表名。磁盘上的卡牌与备用物资通过 `tools/card-editor/appearance.cjs` 配对，保存校验两边的修订，颜色与插画分别落到 `assets/config/presentation/classic-card-art.json` 和 `spare-parts-art.json`。同批写入的内容以一张可重新导入的逻辑表备份。角色配色、界面配色和运行挂点由表现层管理。四面骰预览与原生插画都按 `assets/config/catalogs/card-atlases.json` 中的编号选格。
+
 | 文件 | 可调整的内容 | 关键约束 |
 | --- | --- | --- |
-| `assets/resources/data/cards.json` | 卡牌、配方、投放与起手、插画、武器槽占用、产牌周期、蓄势和效果 | 以 `CardCatalog.ts`、`CardTypes.ts`、`FistCards.ts` 和 `RecipeCatalog.ts` 校验。`artKey` 是可选的专用图集帧，`art` 保留回退用途。插画键不参与旧存档的卡牌指纹 |
+| `assets/resources/data/cards.json` | 卡牌、配方、投放与起手、武器槽占用、产牌周期、蓄势和效果 | 以 `CardCatalog.ts`、`CardTypes.ts`、`FistCards.ts` 和 `RecipeCatalog.ts` 校验。`artKey` 是可选的专用图集帧，`art` 保留回退用途。插画键不参与旧存档的卡牌指纹 |
 | `assets/resources/data/enemies.json` | 基础行动、覆盖方案、生命、编组血量 | `EnemyCatalog.ts` 校验。恢复默认只撤销覆盖，已开战的行动序列留在战斗快照 |
-| `assets/game/core/content/encounters.json` | 物种、原生形象、战后奖励、四类池、编组权重、行动首步和切换场数 | 新物种可复用已绑定的战斗角色。物种、方案、池和编组血量联动 |
+| `assets/config/gameplay/encounters.json` | 物种、原生形象、战后奖励、四类池、编组权重、行动首步和切换场数 | 新物种可复用已绑定的战斗角色。物种、方案、池和编组血量联动 |
 | `camp.json` | 入场与推荐、技能、遗物与加成、任务、仓库分页和对话 | 档位顺序、技能和遗物编号对应原生入口。紧急出发保留免费 |
 | `chapter.json` | 章节初值、房间、首层别名和兼容路线 | 已有存档身份和兼容地图引用受保护 |
 | `extraction.json` | 生成参数、区域风险、叶端序列、几何偏好、特殊节点、旧图配额与房间 | 使用真实生成器校验 48～72 个节点、3～4 条首领分支、1～2 个额外裂隙、1～8 处营火预算 |
@@ -28,9 +30,11 @@
 | `artwork.json` | 房间背景、层级选择、地图图集、插画别名、技能、行囊、遗物和控件图标 | 只允许现有原生资源。图集矩形、纹理、骨骼与资源标识归引擎与美术源文件管理 |
 | `sound.json` | 营火和配乐、交叉淡化、入场物种、翻牌变化、合成短音效 | `GameAudio.ts`、`LabyrinthAudio.ts` 和 `CampfireLoop.ts` 读取。网页试听独立于游戏的静音设置 |
 | `motion.json` | 手牌扇形、悬停、抽弃牌、结算展示、地图交互和过场 | 2026-12-20 已接入。工坊 `tools/card-editor/visuals.js` 与原生手牌共用 `CardMotionCurves.ts` 的扇形和抬升计算。先让整牌进入视口，再加 `hoverLift` 留白。说明框使用独立的 `tooltipDelay` |
-| `assets/ashen-labyrinth/interface/theme.json` | 卡面文字与挂点、按钮、弹窗、状态栏、页面容量、基础色和组件色板 | `Palette.ts` 提供颜色与尺寸。战斗手牌区的铜边、能量上限与空牌堆色调由 `layers.BattleControls` 管理。旧模板中的悬停参考不覆盖动效页 |
+| `assets/config/presentation/theme.json` | 卡面文字与挂点、按钮、弹窗、状态栏、页面容量、基础色和组件色板 | `Palette.ts` 提供颜色与尺寸。战斗手牌区的铜边、能量上限与空牌堆色调由 `layers.BattleControls` 管理。旧模板中的悬停参考不覆盖动效页 |
 
-未单列目录的表位于 `assets/game/core/content/`。保留原玩法数值和手牌默认挂点。主题中与实际界面不同的旧参考值按当前展示尺寸对齐，低物资提示使用状态栏警示色。以旧档为边界的编号、版本、原生绑定、可执行效果种类、命令语义和地图算法继续由程序管理。网页不写场景、骨骼、素材、运行态或玩家进度。调低上限、移动编组、改动卡组或删除对象可能使既有存档与新配置不兼容。兼容检查仍由 `RunSaveCodec.ts`、`SaveValidation.ts`、`MapSaveValidation.ts` 和 `BattleSaveValidation.ts` 执行。
+未单列的玩法表位于 `assets/config/gameplay/`，共享文案位于 `assets/config/text/`，界面、资源映射、动效与声音位于 `assets/config/presentation/`。保留原玩法数值和手牌默认挂点。主题中与实际界面不同的旧参考值按当前展示尺寸对齐，低物资提示使用状态栏警示色。以旧档为边界的编号、版本、原生绑定、可执行效果种类、命令语义和地图算法继续由程序管理。网页不写场景、骨骼、素材、运行态或玩家进度。调低上限、移动编组、改动卡组或删除对象可能使既有存档与新配置不兼容。兼容检查仍由 `RunSaveCodec.ts`、`SaveValidation.ts`、`MapSaveValidation.ts` 和 `BattleSaveValidation.ts` 执行。
+
+四面骰编辑器在保存和试打前按字段的初始类型检查空值。无花色的 `suit: null` 是有效配置，数值栏清空仍会阻止提交。`tools/qa/workshop-catalogs.cjs` 在临时目录内检查全部图集格位、数字修改与跨表保存。
 
 ## 本次检查与边界
 

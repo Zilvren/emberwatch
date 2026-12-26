@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../../../output/designs/ui/terrace-close/">
+<title>星辉高台 · 林间与崖岸</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#e3c088;--line:#38434a;--paper:#ebeee6}
+body{margin:0;background:#0a131c;color:var(--paper);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1820px;margin:auto;padding:16px 2.4vw}
+header,nav,footer,figcaption,.tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,nav,footer{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+nav{padding-top:12px}footer{padding-top:16px;color:#9bb2bd;font-size:14px}
+h1,figcaption{font-family:"Noto Serif SC",serif;font-weight:600}
+h1{font-size:clamp(23px,2vw,32px);letter-spacing:.06em;margin:0}
+h1 span{font:500 14px Georgia,serif;letter-spacing:.18em;color:var(--gold);margin-right:18px;vertical-align:middle}
+a,button{font:inherit;color:#b9cbd4;background:none;border:1px solid transparent;padding:5px 11px;border-radius:3px;cursor:pointer;text-decoration:none}
+a:hover,button:hover,button:focus-visible,a:focus-visible{color:var(--paper);border-color:#73858a}
+button[aria-pressed="true"],#play{border-color:#8c764f;color:#ffe0ab;background:#242526}
+#scenes button{border-bottom:2px solid transparent;border-radius:0;background:none}
+#scenes [aria-pressed=true]{border-color:transparent transparent var(--gold)}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 18px;margin:auto}
+figure{margin:0;min-width:0}
+figcaption{font-size:18px;padding:14px 0 8px}
+figcaption b{font:500 20px Georgia,serif;min-width:29px;color:var(--gold)}
+figcaption span{font:14px system-ui,sans-serif;color:#a3bbc5;margin-left:auto}
+figure button{display:block;padding:0;width:100%;overflow:hidden;cursor:zoom-in;border:1px solid var(--line)}
+figure img{width:100%;display:block;pointer-events:none}
+.gray figure img{filter:grayscale(1)}
+#grid.single{display:block;max-width:min(1440px,max(780px,calc((100dvh - 240px)*1.6)))}
+.single figure button{cursor:zoom-out}
+#hold{touch-action:none;user-select:none}#hold:active{background:#31424c}
+[hidden]{display:none!important}
+@media(max-width:920px){#grid{grid-template-columns:1fr}main{padding:12px}h1 span,footer span{display:none}
+a,button{font-size:13px;padding:5px 8px}.tabs{gap:3px}figcaption{font-size:16px}figcaption span{font-size:12px}}
+@media(max-width:500px){figcaption span{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><span>THE END</span>星辉高台 · 林间与崖岸</h1>
+<div class="tabs" id="scenes"><button>取景对照</button><button>林间画法</button></div>
+<div class="tabs"><button id="gray" aria-pressed="false">灰度</button><a id="play" target="_blank">实机试玩 ↗</a></div>
+</header>
+<nav>
+<div class="tabs" id="modes"><button>双怪</button><button>首领</button><button>手机横屏</button><button>纯背景</button></div>
+<div class="tabs" id="choices"></div>
+</nav>
+<div id="grid"></div>
+<footer>
+<div class="tabs"><button hidden id="hold">按住看原稿</button><a href="aim.png" target="_blank">瞄准实机 ↗</a><a href="../../../../docs/designs/ui/map-redesign/fine-v1/m3-clean.jpg" target="_blank">区域地图 ↗</a></div>
+<span>点击画面放大　← → 切换　Esc 返回总览</span>
+</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const groups = [
+  [
+    ['cove','原稿','湾口草甸','上轮 B+，从开阔的草地望向环台'],
+    ['pine-hollow','A01','林间空地','默认地表与中央高台'],
+    ['slate-shelf','B','断崖草甸','断崖、岩坡与环台下缘'],
+    ['reed-bank','C','星辉湖岸','西北湖与东南湖的近岸区域']
+  ],[
+    ['pine-hollow','A01','林间空地 · 已选','保留树皮与草叶的细密笔触'],
+    ['pine-contour','A02','局部着色线','近景勾线，远处收进蓝雾'],
+    ['pine-ink','A03','漫画块面','加重墨线，分开亮面与阴影'],
+    ['pine-moonlight','A+','林间月隙','恢复部分草纹，月光偏向左侧']
+  ]
+];
+const modes = ['duo','boss','phone','art'];
+const link = new URLSearchParams(location.hash.slice(1));
+let group = link.get('view') === 'style' ? 1 : 0;
+let mode = Math.max(0,modes.indexOf(link.get('mode')));
+let selected = groups[group].findIndex(s => s[0] === link.get('scene'));
+function imageFor(id) {
+  if(mode !== 3) return id + '-' + modes[mode] + '.png';
+  if(id === 'pine-hollow') return '../../../../assets/resources/art/shoulder/surface.png';
+  if(id === 'slate-shelf' || id === 'reed-bank') return '../../../../assets/resources/art/shoulder/'+id+'.png';
+  return (id === 'cove' ? '../terrace-battleground/' : '') + id + '.png';
+}
+function tabBar(id,index,change) {
+  [...$(id).children].forEach((button,i) => {
+    button.setAttribute('aria-pressed',i===index);
+    button.onclick=()=>{change(i);draw()};
+  });
+}
+function draw() {
+  const items=groups[group], grid=$('grid');
+  $('choices').replaceChildren(...['总览',...items.map(x=>x[1])].map(label=>{
+    const el=document.createElement('button'); el.textContent=label; return el;
+  }));
+  tabBar('scenes',group,i=>{group=i;selected=-1});
+  tabBar('modes',mode,i=>mode=i);
+  tabBar('choices',selected+1,i=>selected=i-1);
+  $('hold').hidden=selected<=0;
+  grid.classList.toggle('single',selected>=0);
+  grid.replaceChildren();
+  items.forEach(([id,key,name,note],i)=>{
+    if(selected>=0 && i!==selected)return;
+    const fig=document.createElement('figure');
+    fig.innerHTML='<figcaption><b>'+key+'</b>'+name+'<span>'+note+'</span></figcaption>'+
+      '<button><img src="'+imageFor(id)+'" alt="'+name+'"></button>';
+    fig.querySelector('button').onclick=()=>{selected=selected<0?i:-1;draw();scrollTo(0,0)};
+    grid.append(fig);
+  });
+  const key=selected<0?'pine-hollow':items[selected][0];
+  $('play').href='http://127.0.0.1:7463/play.html?scene='+key+(mode===1?'&enemy=b05':'');
+}
+function original(pressed) {
+  if(selected>0)$('grid').querySelector('img').src=imageFor(groups[group][pressed?0:selected][0]);
+}
+$('gray').onclick=()=>$('gray').setAttribute('aria-pressed',document.body.classList.toggle('gray'));
+$('hold').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);original(true)};
+$('hold').onlostpointercapture=()=>original(false);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')selected=-1;
+  else if(e.key==='ArrowRight')selected=(selected+1)%4;
+  else if(e.key==='ArrowLeft')selected=selected<0?3:(selected+3)%4;
+  else return;
+  e.preventDefault();draw();
+});
+draw();
+</script>
+</body>
+</html>

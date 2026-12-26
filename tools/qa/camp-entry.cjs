@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { servePreview } = require('../serve-preview.cjs');
 const output = path.resolve(__dirname, '../../output/verification/camp-entry');
-const { entryTiers, tasks } = require('../../assets/game/core/content/camp.json');
+const { entryTiers, tasks } = require('../../assets/config/gameplay/camp.json');
 
 async function verify(browser, url, mobile) {
     const page = await browser.newPage({

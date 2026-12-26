@@ -1,12 +1,13 @@
-import limits from '../../core/content/limits.json';
+import { cardAccent, fallbackArt, illustrationKey } from './CardAppearance';
+import limits from '../../../config/gameplay/limits.json';
 import { displayCard, fetchNames, moveNames,cardValues } from '../../core/content/CardText';
-import artwork from '../../core/content/artwork.json';
-import motion from '../../core/content/motion.json';
+import artwork from '../../../config/presentation/artwork.json';
+import motion from '../../../config/presentation/motion.json';
 import { ART_IDS, BLOOD_EROSION_PERCENT, CARD, CardDefinition, effectSummary, generatedCards, hasCardCondition, labyrinthCardRarity, playableCard, type CardConditionState, type CardRarity, type LabyrinthCatalog } from '../../core/content/CardCatalog';
 import type { CardDesignReference } from './CardDesignReference';
 import { suitCard } from '../../core/content/SuitCards';
 import { suitFace, type SuitFaceContext, type SuitMark } from './SuitFace';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('CardViewModel');
 
 /** Explicit card-id -> atlas frame bindings so every card resolves to fitting native art (never mismatched fallbacks). */
@@ -137,6 +138,7 @@ export function cardViewModel(
     options: CardViewOptions = {}
 ): CardDisplayModel {
     const printed = suitCard(data.id);
+    const artKey = illustrationKey(data);
     if (printed) {
         const face = suitFace(printed, options.suit);
         const state = options.suit?.preview?.onSuitEffect;
@@ -153,9 +155,9 @@ export function cardViewModel(
             description: face.description,
             fullDescription: face.fullDescription,
             weight: '',
-            art: data.art,
+            art: fallbackArt(data),
             rarity: data.rarity,
-            accent: data.color,
+            accent: cardAccent(data),
             temporary: face.mark.temporary,
             conditionState: state === undefined ? 'none' : state ? 'ready' : 'unmet',
             keywords: face.keywords,
@@ -356,10 +358,10 @@ export function cardViewModel(
                 : [once, detail].filter(Boolean).map((line) => '\n\n' + line).join('')),
         weight: data.role === 'temporary' ? say('temporary') : '',
         ...(data.role === 'supply' ? { supplyWeight: options.packedWeight ?? data.weight } : {}),
-        art: data.art,
+        art: fallbackArt(data),
         rarity: labyrinth ? labyrinthCardRarity(data, options.labyrinthCatalog) : undefined,
-        ...(data.artKey ? { artKey: data.artKey } : data.fist && data.role === 'temporary' ? { artKey: data.id.replace(/_temp$/, '') } : {}),
-        accent: data.color,
+        ...(artKey ? { artKey } : data.fist && data.role === 'temporary' ? { artKey: data.id.replace(/_temp$/, '') } : {}),
+        accent: cardAccent(data),
         temporary: data.role === 'temporary',
         conditionState,
         keywords,

@@ -1,5 +1,5 @@
-import type artwork from '../../core/content/artwork.json';
-import type theme from '../../../ashen-labyrinth/interface/theme.json';
+import type artwork from '../../../config/presentation/artwork.json';
+import type theme from '../../../config/presentation/theme.json';
 import type { CardFrameType } from './CardViewModel';
 import type { CardRarity } from '../../core/content/CardTypes';
 

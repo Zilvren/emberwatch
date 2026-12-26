@@ -86,7 +86,7 @@ function resizeButton(g, n, x, y, width, height) {
 {
     const g = load('assets/prefabs/screens/BattleScreen.prefab');
     const hand = g.graph.find((c) => c.__type__ === script('HandPresentation'));
-    const { spacing, fanCurve, fanAngle, hoverLift, hoverScale } = read('assets/game/core/content/motion.json').cards;
+    const { spacing, fanCurve, fanAngle, hoverLift, hoverScale } = read('assets/config/presentation/motion.json').cards;
     Object.assign(hand, { spacing, fanCurve, fanAngle, hoverLift, hoverScale });
     box(g, hand.node.__id__, 0, -450, 1120, 258);
     const hint = g.graph.find((c) => c.__type__ === script('UIValue') && c.key === 'battle/text9');

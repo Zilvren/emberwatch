@@ -1,7 +1,7 @@
 import { pageSizes } from './PageSettings';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { countKinds, recipeAvailability } from '../../core/content/RecipeCatalog';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('RecipePanelModel');
 
 export type RecipeFilter = 'all' | 'ready' | 'partial';

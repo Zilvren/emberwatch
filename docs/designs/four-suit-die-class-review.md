@@ -8,7 +8,7 @@
 
 来源为玩家提交的《职业卡池结构总览（对标〈杀戮尖塔〉配比）》76 个效果词条，原稿保存在 `viking://~/resources/projects/the-end/designs/four-suit-die-card-pool-source/`。四面骰是独立职业。拳击连招和菜刀合成属于另一个职业的构筑。原稿分析采用四面骰的打击、防御、顺风一击、起手拨骰共 10 张初始牌，以及 72 张可抓牌。
 
-共用规则见 `assets/game/core/content/limits.json`、`assets/game/core/content/camp.json`、`assets/game/core/systems/CombatRules.ts`、`assets/game/core/systems/RewardRules.ts` 和 `assets/game/core/content/rewards.json`。四面骰的专属骰池、花色、牌效和职业奖励池尚处于设计阶段。归档于 `viking://~/resources/projects/the-end/designs/four-suit-die-class-review.md`。
+共用规则见 `assets/config/gameplay/limits.json`、`assets/config/gameplay/camp.json`、`assets/game/core/systems/CombatRules.ts`、`assets/game/core/systems/RewardRules.ts` 和 `assets/config/gameplay/rewards.json`。四面骰的专属骰池、花色、牌效和职业奖励池尚处于设计阶段。归档于 `viking://~/resources/projects/the-end/designs/four-suit-die-class-review.md`。
 
 ## 1. 结论
 
@@ -292,7 +292,7 @@
 
 ## 8. 共用基础抽牌调整验证
 
-2026-12-19 已接入玩家确认的全游戏基础抽牌数 5 张。正式运行由 `assets/game/core/content/limits.json` 配置与 `CombatRules` 的正常回合队列执行。手牌上限为 10，先机额外抽 1，武器生成牌先占位。工坊界面、试玩服务和原生临时牌组入口均支持至多五张试牌，并遵从当前抽牌数和手牌上限。
+2026-12-19 已接入玩家确认的全游戏基础抽牌数 5 张。正式运行由 `assets/config/gameplay/limits.json` 配置与 `CombatRules` 的正常回合队列执行。手牌上限为 10，先机额外抽 1，武器生成牌先占位。工坊界面、试玩服务和原生临时牌组入口均支持至多五张试牌，并遵从当前抽牌数和手牌上限。
 
 回归测试覆盖 `tests/camp-training.test.cjs` 的首回合和先机，`tests/combat-action-queue.test.cjs` 的首回合及后续抽牌事件，`tests/session-save.test.cjs` 的旧四张手牌战斗恢复和之后的新抽牌量，以及 `tests/workshop.test.cjs` 的五张临时试牌和非法数量拒绝。修改前 296/296 项通过，修改后 297/297 项通过。内容、资源、架构及 TypeScript 检查全部通过。
 
@@ -584,7 +584,7 @@ Gemini 的状态监听建议与 V2.4 已有详细规则一致。54 可先使用�
 - 31 项独立结算检查覆盖染回原色、额外当令、锁骰、过牌、历史重放与复制。71+ 和 50 的压力测试在其余 18 张牌的混合样本中，5 张起手出牌中位数为 7。压到其余 6 张且 5 张起手的样本里，84.8% 出到 120 张时仍有可执行操作。用户接受的成熟薄牌组主动长链保留。结果仅用于评估已成型时的风险，实战胜率和成型难度仍取决于部署、删牌、路线和敌人。
 - [评审页](four-suit-die-card-pool-review.html)默认筛选 13 张染牌，可切换 56 → 04 → 12 与 56 → 12 → 04 两种出牌顺序和升级，改动 16 的累计次数和额外结算次数。电脑 1440×900、平板 768×1024、手机 390×844 的浏览器检查通过。39 张奖励牌与 4 个基础词条的费用、普通及升级效果均与设计表一致。
 
-共用规则路径为 `assets/game/core/content/limits.json`、`assets/game/core/systems/CombatRules.ts`、`assets/game/core/content/rewards.json`、`assets/game/core/systems/RewardRules.ts`。纸面模型与报告位于 `output/verification/four-suit-die-v25-dye-20261220/`，评审页证据位于 `output/playwright/four-suit-die-card-pool-v25/`。主设计 `viking://~/resources/projects/the-end/designs/four-suit-die-card-pool.md`。合并验证记录 `viking://~/resources/projects/the-end/docs/four-suit-die-v25-dye-20261220.json`。
+共用规则路径为 `assets/config/gameplay/limits.json`、`assets/game/core/systems/CombatRules.ts`、`assets/config/gameplay/rewards.json`、`assets/game/core/systems/RewardRules.ts`。纸面模型与报告位于 `output/verification/four-suit-die-v25-dye-20261220/`，评审页证据位于 `output/playwright/four-suit-die-card-pool-v25/`。主设计 `viking://~/resources/projects/the-end/designs/four-suit-die-card-pool.md`。合并验证记录 `viking://~/resources/projects/the-end/docs/four-suit-die-v25-dye-20261220.json`。
 
 ### 两套主流派的成型结论
 
@@ -613,7 +613,7 @@ Gemini 的状态监听建议与 V2.4 已有详细规则一致。54 可先使用�
 
 新起手只有四种牌名，任取 5 张保证有对子。按普通抽牌、独立等权牌序枚举，若已抽到单张收益牌，牌组为 17 张或 22 张且新增牌名各异，则其余四张至少有一对的概率为 67.6% 和 43.9%。将 10 张新牌集中为 3、3、2、2 四组，22 张牌中普通 5 张手牌的配对概率由 57.3% 变为 78.5%。对子蓝牌「对上暗号」选择先亮牌名、按实际命中张数返费。13 张入门牌组中由原稿全额返费机会 91.3% 调整为 40.6%。各代表组合为给定条件下的数值例子，实际胜率与完整 17 张牌的平衡待定。
 
-核查通过 43 项既有结算、6 个候选算例与 30 个样牌的费用和文字对照。电脑、平板和手机宽度验证起手牌数、六套切换、数值输入、重置与深链接。代码依据为 `assets/game/core/content/limits.json`、`assets/game/core/systems/CombatRules.ts` 及 `assets/game/core/systems/RewardRules.ts`。本地记录为 `output/verification/four-suit-die-v26-starter-20261220/` 和 `output/playwright/four-suit-die-card-pool-v26/`。候选归档 `viking://~/resources/projects/the-end/designs/four-suit-die-third-archetype-options.md`。验证归档 `viking://~/resources/projects/the-end/docs/four-suit-die-v26-starter-20261220.json`。
+核查通过 43 项既有结算、6 个候选算例与 30 个样牌的费用和文字对照。电脑、平板和手机宽度验证起手牌数、六套切换、数值输入、重置与深链接。代码依据为 `assets/config/gameplay/limits.json`、`assets/game/core/systems/CombatRules.ts` 及 `assets/game/core/systems/RewardRules.ts`。本地记录为 `output/verification/four-suit-die-v26-starter-20261220/` 和 `output/playwright/four-suit-die-card-pool-v26/`。候选归档 `viking://~/resources/projects/the-end/designs/four-suit-die-third-archetype-options.md`。验证归档 `viking://~/resources/projects/the-end/docs/four-suit-die-v26-starter-20261220.json`。
 
 ## 21. V2.8 底池押注复评与结算验证
 
@@ -687,7 +687,7 @@ Gemini 的状态监听建议与 V2.4 已有详细规则一致。54 可先使用�
 
 ## 23. V2.10 败局反扑兼顾反击和主动兑现
 
-《The end》 · 2026-12-20（Asia/Shanghai） · 用户确认作用方向，牌面读数和结算细节为本次设计评估。范围为[职业卡池第四节与第十节](four-suit-die-card-pool.md)及[11 交互试算](four-suit-die-card-pool-review.html#counter)。实装分支的 11 仍是原有的拓印刀，参考 `assets/game/core/content/four-suit-cards.json`。
+《The end》 · 2026-12-20（Asia/Shanghai） · 用户确认作用方向，牌面读数和结算细节为本次设计评估。范围为[职业卡池第四节与第十节](four-suit-die-card-pool.md)及[11 交互试算](four-suit-die-card-pool-review.html#counter)。实装分支的 11 仍是原有的拓印刀，参考 `assets/config/gameplay/four-suit-cards.json`。
 
 - 蓝色黑桃攻击，2 费，12（16）点基础伤害。把当回合未转化的实际净亏损转为等量附加伤害。可选将整个可用底池按每枚 2 点一并兑现。未开奖本金仍锁在共同赌单。新损失可重新累积。
 - 03 负责低费、精确兑现，11 可留下本金只反击，也可当作没有 03 时的单体重击。15 提供群体兑现。复制和历史重放按原选择操作，每次读取当前的余额和亏损记录，已经使用的资源不再结算。
@@ -705,13 +705,13 @@ OpenViking 验证归档 `viking://~/resources/projects/the-end/docs/four-suit-di
 - 19 和 32 分别补单次重击与实付体力后的零费防守。基准押注组无 33，保留 18 张原牌再加两张时，前四回合累计损血从 10.20 降至 7.93。保留 22 张原牌再加两张时，前八回合累计损血从 42.36 降至 33.01，每回合伤害从 14.43 变为 14.18。相同牌数另测了等位替换。
 - 29 对每段攻击分别减伤，55、65 提供单体与群体虚弱，61 允许玩家牺牲这些虚弱换取追击。44 保留手牌实体，24 预发下回合格挡，34 按下回合存活敌人数量给予额外资源。47 实际预支体力并从后续基础体力归还，叠加后未结清的部分保留。
 - 06+ 在轮转组增伤明显，但持续承伤也上升。70 复制 54 的成熟连打依然能维持。65 的同位置复核中，改为 1 费消耗仅令 128 张后仍可行动的样本从 140/192 降至 138/192。加入原有红桃 57、59 或 64 时也容易形成长链。41+ 即时抽 3 的原有薄牌路径实测 100 轮后可继续。
-- 每组 512 种子对照普通和升级构筑，15 张牌分别单独加入三派各测 256 种子。单段与多段分别检查。模型使用设计稿与 `assets/game/core/content/limits.json`、`assets/game/core/content/rewards.json` 的对照规则。固定策略和指定起手用于比较，未测真人胜率。
+- 每组 512 种子对照普通和升级构筑，15 张牌分别单独加入三派各测 256 种子。单段与多段分别检查。模型使用设计稿与 `assets/config/gameplay/limits.json`、`assets/config/gameplay/rewards.json` 的对照规则。固定策略和指定起手用于比较，未测真人胜率。
 
 主数据 `viking://~/resources/projects/the-end/docs/four-suit-die-v211-universal-20261220.json`。
 
 ## 25. V2.11 全 72 张卡池的定位、成型与强度复核
 
-《The end》 · 2026-12-20（Asia/Shanghai） · V2.11 历史评审建议，随后由用户在 V2.12 确认七张调整。评审对象为[完整 72 张卡池](four-suit-die-card-pool.md)，对应实现参照为 `assets/game/core/content/suit-expedition.json`、`assets/game/core/systems/RewardRules.ts`、`assets/game/core/content/rewards.json` 与 `assets/game/core/content/limits.json`。职业分支当前实际运行的第三流派仍为对子，本文评审底池押注版的设计。
+《The end》 · 2026-12-20（Asia/Shanghai） · V2.11 历史评审建议，随后由用户在 V2.12 确认七张调整。评审对象为[完整 72 张卡池](four-suit-die-card-pool.md)，对应实现参照为 `assets/config/gameplay/suit-expedition.json`、`assets/game/core/systems/RewardRules.ts`、`assets/config/gameplay/rewards.json` 与 `assets/config/gameplay/limits.json`。职业分支当前实际运行的第三流派仍为对子，本文评审底池押注版的设计。
 
 ### 25.1 总体与形成机会
 
@@ -826,7 +826,7 @@ OpenViking 验证归档 `viking://~/resources/projects/the-end/docs/four-suit-di
 
 ## 26. V2.12 七张确认调整后的综合复测
 
-《The end》 · 2026-12-20（Asia/Shanghai） · **用户已确认七张牌面调整，设计复核完成。** 本节为历史 V2.12 复测，依据[当时的牌池快照](../../output/verification/four-suit-die-v212-seven-cards-20261220/card-pool-snapshot.md)。实装参照仍为重做分支的 `assets/game/core/content/four-suit-cards.json`、`assets/game/core/systems/suits/SuitRuntime.ts`、`assets/game/core/SurvivalGame.ts`，奖励参考 `assets/game/core/content/suit-expedition.json` 及 `RewardRules.ts`。
+《The end》 · 2026-12-20（Asia/Shanghai） · **用户已确认七张牌面调整，设计复核完成。** 本节为历史 V2.12 复测，依据[当时的牌池快照](../../output/verification/four-suit-die-v212-seven-cards-20261220/card-pool-snapshot.md)。实装参照仍为重做分支的 `assets/config/gameplay/four-suit-cards.json`、`assets/game/core/systems/suits/SuitRuntime.ts`、`assets/game/core/SurvivalGame.ts`，奖励参考 `assets/config/gameplay/suit-expedition.json` 及 `RewardRules.ts`。
 
 ### 26.1 本次修改内容
 
@@ -922,7 +922,7 @@ OpenViking 记录 `viking://~/resources/projects/the-end/designs/four-suit-die-c
 
 ## 27. Gemini 的 V2.12 复评与三项边界检查
 
-《The end》 · 2026-12-20（Asia/Shanghai） · V2.12 历史设计复评。用户已确认 08 的 14（18）单体、三灯起 18（22）群伤，以及 21 的 5（7）基础格挡、染色另加 6（8），现采用 V2.13 牌面。参照 [当前设计卡池](four-suit-die-card-pool.md) 及第 26 节。仍以现有独立职业分支 `assets/game/core/content/four-suit-cards.json`、`assets/game/core/systems/SuitCombat.ts`、`assets/game/core/systems/suits/SuitRuntime.ts` 等作为工程迁移起点。
+《The end》 · 2026-12-20（Asia/Shanghai） · V2.12 历史设计复评。用户已确认 08 的 14（18）单体、三灯起 18（22）群伤，以及 21 的 5（7）基础格挡、染色另加 6（8），现采用 V2.13 牌面。参照 [当前设计卡池](four-suit-die-card-pool.md) 及第 26 节。仍以现有独立职业分支 `assets/config/gameplay/four-suit-cards.json`、`assets/game/core/systems/SuitCombat.ts`、`assets/game/core/systems/suits/SuitRuntime.ts` 等作为工程迁移起点。
 
 ### 27.1 08 听牌绝斩的单体保底与清群
 
@@ -1002,7 +1002,7 @@ Gemini 所引用的染牌混搭中位伤害 224 来自 V2.12 自适应策略。�
 
 《The end》 · 2026-12-20（Asia/Shanghai） · 用户确认并要求在 `codex/four-suit-rebuild` 完整实装及替换旧对子流。当前 V2.13 卡池 72 张奖励的普通、升级效果逐项比对后进入原生战斗。
 
-- 数据以 `assets/game/core/content/four-suit-cards.json` 为源，保留起手 12 张、奖励四色及品级配比。对子卡牌、同名追击、对子计数和造临时副本的职业触发由新牌面和共同赌单替代。
+- 数据以 `assets/config/gameplay/four-suit-cards.json` 为源，保留起手 12 张、奖励四色及品级配比。对子卡牌、同名追击、对子计数和造临时副本的职业触发由新牌面和共同赌单替代。
 - `SuitRuntime` 分离正式掷骰、主动向前、回拨和四灯结算。独立可恢复随机源对应正式掷骰、补掷、普通前进和牌堆。54 的各份监听按自身推进实际产生满轮时结算。
 - `SuitWagers` 以唯一赌单记录本金、花色组、39 的补掷及 10 的追击。59 先实际增加本金再选择，复制沿原选择支付实际余额；53 和入局在支付前确认。 `SuitCombat` 与 `SuitState` 保存多步选择、真实支付、跨回合留牌、实际减伤、净亏损和真实兑现；`SuitBattleFlow` 在敌方全部动作结束时结算 20，在自然开奖之后继续发牌。
 - 原生罗盘加入底池、赌单、改运与追击提示，任意可用筹码数量通过可输入的金额面板选择。染色、当令、71 固定、08 群伤、11 双模式、38+ 选色时机和 Joker 模式均接入现有卡面与真实控件。
@@ -1014,7 +1014,7 @@ OpenViking 记录 `viking://~/resources/projects/the-end/docs/four-suit-v213-imp
 
 ## 29. V2.15 原生花色归属确认
 
-《The end》 · 2026-12-20（Asia/Shanghai） · 用户确认移除底池押注和通用牌共 33 张的原生花色，并要求只有当令效果触发发光。已实施。依据当前正式牌表 `assets/game/core/content/four-suit-cards.json` 和已实现的 `SuitQueries`、`SuitCombat`、`SuitEffects`。
+《The end》 · 2026-12-20（Asia/Shanghai） · 用户确认移除底池押注和通用牌共 33 张的原生花色，并要求只有当令效果触发发光。已实施。依据当前正式牌表 `assets/config/gameplay/four-suit-cards.json` 和已实现的 `SuitQueries`、`SuitCombat`、`SuitEffects`。
 
 72 张奖励中只有 12 张拥有自身【当令】分支。黑桃 1 张（05），方片 2 张（22、28），梅花 5 张（37、38、40、42、43），红桃 4 张（56、57、58、64）。其中 8 张白、4 张蓝、0 张金。按自身条件逐张去花色会令 60 张奖励及全部金卡成为无花色，混色轮转的异色记录、满轮后连打、当令减费与额外结算的常规覆盖明显下降。黑桃和方片候选过少也会增加 72 的四色自动出牌落空机会。若将牌面出现“当令”的所有牌计入，则有 25 张，仍会排除 09、17、21、26、45 等轮转和染牌组成牌。
 

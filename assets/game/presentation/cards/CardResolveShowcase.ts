@@ -1,5 +1,5 @@
 
-import motion from '../../core/content/motion.json';
+import motion from '../../../config/presentation/motion.json';
 import { Color, Graphics, Node, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
 import type { CardDisposalDestination } from '../../core/state/CombatEvents';
 import { CardInteraction } from './CardInteraction';

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../../../output/designs/ui/camp-breeze/">
+<title>门外营地 · 微风</title>
+<style>
+:root{color-scheme:dark;--sand:#efce95;--dim:#a3b5ba;--line:#394351}
+*{box-sizing:border-box}
+body{margin:0;background:#090f17;color:#f3eddb;font:15px/1.5 system-ui,sans-serif}
+main{width:min(98vw,1440px,max(880px,calc((100dvh - 176px) * 1.6)));margin:0 auto}
+header,nav,footer,.bar,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:12px 0}
+h1{font:600 23px "Noto Serif SC","SimSun",serif;letter-spacing:.12em;margin:0}
+h1 small{font:italic 17px Georgia,serif;color:var(--sand);letter-spacing:.1em;margin-right:13px}
+button,a{font:inherit;color:#c8d5d9;cursor:pointer;border:1px solid transparent;background:none;text-decoration:none;padding:6px 13px;white-space:nowrap;border-radius:2px}
+button:hover,a:hover,:focus-visible{border-color:#a69169;color:#fff3db}
+[aria-pressed=true],#live{border-color:#907653;background:#2f2923;color:var(--sand)}
+button:disabled{color:#687381;cursor:default}
+section{position:relative;aspect-ratio:8/5;background:#111b28;box-shadow:0 6px 22px #0007}
+video,img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;display:block}
+[hidden]{display:none!important}
+.bar{padding:10px 0;flex-wrap:nowrap;border-bottom:1px solid var(--line)}
+input{flex:1;min-width:60px;accent-color:#dfbe8a;cursor:pointer}
+output{color:#c2ced6;font-variant-numeric:tabular-nums;font-size:13px}
+footer{font-size:14px;color:var(--dim)}
+#info{margin-left:10px}
+@media(max-width:960px){header,footer{padding:5px 0}h1{display:none}nav{gap:1px}button,a{padding:4px 8px;font-size:13px}.bar{padding:3px 0}footer{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1><small>THE END</small>门外营地 · 微风</h1>
+<nav id="locations" aria-label="切换日夜"></nav>
+<nav><button id="rest">环境 · 0 s</button><button id="hover">交互 · 9 s</button></nav>
+<a id="live" target="_blank">进入实机 ↗</a></header>
+<section id="stage" aria-label="Pink 实机录屏">
+<video playsinline muted preload="auto"></video>
+<img hidden id="original" alt="静态营地">
+</section>
+<div class="bar">
+<button id="toggle">暂停</button>
+<input id="timeline" type="range" step=".01" min="0" max="24" value="0" aria-label="回放进度">
+<output>0.0 / 24 s</output>
+<button id="speed">半速</button>
+<button id="hold">按住看静态</button>
+</div>
+<footer><span id="info"></span><span class="tools"><a href="landscape.png" target="_blank">模拟横屏 ↗</a><a id="movie" target="_blank">当前原片 ↗</a></span></footer>
+</main>
+<script>
+const scenes={
+    day:['白天','看高空飞鸟、湖面反光和广场上移动的云影。'],
+    night:['夜晚','看星光、方尖碑树纹和门内的蓝雾。']
+};
+const q=s=>document.querySelector(s),v=q('video');
+let current=location.hash==='#night'?'night':'day',autoplay=true,speed=1;
+const locationButtons={};
+for(const [key,[name]] of Object.entries(scenes)){
+    const b=document.createElement('button');
+    b.textContent=name;b.onclick=()=>pick(key);
+    locationButtons[key]=b;q('#locations').append(b);
+}
+function pick(key){
+    const t=v.currentTime,duration=24;
+    current=key;
+    q('#original').hidden=true;
+    for(const k of Object.keys(scenes))locationButtons[k].setAttribute('aria-pressed',k===key);
+    q('#timeline').max=duration;
+    const id=key;
+    q('#movie').href=id+'.mp4';
+    q('#original').src=key+'-still.png';
+    q('#live').href='http://127.0.0.1:7467/?seed=17&save=off&campLight='+key;
+    q('#info').textContent=scenes[key][1];
+    v.pause();v.poster=id+'.png';v.src=id+'.mp4';
+    v.onloadedmetadata=()=>{
+        v.currentTime=t<duration-.05?t:0;v.playbackRate=speed;
+        if(autoplay)v.play().catch(()=>{});
+    };
+}
+function go(t){v.currentTime=t;autoplay=true;v.play().catch(()=>{})}
+q('#rest').onclick=()=>go(0);
+q('#hover').onclick=()=>go(9);
+q('#speed').onclick=()=>{
+    speed=speed===1?0.5:1;v.playbackRate=speed;
+    q('#speed').textContent=speed===1?'半速':'原速';
+};
+q('#hold').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);q('#original').hidden=false};
+q('#hold').onlostpointercapture=()=>q('#original').hidden=true;
+q('#timeline').oninput=e=>v.currentTime=+e.target.value;
+q('#toggle').onclick=()=>{
+    autoplay=v.paused;
+    if(v.ended)v.currentTime=0;
+    if(autoplay)v.play();else v.pause();
+};
+v.onended=()=>autoplay=false;
+function tick(){
+    q('#toggle').textContent=v.ended?'重播':v.paused?'播放':'暂停';
+    q('#timeline').value=v.currentTime;
+    q('output').textContent=v.currentTime.toFixed(1)+' / '+q('#timeline').max+' s';
+    requestAnimationFrame(tick);
+}
+pick(current);tick();
+</script>
+</body></html>

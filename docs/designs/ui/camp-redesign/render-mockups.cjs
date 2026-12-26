@@ -87,7 +87,7 @@ function buildHtml(variant, bgUri, mobile) {
             position: absolute; inset: 0; width: 100%; height: 100%;
             object-fit: cover; object-position: ${pos};
         }
-        /* Top Rail B exact fade matching assets/game/core/content/battle-hud.json (rgb 8,12,23 opacity ~0.82) */
+        /* Top Rail B exact fade matching assets/config/presentation/battle-hud.json (rgb 8,12,23 opacity ~0.82) */
         .top-fade {
             position: absolute; top: 0; left: 0; right: 0;
             height: ${mobile ? 66 : 98}px;

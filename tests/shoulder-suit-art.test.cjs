@@ -7,7 +7,7 @@ const { createLoader, ts } = require('../tools/load-ts.cjs');
 const { PNG } = require('../tools/spine/bestiary-assets.cjs');
 const root = resolve(__dirname, '..');
 const cards = createLoader()(resolve(root, 'assets/game/core/content/SuitCards.ts'));
-const table = require('../assets/game/core/content/four-suit-cards.json');
+const table = require('../assets/config/gameplay/four-suit-cards.json');
 
 // Exercise the native loader and the actual shared frame slicer, with delayed
 // resource callbacks. Files and metadata are read from the same resource paths.
@@ -33,6 +33,7 @@ function fixture() {
         const mod = new Module(file, module);
         mod.require = (request) => {
             if (request === 'cc') return engine;
+            if (request.endsWith('.json')) return { default: require(resolve(file, '..', request)) };
             assert.ok(requires[request], request);
             return requires[request];
         };

@@ -31,7 +31,7 @@ function fixture() {
                 path.resolve(path.dirname(file), name + '.ts')
             );
         if (name === '../Palette')
-            return { pigment: require('../assets/ashen-labyrinth/interface/theme.json').layers };
+            return { pigment: require('../assets/config/presentation/theme.json').layers };
         assert.equal(name, 'cc');
         return engine;
     };

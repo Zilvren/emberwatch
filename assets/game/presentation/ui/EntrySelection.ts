@@ -19,7 +19,7 @@ import { ButtonAction } from './ButtonAction';
 import { startingRelicFrame } from './StartingRelicArt';
 import { DepartureFolio } from './DepartureFolio';
 import { dispatchCardTooltip } from './UIEvents';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('EntrySelection');
 const { ccclass, property } = _decorator;
 

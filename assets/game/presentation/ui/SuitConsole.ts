@@ -1,3 +1,4 @@
+import { inkColor, pigment } from '../Palette';
 import { BlockInputEvents, Button, Color, Graphics, Label, Node, UITransform } from 'cc';
 import { SUITS, suitCard } from '../../core/content/SuitCards';
 import type { GameReadModel } from '../../core/GameReadModel';
@@ -8,9 +9,9 @@ import { encounterDescription } from '../../core/queries/EncounterQueries';
 import { wagerQuote } from '../../core/queries/SuitQueries';
 import { suitNames as names } from '../cards/SuitFace';
 
-const ivory = new Color(244, 235, 217);
-const pale = new Color(181, 173, 164);
-const gold = new Color(217, 186, 130);
+const ivory = inkColor(pigment.SuitConsole.ivory);
+const pale = inkColor(pigment.SuitConsole.pale);
+const gold = inkColor(pigment.SuitConsole.gold);
 const textFont = '"Noto Serif SC", "STSong", "SimSun", serif';
 const symbolFont = '"Segoe UI Symbol", "Apple Symbols", sans-serif';
 
@@ -71,15 +72,15 @@ function plate(node: Node, lit = false): void {
         g.close();
     };
     g.clear();
-    g.fillColor = lit ? new Color(64, 50, 38, 248) : new Color(28, 26, 32, 238);
+    g.fillColor = lit ? inkColor(pigment.SuitConsole.activePlate) : inkColor(pigment.SuitConsole.idlePlate);
     line(0);
     g.fill();
-    g.strokeColor = lit ? new Color(242, 213, 158, 252) : new Color(172, 144, 104, 224);
+    g.strokeColor = lit ? inkColor(pigment.SuitConsole.activeTrim) : inkColor(pigment.SuitConsole.idleTrim);
     g.lineWidth = 1.35;
     line(1);
     g.stroke();
     g.lineWidth = 0.8;
-    g.strokeColor = lit ? new Color(232, 204, 152, 132) : new Color(126, 104, 78, 98);
+    g.strokeColor = lit ? inkColor(pigment.SuitConsole.activeRing) : inkColor(pigment.SuitConsole.idleRing);
     line(4);
     g.stroke();
 }
@@ -234,13 +235,13 @@ export class SuitConsole {
             const lit = s.lit.indexOf(suit) >= 0;
             g.clear();
             g.fillColor = active
-                ? new Color(126, 88, 46)
+                ? inkColor(pigment.SuitConsole.selectedFace)
                 : lit
-                  ? new Color(52, 57, 65)
-                  : new Color(21, 26, 36);
+                  ? inkColor(pigment.SuitConsole.litFace)
+                  : inkColor(pigment.SuitConsole.idleFace);
             g.circle(0, 0, 20);
             g.fill();
-            g.strokeColor = active ? gold : lit ? new Color(203, 188, 153) : new Color(82, 85, 96);
+            g.strokeColor = active ? gold : lit ? inkColor(pigment.SuitConsole.litBorder) : inkColor(pigment.SuitConsole.idleBorder);
             g.lineWidth = active ? 2 : 1;
             g.circle(0, 0, 20);
             g.stroke();
@@ -249,7 +250,7 @@ export class SuitConsole {
                 g.circle(0, -20, 3);
                 g.fill();
             }
-            icon.color = active ? ivory : lit ? new Color(225, 202, 162) : new Color(130, 135, 149);
+            icon.color = active ? ivory : lit ? inkColor(pigment.SuitConsole.litIcon) : inkColor(pigment.SuitConsole.idleIcon);
         }
         const facts = [
             s.gamble
@@ -285,7 +286,7 @@ export class SuitConsole {
     private shade(node: Node): void {
         const g = node.getComponent(Graphics) ?? node.addComponent(Graphics);
         g.clear();
-        g.fillColor = new Color(7, 10, 18, 155);
+        g.fillColor = inkColor(pigment.SuitConsole.shadow);
         g.rect(-this.width / 2, -this.height / 2, this.width, this.height);
         g.fill();
     }

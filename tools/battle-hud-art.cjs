@@ -282,7 +282,7 @@ function battleControls(g) {
     });
     const hand = named(g,'Hand');
     g.graph[hand]._lpos=N.vec(-12.5,-450);
-    const { spacing, fanCurve, fanAngle, hoverLift, hoverScale } = N.read('assets/game/core/content/motion.json').cards;
+    const { spacing, fanCurve, fanAngle, hoverLift, hoverScale } = N.read('assets/config/presentation/motion.json').cards;
     Object.assign(component(g,hand,N.script('HandPresentation')), {spacing, fanCurve, fanAngle, hoverLift, hoverScale});
 }
 module.exports = {crest,navigation,tablet,tabletScrim,inventoryTablets,roundLabel,emptyBag,battle,battleControls};

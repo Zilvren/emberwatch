@@ -4,7 +4,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { NodeKind, Route } from '../../core/RulesTypes';
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { ButtonAction } from '../ui/ButtonAction';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('MapPointPresentation');
 const { ccclass, property } = _decorator;
 @ccclass('MapPointPresentation')

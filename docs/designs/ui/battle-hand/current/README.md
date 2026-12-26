@@ -67,7 +67,7 @@
 
 ### 实现与验证
 
-调整 `assets/game/core/content/motion.json` 的 `cards.handSingleScale`、`cards.handFullScale` 与 `flight.reflowTime`。工坊在「动效与交互」下提供对应数值，范围由 `tools/card-editor/authoring.cjs` 校验。手牌上限取自 `assets/game/core/content/limits.json`。布局和过渡见 `assets/game/presentation/cards/CardMotionCurves.ts`，抽牌和回合保留见同目录 `HandPresentation.ts`，读牌与拖拽见 `CardInteraction.ts`。战斗规则、卡面模板和存档格式保持原样。
+调整 `assets/config/presentation/motion.json` 的 `cards.handSingleScale`、`cards.handFullScale` 与 `flight.reflowTime`。工坊在「动效与交互」下提供对应数值，范围由 `tools/card-editor/authoring.cjs` 校验。手牌上限取自 `assets/config/gameplay/limits.json`。布局和过渡见 `assets/game/presentation/cards/CardMotionCurves.ts`，抽牌和回合保留见同目录 `HandPresentation.ts`，读牌与拖拽见 `CardInteraction.ts`。战斗规则、卡面模板和存档格式保持原样。
 
 - `npm run build:web` 和类型检查通过。全量测试 409 项通过，覆盖 30、60、120、144 帧的模拟步长、移动中反向和同帧补牌。
 - `node tools/qa/hand-spread.cjs` 在 1440 × 900、1280 × 720、1024 × 768、390 × 844 分别检查 1 至 10 张。单牌宽度随张数严格递减。另测 1、5、10 张逐张悬停、快速连打、临落地换位、连抽四张和减少动态效果。记录在 `output/playwright/hand-spread/after/`。
@@ -102,5 +102,5 @@
 
 [测量数据](measurements.json) · [抽牌、出牌和牌堆操作结果](interaction.json)
 
-布局代码在 `assets/game/presentation/cards/CardMotionCurves.ts`、`HandPresentation.ts`、`CardInteraction.ts` 和 `CardPresentation.ts`。手牌参数在 `assets/game/core/content/motion.json` 与 `assets/prefabs/screens/BattleScreen.prefab`，战斗控件在 `BattleWindowLayout.ts` 与 `TideBattleLayout.ts`。可通过 `node tools/qa/hand-spread.cjs` 重现布局检查。
+布局代码在 `assets/game/presentation/cards/CardMotionCurves.ts`、`HandPresentation.ts`、`CardInteraction.ts` 和 `CardPresentation.ts`。手牌参数在 `assets/config/presentation/motion.json` 与 `assets/prefabs/screens/BattleScreen.prefab`，战斗控件在 `BattleWindowLayout.ts` 与 `TideBattleLayout.ts`。可通过 `node tools/qa/hand-spread.cjs` 重现布局检查。
 

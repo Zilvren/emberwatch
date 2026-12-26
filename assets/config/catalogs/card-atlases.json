@@ -1,0 +1,72 @@
+{
+    "paintings": {
+        "directory": "art/suit-paintings",
+        "gutter": 5,
+        "sheets": [
+            {
+                "name": "foundation",
+                "grid": 2,
+                "targetSize": 2048,
+                "codes": ["B1", "B2", "B3", "B4"]
+            },
+            {
+                "name": "edge",
+                "grid": 3,
+                "targetSize": 2046,
+                "codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09"]
+            },
+            {
+                "name": "reckoning",
+                "grid": 3,
+                "targetSize": 2046,
+                "codes": ["10", "11", "12", "13", "14", "15", "16", "17", "18"]
+            },
+            {
+                "name": "bastion",
+                "grid": 3,
+                "targetSize": 2046,
+                "codes": ["19", "20", "21", "22", "23", "24", "25", "26", "27"]
+            },
+            {
+                "name": "oath",
+                "grid": 3,
+                "targetSize": 2046,
+                "codes": ["28", "29", "30", "31", "32", "33", "34", "35", "36"]
+            },
+            {
+                "name": "movement",
+                "grid": 3,
+                "targetSize": 2046,
+                "codes": ["37", "38", "39", "40", "41", "42", "43", "44", "45"]
+            },
+            {
+                "name": "clockwork",
+                "grid": 3,
+                "targetSize": 2046,
+                "codes": ["46", "47", "48", "49", "50", "51", "52", "53", "54"]
+            },
+            {
+                "name": "alchemy",
+                "grid": 3,
+                "targetSize": 2046,
+                "codes": ["55", "56", "57", "58", "59", "60", "61", "62", "63"]
+            },
+            {
+                "name": "fortune",
+                "grid": 3,
+                "targetSize": 2046,
+                "codes": ["64", "65", "66", "67", "68", "69", "70", "71", "72"]
+            }
+        ]
+    },
+    "divider": {
+        "resource": "art/hand-dividers",
+        "columns": 2,
+        "frames": 11,
+        "inset": 8,
+        "width": 424,
+        "height": 96,
+        "strideX": 440,
+        "strideY": 112
+    }
+}

@@ -1,4 +1,4 @@
-import layout from './extraction.json';
+import layout from '../../../config/gameplay/extraction.json';
 import { freezeData } from './ImmutableData';
 import { Random } from '../Random';
 

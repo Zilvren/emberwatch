@@ -1,6 +1,6 @@
 # The end 素材生产与原生接入规格
 
-2026-12-23 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
+2026-12-26 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
 
 ## 资源目录与评审输出
 
@@ -8,35 +8,55 @@
 - 临时出图、候选稿、对比图、截图、演示视频统一进入 `output/`。已有评审档案按原相对目录结构迁至 `output/designs/ui/`，其他旧评审媒体使用 `output/designs/` 或 `output/art-source/`。本地打开评审页前可运行 `node tools/stage-art-review.cjs`；既有 UI 评审脚本直接执行时会自动切换至该输出树。
 - OpenViking 中已有评审资料的 URI 保留原地址。版本库只跟踪正式资料与源代码，需找回本地旧评审媒体时使用对应 OpenViking 档案。
 
+## 2026-12-25 · 运行资源和描述文件
+
+- [卡图与分隔纹](../../assets/config/catalogs/card-atlases.json) 按卡牌编号分配格位，烘焙使用目标尺寸，运行时按实际导入尺寸切片。已有低分辨率图集可继续使用。改动后运行 `node tools/check-card-illustrations.cjs` 和 `npm run check:assets`。
+- [过肩战斗图集](../../assets/config/catalogs/actor-atlases.json) 登记怪物裁切矩形，场内站位沿用独立构图表。地图雾丝与旧地图共用 `artwork.json` 中的 `mapIcons.fogWisp`。
+- 08 角色与旧卡图集位于 `assets/compatibility/`，保留原有 UUID。场景和动画引用的内容仍参与构建。新资源按原生绑定与动态加载的实际需要放置。
+
 ## 修改前先定位来源
 
 | 工作 | 改动入口 | 核对位置 |
 | --- | --- | --- |
-| 营地与入口 | [营地 Prefab](../../assets/prefabs/screens/GateCampScreen.prefab)、[日间](../../assets/ashen-labyrinth/interface/camp-arches-day.png)与[夜间](../../assets/ashen-labyrinth/interface/camp-arches-night.png)图 | [展示数据](../../assets/game/core/content/camp-presentation.json)记录默认光照、画幅安全区、物件和字标坐标。GateCampLayout 与 CampFraming 共同适配画幅，campLight=night 可核对夜景。窄窗仍用原方图与竖图 |
+| 营地与入口 | [营地 Prefab](../../assets/prefabs/screens/GateCampScreen.prefab)、[日间](../../assets/ashen-labyrinth/interface/camp-arches-day.png)与[夜间](../../assets/ashen-labyrinth/interface/camp-arches-night.png)图 | [展示数据](../../assets/config/presentation/camp-presentation.json)记录默认光照、画幅安全区、物件和字标坐标。GateCampLayout 与 CampFraming 共同适配画幅，campLight=night 可核对夜景。窄窗仍用原方图与竖图 |
 | 职业画册与出发准备 | [画册 Prefab](../../assets/prefabs/screens/CampClassScreen.prefab) 与 [入场弹层](../../assets/prefabs/ui/EntryTierPopup.prefab) | CampClassSelection 读取角色展示和规则数据。EntrySelection 复用原生按钮，四面骰场景使用 DepartureFolio，旧版入口仍单独显示。角色立绘或背景文件变更时使用 node tools/author-gate-camp.cjs camp camp-class 更新原生引用，常规构建不执行该工具 |
-| 地表光照与白模 | [受光设置](../../assets/game/core/content/shoulder-lighting.json)、[场景材质](../../assets/resources/art/shoulder/surface-light.effect) | [ShoulderLighting](../../assets/game/presentation/actors/ShoulderLighting.ts) 给场景和白模分开传值。墙纹、雾和月光仅用于对应场景 |
-| 站位与触点 | [站位数据](../../assets/game/core/content/shoulder-composition.json)、[窗口适配](../../assets/game/presentation/ui/BattleWindowLayout.ts) | [ShoulderComposition](../../assets/game/presentation/actors/ShoulderComposition.ts) 计算身体、意图、血条、目标框，[TideBattleLayout](../../assets/game/presentation/ui/TideBattleLayout.ts) 使用锚点。贴图缩小时独立核对选敌范围 |
-| 战斗 UI | [04A 切片表](../../assets/game/core/content/battle-hud.json)、[图集](../../assets/resources/art/battle-hud.png) | [BattleHudArt](../../assets/game/presentation/ui/BattleHudArt.ts) 按密度切片，[UIProgress](../../assets/game/presentation/ui/UIProgress.ts) 处理动态填充。底板、血量与数字分离 |
-| 物品、卡面和文字 | [主题](../../assets/ashen-labyrinth/interface/theme.json)、[卡牌 Prefab](../../assets/prefabs/cards/HandCard.prefab) | [CardPresentation](../../assets/game/presentation/cards/CardPresentation.ts)、[物资牌](../../assets/game/presentation/cards/SupplyCardFace.ts)、[卡牌组件记录](ui/card-component.md) |
-| 牌内画与职业骰 | [基础牌内容](../../assets/game/core/content/four-suit-cards.json)、[全 76 张插画总表](card-illustration-plan.md)、[高清原画源](../../art-source/ashen-labyrinth/suit-paintings/)、[插画图集](../../assets/resources/art/suit-paintings/)、[分隔图集](../../assets/resources/art/hand-dividers.png) | [SuitArt](../../assets/game/presentation/cards/SuitArt.ts) 按基础编号取画，[离线烘焙脚本](../../tools/author-suit-paintings.py) 分离原画与运行时图集 |
-| 手牌、遗物与声音 | [动作配置](../../assets/game/core/content/motion.json)、[投骰配置](../../assets/game/core/content/starting-relic-art.json)、[声音配置](../../assets/game/core/content/sound.json) | [HandPresentation](../../assets/game/presentation/cards/HandPresentation.ts)、[RelicDieRoll](../../assets/game/presentation/ui/RelicDieRoll.ts)、[DieRollAudio](../../assets/game/presentation/audio/DieRollAudio.ts) |
+| 地表光照与白模 | [受光设置](../../assets/config/presentation/shoulder-lighting.json)、[受光材质](../../assets/resources/art/shoulder/surface-light.effect) | [ShoulderLighting](../../assets/game/presentation/actors/ShoulderLighting.ts) 负责白模受光和接触投影。三处地表战场均沿用原画光影，墙纹和火盆材质仅用于 EF3 对照 |
+| 站位与触点 | [站位数据](../../assets/config/presentation/shoulder-composition.json)、[窗口适配](../../assets/game/presentation/ui/BattleWindowLayout.ts) | [ShoulderComposition](../../assets/game/presentation/actors/ShoulderComposition.ts) 计算身体、意图、血条、目标框，[TideBattleLayout](../../assets/game/presentation/ui/TideBattleLayout.ts) 使用锚点。贴图缩小时独立核对选敌范围 |
+| 战斗 UI | [04A 切片表](../../assets/config/presentation/battle-hud.json)、[图集](../../assets/resources/art/battle-hud.png) | [BattleHudArt](../../assets/game/presentation/ui/BattleHudArt.ts) 按密度切片，[UIProgress](../../assets/game/presentation/ui/UIProgress.ts) 处理动态填充。底板、血量与数字分离 |
+| 物品、卡面和文字 | [主题](../../assets/config/presentation/theme.json)、[卡牌 Prefab](../../assets/prefabs/cards/HandCard.prefab) | [CardPresentation](../../assets/game/presentation/cards/CardPresentation.ts)、[物资牌](../../assets/game/presentation/cards/SupplyCardFace.ts)、[卡牌组件记录](ui/card-component.md) |
+| 牌内画与职业骰 | [基础牌内容](../../assets/config/gameplay/four-suit-cards.json)、[全 76 张插画总表](card-illustration-plan.md)、[高清原画源](../../art-source/ashen-labyrinth/suit-paintings/)、[插画图集](../../assets/resources/art/suit-paintings/)、[分隔图集](../../assets/resources/art/hand-dividers.png) | [SuitArt](../../assets/game/presentation/cards/SuitArt.ts) 按基础编号取画，[离线烘焙脚本](../../tools/author-suit-paintings.py) 分离原画与运行时图集 |
+| 手牌、遗物与声音 | [动作配置](../../assets/config/presentation/motion.json)、[投骰配置](../../assets/config/presentation/starting-relic-art.json)、[声音配置](../../assets/config/presentation/sound.json) | [HandPresentation](../../assets/game/presentation/cards/HandPresentation.ts)、[RelicDieRoll](../../assets/game/presentation/ui/RelicDieRoll.ts)、[DieRollAudio](../../assets/game/presentation/audio/DieRollAudio.ts) |
 
 ## 卡牌的分层交付
 
-1. **模板**。以 [定稿手牌](ui/hand-template-final.png) 检查轮廓及信息分区。标准母版 224 × 340 设计单位，位置、大小与材质以主题的 `layout`、`curtains` 及原生绑定为准。牌名、费用、类型、正文、物资重量与提示保持可编辑，按高清文字方案检查小字号和缩放。
+1. **模板**。以 [定稿手牌](ui/hand-template-final.png) 检查轮廓及信息分区。标准母版 224 × 340 设计单位，位置、大小与材质以主题的 `layout`、`curtains` 及原生绑定为准。牌名、费用、类型、正文、物资重量与提示保持可编辑，按高清文字方案检查小字号和缩放。[CardFaceAssets](../../assets/game/presentation/cards/CardFaceAssets.ts) 对独立的卡面 Label 保留两倍文字密度，在支持非二次幂多级纹理的渲染设备上启用线性 Mipmap 过滤。纤细的类型和正文使用同色亚像素笔画补偿，保持原字号和挂点。WebGL 1 保留线性采样，手牌运动不触发额外文字重绘。
 2. **帘布**。保留[稀有度图集](../../assets/ashen-labyrinth/interface/card-rarity.png)的透明边距和挂点，使用 [CurtainVisual](../../assets/game/presentation/cards/CurtainVisual.ts) 与现有主题配置校准。四种帘形各验三档品级。定稿后收短的比例已经体现在布局中，出图不再缩一次。
 3. **职业分隔**。保留 R3、P5、03 深刻实心、无花色问号、独立的物资贯通线。四面骰走 `suitDivider`，区分无花色和无职业标记。触发光与铜面分开，受限时不能误报。检查普通、就绪、受限和减少动态状态。旧 M1 资料只供兼容追溯。
-4. **插画**。按[制作表](card-illustration-plan.md)基础编号交付无框正方形 PNG。源文件在 `art-source/ashen-labyrinth/suit-paintings/<code>.png`，候选稿留在评审目录。插画内不烘焙费用、帘布、骰面与牌面文字。基础牌与升级、花色变体复用同一帧。核对战斗、奖励、背包与营火。详见[验收记录](art-validation.md#cards)。
+4. **插画**。按[制作表](card-illustration-plan.md)基础编号交付无框正方形 PNG。源文件在 `art-source/ashen-labyrinth/suit-paintings/<正式卡名>.png`，通过 `approved.json` 关联卡牌编号，候选稿留在评审目录。插画内不烘焙费用、帘布、骰面与牌面文字。基础牌与升级、花色变体复用同一帧。核对战斗、奖励、背包与营火。详见[验收记录](art-validation.md#cards)。
 
 ## 地图与战斗背景
 
 - [RouteMap](../../assets/game/presentation/map/RouteMap.ts) 分派地图。四面骰横屏探索与战斗中查看地图共用 M3 展示，旧版和竖屏保留原有画幅。ParchmentOnionMap 负责相机、动作与模式切换，ExtractionMapViewModel 提供位置与可用动作。
-- [terrace.json](../../assets/game/core/content/terrace.json) 配置底图、图集索引、轨道、雾色与清晰度参数。TerraceLayout 按节点与同区路线计算影响范围。揭示状态控制雾层透明度，区域价值仅影响蓝灰到淡红的过渡。TerraceBoard 按揭示状态更新雾贴图，再绘制连线和标志，TerraceControls 与 ExpeditionBar 绘制导航。原图 [M3](../../assets/resources/art/onion-map/terrace-m3.jpg) 无实体路线，底图和交互跟随同一相机。修改图标源后单独运行 `node tools/author-terrace-icons.cjs`，普通构建不执行。
+- [terrace.json](../../assets/config/presentation/terrace.json) 配置底图、图集、短划虚线、雾色与地标显示参数。TerraceLayout 计算分区，TerraceBoard 根据揭示状态绘制雾、连线和地标。地图与图例共用 TerraceArt 的图块和可达提示。保留 [M3](../../assets/resources/art/onion-map/terrace-m3.jpg) 的原始无路线底图，底图和交互跟随同一相机。
+- 星辉高台 B「手绘信物」的[绘制母版](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.png)与[切片坐标](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.json)按节点类型对应。修改源图、切片、图集顺序或覆盖比例后运行 `node tools/author-terrace-icons.cjs`，生成[游戏图集](../../assets/resources/art/onion-map/terrace-icons.png)。透明留边与显示尺寸分开管理，底部四块用于投影、火光、晶光与可达光晕。普通构建直接使用游戏图集。
 - [M3 无损母图](../../art-source/ashen-labyrinth/route-map/terrace-m3-4k.png)由九幅重叠区域补画后拼合，以原图校准整体明暗和色调。[默认资源](../../assets/resources/art/onion-map/terrace-m3-4k.jpg)为 3840 × 2160、JPEG 质量 94、4:4:4，关闭裁切和合图，启用线性多级纹理过滤。[TerraceArt](../../assets/game/presentation/map/TerraceArt.ts)按设备纹理上限选择资源，尺寸不足或加载失败时用原版 1344 × 756。替换时同步维护配置中的底图宽度和导入尺寸。
 - [地形材质](../../assets/resources/art/onion-map/terrace-detail.effect)按实际像素放大比调节 Catmull-Rom 插值与受限的亮度细节增强，仅作用于地图底图。构图、坐标、最大倍率不随源图分辨率变化。见[同位置实机对照](ui/terrace-4k/index.html)。
-- [ShoulderBattle](../../assets/game/presentation/actors/ShoulderBattle.ts) 控制战斗背景，地表底图也被 [RewardScreenPresenter](../../assets/game/presentation/cards/RewardScreenPresenter.ts) 使用。替换前检查两处。M3 目前通过[隔离试配脚本](ui/battle-star-terrace/capture.cjs)加载四张独立无 UI 底图，使用真实白模和 HUD，禁用 EF3 墙面与火盆专用材质。试配不会选择正式关卡或覆盖运行资源。
+- [ExpeditionArt](../../assets/game/presentation/ExpeditionArt.ts) 预载九张地表图和地下石廊。[ShoulderBattle](../../assets/game/presentation/actors/ShoulderBattle.ts) 与 [RewardScreenPresenter](../../assets/game/presentation/cards/RewardScreenPresenter.ts) 共用 [IllustrationCatalog](../../assets/game/presentation/IllustrationCatalog.ts) 的取景结果。新增战场以场景名命名，原图位于 `assets/resources/art/shoulder/`，1672 × 941 PNG、原宽高比、关闭裁切与合图。历史建筑试配从 [EF3 留档](ui/battle-slate-fusion/room-EF3.png) 读取。
+- [terrace.json](../../assets/config/presentation/terrace.json) 的 `battlefields.regions` 按顺序匹配，优先区分台顶与环台、石滩与草岸、峡口与断崖。地图 `radii` 将已存节点坐标转换为底图左上角起算的百分比。未命中时选林间空地，非地表层选石廊。第一层普通战斗、精英和首领奖励用战场名，三个旧资源键查 `battlefields.titles`，非战斗地点和地下仍用原房间标题。
+- 地表动效按 [battle-breeze.json](../../assets/config/presentation/battle-breeze.json) 的场景键与静态取景对应。六张新增背景直接复用原画帧，草穗、松梢、蕨叶与花枝使用 `assets/resources/art/battle-breeze/` 的独立植物图集。`sheets` 以图集路径索引切片，依次为左上角、宽高和局部支点。`branches` 记录场景内挂点、带方向的宽度、初始角、相位、响应强度与可选透明度 `opacity`。调整湖岸切片时单独运行 `node tools/pack-lake-sprigs.cjs`，源图和轮廓位于 `art-source/ashen-labyrinth/lake-sprigs/`，普通构建直接使用已打包资源。
+- [BattleBreeze](../../assets/game/presentation/effects/BattleBreeze.ts) 按需加载一个地点的资源。战斗与相同地点的奖励界面复用同一组图层。换地点或离开时释放场景，开启减少动态效果、资源加载中或加载失败时显示原静态图。地下和旧版规则不启用。主游戏不引用评审脚本或 `output/` 下的临时文件。
+- 战斗和奖励共用 `battlefieldCrop` 的相机取景。 [ExpeditionArt](../../assets/game/presentation/ExpeditionArt.ts) 按已保存的地图节点确定静态图，动效用已绑定的图帧反查同一场景键。存档不保存动效或时间。首次加载显示静态图，同一场景内切到奖励页保留图层和时间，系统减少动态效果暂停计时并释放动效，恢复时从暂停处继续。载入、初始化、挂载或绘制失败时撤销动态层，本次访问不逐帧重试。
+- 各地形在 `battle-breeze.json` 中独立定义 `windSpeed` 和 `mistSpeed`（时间倍率），`gustPeriod`、`gustDuration`、`gustTravel`（风动时间尺度，单位秒），`gust`（风力）、`sway`（枝叶摆幅）、`light`（地面受光）、`mist`（雾浓度）、`beds`（草丛范围）与 `branches`（挂点、朝向、各自的响应幅度）。湖面反光和天光分别由 `terrain.water`、`terrain.clouds` 控制。林间场景不依赖湖面参数。原三景沿用原参数。新增六景的 `sky`、`valley`、`sheen` 均使用原画像素坐标表示椭圆中心与半径，`pool` 为水面内侧的左、上、右、下边界。云、雾、反光仅调整局部受光。原画不做整屏扭曲。
+
+## 营地月轮与前景物件
+
+- [GateCampScreen](../../assets/prefabs/screens/GateCampScreen.prefab) 直接绑定 `assets/ashen-labyrinth/interface/` 的 camp-arches-day、camp-arches-night 两张底图及 camp-travel-gear、camp-relic-balance 两张透明图集。昼夜沿用同一套交互区域。物件的裁切矩形、图集内支点、场景坐标、显示尺寸、阴影与弹性参数由 [camp-presentation.json](../../assets/config/presentation/camp-presentation.json) 管理。底图按统一的 1671 × 941 设计坐标放置。
+- [CampInstruments](../../assets/game/presentation/effects/CampInstruments.ts) 在环境与文字之间绘制物件。羽毛笔绕笔尖偏转，天平两盘围绕各自的挂钩作阻尼摆动，锁芯和月轮通过圆形遮罩独立旋转。CampAtmosphere 读取现有按钮状态，GateCampLayout 协调挂点和文字。减少动态效果时物件仍可见，停用摆动、翻页和转轴运动，保留静态亮度反馈。
+- 如需重建预制体，仅执行 `node tools/author-gate-camp.cjs camp`。普通游戏构建不运行该工具，A、C 与旧稿不作为游戏运行资源。
 
 ## 原生导入与交付
+
+- 2026-12-23 用户确认所有桌面档位优先画质，显示分辨率与内部渲染分辨率分开。[DisplayResolution](../../assets/game/presentation/platform/DisplayResolution.ts) 为所有桌面分辨率及自动模式尽量提供两倍宽高超采样，内部渲染上限为 3840 × 2400，按显示宽高比缩合；移动端维持原策略，设备纹理尺寸上限不足时同比例降低内部渲染尺寸。[WebViewport](../../assets/game/presentation/platform/WebViewport.ts) 保留原显示坐标与输入映射，设置页展示实际渲染分辨率。
 
 - 沿用 [Pink/Cocos 项目配置](../../tools/game-studios/pink-cocos.project.json)、Scene、Prefab、Animation 和原生导入。视觉数值由表现配置管理。玩法表不保存颜色、字号、SpriteFrame 或动画对象。
 - 读取当前 `.pink/settings.json`，使用 `tools/pink.cjs` 选择已安装 SDK。新图集由 Pink 导入分配 UUID 后再编写动画/Prefab；已有 `.meta` 和 fileId 原位保留。普通 `npm run build:web` 不调用素材或布局生成工具。
@@ -47,5 +67,6 @@
 
 - [正式原画清单](../../art-source/ashen-labyrinth/suit-paintings/approved.json)以卡牌稳定编号关联正式卡牌名 PNG 文件和 SHA-256，例如「打击.png」。使用 `Get-FileHash` 读取并转为小写。核对编号与原画后，将登记项和文件同批交付。试绘、已选、已接入、实机终审各有独立记录。禁止自动把目录里的图片全部登记。
 - `node tools/check-card-illustrations.cjs` 核对制作表。运行 `python tools/author-suit-paintings.py` 前需要 Pillow。烘焙脚本先检查整个正式目录。登记文件缺失、内容不符、编号未知、图片无法解码、非正方形或混入未登记 PNG 时停止，不改图集。指定图集没有任何已批准原画时也停止。通过预检后，未登记格位沿用首次烘焙时的 `_legacy-sheets` 快照，保留快照与原图集 UUID。脚本只在显式调用时运行。
-- 目标规格为 foundation 2 × 2，边长 2048，每格 1024，有效边长 1014。其余图集 3 × 3，边长 2046，每格 682，有效边长 672。每侧延展 5 像素，采用线性 Mipmap。截至 2026-12-23，foundation、edge、reckoning、bastion、oath、clockwork、alchemy 已按目标规格烘焙。movement、fortune 仍为 1254 × 1254。逐张以实际图宽切片。
+- 2026-12-26 全部 76 张独立原画已登记。foundation 为 2 × 2，边长 2048，每格 1024，有效边长 1014。其余八张图集含 movement、fortune 均为 3 × 3，边长 2046，每格 682，有效边长 672。每侧延展 5 像素，采用线性 Mipmap，逐张以实际图宽切片。
+- [原画烘焙](../../tools/author-suit-paintings.py)在资源目录之外的同卷临时目录编码并核验 PNG，再替换完整文件，避免 Pink 在写入过程中导入残缺图集。先检查构建日志的导入错误，再对照源图、library 和 Web Desktop 的原生 PNG。使用[正式卡图检查](ui/suit-release/check.cjs)同时确认图集指纹与切片导入状态。验收见[本次接入记录](art-validation.md#suit-release)。
 - 检查 `python tests/test_suit_paintings.py` 和 `node --test tests/shoulder-suit-art.test.cjs`。前者在独立副本验证缺失、误放、篡改和重复烘焙，后者检查切片覆盖、复用和加载失败重试。画面观察另记在验收手册。

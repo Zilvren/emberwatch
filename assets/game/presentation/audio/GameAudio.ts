@@ -1,4 +1,4 @@
-import sound from '../../core/content/sound.json';
+import sound from '../../../config/presentation/sound.json';
 import { loadCampfireLoop } from './CampfireLoop';
 import { LabyrinthAudio } from './LabyrinthAudio';
 

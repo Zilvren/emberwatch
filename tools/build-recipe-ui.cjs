@@ -40,7 +40,7 @@ graph.root = graph.node('RecipePopup', null);
 const art = 'assets/ashen-labyrinth/interface/';
 const framed = (file) => asset(uuid(art + file + '.plist'), 'cc.SpriteAtlas');
 const symbolFrames = Object.values(read(art + 'control-icons.plist.meta').subMetas);
-const theme = asset(uuid(art + 'theme.json'), 'cc.JsonAsset');
+const theme = asset(uuid('assets/config/presentation/theme.json'), 'cc.JsonAsset');
 const backdrop = graph.shape('RecipeBackdrop', 0, 0, 1440, 900, '251c24');
 graph.component(backdrop, 'cc.BlockInputEvents');
 

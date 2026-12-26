@@ -1,5 +1,5 @@
 import { SUITS, suitCard, type Suit, type SuitPlayType } from '../../content/SuitCards';
-import limits from '../../content/limits.json';
+import limits from '../../../../config/gameplay/limits.json';
 import { battleEnemies, hasLivingEnemy } from '../../queries/BattleQueries';
 import {
     attackValue,

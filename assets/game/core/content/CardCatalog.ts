@@ -1,5 +1,5 @@
-import limits from './limits.json';
-import rewards from './rewards.json';
+import limits from '../../../config/gameplay/limits.json';
+import rewards from '../../../config/gameplay/rewards.json';
 import { SUIT_CARDS, suitCard } from './SuitCards';
 /** Card catalog schema shared by the game and local editor; no engine dependencies. */
 import { freezeData, snapshotData } from './ImmutableData';
@@ -167,11 +167,11 @@ export function validateCatalog(raw: unknown): Catalog {
         if (card.chapter !== undefined && (card.chapter !== 'ashen-labyrinth' || card.initialCount !== 0 ||
             !(card.role === 'supply' || (card.role === 'normal' && !card.reward))))
             issues.push(`${label}：地下迷宫战斗牌通过起手和发现牌组投放，物资卡通过搜刮投放。`);
-        if (ART_IDS.indexOf(card.art) < 0) issues.push(`${label}：请选择现有插画。`);
+        if (card.art !== undefined && ART_IDS.indexOf(card.art) < 0) issues.push(`${label}：请选择现有插画。`);
         if (card.artKey !== undefined &&
             (typeof card.artKey !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(card.artKey)))
             issues.push(`${label}：专用插画编号无效。`);
-        if (typeof card.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(card.color))
+        if (card.color !== undefined && (typeof card.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(card.color)))
             issues.push(`${label}：颜色格式无效。`);
         if (['basic', 'normal', 'temporary', 'cash', 'supply'].indexOf(card.role) < 0)
             issues.push(`${label}：卡牌身份无效。`);
@@ -485,20 +485,6 @@ export function effectSummary(
         return say('products', strength, generated.join('」「'));
     }
     return card.role === 'supply' ? say('redeem', card.supplyValue ?? 1) : say('discardLegacy');
-}
-/** Dark ink derived from the chosen accent keeps names legible on the paper card. */
-export function titleColor(accent: string): string {
-    return (
-        '#' +
-        [1, 3, 5]
-            .map((offset) =>
-                (
-                    '0' +
-                    Math.round(parseInt(accent.slice(offset, offset + 2), 16) * 0.45).toString(16)
-                ).slice(-2)
-            )
-            .join('')
-    );
 }
 export function cardReferences(catalog: Catalog, id: string): string[] {
     const card = catalog.cards.find((card) => card.id === id),

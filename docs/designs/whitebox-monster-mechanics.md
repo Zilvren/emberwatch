@@ -368,4 +368,4 @@
 
 主动出牌只记成功打出的那张，复制不额外传火。暂缓敌方行动时，钟声、招式队列、胃袋与换盾次数均等待实际出手。怪物被击败后取消待执行动作。所有选择和临时状态限本次战斗。六套各自独立，不和现有回响体叠加。
 
-相关项目依据包括 `assets/resources/data/cards.json`、`assets/game/core/content/camp.json`、`assets/game/core/content/limits.json`、`assets/game/core/systems/CombatRules.ts`、`assets/game/core/systems/EnemyTurn.ts`、`assets/game/core/queries/BattleQueries.ts` 以及 `docs/designs/underground-enemy-mechanics.md`。本稿仅作机制设计。
+相关项目依据包括 `assets/resources/data/cards.json`、`assets/config/gameplay/camp.json`、`assets/config/gameplay/limits.json`、`assets/game/core/systems/CombatRules.ts`、`assets/game/core/systems/EnemyTurn.ts`、`assets/game/core/queries/BattleQueries.ts` 以及 `docs/designs/underground-enemy-mechanics.md`。本稿仅作机制设计。

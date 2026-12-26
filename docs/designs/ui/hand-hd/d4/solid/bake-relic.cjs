@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../../../../../..');
-const art = require(path.join(root, 'assets/game/core/content/starting-relic-art.json'));
+const art = require(path.join(root, 'assets/config/presentation/starting-relic-art.json'));
 const manifest = art.four_suit_die;
 
 // Reuse the engraved silhouette. A narrow inner bevel catches the light

@@ -11,6 +11,7 @@ function review({pair, roll}) {
     const director = cc.director.getScene().getComponentInChildren('GameDirector');
     const renderer = director.renderer;
     const battle = renderer.shoulder;
+    battle.light.apply(battle.backdrop, 'room');
     const room = battle.backdrop.customMaterial;
     const depth = room.getProperty('wallDepth');
     if (Math.abs(depth.x-.74)>.001 || Math.abs(depth.y-.34)>.001)
@@ -56,6 +57,7 @@ function review({pair, roll}) {
 }
 
 async function run(page,base,pair){
+    await require('../battle-slate-fusion/wall-reference.cjs')(page);
     const ready = turn=>page.waitForFunction(n=>{
         const ui=window.__emberUI?.snapshot();
         return ui?.ready && __survivalGame.battle?.turn===n && !ui.busy && !ui.handMotion?.dealing;

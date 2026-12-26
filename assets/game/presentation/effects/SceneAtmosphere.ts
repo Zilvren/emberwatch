@@ -1,5 +1,5 @@
 import { pigment, inkColor } from '../Palette';
-import { roomPainting } from '../IllustrationCatalog';
+import { roomArtPath, roomPainting } from '../IllustrationCatalog';
 import {
     _decorator,
     Color,
@@ -61,7 +61,7 @@ export class SceneAtmosphere extends Component {
         if (!sprite) return;
         const request: RoomPainting = { name, fallback, frame: null };
         this.roomPainting = request;
-        const path = `art/battle-rooms/${name}/spriteFrame`;
+        const path = roomArtPath(name) + '/spriteFrame';
         const accept = (frame: SpriteFrame) => {
             frame.addRef();
             // A late download can complete after leaving this room or returning to it.

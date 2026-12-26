@@ -1,4 +1,4 @@
-import { Label, Rect, Size, SpriteAtlas, SpriteFrame, UITransform, Vec2 } from 'cc';
+import { director, gfx, Label, Rect, Size, SpriteAtlas, SpriteFrame, Texture2D, UITransform, Vec2 } from 'cc';
 
 const CARD_SERIF_FONT = '"Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif';
 export const CARD_NUMERAL_FONT =
@@ -7,6 +7,29 @@ export const CARD_NUMERAL_FONT =
 /** Render each front-face label at twice its layout resolution. The card can
  * then rotate and scale the existing text texture throughout its animation. */
 export const CARD_FACE_TEXT_DENSITY = 2;
+
+/** Use the same ink for a subpixel reinforcement of the thin reading text.
+ * Mipmaps then keep the coverage of the glyphs stable as the hand rotates. */
+export function prepareCardTextSampling(label: Label | null, reinforce = false): boolean {
+    if (!label || !label.enabledInHierarchy || !label.string) return true;
+    if (reinforce) {
+        label.outlineColor = label.color;
+        label.outlineWidth = CARD_FACE_TEXT_DENSITY * 0.25;
+        label.enableOutline = true;
+    }
+    const device = director.root?.device;
+    // WebGL 1 cannot generate mipmaps for the non-power-of-two label canvases.
+    if (!device || device.gfxAPI === gfx.API.WEBGL || label.cacheMode !== Label.CacheMode.NONE) return true;
+    const texture = label.ttfSpriteFrame?.texture;
+    if (!(texture instanceof Texture2D)) return false;
+    if (texture.getSamplerInfo().mipFilter !== gfx.Filter.LINEAR) {
+        texture.setMipFilter(Texture2D.Filter.LINEAR);
+        // Cocos recreates and uploads this label's texture with mipmaps.
+        // Later text changes retain the sampler. Pose changes never repaint it.
+        label.updateRenderData(true);
+    }
+    return true;
+}
 
 export function setCardTextFont(label: Label, size: number, lineHeight: number): void {
     label.fontSize = size * CARD_FACE_TEXT_DENSITY;

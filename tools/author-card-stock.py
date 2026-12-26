@@ -107,7 +107,7 @@ for column, (grade, alpha) in enumerate(zip(GRADES, alpha_masks, strict=True)):
 
 atlas.save(INTERFACE / "card-stock.png", optimize=True)
 paint_press(paper).save(INTERFACE / "card-press.png", optimize=True)
-theme = json.loads((INTERFACE / "theme.json").read_text(encoding="utf-8"))
+theme = json.loads((PROJECT / "assets/config/presentation/theme.json").read_text(encoding="utf-8"))
 with Image.open(SOURCES / "card-vellum-source.png") as source:
     paint_vellum(source, paper, theme["card"]["rules"]["paper"]).save(INTERFACE / "card-vellum.png", optimize=True)
 metadata = {

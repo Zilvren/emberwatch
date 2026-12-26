@@ -1,8 +1,11 @@
+import { inkColor, pigment } from '../Palette';
 import { pageSizes } from '../ui/PageSettings';
-import { Node, Sprite, UITransform, Color, Label } from 'cc';
+import { Node, Sprite, UITransform, Label } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { expeditionBackdrop } from '../actors/ShoulderBattle';
+import { expeditionBackdrop } from '../ExpeditionArt';
+import { surfaceBattleTitle } from '../IllustrationCatalog';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
+import { battlefieldCrop, battleWindowLayout } from '../ui/BattleWindowLayout';
 import { arrangeRewards } from './RewardLayout';
 import { applySerifFont } from './CardFaceAssets';
 import { nodeTitle } from '../../core/content/GameScenario';
@@ -12,10 +15,11 @@ import { SceneAtmosphere } from '../effects/SceneAtmosphere';
 import type { UiState } from '../ui/UiState';
 import type { NativeViewWriter } from '../ui/NativeViewWriter';
 import { RewardSelection } from './RewardSelection';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('RewardScreenPresenter');
 export class RewardScreenPresenter {
     private plate?: Sprite;
+    get backdrop(): Sprite | undefined { return this.plate; }
     private width = 1440;
     private height = 900;
 
@@ -27,15 +31,17 @@ export class RewardScreenPresenter {
             this.height,
             this.game.rewards?.cards.length === 1
         );
-        this.fitPlate(viewport.width, viewport.height);
+        this.fitPlate(viewport.width);
     }
 
-    private fitPlate(width: number, height: number): void {
+    private fitPlate(width: number): void {
         const sprite = this.plate;
         if (!sprite?.spriteFrame) return;
         const size = sprite.spriteFrame.originalSize;
-        const fill = Math.max(width / size.width, height / size.height);
-        sprite.getComponent(UITransform)!.setContentSize(size.width * fill, size.height * fill);
+        const frame = battleWindowLayout(this.width, this.height);
+        const crop = battlefieldCrop(frame, size.width / size.height, width);
+        sprite.node.setPosition(0, crop.y);
+        sprite.getComponent(UITransform)!.setContentSize(crop.width, crop.height);
     }
 
     private background(screen: Node): void {
@@ -47,13 +53,11 @@ export class RewardScreenPresenter {
             node.addComponent(UITransform);
             this.plate = node.addComponent(Sprite);
             this.plate.sizeMode = Sprite.SizeMode.CUSTOM;
-            this.plate.color = new Color(205, 206, 217);
+            this.plate.color = inkColor(pigment.RewardScreenPresenter.plateTint);
             applySerifFont(screen.getChildByName('RewardHeading')!.getComponent(Label));
         }
         this.plate.node.active = true;
-        this.plate.spriteFrame = expeditionBackdrop(this.game.extractionMap?.stage ?? 1);
-        const { width, height } = screen.getComponent(UITransform)!;
-        this.fitPlate(width, height);
+        this.plate.spriteFrame = expeditionBackdrop(this.game);
     }
     constructor(
         private readonly game: GameReadModel,
@@ -64,7 +68,6 @@ export class RewardScreenPresenter {
         this.width = width;
         this.height = height;
         screen.getComponent(UITransform)!.setContentSize(width, height);
-        this.fitPlate(width, height);
         screen.getChildByName('World')!.getComponent(SceneAtmosphere)?.fitBackdrop(width, height);
         for (const name of ['SceneEdgeShade', 'RewardScrim'])
             screen.getChildByName(name)!.getComponent(UITransform)!.setContentSize(width, height);
@@ -120,7 +123,8 @@ export class RewardScreenPresenter {
                   )
                 : say(
                       'received',
-                      nodeTitle(g.scenario, reward!.source, g.expeditionMap, g.extractionMap),
+                      (suits ? surfaceBattleTitle(g, reward!.source) : undefined) ??
+                          nodeTitle(g.scenario, reward!.source, g.expeditionMap, g.extractionMap),
                       reward!.supplies
                   ),
         });

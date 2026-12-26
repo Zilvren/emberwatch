@@ -31,7 +31,7 @@ function subtract(poly,triangle){
  const out=[];let remaining=poly;for(let i=0;i<3;i++){const a=triangle[i],b=triangle[(i+1)%3],outside=half(remaining,a,b,false);if(outside.length>2)out.push(outside);remaining=half(remaining,a,b,true);if(remaining.length<3)break;}return out;
 }
 function prepare(actor){
- const g=read('assets/resources/actors/native08/'+actor+'-geometry.json'),skin=read('assets/resources/actors/native08/'+actor+'-skin.json');
+ const g=read('assets/compatibility/actors/native08/'+actor+'-geometry.json'),skin=read('assets/compatibility/actors/native08/'+actor+'-skin.json');
  const source=g.vertices.map(v=>[v[2]*1536,v[3]*1024]);
  const head=skin.boneDefinitions.findIndex(b=>b.name==='Head');
  const parts=[];
@@ -54,10 +54,10 @@ function prepare(actor){
  }
  const slots=parts.map(p=>({name:p.name,bone:'root'})),attachments=Object.fromEntries(parts.map(p=>[p.name,{[p.name]:{type:'mesh',path:'master08-thin',uvs:p.vertices.flatMap(v=>[v[0]/1536,v[1]/1024]),vertices:p.vertices.flatMap(v=>[v[0],-v[1]]),triangles:p.indices,hull:0,width:1536,height:1024}}]));
  const animations=Object.fromEntries(parts.map(p=>[p.name,{slots:Object.fromEntries(parts.map(q=>[q.name,{attachment:[{time:0,name:q.name===p.name?p.name:null}]}]))}]));
- const data={skeleton:{spine:'3.8.75',name:actor,images:path.join(ROOT,'assets/resources/actors/spine08').replaceAll('\\','/')+'/'},bones:[{name:'root'}],slots,skins:[{name:'default',attachments}],animations};
+ const data={skeleton:{spine:'3.8.75',name:actor,images:path.join(ROOT,'assets/compatibility/actors/spine08').replaceAll('\\','/')+'/'},bones:[{name:'root'}],slots,skins:[{name:'default',attachments}],animations};
  const dir=path.join(ROOT,'temp/spine08-decomposition',actor);fs.mkdirSync(dir,{recursive:true});
  fs.writeFileSync(path.join(dir,'source-parts.json'),JSON.stringify(data));
- fs.writeFileSync(path.join(dir,'layout.json'),JSON.stringify({actor,source:'assets/resources/actors/sketch08/master08-thin.png',parts},null,2)+'\n');
+ fs.writeFileSync(path.join(dir,'layout.json'),JSON.stringify({actor,source:'assets/compatibility/actors/sketch08/master08-thin.png',parts},null,2)+'\n');
  return {actor,parts:parts.map(p=>({name:p.name,bbox:p.bbox,triangles:p.indices.length/3}))};
 }
 if(require.main===module)for(const actor of process.argv.slice(2).length?process.argv.slice(2):Object.keys(layouts))console.log(JSON.stringify(prepare(actor)));

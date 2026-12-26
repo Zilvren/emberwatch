@@ -2,7 +2,7 @@ import { AnimationClip, resources, SpriteFrame } from 'cc';
 import { SUITS, type Suit } from '../../core/content/SuitCards';
 import type { StartingRelicId } from '../../core/content/StartingRelics';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
-import art from '../../core/content/starting-relic-art.json';
+import art from '../../../config/presentation/starting-relic-art.json';
 
 const faces = new Map<Suit, SpriteFrame>();
 const results = new Map<Suit, SpriteFrame>();

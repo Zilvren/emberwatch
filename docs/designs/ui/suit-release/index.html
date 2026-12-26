@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 四面骰正式卡图</title>
+<style>
+:root{color-scheme:dark;--ink:#f3e6ce;--gold:#d7ae75;--muted:#abb6c8;--stroke:#363d49}
+*{box-sizing:border-box}body{background:#11151e;color:var(--ink);margin:0;font:15px/1.6 'Microsoft YaHei',sans-serif}
+main{max-width:1740px;margin:auto;padding:26px clamp(12px,2vw,40px)}
+h1,h2,p{margin:0}h1,h2{font-family:'Noto Serif CJK SC',SimSun,serif;letter-spacing:.07em}h1{font-size:32px}h2{font-size:23px}
+h1 span{font-size:18px;color:var(--gold);margin-right:20px}
+header,nav,.bar,.foot{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{gap:16px;border-bottom:1px solid var(--stroke);padding-bottom:16px}
+p,small,.foot{color:var(--muted);font-size:14px}
+select,button,input,a{font:inherit;color:inherit;background:none;border:1px solid #414758;padding:6px 12px;border-radius:4px;text-decoration:none;cursor:pointer}
+input{width:148px;cursor:text}option{background:#151923}
+a:hover,button:hover,button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px 6px;margin:16px 0}
+.tile{padding:0 0 5px;border-color:transparent;text-align:center;min-width:0}
+.tile img{width:100%;height:auto;display:block;aspect-ratio:220/320}
+.tile small{font-size:13px}.tile b{font-family:Georgia,serif;color:var(--gold);margin-right:8px}
+.foot{padding-top:12px;border-top:1px solid var(--stroke)}
+dialog{padding:14px;max-width:96vw;max-height:98dvh;background:#12151e;color:var(--ink);border:1px solid #574b39}
+dialog::backdrop{background:#090a10e6}
+#frame{position:relative;overflow:hidden;aspect-ratio:440/640;width:min(50vh,88vw,588px);margin:6px auto}
+#large{position:absolute;width:327.27273%;top:-20.3125%;left:var(--pos)}
+#title{text-align:center}
+.bar{margin-top:10px;justify-content:center}
+.gray img{filter:grayscale(1)}
+#empty{text-align:center;padding:40px 0}
+@media(max-width:1160px){#grid{grid-template-columns:repeat(7,minmax(0,1fr))}h1{font-size:27px}}
+@media(max-width:800px){#grid{grid-template-columns:repeat(5,minmax(0,1fr))}main{padding-top:15px}}
+@media(max-width:560px){#grid{grid-template-columns:repeat(3,minmax(0,1fr))}nav{justify-content:flex-start}h1{font-size:23px}h1 span{font-size:15px}p,.foot,select,button,input,a{font-size:13px}button,input,select,a{padding:5px 8px}.tile small{font-size:12px}}
+</style>
+<main>
+<header>
+<div><h1><span>THE END</span>四面骰 · 正式卡图</h1>
+<p id="count"></p></div>
+<nav>
+<input type="search" aria-label="搜索" placeholder="牌名或编号" id="search">
+<select id="filter" aria-label="筛选">
+<option value="">全部卡牌</option><option value="new">本轮选定</option><option value="A">本轮 A</option><option value="B">本轮 B</option>
+<option value="old">此前定稿</option><option value="attack">攻击</option><option value="skill">技能</option><option value="power">能力</option><option value="joker">双面</option>
+</select>
+<button id="gray" aria-pressed="false">灰度</button>
+<a id="hands" target="_blank" rel="noopener" href="families.jpg">横屏手牌</a>
+</nav>
+</header>
+<div id="grid"></div>
+<p id="empty" hidden>没有匹配的卡牌</p>
+<div class="foot"><span>点击看整卡，左右键切换。数值取基础牌面，横屏手牌显示战斗预览。</span><span>Pink/Cocos　·　2026-12-26</span></div>
+</main>
+<dialog id="dialog">
+<h2 id="title"></h2>
+<div id="frame"><img id="large" alt=""></div>
+<div class="bar"><button id="prev">上一张</button><a target="_blank" rel="noopener" id="source">正式原画</a><button id="next">下一张</button><button id="close">关闭</button></div>
+</dialog>
+<script src="approved.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const deck=released.map((card,i)=>({...card,i}));
+let shown=deck, at=0;
+function label(c){return c.pick|| (c.code==='19'?'C':'此前定稿')}
+function detail(i){
+    at=(i+shown.length)%shown.length;
+    const c=shown[at];
+    $('title').textContent=c.name+'　'+(c.title?c.pick+' · '+c.title:c.code==='19'?'C · 三折纸壁':c.code);
+    $('large').src='approved/view/00-live'+Math.floor(c.i/3)+'.png';
+    $('large').alt=c.name;
+    $('large').style.setProperty('--pos',(-(44+456*(c.i%3))/440*100)+'%');
+    $('source').href='../../../../art-source/ashen-labyrinth/suit-paintings/'+encodeURIComponent(c.name)+'.png';
+    if(!$('dialog').open)$('dialog').showModal()
+}
+function render(){
+    const q=$('search').value.trim().toLowerCase(), f=$('filter').value;
+    shown=deck.filter(c=>(!f || c.type===f || c.pick===f || (f==='new'&&c.pick) || (f==='old'&&!c.pick))
+        &&(c.code+c.name+(c.title||'')).toLowerCase().includes(q));
+    $('count').textContent='共 '+deck.length+' 张　·　本轮 61 张（32 A / 29 B）　·　此前定稿 15 张'+(q||f?'　·　显示 '+shown.length+' 张':'');
+    $('empty').hidden=!!shown.length;
+    $('grid').replaceChildren();
+    for(const [i,c] of shown.entries()){
+        const b=document.createElement('button'),img=document.createElement('img'),small=document.createElement('small'),code=document.createElement('b');
+        b.className='tile';b.onclick=()=>detail(i);
+        img.src='thumbnails/'+c.code+'-00.jpg';img.alt=c.name;
+        code.textContent=c.code;
+        small.append(code,label(c));b.append(img,small);$('grid').append(b);
+    }
+}
+$('filter').onchange=$('search').oninput=render;
+$('gray').onclick=()=>{const on=document.body.classList.toggle('gray');$('gray').setAttribute('aria-pressed',on);$('hands').href=on?'families-gray.jpg':'families.jpg'};
+$('prev').onclick=()=>detail(at-1);$('next').onclick=()=>detail(at+1);
+$('close').onclick=()=>$('dialog').close();
+$('dialog').onkeydown=e=>{if(e.key==='ArrowLeft')detail(at-1);if(e.key==='ArrowRight')detail(at+1)};
+render();
+</script>
+</html>

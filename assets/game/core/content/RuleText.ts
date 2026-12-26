@@ -1,18 +1,17 @@
-import limits from './limits.json';
-import rewards from './rewards.json';
-import chapter from './chapter.json';
-import camp from './camp.json';
-import motion from './motion.json';
-import extraction from './extraction.json';
-import encounters from './encounters.json';
+import limits from '../../../config/gameplay/limits.json';
+import rewards from '../../../config/gameplay/rewards.json';
+import chapter from '../../../config/gameplay/chapter.json';
+import camp from '../../../config/gameplay/camp.json';
+import extraction from '../../../config/gameplay/extraction.json';
+import encounters from '../../../config/gameplay/encounters.json';
 
 /** Named substitutions are read only from this dictionary. Text is never evaluated. */
 export type Values = Readonly<Record<string, number | string>>;
-const sources = { limits, rewards, chapter, camp, motion, extraction, encounters };
+const sources = { limits, rewards, chapter, camp, extraction, encounters };
 export type TextSources = typeof sources;
 
 export function ruleValues(data: TextSources = sources): Values {
-    const { limits, rewards, chapter, camp, motion, extraction, encounters } = data;
+    const { limits, rewards, chapter, camp, extraction, encounters } = data;
     const result: Record<string, string | number> = {
         ...limits.combat,
         ...limits.inventory,
@@ -35,8 +34,6 @@ export function ruleValues(data: TextSources = sources): Values {
         unknownChoices: rewards.fieldChoices.unknown,
         discoveryChoices: rewards.fieldChoices.discovery,
         spareValue: rewards.spareParts.supplyValue,
-        tooltipDelay: motion.cards.tooltipDelay,
-        tooltipCount: motion.cards.tooltipCount,
         earlyBattles: encounters.earlyThreshold,
         ...extraction.config,
     };

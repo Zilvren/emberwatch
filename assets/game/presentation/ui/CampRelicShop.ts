@@ -1,4 +1,4 @@
-import bindings from '../../core/content/artwork.json';
+import bindings from '../../../config/presentation/artwork.json';
 import { pageSizes } from './PageSettings';
 import { _decorator, Component, instantiate, Label, Sprite, SpriteAtlas, SpriteFrame } from 'cc';
 import { CAMP_RELICS, relicPurchaseBlocked, relicShopRemaining, type CampRelicId } from '../../core/content/GateCamp';
@@ -6,7 +6,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from './ButtonAction';
 import { place, placeDetail, placeLedges, placePager, roomLayout, shelfSlots } from './CampRoomLayout';
 import { campShelfPage } from './CampViewModel';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('CampRelicShop');
 const { ccclass, property } = _decorator;
 

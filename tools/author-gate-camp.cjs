@@ -12,8 +12,8 @@ const campPages = {
 const pageFile = name => 'assets/prefabs/screens/' + name + '.prefab';
 const popupFile = 'assets/prefabs/ui/CampStationPopup.prefab';
 const sceneFile = 'assets/TheEnd.scene';
-const theme = N.asset(N.uuid('assets/ashen-labyrinth/interface/theme.json'), 'cc.JsonAsset');
-const layout = N.read('assets/game/core/content/camp-presentation.json');
+const theme = N.asset(N.uuid('assets/config/presentation/theme.json'), 'cc.JsonAsset');
+const layout = N.read('assets/config/presentation/camp-presentation.json');
 const imageMeta = N.read('assets/ashen-labyrinth/interface/camp-arches-day.png.meta');
 const frame = Object.values(imageMeta.subMetas).find(item => item.importer === 'sprite-frame');
 if (!frame) throw new Error('Import camp-arches-day.png as a native SpriteFrame before authoring.');
@@ -109,12 +109,12 @@ function nativeCampButton(g, node, id) {
 function station(g, controls, markings, id, caption) {
     const [pw, ph] = layout.plate.size;
     const [x, y, w, h, sx, sy] = layout.plate.marks[id].map((n,i)=>n*(i%2 ? 810/ph : 1440/pw));
-    const sw = 38 + caption.length*24, font = 22;
+    const [font,sw] = layout.instruments.labels[id];
     const node = g.node(id, controls, x - 720, 405 - y, w, h);
     const {action, presentation} = nativeCampButton(g, node, id);
-    const sign = g.node(id + '-sign', markings, sx - 720, 405 - sy, sw, font + 16);
+    const sign = g.node(id + '-sign', markings, sx - 720, 405 - sy, sw, id === 'camp-gate' ? 46 : 38);
     g.component(sign, 'cc.Graphics', N.cleanComponent(N.graphicTemplate));
-    const text = label(g, sign, id + '-caption', caption, 0, 1, sw - 16, font + 10,
+    const text = label(g, sign, id + '-caption', caption, 0, 1, sw - 12, font + 11,
         font, 'f5e5c5', {align: 1});
     g.graph[text.label]._fontFamily = '"Noto Serif SC", "STSong", "SimSun", serif';
     g.graph[action].caption = N.ref(text.label);
@@ -145,6 +145,7 @@ function campScreen() {
     const controls = g.node('CampControls',g.root,0,0,1440,810);
     g.component(stars, N.script('CampAtmosphere'), {journalAnchor:N.ref(journal),
         day:view('camp-arches-day'), night:view('camp-arches-night'),
+        gear:view('camp-travel-gear'), balance:view('camp-relic-balance'),
         square:view('starlit-square'), tall:view('starlit-tall'),
         gate:station(g,controls,markings,'camp-gate','进入迷宫'),
         bench:station(g,controls,markings,'camp-skills','技能树'),

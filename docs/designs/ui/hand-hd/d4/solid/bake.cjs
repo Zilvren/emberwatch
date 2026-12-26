@@ -12,7 +12,9 @@ const root=path.resolve(__dirname,'../../../../../..');
         const page=await browser.newPage();
         for(const source of ['../../../hand-suit/suit-divider.js','../../copper.js','mesh.js','studio.js','divider.js'])
             await page.addScriptTag({path:path.resolve(__dirname,source)});
-        const dest=path.join(root,'assets/resources/art/hand-dividers.png');
+        const {divider}=require(path.join(root,'assets/config/catalogs/card-atlases.json'));
+        await page.evaluate(spec => { window.dividerLayout = spec; }, divider);
+        const dest=path.join(root,'assets/resources',divider.resource+'.png');
         for(const scale of [2,8]){
             const data=await page.evaluate(async s=>(await d4Divider.sheet(s)).toDataURL().split(',')[1],scale);
             fs.writeFileSync(scale===2?dest:path.resolve(__dirname,'../../layers/R3.png'),Buffer.from(data,'base64'));

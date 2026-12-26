@@ -31,7 +31,7 @@ OpenViking 浏览器证据 `viking://~/resources/projects/the-end/docs/four-suit
 
 ## V2.13 新职业实装验证
 
-用户确认用完整 V2.13 卡池替换旧对子流。正式数据文件 `assets/game/core/content/four-suit-cards.json` 的 72 张奖励中，普通和升级牌面共 144 项与设计稿逐项一致。奖励类型为 22 攻击、34 技能、15 能力和 1 Joker，稀有度 24 白、32 蓝、16 金。基础起手仍有 12 张。
+用户确认用完整 V2.13 卡池替换旧对子流。正式数据文件 `assets/config/gameplay/four-suit-cards.json` 的 72 张奖励中，普通和升级牌面共 144 项与设计稿逐项一致。奖励类型为 22 攻击、34 技能、15 能力和 1 Joker，稀有度 24 白、32 蓝、16 金。基础起手仍有 12 张。
 
 - `npm test` 全量 **399 项通过**。新增或更新回归覆盖每张普通及升级牌的无副作用预览和可完成的任务栈、四色掷骰重复、46 点火与锁骰、54 实际满轮奖励、共同赌单及收窄赔率、任意合法下注金额、兑现金额的历史重放、改运和命中追击、多份实际复制、21、08、跨回合保留与体力债务、以及存档中的中间选择。
 - `npm run typecheck:core`、`npm run typecheck`、`npm run check:architecture` 与 `npm run check:content` 通过。架构核查 201 个模块，7 个规则模块之间直接导入 0。 `npm run build:web` 原生 Pink/Cocos 生成 Web Desktop，postbuild 视口调整与类型检查成功。初次构建资源生成完成但引擎在工作区外缓存清理时报权限错误，授权重跑后完整完成。

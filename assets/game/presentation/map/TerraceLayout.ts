@@ -1,4 +1,4 @@
-import config from '../../core/content/terrace.json';
+import config from '../../../config/presentation/terrace.json';
 import type { ExtractionMap } from '../../core/content/ExtractionMap';
 
 export interface TerraceZone {

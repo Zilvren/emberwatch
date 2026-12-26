@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>稳守与防御 · 手牌辨识对照</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#12151e;--line:#383d46;--ink:#f2e6cc;--muted:#abb1bd;--accent:#e4bb7c}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Microsoft YaHei',sans-serif}
+main{width:min(100%,1600px);margin:auto;padding:clamp(12px,2.1vw,36px)}
+h1,h2,p,figure{margin:0}
+h1,h2{font-family:'Source Han Serif SC','Noto Serif CJK SC',SimSun,serif;letter-spacing:.06em}
+h1{font-size:clamp(25px,2.3vw,36px)}h2{font-size:22px}
+header,section,nav,.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+header p,small,.sub{color:var(--muted);font-size:14px}
+button,a,select{font:inherit;color:inherit;background:transparent;cursor:pointer}
+button,select,.open{border:1px solid #49505b;border-radius:4px;padding:7px 13px}
+option{background:var(--bg)}
+button:hover,button[aria-pressed=true],.open:hover,select:hover{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(3px,.6vw,13px);margin:14px 0 23px}
+.cards button,.fixed{display:block;text-align:center;min-width:0;border:0;border-bottom:2px solid var(--line);padding:0 0 9px;border-radius:0}
+.cards button[aria-pressed=true]{border-color:var(--accent)}
+.cards span{font-weight:600;letter-spacing:.04em;font-size:clamp(13px,1.15vw,19px)}
+.cards b{font-size:.9em;color:var(--accent);margin-right:.6em;font-family:Georgia,serif}
+.viewport{display:block;overflow:hidden;position:relative}
+.viewport img{display:block;position:absolute;height:auto;max-width:none}
+/* Each desktop fixture is 1440 by 900 in design units. Display fixed windows over the untouched frames. */
+.single{aspect-ratio:440/640;margin-bottom:8px}
+.single img{width:327.27273%;top:-20.3125%;left:-113.63636%}
+.fixed img{left:-10%}
+.strip{aspect-ratio:1160/198}
+.strip img{width:145.51724%;left:-22.75862%;bottom:0}
+.pairs{display:grid;grid-template-columns:120px minmax(0,1fr);gap:7px 16px;align-items:center}
+.pairs strong{font-weight:500;line-height:1.8}
+.pairs small{display:block}
+.pairs a{display:block;border-radius:3px;overflow:hidden}
+.pairs a:hover{outline:1px solid var(--accent)}
+nav{margin-bottom:14px} .controls{gap:6px}
+.open{text-decoration:none}
+section{margin:25px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+#detail{display:block;text-align:center}
+#detail img{width:100%;max-height:83vh;object-fit:contain}
+.gray img{filter:grayscale(1)}
+.sub{margin-top:9px}
+.review{background:var(--bg)}
+@media(max-width:900px){
+ .cards{grid-template-columns:repeat(3,1fr);row-gap:12px}
+ .cards span{font-size:14px}
+ .pairs{grid-template-columns:1fr;gap:5px}
+ .pairs small{display:inline;margin-left:10px}
+ .controls,button,a,select{font-size:13px}
+}
+@media(max-width:520px){
+ .cards b{margin-right:.28em}
+ .cards span{font-size:12px;letter-spacing:0}
+ .cards{margin:6px 0 14px}
+ .single{margin-bottom:1px}
+ header p,.sub{font-size:12px}
+ button,.open,select{padding:5px 7px}
+}
+</style>
+<main>
+<div class="review">
+  <header>
+    <div><h1>稳守与防御</h1><p>四面骰　/　卡牌插画　·　已选 C 三折纸壁，00 保留调整前的弧盾</p></div>
+    <button id="gray" aria-pressed="false">查看灰度</button>
+  </header>
+  <div class="cards" id="cards"></div>
+  <nav>
+    <h2>横屏手牌</h2>
+    <div class="controls" id="modes">
+      <button data-mode="full" aria-pressed="true">十张满手</button>
+      <button data-mode="repeat" aria-pressed="false">交替排牌</button>
+      <button data-mode="focus" aria-pressed="false">抬起稳守</button>
+    </div>
+  </nav>
+  <div class="pairs">
+    <strong>00　原稿<small>稳守</small></strong>
+    <a class="viewport strip" target="_blank" rel="noopener"><img id="base" alt="原稿横屏手牌"></a>
+    <strong id="label" aria-live="polite"></strong>
+    <a class="viewport strip" target="_blank" rel="noopener"><img id="trial" alt="候选横屏手牌"></a>
+  </div>
+  <p class="sub">点选上方版本切换下排。两排均使用《守本》20-A 试稿。横屏模拟 844 × 390。<a href="release/landscape/live-full.jpg">查看正式图集满手截图</a></p>
+</div>
+<section>
+  <h2 id="title">整卡对照</h2>
+  <div class="controls">
+    <select id="show" aria-label="大图内容">
+      <option value="trio">三张整卡</option><option value="art">稳守原画</option>
+      <option value="landscape">横屏战斗</option><option value="view">桌面战斗</option>
+    </select>
+    <a id="original" target="_blank" rel="noopener" class="open">打开原图</a>
+  </div>
+</section>
+<a id="detail" target="_blank" rel="noopener"><img id="big" alt=""></a>
+<p class="sub">The end　·　2026-12-26　·　Pink/Cocos 隔离试配　·　仅用于选稿</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const versions={'00':'弧盾断矛',A:'侧撑铁盾',B:'单折纸牌',C:'三折纸壁',D:'三折钢壁'};
+let selected='C',mode='full';
+function show(img,path){
+    img.src=path;
+    img.parentElement.href=path;
+}
+function refresh(){
+    for(const b of $('cards').querySelectorAll('button')) b.setAttribute('aria-pressed',b.dataset.key===selected);
+    for(const b of $('modes').querySelectorAll('button')) b.setAttribute('aria-pressed',b.dataset.mode===mode);
+    const caption=selected+'　'+versions[selected];
+    $('label').replaceChildren(caption);
+    $('label').appendChild(document.createElement('small')).textContent=selected==='00'?'稳守原稿':selected==='C'?'稳守已选':'稳守候选';
+    $('trial').alt=caption+'横屏手牌';
+    show($('base'),'landscape/00-'+mode+'.jpg');
+    show($('trial'),'landscape/'+selected+'-'+mode+'.jpg');
+    const what=$('show').value;
+    const file=what==='art'?'art/19-'+selected+'.png':what==='trio'?'view/'+selected+'-trio.png':what+'/'+selected+'-'+mode+'.jpg';
+    $('big').alt=caption+' · '+$('show').selectedOptions[0].text;
+    $('title').textContent=what==='trio'?'防御　/　稳守 '+selected+'　/　守本':caption;
+    show($('big'),file);
+    $('original').href=file;
+}
+for(const [key,caption] of [['B2','防御'],...Object.entries(versions)]){
+    const fixed=key==='B2', item=document.createElement(fixed?'div':'button');
+    if(fixed)item.className='fixed';
+    else{item.dataset.key=key;item.onclick=()=>{selected=key;refresh()}}
+    const name=key==='00'?'稳守原稿':caption;
+    const tag=fixed?'固定':key;
+    item.innerHTML='<div class="viewport single"><img alt="" src="view/'+(fixed?'00':key)+'-trio.png"></div><span><b>'+tag+'</b>'+name+'</span>';
+    $('cards').appendChild(item);
+}
+for(const b of $('modes').querySelectorAll('button')) b.onclick=()=>{mode=b.dataset.mode;refresh()};
+$('gray').onclick=()=>{
+    const on=document.body.classList.toggle('gray');
+    $('gray').setAttribute('aria-pressed',on);
+    $('gray').textContent=on?'恢复彩色':'查看灰度';
+};
+$('show').onchange=refresh;
+refresh();
+</script>
+</html>

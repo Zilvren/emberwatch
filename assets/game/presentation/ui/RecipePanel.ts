@@ -5,7 +5,7 @@ import { ButtonAction } from './ButtonAction';
 import { fitCampRoom, place } from './CampRoomLayout';
 import { RecipeCardView, type RecipeTile } from './RecipeCardView';
 import { recipeBrowse, type RecipeBrowseState } from './RecipePanelModel';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('RecipePanel');
 const { ccclass, property } = _decorator;
 

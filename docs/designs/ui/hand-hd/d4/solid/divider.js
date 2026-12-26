@@ -8,6 +8,8 @@
         const studio=BronzeStudio.create(viewport);
         const img=document.createElement('canvas');
         const runtime=scale===2;
+        const layout=window.dividerLayout;
+        if(runtime && (!layout || layout.frames!==order.length*2+1)) throw Error('Missing native divider layout');
         img.width=runtime?1024:212*scale*3;
         img.height=runtime?1024:48*scale*4;
         const g=img.getContext('2d');
@@ -21,8 +23,11 @@
         for(let i=0;i<=10;i++){
             const active=i>5 && i<10;
             g.save();
-            // 8px gutters keep the high mip levels clear of adjacent cells.
-            if(runtime)g.translate(4+i%2*220,4+Math.floor(i/2)*56);
+            if(runtime){
+                const {columns,inset,strideX,strideY,width,height}=layout;
+                g.translate((inset+i%columns*strideX)/scale,(inset+Math.floor(i/columns)*strideY)/scale);
+                g.scale(width/(212*scale),height/(48*scale));
+            }
             else g.translate(i%3*212,Math.floor(i/3)*48);
             g.beginPath();g.rect(0,0,212,48);g.clip();
             g.drawImage(i===10?plain:rail,0,21,212,24);

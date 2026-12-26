@@ -1,10 +1,10 @@
 import { renderText } from '../../core/content/RuleText';
 import { pageOf } from './PageSettings';
-import camp from '../../core/content/camp.json';
+import camp from '../../../config/gameplay/camp.json';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { CAMP_TASKS } from '../../core/content/CampTasks';
 import { stockedCampRelics } from '../../core/content/GateCamp';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('CampViewModel');
 export { atGateCamp } from '../../core/content/GateCamp';
 

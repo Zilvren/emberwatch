@@ -1,4 +1,5 @@
-import motion from '../../core/content/motion.json';
+import { fallbackArt, illustrationKey } from './CardAppearance';
+import motion from '../../../config/presentation/motion.json';
 import { pigment } from '../Palette';
 import { _decorator, Color, Component, EventTouch, Graphics, instantiate, Label, Node, Sprite, SpriteAtlas,
     SpriteFrame, UIOpacity, UITransform, Vec3 } from 'cc';
@@ -14,7 +15,7 @@ import { place } from '../ui/CampRoomLayout';
 import { supplyTransferView } from './InventoryViewModel';
 import { cardIllustration } from './CardPresentation';
 import { type BagCell, layoutSupplyBag } from './SupplyBagLayout';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('SupplyBagPanel');
 const { ccclass, property } = _decorator;
 
@@ -102,7 +103,9 @@ export class SupplyBagPanel extends Component {
         if (this.game && this.ui && this.node.activeInHierarchy) this.render(this.game, this.ui);
     }
     private art(card: CardDefinition): SpriteFrame {
-        return cardIllustration(this.illustrations, this.cardArt, card.artKey ?? card.id, card.art, ART_IDS.indexOf(card.art), this.craftArt).frame ?? this.satchel;
+        const art = fallbackArt(card);
+        return cardIllustration(this.illustrations, this.cardArt, illustrationKey(card) ?? card.id,
+            art, ART_IDS.indexOf(art), this.craftArt).frame ?? this.satchel;
     }
     render(game: GameReadModel, ui: UiState): void {
         if (!this.cells.length) this.fitWindow(1440, 900);

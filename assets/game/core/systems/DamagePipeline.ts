@@ -1,5 +1,5 @@
 import type { CardDefinition, RageEffect } from '../content/CardCatalog';
-import limits from '../content/limits.json';
+import limits from '../../../config/gameplay/limits.json';
 import type { BattleEnemy } from '../state/EnemyState';
 import type { Battle } from '../RulesTypes';
 import { bloodErosionDamage } from '../queries/BattleQueries';

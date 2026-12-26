@@ -4,11 +4,12 @@ const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { createLoader } = require('../tools/load-ts.cjs');
 const { PNG } = require('../tools/spine/bestiary-assets.cjs');
-const { enemies, pairs } = require('../assets/game/core/content/suit-enemies.json');
-const { cards } = require('../assets/game/core/content/motion.json');
+const { enemies, pairs } = require('../assets/config/gameplay/suit-enemies.json');
+const { cards } = require('../assets/config/presentation/motion.json');
 
 const asset = (file) => resolve(__dirname, '../assets', file);
 const load = createLoader();
+const { EXPEDITION_PAINTINGS } = load(asset('game/presentation/IllustrationCatalog.ts'));
 const { battleWindowLayout } = load(asset('game/presentation/ui/BattleWindowLayout.ts'));
 const { battleStatusLayout } = load(asset('game/presentation/ui/StatusBarLayout.ts'));
 const { battleRelicBarLayout, shoulderHero, shoulderOpponent, sculptTiles } = load(
@@ -22,7 +23,7 @@ const cardHeight = hand[hand[0].data.__id__]._components
 test('all authored enemies have their own complete transparent silhouette and a native frame', () => {
     assert.deepEqual(Object.keys(sculptTiles).sort(), Object.keys(enemies).sort());
     const tiles = Object.values(sculptTiles);
-    for (const name of new Set(['surface', 'depths', 'hero', ...tiles.map((tile) => tile[0])])) {
+    for (const name of new Set([...EXPEDITION_PAINTINGS, 'hero', ...tiles.map((tile) => tile[0])])) {
         const path = asset('resources/art/shoulder/' + name + '.png');
         const { width, height, data } = PNG.sync.read(readFileSync(path));
         const meta = JSON.parse(readFileSync(path + '.meta', 'utf8'));
@@ -120,7 +121,7 @@ test('shoulder camera keeps the raised card and head at the C reference position
 
 test('03B keeps the throw lane clear and scales normal sculptures independently of hit areas', () => {
     const f = battleWindowLayout(1440, 900);
-    const die = require('../assets/game/core/content/starting-relic-art.json').four_suit_die_roll;
+    const die = require('../assets/config/presentation/starting-relic-art.json').four_suit_die_roll;
     for (const [a, b] of pairs) {
         const near = shoulderOpponent(f, a, 0, true);
         const far = shoulderOpponent(f, b, 1, true);

@@ -1,6 +1,7 @@
 import { Game, assetManager, game, native, resources } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import sound from '../../core/content/sound.json';
+import directories from '../../../config/catalogs/media-directories.json';
+import sound from '../../../config/presentation/sound.json';
 import type { GameAudio } from './GameAudio';
 import { dieClips } from './DieRollAudio';
 
@@ -210,7 +211,7 @@ export class NativeGameAudio {
     private resourcePath(file: string): string {
         try {
             const dot = file.lastIndexOf('.');
-            const asset = resources.getInfoWithPath('audio/' + file.slice(0, dot));
+            const asset = resources.getInfoWithPath(directories.sound + '/' + file.slice(0, dot));
             if (!asset) return '';
             const url = assetManager.utils.getUrlWithUuid(asset.uuid, {
                 isNative: true,

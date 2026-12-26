@@ -2,7 +2,7 @@
 const fs = require('node:fs'),
     path = require('node:path');
 const N = require('./native-assets.cjs');
-const output = 'assets/resources/actors/native08',
+const output = 'assets/compatibility/actors/native08',
     animations = 'assets/animations/native08';
 const roles = {
     survivor: {
@@ -255,7 +255,7 @@ function skinPoints(definition, pose) {
     );
 }
 function prepareSkin(actor, c) {
-    const geometry = N.read('assets/resources/actors/sketch08/' + actor + '-rig.json');
+    const geometry = N.read('assets/compatibility/actors/sketch08/' + actor + '-rig.json');
     const vertex = geometry.vertices[0],
         other = geometry.vertices.find((v) => Math.abs(v[0] - vertex[0]) > 20),
         gx = (v) => Math.round(v[2] * 1536),

@@ -1,6 +1,6 @@
 import { SUIT_BALANCE } from '../content/SuitExpedition';
 import { suitCard } from '../content/SuitCards';
-import rewardTable from '../content/rewards.json';
+import rewardTable from '../../../config/gameplay/rewards.json';
 import { CardSet } from '../content/ContentRegistry';
 import { LABYRINTH_SPARE_PARTS, type CardRarity } from '../content/CardCatalog';
 import { fistFinisherTier } from '../content/FistCards';

@@ -140,7 +140,7 @@ test('skills, parent, relic conditions, spare parts, route steps, tasks and game
     const scenario = get('core/content/GameScenario').ASHEN_LABYRINTH_SCENARIO;
     const fights = scenario.routes.A.filter((id) => scenario.nodes[id].type === 'battle').length;
     assert.ok(scenario.routeDescriptions.A.includes(fights + ' 场战斗'));
-    const { phrases, fixedLabels } = get('core/content/GameText');
+    const { phrases, fixedLabels } = get('presentation/InterfaceText');
     assert.equal(phrases('StatusBarModel')('day', 9), '第 9 天，上限 14');
     assert.match(phrases('RouteMap')('descend'), /下层/);
     assert.equal(fixedLabels('entry').EntryTitle, '选择档位，初始 ' + scenario.initialSupplies);

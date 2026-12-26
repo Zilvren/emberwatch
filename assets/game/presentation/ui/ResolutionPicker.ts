@@ -1,5 +1,5 @@
 import { _decorator, Component, game, instantiate, Label, Node, screen, UITransform, view } from 'cc';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 import { RESOLUTION_ROWS, type ResolutionId } from '../platform/DisplayResolution';
 import { ButtonAction } from './ButtonAction';
 

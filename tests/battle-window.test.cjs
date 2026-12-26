@@ -10,9 +10,9 @@ const { battleHandSlots, handFocusScale, handRevealLift, hoverNeighborOffsets } 
 const handPrefab = JSON.parse(readFileSync(resolve(__dirname, '../assets/prefabs/cards/HandCard.prefab'), 'utf8'));
 const { width: cardWidth, height: cardHeight } = handPrefab[handPrefab[0].data.__id__]._components
     .map(ref => handPrefab[ref.__id__]).find(c => c.__type__ === 'cc.UITransform')._contentSize;
-const { layout } = require('../assets/ashen-labyrinth/interface/theme.json');
-const { cards } = require('../assets/game/core/content/motion.json');
-const { combat } = require('../assets/game/core/content/limits.json');
+const { layout } = require('../assets/config/presentation/theme.json');
+const { cards } = require('../assets/config/presentation/motion.json');
+const { combat } = require('../assets/config/gameplay/limits.json');
 const graph = JSON.parse(readFileSync(resolve(__dirname, '../assets/prefabs/screens/BattleScreen.prefab'), 'utf8'));
 const battle = graph.find(n => n.__type__ === 'cc.Node' && n._name === 'BattleScreen');
 const child = (parent, name) => parent._children.map(ref => graph[ref.__id__]).find(node => node._name === name);
@@ -145,7 +145,7 @@ test('battle controls bind the actual hand atlas, both live energy values and na
 
 test('04A decorations have separate, untrimmed atlas regions for live battle values', () => {
     const { PNG } = require('../tools/spine/bestiary-assets.cjs');
-    const atlas = require('../assets/game/core/content/battle-hud.json');
+    const atlas = require('../assets/config/presentation/battle-hud.json');
     const file = resolve(__dirname, '../assets/resources', atlas.resource + '.png');
     const { width, height, data } = PNG.sync.read(readFileSync(file));
     const meta = JSON.parse(readFileSync(file + '.meta', 'utf8')).subMetas.f9941.userData;

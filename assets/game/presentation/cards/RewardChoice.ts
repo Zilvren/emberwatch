@@ -3,7 +3,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { CardKind } from '../../core/RulesTypes';
 import { ButtonAction } from '../ui/ButtonAction';
 import { CardPresentation } from './CardPresentation';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('RewardChoice');
 const { ccclass, property } = _decorator;
 @ccclass('RewardChoice')

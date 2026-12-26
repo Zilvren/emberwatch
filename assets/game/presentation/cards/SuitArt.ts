@@ -1,27 +1,17 @@
 import { resources, SpriteFrame } from 'cc';
 import { suitCard, type CardSuit } from '../../core/content/SuitCards';
 import { sliceAtlasFrame } from './CardFaceAssets';
+import atlas from '../../../config/catalogs/card-atlases.json';
 
-// Foundation is a 2 × 2 painting. Each following 3 × 3 sheet covers nine
-// consecutive card codes, in rows. Suits and upgrades never duplicate art.
-const sheets = [
-    'foundation',
-    'edge',
-    'reckoning',
-    'bastion',
-    'oath',
-    'movement',
-    'clockwork',
-    'alchemy',
-    'fortune',
-];
+const { paintings: spec, divider } = atlas;
 const paintings = new Map<string, SpriteFrame>();
 const loaded = new Map<string, Promise<void>>();
 
-function prepareSheet(name: string, index: number): Promise<void> {
+function prepareSheet(sheetSpec: typeof spec.sheets[number]): Promise<void> {
+    const { name, grid: count, codes } = sheetSpec;
     const existing = loaded.get(name);
     if (existing) return existing;
-    const path = `art/suit-paintings/${name}/spriteFrame`;
+    const path = `${spec.directory}/${name}/spriteFrame`;
     const request = new Promise<void>((resolve, reject) => {
         resources.load(path, SpriteFrame, (error, sheet) => {
             if (error || !sheet) {
@@ -29,14 +19,12 @@ function prepareSheet(name: string, index: number): Promise<void> {
                 return;
             }
             sheet.addRef();
-            const count = index === 0 ? 2 : 3;
             const step = sheet.originalSize.width / count;
             // Keep the brush transition between neighboring scenes out of
             // the sampler, including when viewed without the card shader.
-            const gutter = 5;
-            for (let i = 0; i < count * count; i++) {
-                const number = (index - 1) * 9 + i + 1;
-                const code = index === 0 ? 'B' + (i + 1) : (number < 10 ? '0' : '') + number;
+            const gutter = spec.gutter;
+            for (let i = 0; i < codes.length; i++) {
+                const code = codes[i];
                 const x = Math.round((i % count) * step) + gutter;
                 const y = Math.round(Math.floor(i / count) * step) + gutter;
                 const side = Math.floor(step) - 2 * gutter;
@@ -53,7 +41,7 @@ function prepareSheet(name: string, index: number): Promise<void> {
 }
 
 export async function prepareSuitArt(): Promise<void> {
-    await Promise.all(sheets.map(prepareSheet));
+    await Promise.all(spec.sheets.map(prepareSheet));
 }
 
 export function suitIllustration(kind: string): SpriteFrame | null {
@@ -68,16 +56,17 @@ let loadingDividers: Promise<void> | undefined;
 export function prepareSuitDividers(): Promise<void> {
     if (loadingDividers) return loadingDividers;
     loadingDividers = new Promise<void>((resolve, reject) => {
-        resources.load('art/hand-dividers/spriteFrame', SpriteFrame, (error, sheet) => {
+        resources.load(divider.resource + '/spriteFrame', SpriteFrame, (error, sheet) => {
             if (error || !sheet) {
                 reject(error ?? new Error('缺少四面骰分隔纹'));
                 return;
             }
             sheet.addRef();
-            // Power-of-two sheet, two columns, 8 physical pixels of inset for mipmaps.
-            const width = 424, height = 96;
-            for (let i = 0; i <= 10; i++) {
-                dividers.push(sliceAtlasFrame(sheet, 8 + (i % 2) * 440, 8 + Math.floor(i / 2) * 112, width, height));
+            const { width, height, columns, frames, inset, strideX, strideY } = divider;
+            for (let i = 0; i < frames; i++) {
+                const x = inset + (i % columns) * strideX;
+                const y = inset + Math.floor(i / columns) * strideY;
+                dividers.push(sliceAtlasFrame(sheet, x, y, width, height));
             }
             resolve();
         });

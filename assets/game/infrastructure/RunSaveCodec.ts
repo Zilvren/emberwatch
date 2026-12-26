@@ -1,3 +1,4 @@
+import releasedStyles from '../../config/compatibility/classic-v1.json';
 import { phrases } from '../core/content/GameText';
 import type { GameContent } from '../core/content/ContentRegistry';
 import { SUIT_STARTER, SUIT_CARDS, suitCard } from '../core/content/SuitCards';
@@ -64,21 +65,36 @@ function restoreEarlierVisits(state: GameState, prefix: unknown): void {
 
 /** Only the wire format knows about checksums, content fingerprints and retired v6 fields. */
 export class RunSaveCodec {
+    private readonly gameplayPrefix: number;
+    private readonly fistGameplay: string;
     private readonly rulesPrefix: number;
     private readonly renderedPrefix: number;
     private readonly publishedPrefix: number;
     private readonly fistRules: string;
     private readonly fistRendered: string;
 
-    constructor(private readonly content: GameContent) {
+    constructor(private readonly content: GameContent, useReleasedStyles = false) {
         // Cache only the immutable catalog fragments. Supplies and fist participation depend on this save.
         const { version, labyrinth, cards } = content.catalog;
         const rendered = cards.map(({ summary, rarity, rewardWeight, artKey, ...card }) => {
             const displayed = content.cards[card.id];
-            return { ...card, tag: displayed.tag, text: displayed.text };
+            // Older builds included the authored appearance in both fingerprints. Replay
+            // the shipped fields in their original property order only for legacy decoding.
+            const released = (useReleasedStyles || card.color === undefined) &&
+                releasedStyles[card.id as keyof typeof releasedStyles];
+            const result = { ...card, tag: displayed.tag, text: displayed.text };
+            if (!released) return result;
+            // Rules-only files omit both fields. Restore their pre-split position just before role.
+            const archived: Record<string, unknown> = {};
+            for (const key of Object.keys(result) as (keyof typeof result)[]) {
+                if (key === 'role') Object.assign(archived, { color: released.color, art: released.art });
+                if (key !== 'color' && key !== 'art') archived[key] = result[key];
+            }
+            return archived as typeof result;
         });
         const rules = rendered.map(({ text, tag, ...card }) => card);
-        const prefix = (entries: typeof rules) =>
+        const gameplay = rules.map(({ color, art, ...fields }) => fields);
+        const prefix = (entries: typeof gameplay) =>
             parseInt(
                 hash(
                     JSON.stringify({
@@ -92,6 +108,8 @@ export class RunSaveCodec {
                 ),
                 16
             );
+        this.gameplayPrefix = prefix(gameplay);
+        this.fistGameplay = JSON.stringify(gameplay.filter((card) => !!card.fist));
         this.rulesPrefix = prefix(rules);
         this.renderedPrefix = prefix(rendered);
         // v6 originally included display strings in its checksum. This mapping identifies the
@@ -140,6 +158,7 @@ export class RunSaveCodec {
             inventory + (usesFistCards ? ',"fistCards":' + fists : '') + '}';
         const legacy = suffix(this.fistRendered);
         return {
+            gameplay: hash(suffix(this.fistGameplay), this.gameplayPrefix),
             rules: hash(suffix(this.fistRules), this.rulesPrefix),
             published: hash(legacy, this.publishedPrefix),
             rendered: hash(legacy, this.renderedPrefix),
@@ -163,6 +182,8 @@ export class RunSaveCodec {
             // Older readers still check catalogHash. Current readers sign gameplay fields separately.
             catalogHash: fingerprints.published,
             rulesHash: fingerprints.rules,
+            // Preserve rulesHash for installed readers. New readers use the visual-free identity.
+            ...('gameplay' in fingerprints ? { gameplayHash: fingerprints.gameplay } : {}),
             // Keep the previous build able to resume the same current room, inventory and recent path.
             state: map
                 ? {
@@ -190,11 +211,15 @@ export class RunSaveCodec {
             throw new IncompatibleSave(say('chapter'));
         }
         const fingerprints = this.fingerprints(state);
-        const compatible =
-            body.rulesHash !== undefined
-                ? body.rulesHash === fingerprints.rules
-                : body.catalogHash === fingerprints.published ||
-                  body.catalogHash === fingerprints.rendered;
+        const matchesLegacy = (keys: typeof fingerprints) => body.rulesHash !== undefined
+            ? body.rulesHash === keys.rules
+            : body.catalogHash === keys.published || body.catalogHash === keys.rendered;
+        // Never fall back from a mismatched gameplay identity. Legacy fallback still
+        // recomputes all rules from the installed catalog, including optional fist cards.
+        const compatible = body.gameplayHash !== undefined
+            ? 'gameplay' in fingerprints && body.gameplayHash === fingerprints.gameplay
+            : matchesLegacy(fingerprints) || ('gameplay' in fingerprints &&
+                matchesLegacy(new RunSaveCodec(this.content, true).fingerprints(state)));
         if (!compatible) throw new IncompatibleSave(say('changed'));
         if (body.earlierVisits !== undefined) restoreEarlierVisits(state, body.earlierVisits);
         if (migrateSuitCamp) {

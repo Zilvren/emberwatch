@@ -1,8 +1,11 @@
+const { readTable, splitAppearance } = require('./appearance.cjs');
+const { isDeepStrictEqual } = require('node:util');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
 
 const revision = (text) => createHash('sha256').update(text).digest('hex');
+const tableRevision = (text, appearance) => revision(appearance === undefined ? text : JSON.stringify([text, appearance]));
 const problem = (status, message, issues) => Object.assign(new Error(message), { status, issues });
 const conflict = (name) => problem(409, name + ' 已被其他页面修改。草稿仍在，请核对差异后合并。');
 
@@ -19,22 +22,24 @@ function createCatalogStore(resources, backupDirectory, io = fs, compile) {
             names.some((name) => !Object.hasOwn(resources, name))
         )
             throw problem(400, '配置名称无效。');
+        const appearances = {};
         const originals = {},
             tables = {},
             revisions = {};
         for (const name of keys) {
-            const { file, readOnly } = resources[name];
+            const { file, readOnly, appearance, embedded } = resources[name];
             if (writing && names.includes(name) && readOnly)
                 throw problem(403, '临时工坊缺少独立数据文件。');
             const text = io.readFileSync(file, 'utf8');
             originals[name] = text;
-            revisions[name] = revision(text);
+            if (appearance) appearances[name] = io.readFileSync(appearance, 'utf8');
+            revisions[name] = tableRevision(text, embedded ? undefined : appearances[name]);
             if (names.includes(name)) {
                 if (changes[name]?.revision !== revisions[name]) throw conflict(name);
                 tables[name] = changes[name].catalog;
             } else {
                 try {
-                    tables[name] = JSON.parse(text);
+                    tables[name] = readTable(name, text, appearances[name], !embedded);
                 } catch {
                     throw problem(422, name + '.json 无法解析，请核对项目文件或备份。');
                 }
@@ -55,37 +60,54 @@ function createCatalogStore(resources, backupDirectory, io = fs, compile) {
                 },
             ])
         );
-        return { result, originals, names };
+        return { result, originals, appearances, names };
     }
     function write(changes) {
-        const { names, result: prepared, originals } = prepare(changes, true);
+        const { names, result: prepared, originals, appearances } = prepare(changes, true);
         const stamp = new Date().toISOString();
-        const batch = names.map((name) => {
-            const { file, indent = 2 } = resources[name];
+        const result = { savedAt: stamp };
+        const batch = [];
+        const backups = [];
+        function stage(name, file, previous, next, backup) {
+            if (previous === next) return;
+            const temp = path.join(path.dirname(file), '.' + name + '-' + randomUUID() + '.tmp');
+            batch.push({ name, file, previous, next, backup, temp });
+        }
+        for (const name of names) {
+            const { file, indent = 2, appearance, embedded } = resources[name];
             const catalog = prepared[name].catalog;
-            const suffix = randomUUID();
-            return {
-                name,
-                file,
-                catalog,
-                previous: originals[name],
-                next: JSON.stringify(catalog, null, indent) + '\n',
-                backup: name + '-' + stamp.replace(/[:.]/g, '-') + '-' + suffix + '.json',
-                temp: path.join(path.dirname(file), '.' + name + '-' + suffix + '.tmp'),
-            };
-        });
+            const backup = name + '-' + stamp.replace(/[:.]/g, '-') + '-' + randomUUID() + '.json';
+            let previous = originals[name];
+            let next = JSON.stringify(catalog, null, indent) + '\n';
+            let nextArt;
+            if (appearance && !embedded) {
+                const art = appearances[name];
+                // A backup stays a single importable workshop document. Both physical
+                // files participate in the same revision, conflict checks and rollback.
+                previous = JSON.stringify(readTable(name, originals[name], art), null, indent) + '\n';
+                const { rules, styles } = splitAppearance(name, catalog);
+                nextArt = isDeepStrictEqual(JSON.parse(art), { ...styles }) ? art : JSON.stringify(styles, null, 4) + '\n';
+                next = isDeepStrictEqual(JSON.parse(originals[name]), rules) ? originals[name] : JSON.stringify(rules, null, indent) + '\n';
+                stage(name, appearance, art, nextArt, backup);
+            }
+            stage(name, file, originals[name], next, backup);
+            backups.push({ backup, previous });
+            result[name] = { catalog, revision: tableRevision(next, nextArt), savedAt: stamp, backup };
+        }
         io.mkdirSync(backupDirectory, { recursive: true });
         const written = [];
         try {
-            for (const entry of batch) {
+            for (const entry of backups) {
                 io.writeFileSync(path.join(backupDirectory, entry.backup), entry.previous, {
                     flag: 'wx',
                 });
-                io.writeFileSync(entry.temp, entry.next, { flag: 'wx' });
             }
+            for (const entry of batch) io.writeFileSync(entry.temp, entry.next, { flag: 'wx' });
             // External editors do not use our lock. Check dependencies as well as changed rows.
             for (const name of keys) {
-                if (io.readFileSync(resources[name].file, 'utf8') !== originals[name])
+                const { file, appearance } = resources[name];
+                if (io.readFileSync(file, 'utf8') !== originals[name] ||
+                    (appearance && io.readFileSync(appearance, 'utf8') !== appearances[name]))
                     throw conflict(name);
             }
             for (const entry of batch) {
@@ -113,9 +135,6 @@ function createCatalogStore(resources, backupDirectory, io = fs, compile) {
         } finally {
             for (const entry of batch) if (io.existsSync(entry.temp)) io.unlinkSync(entry.temp);
         }
-        const result = { savedAt: stamp };
-        for (const { name, catalog, next, backup } of batch)
-            result[name] = { catalog, revision: revision(next), savedAt: stamp, backup };
         return result;
     }
     const snapshot = (changes) => prepare(changes).result;

@@ -82,11 +82,23 @@ function imports(file, text, javascript = false, fail = () => {}) {
     return requests;
 }
 
+function configGroup(project, data) {
+    return normalized(path.relative(path.resolve(project, 'assets/config'), data)).split('/')[0];
+}
+function canReadTable(owner, group) {
+    if (group === 'gameplay' || group === 'text') return known.has(owner);
+    if (group === 'compatibility' || group === 'loading') return owner === 'infrastructure';
+    return owner === 'presentation' && (group === 'presentation' || group === 'catalogs');
+}
+
 function inspect(project = root) {
     const files = new Set(walk(path.resolve(project, 'assets/game')));
     const edges = new Map(),
         failures = [],
         tablePaths = new Set();
+    const code = path.resolve(project, 'assets/game');
+    for (const name of fs.readdirSync(code, { recursive: true }))
+        if (name.endsWith('.json')) failures.push('Configuration in code directory: ' + name);
     const label = (file) => normalized(path.relative(project, file));
     let sourceEdges = 0,
         runtimeEdges = 0;
@@ -111,18 +123,9 @@ function inspect(project = root) {
             if (request.endsWith('.json')) {
                 const data = path.resolve(path.dirname(file), request);
                 tablePaths.add(data);
-                if (
-                    (!data.startsWith(
-                        path.resolve(project, 'assets/game/core/content') + path.sep
-                    ) &&
-                        !(
-                            layer(file) === 'presentation' &&
-                            data ===
-                                path.resolve(project, 'assets/ashen-labyrinth/interface/theme.json')
-                        )) ||
-                    !fs.existsSync(data)
-                )
-                    failures.push(label(file) + ': unresolved or out-of-tree table ' + request);
+                const group = configGroup(project, data);
+                if (!canReadTable(layer(file), group) || !fs.existsSync(data))
+                    failures.push(label(file) + ': unresolved or forbidden table ' + request);
                 continue;
             }
             const base = path.resolve(path.dirname(file), request.replace(/\.(?:js|ts)$/, ''));
@@ -179,4 +182,4 @@ if (require.main === module) {
     console.log(JSON.stringify(report, null, 2));
     if (report.failures.length) process.exitCode = 1;
 }
-module.exports = { inspect, dependencyViolation };
+module.exports = { inspect, dependencyViolation, canReadTable };

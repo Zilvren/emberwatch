@@ -1,7 +1,7 @@
 import { phrases } from './GameText';
 import type { Random } from '../Random';
 import type { EnemyDefinition } from './ScenarioTypes';
-import encounters from './encounters.json';
+import encounters from '../../../config/gameplay/encounters.json';
 import { freezeData } from './ImmutableData';
 const say = phrases('LabyrinthEnemies');
 

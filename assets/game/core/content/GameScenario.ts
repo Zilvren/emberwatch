@@ -1,6 +1,6 @@
 import { renderText } from './RuleText';
 import { routeValues } from './WorldText';
-import chapter from './chapter.json';
+import chapter from '../../../config/gameplay/chapter.json';
 import { SUIT_ENEMIES } from './SuitEnemies';
 import { SUIT_BALANCE, SUIT_VERSION } from './SuitExpedition';
 import { snapshotData } from './ImmutableData';

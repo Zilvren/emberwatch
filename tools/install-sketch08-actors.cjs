@@ -8,15 +8,15 @@ const {compressUUID}=require(path.join(engine,'dist/core/base/utils/uuid.js'));
 const uuid=file=>read(file+'.meta').uuid;
 const asset=(id,type)=>({__uuid__:id,__expectedType__:type});
 const vec=(x,y,z=1)=>({__type__:'cc.Vec3',x,y,z});
-const manifest=read('assets/resources/actors/sketch08/motion-manifest.json');
+const manifest=read('assets/compatibility/actors/sketch08/motion-manifest.json');
 const stableType=compressUUID(uuid('assets/game/presentation/actors/StableActorSprite.ts'),false);
 const presentationType=compressUUID(uuid('assets/game/presentation/actors/ActorPresentation.ts'),false);
-const master=Object.values(read('assets/resources/actors/sketch08/master08-thin.png.meta').subMetas).find(m=>m.importer==='sprite-frame');
+const master=Object.values(read('assets/compatibility/actors/sketch08/master08-thin.png.meta').subMetas).find(m=>m.importer==='sprite-frame');
 for(const [actor,prefab]of Object.entries({survivor:'PlayerActor',wanderer:'WandererActor',brute:'BruteActor'})){
  const file='assets/prefabs/actors/'+prefab+'.prefab',g=read(file);
  const visual=g.find(o=>o.__type__==='cc.Node'&&o._name==='Visual');
  const sprite=visual._components.map(r=>g[r.__id__]).find(o=>o.__type__==='cc.Sprite'||o.__type__===stableType);
- Object.assign(sprite,{__type__:stableType,geometry:asset(uuid('assets/resources/actors/sketch08/'+actor+'-rig.json'),'cc.JsonAsset'),_spriteFrame:asset(master.uuid,'cc.SpriteFrame'),_sizeMode:0,_isTrimmedMode:false});
+ Object.assign(sprite,{__type__:stableType,geometry:asset(uuid('assets/compatibility/actors/sketch08/'+actor+'-rig.json'),'cc.JsonAsset'),_spriteFrame:asset(master.uuid,'cc.SpriteFrame'),_sizeMode:0,_isTrimmedMode:false});
  const scale=420/manifest.actors[actor].baseHeight;
  visual._lscale=vec(scale,scale);visual._lpos=vec(0,112*scale,0);
  const ui=visual._components.map(r=>g[r.__id__]).find(o=>o.__type__==='cc.UITransform');ui._contentSize={__type__:'cc.Size',width:640,height:256};

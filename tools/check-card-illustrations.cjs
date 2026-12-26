@@ -2,12 +2,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const cards = require('../assets/game/core/content/four-suit-cards.json');
+const cards = require('../assets/config/gameplay/four-suit-cards.json');
 const approved = require('../art-source/ashen-labyrinth/suit-paintings/approved.json');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const plan = read('docs/designs/card-illustration-plan.md');
-const sheetBlock = read('assets/game/presentation/cards/SuitArt.ts').match(/const sheets = \[([^\]]+)\]/)[1];
-const sheets = [...sheetBlock.matchAll(/['"]([a-z]+)['"]/g)].map(m => m[1]);
+const { sheets } = require('../assets/config/catalogs/card-atlases.json').paintings;
 const seen = new Set(), families = {}, batches = {}, poses = {}, samples = [], released = [];
 const count = (stats,key) => stats[key] = (stats[key] || 0) + 1;
 let sheet;
@@ -15,7 +14,7 @@ for (const line of plan.split(/\r?\n/)) {
     const title = line.match(/^### 图集 (\d+) · `([a-z]+)`/);
     if (title) {
         sheet = Number(title[1]);
-        assert.equal(sheets[sheet], title[2], line);
+        assert.equal(sheets[sheet].name, title[2], line);
     }
     if (!/^\| `(?:B\d|\d\d)`/.test(line)) continue;
     const [,id,name,kind,slot,family,pose,subject,difference,status] =
@@ -27,11 +26,10 @@ for (const line of plan.split(/\r?\n/)) {
     const type = {attack:'攻击',skill:'技能',power:'能力',joker:'双面'}[card.type];
     const rarity = {basic:'基础',common:'普通',rare:'稀有',scarce:'罕见'}[card.rarity];
     assert.equal(kind, type+' · '+rarity+(card.rank?' '+card.rank:''), id);
-    const basic = id.startsWith('B');
-    const at = Number(basic?id.slice(1):id)-1;
-    const size = basic?2:3;
-    assert.equal(sheet, basic?0:1+Math.floor(at/9), id);
-    assert.equal(slot, JSON.stringify([Math.floor(at/size)%size,at%size]), id);
+    const { grid, codes } = sheets[sheet];
+    const at = codes.indexOf(id);
+    assert.ok(at >= 0, id);
+    assert.equal(slot, JSON.stringify([Math.floor(at / grid), at % grid]), id);
     assert.match(family,/^F[1-5](\/F[1-5])* · .+$/,id);
     assert.match(pose,/^(物件|瞬间|过程|展开|因果|场景)$/,id);
     assert.ok(subject && difference,id);

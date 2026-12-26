@@ -57,7 +57,7 @@ async function capture() {
         )) throw Error('Missing rear enemy');
         await page.evaluate(async ({rooms,paint}) => {
             const battle = cc.director.getScene().getComponentInChildren('GameDirector').renderer.shoulder;
-            if (!battle.backdrop.customMaterial || !battle.hero.sculpt.art.customMaterial)
+            if (!battle.hero.sculpt.art.customMaterial)
                 throw Error('Surface lighting did not load');
             if (rooms.length) {
                 window.plates = {};
@@ -83,6 +83,7 @@ async function capture() {
                 });
                 battle.light = undefined;
                 battle.fit(battle.currentWindow);
+                battle.backdrop.customMaterial = null;
             }
             cc.game.pause();
         }, {rooms,paint});

@@ -1,6 +1,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { appearanceFiles } = require('./config-paths.cjs');
 const { createCatalogStore, problem } = require('./card-editor/catalog-store.cjs');
 const { files, tableNames, compileTables, parameters } = require('./check-content.cjs');
 const { workshopAssets } = require('./card-editor/assets.cjs');
@@ -11,6 +12,7 @@ const { upgradeCopy } = require('./card-editor/auto-links.mjs');
 
 const project = path.resolve(__dirname, '..');
 const editor = path.join(__dirname, 'card-editor');
+const directories = require('../assets/config/catalogs/media-directories.json');
 const art = path.join(project, 'assets/ashen-labyrinth/interface');
 const itemArt = path.join(project, 'assets/resources/ui/cards');
 const mime = {
@@ -53,15 +55,19 @@ const staticFiles = new Map([
     ['/four-suit',path.join(editor,'four-suit.html')],
     ['/four-suit.js',path.join(editor,'four-suit.js')],
     ['/four-suit.css',path.join(editor,'four-suit.css')],
-    ['/shared/ui-theme.json', path.join(art, 'theme.json')],
+    ['/shared/ui-theme.json', files.theme],
     ['/shared/ui-art.json', path.join(art, 'illustrations.json')],
     ['/shared/item-art.json', path.join(itemArt, 'items-manifest.json')],
     ['/art/materials.png', path.join(itemArt, 'materials.png')],
     ['/art/labyrinth-cards.png', path.join(art, 'illustrations.png')],
     ['/art/labyrinth-shelter.jpg', path.join(art, 'shelter.jpg')],
 ]);
-for (const file of ['foundation','edge','reckoning','bastion','oath','movement','clockwork','alchemy','fortune']) {
-    staticFiles.set('/art/four-suit/'+file+'.png',path.join(project,'assets/resources/art/suit-paintings',file+'.png'));
+const cardAtlases = path.join(project, 'assets/config/catalogs/card-atlases.json');
+const { paintings } = JSON.parse(fs.readFileSync(cardAtlases, 'utf8'));
+staticFiles.set('/shared/card-atlases.json', cardAtlases);
+for (const { name } of paintings.sheets) {
+    staticFiles.set('/art/four-suit/' + name + '.png',
+        path.join(project, 'assets/resources', paintings.directory, name + '.png'));
 }
 staticFiles.set('/art/four-suit/camp.png',path.join(art,'starlit-camp.png'));
 for (const file of [
@@ -79,25 +85,11 @@ for (const file of [
     'control-icons',
 ])
     staticFiles.set('/art/' + file + '.png', path.join(art, file + '.png'));
-for (const role of [
-    'monster',
-    'boss',
-    'elite',
-    'chest',
-    'campfire',
-    'unknown',
-    'start',
-    'hero',
-    'gate',
-])
-    staticFiles.set(
-        '/art/map-' + role + '.png',
-        path.join(project, 'assets/resources/art/onion-map/medallion-' + role + '.png')
-    );
-staticFiles.set(
-    '/art/map-rift.png',
-    path.join(project, 'assets/resources/art/onion-map/rift-crystal.png')
-);
+const { mapIcons } = require(files.artwork);
+for (const role of ['monster', 'boss', 'elite', 'chest', 'campfire', 'unknown', 'start', 'hero', 'gate', 'rift']) {
+    const icon = mapIcons[role === 'rift' ? 'riftCrystal' : role];
+    staticFiles.set('/art/map-' + role + '.png', path.join(project, 'assets/resources', directories.icons, icon + '.png'));
+}
 for (const file of ['hand-curtain-options', 'curtain-reduction'])
     staticFiles.set('/art/' + file + '.png', path.join(project, 'docs/designs/ui', file + '.png'));
 for (const file of [
@@ -183,6 +175,9 @@ function createEditorServer(options = {}) {
             name,
             {
                 file: custom[name] ?? file,
+                // Isolated copies may still be single-file exports. Never write to project styles from a sandbox.
+                appearance: options.appearanceFiles?.[name] ?? appearanceFiles[name],
+                embedded: !!custom[name] && !options.appearanceFiles?.[name],
                 readOnly: isolated && !custom[name],
                 indent: tableNames.includes(name) ? 4 : 2,
             },
@@ -197,7 +192,7 @@ function createEditorServer(options = {}) {
                 path.join(
                     project,
                     'assets/resources',
-                    { rooms: 'art/battle-rooms', icons: 'art/onion-map', sound: 'audio' }[key],
+                    directories[key],
                     file
                 )
             );
@@ -213,7 +208,7 @@ function createEditorServer(options = {}) {
         return catalogs;
     });
     const previews = createPreviews(build);
-    const suitStore = createSuitStore(options.suitDirectory ?? path.join(project,'assets/game/core/content'),
+    const suitStore = createSuitStore(options.suitDirectory ?? require('./config-paths.cjs').gameplay,
         backups, isolated && !options.suitDirectory);
     const catalogs = new Map(Object.keys(files).map((name) => ['/api/' + name, name]));
     return http.createServer(async (request, response) => {

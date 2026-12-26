@@ -8,7 +8,7 @@ const previous = N.read(file);
 const g = new N.Graph(file, 'RestScreen');
 g.root = g.node('RestScreen', null);
 g.component(g.root, N.script('GameView'), { key: 'rest' });
-const theme = N.asset(N.uuid(art + 'theme.json'), 'cc.JsonAsset');
+const theme = N.asset(N.uuid('assets/config/presentation/theme.json'), 'cc.JsonAsset');
 const serif = 'KaiTi, "Kaiti SC", STKaiti, "Noto Serif CJK SC", serif';
 
 function prop(parent, name, image, x, y, width, height) {

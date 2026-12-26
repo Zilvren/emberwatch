@@ -2,7 +2,7 @@ import { pigment } from '../Palette';
 import { _decorator, Component, Graphics, Node, Sprite, Color, UIOpacity, UITransform, Vec3 } from 'cc';
 import { ButtonPresentation } from './ButtonPresentation';
 import type { ButtonState } from './ButtonStyle';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('CampTaskJournal');
 const { ccclass, property } = _decorator;
 

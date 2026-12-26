@@ -228,7 +228,7 @@ test('piles preserve print suit, temporary status and per-entity changes without
 test('the docked fan keeps status marks clear of the next tilted card, including the 10-card narrow layout', () => {
     const { battleWindowLayout } = load('assets/game/presentation/ui/BattleWindowLayout.ts');
     const { battleHandSlots } = face('CardMotionCurves');
-    const fan = require('../assets/game/core/content/motion.json').cards;
+    const fan = require('../assets/config/presentation/motion.json').cards;
     const metrics = { width: 174, height: 258, titleDrop: 50, titleHeight: 24 };
     const { width: w, height: h } = metrics;
     for (const [x, y] of [

@@ -1,0 +1,638 @@
+{
+  "version": 1,
+  "name": "ashen-labyrinth",
+  "colors": {
+    "canvas": "#18171c",
+    "paper": "#232127",
+    "paperShade": "#2c2930",
+    "paperSelected": "#382c21",
+    "ink": "#f4ebd9",
+    "muted": "#b5ada4",
+    "line": "#a68b65",
+    "lineSoft": "#6b5a46",
+    "ochre": "#d9ba82",
+    "olive": "#9dad97",
+    "brown": "#8f6f52",
+    "danger": "#d88a7c",
+    "disabled": "#201f24"
+  },
+  "paintedControls": {
+    "normal": "#f4ebd9",
+    "hover": "#fff5e0",
+    "focus": "#fff5e0",
+    "pressed": "#d8c4a3",
+    "disabled": "#8c847c",
+    "ink": "#2b221a"
+  },
+  "button": {
+    "height": 48,
+    "compactHeight": 38,
+    "largeHeight": 54,
+    "paddingX": 16,
+    "fontSize": 18,
+    "lineWidth": 1.15,
+    "pressOffset": 2,
+    "pressScale": 0.99,
+    "pressDuration": 0.09,
+    "focusLine": "#ebd09c",
+    "disabledFill": "#201f24",
+    "disabledLine": "#4d4746",
+    "disabledText": "#a8a098",
+    "variants": {
+      "primary": {
+        "fill": "#382c21",
+        "hover": "#4b3a2b",
+        "pressed": "#2c221a",
+        "line": "#d9ba82",
+        "activeLine": "#f2d59e",
+        "text": "#f7eedb"
+      },
+      "secondary": {
+        "fill": "#232127",
+        "hover": "#312d33",
+        "pressed": "#1b1a1f",
+        "line": "#8c765a",
+        "activeLine": "#d4b47e",
+        "text": "#eae1d3"
+      },
+      "quiet": {
+        "fill": "#1d1c21",
+        "hover": "#2e2926",
+        "pressed": "#25211f",
+        "line": "#615447",
+        "activeLine": "#c4a574",
+        "text": "#dfd6c7"
+      },
+      "danger": {
+        "fill": "#3b2223",
+        "hover": "#502d2e",
+        "pressed": "#2d1a1b",
+        "line": "#ab6b60",
+        "activeLine": "#e29989",
+        "text": "#f6e5df"
+      }
+    },
+    "darkDisabledFill": "#201f24",
+    "darkDisabledLine": "#4d4746",
+    "darkDisabledText": "#a8a098",
+    "darkQuietHover": "#322b26",
+    "darkQuietPressed": "#27221e",
+    "darkFocusLine": "#ebd09c",
+    "darkQuietText": "#dfd6c7"
+  },
+  "card": {
+    "width": 224,
+    "height": 340,
+    "padding": 14,
+    "radius": 8,
+    "lineWidth": 1.2,
+    "titleSize": 20.5,
+    "bodySize": 14.5,
+    "smallSize": 11.4,
+    "hoverLift": 10,
+    "hoverScale": 1.02,
+    "readingLift": 120,
+    "typeText": "#b8a28a",
+    "stockText": "#efe6d8",
+    "stock": "#f2edf6",
+    "rules": {
+      "paper": "#252328",
+      "ink": "#e4dcd0",
+      "muted": "#b2aaa2",
+      "danger": "#d88a7c",
+      "accent": "#d9ba82"
+    },
+    "descriptionSize": 13.2,
+    "statusSize": 11,
+    "compactTitle": 17.5,
+    "compactBody": 13.4,
+    "compactType": 10.4,
+    "compactDescription": 12.2,
+    "compactStatus": 9.5
+  },
+  "panel": {
+    "padding": 28,
+    "margin": 20,
+    "gap": 14,
+    "buttonHeight": 50,
+    "titleSize": 27,
+    "bodySize": 18,
+    "lineHeight": 30,
+    "subtitleSize": 14,
+    "lineWidth": 1.1,
+    "backdrop": "#111015",
+    "backdropAlpha": 196
+  },
+  "hud": {
+    "height": 76,
+    "buttonHeight": 42,
+    "labelSize": 13,
+    "valueSize": 23,
+    "hintSize": 12,
+    "warning": "#e1af79",
+    "wideMin": 1180,
+    "compactMin": 820,
+    "narrowHeight": 112,
+    "floatingButtonHeight": 50
+  },
+  "layers": {
+    "SuitCards": {
+      "spades": "#91A7BE",
+      "diamonds": "#D59455",
+      "clubs": "#80A697",
+      "hearts": "#CD7978",
+      "neutral": "#9E9C96"
+    },
+    "SuitConsole": {
+      "ivory": "#f4ebd9",
+      "pale": "#b5ada4",
+      "gold": "#d9ba82",
+      "activePlate": "#403226f8",
+      "idlePlate": "#1c1a20ee",
+      "activeTrim": "#f2d59efc",
+      "idleTrim": "#ac9068e0",
+      "activeRing": "#e8cc9884",
+      "idleRing": "#7e684e62",
+      "selectedFace": "#7e582e",
+      "litFace": "#343941",
+      "idleFace": "#151a24",
+      "litBorder": "#cbbc99",
+      "idleBorder": "#525560",
+      "litIcon": "#e1caa2",
+      "idleIcon": "#828795",
+      "shadow": "#070a129b"
+    },
+    "DepartureFolio": {
+      "cream": "#f4ebd9",
+      "brass": "#e3c18c",
+      "dim": "#b6b9c4",
+      "selectedBorder": "#e2be869c",
+      "idleBorder": "#c3b9a744",
+      "tint": "#e0b87b1d",
+      "unavailable": "#dc927e"
+    },
+    "CardHoverTooltip": {
+      "createBoxLabelShadowColor": "#06050aa0",
+      "createBoxTitle": "#f1e9dc",
+      "createBoxMeta": "#b5aea6",
+      "createBoxStatus": "#a39e99",
+      "createBoxBody": "#e2dbd0",
+      "layoutBoxesMetaColor": "#a8a29c",
+      "layoutBoxesTitleColor": "#f2eadc",
+      "layoutBoxesTitleColor2": "#eadec8",
+      "layoutBoxesStatusColor": "#e3c07c",
+      "layoutBoxesBodyColor": "#d2ccc4",
+      "drawQuietBoxGFillColor": "#00000094",
+      "drawQuietBoxGFillColor2": "#1c1b22f8",
+      "drawQuietBoxGStrokeColor": "#a898829e"
+    },
+    "CardPresentation": {
+      "common": "#bcb4ab",
+      "rare": "#96b8ce",
+      "scarce": "#d6ba78",
+      "normalText": "#b6aaa0ff",
+      "blockedText": "#d88a7cff",
+      "title": "#f4ebd9",
+      "supplyDescription": "#968e88",
+      "description": "#dad2c8",
+      "showModelArtworkColor": "#9e929eff",
+      "updateConditionGemSpriteColor": "#afaab6ff",
+      "updateConditionGemSpriteColor2": "#d6c4aeff",
+      "updateCostFlameCostSealSpriteColor": "#8a8690ff",
+      "updateCostFlameCostSealSpriteColor2": "#ffe0b5ff",
+      "layoutPaintedFacePanelInnerLine": "#62506a",
+      "layoutPaintedFaceTitleLabelOutlineColor": "#08060c82",
+      "layoutPaintedFaceTitleLabelShadowColor": "#040308f5",
+      "layoutCostSealCostLabelOutlineColor": "#18100cdc",
+      "keyword": "#dfd0bc",
+      "showKeywordsPpFill": "#140f1bd4",
+      "showKeywordsPpLine": "#9c8260a5",
+      "showKeywordsPpInnerLine": "#00000000",
+      "applyAppearanceRimTint": "#aca2aeff",
+      "applyAppearanceRimTint2": "#eeb09aff",
+      "applyAppearanceRimTint3": "#fff0c6ff",
+      "applyAppearanceRimTint4": "#fff0ceff",
+      "applyAppearanceRimTint5": "#f8ecd4ff",
+      "applyAppearanceSideTabSpriteColor": "#b4aeb8ff",
+      "rage": "#b44f45",
+      "applyAppearancePanelFill": "#C9DECA",
+      "applyAppearancePanelFill2": "#D8D3C0",
+      "applyAppearancePanelLine": "#333941",
+      "applyAppearanceCostLabelColor": "#a4a0ac",
+      "applyAppearanceCostLabelColor2": "#f0b89e",
+      "applyAppearanceCostLabelColor3": "#f5ecc8"
+    },
+    "BattleControls": {
+      "shadow": "#0b070f",
+      "capacity": "#eddabb",
+      "trim": "#f5efe6",
+      "inlay": "#a58560",
+      "edgeLight": "#dfbd87",
+      "edgeShade": "#755233",
+      "emptyPile": "#aaa1a6",
+      "numberStroke": "#1a110fea",
+      "numberAlert": "#ffd3ad",
+      "markerFill": "#ffbb92"
+    },
+    "InventoryRowPresentation": {
+      "refreshStatusLabelColor": "#8c5547",
+      "refreshStatusLabelColor2": "#4c5d3d",
+      "refreshStatusLabelColor3": "#555d47"
+    },
+    "SupplyBagLayout": {
+      "layoutSupplyBagGridFillColor": "#202026",
+      "layoutSupplyBagGridFillColor2": "#2c241d",
+      "layoutSupplyBagGridStrokeColor": "#59534d",
+      "layoutSupplyBagGridStrokeColor2": "#8a704f"
+    },
+    "SupplyBagPanel": {
+      "moveHighlightStrokeColor": "#f2a294",
+      "moveHighlightStrokeColor2": "#f7d18b"
+    },
+    "SupplyCardFace": {
+      "showNameLabelColor": "#f4ebd9",
+      "showNameLabelOutlineColor": "#08060c82",
+      "showValueLabelColor": "#e2dad0",
+      "showIllustrationColor": "#9c919dff",
+      "showMarkSpriteColor": "#a8a2aaff",
+      "showWeightColor": "#9b95a0",
+      "showWeightColor2": "#f8eed9",
+      "showWeightOutlineColor": "#18100cdc",
+      "showWeightShadowColor": "#0a070edc",
+      "showDescriptionColor": "#aea69e",
+      "showStatusColor": "#d88a7c"
+    },
+    "CampAtmosphere": {
+      "ink": "#ffbc6e00",
+      "light": "#e1ebff00",
+      "glowActive": "#ffeebd",
+      "glowRest": "#e5c082",
+      "background": "#141621",
+      "textActive": "#fff8dd",
+      "textRest": "#f8eedb",
+      "outline": "#080e1ebc",
+      "shadow": "#060b18f1"
+    },
+    "SceneAtmosphere": {
+      "drawDustColors": "#dbc79d12",
+      "drawDustColors2": "#dbc79d16",
+      "drawDustColors3": "#dbc79d1a",
+      "drawDustColors4": "#dbc79d1e"
+    },
+    "TideResonance": {
+      "markInkStrokeColor": "#64eee0ff",
+      "ringImpactInkStrokeColor": "#f3f2cef0"
+    },
+    "MapPointPresentation": {
+      "availableFill": "#795139ff",
+      "visitedFill": "#424b3bff",
+      "lockedFill": "#3c3337ff",
+      "availableOutline": "#efb56fff",
+      "normalOutline": "#66534fff"
+    },
+    "ParchmentOnionMap": {
+      "makeLabelLabelShadowColor": "#080d12",
+      "refreshFillFillColor": "#10151a",
+      "drawScrollSurfaceFallbackFillColor": "#d9c39b",
+      "drawScrollSurfaceFallbackFillColor2": "#e2ceaa",
+      "drawDashedTrailGStrokeColor": "#e49f88",
+      "drawDashedTrailGStrokeColor2": "#edd086",
+      "drawDashedTrailGStrokeColor3": "#9a3e34",
+      "drawDashedTrailGStrokeColor4": "#5b432d",
+      "drawHandBrushedRingGStrokeColor": "#4b3824",
+      "drawBoardSp": "#ffffff",
+      "drawBoardSp2": "#fff3d4",
+      "drawBoardColor": "#fff4bf",
+      "drawBoardSp3": "#ece0cb",
+      "drawGateDangerPillOvFillColor": "#b8403c",
+      "drawGateDangerPillOvFillColor2": "#3a8b78",
+      "drawGateDangerPillOvStrokeColor": "#f6ded0",
+      "drawGateDangerPillOvStrokeColor2": "#daf2eb",
+      "drawGateDangerPillLbl": "#fffaf0",
+      "placeRiftBeaconColor": "#9ce0eb",
+      "placeRiftBeaconLbl": "#e9fcff",
+      "placeRiftBeaconOutlineColor": "#132630",
+      "placeFramelessNodeColor": "#f3e3bf",
+      "placeFramelessNodeTint": "#f2e8d4",
+      "placeFramelessNodeTint2": "#cbb89b",
+      "drawZoomControlsBgFillColor": "#e4d0a8",
+      "drawZoomControlsBgStrokeColor": "#6c5131",
+      "drawZoomControlsGFillColor": "#d3bc91",
+      "drawZoomControlsGStrokeColor": "#7c5e3a",
+      "drawZoomControlsMakeZoomBtn": "#2b1b0c",
+      "drawZoomControlsThisZoomReadoutLabel": "#332211",
+      "drawLegendTitle": "#2e1f12",
+      "drawLegendGfxStrokeColor": "#755837",
+      "drawLegendLbl": "#2f2012",
+      "drawExitBarFill": "#6e2624",
+      "drawExitBarBorder": "#e8b878",
+      "drawExitBarText": "#fff3dc",
+      "drawExitBarFill2": "#1b3f4a",
+      "drawExitBarBorder2": "#8fd7e4",
+      "drawExitBarText2": "#e6fbff",
+      "drawExitBarFill3": "#4a3520",
+      "drawExitBarBorder3": "#cfa96c",
+      "drawExitBarText3": "#fff0d2",
+      "drawExitBarGfxFillColor": "#080b0e",
+      "drawGatePopupBgFillColor": "#1c130a",
+      "drawGatePopupBgFillColor2": "#e5d1ac",
+      "drawGatePopupBgStrokeColor": "#523a20",
+      "drawGatePopupBgStrokeColor2": "#8c6b43",
+      "drawGatePopupTitle": "#2e1d0f",
+      "drawGatePopupSummary": "#473321",
+      "drawGatePopupWarning": "#8f2926",
+      "drawGatePopupWarning2": "#2d6859",
+      "drawGatePopupCgFillColor": "#7a2b27",
+      "drawGatePopupCgFillColor2": "#3e695c",
+      "drawGatePopupCgStrokeColor": "#e0a972",
+      "drawGatePopupCgStrokeColor2": "#96cfc0",
+      "drawGatePopupColor": "#fff4dc",
+      "drawGatePopupXgFillColor": "#d2bc93",
+      "drawGatePopupXgStrokeColor": "#6e5334",
+      "drawGatePopupColor2": "#3b2817",
+      "sheetShadow": "#1a120c69"
+    },
+    "RouteMap": {
+      "drawPathsGFillColor": "#e8c99d",
+      "drawPathsGFillColor2": "#776a72",
+      "drawPathsGFillColor3": "#b8a593",
+      "drawPathsGFillColor4": "#586e4b",
+      "drawPathsGFillColor5": "#bab8a1",
+      "drawPathsGFillColor6": "#816e4c",
+      "drawPathsGFillColor7": "#8b9177",
+      "drawTideLinesGStrokeColor": "#456b683b",
+      "routeLabel": "#fbe5b3",
+      "routeOutline": "#271913"
+    },
+    "RoutePoint": {
+      "drawGlyphColor": "#ffffff",
+      "drawGlyphColor2": "#bcb3ae",
+      "drawGlyphColor3": "#817880",
+      "drawGlyphColor4": "#e1cfb7",
+      "drawInk": "#6f5a34",
+      "drawInk2": "#9c8799",
+      "drawGStrokeColor": "#a48a53",
+      "drawGStrokeColor2": "#858c70",
+      "drawGFillColor": "#c7b47f",
+      "drawGFillColor2": "#b8bba2",
+      "drawPaper": "#cfbf98",
+      "drawPaper2": "#b9a6ba",
+      "drawColor": "#a4bab0",
+      "drawGFillColor3": "#826236",
+      "drawGFillColor4": "#61897d",
+      "drawColor2": "#aa947e",
+      "drawColor3": "#c2a16b",
+      "drawColor4": "#bca982",
+      "drawColor5": "#e2dac7",
+      "drawColor6": "#8c927a",
+      "drawGStrokeColor3": "#687651"
+    },
+    "TrailEngraving": {
+      "groundShadowGFillColor": "#302938",
+      "drawChoiceFocusColor": "#37252c",
+      "drawChoiceFocusColor2": "#ffe6c5",
+      "drawMapSocketColor": "#f6d7b9",
+      "drawChoiceImprintGFillColor": "#ffdfa2",
+      "drawChoiceImprintGFillColor2": "#382e36",
+      "drawChoiceImprintGStrokeColor": "#988775",
+      "drawChoiceImprintGStrokeColor2": "#edc88c",
+      "drawFootstepsGStrokeColor": "#514254",
+      "drawFootstepsGStrokeColor2": "#ddbc9e"
+    },
+    "ContactShadow": {
+      "tint": "#373a2fff"
+    },
+    "DeckStackGraphic": {
+      "setCountPaintedColor": "#e4dce0ff"
+    },
+    "FieldPanel": {
+      "fill": "#263128f8",
+      "line": "#58674fff",
+      "accent": "#bea069ff"
+    },
+    "PaperPanel": {
+      "fill": "#f2eadbff",
+      "line": "#6f6757ff",
+      "innerLine": "#b3a68e6e",
+      "redrawGStrokeColor": "#283238c3"
+    },
+    "SceneShade": {
+      "tint": "#23251fff"
+    },
+    "ShapeGraphic": {
+      "fill": "#302a31ff",
+      "outline": "#66534fff"
+    },
+    "CampSkillTree": {
+      "learned": "#efc27fff",
+      "open": "#e8d9c2ff",
+      "locked": "#ac9da0b0"
+    },
+    "CampTaskJournal": {
+      "drawSoundSealInk": "#963e28",
+      "drawSoundSealInk2": "#80513a",
+      "shadeBookmarkRibbonColor": "#ffffff",
+      "shadeBookmarkRibbonColor2": "#ebd1bc",
+      "shadeBookmarkCaptionColor": "#fff0cc",
+      "shadeBookmarkCaptionColor2": "#f5d7a4"
+    },
+    "CampWarehouse": {
+      "renderTicketColor": "#ffdb94",
+      "renderTicketColor2": "#f0ddc4"
+    },
+    "LabyrinthInterface": {
+      "installLabyrinthInterfaceLabelOutlineColor": "#121016e6",
+      "installLabyrinthInterfaceGraphFill": "#16151b"
+    },
+    "PlayerControls": {
+      "tipTextColor": "#f9ebd4ff",
+      "refreshNumberOutlineColor": "#3c3042ff",
+      "hintTipPaperFillColor": "#231c2af8",
+      "hintTipPaperStrokeColor": "#ad8b6fff"
+    },
+    "RecipeCardView": {
+      "ready": "#b8ddbb",
+      "partial": "#f5cc85",
+      "missing": "#ffaaa0",
+      "crafted": "#ffe29c",
+      "tint": "#ded1bd",
+      "tint2": "#c4cfd4",
+      "tint3": "#e4cfac",
+      "showQuantityColor": "#ffb8aa",
+      "showQuantityColor2": "#fff0ce"
+    },
+    "StatusBar": {
+      "danger": "#ff9991",
+      "health": "#f5e6db",
+      "save": "#cfb897",
+      "healthBar": "#dc9395",
+      "emptyBar": "#54444d",
+      "saveNormal": "#b2a592c6"
+    },
+    "TideBattleLayout": {
+      "showSymbolStrokeColor": "#6cddd3ff",
+      "showSymbolStrokeColor2": "#e2c98bff"
+    },
+    "UIProgress": {
+      "filledColor": "#8d9a79ff",
+      "emptyColor": "#66534fff"
+    },
+    "UIValue": {
+      "normalColor": "#ead5b4ff",
+      "alertColor": "#cc795cff",
+      "normalFill": "#354039ff",
+      "alertFill": "#542f31ff"
+    },
+    "drawBeam": {
+      "halo": "#b0aeb62a",
+      "mid": "#ceccd278",
+      "core": "#e4e2e0ca",
+      "head": "#e2e0de98",
+      "mote": "#d8d6d68a",
+      "ripple": "#ceccd260"
+    },
+    "discardBeam": {
+      "halo": "#4a485240",
+      "mid": "#76747e7e",
+      "core": "#9e9ca4c2",
+      "head": "#98969e8a",
+      "mote": "#8a889084",
+      "ripple": "#8886905c"
+    },
+    "reshuffleBeam": {
+      "halo": "#54525c38",
+      "mid": "#84828c76",
+      "core": "#b0aeb6ba",
+      "head": "#aaa8b082",
+      "mote": "#9a98a07c",
+      "ripple": "#9c9aa258"
+    },
+    "arrow": {
+      "shadow": "#120f16c3",
+      "spine": "#c6baa23e",
+      "body": "#d4c6aee0",
+      "core": "#f2eadae4",
+      "reticle": "#d4c6aea0"
+    },
+    "lock": {
+      "shadow": "#1a0a0ed7",
+      "spine": "#d862486c",
+      "body": "#e05c44f2",
+      "core": "#fac286f4",
+      "reticle": "#ec7654e8"
+    },
+    "ShoulderBattle": {
+      "edgeTint": "#1a1a1a"
+    },
+    "RewardScreenPresenter": {
+      "plateTint": "#cdced9"
+    },
+    "CampInstruments": {
+      "ribbonNight": "#cac1b5",
+      "ribbonDay": "#ffedc9"
+    },
+    "BattleRelicBar": {
+      "shadow": "#06050a48",
+      "activeRing": "#f4d698d2",
+      "idleRing": "#e0ba76a5"
+    },
+    "CampClassSelection": {
+      "gold": "#e6c18c",
+      "divider": "#e6c18ca0",
+      "veil": "#040710bf",
+      "background": "#101625",
+      "mutedMarker": "#757477",
+      "emptySlot": "#1d222d",
+      "filledSlot": "#4d5867",
+      "outline": "#9d9fa8",
+      "wash": "#05091130"
+    },
+    "CampfirePanel": {
+      "deskFill": "#211f26f9",
+      "deskLine": "#ac8f65f6",
+      "deskInner": "#705c4496",
+      "veil": "#0e0d11b8"
+    },
+    "EnemyIntent": {
+      "mechanic": "#f5dfb7",
+      "conditions": "#ffc9b1",
+      "hintFill": "#1c1a1ef9",
+      "hintLine": "#ac865dcf",
+      "hintInner": "#8c6c4c50",
+      "amountOutline": "#141016f5",
+      "alert": "#fcecd0",
+      "detail": "#f4ebd9",
+      "labelOutline": "#191518"
+    },
+    "ExpeditionBar": {
+      "ink": "#f4ebd9",
+      "brass": "#d9ba82",
+      "backing": "#0c101bf4",
+      "stroke": "#b7976aa0",
+      "healthWarning": "#ff9e8a"
+    },
+    "GateCampLayout": {
+      "caption": "#d9ba82",
+      "cog": "#f4ebd9",
+      "receiptStroke": "#0f1017dc"
+    },
+    "StatusBarBattle": {
+      "ivory": "#f4ebd9",
+      "brass": "#dabb8f",
+      "muted": "#867e77",
+      "active": "#ffdd9c"
+    }
+  },
+  "layout": {
+    "badgeX": 33,
+    "badgeY": 34,
+    "flameWidth": 82,
+    "weightWidth": 66,
+    "curtainDrop": 66.5,
+    "curtainWidth": 56,
+    "curtainHeight": 103,
+    "artHeight": 230,
+    "artOffset": 0,
+    "dividerY": 272.5,
+    "dividerWidth": 212,
+    "gemSize": 44,
+    "titleY": 236,
+    "typeY": 254.5,
+    "effectOffset": 0,
+    "detailOffset": 0
+  },
+  "pages": {
+    "pile": 3,
+    "choices": 3,
+    "recipes": 6,
+    "inventory": 6,
+    "columns": 5,
+    "shop": 3
+  },
+  "curtains": {
+    "attack": {
+      "brightness": 1.12,
+      "shadowOpacity": 0,
+      "shadowX": 0,
+      "shadowY": 0
+    },
+    "skill": {
+      "brightness": 1.06,
+      "shadowOpacity": 0,
+      "shadowX": 0,
+      "shadowY": 0
+    },
+    "weapon": {
+      "brightness": 1.07,
+      "shadowOpacity": 1,
+      "shadowX": 0,
+      "shadowY": 0
+    },
+    "supply": {
+      "brightness": 1.07,
+      "shadowOpacity": 1,
+      "shadowX": 0,
+      "shadowY": 0
+    }
+  }
+}

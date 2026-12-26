@@ -1,5 +1,5 @@
-import { _decorator, Component, director, game, ResolutionPolicy, screen, settings, SettingsCategory, Size, view } from 'cc';
-import { resolutionSize, type ResolutionId } from './DisplayResolution';
+import { _decorator, Component, director, game, ResolutionPolicy, screen, settings, SettingsCategory, Size, sys, view } from 'cc';
+import { framebufferSize, resolutionSize, type ResolutionId } from './DisplayResolution';
 const { ccclass, property } = _decorator;
 
 const DESIGN_WIDTH = 1440;
@@ -79,8 +79,12 @@ export class WebViewport extends Component {
         const canvas = game.canvas;
         if (!target || !canvas) return;
         const display = screen.windowSize;
-        const size = resolutionSize(this.selected) ?? display;
-        const width = Math.floor(size.width), height = Math.floor(size.height);
+        const { width, height } = framebufferSize(
+            this.selected,
+            display,
+            !sys.isMobile,
+            director.root?.device.capabilities.maxTextureSize || Number.POSITIVE_INFINITY
+        );
         if (!width || !height) return;
         if (target.width !== width || target.height !== height) target.resize(width, height);
         // A policy refresh can reset the canvas even when the swapchain size is unchanged.

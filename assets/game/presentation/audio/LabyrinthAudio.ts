@@ -1,4 +1,5 @@
-import sound from '../../core/content/sound.json';
+import directories from '../../../config/catalogs/media-directories.json';
+import sound from '../../../config/presentation/sound.json';
 import { assetManager, resources } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { dieClips, type DieRollAudio } from './DieRollAudio';
@@ -14,7 +15,7 @@ const clamp = (value: number, low: number, high: number) => Math.max(low, Math.m
 
 async function loadClip(context: AudioContext, clip: Clip): Promise<AudioBuffer> {
     const [name, extension] = files[clip].split('.');
-    const asset = resources.getInfoWithPath('audio/' + name);
+    const asset = resources.getInfoWithPath(directories.sound + '/' + name);
     if (!asset) throw new Error('Missing labyrinth audio: ' + name);
     const url = assetManager.utils.getUrlWithUuid(asset.uuid, { isNative: true, nativeExt: '.' + extension });
     const response = await fetch(url);

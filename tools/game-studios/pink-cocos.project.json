@@ -20,8 +20,11 @@
     "resources": "assets/resources",
     "buildConfig": "build-config.json",
     "buildOutput": "build/web-desktop",
-    "skeletalAnimations": "assets/resources/actors/spine08",
-    "bundledTables": "assets/game/core/content",
+    "skeletalAnimations": "assets/compatibility/actors/spine08",
+    "bundledTables": "assets/config/gameplay",
+    "presentationTables": "assets/config/presentation",
+    "textTables": "assets/config/text",
+    "resourceCatalogs": "assets/config/catalogs",
     "editableTables": "assets/resources/data"
   },
   "commands": {
@@ -81,6 +84,8 @@
     "New departures use a 60-node tree, free backtracking, regional gates, three rifts and a pass-through central boss. Challenge the boss explicitly. Older route saves remain resumable."
   ],
   "protectedPaths": [
+    "assets/config",
+    "assets/compatibility",
     "assets/game",
     "assets/animations",
     "assets/prefabs",

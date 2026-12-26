@@ -1,4 +1,4 @@
-import definitions from './starting-relics.json';
+import definitions from '../../../config/gameplay/starting-relics.json';
 import type { GameScenario } from './ScenarioTypes';
 import { freezeData } from './ImmutableData';
 import { isSuitScenario } from './SuitExpedition';

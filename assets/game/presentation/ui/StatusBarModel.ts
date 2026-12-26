@@ -1,7 +1,7 @@
-import chapter from '../../core/content/chapter.json';
+import chapter from '../../../config/gameplay/chapter.json';
 import type { SaveIndicator } from '../../application/RunPersistence';
-import limits from '../../core/content/limits.json';
-import { phrases } from '../../core/content/GameText';
+import limits from '../../../config/gameplay/limits.json';
+import { phrases } from '../InterfaceText';
 const say = phrases('StatusBarModel');
 export type StatusTone = 'normal' | 'warning' | 'danger';
 export interface StatusBarInput {

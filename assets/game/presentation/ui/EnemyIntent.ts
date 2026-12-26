@@ -1,3 +1,4 @@
+import { inkColor, pigment } from '../Palette';
 import { _decorator, Color, Component, Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import { applySerifFont } from '../cards/CardFaceAssets';
 import { encounterDescription, encounterIntent, encounterProgress } from '../../core/queries/EncounterQueries';
@@ -8,7 +9,7 @@ import { suitIncomingDamage } from '../../core/queries/SuitQueries';
 import type { EnemyView } from '../../core/state/EnemyState';
 import { UIValue } from './UIValue';
 import { battleFrame, battleLayer } from './BattleHudArt';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('EnemyIntent');
 const { ccclass, property } = _decorator;
 
@@ -36,8 +37,8 @@ export class EnemyIntent extends Component {
         if (scale > 1 && height / 2 - this.node.position.y - 53 * scale < 264) {
             this.maxWidth = Math.min(this.maxWidth, (x + width / 2 - 438) * 2 / scale);
         }
-        this.progress = this.line('Mechanic', 38, new Color(245, 223, 183));
-        this.conditions = this.line('Conditions', -38, new Color(255, 201, 177));
+        this.progress = this.line('Mechanic', 38, inkColor(pigment.EnemyIntent.mechanic));
+        this.conditions = this.line('Conditions', -38, inkColor(pigment.EnemyIntent.conditions));
         this.progress.node.active = false;
         this.conditions.node.active = false;
         const margin = width / 2 - 211 * scale;
@@ -52,9 +53,9 @@ export class EnemyIntent extends Component {
         badgeGraphics.enabled = false;
 
         const hintPlate = this.hint.getComponent(PaperPanel)!;
-        hintPlate.fill = new Color(28, 26, 30, 249);
-        hintPlate.line = new Color(172, 134, 93, 207);
-        hintPlate.innerLine = new Color(140, 108, 76, 80);
+        hintPlate.fill = inkColor(pigment.EnemyIntent.hintFill);
+        hintPlate.line = inkColor(pigment.EnemyIntent.hintLine);
+        hintPlate.innerLine = inkColor(pigment.EnemyIntent.hintInner);
         this.hint.getComponent(Graphics)!.enabled = true;
         hintPlate.enabled = true;
         hintPlate.redraw();
@@ -69,13 +70,13 @@ export class EnemyIntent extends Component {
         amount.horizontalAlign = Label.HorizontalAlign.CENTER;
         amount.isBold = true;
         amount.enableOutline = true;
-        amount.outlineColor = new Color(20, 16, 22, 245);
+        amount.outlineColor = inkColor(pigment.EnemyIntent.amountOutline);
         amount.outlineWidth = 2.0;
-        this.amount.alertColor = new Color(252, 236, 208);
+        this.amount.alertColor = inkColor(pigment.EnemyIntent.alert);
         const detail = this.description.getComponent(Label)!;
         applySerifFont(detail);
         detail.enableOutline = false;
-        detail.color = new Color(244, 235, 217);
+        detail.color = inkColor(pigment.EnemyIntent.detail);
     }
 
     private line(name: string, y: number, color: Color): Label {
@@ -92,7 +93,7 @@ export class EnemyIntent extends Component {
         label.lineHeight = 24;
         label.color = color;
         label.enableOutline = true;
-        label.outlineColor = new Color(25, 21, 24);
+        label.outlineColor = inkColor(pigment.EnemyIntent.labelOutline);
         label.outlineWidth = 1.45;
         label.overflow = Label.Overflow.SHRINK;
         label.enableWrapText = false;

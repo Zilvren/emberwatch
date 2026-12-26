@@ -4,43 +4,48 @@ import type {
     ParchmentMapViewModel as Model,
 } from './ExtractionMapViewModel';
 import { hex, makeLabel, makeNode, makeSprite } from './MapGraphics';
-import { placeGlyph, terraceFrame, type Glyph, type TerrainFilter } from './TerraceArt';
+import {
+    drawReachable,
+    placeGlyph,
+    terraceFrame,
+    type Landmark,
+    type TerrainFilter,
+} from './TerraceArt';
 import { mistPixels, type TerraceZone } from './TerraceLayout';
+import theme from '../../../config/presentation/terrace.json';
 
-const shade = '#0c1420';
-const point = (g: Graphics, x: number, y: number, r: number) => {
-    g.circle(x, y, r);
-    g.fill();
-};
+const { size, radius, offsetHero, risk, clearedAlpha } = theme.landmarks;
 
 function trail(g: Graphics, e: Edge) {
+    const styles = theme.routes;
+    const style = e.next ? styles.next : e.state === 'gate' ? styles.revealed : styles[e.state];
     const dx = e.x2 - e.x1,
-        dy = e.y2 - e.y1,
-        length = Math.hypot(dx, dy);
-    const hidden = e.state === 'fog',
-        walked = e.state === 'explored';
-    const span = length - e.fromMargin - e.toMargin;
-    if (span < 2) return;
-    const step = hidden ? 12 : 10;
-    const count = Math.max(1, Math.floor(span / step));
-    if (e.next || walked) {
-        g.strokeColor = hex(e.next ? '#f1c26a' : '#b6c6ca', e.next ? 112 : 58);
-        g.lineWidth = e.next ? 11 : 5;
-        g.moveTo(e.x1 + (dx * e.fromMargin) / length, e.y1 + (dy * e.fromMargin) / length);
-        g.lineTo(e.x2 - (dx * e.toMargin) / length, e.y2 - (dy * e.toMargin) / length);
+        dy = e.y2 - e.y1;
+    const length = Math.hypot(dx, dy);
+    if (!length) return;
+
+    // Leave room for the action ring. On short links give up padding before losing the dash.
+    const from = e.next ? Math.max(e.fromMargin, 32) : e.fromMargin;
+    const to = e.next ? Math.max(e.toMargin, 32) : e.toMargin;
+    const fit = Math.max(0, Math.min(1, (length - style.dash) / (from + to)));
+    const span = length - (from + to) * fit;
+    const count = Math.max(1, Math.round((span + style.gap) / (style.dash + style.gap)));
+    const dash = (span - (count - 1) * style.gap) / count;
+
+    // Redistribute any remainder evenly. A clipped last segment would look like a dot.
+    const stroke = (color: string, alpha: number, width: number) => {
+        g.strokeColor = hex(color, alpha);
+        g.lineWidth = width;
+        for (let i = 0; i < count; i++) {
+            const a = (from * fit + i * (dash + style.gap)) / length;
+            const b = a + dash / length;
+            g.moveTo(e.x1 + a * dx, e.y1 + a * dy);
+            g.lineTo(e.x1 + b * dx, e.y1 + b * dy);
+        }
         g.stroke();
-    }
-    const radius = e.next ? 3.5 : hidden ? 2.45 : 2.8;
-    const tint = hidden ? '#a3b7cd' : walked ? '#b7d8d8' : e.next ? '#ffda83' : '#f7e9c5';
-    for (let i = 0; i < count; i++) {
-        const t = (e.fromMargin + ((i + 0.5) * span) / count) / length;
-        const x = e.x1 + t * dx,
-            y = e.y1 + t * dy;
-        g.fillColor = hex(shade, hidden ? 190 : 242);
-        point(g, x, y, radius + 1.3);
-        g.fillColor = hex(tint, hidden ? 178 : 255);
-        point(g, x, y, radius);
-    }
+    };
+    stroke(styles.shadow, Math.round(style.alpha * 0.65), style.width + 2 * styles.shadowWidth);
+    stroke(style.tint, style.alpha, style.width);
 }
 
 // One reusable mask per map view, independent of the terrain texture and icon atlas.
@@ -81,28 +86,24 @@ export class TerraceMist {
     }
 }
 
-function halo(g: Graphics, x: number, y: number, r: number, tint: string) {
-    for (let i = 11; i > 0; i--) {
-        g.fillColor = hex(tint, 3 + (11 - i) * 2);
-        point(g, x, y, (r * i) / 11);
-    }
-}
-function reachable(g: Graphics, x: number, y: number, r: number) {
-    halo(g, x, y, r * 1.55, '#fac15a');
-    g.lineWidth = 5;
-    g.strokeColor = hex('#231c19', 205);
-    g.circle(x, y, r);
-    g.stroke();
-    g.lineWidth = 2.6;
-    g.strokeColor = hex('#ffda85');
-    g.circle(x, y, r);
-    g.stroke();
-    g.fillColor = hex('#ffe3a4');
-    g.moveTo(x - 6, y + r + 9);
-    g.lineTo(x, y + r + 2);
-    g.lineTo(x + 6, y + r + 9);
-    g.close();
-    g.fill();
+function groundLight(
+    ground: Node,
+    kind: 'contact' | 'ice' | 'ember' | 'moon',
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    alpha = 255
+) {
+    const light = makeSprite(
+        ground,
+        kind,
+        terraceFrame(kind),
+        width,
+        height,
+        hex('#ffffff', alpha)
+    );
+    light.node.setPosition(x, y);
 }
 
 /** All world elements are children of the same camera. Unknown rooms share an anonymous mark. */
@@ -128,78 +129,111 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
         }
     }
     const trails = makeNode(parent, 'Routes').addComponent(Graphics);
-    const glows = makeNode(parent, 'Light').addComponent(Graphics);
+    trails.lineCap = Graphics.LineCap.BUTT;
+    const ground = makeNode(parent, 'Light');
     const sprites = makeNode(parent, 'Landmarks');
+    const focus = makeNode(parent, 'Available').addComponent(Graphics);
     const tags = makeNode(parent, 'ZoneLabels');
     for (const edge of m.edges) {
         if (edge.state === 'gate') {
             // One actual edge with a visible leg and a dimmed extension past the lock.
             const x = (edge.x1 + edge.x2) / 2,
                 y = (edge.y1 + edge.y2) / 2;
-            trail(trails, { ...edge, x2: x, y2: y });
+            trail(trails, { ...edge, x2: x, y2: y, toMargin: 21 });
             trail(trails, {
                 ...edge,
                 x1: x,
                 y1: y,
-                fromMargin: 18,
-                toMargin: 9,
+                fromMargin: edge.next ? 29 : 21,
                 state: 'fog',
                 next: false,
             });
         } else trail(trails, edge);
     }
-    const glyph = (kind: Glyph, x: number, y: number, size: number, name: string, alpha = 255) => {
-        glows.fillColor = hex('#020816', 135);
-        glows.ellipse(x, y - size * 0.31, size * 0.42, size * 0.15);
-        glows.fill();
-        placeGlyph(sprites, kind, x, y, size, name, alpha);
+    const draw = (
+        kind: Landmark,
+        name: string,
+        x: number,
+        y: number,
+        available: boolean,
+        faded = false,
+        extent = size[kind]
+    ) => {
+        const alpha = faded ? clearedAlpha : 255;
+        const base = kind === 'chest' ? 0.27 : 0.36;
+        groundLight(
+            ground,
+            'contact',
+            x + extent * 0.065,
+            y - extent * base,
+            extent * 1.35,
+            extent * 0.44,
+            Math.round(alpha * 0.7)
+        );
+        if (!faded) {
+            if (kind === 'campfire') groundLight(ground, 'ember', x, y - 5, 86, 61);
+            if (kind === 'hero' || kind === 'rift')
+                groundLight(ground, 'ice', x, y - 3, extent * 1.57, extent * 1.37);
+            if (kind === 'boss' || available)
+                groundLight(ground, 'moon', x, y - 2, extent * 1.83, extent * 1.46);
+        }
+        if (available) {
+            const r =
+                kind === 'elite' || kind === 'gate' || kind === 'boss' || kind === 'rift'
+                    ? radius[kind]
+                    : radius.normal;
+            drawReachable(focus, x, y, r);
+        }
+        placeGlyph(sprites, kind, x, y, extent, name, alpha);
     };
     for (const n of m.nodes) {
         const { x, y, role } = n;
-        const boss = role === 'boss',
-            rift = role === 'rift';
-        if (!n.revealed && !boss && !rift) {
-            placeGlyph(sprites, 'hidden', x, y, 42, 'fog-' + n.id);
+        const landmark = role === 'boss' || role === 'rift';
+        if (!n.revealed && !landmark) {
+            placeGlyph(sprites, 'hidden', x, y, size.hidden, 'fog-' + n.id);
             continue;
         }
-        const size = boss ? 69 : rift ? 54 : role === 'elite' ? 47 : 40;
-        if (boss) halo(glows, x, y, 62, '#efbe65');
-        if (rift) halo(glows, x, y, 44, '#58efe8');
-        if (role === 'campfire' && !n.cleared) halo(glows, x, y, 38, '#ff9a43');
-        if (n.reachable) reachable(glows, x, y, size * 0.58 + 4);
-        if (!n.current || boss || rift) {
-            glyph(role, x, y, size, 'node-' + n.id, n.cleared && !boss && !rift ? 157 : 255);
+        if (!n.current || landmark) {
+            draw(role, 'node-' + n.id, x, y, n.reachable, n.cleared && !landmark);
         }
         if (n.current) {
-            const offset = boss || rift;
-            const px = x - (offset ? size * 0.55 : 0),
-                py = y - (offset ? size * 0.35 : 0);
-            halo(glows, px, py, 41, '#55cbcb');
-            glyph('hero', px, py, offset ? 43 : 57, 'hero-token');
+            // Keep the destination visible when standing at the boss or a rift.
+            const px = x + (landmark ? size[role] * offsetHero.x : 0);
+            const py = y + (landmark ? size[role] * offsetHero.y : 0);
+            draw(
+                'hero',
+                'hero-token',
+                px,
+                py,
+                false,
+                false,
+                landmark ? offsetHero.size : size.hero
+            );
         }
     }
     for (const gate of m.gates) {
         const { x, y } = gate;
-        if (gate.adjacent) reachable(glows, x, y, 25);
-        glyph('gate', x, y, 37, 'gate-' + gate.edgeId);
+        draw('gate', 'gate-' + gate.edgeId, x, y, gate.adjacent);
         if (gate.targetDanger === 'core') continue;
         const high = gate.targetDanger === 'high';
-        const tag = makeNode(tags, 'gate-tag-' + gate.edgeId, 44, 23);
+        const tag = makeNode(tags, 'gate-tag-' + gate.edgeId, 46, 23);
         tag.setPosition(x + gate.badgeDx, y + gate.badgeDy);
         const bg = tag.addComponent(Graphics);
-        bg.fillColor = hex(high ? '#922f31' : '#1b6560');
-        bg.roundRect(-22, -11, 44, 22, 4);
+        bg.fillColor = hex(risk.background, 196);
+        bg.roundRect(-21, -11, 42, 22, 5);
         bg.fill();
-        makeLabel(
+        // Rasterize above display size so labels stay crisp at maximum zoom.
+        const label = makeLabel(
             tag,
             'Risk',
             high ? '高危' : '低危',
-            15,
-            '#fff4e1',
-            42,
-            22,
+            64,
+            high ? risk.high : risk.low,
+            176,
+            92,
             Label.HorizontalAlign.CENTER,
             { bold: true }
         );
+        label.node.setScale(0.25, 0.25, 1);
     }
 }

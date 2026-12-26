@@ -10,7 +10,7 @@ from scipy.spatial import Delaunay
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'art-source/spine08/character-style-master.png'
-OUT = ROOT / 'assets/resources/actors/sketch08'
+OUT = ROOT / 'assets/compatibility/actors/sketch08'
 image = Image.open(SOURCE).convert('RGB')
 manifest = json.loads((OUT / 'motion-manifest.json').read_text(encoding='utf-8'))
 regions = {

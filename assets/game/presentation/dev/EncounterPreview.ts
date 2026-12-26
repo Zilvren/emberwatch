@@ -5,7 +5,7 @@ import { nodeDefinition } from '../../core/content/GameScenario';
 import { isBattleCard } from '../../core/content/CardCatalog';
 import { suitCard } from '../../core/content/SuitCards';
 import { createGameContent, fourSuitContent, type GameContent } from '../../core/content/ContentRegistry';
-import limits from '../../core/content/limits.json';
+import limits from '../../../config/gameplay/limits.json';
 
 /** A playtest may try any existing battle card without adding it to the shipped starter pool. */
 export function trialContent(kinds: readonly string[]): GameContent | undefined {

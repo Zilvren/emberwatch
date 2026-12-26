@@ -3,7 +3,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { CombatCard } from '../../core/RulesTypes';
 import { suitPileContext } from './SuitCardContext';
 import type { SuitFaceContext } from './SuitFace';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('BattlePileModel');
 
 export type BattlePile = 'draw-pile' | 'discard-pile';

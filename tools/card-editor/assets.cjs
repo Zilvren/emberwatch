@@ -1,6 +1,7 @@
 // Only expose art that has a native binding. The editor never accepts paths from a browser.
 const fs = require('node:fs');
 const path = require('node:path');
+const directories = require('../../assets/config/catalogs/media-directories.json');
 const assets = path.resolve(__dirname, '../../assets');
 const art = path.join(assets, 'ashen-labyrinth/interface');
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
@@ -46,9 +47,9 @@ function workshopAssets() {
             .map((item) => item.name)
             .sort();
     const media = {
-        sound: library('audio', /^[a-z0-9-]+\.(wav|ogg)$/),
-        rooms: library('art/battle-rooms', /^[a-z0-9-]+\.jpg$/),
-        icons: library('art/onion-map', /^[a-z0-9-]+\.png$/),
+        sound: library(directories.sound, /^[a-z0-9-]+\.(wav|ogg)$/),
+        rooms: library(directories.rooms, /^[a-z0-9-]+\.jpg$/),
+        icons: library(directories.icons, /^[a-z0-9-]+\.png$/),
     };
     return {
         atlas: {

@@ -1,7 +1,7 @@
 import { canChallengeBossAtCurrentNode, canExtractAtCurrentNode, isNodeCleared, isSectorRevealed } from '../queries/ExplorationQueries';
 import { CardSet } from '../content/ContentRegistry';
-import rewardTable from '../content/rewards.json';
-import limits from '../content/limits.json';
+import rewardTable from '../../../config/gameplay/rewards.json';
+import limits from '../../../config/gameplay/limits.json';
 import { ASHEN_LABYRINTH_SCENARIO, currentNodeId, hasId, nodeDefinition, nodeTitle, playerMaxHealth } from '../content/GameScenario';
 import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, generateAshenLabyrinthMap, nextMapNodes } from '../content/ExpeditionMap';
 import {

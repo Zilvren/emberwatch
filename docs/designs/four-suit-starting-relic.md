@@ -10,7 +10,7 @@
 
 ## 数据和界面
 
-- `assets/game/core/content/starting-relics.json` 定义职业出生遗物的稳定 ID、名称和说明。`StartingRelics.ts` 根据职业所属场景返回不可变的遗物定义，`SurvivalGame.startingRelics` 和 `GameReadModel` 暴露只读所有权。存档中的职业场景身份能够恢复固有遗物。战斗组合根通过四面骰遗物的持有状态提供 `usesSuits` 端口，掷骰和当令结算仍由原职业战斗系统执行。
+- `assets/config/gameplay/starting-relics.json` 定义职业出生遗物的稳定 ID、名称和说明。`StartingRelics.ts` 根据职业所属场景返回不可变的遗物定义，`SurvivalGame.startingRelics` 和 `GameReadModel` 暴露只读所有权。存档中的职业场景身份能够恢复固有遗物。战斗组合根通过四面骰遗物的持有状态提供 `usesSuits` 端口，掷骰和当令结算仍由原职业战斗系统执行。
 - `EntrySelection.ts` 在出发页展示自带的四面骰和独立的随行遗物槽。`BattleRelicBar.ts` 将职业遗物排在随行遗物之前，四面骰图标随当前真实骰面切换，悬停显示名称、当前花色和机制说明。
 - 图标使用用户当前选择的 A、R3、P5、03 深刻实心骰面，与手牌共用材质和照明。`docs/designs/ui/hand-hd/d4/solid/bake-relic.cjs` 从原三维模型生成透明的四面图集，显式运行 `bake.cjs` 时会同步更新手牌和遗物美术。`starting-relic-art.json` 定义图集尺寸、边距和花色顺序，`StartingRelicArt.ts` 负责原生 SpriteFrame 加载。资产为 `assets/resources/art/starting-die-relic.png`。
 
@@ -20,7 +20,7 @@
 
 参考两款 2026 年游戏公开预告中约 3～4 秒的投掷片段。[Dice A Million](https://store.steampowered.com/app/3430340/Dice_A_Million/) 的 Release Trailer 展示骰子从手中抛出，落地后沿出手方向继续运动。[Dice With Death](https://store.steampowered.com/app/3435260/Dice_With_Death/) 的 Gameplay Trailer 展示翻滚时的远近变化和停稳后的读数。本项目使用自己的四面骰模型。
 
-- `assets/game/core/content/starting-relic-art.json` 管理图集及节奏。玩家确认增加短蓄力、渐弱的铜骰落地声和揭晓前的留静。骰子在屏幕正中央显现，下沉 8 个设计像素、转动 16°，耗时 0.14 秒，随后原地上抛至中心上方 108 个设计像素。离手 0.375 秒后首次触地，翻滚约 0.83 秒，停稳 0.16 秒。黑色花色用 0.22 秒转正，停留 0.22 秒后用 0.16 秒淡出。演出共约 2.10 秒，完成后开放出牌。
+- `assets/config/presentation/starting-relic-art.json` 管理图集及节奏。玩家确认增加短蓄力、渐弱的铜骰落地声和揭晓前的留静。骰子在屏幕正中央显现，下沉 8 个设计像素、转动 16°，耗时 0.14 秒，随后原地上抛至中心上方 108 个设计像素。离手 0.375 秒后首次触地，翻滚约 0.83 秒，停稳 0.16 秒。黑色花色用 0.22 秒转正，停留 0.22 秒后用 0.16 秒淡出。演出共约 2.10 秒，完成后开放出牌。
 - `RelicDieRoll.ts` 按动画第 15、26、34、39 帧依次调用 `DieRollAudio.ts` 的触地接口。四段原创单声道 PCM 音效位于 `assets/resources/audio/die-*.wav`，结合衰减共振、石面瞬态和短反射。Web 的 `LabyrinthAudio.ts` 和原生端的 `NativeGameAudio.ts` 共用 `sound.json` 的录音和音量，未预热完成时跳过该次碰撞，避免晚到。末次触地后战斗配乐用 0.12 秒淡到零，花色开始显现时用 0.36 秒恢复。音乐时间轴继续播放，保留原有抽弃牌声。录音和配乐淡变时间可在卡牌编辑器的声音页调整。
 - [带声音的实机视频](../../output/designs/ui/starting-relic/turn-die.mp4) 录自 Web Desktop 种子 1 第二回合，1440 × 900，60 fps。本次五张牌在蓄力时开始飞入，最后一声抽牌比第一次触地早约 0.22 秒。四次触地各对应一次碰撞声。小窗口静默期间开启减少动态效果，配乐回到原音量。原生端完成类型检查，未实机试听。听感待玩家确认。
 - `GameRenderer.ts` 和 `RelicDieRoll.ts` 按战斗画布中心和本回合已结算的骰面播放。相同花色也会投掷。图案用手牌的原始闭合花色路径，正面为黑色，试用 01 窄切边，仅朝向左上方的边缘有中性反光。图案先与骰面凹槽对齐，随后放大转正，避免两个花色错位重叠。[三档切边对照](../../output/designs/ui/starting-relic/stamp-variants.png)。正面停稳时同步遗物栏。存档恢复、回合内转骰和减少动态效果沿用直接显示。

@@ -5,7 +5,7 @@
 - 项目：The end
 - 日期：2026-12-20（Asia/Shanghai）
 - 状态：代码与 Web 构建已实装并通过自动化验证；最终视觉观感待玩家试玩确认
-- 关联路径：`assets/ashen-labyrinth/interface/theme.json`、`assets/game/presentation/primitives/PaperPanel.ts`、`assets/game/presentation/ui/ButtonPresentation.ts`、`LabyrinthInterface.ts`、`GateCampLayout.ts`、`ExpeditionBar.ts`、`SuitConsole.ts`、`CampfirePanel.ts`、`EntrySelection.ts`、`assets/game/presentation/effects/CampAtmosphere.ts`、`tests/button-style.test.cjs`
+- 关联路径：`assets/config/presentation/theme.json`、`assets/game/presentation/primitives/PaperPanel.ts`、`assets/game/presentation/ui/ButtonPresentation.ts`、`LabyrinthInterface.ts`、`GateCampLayout.ts`、`ExpeditionBar.ts`、`SuitConsole.ts`、`CampfirePanel.ts`、`EntrySelection.ts`、`assets/game/presentation/effects/CampAtmosphere.ts`、`tests/button-style.test.cjs`
 
 按用户「先把 UI 都统一美术风格」的指令，消除项目中跨版本遗留的多套异构 UI（早期扁平土黄块黑体按钮、紫灰底面板、浅灰紫厚石框贴图 `field-tablet.png` / `turn-plaque.png`、三套不同顶栏与三套不同返回按钮），全量收敛至**定稿手牌模板（`hand-template-final.png`）与战斗 `BattleRail` / `BattleControls` 同族语言**：
 
@@ -19,7 +19,7 @@
 - 项目：The end
 - 日期：2026-12-20（Asia/Shanghai）
 - 状态：草案待选（仅交付评审图与离线对照页，未改动 `assets/` 原生场景、代码与运行贴图）
-- 关联路径：`docs/designs/ui/camp-palette/`；确认后将对应更新 `assets/ashen-labyrinth/interface/starlit-*.png`、`assets/game/presentation/ui/GateCampLayout.ts`、`assets/game/presentation/effects/CampAtmosphere.ts` 与 `assets/ashen-labyrinth/interface/theme.json`
+- 关联路径：`docs/designs/ui/camp-palette/`；确认后将对应更新 `assets/ashen-labyrinth/interface/starlit-*.png`、`assets/game/presentation/ui/GateCampLayout.ts`、`assets/game/presentation/effects/CampAtmosphere.ts` 与 `assets/config/presentation/theme.json`
 
 用户要求整屏统一重定主界面配色（含外墙与星空、方尖碑与近景物件受光、顶栏与五个六角入口标牌）并多出几版对照。本轮锁定已确认的 `D1` 外墙、`1＋` 门高构图及整屏明度基准（平均明度控制在 `0.258–0.263`，与 `00` 现稿 `0.2605` 持平，单独隔离色相与冷暖关系），保留 `00` 现稿作对照，提供 `A–F` 六组整屏配色方案及纯景底图：
 

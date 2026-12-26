@@ -1,4 +1,4 @@
-import limits from './content/limits.json';
+import limits from '../../config/gameplay/limits.json';
 import { CardKind } from './content/CardTypes';
 import type { FistMove } from './content/CardTypes';
 import type { SuitBattleState } from './state/SuitState';

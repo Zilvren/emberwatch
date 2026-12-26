@@ -1,11 +1,13 @@
 """Isolated release checks. Never write to the checked-out game atlas."""
 import hashlib
 import json
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +23,9 @@ class PaintingRelease(unittest.TestCase):
         self.root = Path(tmp.name)
         for folder in (SOURCE, RUNTIME):
             shutil.copytree(ROOT / folder, self.root / folder)
+        atlas = Path('assets/config/catalogs/card-atlases.json')
+        (self.root / atlas).parent.mkdir(parents=True)
+        shutil.copy2(ROOT / atlas, self.root / atlas)
         (self.root / TOOL).parent.mkdir()
         shutil.copy2(ROOT / TOOL, self.root / TOOL)
 
@@ -54,6 +59,20 @@ class PaintingRelease(unittest.TestCase):
         self.assertIn("Unapproved", self.bake().stderr)
         self.assertEqual(before, self.snapshot())
 
+    def test_interrupted_png_write_keeps_runtime_files_intact(self):
+        baker = runpy.run_path(str(self.root / TOOL))
+        approved = baker["approved_sources"]()
+        before = self.snapshot()
+
+        def interrupted(_image, filename, *args, **kwargs):
+            Path(filename).write_bytes(b'incomplete png')
+            raise OSError('interrupted encode')
+
+        with patch('PIL.Image.Image.save', interrupted):
+            with self.assertRaisesRegex(OSError, 'interrupted encode'):
+                baker['bake_sheet']('alchemy', approved)
+        self.assertEqual(before, self.snapshot())
+
     def test_rebake_is_repeatable(self):
         for _ in range(2):
             result = self.bake()
@@ -63,7 +82,9 @@ class PaintingRelease(unittest.TestCase):
                 first = current
             else:
                 self.assertEqual(first, current)
-        for name in ("foundation.png", "alchemy.png"):
+        for name in first:
+            if not name.endswith(".png"):
+                continue
             self.assertEqual((ROOT / RUNTIME / name).read_bytes(), (self.root / RUNTIME / name).read_bytes())
 
 

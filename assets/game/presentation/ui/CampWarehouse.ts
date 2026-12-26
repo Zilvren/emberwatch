@@ -1,4 +1,4 @@
-import artwork from '../../core/content/artwork.json';
+import artwork from '../../../config/presentation/artwork.json';
 import { pigment } from '../Palette';
 import { _decorator, Color, Component, instantiate, Label, Node, Prefab, Sprite, SpriteAtlas, SpriteFrame, UITransform } from 'cc';
 import { campRelic } from '../../core/content/GateCamp';
@@ -8,7 +8,7 @@ import { SelectableCard } from '../cards/SelectableCard';
 import { ButtonAction } from './ButtonAction';
 import type { warehousePage, WarehouseTab } from './CampViewModel';
 import { place, placeDetail, placeLedges, placePager, roomLayout, shelfSlots } from './CampRoomLayout';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('CampWarehouse');
 const { ccclass, property } = _decorator;
 

@@ -1,6 +1,8 @@
+import { inkColor, pigment } from '../Palette';
 import { CampAtmosphere } from '../effects/CampAtmosphere';
+import campArt from '../../../config/presentation/camp-presentation.json';
 import { campFraming } from './CampFraming';
-import { Color, Graphics, Label, Node, Sprite, UITransform } from 'cc';
+import { Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from './ButtonAction';
 import { place } from './CampRoomLayout';
@@ -30,9 +32,9 @@ export class GateCampLayout {
         text.fontSize = 18;
         text.lineHeight = 25;
         text.fontFamily = '"Noto Serif SC","STSong","SimSun",serif';
-        text.color = new Color(217, 186, 130);
+        text.color = inkColor(pigment.GateCampLayout.caption);
         const cog = this.header.getChildByName('settings')!.addComponent(Graphics);
-        cog.strokeColor = new Color(244, 235, 217);
+        cog.strokeColor = inkColor(pigment.GateCampLayout.cog);
         cog.lineWidth = 2;
         for (let i = 0; i < 32; i++) {
             const angle = ((i + 0.5) * Math.PI) / 16;
@@ -75,11 +77,23 @@ export class GateCampLayout {
                 : this.sky[frame.format];
         this.painting.sizeMode = Sprite.SizeMode.CUSTOM;
         place(this.painting.node, 0, 0, frame.width, frame.height);
+        this.sky.setPainting(this.painting, frame.format === 'landscape', night);
         this.sky.stars = night ? frame.stars : [];
         place(this.sky.journalAnchor!, frame.book.x, frame.book.y);
         place(this.sky.node, 0, 0, width, height);
         for (const { node, sign } of this.stations) {
-            const box = frame.station(node.name, sign.getComponent(UITransform)!.width);
+            const labels=campArt.instruments.labels;
+            const [font,span]=labels[node.name as keyof typeof labels];
+            const caption=node.getComponent(ButtonAction)!.caption!;
+            const wide=frame.format==='landscape';
+            const prominent=wide && node.name==='camp-gate';
+            const sw=wide?span:38+24*caption.string.length;
+            caption.fontSize=wide?font:22;
+            caption.lineHeight=caption.fontSize+6;
+            caption.spacingX=prominent?2.5:0;
+            sign.getComponent(UITransform)!.setContentSize(sw,prominent?46:38);
+            caption.getComponent(UITransform)!.setContentSize(sw-(wide?12:16),prominent?38:32);
+            const box = frame.station(node.name, sw);
             place(node, box.x, box.y, box.width, box.height);
             place(sign, box.tag.x, box.tag.y);
             sign.setScale(frame.signScale, frame.signScale, 1);
@@ -94,7 +108,7 @@ export class GateCampLayout {
         const small = widthInBar < 880;
         this.receipt.enableOutline = true;
         this.receipt.outlineWidth = 2;
-        this.receipt.outlineColor = new Color(15, 16, 23, 220);
+        this.receipt.outlineColor = inkColor(pigment.GateCampLayout.receiptStroke);
         place(this.receipt.node, 0, small ? -42 : 0, Math.min(660, widthInBar - 36), 36);
     }
 }

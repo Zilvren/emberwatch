@@ -17,6 +17,89 @@ function sample(seed) {
     };
 }
 const { mistPixels } = from('presentation/map/TerraceLayout');
+const { expeditionPainting, EXPEDITION_PAINTINGS, surfaceBattleTitle } = from('presentation/IllustrationCatalog');
+
+test('M3 encounters and rewards use the same painted terrain, including both shorelines', () => {
+    for (const [seed, id, expected] of [
+        [17, 'b0-n6', 'surface'],
+        [17, 'b2-n12', 'slate-shelf'],
+        [17, 'b3-n9', '雾松北湖'],
+        [2, 'b1-n10', 'reed-bank'],
+        [2, 'b1-n11', '月白石滩'],
+        [2, 'b0-n5', '风过花坡'],
+        [2, 'b2-n1', '夹岩隘口'],
+        [2, 'b0-n0', '环台石阶'],
+    ]) {
+        const game = sample(seed);
+        const ext = game.extractionMap;
+        assert.ok(ext.map.nodes.some(n => n.id === id && n.role === 'monster'));
+        ext.currentNodeId = ext.activeNode = id;
+        game.phase = 'battle';
+        assert.equal(expeditionPainting(game), expected);
+        game.phase = 'rewards';
+        assert.equal(expeditionPainting(JSON.parse(JSON.stringify(game))), expected);
+        ext.currentNodeId = ext.activeNode = ext.map.bossNodeId;
+        assert.equal(expeditionPainting(game), '星辉台顶');
+    }
+});
+
+test('one M3 floor reaches every surface painting without changing saved coordinates', () => {
+    const game = sample(2);
+    const ext = game.extractionMap;
+    const before = JSON.stringify(ext.map);
+    const found = new Set();
+    for (const node of ext.map.nodes) {
+        if (!['monster', 'elite', 'boss'].includes(node.role)) continue;
+        ext.currentNodeId = node.id;
+        found.add(expeditionPainting(game));
+    }
+    assert.deepEqual(found, new Set(EXPEDITION_PAINTINGS.filter(id => id !== 'depths')));
+    assert.equal(found.size, 9);
+    assert.equal(JSON.stringify(ext.map), before);
+});
+
+test('surface reward titles follow the same location without renaming non-combat rooms', () => {
+    const game = sample(2);
+    const ext = game.extractionMap;
+    const aliases = {surface: '林间空地', 'slate-shelf': '断崖草甸', 'reed-bank': '星辉湖岸'};
+    for (const node of ext.map.nodes) {
+        ext.currentNodeId = node.id;
+        const name = expeditionPainting(game);
+        const combat = ['monster', 'elite', 'boss'].includes(node.role);
+        assert.equal(surfaceBattleTitle(game, node.id), combat ? aliases[name] ?? name : undefined);
+        assert.equal(surfaceBattleTitle(game, 'other'), undefined);
+    }
+    ext.stage = 2;
+    ext.currentNodeId = ext.map.bossNodeId;
+    assert.equal(surfaceBattleTitle(game, ext.currentNodeId), undefined);
+});
+
+test('terrain follows coordinates independently of node IDs, with forest and underground fallbacks', () => {
+    const node = { id: 'same-node', x: 0, y: 0 };
+    const ext = { stage: 1, currentNodeId: node.id, map: { nodes: [node] } };
+    // Saved coordinates are centered, with positive Y pointing north.
+    for (const [x, y, painting] of [
+        [-0.60, 0.78, '雾松北湖'],
+        [0.64, -0.80, 'reed-bank'],
+        [0.68, -0.68, '月白石滩'],
+        [-0.45, -0.45, '风过花坡'],
+        [0.01, -0.36, '环台石阶'],
+        [0.22, 0.45, '夹岩隘口'],
+        [0.52, 0.70, 'slate-shelf'],
+        [-0.74, 0.27, 'slate-shelf'],
+        [-0.68, -0.32, 'surface'],
+        [0, 0, '星辉台顶'],
+    ]) {
+        Object.assign(node, { x, y });
+        assert.equal(expeditionPainting({ extractionMap: ext }), painting);
+    }
+    ext.stage = 2;
+    node.x = 0.52;
+    node.y = 0.70;
+    assert.equal(expeditionPainting({ extractionMap: ext }), 'depths');
+    assert.equal(expeditionPainting({ expeditionMap: { stage: 2 } }), 'depths');
+    assert.equal(expeditionPainting({}), 'surface');
+});
 
 function cell(view, zone, p) {
     const x = Math.floor((0.5 + (0.5 * p.x) / view.worldHalfWidth) * zone.columns);
@@ -55,6 +138,28 @@ test('M3 shows the entire tree through fog without allowing direct movement acro
     assert.equal(clear.edges.length, 59);
     assert.ok(clear.edges.every((e) => e.state !== 'fog' && e.state !== 'gate'));
     assert.deepEqual(clear.zones, view.zones);
+});
+
+test('fog routes leave room for public landmarks without giving away hidden encounters', () => {
+    const game = sample(17);
+    const view = buildParchmentMapView(game, '', 1440, 900);
+    const at = (x, y) => view.nodes.find(n => n.x === x && n.y === y);
+    const hidden = new Set();
+    const landmarks = new Set();
+    for (const e of view.edges) {
+        for (const [node, margin] of [
+            [at(e.x1, e.y1), e.fromMargin],
+            [at(e.x2, e.y2), e.toMargin],
+        ]) {
+            if (node.revealed) continue;
+            if (node.role === 'boss' || node.role === 'rift') {
+                assert.ok(margin >= (node.role === 'boss' ? 35 : 27));
+                landmarks.add(node.role);
+            } else hidden.add(margin);
+        }
+    }
+    assert.deepEqual(landmarks, new Set(['boss', 'rift']));
+    assert.equal(hidden.size, 1);
 });
 
 test('M3 uses rose only for hidden high-value sectors, keeps known ground clear and avoids the lakes', () => {

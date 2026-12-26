@@ -1,5 +1,5 @@
 import type { GameReadModel } from '../../core/GameReadModel';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('ShelterSummaryModel');
 
 /** Display projections for the persistent shelter, return loot and warehouse exchange. */

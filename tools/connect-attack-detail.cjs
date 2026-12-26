@@ -3,11 +3,11 @@ const fs = require('node:fs'),
     path = require('node:path');
 const N = require('./native-assets.cjs'),
     { root, read, asset } = N;
-const file = 'assets/resources/actors/sketch08/survivor-attack-detail.json',
+const file = 'assets/compatibility/actors/sketch08/survivor-attack-detail.json',
     data = read(file);
 for (const frame of data.frames) {
     const atlas = frame.image.replace('.png', '.plist'),
-        meta = read('assets/resources/actors/sketch08/' + atlas + '.meta');
+        meta = read('assets/compatibility/actors/sketch08/' + atlas + '.meta');
     const imported = Object.values(meta.subMetas ?? {}).find((m) => m.name === frame.name);
     if (!meta.imported || !imported?.uuid)
         throw Error('Import through Pink before connecting: ' + frame.name);

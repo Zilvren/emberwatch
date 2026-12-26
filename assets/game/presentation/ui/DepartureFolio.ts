@@ -1,17 +1,28 @@
-import { Color, Graphics, Label, Node, Sprite, UITransform } from 'cc';
+import { inkColor, pigment } from '../Palette';
+import { Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ENTRY_TIERS, ENTRY_TIER_IDS, type EntryTierId } from '../../core/content/EntryTiers';
 import { RELIC_SLOT_COUNT, type CampRelicId } from '../../core/content/GateCamp';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 import { place } from './CampRoomLayout';
 import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
-import type { EntrySelection } from './EntrySelection';
+
+// Only the controls drawn by the folio belong to this contract.
+interface DeparturePanel {
+    readonly node: Node;
+    readonly choices: readonly ButtonAction[];
+    readonly confirm: ButtonAction | null;
+    readonly close: ButtonAction | null;
+    readonly relicLoadout: Node | null;
+    readonly relicChoices: readonly ButtonAction[];
+    readonly relicEffect: Label | null;
+}
 
 const say = phrases('EntrySelection');
-const cream = new Color(244, 235, 217);
-const brass = new Color(227, 193, 140);
-const dim = new Color(182, 185, 196);
+const cream = inkColor(pigment.DepartureFolio.cream);
+const brass = inkColor(pigment.DepartureFolio.brass);
+const dim = inkColor(pigment.DepartureFolio.dim);
 const serif = '"Noto Serif SC","STSong","SimSun",serif';
 const left = Label.HorizontalAlign.LEFT;
 const right = Label.HorizontalAlign.RIGHT;
@@ -65,11 +76,11 @@ function control(button: ButtonAction, x: number, y: number, w: number, h: numbe
 
 function mark(g: Graphics, selected: boolean, w: number, h: number): void {
     const x = -w / 2;
-    g.fillColor = selected ? new Color(226, 190, 134, 156) : new Color(195, 185, 167, 68);
+    g.fillColor = selected ? inkColor(pigment.DepartureFolio.selectedBorder) : inkColor(pigment.DepartureFolio.idleBorder);
     g.rect(x, -h / 2, w, 1.5);
     g.fill();
     if (!selected) return;
-    g.fillColor = new Color(224, 184, 123, 29);
+    g.fillColor = inkColor(pigment.DepartureFolio.tint);
     g.rect(x, -h / 2 + 2, w, h - 3);
     g.fill();
     g.fillColor = brass;
@@ -96,7 +107,7 @@ export class DepartureFolio {
     private height = 900;
     private readonly hover = new Map<ButtonPresentation, Label>();
 
-    constructor(private readonly panel: EntrySelection) {}
+    constructor(private readonly panel: DeparturePanel) {}
 
     fit(width: number, height: number): void {
         this.width = width;
@@ -183,7 +194,7 @@ export class DepartureFolio {
                 0,
                 114,
                 23,
-                b.enabled ? tone : new Color(220, 146, 126),
+                b.enabled ? tone : inkColor(pigment.DepartureFolio.unavailable),
                 Label.HorizontalAlign.CENTER
             );
             ink(b.node, 'Budget', budgets[i], 112, 0, 150, 23, tone, right);

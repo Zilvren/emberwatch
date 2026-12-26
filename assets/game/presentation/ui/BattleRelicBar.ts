@@ -1,9 +1,10 @@
-import artwork from '../../core/content/artwork.json';
+import { inkColor, pigment } from '../Palette';
+import artwork from '../../../config/presentation/artwork.json';
 import { campRelic, type CampRelic } from '../../core/content/GateCamp';
 import type { StartingRelic } from '../../core/content/StartingRelics';
 import type { Suit } from '../../core/content/SuitCards';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { Color, Graphics, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
+import { Graphics, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
 import { battleRelicBarLayout, type ShoulderWindow } from '../actors/ShoulderComposition';
 import { dispatchCardTooltip } from './UIEvents';
 import { startingRelicFrame } from './StartingRelicArt';
@@ -170,7 +171,7 @@ export class BattleRelicBar {
         const s = slot.shadow;
         s.clear();
         // Subtle translucent contact shadow only — keeps the relic bar fully transparent.
-        s.fillColor = new Color(6, 5, 10, 72);
+        s.fillColor = inkColor(pigment.BattleRelicBar.shadow);
         s.circle(0, -2, 20);
         s.fill();
 
@@ -178,8 +179,8 @@ export class BattleRelicBar {
         a.clear();
         if (slot.primed || slot.hovered) {
             a.strokeColor = slot.hovered
-                ? new Color(244, 214, 152, 210)
-                : new Color(224, 186, 118, 165);
+                ? inkColor(pigment.BattleRelicBar.activeRing)
+                : inkColor(pigment.BattleRelicBar.idleRing);
             a.lineWidth = slot.hovered ? 1.6 : 1.25;
             a.circle(0, 0, 22);
             a.stroke();

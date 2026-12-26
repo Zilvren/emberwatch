@@ -1,5 +1,5 @@
 import { FIST_TARGET_COUNT, type CardDefinition } from './CardTypes';
-import limits from './limits.json';
+import limits from '../../../config/gameplay/limits.json';
 import { phrases } from './GameText';
 import { gameValues, renderText, type Values } from './RuleText';
 

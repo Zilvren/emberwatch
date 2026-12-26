@@ -1,10 +1,10 @@
-import motion from '../../core/content/motion.json';
+import motion from '../../../config/presentation/motion.json';
 import { _decorator, Component, instantiate, Label, Node, Prefab } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from '../ui/ButtonAction';
 import { SelectableCard } from './SelectableCard';
 import { BattlePile, battlePileEntries, PILE_PAGE_SIZE } from './BattlePileModel';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('BattlePilePanel');
 const { ccclass, property } = _decorator;
 

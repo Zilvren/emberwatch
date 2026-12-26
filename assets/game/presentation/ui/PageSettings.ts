@@ -1,4 +1,4 @@
-import style from '../../../ashen-labyrinth/interface/theme.json';
+import style from '../../../config/presentation/theme.json';
 
 // Page sizes only affect presentation and navigation, never the number of rewards rolled.
 export const pageSizes = style.pages;

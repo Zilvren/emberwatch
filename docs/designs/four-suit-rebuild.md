@@ -47,15 +47,15 @@
 | 长廊狱主 / 悬盘圣像 / 巨钟铸师 | 3 | 104 / 98 / 104 | 第一层。逐步封手牌端点、持续熔炼、按敲钟顺序学习 |
 | 井底双声 / 白骨弈者 | 2 | 86 / 92 | 深层。针对格挡节奏、主动攻守走位成长 |
 
-剩余 5 套精英和 10 套首领保留在候选文档。没有把它们作为只换名字的敌人塞进遭遇池。旧回响体不再注册。战斗人物与怪物是原生场景内的二维无色白模图层，配合目标、动作、受击和阴影反馈。没有交付三维网格或角色终稿。地表用星夜外墙，地下用石廊。
+剩余 5 套精英和 10 套首领保留在候选文档。没有把它们作为只换名字的敌人塞进遭遇池。旧回响体不再注册。战斗人物与怪物是原生场景内的二维无色白模图层，配合目标、动作、受击和阴影反馈。没有交付三维网格或角色终稿。星辉高台的战斗和奖励按同一地图节点选取[林间、断崖或湖岸](art-bible.md)，地下沿用石廊。
 
 ## 修改与验证
 
 | 用途 | 文件或命令 |
 | --- | --- |
-| 基础与升级数据 | [four-suit-cards.json](../../assets/game/core/content/four-suit-cards.json)。一组数字依次为普通与升级。起手数量若为单个数字则为无花色，显式 `suit: null` 的奖励为无花色，其余奖励按原牌号对应的默认花色读取。 |
-| 数值、怪物及机制 | [suit-expedition.json](../../assets/game/core/content/suit-expedition.json)、[suit-enemies.json](../../assets/game/core/content/suit-enemies.json)、[suit-traits.json](../../assets/game/core/content/suit-traits.json) |
-| 体力、日常费用及技能 | [limits.json](../../assets/game/core/content/limits.json)、[camp.json](../../assets/game/core/content/camp.json)。紧急和低投入档另看四面骰探索表 |
+| 基础与升级数据 | [four-suit-cards.json](../../assets/config/gameplay/four-suit-cards.json)。一组数字依次为普通与升级。起手数量若为单个数字则为无花色，显式 `suit: null` 的奖励为无花色，其余奖励按原牌号对应的默认花色读取。 |
+| 数值、怪物及机制 | [suit-expedition.json](../../assets/config/gameplay/suit-expedition.json)、[suit-enemies.json](../../assets/config/gameplay/suit-enemies.json)、[suit-traits.json](../../assets/config/gameplay/suit-traits.json) |
+| 体力、日常费用及技能 | [limits.json](../../assets/config/gameplay/limits.json)、[camp.json](../../assets/config/gameplay/camp.json)。紧急和低投入档另看四面骰探索表 |
 | 玩法边界 | `assets/game/core/SurvivalGame.ts` 绑定模块端口。战斗经 `CombatRules`、`SuitBattleFlow`、`SuitCombat` 和 `EncounterEngine`。数据与状态层不依赖游戏引擎 |
 | 调参 | `npm run cards` 后在 [四面骰工坊](http://127.0.0.1:7460/four-suit) 调整。默认单牌试打为选定牌和五张基础牌，亦可选正式 12 张。试玩隔离，保存检查版本并备份。正式发布须重新导出 |
 | 构建与回归 | `npm run check:content`、`npm run check:architecture`、`npm run test:suits`、`npm run build:web`、`npm run test:suits:web`。游戏场景为 `assets/TheEnd.scene` |

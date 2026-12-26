@@ -5,7 +5,7 @@ import { SUITS, type Suit } from '../../core/content/SuitCards';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { CombatEvent } from '../../core/state/CombatEvents';
 import { dieResultFrame, dieRollClip, dieShadowFrame, startingRelicFrame } from './StartingRelicArt';
-import art from '../../core/content/starting-relic-art.json';
+import art from '../../../config/presentation/starting-relic-art.json';
 import type { DieRollAudio } from '../audio/DieRollAudio';
 
 const { ccclass } = _decorator;

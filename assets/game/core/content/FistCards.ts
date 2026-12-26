@@ -1,4 +1,4 @@
-import limits from './limits.json';
+import limits from '../../../config/gameplay/limits.json';
 import { phrases } from './GameText';
 import { FIST_MOVES, FINISHER_TIERS, SUPPORT_ACTIONS, type CardDefinition, type CardKind,
     type FistMove, type FistFinisher, type FistCard, type FistSupport, type FistTargetAction } from './CardTypes';

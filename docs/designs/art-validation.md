@@ -36,18 +36,18 @@
 <a id="region"></a>
 ## 3. 区域样板 · 星辉高台
 
-新区域按下表交付一组对应画面。星辉高台的自然环境画法已确认，横屏地图已接入，战场取景单独评审。
+新区域按下表交付一组对应画面。星辉高台采用 M3 俯视地图和 [A01 林间空地](#pine-hollow)战场画风，按节点地形选取[同层九处战场](#highland-battles)。
 
 | 项目 | M3 示例 | 验收动作 |
 | --- | --- | --- |
-| 位置与地貌 | [俯视原画](ui/map-redesign/fine-v1/m3-clean.jpg)与[越肩试配](../../output/designs/ui/battle-star-terrace/map-to-battle.jpg) | 收起界面后，能以环台、岩壁、林线或湖口辨认同一地点。尺度随镜头改变 |
+| 位置与地貌 | [俯视原画](ui/map-redesign/fine-v1/m3-clean.jpg)与[林下战场](../../assets/resources/art/shoulder/surface.png) | 收起界面后，能凭林线、岩坡、草甸受光和蓝雾辨认同一区域 |
 | 光色与空气 | 灰绿草甸、青灰断岩、蓝灰湖雾，中心草地受光、外围林线收暗 | 指出光向，检查阴影和接地。保持远近层次，避免 EF3 火盆反光进入草地 |
-| 取景 | [四版纯背景](../../output/designs/ui/battle-star-terrace/overview-art.jpg) / [双怪](../../output/designs/ui/battle-star-terrace/overview-battle.jpg) / [首领](../../output/designs/ui/battle-star-terrace/overview-boss.jpg) / [旧竖屏记录](../../output/designs/ui/battle-star-terrace/overview-phone.jpg) | 排查门框、岩台亮边和攻击提示重合，目标区和手牌不相互遮挡。失去识别地标时另审裁切 |
+| 取景 | [双怪](../../output/playwright/pine-hollow/duo.png) / [首领](../../output/playwright/pine-hollow/boss.png) / [手机横屏](../../output/playwright/pine-hollow/phone.png) | 检查松枝与攻击意图、月光与血条的交界，检查目标区和抬起的手牌是否相互遮挡 |
 | 同区扩展 | 事件、休息点与道具沿用同一地标、材料、光向和环境色 | 并排看地图、战斗及内页，确认切换后仍像同一区域。没有确认的地点不写成已建关卡 |
 
 ### 地图 UI 的验收场景
 
-- 在[带节点全图](../../output/designs/ui/map-redesign/fine-v1/m3-overview.png)和[局部](../../output/designs/ui/map-redesign/fine-v1/m3-local.png)分别指认自己、下一步、已走段、出口、威胁来源。用相同路径对照直线分段与珠点。观察路线是否误穿水面、压住图标或连接错误节点。
+- 在[带节点全图](../../output/designs/ui/map-redesign/fine-v1/m3-overview.png)和[局部](../../output/designs/ui/map-redesign/fine-v1/m3-local.png)分别指认自己、下一步、已走段、出口、威胁来源。在全局和近看两档辨认短划虚线，检查锁门两侧和迷雾中的线段。观察路线是否误穿水面、压住图标或连接错误节点。
 - 同一节点放到亮草、暗林和岩壁交界。先试无框和短投影，记录仍需暗托的位置。全图、局部和手机横屏都检查图形与实际触点是否对齐。静图只够判断视觉，触点须待可操作版本复核。
 - 分别检查可进高危、锁定低危、已揭示但不可达、未揭示区和只读查图。遮掉颜色后仍须分清锁与风险；不得用迷雾改变规则已经公开的信息。核对不同缩放、平移、返回和恢复存档时状态是否一致。
 
@@ -282,7 +282,7 @@ Web Desktop 构建后运行 `node docs/designs/ui/card-wave3a-live/capture.cjs`�
 
 [桌面](ui/battle-2d-review/desktop-full.jpg) · [横屏模拟](../../output/designs/ui/battle-2d-review/phone-full.jpg) · [动作对照](ui/battle-2d-review/index.html) · [离手附近](../../output/designs/ui/battle-2d-review/release.jpg)
 
-**接入。** 顶栏 B 已选。战斗场景由 `assets/game/presentation/ui/StatusBarBattle.ts` 读取 `assets/game/core/content/battle-hud.json` 的 `topFade`，原有图标和热区不动。Web Desktop 构建、资源检查、类型检查与战斗窗口和越肩布局的 15 项测试通过。构建后从根目录运行 `node docs/designs/ui/battle-2d-review/capture.cjs`，固定十张样牌，保留真实场景和原白模。1440 × 900 和 844 × 390 下星空延伸至上缘，右上图标可辨。仅检查该夜景，未做手机真机、明亮场景或全流程测试。
+**接入。** 顶栏 B 已选。战斗场景由 `assets/game/presentation/ui/StatusBarBattle.ts` 读取 `assets/config/presentation/battle-hud.json` 的 `topFade`，原有图标和热区不动。Web Desktop 构建、资源检查、类型检查与战斗窗口和越肩布局的 15 项测试通过。构建后从根目录运行 `node docs/designs/ui/battle-2d-review/capture.cjs`，固定十张样牌，保留真实场景和原白模。1440 × 900 和 844 × 390 下星空延伸至上缘，右上图标可辨。仅检查该夜景，未做手机真机、明亮场景或全流程测试。
 
 **历史资料。** 已移除旧求生者的三维整身 Blender 源文件和 GLB 及其元数据，清除 `assets/SurvivorToonReview.scene` 的模型绑定并停用预览组件。头部研究、深度参考、工具和二维资料保留。主战斗沿用 `WhiteboxActor.ts` 的二维精灵。
 
@@ -312,10 +312,270 @@ Web Desktop 构建后运行 `node docs/designs/ui/card-wave3a-live/capture.cjs`�
 
 ## 27. 星辉高台 4K 底图 · 2026-12-23
 
-**The end · 已接入，重绘细节待用户验收。** [无损底图](../../art-source/ashen-labyrinth/route-map/terrace-m3-4k.png)沿用 M3 的两处湖岸与中央岩台构图，局部草叶、树冠和岩层经过补画。见[生产规格](production-asset-spec.md)、[加载逻辑](../../assets/game/presentation/map/TerraceArt.ts)和[资源配置](../../assets/game/core/content/terrace.json)。原始 M3 与上一次采样优化的截图均保留。
+**The end · 已接入，重绘细节待用户验收。** [无损底图](../../art-source/ashen-labyrinth/route-map/terrace-m3-4k.png)沿用 M3 的两处湖岸与中央岩台构图，局部草叶、树冠和岩层经过补画。见[生产规格](production-asset-spec.md)、[加载逻辑](../../assets/game/presentation/map/TerraceArt.ts)和[资源配置](../../assets/config/presentation/terrace.json)。原始 M3 与上一次采样优化的截图均保留。
 
 [180% 同位置对照](ui/terrace-4k/index.html) · [连续迷雾](ui/terrace-4k/overview.jpg) · [全开雾检查](../../output/designs/ui/terrace-4k/revealed.jpg) · [模拟手机横屏](../../output/designs/ui/terrace-4k/phone.jpg)
 
 **观察。** 在种子 17、1440 × 900、180% 的相同镜头下，比较已启用原放大优化的 1344 × 756 版本与新图。左侧林缘、营火旁岩脊和草坡的细节可辨，路线与节点未移位。全揭示为隔离状态，首领在中央台地，两处湖面没有被路线穿过。高价值区保留淡红雾。
 
 **技术检查。** Web Desktop 构建、类型与资源检查及 15 项地图测试通过。导出包 JPG 与运行资源逐字节一致，Chrome 读到 3840 × 2160 的 GPU 纹理与 12 级 mipmap。核对营地出发、缩放、拖动、开门、地图点选和 844 × 390 模拟触控。模拟纹理上限 2048 时地图仅请求原图并载入 1344 × 756。相同模拟下既有技能树全景图宽 2172，触发独立的尺寸超限报错。未做手机真机或全流程回归。
+
+## 28. 手牌斜放文字采样 · 2026-12-23
+
+**The end · 已接入，视觉待用户验收。** 在 1440 × 900 的固定战斗中确认 4 倍 MSAA 已启用，卡面装饰图集已有线性 Mipmap，独立文字纹理原先只有一级且在常态缩小到约 45% 时产生笔画毛刺。[CardFaceAssets](../../assets/game/presentation/cards/CardFaceAssets.ts) 与 [CardPresentation](../../assets/game/presentation/cards/CardPresentation.ts) 为活动卡面文字配置线性 Mipmap，并对类型和正文增加 0.25 设计像素的同色笔画补偿。实际标题纹理从一级变为九级，字号、卡牌角度、布局、玩法数值不变。
+
+[修改前](../../output/playwright/hand-aa/before-hand.png) · [修改后](../../output/playwright/hand-aa/after-hand.png) · [十张手牌](../../output/playwright/hand-aa/ten-hand.png) · [模拟横屏](../../output/playwright/hand-aa/phone.png)。Web Desktop 构建与类型、资源检查通过。固定对局核对六张常态和十张混排文字纹理，隔离展示未改变对局状态。844 × 390、DPR 2 的模拟横屏渲染正常，禁用 WebGL 2 时保留单级线性采样。未执行整局回归与手机真机测试。局部补偿使正文略厚，视觉效果由用户确认。
+
+## 29. 桌面 1920 档超采样 · 2026-12-23
+
+**The end · 用户确认画质优先，已接入。** 同一 1920 × 1080 窗口、同一六张手牌、相同缩放与角度下比较原生 1920、1.5 倍及 2 倍内部渲染。字号和手牌区域不变。2 倍版本的细金线、画面边缘和文字笔画更清晰，用户确认桌面 1920 档默认采用两倍宽高内部渲染。实现见 [DisplayResolution](../../assets/game/presentation/platform/DisplayResolution.ts) 与 [WebViewport](../../assets/game/presentation/platform/WebViewport.ts)。
+
+[原 1920 实机](../../output/playwright/hand-sharpness/1920x1080-hand.png) · [1.5 倍试配](../../output/playwright/hand-sharpness/2880x1620-hand.png) · [新版 1920 实机](../../output/playwright/hand-sharpness/final-1920x1080-hand.png) · [1920 × 1200 实机](../../output/playwright/hand-sharpness/final-1920x1200-hand.png) · [设置页](../../output/playwright/hand-sharpness/settings-1920.png)。
+
+**技术验证。** Web Desktop 构建、类型和资源检查、三项分辨率逻辑测试通过。浏览器确认 1920 × 1080 显示对应实际 GPU 帧缓冲 3840 × 2160，1920 × 1200 对应 3840 × 2400。核对 1440 档切换回来和 1280 档保持原尺寸，手牌悬停命中目标、设置切换和返回战斗均正常，对局状态一致。两倍宽高意味着四倍渲染像素，用户选择优先画质。手机默认渲染策略保留；未做长期性能基准、整局或手机真机回归。
+
+## 30. 统一桌面超采样 · 2026-12-23
+
+**The end · 用户确认，已接入。** 将上述 1920 特例收口到全部桌面显示选项，统一尽量采用两倍宽高超采样，并按显示比例限制内部渲染尺寸为不超过 3840 × 2400。自动模式同样适用，移动端维持原策略。实现与上限集中在 [DisplayResolution](../../assets/game/presentation/platform/DisplayResolution.ts)。
+
+**技术验证。** 在 1440 × 900 浏览器窗口的隔离战斗中依次真实点选十个分辨率档位与自动模式，以实际 GPU 绘图缓冲、原生渲染窗口、Canvas 和设置页渲染尺寸交叉核对，全部通过。设置切换和返回战斗均正常，对局状态一致，未记录页面异常。[档位核对结果](../../output/playwright/desktop-render-quality/result.json) · [1280 档](../../output/playwright/desktop-render-quality/settings-1280x720.png) · [1440 档](../../output/playwright/desktop-render-quality/settings-1440x900.png)。Web Desktop 构建、类型、资源检查及三项分辨率逻辑测试通过；未做整局测试及长期性能基准。
+
+## 31. 星辉高台 · 湖岸与岩阶战场取景 · 2026-12-23
+
+**The end · 取景候选，已独立试配，待选。** [同帧对照页](ui/terrace-battleground/index.html)可切换[双怪](../../output/designs/ui/terrace-battleground/lineup-duo.jpg)、[首领](../../output/designs/ui/terrace-battleground/lineup-boss.jpg)、[模拟手机横屏](../../output/designs/ui/terrace-battleground/lineup-phone.jpg)和[纯背景](../../output/designs/ui/terrace-battleground/lineup-art.jpg)。从 [M3 地图](ui/map-redesign/fine-v1/m3-clean.jpg) 与 M3D 高台远眺出发，比较 A 岩阶下、B 隔湖望台、B+ 湾口草甸和 C 云海上沿。D 为取景旧稿，E 为游戏当前的 EF3。四幅候选原画各 1672 × 941。已发布场景与奖励页仍使用原资源，主角和怪物均沿用现有白模。
+
+**观察。** B 的水平湖岸穿过薄壳螺的头部。B+ 将水面收到左侧，右侧林线和草坡承担白模的背景，持牌手也落在较暗的草地上。C 的景深更大，雾带与触角靠得较近。沿用第 3 节白模局部明度抽查，在 1440 × 900 双怪图上测得 B 与 B+ 的薄壳螺轮廓明度差中位数分别为 16.0、24.0，探路犬分别为 26.8、34.8。白模数据只用于本次取景，正式上色另验。
+
+**复核。** [本地试玩入口脚本](ui/terrace-battleground/preview.cjs)加载现有 Pink Web Desktop 导出，使用种子 17 与关闭存档的战斗预览。运行 `node docs/designs/ui/terrace-battleground/preview.cjs` 后打开 `http://127.0.0.1:7462/play.html`，按 H 收放对照栏。运行同一命令附加 `--capture` 可重新出图。试配只替换战斗底图，关闭自然场景上的外墙浮雕与火盆材质。共核对 18 个画面，固定同组角色、意图、血条、点击区和手牌位置，切图前后对局状态一致。B+ 下用鼠标[拖牌瞄准](../../output/designs/ui/terrace-battleground/aim.png)、打出「打击」、结束回合和切换首领通过。手机使用 844 × 390 模拟横屏，未做手机真机和整局回归。
+
+评审原画位于 `output/designs/ui/terrace-battleground/`，文件名依次为 `ledge.png`、`lakeshore.png`、`cove.png`、`highpass.png` 和 `overlook.png`。需要恢复媒体时，从 `viking://~/resources/projects/the-end/designs/ui/terrace-battleground/` 取回同名文件。
+
+## 32. 星辉高台 · 从林间到崖岸 · 2026-12-23
+
+**The end · 取景和画法试稿，尚待选定。** [交互对照页](ui/terrace-close/index.html)将上一轮的 B+ 湾口草甸作为基线。第一组从地图的林地、断崖、湖岸各取一处，分别检查[双怪](../../output/designs/ui/terrace-close/view-duo.jpg)、[首领](../../output/designs/ui/terrace-close/view-boss.jpg)与[手机横屏](../../output/designs/ui/terrace-close/view-phone.jpg)。第二组在林地构图下比较[手绘、着色线、重墨和月隙修订](../../output/designs/ui/terrace-close/style-duo.jpg)。六张新背景原图均为 1672 × 941。保留现有角色、战斗界面与正式场景配置。
+
+**选稿建议。** 林间松枝从上方围住战场，纵深来自树干和岩坡之间的蓝雾。A01 的草纹清楚，A02 的大色面比较安静，A03 的重墨和亮草在缩小后容易吸引目光。A+ 月隙保留近景着色线，恢复部分草纹，把月光收向左边，为敌人脚下与血条留出暗部。其双怪同帧的薄壳螺与探路犬轮廓明度差中位数为 25.9、37.5，上轮 B+ 为 24.0、34.8，方法沿用第 3 节。A+ 上方树枝靠近悬盘圣像的意图数字，B 断崖草甸的天空在首领战中更适合承托冠轮、天平和意图图标。C 星辉湖岸从林下看向远处的环台，横屏实机上部分湖光会被主角挡住。以上只作为白模构图观察。
+
+**实机检查。** [试玩入口](ui/terrace-battleground/preview.cjs)增加 `--close` 参数。运行 `node docs/designs/ui/terrace-battleground/preview.cjs --close`，访问 `http://127.0.0.1:7463/play.html`。附加 `--capture` 可重拍。沿用项目当前 Web Desktop 导出和种子 17，关闭存档。三组共 21 帧，桌面双怪和首领分别使用 1440 × 900，手机横屏用 844 × 390 模拟。切换背景后对局、角色、意图、血条、点击区及手牌位置一致。实际在 A+ [拖牌瞄准](../../output/designs/ui/terrace-close/aim.png)并出牌，结束回合后切换 B 首领战通过。未验证手机真机与完整游戏流程。
+
+试稿随 `output/designs/ui/terrace-close/` 保存，归档在 `viking://~/resources/projects/the-end/designs/ui/terrace-close/`。原稿沿用上一轮 `terrace-battleground/cove.png`。场景清单见 [shots.json](ui/terrace-close/shots.json)。
+
+<a id="pine-hollow"></a>
+## 33. A01 林间空地 · 2026-12-23
+
+**The end · 用户已选原画，地表已接入。** [地表资源](../../assets/resources/art/shoulder/surface.png)与 A01 原图、Web Desktop 包内 PNG 逐字节一致。沿用原有导入尺寸和 UUID。[ShoulderBattle](../../assets/game/presentation/actors/ShoulderBattle.ts) 保留 03B 构图、白模受光和投影，底图使用原画月光。地表普通战、精英、首领及奖励页共用同一资源。地下石廊在隔离的层级切换检查中单独核对。
+
+[双怪](../../output/playwright/pine-hollow/duo.png) · [精英](../../output/playwright/pine-hollow/elite.png) · [首领](../../output/playwright/pine-hollow/boss.png) · [模拟手机横屏](../../output/playwright/pine-hollow/phone.png) · [瞄准](../../output/playwright/pine-hollow/aim.png) · [战后奖励](../../output/playwright/pine-hollow/victory.png)
+
+**核对结果。** 从普通 Web Desktop 入口以种子 17 启动无存档战斗。与选稿同帧对比，首领截图逐像素相同。双怪和 844 × 390 模拟横屏分别有 172、239 个像素不同，RGB 单通道最大差值均为 1。已验证拖牌、换回合、单怪胜利及奖励页。构建、资源与类型检查和 15 项布局测试通过。尚未验证手机真机或整局流程。
+
+<a id="terrace-terrain"></a>
+## 34. 星辉高台按地形选景 · 2026-12-24
+
+**The end · 分配规则已确认，三张原画已接入。** 断崖和岩坡用 [B 断崖草甸](../../assets/resources/art/shoulder/slate-shelf.png)，西北湖与东南湖附近用 [C 星辉湖岸](../../assets/resources/art/shoulder/reed-bank.png)，其余地表节点（含中央首领）用 A01。战斗与奖励页共用当前节点的取景。 [取景分布图](../../output/playwright/terrace-terrain/locations.jpg)为种子 2 的验收标记，游戏地图沿用原节点图标。数据来源为 [terrace.json](../../assets/config/presentation/terrace.json) 与 [IllustrationCatalog](../../assets/game/presentation/IllustrationCatalog.ts)。
+
+**核对结果。** 在隔离存档里从相邻节点进入战斗。种子 17 的 [b2-n12 断崖](../../output/playwright/terrace-terrain/cliff-battle.png) 与 [b3-n9 西北湖岸](../../output/playwright/terrace-terrain/north-lake-battle.png) 均在战斗中重新载入并打到奖励，再次载入仍用同一张图。[b0-n6 林间](../../output/playwright/terrace-terrain/forest-battle.png) 和种子 2 的 [b1-n11 东南湖岸](../../output/playwright/terrace-terrain/south-lake-battle.png) 分别检查了进场及加载对应奖励存档，后者用 844 × 390 模拟横屏触控。Web Desktop 构建、原生资源与类型检查、24 项专项测试通过。另跑架构检查，当前分支与 HEAD 均报告 EntrySelection 和 DepartureFolio 的既有源文件循环依赖。未做手机真机与整局回归。
+
+<a id="battle-actions"></a>
+## 35. 战斗操作区手绘试配 · 2026-12-24
+
+**The end · 候选，未接入正式包。** [评审说明](ui/battle-actions/README.md) · [带手牌对照](../../output/designs/ui/battle-actions/with-hand.png) · [控件放大](../../output/designs/ui/battle-actions/comparison.png) · [B 用尽体力](../../output/designs/ui/battle-actions/threshold-empty.png) · [模拟横屏](../../output/designs/ui/battle-actions/threshold-phone.png)。
+
+[隔离预览](ui/battle-actions/preview.cjs)在现有 Web Desktop 战斗里给 BattleControls 和 DeckStackGraphic 挂载候选图，数字、文字、牌堆动效和输入沿用游戏组件。以同一局比较现行版、石阶、林门、湖月。三组共用位置、尺寸和字级，空堆保留较暗的牌背，体力用完时火焰褪成灰色。
+
+**专项核对。** 1440 × 900 桌面下依次检查开局、出一张牌、用完三点体力和换回合，另查 844 × 390 模拟横屏开局。[20 组记录](../../output/designs/ui/battle-actions/checks.json)核对图集、读数、牌叠层数、点击范围和切换前后的游戏状态。B 另查两堆开关、按住移出取消、换回合与模拟横屏触控。未在真机上验证，未做整局回归。
+
+<a id="pine-wind"></a>
+## 36. A01 林间空地动态评审 · 2026-12-24
+
+**The end · 独立图层三档候选，隔离 Pink/Cocos 包，尚未定稿。** [制作与复现](ui/pine-wind/README.md) · [同时间点对照](ui/pine-wind/index.html) · [原图](../../output/designs/ui/pine-wind/still.png) · [分层静帧](../../output/designs/ui/pine-layers/林间空地.png) · [24 秒实机](../../output/designs/ui/pine-wind/breeze.mp4) · [核对记录](../../output/designs/ui/pine-wind/review.json)
+
+**独立绘制。** 先前的区域偏移会扭曲树隙天空，按原图颜色提取枝叶也受遮挡限制。当前候选重绘五个环境平面与六种松枝，十六簇松枝单独挂接。桌面 PSD 回读得到 1672 × 941、21 个图层。冻结光影和粒子，在初始角度两侧分别偏转 3.1°，三个取样区（天空、远树、主干）RGB 变化像素为零，两侧松枝都有变化。[枝梢特写](../../output/designs/ui/pine-wind/tips.mp4) · [前后对照](ui/pine-wind/tips.html)。
+
+**连续性。** 旧对照页会自动重播十秒录像，合辑每十秒切换版本。已关闭对照页自动回跳。B 档以种子 17 录制 720 帧，实机跨过第 10 秒与第 20 秒时环境时间连续，场景未切换。逐帧核对 24 秒视频未见切镜。A 与 C 各 300 帧，全部为 1440 × 900、30 帧每秒的无声画布录制。C 段用打击触发一次受击，体力从 3 变为 2。系统减少动态时还原 A01 原图。[844 × 390 模拟横屏](../../output/designs/ui/pine-wind/landscape.png)已检查触控切换和收起。未做手机真机性能验收或整局回归。
+
+<a id="terrace-breeze"></a>
+## 37. 断崖草甸与星辉湖岸 · 2026-12-24
+
+**The end · 微风强度已选，两张新动效在独立评审包内待审。** [制作说明](ui/terrace-breeze/README.md) · [对照页](ui/terrace-breeze/index.html) · [断崖草甸](../../output/designs/ui/terrace-breeze/cliff.mp4) · [星辉湖岸](../../output/designs/ui/terrace-breeze/lake.mp4) · [检查记录](../../output/designs/ui/terrace-breeze/checks.json)。
+
+两张各录 24 秒战斗和 12 秒空场，均为 1440 × 900、30 帧每秒。实机跨过第 10、20 秒时无计时回退或场景重建，对照页播完停住。冻结光影后分别检查岩壁、山脊、天空，以及湖岸、松果、天空，三处固定区域各为零变化像素。动叶区域有变化。另在同一场战斗切换两地并各出一张打击，体力依次为 3、2、1。系统减少动态时回退原画。已测 844 × 390 模拟横屏切换，未做真机性能测试与整局回归。
+
+断崖和湖岸的 PSD 分别回读到 24、19 个图层，包含固定底图和可独立移动的植物。湖面、雾、风与草叶明暗由游戏运行时渲染。
+
+<a id="camp-breeze"></a>
+## 38. 门外营地主界面微风 · 2026-12-24
+
+**The end · 已接入横屏主界面，视觉待审。** [实现与复现](ui/camp-breeze/README.md) · [昼夜对照](ui/camp-breeze/index.html) · [白天](../../output/designs/ui/camp-breeze/day.mp4) · [夜晚](../../output/designs/ui/camp-breeze/night.mp4) · [检查数据](../../output/designs/ui/camp-breeze/checks.json)。
+
+保留现行昼夜原图、标签和点击范围。白天加入云影与远鸟，夜晚保留星空。两版都有风动草叶、谷雾、湖面反光、方尖碑刻纹和门内雾气。工程构建、类型、数据和原生资源检查通过。1440 × 900 两段实机各 720 帧，经过第 10、20 秒，无环境时间回退或底图重载。对照页播完停住。
+
+两种光照均逐个悬停五个入口。桌面和 [844 × 390 模拟横屏](../../output/designs/ui/camp-breeze/landscape.png)分别打开并退出技能树、日志、遗物商店、仓库、选人界面与设置。验证系统减少动态效果、入口范围和进度一致性。未做手机真机性能测试或整局回归。
+
+<a id="style-review"></a>
+## 39. 横屏实机审美一致性评审 · 2026-12-24
+
+**The end · 观察与建议，未定稿。** [主流程对照](../../output/designs/ui/style-review/overview.jpg) · [三处断点](../../output/designs/ui/style-review/issues.jpg) · [24 张实机截图](../../output/designs/ui/style-review/index.html)。当前 Web Desktop 构建，1440 × 900。营地、选人、地图和地表取自隔离浏览器，种子 17。第二层取自种子 1 的首领出口测试存档。对照页包括预览遭遇和常规节点。未将独立动效试配当成主游戏实装，也未评定白模的最终上色。
+
+地表地图、林间战斗和奖励页的地形、光色与卡牌模板衔接良好。白天营地和月夜高台的明暗变化能区分整备与探索。选人、出发准备两页构图一致，职业剪影、灰色临时背景与环境绘制完成度不同，见 `assets/config/presentation/camp-presentation.json`。战斗白模同属临时资产。
+
+- 营地称「遗物商店」，店内为「守门人商店」。白天圆拱门与商店背后的星夜平顶门冲突，日志素描另有尖拱和城垛。建议先统一入口名称、建筑轮廓和窗外时段，保留店内绒布、灯光与日志纸面。参见 `tools/author-gate-camp.cjs`。
+- 第二层地图继续使用星辉高台草甸，进入房间后切到石廊。建议在第二层俯视图中引入石廊地标，保留节点与连线规则。参见 `assets/game/presentation/map/ExtractionMapViewModel.ts` 和 `assets/game/presentation/IllustrationCatalog.ts`。
+- 抽牌堆与休息点撤离共用向光阶梯图。建议保留现有卡背，给撤离独立轮廓。参见 `tools/battle-hud-art.cjs` 和 `tools/author-rest-site.cjs`。地图与战斗的牌组、背包图标也应共用同一轮廓。
+- 现行美术规范第 1 节认可日间湖景、林线和草坡，第 5 节仍有旧的星空、禁树描述。复核采用最新营地主画面，建议单独清理旧条款。
+
+<a id="battle-breeze"></a>
+## 40. 主游戏地表战斗微风 · 2026-12-25
+
+**The end · 三处地表已接入，替代第 36、37 节仅供独立评审的状态。** [林间空地](../../output/playwright/battle-breeze/forest.mp4) · [断崖草甸](../../output/playwright/battle-breeze/cliff.mp4) · [星辉湖岸](../../output/playwright/battle-breeze/lake.mp4) · [手机横屏模拟](../../output/playwright/battle-breeze/south-lake-phone.png)。
+
+使用普通 Web Desktop 入口。新局从营地出发，经过发现和林间战斗。另用隔离的相邻节点测试存档，实际点击地图节点进入战斗。种子 17 的 b0-n6、b2-n12、b3-n9 分别加载 16、23、18 簇植物。三段主游戏录屏均为 1440 × 900、30 帧每秒、24 秒无声画面，包含实际出牌、换回合和战斗奖励。动效时间经过第 10、20 秒未回退，战斗与奖励页沿用同一组图层，领奖后回地图释放。林间与湖岸检查战斗读档，湖岸另查奖励读档和减少动态效果。
+
+种子 2 的 b1-n11 检查东南湖岸，844 × 390 模拟横屏触控打开抽牌堆、关闭、换回合，调整窗口后动效层继续对齐原画。第二层石廊确认沿用静态图。构建、类型、原生资源检查与 16 项动效、地图、布局测试通过。未做手机真机性能测试或全游戏回归。
+
+<a id="breeze-lifecycle"></a>
+## 41. 地表战斗动效的交接与回退 · 2026-12-25
+
+**The end · 主游戏专项修订。** [战斗至领奖实机](../../output/playwright/breeze-lifecycle/battle-to-reward.mp4) · [交接测量](../../output/playwright/breeze-lifecycle/transition.json) · [读档与释放](../../output/playwright/breeze-lifecycle/roundtrip.json) · [缺图回退](../../output/playwright/breeze-lifecycle/failure-fallback.png) · [缺图检查记录](../../output/playwright/breeze-lifecycle/failure.json)。
+
+修正前，1440 × 900 窗口下林地战斗背景为 1620.47 × 912，奖励页为 1599.15 × 900。修正后两页都是 1620.47 × 912，中心相同。实机从相邻地图节点进入 b0-n6，出牌、换回合并进入奖励页，24 秒内同一个动效实例未重建、计时未回退。另在隔离页面模拟松枝图集缺失，保留静态底图并正常换回合，未逐帧重试。
+
+断崖 b2-n12、西北湖岸 b3-n9、东南湖岸 b1-n11 分别用 1440 × 900、1920 × 1080 和 844 × 390 的浏览器窗口检查。战斗与奖励旧存档均按当前节点恢复取景。系统减少动态效果开启后为原画，关闭后同场计时延续。领奖回地图后，各例跟踪的材质资源、底图图层和植被图集均归还引用。静态后备图仍按原方案预载。
+
+主游戏 Web Desktop 构建、类型、内容与资源检查通过。动效、布局、地形共 20 项专项测试通过。延迟回调和构建图层、挂载、绘制失败由自动化测试注入。未做全游戏回归或手机真机测试。
+
+<a id="camp-meridian"></a>
+## 42. 门外营地 B 月轮 · 2026-12-25
+
+**The end · 用户最终选定 B，已接入主游戏横屏。** [日景实机](../../output/designs/ui/camp-meridian/day.mp4) · [夜景实机](../../output/designs/ui/camp-meridian/night.mp4) · [横屏模拟](../../output/designs/ui/camp-meridian/landscape.png) · [检查记录](../../output/designs/ui/camp-meridian/checks.json) · [选稿对照](ui/camp-renewal/index.html)。
+
+正式 Web Desktop 构建从普通游戏入口录制。昼夜各 24 秒，1440 × 900、每秒 30 帧，画面未循环。逐项验证五个入口的悬停、打开、返回，确认天平、笔、锁芯和天体转轴响应，减少动态效果时物件保持静止。另以 844 × 390 模拟横屏触控。桌面标准出发与触控低投入出发均检查选人、返回、进入地图及读档。未做移动真机性能验收或整局回归。
+
+<a id="wave3b-review"></a>
+## 43. 第三批 B 组试绘起步（20-A 隔离试配，余 11 稿待额度） · 2026-12-25
+
+**The end · 待选稿，仅隔离试配，未改正式资源。** [交互评审页](ui/card-wave3b/index.html) · [20-A 整卡对比](../../output/designs/ui/card-wave3b/view/A-first.png) · [防御家族对照](../../output/designs/ui/card-wave3b/view/A-defense.jpg) · [九张混排](../../output/designs/ui/card-wave3b/view/A-nine.jpg) · [十张满手](../../output/designs/ui/card-wave3b/view/A-full.jpg) · [守本四连](../../output/designs/ui/card-wave3b/view/A-repeat.jpg) · [横屏满手](../../output/designs/ui/card-wave3b/landscape/A-full.jpg) · [横屏抬牌](../../output/designs/ui/card-wave3b/landscape/A-keep.jpg) · [构思表](card-illustration-plan.md#wave3b-review)
+
+**状态与阻断。** 本批计划六张共 12 稿（`20 / 21 / 37 / 38 / 40 / 41` 各 A/B 两版）。已完成 `20-A`（`1024 × 1024` 无损 PNG，`output/designs/ui/card-wave3b/art/20-A.png`）并接入完整评审脚本 `docs/designs/ui/card-wave3b/`；绘制 `20-B` 时内置绘图能力触发 `HTTP 429 ResourceExhausted`（配额预计约 41.5 小时后重置），未用几何或矢量图替代，其余 11 稿待额度恢复或补齐 PNG 后即刻一键重跑渲染。本轮未修改 `approved.json`、`art-source/` 或运行时图集。
+
+**20-A 实机观察（真实 Pink/Cocos 模板）。**
+- **画风与安全区**：`20-A` 的干净赛璐璐切面、暗靛底色与金边哑光筹码已与已定稿的 `19 稳守`、`59 下注` 高度统一，明显脱离旧版 `00` 写实斑驳画风；左上无帘布遮挡，底缘筹码未与无花色问号骰冲突。
+- **发现的两处风险**：（1）在[防御对照](../../output/designs/ui/card-wave3b/view/A-defense.jpg)中，`B2 防御`、`19 稳守` 与 `20-A 守本` 连续出现三面蓝系实体盾，且 `20-A` 与 `19` 均为右上方向来箭/来矛撞击，轮廓与动作略有撞车；（2）在[十张满手](../../output/designs/ui/card-wave3b/view/A-full.jpg)与[横屏满手](../../output/designs/ui/card-wave3b/landscape/A-full.jpg)的静息叠牌状态下，右侧邻牌（`定盘盾`）会压盖 `20-A` 最右侧约 25% 画面，使跌落筹码仅剩 2～3 道金边外露，抬牌后（[横屏抬牌](../../output/designs/ui/card-wave3b/landscape/A-keep.jpg)）才完整可读。
+- **对后续 11 稿的直接修正**：`20-B`（幔卷接锋，弃盾用深蓝绒幔卸锋落筹）与 `21-B`（染纸化盾）将主动打破三盾连排，且后续全部 11 稿把核心叙事物件收敛至 `x = 32%–78%`（同时避开左侧帘布与右侧叠牌压盖）。
+
+**复核方法。** 在已有 Web Desktop 构建上运行 `node docs/designs/ui/card-wave3b/capture.cjs 00 A`，通过 `tools/stage-art-review.cjs` 自动同步至 `output/designs/ui/card-wave3b/` 运行，复用 `card-pilot/capture.cjs` 与线性 Mipmap 采样渲染 `1440 × 900` 桌面 12 场景与 `844 × 390` 横屏模拟 2 场景。同场景牌名、类型、效果与条件状态一致，对局导出状态未变，0 控制台报错。未做实体手机、正式图集烘焙或整局回归。
+
+<a id="terrace-atlas"></a>
+## 44. 星辉高台六组地图与战场 · 2026-12-26
+
+**The end · 候选，未接入正式游戏，待用户选稿。** [六组对照](../../output/designs/ui/terrace-atlas/overview.jpg) · [点选地图与战场](../../output/designs/ui/terrace-atlas/index.html) · [设计与复现](ui/terrace-atlas/README.md)。保留 M3 和现有三张战场，新增花坡、隘口、西北雾湖、东南石滩、环台脚和台顶的俯视原画及地面取景。
+
+**观察。** [台顶初稿](../../output/designs/ui/terrace-atlas/first-phone.jpg)的后排脚下露出远山，[修订稿](../../output/designs/ui/terrace-atlas/summit-phone.jpg)抬高草地后缘，探路犬的脚和投影落回草地。孤松月湾以水中斜松和青石滩呼应[战场](../../output/designs/ui/terrace-atlas/preview.jpg)。台顶投影更紧，评审可放大查看，正式触控间距待核。
+
+**技术核对。** [路线记录](../../output/designs/ui/terrace-atlas/checks.json)按种子 1 至 80 逐图检查 60 节点和 59 条边。两处新湖岸以手工界线检查，台顶按草冠多边形采样检查，未发现落水或出界。其余山岩分区仅作取景参考。[截图记录](../../output/designs/ui/terrace-atlas/shots.json)覆盖九张战场的 1440 × 900 双怪及首领、844 × 390 模拟横屏双怪。通过现有 Web Desktop 引擎临时换景，对局状态、手牌与角色锚点一致。[评审页检查](../../output/designs/ui/terrace-atlas/review.json)覆盖桌面与模拟触控、种子 2、17、42。未做新图运行时接入、真机或整局回归。
+
+<a id="steady-guard"></a>
+## 45. 《稳守》与《防御》的手牌辨识 · 2026-12-26
+
+**后续接入。** 2026-12-26 用户选择 C「三折纸壁」。已将选稿原文件写入 [稳守.png](../../art-source/ashen-labyrinth/suit-paintings/稳守.png)，更新同目录 `approved.json`，仅重烘焙 `bastion`。改动像素严格位于 19 的 682 × 682 格内，含四边各 5 像素的延展区，另八格与原生元数据一致。制作表检查、Web Desktop 构建与类型检查通过。新构建以正式图集和隔离手牌验证[整卡](../../output/designs/ui/steady-guard/release/view/live-trio.png)、[横屏满手](../../output/designs/ui/steady-guard/release/landscape/live-full.jpg)、[抬牌](../../output/designs/ui/steady-guard/release/landscape/live-focus.jpg)及[交替排牌](../../output/designs/ui/steady-guard/release/landscape/live-repeat.jpg)。选稿确认及技术接入完成，实体手机未验收。下文为选稿前的比较记录。
+
+**The end · 返修试配，待选稿。** 用户指出两张牌的卡面太像。保留《防御》与当前《稳守》作为对照。两张原画都有正面钴蓝盾、银边和四角盾心，缩成手牌时不容易凭轮廓分辨。只试换《稳守》插画。《守本》固定展示 20-A 试稿，便于检查相邻盾牌。现行图集、模板与玩法未改。
+
+[选稿页](../../output/designs/ui/steady-guard/index.html) · [满手对照](../../output/designs/ui/steady-guard/compare.png) · [灰度](../../output/designs/ui/steady-guard/gray.png) · [钢壁](../../output/designs/ui/steady-guard/steel.png) · [生成记录](../../output/designs/ui/steady-guard/prompts.md)
+
+**视觉观察。** 本页 00 为当前已接入的弧盾断矛。A 侧撑铁盾的背撑像支架。B 单折纸牌轮廓简洁，容易看成桌牌。C 三折纸壁与 D 三折钢壁保留相近的三峰外形与矛尖落点。C 在十张满手中仍能看到暖纸亮面和折痕，D 的脊线与矛尖接触明确，部分暗面和背景接近。编号仅用于本轮，未认定新稿。
+
+**技术检查。** 使用已有 Pink/Cocos Web Desktop 构建，执行 `node docs/designs/ui/steady-guard/capture.cjs`。经 `tools/stage-art-review.cjs` 在输出目录运行，需备齐 `steady-guard/art/19-{A,B,C,D}.png` 和 `card-wave3b/art/20-A.png`。种子 17，五个版本各检查桌面 1440 × 900 的三张整卡、十张满手、六张交替和抬牌，横屏 844 × 390 模拟后三种。35 张截图中同场景牌名、费用位置、效果和条件表现一致，手牌渲染未改变导出状态。评审页检查 60 种切换组合及灰度显示。未做实体手机测试或正式图集替换。
+
+## 46. 魔术师选人立绘 · 2026-12-26
+
+**The end · 历史试稿，已撤下。** 2026-12-26 按用户要求清理本轮生成的立绘及其评审副本。旧版执灯人源文件保留。
+
+**本轮要求与观察。** 以旧版[执灯人站姿原稿](../../art-source/ashen-labyrinth/lantern-keeper/standing-reference.png)为底，按用户要求保留整体配色与颊灯面具，重画动作和身材比例。01 交步弹牌让双手之间的牌列穿过胸前，02 展扇藏牌用前手引导视线、另一手藏牌，03 踏步飞牌强调出手方向。面具采用原有窄眼缝、琥珀颊灯和金线，重绘后眼缝角度、灯纹和明暗有细微差别。横屏下 02 的暗手较小，03 前靴下方仅余约 2 像素透明边。三稿均未定稿。
+
+**隔离检查。** 使用现有 Pink/Cocos Web Desktop 构建，按 `assets/config/presentation/camp-presentation.json` 的临时剪影资源在独立浏览器中替换贴图。沿用 `CampClassSelection.ts` 的头像裁切和 `DepartureFolio.ts` 的出发页布局。01 与 02 收窄披风，03 改用朝前迈步，修正早期试配的表格边缘重叠和脚下悬空。原稿与三张 1024 × 1536 透明 PNG（R、L1B、L2B、L3B）在 1440 × 900 桌面和 844 × 390 触控模拟中各检查选人、出发、取消与返回，导出状态一致，未见控制台报错。未做手机真机测试，未替换游戏资源、战斗白模或动作。
+
+## 47. 魔术师全身立绘重设计 · 2026-12-26
+
+**The end · 历史试稿，已撤下。** 本节只记录当时的比较。人物方向以[现行美术规范](art-bible.md#magician)为准。
+
+**本轮评审范围。** 用户后续明确只保留旧稿的整体配色，面具也要重新设计。立绘避免诙谐感，不需要表现戏法。第 46 节只作历史对照。提线和纸鸽两张试画已撤出候选。四稿独立起稿，保留灰蓝、烟紫、棕褐和少量旧铜，用人物自身的体态、面具与服装区分，不沿用颊灯纹和旧立绘轮廓。适用范围为选人与出发准备页，职业设定及玩法没有变动。
+
+**观察。** A 瓷面斜缝、束发和长褶，姿态收敛。B 深兜帽下用三道竖槽，双手收入宽袖，轮廓最厚。C 侧轴叠片、短装和回身，手机头像里暗部层次较弱。D 深色面具一侧露出弧形铜边，抬手扣领、迎风迈步，侧辫和衣摆呼应。铜边与 A 的斜缝在缩小后都容易辨认。以上为观察，未确定正式造型。
+
+**隔离试配。** 通过 `assets/config/presentation/camp-presentation.json` 中的临时剪影资源，按 `CampClassSelection.ts` 和 `DepartureFolio.ts` 现有布局在 Pink/Cocos Web Desktop 构建中隔离替换。四张透明 PNG 均为 1024 × 1536。1440 × 900 桌面与 844 × 390 模拟触控各检查四版的选人、头像、出发准备与取消返回。16 张界面截图中立绘均未盖住两边的文字，返回后游戏导出状态一致，未见控制台报错。未在实体手机验证，未替换运行时资源、旧立绘、白模或战斗动画。
+
+<a id="highland-battles"></a>
+## 48. 星辉高台同层六处战场 · 2026-12-26
+
+**The end · 主游戏已接入，最终观感待验收。** [动效与截图](../../output/designs/ui/highland-battles/index.html) · [36 秒实机合辑](../../output/playwright/highland/星辉高台-六处战场.mp4) · [桌面](../../output/playwright/highland/overview-combat.jpg) · [横屏触控](../../output/playwright/highland/overview-phone.jpg) · [战后奖励](../../output/playwright/highland/overview-rewards.jpg)。第 44 节中的俯视候选留档。地表仍用 M3，战场从三处扩至九处，第二层仍用石廊。
+
+| 种子 2 的第一层节点 | 战场实机 | 看点 |
+| --- | --- | --- |
+| b0-n5 | [风过花坡](../../output/playwright/highland/field.mp4) | 白花随草浪起伏，远处的平顶保持稳定 |
+| b2-n1 | [夹岩隘口](../../output/playwright/highland/pass.mp4) | 谷口雾气从两壁间穿过，岩石边缘固定 |
+| b3-n9 | [雾松北湖](../../output/playwright/highland/north.mp4) | 对岸雾带低而慢，松林倒影间有细波 |
+| b1-n11 | [月白石滩](../../output/playwright/highland/beach.mp4) | 碎光落在水中，角色脚下保留干燥石滩 |
+| b0-n0 | [环台石阶](../../output/playwright/highland/steps.mp4) | 垂蕨从岩檐生出，次级花枝收暗 |
+| core-boss | [星辉台顶](../../output/playwright/highland/summit.mp4) | 草冠和远湖分开受风，星光避开意图读数 |
+
+**核对。** [实机记录](../../output/playwright/highland/verification.json)在隔离存档中预先揭示区域并站到各目标相邻节点，实际点击进场。首领在到达台顶后主动挑战。桌面逐场出牌、换回合，检查战斗及领奖读档、减少动态与恢复、同一动效实例跨页、地点名和回图释放。844 × 390 模拟触控逐场进战斗。每段录像为原生画布固定步进 360 帧，1440 × 900、30 帧每秒，无声。合辑按上表顺序每处截取前六秒。录制步进不代表实机帧率。
+
+**兼容性。** [12 份既有测试存档](../../output/playwright/highland/legacy.json)均能读回、再存和再次读回。原节点坐标决定当前战场。林间、断崖、草岸保留，西北湖和东南石岸改用对应取景。第一层种子 2 可命中全部九景，另核对 1 至 200 的战斗分布。Web Desktop 构建、类型、资源与项目自动化测试通过。未测实体手机、整趟通关或设备性能。
+
+**复核命令。** 在当前 Web Desktop 构建下运行 `node tools/qa/highland-battles.cjs --resume --win field pass north beach steps summit`，改用 `--phone` 检查横屏，`--record` 录制单段，FFmpeg 位置可通过 `FFMPEG_PATH` 指定。合辑和核对记录放入 `output/playwright/highland/` 后运行 `node docs/designs/ui/highland-battles/review.cjs`。
+
+<a id="terrace-landmarks"></a>
+## 49. 星辉高台 · 虚线和节点试配 · 2026-12-26
+
+**The end · 短划虚线已接入，图标候选待选。** [切换方案与镜头](../../output/designs/ui/terrace-landmarks/index.html) · [开局对比](../../output/designs/ui/terrace-landmarks/near-grid.png) · [首领对比](../../output/designs/ui/terrace-landmarks/summit-grid.png) · [全图示例](../../output/designs/ui/terrace-landmarks/landmarks-clear.png) · [检查记录](../../output/designs/ui/terrace-landmarks/checks.json)
+
+[TerraceBoard](../../assets/game/presentation/map/TerraceBoard.ts) 读取 [terrace.json](../../assets/config/presentation/terrace.json) 的 routes 配置，按可走、已知、走过和雾中区分色调、线宽和节距。锁门两侧分段，末段与同一路上的其他线段等长。[视图模型](../../assets/game/presentation/map/ExtractionMapViewModel.ts) 为公开地标留出端点空间，未揭示的普通节点统一留隙。
+
+**对照方法。** 同一 Web Desktop 构建，种子 17。00 为原图标和新虚线，A 用银色简线，B 用独立手绘物件，C 把交叉剑、战旗、石碑和城门放入地形，C+ 只比较 C 的路线笔画与间距。试配在隔离的 Cocos 实例中替换绘制层，未改变底图、连通关系、迷雾、相机和存档。每版包含开局默认、180% 近看、有雾全局、全揭示全局、全揭示台顶和 844 × 390 模拟横屏。全揭示用专门的测试存档。C 在地面上的接触关系最明显，C+ 在浅色草地上辨线较吃力。图例仍沿用原图标，候选未进入游戏资源。
+
+**复核。** 构建、类型检查、星辉高台与竖屏地图专项测试通过。未做手机真机或整局回归。将归档中的 painted.png 与 landmarks.png 放入 output/designs/ui/terrace-landmarks/，运行 `node docs/designs/ui/terrace-landmarks/capture.cjs` 和 `node docs/designs/ui/terrace-landmarks/review.cjs` 可重新生成对照。
+
+<a id="terrace-landmarks-live"></a>
+## 50. 星辉高台 C 山野地标接入 · 2026-12-26
+
+**The end · 选稿确认，已接入横屏地图和图例。** [开局](../../output/designs/ui/terrace-waymarks/field.png) · [近看](../../output/designs/ui/terrace-waymarks/near.png) · [有雾全局](../../output/designs/ui/terrace-waymarks/wide.png) · [全揭示](../../output/designs/ui/terrace-waymarks/clear.png) · [台顶](../../output/designs/ui/terrace-waymarks/summit.png) · [图例](../../output/designs/ui/terrace-waymarks/legend.png) · [模拟触屏](../../output/designs/ui/terrace-waymarks/phone.png) · [横屏图例](../../output/designs/ui/terrace-waymarks/phone-legend.png) · [检查记录](../../output/designs/ui/terrace-waymarks/checks.json)
+
+**接入核对。** [TerraceBoard](../../assets/game/presentation/map/TerraceBoard.ts) 采用 C 版九个手绘地标与标准虚线。[TerraceControls](../../assets/game/presentation/map/TerraceControls.ts) 复用地图图块。正式 Web Desktop 构建和类型检查通过。种子 17 的开局和全揭示测试存档均保留 60 个节点与 59 条连接，核对了节点角色与雾中匿名标记。桌面及 844 × 390 模拟横屏均打开、核对、关闭图例，查看和缩放没有修改对局数据。全揭示仅用于检查图标密度。未做手机真机测试或整局回归。
+
+<a id="suit-completion"></a>
+## 51. 四面骰后续 61 张插画 · 2026-12-26
+
+**The end · 124 张候选，待选稿。** [选稿册](../../output/designs/ui/suit-completion/index.html) · [全册速览](../../output/designs/ui/suit-completion/album.jpg) · [同类手牌](../../output/designs/ui/suit-completion/families.jpg) · [灰度](../../output/designs/ui/suit-completion/families-gray.jpg) · [原画清单](../../output/designs/ui/suit-completion/candidates.json) · [复现说明](ui/suit-completion/README.md)。
+
+**范围。** 第 3 批 B 组和第 4 至 10 批共 61 张，每张各有 A、B 两稿，14 与 43 另有局部修订稿 C。20-A 沿用 Gemini 试绘，其余 123 张用内置 ImageGen 按[逐牌提示](ui/suit-completion/paintings.json)制作。候选仅存于输出目录。15 张正式原画中，本次仅更换第 45 节所述《稳守》。其余 61 张沿用项目现有图集，选稿册的默认组合是评审建议。
+
+**观察。** 先排同类牌，再看实际战斗尺寸。圆盾、三折纸壁、绒幔接锋和染纸化盾的主要轮廓在叠牌时仍能区分。08-B 把三灯移至中央，右邻牌不遮最后一盏。25-B 选择护甲包住火光，43-B 用连续两段翻转，54-B 用滚珠脱轨，避开 09-A 的闭合刃环。14-B 的金丝在小尺寸下偏细，43-B 的第一道残影被帘布遮住。保留两张 B，另绘 [14-C 金线成针与 43-C 两跃入牌](../../output/designs/ui/suit-completion/touchups.jpg)。14-C 的金丝由筹码边缘向外逐渐收尖，43-C 将两段位移收进帘布与相邻牌之间。两套建议均待用户选定。
+
+**检查。** 复用 `docs/designs/ui/card-pilot/capture.cjs`，在现有 Web Desktop 构建用种子 17、薄壳螺与探路犬抓取隔离手牌。整卡与速览使用牌面基础值，战斗页保留目标减伤与当令预览。桌面 1440 × 900、横屏 844 × 390，分批检查 00、A、B 整卡与九张混排、十张满手、重复、抬牌，加上第 5、7 批在相同位置的 C 版试配，共 283 帧。另用八组十张手牌覆盖 76 个编号。同场景的牌名、类型、效果及条件状态一致，导出状态未改变。[选稿页检查](../../output/designs/ui/suit-completion/review-check.json)覆盖版本与视图切换、灰度、搜索、勾选、刷新保留和四种视口宽度。124 个候选及 15 个已登记的源文件指纹各不相同。制作表检查、资源检查、Web 构建、类型检查和 442 项自动测试通过。尚未进行实体手机验收。
+
+<a id="terrace-tokens"></a>
+## 52. 星辉高台 B 手绘信物接入 · 2026-12-26
+
+**The end · 用户改选 B，已接入横屏地图与图例。** [开局](../../output/designs/ui/terrace-tokens/field.png) · [180% 近看](../../output/designs/ui/terrace-tokens/near.png) · [有雾全局](../../output/designs/ui/terrace-tokens/wide.png) · [全揭示](../../output/designs/ui/terrace-tokens/clear.png) · [台顶](../../output/designs/ui/terrace-tokens/summit.png) · [图例](../../output/designs/ui/terrace-tokens/legend.png) · [模拟横屏](../../output/designs/ui/terrace-tokens/phone.png) · [触屏图例](../../output/designs/ui/terrace-tokens/phone-legend.png) · [核对记录](../../output/designs/ui/terrace-tokens/checks.json)
+
+**接入核对。** 九类图标使用 B 评审原画、切片与显示尺寸，冷色调取自同一稿。[生产图集](../../assets/resources/art/onion-map/terrace-icons.png)与上版逐块比对，仅前九格改变。[地图配置](../../assets/config/presentation/terrace.json)保留标准短划虚线与连续雾。Web Desktop 构建和类型检查通过。种子 17 的正常开局与全揭示测试存档均为 60 个节点、59 条连接。桌面和 844 × 390 模拟横屏均核对图例开关与 11 个图块，缩放与查阅未修改对局数据。没有进行手机真机或整局回归。
+
+## 53. 魔术师选人立绘 · 六张面孔 · 2026-12-26
+
+**The end · 未选用，已撤下。** 2026-12-26 用户要求删除本次立绘，改为交付[青年赌徒文字设计稿](magician-character-brief.md)。本节保留试配经过。临时图片、对照页、打包副本及 OpenViking 中的候选图片均已清理，没有替换正式资源。
+
+**评审记录。** 旧版的肩甲礼服仅取一手抚胸、另一手背后的动作。用户要求去掉笑容和面具，增加奇幻感，同时保留真实的人体。把拱门、海水、城镇直接替换衣物的试验过度，已撤出候选。改为先画六张不同面孔，分别建立下颌、颧骨、眉眼、鼻梁和发型，再绘制全身。01 长襟、02 卷发、03 铜扣的笔触较密、站姿较直。04 束发、05 翘发、06 圆镜的身体前倾较明显。六位均为同一角色的候选，不代表新增职业或人物设定。
+
+**隔离试配。** 两张 1536 × 1024 透明图集，按 当时记录的分区 独立取全身与头像。已有 Pink/Cocos Web Desktop 构建中按 `assets/game/presentation/ui/CampClassSelection.ts`、`assets/game/presentation/ui/DepartureFolio.ts` 的原布局检查桌面 1440 × 900 和 844 × 390 触控模拟。共 24 张选人和出发准备截图。六稿显示比例正确，未遮盖两侧文字，取消返回后导出状态一致，未见控制台报错。评审页三种宽度、七个视图、并排与六个单人模式合计 147 种组合已检查。没有替换正式资源或战斗白模，本批未做手机真机或战斗动作验收。
+
+<a id="suit-release"></a>
+## 54. 四面骰插画全套接入 · 2026-12-26
+
+**The end · 选稿确认，技术接入完成。** [用户选择](art-bible.md#suit-release) · [76 张整卡](../../output/designs/ui/suit-release/index.html) · [总览](../../output/designs/ui/suit-release/all.jpg) · [同类横屏](../../output/designs/ui/suit-release/families.jpg) · [灰度](../../output/designs/ui/suit-release/families-gray.jpg) · [逐格记录](../../output/designs/ui/suit-release/verification.json) · [正式构建核对](../../output/designs/ui/suit-release/release-check.json)。
+
+**正式资产。** 本轮 61 张由用户逐牌选定，32 张 A、29 张 B。使用 `art-source/ashen-labyrinth/suit-paintings/approved.json` 关联牌名文件与指纹，保留此前 15 张。八张 3 × 3 图集重新烘焙，基础牌表不变。按实际布局逐像素比对 76 格及四边延展区，恰好 61 格变化。九张图集的 UUID 和子资源 UUID 保持不变。Web Desktop 构建的原生文件、library 缓存及源文件逐张核对一致。
+
+**导入与回归。** 第一次构建日志显示 alchemy 导入时读到不完整的 PNG。烘焙改为在资源目录外编码并校验，再替换完成的文件。重新导入和构建后无该错误。四项隔离烘焙测试覆盖中断、缺失、内容篡改与重复生成，九张图集重复生成的字节一致。制作表、内容、资源、类型检查和 442 项自动测试通过。四面骰 Web 流程使用 73 次输入，留存 [39 张截图及记录](../../output/playwright/suit-release-20261226/four-suit/web-check.json)，含[奖励](../../output/playwright/suit-release-20261226/four-suit/reward-0.png)、[背包](../../output/playwright/suit-release-20261226/four-suit/run-deck.png)、[营火升级](../../output/playwright/suit-release-20261226/four-suit/campfire-upgrade.png)，无控制台错误。
+
+**显示观察。** 桌面 1440 × 900 和横屏 844 × 390 隔离手牌通过原生加载路径取图，未覆盖贴图。逐牌检查图集对象、区域和 Mipmap。三折纸壁与基础蓝盾的轮廓已分开。20-A 靠近右侧的筹码和 43-B 左端的暗影在十张叠牌下仍会部分遮挡，按用户选择原样保留。整卡呈现基础效果，实际手牌含当前战斗修正。实体手机与最终观感另验。

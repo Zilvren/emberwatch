@@ -34,7 +34,7 @@ footer{padding:16px 0 2px;margin-top:20px;border-top:1px solid #66573f}
 @media(max-width:830px){.grid{grid-template-columns:1fr}.toolbar{margin-bottom:15px}main{padding:18px 4%}h2{font-size:19px}p{font-size:14px}.links{flex-wrap:wrap;gap:8px 14px}}
 </style>
 <main>
-<header><span class="brand">THE END</span><small>全项目美术速查　 /　 2026.12.22</small></header>
+<header><span class="brand">THE END</span><small>全项目美术速查　 /　 2026.12.23</small></header>
 <div class="toolbar"><div><h1>幻想手绘环境 · 干净赛璐璐 · 细线界面</h1>
 <p>区域决定环境色，功能决定明暗与信息层级。近处读行动，远处看世界。</p></div>
 <button id="toggle" aria-pressed="false">切换画法与实机对照</button></div>
@@ -47,7 +47,7 @@ const assets='../../../../assets/';
 const data=[
 ['门外营地','已接入 · 场景底图',assets+'ashen-labyrinth/interface/starlit-camp.png','荒芜的门外留出开阔星空。方尖碑照亮整备物件，让玩家知道哪里可以停留。','营地底图','../camp-oblique/door/h1b.png','门高白模','D1 外墙与 1＋ 门高。保持建筑的尺度，减少墙面杂纹。'],
 ['自然环境地图','M3 · 画风已确认','../map-redesign/fine-v1/m3-clean.jpg','以 Gemini「星辉高台」为准。同区域战斗沿用岩壁切面、成片植被和远景雾色。','星辉高台原画','../terrace-mist/continuous/overview.jpg','地图实机','四面骰横屏采用星辉高台。连续迷雾用淡红色提示高价值区。雾中保留节点与连线。'],
-['地表战斗','实机 · 白模保留','../battle-cel/pair.png','EF3 单门回纹，03B 错层站位，04A 细线。中央留给投骰，脚下血条避开手牌。','战斗实机','../battle-04a/study-a.png','A 画风参考','只看靛蓝夜色、简洁明暗和轮廓。人物造型及图中的牌面简图尚未定稿。'],
+['地表战斗','A01 · 已接入',assets+'resources/art/shoulder/surface.png','星辉高台的林间空地。松枝围合，蓝雾分层，保留草叶与斑驳月光的手绘笔触。','林间空地原画','../../../playwright/pine-hollow/duo.png','战斗实机','沿用 03B 错层站位和 04A 细线界面。保留白模受光与脚下投影，中央留给投骰。'],
 ['手牌与界面','定稿 · 模板结构','../hand-template-final.png','帘形分类型，帘色分稀有度。暗底承托浅字，细铜线沿结构收边。卡内插画另审。','帘形定稿','../battle-04a/spent.png','四面骰与 04A','实机沿用缩小后的帘布。四面骰取代旧菱形，符合前置条件时点亮正面花色。']
 ];
 let alt=false;
@@ -57,8 +57,8 @@ function render(){
  root.replaceChildren();
  data.forEach(([title,label,first,note,one,second,two,other],i)=>{
    const panel=document.createElement('section'), src=alt?second:first;
-   const status=alt?['已选 · 结构白模','M3 · 横屏实机','方向已选 · 概念稿','实机 · 04A 细线'][i]:label;
-   panel.innerHTML='<div class="bar"><h2><span>0'+(i+1)+'</span>'+title+'</h2><div class="state '+(alt&&(i===1||i===2)?'draft':'')+'">'+status+'</div></div>'+
+   const status=alt?['已选 · 结构白模','M3 · 横屏实机','A01 · 白模实机','实机 · 04A 细线'][i]:label;
+   panel.innerHTML='<div class="bar"><h2><span>0'+(i+1)+'</span>'+title+'</h2><div class="state '+(alt&&i===1?'draft':'')+'">'+status+'</div></div>'+
    '<figure><a href="'+src+'"><img src="'+src+'" alt="'+title+' '+status+'"></a></figure><p>'+(alt?other:note)+'</p>'+
    '<div class="links"><a href="'+first+'">'+one+'</a><a href="'+second+'">'+two+'</a></div>';
    root.append(panel);

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四面骰 · 卡牌选稿册</title>
+<style>
+:root{color-scheme:dark;--bg:#12151e;--line:#363b49;--paper:#f2eadc;--dim:#acb7c7;--gold:#ebc48b;--cyan:#98ddcf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--paper);font:15px/1.55 'Microsoft YaHei',sans-serif}
+button,a,select,input,textarea{font:inherit;color:inherit}
+button,select,input,a.open{background:var(--bg);border:1px solid #414858;border-radius:4px;padding:6px 12px;text-decoration:none}
+button,select,a{cursor:pointer}
+button:hover,a.open:hover,button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#2c2824}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+h1,h2,p,figure{margin:0}
+h1,h2{font-family:SimSun,serif;letter-spacing:.07em}
+h1{font-size:31px}h2{font-size:22px}
+p,small,.note{color:var(--dim);font-size:14px}
+em{font-style:normal;color:var(--cyan)}
+main{max-width:1620px;margin:auto;padding:22px clamp(12px,2.1vw,34px)}
+header,nav,.bar,.tools,footer,.choices,.cap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,.bar,footer,.cap{justify-content:space-between}
+header{gap:12px;padding-bottom:15px}
+header h1 span{font-size:.56em;color:var(--gold);letter-spacing:.12em;margin-right:18px}
+#search{width:142px}
+nav{border-block:1px solid var(--line);padding:11px 0}
+nav button{flex:1;min-width:103px;padding:8px 6px;border-color:transparent;color:#cdd6e0}
+nav b,h2 b,.cap b{font:600 15px Georgia,serif;color:var(--gold);margin-right:8px;letter-spacing:.04em}
+.bar{padding:16px 0 10px}
+.tools button,.tools select,.tools input{font-size:14px}
+#stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 26px;margin:12px 0}
+#stage.single{grid-template-columns:repeat(4,minmax(0,1fr))}
+#stage.battle{display:flex;flex-direction:column;gap:20px}
+#stage.album{grid-template-columns:repeat(10,minmax(0,1fr));gap:16px 7px}
+.album button{padding:0 0 5px;border-color:transparent;min-width:0;text-align:center}
+.album img{width:100%;display:block}
+.album small{font-size:13px}
+.album button:disabled{opacity:1;cursor:default}
+.album [data-fixed] small{color:#8994a8}
+.album b{color:var(--gold);font-family:Georgia,serif}
+#album[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+article{min-width:0}
+.cap{border-top:1px solid var(--line);padding:9px 0 8px;gap:6px}
+.cap strong{font:bold 19px SimSun,serif}
+.cap small{font-size:13px}
+.choices{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:8px}
+.choice{min-width:0;text-align:center}
+.frame,.art,.scene{display:block;width:100%;padding:0;border:0;overflow:hidden;background:var(--bg);position:relative;border-radius:0}
+.frame{aspect-ratio:440/640}
+.frame img{position:absolute;width:327.27273%;height:auto;top:-20.3125%;left:var(--x)}
+.art img,.scene img{width:100%;height:auto;display:block}
+.art{aspect-ratio:1}
+img{max-width:none}
+.gray img{filter:grayscale(1)}
+.pick{width:100%;font-size:14px;margin-top:6px;padding:5px 3px;color:#ced4df;border-color:#393f4b}
+.pick span{font:600 15px Georgia,serif;color:var(--gold);margin-right:8px}
+.pick[aria-pressed=true]{background:#163430;color:#c2eee1;border-color:#72bbae}
+.pick[aria-pressed=true]:after{content:"  ✓";color:var(--cyan)}
+footer{border-top:1px solid var(--line);padding:12px 0;margin-top:20px;gap:12px}
+details{font-size:13px;color:var(--dim)}
+dialog{background:#151a23;color:var(--paper);padding:16px;border:1px solid #645740;max-width:min(97vw,1500px);max-height:96dvh}
+dialog::backdrop{background:#060810ed}
+dialog img{display:block;max-width:90vw;max-height:76dvh;object-fit:contain;margin:auto}
+#modalnav{justify-content:space-between;margin-top:14px}
+textarea{display:block;resize:none;width:min(600px,80vw);max-height:55vh;background:#0d111a;border:1px solid var(--line);padding:14px;line-height:1.8}
+[hidden]{display:none!important}
+#empty{grid-column:1/-1;padding:60px 0;text-align:center}
+@media(max-width:1140px){
+#stage{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#stage.album{grid-template-columns:repeat(6,minmax(0,1fr))}
+nav{display:grid;grid-template-columns:repeat(4,1fr)}
+#stage.single{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:740px){
+h1{font-size:24px}h2{font-size:19px}
+main{padding-top:12px} .tools{gap:5px}
+#stage{grid-template-columns:1fr}#stage.single{grid-template-columns:repeat(2,minmax(0,1fr))}
+nav{grid-template-columns:repeat(4,1fr);gap:4px}
+nav button{min-width:0;padding:5px 0;font-size:12px}
+nav b{display:block;margin:0;font-size:13px}
+.tools button,.tools select,.tools input,.pick{font-size:13px;padding:6px}
+#search{width:116px}p,.note{font-size:12px}
+#stage .cap strong{font-size:16px}
+#stage.album{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cap small{font-size:12px}
+}
+</style>
+<main>
+<header>
+ <div><h1><span>THE END</span>四面骰 · 卡牌选稿册</h1><p id="count"></p></div>
+ <div class="tools"><input type="search" placeholder="搜牌名或编号" aria-label="搜索所有批次" id="search">
+    <a class="open" href="../suit-release/index.html" target="_blank" rel="noopener">查看正式图集</a>
+    <button id="album" aria-pressed="false">全册速览</button><button id="families" hidden>同类手牌</button>
+    <button id="gray" aria-pressed="false">灰度</button><button id="picks">查看选择</button></div>
+</header>
+<nav id="batch" aria-label="制作批次"></nav>
+<div class="bar">
+ <h2 id="heading"></h2>
+ <div class="tools">
+  <select id="view" aria-label="展示方式">
+   <option value="cards">整卡</option><option value="art">原画</option>
+   <option value="landscape">手机横屏</option><option value="view">桌面战斗</option>
+  </select>
+  <select id="scene" aria-label="战斗场景" hidden>
+   <option value="full">十张满手</option><option value="nine">九张混排</option>
+   <option value="repeat">重复四张</option><option value="focus">抬牌阅读</option>
+  </select>
+  <select id="compare" aria-label="对照版本">
+   <option value="AB">候选并排</option><option value="00AB">旧版与候选</option>
+   <option value="A">只看 A</option><option value="B">只看 B</option>
+   <option value="00">只看旧版</option><option value="chosen">我的选择</option>
+  </select>
+ </div>
+</div>
+<p id="note"></p>
+<div id="stage"></div>
+<footer><p id="foot"></p><div class="tools"><button id="previous">上一批</button><button id="next">下一批</button></div></footer>
+<details><summary>关于本册</summary>项目 The end · 2026-12-26。画面来自 Pink/Cocos Web Desktop 隔离试配。00 是选稿前的旧图，每张有 A、B 两稿。《彩头》《骤转》另有 C 稿。守本 A 沿用 Gemini 原画，其余试稿使用内置 ImageGen 制作。评审页只保存本机选择。战斗截图的 C 组仅替换对应卡，其余沿用 B。单卡选择不会改动截图或正式图集。</details>
+</main>
+<dialog id="modal">
+ <img id="zoom" alt="" hidden>
+ <textarea id="text" aria-label="选择列表" readonly rows="12" hidden></textarea>
+ <div class="tools" id="modalnav"><span id="caption"></span><div class="tools"><a target="_blank" rel="noopener" class="open" id="open">打开原图</a><button id="copy" hidden>复制</button><button id="close">关闭</button></div></div>
+</dialog>
+<script src="catalog.js"></script>
+<script src="approved.js"></script>
+<script src="suggestions.js"></script>
+<script src="review.js"></script>
+</html>

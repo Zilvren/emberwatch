@@ -1,12 +1,13 @@
+import { inkColor, pigment } from '../Palette';
 import { Color, Graphics, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
-import layout from '../../core/content/battle-hud.json';
+import layout from '../../../config/presentation/battle-hud.json';
 import { applySerifFont } from '../cards/CardFaceAssets';
 import { ButtonPresentation } from './ButtonPresentation';
 import { battleFrame } from './BattleHudArt';
 import type { battleStatusLayout } from './StatusBarLayout';
 
-const ivory = new Color(244, 235, 217);
-const brass = new Color(218, 187, 143);
+const ivory = inkColor(pigment.StatusBarBattle.ivory);
+const brass = inkColor(pigment.StatusBarBattle.brass);
 type Layout = ReturnType<typeof battleStatusLayout>;
 
 export interface BattleRailBindings {
@@ -68,9 +69,9 @@ export class BattleRail {
                 const lit = state === 'hover' || state === 'focus';
                 const color =
                     state === 'disabled'
-                        ? new Color(134, 126, 119)
+                        ? inkColor(pigment.StatusBarBattle.muted)
                         : lit
-                          ? new Color(255, 221, 156)
+                          ? inkColor(pigment.StatusBarBattle.active)
                           : state === 'pressed'
                             ? brass
                             : ivory;

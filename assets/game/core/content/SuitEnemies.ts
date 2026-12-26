@@ -2,9 +2,9 @@ import type { Random } from '../Random';
 import type { EnemyDefinition } from './ScenarioTypes';
 import { freezeData } from './ImmutableData';
 import { renderText, textIssues, textKeys } from './RuleText';
-import table from './suit-enemies.json';
-import traits from './suit-traits.json';
-import limits from './limits.json';
+import table from '../../../config/gameplay/suit-enemies.json';
+import traits from '../../../config/gameplay/suit-traits.json';
+import limits from '../../../config/gameplay/limits.json';
 
 type Tier = 'normal' | 'elite' | 'boss';
 export interface SuitAttack {

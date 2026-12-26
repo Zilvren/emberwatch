@@ -1,12 +1,12 @@
 import { pageSizes } from '../ui/PageSettings';
-import motion from '../../core/content/motion.json';
+import motion from '../../../config/presentation/motion.json';
 import { _decorator, Component, EventMouse, game as engine, Label, Node } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { FIST_RECOVERY, TEMPORARY_FIST_RECOVERY } from '../../core/content/CardCatalog';
 import { ButtonAction } from '../ui/ButtonAction';
 import { missingSynthesisMaterials } from '../../core/content/RecipeCatalog';
 import { SelectableCard } from './SelectableCard';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('RewardSelection');
 const { ccclass, property } = _decorator;
 

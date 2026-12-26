@@ -1,5 +1,5 @@
-import interfaceStyle from '../../ashen-labyrinth/interface/theme.json';
-import motion from '../core/content/motion.json';
+import interfaceStyle from '../../config/presentation/theme.json';
+import motion from '../../config/presentation/motion.json';
 import { installGameContent } from '../core/content/ContentRegistry';
 import { exposeSessionDiagnostics } from './dev/SessionDiagnostics';
 import { bindScene, type SceneBindings } from './ui/GameView';
@@ -68,12 +68,13 @@ import { prepareBattleHud } from './ui/BattleHudArt';
 import { ExpeditionBar } from './ui/ExpeditionBar';
 import { GateCampLayout } from './ui/GateCampLayout';
 import { CampClassSelection } from './ui/CampClassSelection';
-import campArt from '../core/content/camp-presentation.json';
+import campArt from '../../config/presentation/camp-presentation.json';
 import { fitRestSite } from './ui/RestSiteLayout';
 import { SupplyBagPanel } from './cards/SupplyBagPanel';
 import { RecipePanel } from './ui/RecipePanel';
 import { ringImpact } from './effects/TideResonance';
-import { prepareShoulderBattle } from './actors/ShoulderBattle';
+import { prepareExpeditionArt } from './ExpeditionArt';
+import { prepareSurfaceLight } from './actors/ShoulderLighting';
 import { FOUR_SUIT_SCENARIO, ASHEN_LABYRINTH_SCENARIO } from '../core/content/GameScenario';
 import { isSuitScenario } from '../core/content/SuitExpedition';
 import { suitCard } from '../core/content/SuitCards';
@@ -94,7 +95,7 @@ import {
     CardTooltipInputEvent,
 } from './ui/UIEvents';
 import { initialUiState } from './ui/UiState';
-import { phrases } from '../core/content/GameText';
+import { phrases } from './InterfaceText';
 const say = phrases('GameDirector');
 const { ccclass, property } = _decorator;
 
@@ -278,7 +279,7 @@ export class GameDirector extends Component {
         this.game = this.session.view;
         if (isSuitScenario(this.game.scenario))
             await Promise.all([
-                prepareShoulderBattle(), prepareSuitArt(), prepareSuitDividers(),
+                prepareExpeditionArt(), prepareSurfaceLight(), prepareSuitArt(), prepareSuitDividers(),
                 prepareStartingRelicArt(), prepareBattleHud(), prepareTerrace(),
             ]);
         if (!this.isValid) return;
@@ -372,6 +373,7 @@ export class GameDirector extends Component {
     }
     onDestroy(): void {
         this.releaseDiagnostics?.();
+        this.renderer?.breeze.clear();
         view.off('canvas-resize', this.fitHudToWindow, this);
         this.node.off(ACTION_EVENT, this.onActionInput, this);
         this.node.off(CARD_DROP_EVENT, this.onDropInput, this);
@@ -453,6 +455,7 @@ export class GameDirector extends Component {
     }
     update(dt: number): void {
         if (!this.renderer) return;
+        this.renderer.breeze.update(dt, this.ui.reduced);
         // The hand deals alongside the die. The reveal only gates player input.
         if (this.waitingForDie && (!this.renderer.presentingDie || this.ui.reduced)) {
             this.waitingForDie = false;

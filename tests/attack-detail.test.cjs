@@ -5,7 +5,7 @@ const { test } = require('node:test'),
 const root = path.resolve(__dirname, '..'),
     read = (f) => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 test('retained sprite-review attack keeps one scale, registered feet, stable endpoint and original impact timing', () => {
-    const data = read('assets/resources/actors/sketch08/survivor-attack-detail.json');
+    const data = read('assets/compatibility/actors/sketch08/survivor-attack-detail.json');
     assert.equal(data.status, 'native-connected');
     assert.equal(data.frames.length, 8);
     assert.equal(data.uniqueDrawings, 7);
@@ -42,7 +42,7 @@ test('retained sprite-review attack keeps one scale, registered feet, stable end
     assert.equal(clip[0]._events[0].frame, 0.28);
     for (const frame of data.frames) {
         const atlas = read(
-            'assets/resources/actors/sketch08/' + frame.image.replace('.png', '.plist') + '.meta'
+            'assets/compatibility/actors/sketch08/' + frame.image.replace('.png', '.plist') + '.meta'
         );
         assert.ok(Object.values(atlas.subMetas).some((m) => m.uuid === frame.uuid));
     }

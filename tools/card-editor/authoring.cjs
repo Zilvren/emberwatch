@@ -1,13 +1,13 @@
 // Author-facing numeric controls. Use one set of ranges for HTTP, CLI and the browser.
-const path = require('node:path');
 const fs = require('node:fs');
-const { isDeepStrictEqual } = require('node:util');
+const path = require('node:path');
 const project = path.resolve(__dirname, '../..');
-const content = path.join(project, 'assets/game/core/content');
+const { isDeepStrictEqual } = require('node:util');
+const { files } = require('../config-paths.cjs');
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
-const textContract = read(path.join(content, 'texts.json'));
-const themeContract = read(path.join(project, 'assets/ashen-labyrinth/interface/theme.json'));
-const artworkContract = read(path.join(content, 'artwork.json'));
+const textContract = read(files.texts);
+const themeContract = read(files.theme);
+const artworkContract = read(files.artwork);
 const parameters = {};
 function group(base, fields) {
     for (const [key, [label, min, max, step = 1, unit = '']] of Object.entries(fields))

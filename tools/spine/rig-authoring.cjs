@@ -48,8 +48,8 @@ function poseMatrices(rig,pose={}){
 }
 function makeRig(actor){
  const config=roles[actor];if(!config)throw Error('Unknown actor '+actor);
- const geometry=read('assets/resources/actors/native08/'+actor+'-geometry.json');
- const old=read('assets/resources/actors/native08/'+actor+'-skin.json');
+ const geometry=read('assets/compatibility/actors/native08/'+actor+'-geometry.json');
+ const old=read('assets/compatibility/actors/native08/'+actor+'-skin.json');
  const v=geometry.vertices[0],other=geometry.vertices.find(p=>Math.abs(p[0]-v[0])>20);
  const scale=(other[0]-v[0])/(Math.round(other[2]*1536)-Math.round(v[2]*1536)),ox=v[0]-Math.round(v[2]*1536)*scale,oy=v[1]+Math.round(v[3]*1024)*scale;
  const convert=p=>[round(p[0]*scale+ox),round(-p[1]*scale+oy)];
@@ -112,7 +112,7 @@ function makeRig(actor){
   for(const [name,w0] of merged){const w=round(w0/sum),local=inversePoint(frames[name],v[0],v[1]);weighted.push(index.get(name),...local,w);entry.push([index.get(name),...local,w]);}
   influences.push(entry);
  });
- const skeleton={skeleton:{spine:'3.8.75',name:actor,images:path.join(ROOT,'assets/resources/actors/spine08').replaceAll('\\','/')+'/'},bones,ik,slots:[{name:'Artwork',bone:'PoseRoot',attachment:'master08-thin'}],skins:[{name:'default',attachments:{Artwork:{'master08-thin':{type:'mesh',path:'master08-thin',uvs:geometry.vertices.flatMap(v=>[v[2],v[3]]),triangles:geometry.indices,vertices:weighted,hull:0,width:1536,height:1024}}}}],events:{impact:{}},animations:{}};
+ const skeleton={skeleton:{spine:'3.8.75',name:actor,images:path.join(ROOT,'assets/compatibility/actors/spine08').replaceAll('\\','/')+'/'},bones,ik,slots:[{name:'Artwork',bone:'PoseRoot',attachment:'master08-thin'}],skins:[{name:'default',attachments:{Artwork:{'master08-thin':{type:'mesh',path:'master08-thin',uvs:geometry.vertices.flatMap(v=>[v[2],v[3]]),triangles:geometry.indices,vertices:weighted,hull:0,width:1536,height:1024}}}}],events:{impact:{}},animations:{}};
  // Reconstruct occluded upper-arm surfaces from the existing character material.
  // These meshes sit behind the unchanged artwork and are only enabled during actions.
  for(const side of ['Rear','Front']){

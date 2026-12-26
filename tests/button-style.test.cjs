@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const root=path.resolve(__dirname,'..'),load=require('../tools/load-ts.cjs').createLoader();
 const {buttonState,buttonColors}=load(path.join(root,'assets/game/presentation/ui/ButtonStyle.ts'));
 const theme=JSON.parse(fs.readFileSync(path.join(root,'assets/resources/ui/theme.json'),'utf8'));
-const labyrinthTheme=JSON.parse(fs.readFileSync(path.join(root,'assets/ashen-labyrinth/interface/theme.json'),'utf8'));
+const labyrinthTheme=JSON.parse(fs.readFileSync(path.join(root,'assets/config/presentation/theme.json'),'utf8'));
 const base={enabled:true,down:false,inside:false,hovered:false,keyboardFocus:false};
 test('disabled controls override hover, pointer-down and keyboard focus',()=>{assert.equal(buttonState({...base,enabled:false,down:true,inside:true,hovered:true,keyboardFocus:true}),'disabled');});
 test('pointer press cancels visually outside the original target bounds',()=>{assert.equal(buttonState({...base,down:true,inside:true}),'pressed');assert.equal(buttonState({...base,down:true,inside:false}),'normal');});

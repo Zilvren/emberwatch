@@ -1,6 +1,7 @@
+import { inkColor, pigment } from '../Palette';
 import { _decorator, Color, Component, Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import limits from '../../core/content/limits.json';
+import limits from '../../../config/gameplay/limits.json';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
 import { startingRelicFrame } from './StartingRelicArt';
 import { place } from './CampRoomLayout';
@@ -8,7 +9,7 @@ import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
 
 const { ccclass } = _decorator;
-const gold = new Color(230, 193, 140);
+const gold = inkColor(pigment.CampClassSelection.gold);
 
 function line(g: Graphics, x: number, y: number, endX: number, endY: number): void {
     g.moveTo(x, y);
@@ -53,7 +54,7 @@ export class CampClassSelection extends Component {
         );
         this.drawRoster(this.page.getChildByName('Roster')!.getComponent(Graphics)!);
         const divider = this.page.getChildByName('Profile')!.getComponent(Graphics)!;
-        divider.fillColor = new Color(230, 193, 140, 160);
+        divider.fillColor = inkColor(pigment.CampClassSelection.divider);
         divider.rect(-200, 28, 308, 2);
         divider.fill();
         divider.fillColor = gold;
@@ -166,10 +167,10 @@ export class CampClassSelection extends Component {
         place(this.detail, 0, 0, w, h);
         const g = this.detail.getComponent(Graphics)!;
         g.clear();
-        g.fillColor = new Color(4, 7, 16, 191);
+        g.fillColor = inkColor(pigment.CampClassSelection.veil);
         g.rect(-w / 2, -h / 2, w, h);
         g.fill();
-        g.fillColor = new Color(16, 22, 37);
+        g.fillColor = inkColor(pigment.CampClassSelection.background);
         g.rect(-298, -134, 596, 268);
         g.fill();
         g.strokeColor = gold;
@@ -181,15 +182,15 @@ export class CampClassSelection extends Component {
     private drawRoster(g: Graphics): void {
         for (let i = 0; i < 4; i++) {
             const x = -151 + i * 101;
-            g.fillColor = i ? new Color(117, 116, 119) : gold;
+            g.fillColor = i ? inkColor(pigment.CampClassSelection.mutedMarker) : gold;
             g.rect(x - 46, -46, 92, 92);
             g.fill();
-            g.fillColor = i ? new Color(29, 34, 45) : new Color(77, 88, 103);
+            g.fillColor = i ? inkColor(pigment.CampClassSelection.emptySlot) : inkColor(pigment.CampClassSelection.filledSlot);
             g.rect(x - 44, -44, 88, 88);
             g.fill();
             if (i) {
                 g.lineWidth = 2.6;
-                g.strokeColor = new Color(157, 159, 168);
+                g.strokeColor = inkColor(pigment.CampClassSelection.outline);
                 g.circle(x, 10, 13);
                 g.stroke();
                 g.moveTo(x - 25, -28);
@@ -218,7 +219,7 @@ export class CampClassSelection extends Component {
             g.rect(-w / 2, -h / 2 + (h * i) / 200, w, h / 200 + 0.05);
             g.fill();
         }
-        g.fillColor = new Color(5, 9, 17, 48);
+        g.fillColor = inkColor(pigment.CampClassSelection.wash);
         for (let i = 1; i <= 8; i++) {
             g.ellipse(0, -0.407 * h, 0.016 * w * i, 0.002 * h * i);
             g.fill();

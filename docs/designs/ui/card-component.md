@@ -2,7 +2,7 @@
 
 **2026-12-21 · 高清牌面已接入。** 用户选定 2 倍文字绘制精度，并要求优化卡框和插画的锯齿，同时保持动画流畅。牌名、费用、类型、主次效果及物资牌正面文案沿用定稿布局，原生 Label 在 2 倍文字像素尺寸下绘制并以 0.5 倍局部比例显示。描边和阴影同倍率调整。原生卡框、插画、帘布、牌底图集启用 Mipmap 三线性采样。Web Desktop 构建同时包含 WebGL 1 和 WebGL 2，支持 WebGL 2 的环境优先生成非二次幂图集的多级纹理。实机对照与性能数据见 [战斗手牌](battle-hand/current/README.md)。
 
-**2026-12-21 · 手牌随张数缩放。** 《The end》战斗中，牌少时放大整张牌，每多一张都略微缩小。抽牌时随飞行节奏逐张让位，出牌时余牌平滑放大并靠拢。悬停和选中保持阅读尺寸。规则已明确，具体比例和节奏待玩家试玩。参数见 `assets/game/core/content/motion.json`，实现和验证见[战斗手牌](battle-hand/current/README.md)。
+**2026-12-21 · 手牌随张数缩放。** 《The end》战斗中，牌少时放大整张牌，每多一张都略微缩小。抽牌时随飞行节奏逐张让位，出牌时余牌平滑放大并靠拢。悬停和选中保持阅读尺寸。规则已明确，具体比例和节奏待玩家试玩。参数见 `assets/config/presentation/motion.json`，实现和验证见[战斗手牌](battle-hand/current/README.md)。
 
 **2026-12-21 · 00 原稿／花色发光试配。** A／R3 骰子在常态与前置满足时采用相同的铜面受光，暖白光沿当前正面花色的凹槽分布，试用 02 标准光宽。无花色采用 00 原稿，四面刻问号。问号相对各自三角面采用 0°、180°、300°、60° 的朝向，使用加宽的 04 试配刻纹。有花色的四个面分别刻四种花色，正面随当前有效花色转向。卡面中央骰子底缘相对原位置下移 4 个母版像素，按此挂点等比例放大约 10%。见[亮度、位置及尺寸对照](hand-hd/d4/solid/README.md)、[局部发光对照](../../../output/designs/ui/hand-hd/d4/solid/light/glow-only-faces.png)和[问号加宽与朝向](../../../output/designs/ui/hand-hd/d4/solid/light/question-wide-faces.png)。
 
@@ -12,7 +12,7 @@
 
 **2026-12-21 · 花色实心凹刻已选。** 有花色的四个面以原 B1 轮廓的闭合区域实际下凹，前置满足时正面刻面亮起。用户选定 03 深刻实心，见[实心凹刻深度对照](../../../output/designs/ui/hand-hd/d4/solid/light/solid-engraving-compare.png)及[各花色触发效果](../../../output/designs/ui/hand-hd/d4/solid/light/solid-engraving-faces.png)。
 
-**2026-12-21 · 帘布尺寸已选。** 用户选定约缩小 18% 的右侧方案。原生游戏与卡牌工坊共用 `assets/ashen-labyrinth/interface/theme.json` 中的布局数据。帘布逻辑尺寸从 68 × 126 收至 56 × 103，`curtainDrop` 从 78 调整至 66.5，母版顶部挂点为 Y=49。四种帘形统一使用该比例，高清评审页从主题数据取得缩放比例。见[帘布尺寸对照](../../../output/designs/ui/hand-hd/curtain-scale.png)和[实机单卡](../../../output/designs/ui/hand-hd/curtain-game-card.png)。
+**2026-12-21 · 帘布尺寸已选。** 用户选定约缩小 18% 的右侧方案。原生游戏与卡牌工坊共用 `assets/config/presentation/theme.json` 中的布局数据。帘布逻辑尺寸从 68 × 126 收至 56 × 103，`curtainDrop` 从 78 调整至 66.5，母版顶部挂点为 Y=49。四种帘形统一使用该比例，高清评审页从主题数据取得缩放比例。见[帘布尺寸对照](../../../output/designs/ui/hand-hd/curtain-scale.png)和[实机单卡](../../../output/designs/ui/hand-hd/curtain-game-card.png)。
 
 ## 2026-12-20 · 低位扇面、完整描述与杀戮尖塔 2 摆法
 
@@ -52,9 +52,9 @@
 
 **悬停立即展开。** `HandPresentation.ts` 以静止的牌名区域判定重叠牌，并保留抬起后的命中区域。`CardInteraction.ts` 将当前牌移到最前、扶正并完整显示，移开后收回。已选攻击牌保持展开，瞄准和拖牌时仍可读到卡牌效果，右键可取消。减少动态效果时直接切换位置。触屏按住原位也能看全牌面。`CardResolveShowcase.ts` 从玩家实际看到的牌面位置开始出牌展示。
 
-手牌参数在 `assets/game/core/content/motion.json`。当前间距 −12，弧度参数 5，角度步长 5.5°，悬停缩放 1.08 倍，过渡 0.14 秒。`hoverLift` 表示完整露出后再留的底部距离，默认 28 个手牌坐标单位。1.5 秒只控制卡侧说明框的出现。工坊「动效 → 手牌与悬停」共用这套计算。
+手牌参数在 `assets/config/presentation/motion.json`。当前间距 −12，弧度参数 5，角度步长 5.5°，悬停缩放 1.08 倍，过渡 0.14 秒。`hoverLift` 表示完整露出后再留的底部距离，默认 28 个手牌坐标单位。1.5 秒只控制卡侧说明框的出现。工坊「动效 → 手牌与悬停」共用这套计算。
 
-**四个控件沿用手牌的视觉规则。** 左下抽牌堆保留明亮上行石阶，右下弃牌堆保留暮色拱洞。两叠牌的张数放在深石底，空堆插画压暗。能量使用卡牌费用的同一枚火焰，突出剩余量，右侧小字给出上限，归零时火焰转灰。「结束回合」采用深石底、细铜内弧边和宋体标题，保留键盘焦点、按压、禁用和额外回合文案。原生装配见 `tools/battle-hud-art.cjs`、`ui/BattleControls.ts`、`cards/CardFaceAssets.ts` 和 `primitives/DeckStackGraphic.ts`。在工坊「主题 → 组件色板 → 战斗手牌区控件」调色，数据保存到 `assets/ashen-labyrinth/interface/theme.json` 的 `layers.BattleControls`。
+**四个控件沿用手牌的视觉规则。** 左下抽牌堆保留明亮上行石阶，右下弃牌堆保留暮色拱洞。两叠牌的张数放在深石底，空堆插画压暗。能量使用卡牌费用的同一枚火焰，突出剩余量，右侧小字给出上限，归零时火焰转灰。「结束回合」采用深石底、细铜内弧边和宋体标题，保留键盘焦点、按压、禁用和额外回合文案。原生装配见 `tools/battle-hud-art.cjs`、`ui/BattleControls.ts`、`cards/CardFaceAssets.ts` 和 `primitives/DeckStackGraphic.ts`。在工坊「主题 → 组件色板 → 战斗手牌区控件」调色，数据保存到 `assets/config/presentation/theme.json` 的 `layers.BattleControls`。
 
 **技术验证与视觉观察。** Pink/Cocos 桌面构建、类型检查和 300 项自动测试通过。使用临时战斗实测点选、拖牌瞄准、右键取消、牌堆读数和弹窗、连续出牌、键盘结束回合、减少动态效果和触摸模拟。五张及十张排版样例中，牌名横坐标均为 0，文字框宽 146.16，浏览器实测字号 18。1440 × 900 下，悬停时卡面下沿距画布底部约 26 像素。十张为独立排版样例，能量耗尽画面来自实际出牌。相关用例见 `tests/battle-window.test.cjs`、`tests/card-motion.test.cjs`、`tools/qa/battle-hand.cjs`、`tools/test-workshop-web.cjs`。以上检查不代表用户已经确认美术效果。
 
@@ -80,9 +80,9 @@
 
 自 2026-12-18 起，卡面和完整说明引用同一份规则值。`assets/game/core/content/CardText.ts` 处理分类、简述、详情和衍生牌的命名引用。网页聚焦文本框可编辑模板，移开后显示实际句子。比如[翻找行囊](http://127.0.0.1:7460/?card=rummage)的抽牌量读本卡效果，上限读 `limits.combat.handLimit`。这次清理了手牌、物资卡、奖励卡等原生预制体里的旧数字样例，保留挂点、字体、图层、帘形、受光和原生节点。
 
-[卡面排版](http://127.0.0.1:7460/theme?tab=layout)使用 `tools/card-editor/card-layout.js` 预览。手牌的设计坐标为 224 × 340，从左上角起算。可拖动或数值微调插画、帘布与徽章、分隔纹、标题和规则文字。徽章带动同一横向挂点上的帘布，单独拖帘布只调整下垂量。`assets/ashen-labyrinth/interface/theme.json` 保存排版与颜色，`CardPresentation.ts` 和 `SupplyCardFace.ts` 按原生尺寸应用。悬停、飞行和出牌节奏从 `assets/game/core/content/motion.json` 读取。本轮保留定稿默认值，网页改动与最终美术验收分开记录。
+[卡面排版](http://127.0.0.1:7460/theme?tab=layout)使用 `tools/card-editor/card-layout.js` 预览。手牌的设计坐标为 224 × 340，从左上角起算。可拖动或数值微调插画、帘布与徽章、分隔纹、标题和规则文字。徽章带动同一横向挂点上的帘布，单独拖帘布只调整下垂量。`assets/config/presentation/theme.json` 保存排版与颜色，`CardPresentation.ts` 和 `SupplyCardFace.ts` 按原生尺寸应用。悬停、飞行和出牌节奏从 `assets/config/presentation/motion.json` 读取。本轮保留定稿默认值，网页改动与最终美术验收分开记录。
 
-在[内容工坊](../../card-editor-usage.md)选择图集插画可写入可选 `artKey`。未指定时依照 `assets/game/core/content/artwork.json` 的别名、同名图和 `art` 备用图解析。原生卡面、背包和配方缩略图读取指定图。原有图片与原生资源不由工坊改写。界面验证见[工坊记录](../../card-editor-verification.md)。
+在[内容工坊](../../card-editor-usage.md)选择图集插画可写入可选 `artKey`。未指定时依照 `assets/config/presentation/artwork.json` 的别名、同名图和 `art` 备用图解析。原生卡面、背包和配方缩略图读取指定图。原有图片与原生资源不由工坊改写。界面验证见[工坊记录](../../card-editor-verification.md)。
 
 ## 历史接入记录
 
@@ -189,7 +189,7 @@
 
 - 核心与内容：`assets/game/core/content/CardCatalog.ts`、`assets/game/core/systems/RewardRules.ts`、`assets/resources/data/cards.json`
 - 卡面与表现：`assets/game/presentation/cards/CardViewModel.ts`、`assets/game/presentation/cards/CardPresentation.ts`、`assets/game/presentation/cards/SupplyCardFace.ts`、`assets/game/presentation/ui/RecipeCardView.ts`、`assets/game/presentation/platform/WebViewport.ts`
-- 着色器与主题：`assets/ashen-labyrinth/interface/card-illustration.effect`、`assets/ashen-labyrinth/interface/card-paper.effect`、`assets/ashen-labyrinth/interface/theme.json`
+- 着色器与主题：`assets/ashen-labyrinth/interface/card-illustration.effect`、`assets/ashen-labyrinth/interface/card-paper.effect`、`assets/config/presentation/theme.json`
 - 原生贴图（严格保留既有 `.plist` 尺寸与 `.meta` UUID；`stamina-seal.png` 未改动以保护 `BattleScreen.prefab` 体力仪表）：
   - `assets/ashen-labyrinth/interface/card-rarity.png`（`2048×1600`：3 档古铜双框与暗纸底 + 12 枚 4×3 短垂帘 + 原图可出/熄灰沉灯火 + 物资古铜圆环 + 加宽留白空心环细线分界）
   - `assets/ashen-labyrinth/interface/card-stock.png`（`1920×600`）、`assets/ashen-labyrinth/interface/card-vellum.png`（`768×600`）、`assets/ashen-labyrinth/interface/weight-mark.png`（`256×256`）、`assets/ashen-labyrinth/interface/card-back.png`（`170×256`）
@@ -224,7 +224,7 @@
 
 - 核心与内容：`assets/game/core/content/CardCatalog.ts`、`assets/game/core/systems/RewardRules.ts`、`assets/resources/data/cards.json`
 - 卡面与表现：`assets/game/presentation/cards/CardViewModel.ts`、`assets/game/presentation/cards/CardPresentation.ts`、`assets/game/presentation/cards/SupplyCardFace.ts`、`assets/game/presentation/ui/RecipeCardView.ts`
-- 着色器与主题：`assets/ashen-labyrinth/interface/card-illustration.effect`、`assets/ashen-labyrinth/interface/theme.json`
+- 着色器与主题：`assets/ashen-labyrinth/interface/card-illustration.effect`、`assets/config/presentation/theme.json`
 - 原生贴图（严格保留既有 `.plist` 尺寸与 `.meta` UUID；`stamina-seal.png` 未改动以保护 `BattleScreen.prefab` 体力仪表）：
   - `assets/ashen-labyrinth/interface/card-rarity.png`（`2048×1600`：第 0/1/3 列存放统一古铜双框与暗黑曜石底，闲置的第 2 列 `x=1024..1536` 紧凑打包 12 枚竖签 + 可出/熄灰余火 + 古铜负重章 + 渐变水平分割线，运行时由 `CardPresentation` 切片并按纹理 `WeakMap` 缓存）
   - `assets/ashen-labyrinth/interface/card-stock.png`（`1920×600`）、`assets/ashen-labyrinth/interface/card-vellum.png`（`768×600`）、`assets/ashen-labyrinth/interface/weight-mark.png`（`256×256`）

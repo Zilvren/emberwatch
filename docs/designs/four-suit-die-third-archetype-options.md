@@ -228,7 +228,7 @@ V2.6 曾选定对子流，V2.7 完整设计后用户认为同名机制吸引力�
 
 职业计划的 72 个奖励位按 24 白、32 蓝、16 金分配，其中 40 张已试做。第三主流派占预留的 17 个位置，另 15 个位置继续用于通用牌。若要分配编号，可暂按白卡 01、03、20、23、39、59，蓝卡 10、11、14、27、46、60、67，金卡 15、33、53、69。印刷花色由原牌位提供，牌效只读取本方向需要的条件。41 留在通用牌的预留位，供此前已确认的成熟循环复核。
 
-共用规则查阅 `assets/game/core/content/limits.json`、`assets/game/core/systems/CombatRules.ts`。第三主流派仍是候选设计。12 张初始牌组下旧路线的重测见 [V2.6 纸面报告](../../output/verification/four-suit-die-v26-starter-20261220/report.json)，六套方案的独立算例及概率见[候选核对](../../output/verification/four-suit-die-v26-starter-20261220/options.json)。
+共用规则查阅 `assets/config/gameplay/limits.json`、`assets/game/core/systems/CombatRules.ts`。第三主流派仍是候选设计。12 张初始牌组下旧路线的重测见 [V2.6 纸面报告](../../output/verification/four-suit-die-v26-starter-20261220/report.json)，六套方案的独立算例及概率见[候选核对](../../output/verification/four-suit-die-v26-starter-20261220/options.json)。
 
 设计归档 `viking://~/resources/projects/the-end/designs/four-suit-die-third-archetype-options.md`。验证归档 `viking://~/resources/projects/the-end/docs/four-suit-die-v26-starter-20261220.json`。
 

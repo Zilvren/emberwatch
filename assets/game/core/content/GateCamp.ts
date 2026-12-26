@@ -1,7 +1,7 @@
 import { skillValues,relicDescription } from './WorldText';
 import { renderText } from './RuleText';
 import type { Phase } from '../state/GamePhase';
-import camp from './camp.json';
+import camp from '../../../config/gameplay/camp.json';
 import { freezeData } from './ImmutableData';
 import { phrases } from './GameText';
 const say = phrases('GateCamp');

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN"><base href="../../../../output/designs/ui/card-wave3b/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第三批 B 组 · 守势与流转 | THE END</title>
+<style>
+:root{color-scheme:dark;--paper:#eee7d9;--sub:#bcc3d1;--accent:#dfbd86;--edge:#615545}
+*{box-sizing:border-box}
+body{margin:0;background:#12151e;color:var(--paper);font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1520px;margin:auto;padding:20px 3vw}
+header,nav,footer,.bar,#tabs,#tools,#options,.label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,nav,footer,.label{justify-content:space-between}
+header{padding:0 0 14px;border-bottom:1px solid var(--edge)}
+h1,h2,b{margin:0;font:600 24px/1.4 Georgia,SimSun,serif;letter-spacing:.075em}
+b{font-size:.76em;color:var(--accent);margin-right:14px}
+small,footer,#summary{color:var(--sub);font-size:13px}
+nav{padding:13px 0}
+button,select,a{background:#181d29;color:var(--sub);border:1px solid #363c4b;font:inherit;cursor:pointer;border-radius:3px;padding:5px 12px;text-decoration:none}
+button:hover,a:hover,button[aria-pressed=true],select{color:#ffdfad;background:#332a25;border-color:#9e7f52}
+#options,.bar{justify-content:center}#options:not(:empty){margin:4px 0 16px}
+#wall{display:grid;gap:14px 12px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+section{min-width:0}
+.label{font-size:14px;margin:4px 3px 7px}
+.label strong{color:var(--accent);font:600 17px Georgia,serif;margin-right:8px}
+.label small{font-size:12px}.label select{font-size:14px;padding:3px 7px}
+.tile{position:relative;overflow:hidden;display:block;border:0;padding:0;margin:0;border-radius:0;cursor:zoom-in;line-height:0;width:100%;background:transparent}
+.tile:hover{outline:1px solid var(--accent);outline-offset:-1px}
+img{display:block;width:100%}body.gray img{filter:grayscale(1)}
+.crop{aspect-ratio:442/650}
+.crop img{position:absolute;width:325.792%;left:var(--x);top:-19.23077%}
+.placeholder{aspect-ratio:1/1;background:#171c28;border:1px dashed #424a5d;padding:18px;display:flex;flex-direction:column;justify-content:center;gap:8px;color:var(--sub);font-size:13px;line-height:1.55}
+.placeholder strong{color:var(--accent);font-size:15px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair .tile strong{position:absolute;bottom:0;left:0;display:block;background:#111520df;padding:5px 10px;line-height:1.25;color:#edd5a9;font-weight:400}
+#wall.paired{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
+footer{border-top:1px solid var(--edge);margin-top:18px;padding-top:12px}
+dialog{background:#12151e;border:1px solid var(--edge);padding:7px;max-height:100dvh;max-width:99vw}
+dialog img{width:auto;margin:auto;max-height:82dvh;max-width:95vw}
+dialog::backdrop{background:#060810ed}
+.bar{padding-top:10px}
+@media(max-width:960px){main{padding:12px}h1{font-size:20px}button,a,select{padding:4px 8px;font-size:13px}}
+@media(max-width:740px){#wall,#wall.paired{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1><b>THE END</b>守势与流转</h1><small>2026-12-25 · 20-A 首稿留档　<a href="../suit-completion/index.html#3">查看六张完整选稿</a></small></header>
+<nav><div id="tabs"></div><div id="tools"><button id="gray" aria-pressed="false">灰度</button></div></nav>
+<div id="options"></div>
+<div id="wall"></div>
+<footer><span id="summary"></span><span>点击放大　·　← → 切换　·　Esc 关闭</span></footer>
+</main>
+<dialog id="lightbox"><img id="large" alt=""><div class="bar"><button id="prev">←</button><span id="caption"></span><button id="next">→</button><a id="open" target="_blank" rel="noopener">原尺寸</a><button id="close">关闭</button></div></dialog>
+<script src="sets.js"></script>
+<script>const $=id=>document.getElementById(id);
+const names={'20':'守本','21':'定盘盾','37':'拨云','38':'快拨','40':'染流','41':'顺流'};
+const specs={
+  '20':{A:['盾背收筹','冷钢靛蓝盾斜承箭矢，受击余势在盾背绒褶间落出暗金边筹码（已试绘）'],B:['幔卷接锋','深蓝舞台天鹅绒披风绷直卸开锋刃，内褶滑落筹码入暗袋（待补绘）']},
+  '21':{A:['釉凝成甲','湿润靛紫新釉横掠冷银盾面，流过处瞬间凝硬为晶面盾甲挡下冲击（待补绘）'],B:['染纸化盾','竖立空白纸牌右半被深青靛光泽墨流扫过，染墨处当场厚化为实心钢盾挡箭（待补绘）']},
+  '37':{A:['银弧破雾','银白月牙弧刃横切夜靛浓云，辟开一线星光天幕并轻推右上青铜四面骰前转（待补绘）'],B:['折扇掀幕','折纸扇缘一挥如切舞台夜幕般划开雷云，裂口透出冷星光与沿边前滚的小骰（待补绘）']},
+  '38':{A:['弹骰滑牌','深翠绒底暖金弧光中，青铜小骰轻巧急旋，顺旋风气流滑出崭新暖白牌（待补绘）'],B:['弹指转骰','白手套红金袖口轻弹指尖旋转青铜四面骰，骰下旋影顺势滑出展开的暖白牌（待补绘）']},
+  '40':{A:['墨潮携牌','深海蓝与冷青紫光泽墨流呈横向 S 弧涌动，多张暖白牌乘流滑出并半浸湿亮釉色（待补绘）'],B:['抽缎化墨','深靛丝带掠过牌扇半途液化为光泽墨潮，顺势掀起并浸染新牌（待补绘）']},
+  '41':{A:['星流顺牌','清澈星蓝水流托起连贯暖白空白牌弧线顺滑滑向右下，尾牌渐隐不锁张数（待补绘）'],B:['水映生牌','单张暖白牌轻掠静谧月蓝水面，水中倒影化实逐张抬起展开成新牌（待补绘）']}
+};
+const tabs={art:'原画与构思',pick:'整卡选稿',battle:'战斗手牌',phone:'手机横屏'};
+const labels={'00':'00 · 现版',A:'A · 当前已绘 (20-A)'};
+const scenes={nine:'九张混排',full:'十张满手',defense:'防御对照',repeat:'守本四连',keep:'守本抬牌'};
+const renderedVersions=['00','A'];
+let mode='art',scene='nine',version='A',picks={...reviewSets.A},slides=[],pos=0;
+function buttons(box,options,current,fn){
+  for(const [k,label] of Object.entries(options)){
+    const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',current===k);
+    b.onclick=()=>{fn(k);display()};box.append(b);
+  }
+}
+function section(label,menu){
+  const el=document.createElement('section'),cap=document.createElement('div');cap.className='label';
+  cap.innerHTML=label;if(menu)cap.append(menu);el.append(cap);$('wall').append(el);return el;
+}
+function imageTile(host,src,name,slot,mark){
+  const b=document.createElement('button'),img=new Image();b.className='tile';
+  if(slot!=null){b.classList.add('crop');b.style.setProperty('--x',-(43+456*slot)/442*100+'%')}
+  img.src=src;img.alt=name;b.append(img);
+  if(mark){const text=document.createElement('strong');text.textContent=mark;b.append(text)}
+  const n=slides.push({src,label:name})-1;
+  b.onclick=()=>{zoom(n);$('lightbox').showModal()};host.append(b);
+}
+function display(){
+  const opts=$('options'),wall=$('wall');slides=[];wall.replaceChildren();opts.replaceChildren();$('tabs').replaceChildren();
+  buttons($('tabs'),tabs,mode,k=>{mode=k});
+  wall.classList.toggle('paired',mode==='art');let note='';
+  wall.style.setProperty('--n',mode==='pick'?3:1);
+  if(mode==='art'){
+    for(const id of codes){
+      const host=section('<span><strong>'+id+'</strong>'+names[id]+'</span><small>已生成：'+available[id].filter(v=>v!=='00').join(' / ')+'（其余待补绘）</small>');
+      const pair=document.createElement('div');pair.className='pair';host.append(pair);
+      for(const k of ['A','B']){
+        if(available[id].includes(k)){
+          imageTile(pair,'art/'+id+'-'+k+'.png',names[id]+' · '+k+' · '+specs[id][k][0],null,k+' · '+specs[id][k][0]);
+        }else{
+          const ph=document.createElement('div');ph.className='placeholder';
+          ph.innerHTML='<strong>'+k+' · '+specs[id][k][0]+'</strong><span>'+specs[id][k][1]+'</span>';
+          pair.append(ph);
+        }
+      }
+    }
+    note='本页保留 20-A 首稿试配与当时的绘制计划。后续 11 稿与整卡对照见页首的完整选稿。';
+  }else if(mode==='pick'){
+    buttons(opts,{'00':'现版',A:'当前已绘'},null,k=>picks={...reviewSets[k]});
+    for(const id of codes){
+      const menu=document.createElement('select');menu.setAttribute('aria-label',names[id]);
+      for(const v of available[id])menu.add(new Option(v==='00'?'00 · 现版':v+' · '+specs[id][v][0],v));
+      menu.value=picks[id];menu.onchange=()=>{picks[id]=menu.value;display()};
+      const host=section('<span><strong>'+id+'</strong>'+names[id]+'</span>',menu);
+      const i=codes.indexOf(id);
+      imageTile(host,'view/'+picks[id]+'-'+(i<3?'first':'second')+'.png',names[id]+' · '+picks[id],i%3);
+    }
+    note=codes.map(id=>id+' '+picks[id]).join('　/　 ')+'　·　仅本页隔离预览，未修改正式图集';
+  }else{
+    const phone=mode==='phone';
+    const subset=phone?{full:'十张满手',keep:'守本抬牌'}:scenes;
+    if(!subset[scene])scene='full';
+    buttons(opts,subset,scene,k=>scene=k);
+    const row=document.createElement('div');row.className='bar';row.style.width='100%';opts.append(row);
+    buttons(row,labels,version,k=>version=k);
+    const host=section('<span><strong>'+labels[version]+'</strong>'+subset[scene]+'</span><small>未补绘牌位自动沿用 00 现版对照</small>');
+    imageTile(host,(phone?'landscape/':'view/')+version+'-'+scene+'.jpg',labels[version]+' · '+subset[scene]);
+    note=(phone?'844 × 390 手机横屏模拟':'1440 × 900 桌面')+' · 真实 Pink/Cocos 卡牌组件渲染';
+  }
+  $('summary').textContent=note;
+}
+function zoom(n){
+  pos=(n+slides.length)%slides.length;const s=slides[pos];
+  $('large').src=$('open').href=s.src;$('large').alt=$('caption').textContent=s.label;
+}
+function step(d){
+  if(mode==='battle'||mode==='phone'){
+    version=renderedVersions[(renderedVersions.indexOf(version)+d+renderedVersions.length)%renderedVersions.length];display();
+    if($('lightbox').open)zoom(0);
+  }else if($('lightbox').open)zoom(pos+d);
+}
+$('gray').onclick=()=>$('gray').setAttribute('aria-pressed',document.body.classList.toggle('gray'));
+$('close').onclick=()=>$('lightbox').close();$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+display();
+</script></html>

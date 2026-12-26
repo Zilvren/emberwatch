@@ -1,5 +1,5 @@
-import chapter from './chapter.json';
-import layout from './extraction.json';
+import chapter from '../../../config/gameplay/chapter.json';
+import layout from '../../../config/gameplay/extraction.json';
 import { Random } from '../Random';
 import type { NodeDefinition, NodeKind } from './ScenarioTypes';
 import type { Rewards } from '../RulesTypes';

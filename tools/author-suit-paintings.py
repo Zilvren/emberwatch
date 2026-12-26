@@ -23,36 +23,22 @@ import hashlib
 import json
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DIR = ROOT / "art-source" / "ashen-labyrinth" / "suit-paintings"
 LEGACY_DIR = SOURCE_DIR / "_legacy-sheets"
-RUNTIME_DIR = ROOT / "assets" / "resources" / "art" / "suit-paintings"
-
-SHEETS = [
-    "foundation",
-    "edge",
-    "reckoning",
-    "bastion",
-    "oath",
-    "movement",
-    "clockwork",
-    "alchemy",
-    "fortune",
-]
-GUTTER = 5
+ATLAS = json.loads((ROOT / "assets/config/catalogs/card-atlases.json").read_text(encoding="utf-8"))["paintings"]
+RUNTIME_DIR = ROOT / "assets/resources" / ATLAS["directory"]
+SHEETS = [sheet["name"] for sheet in ATLAS["sheets"]]
+GUTTER = ATLAS["gutter"]
 
 
 def sheet_codes(sheet_index: int) -> tuple[int, list[str]]:
-    if sheet_index == 0:
-        return 2, ["B1", "B2", "B3", "B4"]
-    codes = []
-    for i in range(9):
-        n = (sheet_index - 1) * 9 + i + 1
-        codes.append(f"{n:02d}")
-    return 3, codes
+    sheet = ATLAS["sheets"][sheet_index]
+    return sheet["grid"], sheet["codes"]
 
 
 def pad_tile_clamped(tile: Image.Image, step: int, gutter: int) -> Image.Image:
@@ -76,7 +62,7 @@ def pad_tile_clamped(tile: Image.Image, step: int, gutter: int) -> Image.Image:
     return cell
 
 
-def update_meta_inplace(meta_path: Path, size: int) -> None:
+def updated_meta(meta_path: Path, size: int) -> str:
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     tex = meta["subMetas"]["6c48a"]["userData"]
     tex["minfilter"] = "linear"
@@ -110,7 +96,7 @@ def update_meta_inplace(meta_path: Path, size: int) -> None:
         verts["minPos"] = [-half, -half, 0]
         verts["maxPos"] = [half, half, 0]
 
-    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return json.dumps(meta, indent=2, ensure_ascii=False) + "\n"
 
 
 def approved_sources() -> dict[str, Path]:
@@ -166,7 +152,7 @@ def bake_sheet(sheet_name: str, approved: dict[str, Path]) -> list[str]:
     legacy_img = Image.open(legacy_png).convert("RGB")
     legacy_step = legacy_img.width / count
 
-    target_size = 2048 if count == 2 else 2046
+    target_size = ATLAS["sheets"][sheet_index]["targetSize"]
     step = target_size // count
     assert step * count == target_size, f"Target {target_size} not divisible by {count}"
 
@@ -189,8 +175,19 @@ def bake_sheet(sheet_name: str, approved: dict[str, Path]) -> list[str]:
         cell = pad_tile_clamped(src, step, GUTTER)
         atlas.paste(cell, (col * step, row * step))
 
-    atlas.save(runtime_png, format="PNG", optimize=True)
-    update_meta_inplace(runtime_meta, target_size)
+    # Pink watches assets/ even during offline baking. Never expose a partially
+    # encoded PNG to its importer. Stage beside assets/ on the same volume.
+    with tempfile.TemporaryDirectory(prefix=".suit-atlas-", dir=ROOT) as staging:
+        staged = Path(staging) / runtime_png.name
+        atlas.save(staged, format="PNG", optimize=True)
+        with Image.open(staged) as check:
+            check.verify()
+        metadata = updated_meta(runtime_meta, target_size)
+        if runtime_meta.read_text(encoding="utf-8") != metadata:
+            staged_meta = Path(staging) / runtime_meta.name
+            staged_meta.write_text(metadata, encoding="utf-8")
+            staged_meta.replace(runtime_meta)
+        staged.replace(runtime_png)
     print(f"[baked] {sheet_name}.png -> {target_size}x{target_size} (step={step}, HD slots={replaced})")
     return replaced
 

@@ -1,4 +1,4 @@
-import layout from '../../core/content/camp-presentation.json';
+import layout from '../../../config/presentation/camp-presentation.json';
 export type CampFormat = 'landscape' | 'square' | 'tall';
 type Station = readonly [
     x: number,

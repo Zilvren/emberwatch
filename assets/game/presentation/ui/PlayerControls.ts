@@ -1,7 +1,7 @@
-import artwork from '../../core/content/artwork.json';
+import artwork from '../../../config/presentation/artwork.json';
 import { pigment, inkColor } from '../Palette';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 import { Graphics, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
 import { isSuitScenario, expeditionStamina } from '../../core/content/SuitExpedition';
 import { entryTier } from '../../core/content/EntryTiers';

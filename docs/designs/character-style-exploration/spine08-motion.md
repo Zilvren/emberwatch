@@ -1,5 +1,7 @@
 # The end：当前独立部件骨架（2026-11-18）
 
+2026-12-25 · 兼容资源路径已更新。08 角色改由原生引用进入构建，演示与兼容工作继续沿用原 UUID。正式四面骰战斗角色见 `assets/config/catalogs/actor-atlases.json`。
+
 项目 The end，Pink/Cocos 4.0.0-beta.1、Spine 3.8.75。当前版本更新于 2026-11-18（Asia/Shanghai）。用户于 11 月 17 日明确否决整图网格绑定，要求每个部位具有独立拆解图。下方旧版本记录保留为历史，当前实现以本节和 docs/spine08-verification.json 为准。
 
 | 角色 | 独立 PNG | 骨骼/控制 | 当前编辑工程 |
@@ -20,7 +22,7 @@
 
 原三份不带 -parts 的 .spine 以及用户手调的主角文件均保持。备份为 art-source/spine08/backups/20261117-before-binding-fix/，含哈希记录。现在应编辑上表带 -parts 的新工程。Scene/Prefab 身份、原显示比例与站位保持，原 SkeletonData UUID 保留；PNG 发布使用原子替换，普通构建不运行作者工具。
 
-手动编辑：使用 Spine 3.8.75，图片路径为 art-source/spine08/parts/对应角色/。切 Animate，选 idle 或另一动作，选择对应骨骼调整；腿优先移动 Front/RearFootTarget。开启 Auto Key 或修改后按 K 打键，播放检查后保存。GUI 导出 JSON 到 assets/resources/actors/spine08/，保留骨架名 survivor/wanderer/brute 和既有 .meta；开启 Nonessential data，关闭 Pack 与 Animation clean up。只改姿势不重打包图片。
+手动编辑：使用 Spine 3.8.75，图片路径为 art-source/spine08/parts/对应角色/。切 Animate，选 idle 或另一动作，选择对应骨骼调整；腿优先移动 Front/RearFootTarget。开启 Auto Key 或修改后按 K 打键，播放检查后保存。GUI 导出 JSON 到 assets/compatibility/actors/spine08/，保留骨架名 survivor/wanderer/brute 和既有 .meta；开启 Nonessential data，关闭 Pack 与 Animation clean up。只改姿势不重打包图片。
 
 修改攻击接触姿势、时点、动作总长或 setup 绑定时，需要同步 .contract.json 的 contactTip、motions 和绑定/轮廓。author:spine 是按脚本重建命令，会覆盖生成工程和动画；手调后使用 Spine 导出。普通 build:web 不重做动作。
 
@@ -55,7 +57,7 @@
 
 - 作者工具：tools/spine/rig-authoring.cjs、tools/spine/author.mjs、tools/spine/connect.cjs，均为显式命令，普通构建不执行。
 - 编辑源：art-source/spine08/*.spine 和 *.authoring.json；不放入运行资源目录。
-- 运行资源：assets/resources/actors/spine08/，包含三个 Spine JSON、atlas、contract.json、一份原画的相同字节副本和三个死亡身体附件。当前 SDK 图集导入器只按页面 basename 查找同目录纹理，所以显式共享这一副本，不修改原图。
+- 运行资源：assets/compatibility/actors/spine08/，包含三个 Spine JSON、atlas、contract.json、一份原画的相同字节副本和三个死亡身体附件。当前 SDK 图集导入器只按页面 basename 查找同目录纹理，所以显式共享这一副本，不修改原图。
 - 接入：assets/game/presentation/actors/SpineActorRig.ts、SpineRigGeometry.ts、ActorPresentation.ts，以及现有三个演员 Prefab。
 - 保留根 UUID/fileId、视觉节点比例和已有原生资源；新增资源先由 Pink SDK 导入，再引用实际元数据。
 - 契约中的骨骼蒙皮轮廓只服务接触定位；伤害、体力、日期、奖励和保存仍由原 GameSession/规则执行。
@@ -94,13 +96,13 @@ SpineActorRig 隔离 sp.Skeleton 播放、速度、暂停、采样、取消和�
 
 ## 2026-11-17：手动编辑与导回游戏
 
-状态：针对当前工程核对的操作指南；本次未修改动画。使用已安装的 Spine 3.8.75，直接打开 art-source/spine08/survivor.spine、wanderer.spine 或 brute.spine。可先另存副本作为练习；骨架名保留 survivor/wanderer/brute，避免导出名称变化。若显示缺图，将树中 Images 路径设为 C:/Users/Knock/Desktop/The end/assets/resources/actors/spine08/。
+状态：针对当前工程核对的操作指南；本次未修改动画。使用已安装的 Spine 3.8.75，直接打开 art-source/spine08/survivor.spine、wanderer.spine 或 brute.spine。可先另存副本作为练习；骨架名保留 survivor/wanderer/brute，避免导出名称变化。若显示缺图，将树中 Images 路径设为 C:/Users/Knock/Desktop/The end/assets/compatibility/actors/spine08/。
 
 切到 Animate（动画）模式，在 Animations 列表选 idle。Setup（设置）会改变绑定姿势，不用于这一轮动作微调。在底部 Dopesheet 选择已有关键帧，然后在树中选择骨骼，用旋转/移动工具调姿势。未启用 Auto Key 时，修改后按 K（Key Edited）或点属性旁的钥匙按钮记录；移动时间线前必须记录，否则未打键修改会丢失。启用 Auto Key 则修改会自动打键。按播放按钮检查循环衔接。
 
 第一次优先调主角 idle：Breath 是局部呼吸，Cloth 是衣摆，Pack 是背包，Front/RearUpperArm、Forearm、Hand 是前/后侧手臂，Chest/Torso 是胸腔/躯干。Front/RearFootTarget 是腿部 IK 目标，调整腿部优先移动目标；普通微调不改骨骼层级、绑定、名称、原比例或贴图。头脚稳定与循环起止相接仍是本项目的待机要求。
 
-调好后保存 .spine，再用主菜单 Export（导出，默认 Ctrl+E），选择 JSON，输出到 assets/resources/actors/spine08/，覆盖相应角色的 .json。保留 Nonessential data，关闭 Animation clean up 和 Pack；本轮只改动作，不重新打包现有 atlas 或替换纹理。保留既有 .meta。随后在项目根目录运行 npm run build:web，刷新预览；预览未启动时运行 npm run preview 并打开其输出地址。已有角色绑定不需要重复执行 connect:spine。
+调好后保存 .spine，再用主菜单 Export（导出，默认 Ctrl+E），选择 JSON，输出到 assets/compatibility/actors/spine08/，覆盖相应角色的 .json。保留 Nonessential data，关闭 Animation clean up 和 Pack；本轮只改动作，不重新打包现有 atlas 或替换纹理。保留既有 .meta。随后在项目根目录运行 npm run build:web，刷新预览；预览未启动时运行 npm run preview 并打开其输出地址。已有角色绑定不需要重复执行 connect:spine。
 
 手调后不要运行 npm run author:spine：它会从 rig-authoring.cjs 的预设重建 .authoring.json、.spine 和运行 JSON，覆盖手工动画。手调 .spine 是新的编辑源，旧 .authoring.json 不会自动跟随；需要再次脚本制作时，应先合并手工修改。普通 build:web 不执行该作者命令。
 

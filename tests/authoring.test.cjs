@@ -209,7 +209,7 @@ test('automatic entry, HUD breakpoints and warnings read independent authored da
 });
 test('text substitutions stay literal, and incomplete native bindings are rejected', () => {
     const { get, data } = runtime((t) => (t.texts.groups.StatusBarModel.day = '生存日 {0}'));
-    const { phrases, fixedLabels } = get('core/content/GameText');
+    const { phrases, fixedLabels } = get('presentation/InterfaceText');
     assert.equal(phrases('StatusBarModel')('day', '$&{2}'), '生存日 $&{2}');
     assert.ok(
         fixedLabels('camp')['CampPainting/Inscriptions/camp-journal-sign/camp-journal-caption']

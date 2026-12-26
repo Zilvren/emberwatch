@@ -8,7 +8,7 @@ const { SurvivalGame } = from('core/SurvivalGame');
 const { FOUR_SUIT_SCENARIO, ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');
 const { campRelic } = from('core/content/GateCamp');
 const { SUITS } = from('core/content/SuitCards');
-const relicArt = require('../assets/game/core/content/starting-relic-art.json');
+const relicArt = require('../assets/config/presentation/starting-relic-art.json');
 
 const ids = game => game.startingRelics.map(relic => relic.id);
 const ok = result => assert.ok(result.ok, result.message);
@@ -59,7 +59,7 @@ test('each die roll strip is padded and all four faces meet at the same silhouet
 
 test('the four die impacts decay and leave the settled face silent before the deal', () => {
     const { dieClips } = from('presentation/audio/DieRollAudio');
-    const { files, mix } = require('../assets/game/core/content/sound.json');
+    const { files, mix } = require('../assets/config/presentation/sound.json');
     const roll = relicArt.four_suit_die_roll;
     assert.equal(dieClips.length, roll.contacts.length);
     let lastEnergy = Infinity;

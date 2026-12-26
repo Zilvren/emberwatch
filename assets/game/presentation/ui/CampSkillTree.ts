@@ -1,12 +1,12 @@
 import { pigment, inkColor } from '../Palette';
-import artwork from '../../core/content/artwork.json';
+import artwork from '../../../config/presentation/artwork.json';
 import { _decorator, Component, Graphics, Label, Node, Sprite, SpriteAtlas, SpriteFrame, UIOpacity, UISkew, UITransform } from 'cc';
 import { CAMP_SKILLS, trainingBlocked } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from './ButtonAction';
 import { place, roomBody } from './CampRoomLayout';
 import { sealRelief, WorkbenchPlane, type WorkbenchFormat } from './WorkbenchPlane';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('CampSkillTree');
 const { ccclass, property } = _decorator;
 

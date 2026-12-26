@@ -25,6 +25,7 @@ async function setup(names) {
     }
     cc.game.pause();
     const backdrop = battle.backdrop;
+    battle.light.apply(backdrop, 'room');
     const original = backdrop.spriteFrame;
     const illumination = backdrop.customMaterial;
     const actors = [battle.hero, ...d.renderer.opponents];
@@ -51,6 +52,7 @@ async function setup(names) {
 }
 async function capture(browser,base,kind,width,height,enemy){
     const page = await browser.newPage({viewport:{width,height}, deviceScaleFactor:1});
+    await require('../battle-slate-fusion/wall-reference.cjs')(page);
     const errors = [];
     page.on('pageerror',e=>errors.push(String(e)));
     page.on('console',m=>{if (m.type()==='error')errors.push(m.text().slice(0,240))});

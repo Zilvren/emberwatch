@@ -2,8 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createLoader } = require('./load-ts.cjs');
-const base = path.resolve(__dirname, '../assets/game/core/content');
-const names = ['four-suit-cards', 'suit-expedition', 'suit-enemies', 'suit-traits'];
+const { gameplay: base, suitNames: names } = require('./config-paths.cjs');
 const read = (name) => JSON.parse(fs.readFileSync(path.join(base, name + '.json'), 'utf8'));
 
 function validateSuitData(input) {
@@ -109,7 +108,7 @@ function validateSuitData(input) {
     }
     const files = new Map(names.map((name) => [path.join(base, name + '.json'), input[name]]));
     const load = createLoader(files);
-    const module = (name) => load(path.join(base, name + '.ts'));
+    const module = (name) => load(path.join(__dirname, '../assets/game/core/content', name + '.ts'));
     try {
         const { SUITS, SUIT_CARDS, SUIT_POOL, SUIT_STARTER, suitCard, upgradedKind } =
             module('SuitCards');

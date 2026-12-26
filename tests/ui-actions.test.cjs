@@ -182,7 +182,7 @@ test('four-suit camp opens the folio before entry, with reversible UI and a sing
     assert.equal(ui.campPage, null);
     assert.equal(ui.overlay, null);
     assert.equal(game.phase, 'map');
-    const {entryTiers, tasks} = require('../assets/game/core/content/camp.json');
+    const {entryTiers, tasks} = require('../assets/config/gameplay/camp.json');
     const reward = tasks['enter-labyrinth'].rewardSupplies;
     assert.equal(game.taskRewards['enter-labyrinth'], reward);
     assert.equal(game.supplies, before.supplies - entryTiers.standard.cost + reward);

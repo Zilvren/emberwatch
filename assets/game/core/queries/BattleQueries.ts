@@ -1,6 +1,6 @@
 import type { EnemyAction } from '../content/LabyrinthEnemies';
 import type { BattleEnemy, EnemyView, SequenceView } from '../state/EnemyState';
-import limits from '../content/limits.json';
+import limits from '../../../config/gameplay/limits.json';
 
 type EnemyLine = EnemyView & { readonly companions?: readonly EnemyView[] };
 

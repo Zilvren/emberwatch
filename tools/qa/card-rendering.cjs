@@ -86,6 +86,7 @@ async function capture(page, url) {
         });
         const label = l => ({
             text: l.string, font: l.fontSize, lineHeight: l.lineHeight,
+            active: l.enabledInHierarchy,
             localScale: l.node.scale.x, worldScale: l.node.worldScale.x,
             width: l.node.getComponent('cc.UITransform').width * l.node.scale.x,
             height: l.node.getComponent('cc.UITransform').height * l.node.scale.y,
@@ -114,7 +115,13 @@ async function capture(page, url) {
     if (mode !== 'before') {
         assert.match(data.graphicsAPI, fallback ? /WebGL 1\.0/ : /WebGL 2\.0/);
         for (const card of data.cards) {
-            for (const label of card.labels) assert.equal(label.localScale, .5);
+            for (const label of card.labels) {
+                assert.equal(label.localScale, .5);
+                if (!label.active || !label.text) continue;
+                assert.ok(label.texture, 'visible label has its own texture');
+                assert.equal(label.texture.filters[2], fallback ? 0 : 2, 'label mip filter');
+                if (!fallback) assert.ok(label.texture.gpuLevels > 1, 'visible label has GPU mipmaps');
+            }
             for (const t of [card.trim, card.painting, card.curtain]) {
                 assert.equal(t.filters[2], 2, 'linear interpolation between mip levels');
                 if (!fallback) {

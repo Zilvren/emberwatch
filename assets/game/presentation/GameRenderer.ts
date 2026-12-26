@@ -1,5 +1,5 @@
 import type { SaveIndicator } from '../application/RunPersistence';
-import artwork from '../core/content/artwork.json';
+import artwork from '../../config/presentation/artwork.json';
 import { SCREEN_KEYS } from './ui/ViewBindings';
 import { instantiate, Node, Rect, Vec2 } from 'cc';
 import { NativeViewWriter } from './ui/NativeViewWriter';
@@ -23,6 +23,8 @@ import type { UiState } from './ui/UiState';
 import { StatusBar } from './ui/StatusBar';
 import { RouteMap } from './map/RouteMap';
 import { shelterSummary } from './ui/ShelterSummaryModel';
+import { BattleBreeze } from './effects/BattleBreeze';
+import { backdropKey } from './ExpeditionArt';
 import { SceneAtmosphere } from './effects/SceneAtmosphere';
 import { TideBattleLayout } from './ui/TideBattleLayout';
 import { RelicDieRoll } from './ui/RelicDieRoll';
@@ -38,7 +40,7 @@ import { CampRelicShop } from './ui/CampRelicShop';
 import { CampWarehouse } from './ui/CampWarehouse';
 import { CampTaskJournal } from './ui/CampTaskJournal';
 import { CampAtmosphere } from './effects/CampAtmosphere';
-import { phrases } from '../core/content/GameText';
+import { phrases } from './InterfaceText';
 const say = phrases('GameRenderer');
 /** Native view binding only. No game commands, storage or input subscriptions. */
 export class GameRenderer extends NativeViewWriter {
@@ -57,6 +59,7 @@ export class GameRenderer extends NativeViewWriter {
     private dieRoll?: RelicDieRoll;
     get presentingDie(): boolean { return !!this.dieRoll?.node.activeInHierarchy; }
     private shoulder: ShoulderBattle | null = null;
+    readonly breeze = new BattleBreeze();
     fitEncounterWindow(frame: ReturnType<typeof battleWindowLayout>): void {
         this.battleLayout.fitWindow(frame);
         this.rewards.fitWindow(this.scene.screens.rewards, frame.width * frame.scale, frame.height * frame.scale);
@@ -209,6 +212,13 @@ export class GameRenderer extends NativeViewWriter {
             }
         }
         if (g.phase === 'rewards' || discovery) this.rewards.render(screen);
+        // A combat card choice overlays the encounter. Keep its existing room clock.
+        if (this.shoulder && (g.phase === 'battle' || g.phase === 'rewards')) {
+            const plate = g.phase === 'battle' ? this.shoulder.backdrop : this.rewards.backdrop;
+            this.breeze.bind(backdropKey(plate?.spriteFrame ?? null), plate);
+        } else {
+            this.breeze.clear();
+        }
         if (g.phase === 'rest') {
             const room = nodeDefinition(g.scenario, g.currentNode, g.expeditionMap, g.extractionMap);
             const packed = g.cards.filter(card => card.zone === 'base' && g.content.cards[card.kind].role === 'supply').length;

@@ -1,5 +1,5 @@
 import { isSuitEnemy, SUIT_TRAITS as traits, SUIT_ENEMIES } from '../content/SuitEnemies';
-import config from '../content/limits.json';
+import config from '../../../config/gameplay/limits.json';
 import { createEncounterState } from '../state/EncounterState';
 import type { BattleEnemy } from '../state/EnemyState';
 import { flag, integer, list, object, requireValue, text } from '../state/SaveFields';

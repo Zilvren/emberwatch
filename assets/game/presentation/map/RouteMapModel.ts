@@ -7,7 +7,7 @@ import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
 import { nodeTitle } from '../../core/content/GameScenario';
 import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
 import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('RouteMapModel');
 
 /** The actual boss is drawn only when challenged. Travelling through the centre remains free. */

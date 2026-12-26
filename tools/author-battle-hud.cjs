@@ -2,7 +2,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
-const spec = require('../assets/game/core/content/battle-hud.json');
+const spec = require('../assets/config/presentation/battle-hud.json');
 const root = path.resolve(__dirname, '..');
 
 async function bake() {

@@ -1,5 +1,5 @@
-import limits from '../../core/content/limits.json';
-import motion from '../../core/content/motion.json';
+import limits from '../../../config/gameplay/limits.json';
+import motion from '../../../config/presentation/motion.json';
 export interface Point2D {
     readonly x: number;
     readonly y: number;

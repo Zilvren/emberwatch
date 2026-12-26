@@ -1,5 +1,5 @@
 import { CardKind, carriedWeight, generatedCards, isBattleCard } from '../content/CardCatalog';
-import rewards from '../content/rewards.json';
+import rewards from '../../../config/gameplay/rewards.json';
 import { CardSet } from '../content/ContentRegistry';
 import { ActionResult, BAG_CAPACITY, OwnedCard, SAFE_BOX_CAPACITY, SAFE_BOX_ZONE } from '../RulesTypes';
 import type { Feedback, InventoryState } from './RuleContext';

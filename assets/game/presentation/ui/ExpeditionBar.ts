@@ -1,12 +1,13 @@
-import { Button, Color, Graphics, Label, Node, UITransform } from 'cc';
+import { inkColor, pigment } from '../Palette';
+import { Button, Graphics, Label, Node, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { placeGlyph, type Glyph } from '../map/TerraceArt';
 import { applySerifFont } from '../cards/CardFaceAssets';
 import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
 
-const ink = new Color(244, 235, 217);
-const brass = new Color(217, 186, 130);
+const ink = inkColor(pigment.ExpeditionBar.ink);
+const brass = inkColor(pigment.ExpeditionBar.brass);
 
 /** Read the current risk and inventory without leaving the map or opening a fight. */
 export class ExpeditionBar {
@@ -89,10 +90,10 @@ export class ExpeditionBar {
         this.settings.node.parent!.setPosition(edge - 40, 0);
         const g = this.paper;
         g.clear();
-        g.fillColor = new Color(12, 16, 27, 244);
+        g.fillColor = inkColor(pigment.ExpeditionBar.backing);
         g.rect(-edge, -26, 2 * edge, 60);
         g.fill();
-        g.fillColor = new Color(183, 151, 106, 160);
+        g.fillColor = inkColor(pigment.ExpeditionBar.stroke);
         g.rect(-edge, -26, 2 * edge, 1.5);
         g.fill();
         for (const x of [edge - 71]) {
@@ -116,7 +117,7 @@ export class ExpeditionBar {
         if (!this.bar.active || !map) return;
         this.stage.string = String(map.stage);
         this.hp.string = game.health + ' / ' + game.maxHealth;
-        this.hp.color = game.health * 3 <= game.maxHealth ? new Color(255, 158, 138) : ink;
+        this.hp.color = game.health * 3 <= game.maxHealth ? inkColor(pigment.ExpeditionBar.healthWarning) : ink;
         this.stock.string = String(game.supplies);
         this.deck.string = String(game.usableCards.length);
         this.bag.string = game.baseWeight + ' / ' + game.supplySlots.base.length;

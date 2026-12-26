@@ -1,7 +1,7 @@
 import { FIST_TARGET_COUNT } from '../content/CardTypes';
 import { fetchNames, moveNames } from '../content/CardText';
 import { FIST_RECOVERY, TEMPORARY_FIST_RECOVERY, type CardDefinition } from '../content/CardCatalog';
-import limits from '../content/limits.json';
+import limits from '../../../config/gameplay/limits.json';
 import { bloodErosionDamage, hasLivingEnemy } from '../queries/BattleQueries';
 import type { BattleEnemy } from '../state/EnemyState';
 import type { CardSet } from '../content/ContentRegistry';

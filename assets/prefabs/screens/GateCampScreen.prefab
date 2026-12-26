@@ -304,8 +304,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 333.931777378815,
-      "y": 58.96386822529223,
+      "x": 337.37881508079,
+      "y": 144.1817215727949,
       "z": 0
     },
     "_lrot": {
@@ -395,8 +395,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 118,
-      "height": 32
+      "width": 146,
+      "height": 38
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -435,9 +435,9 @@
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
-    "_fontSize": 22,
+    "_fontSize": 27,
     "_fontFamily": "\"Noto Serif SC\", \"STSong\", \"SimSun\", serif",
-    "_lineHeight": 28,
+    "_lineHeight": 33,
     "_overflow": 2,
     "_enableWrapText": false,
     "_font": null,
@@ -501,8 +501,8 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 134,
-      "height": 38
+      "width": 158,
+      "height": 46
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -598,8 +598,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -408.9048473967684,
-      "y": 83.9266737513284,
+      "x": -414.0754039497307,
+      "y": 56.381509032943654,
       "z": 0
     },
     "_lrot": {
@@ -689,7 +689,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 94,
+      "width": 93,
       "height": 32
     },
     "_anchorPoint": {
@@ -729,9 +729,9 @@
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
-    "_fontSize": 22,
+    "_fontSize": 21,
     "_fontFamily": "\"Noto Serif SC\", \"STSong\", \"SimSun\", serif",
-    "_lineHeight": 28,
+    "_lineHeight": 27,
     "_overflow": 2,
     "_enableWrapText": false,
     "_font": null,
@@ -795,7 +795,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 110,
+      "width": 105,
       "height": 38
     },
     "_anchorPoint": {
@@ -892,8 +892,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -503.6983842010772,
-      "y": -278.4643995749203,
+      "x": -494.21903052064636,
+      "y": -272.4388947927737,
       "z": 0
     },
     "_lrot": {
@@ -983,7 +983,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 118,
+      "width": 120,
       "height": 32
     },
     "_anchorPoint": {
@@ -1023,9 +1023,9 @@
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
-    "_fontSize": 22,
+    "_fontSize": 21,
     "_fontFamily": "\"Noto Serif SC\", \"STSong\", \"SimSun\", serif",
-    "_lineHeight": 28,
+    "_lineHeight": 27,
     "_overflow": 2,
     "_enableWrapText": false,
     "_font": null,
@@ -1089,7 +1089,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 134,
+      "width": 132,
       "height": 38
     },
     "_anchorPoint": {
@@ -1186,8 +1186,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -71.95691202872536,
-      "y": -311.1742826780021,
+      "x": -70.23339317773787,
+      "y": -312.0350690754517,
       "z": 0
     },
     "_lrot": {
@@ -1277,7 +1277,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 70,
+      "width": 74,
       "height": 32
     },
     "_anchorPoint": {
@@ -1317,9 +1317,9 @@
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
-    "_fontSize": 22,
+    "_fontSize": 21,
     "_fontFamily": "\"Noto Serif SC\", \"STSong\", \"SimSun\", serif",
-    "_lineHeight": 28,
+    "_lineHeight": 27,
     "_overflow": 2,
     "_enableWrapText": false,
     "_font": null,
@@ -1480,8 +1480,8 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -567.4685816876122,
-      "y": -83.06588735387885,
+      "x": -577.8096947935368,
+      "y": -69.29330499468648,
       "z": 0
     },
     "_lrot": {
@@ -1611,9 +1611,9 @@
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
     "_actualFontSize": 0,
-    "_fontSize": 22,
+    "_fontSize": 21,
     "_fontFamily": "\"Noto Serif SC\", \"STSong\", \"SimSun\", serif",
-    "_lineHeight": 28,
+    "_lineHeight": 27,
     "_overflow": 2,
     "_enableWrapText": false,
     "_font": null,
@@ -1677,7 +1677,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 86,
+      "width": 82,
       "height": 38
     },
     "_anchorPoint": {
@@ -2020,6 +2020,14 @@
     },
     "night": {
       "__uuid__": "53eb0392-735f-4b20-8513-ecd6adb3161d@f9941",
+      "__expectedType__": "cc.SpriteFrame"
+    },
+    "gear": {
+      "__uuid__": "593d2cc3-a7b5-4f2e-bef6-dd83f793927f@f9941",
+      "__expectedType__": "cc.SpriteFrame"
+    },
+    "balance": {
+      "__uuid__": "fd72113e-0fbe-4cd5-b16a-8566d8e624e2@f9941",
       "__expectedType__": "cc.SpriteFrame"
     },
     "square": {

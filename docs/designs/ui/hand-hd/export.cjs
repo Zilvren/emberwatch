@@ -17,7 +17,7 @@ for(const file of fs.readdirSync(dir)) {
     if(file.endsWith('.png') && !['drapes.png','neutral.png'].includes(file))data[path.basename(file,'.png')]=asPng(path.join(dir,file));
 }
 const ui='assets/ashen-labyrinth/interface/';
-const cardLayout=JSON.parse(fs.readFileSync(path.join(root,ui,'theme.json'),'utf8')).layout;
+const cardLayout=JSON.parse(fs.readFileSync(path.join(root,'assets/config/presentation/theme.json'),'utf8')).layout;
 data.curtainScale=[cardLayout.curtainWidth/68,cardLayout.curtainHeight/126];
 data.reference=asPng(path.join(root,ui,'card-rarity.png'));
 data.curtains=asPng(path.join(root,ui,'card-curtains.png'));

@@ -8,7 +8,7 @@ import { inventoryCardView } from './InventoryViewModel';
 import { SelectableCard } from './SelectableCard';
 import { suitReading } from './SuitFace';
 import { suitPileContext } from './SuitCardContext';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('CardReader');
 
 const { ccclass, property } = _decorator;

@@ -7,7 +7,7 @@ const { once } = require('node:events');
 const { chromium } = require('playwright');
 const { servePreview } = require('../serve-preview.cjs');
 const root = path.resolve(__dirname, '../..');
-const { RESOLUTION_ROWS, RESOLUTION_KEY } = require('../load-ts.cjs').createLoader()(
+const { RESOLUTION_ROWS, RESOLUTION_KEY, framebufferSize } = require('../load-ts.cjs').createLoader()(
     path.join(root, 'assets/game/presentation/platform/DisplayResolution.ts')
 );
 const out = path.resolve(root, process.env.PLAYWRIGHT_EVIDENCE_DIR ?? 'output/playwright', 'resolution-settings');
@@ -59,6 +59,9 @@ async function verify(page, url, highDensity = false) {
             return {
                 phase: __emberUI.snapshot().phase, overlay: __emberUI.snapshot().overlay,
                 window: [innerWidth, innerHeight], dpr: cc.screen.devicePixelRatio,
+                screen: { width: cc.screen.windowSize.width, height: cc.screen.windowSize.height },
+                desktop: !cc.sys.isMobile,
+                maxTextureSize: cc.director.root.device.capabilities.maxTextureSize,
                 display: [rect.x, rect.y, rect.width, rect.height],
                 drawingBuffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], footerGaps,
                 pixels: [canvas.width, canvas.height], render: [render.width, render.height],
@@ -67,7 +70,8 @@ async function verify(page, url, highDensity = false) {
         }, RESOLUTION_KEY);
         report.checks.push(result);
         const [w, h] = result.window, [x, y, cw, ch] = result.display;
-        const pixels = id === 'auto' ? result.window.map(v => Math.floor(v * result.dpr)) : id.split('x').map(Number);
+        const size = framebufferSize(id, result.screen, result.desktop, result.maxTextureSize);
+        const pixels = [size.width, size.height];
         assert.equal(result.overlay, 'settings');
         assert.deepEqual(result.selection, [id]);
         assert.deepEqual(result.pixels, pixels);

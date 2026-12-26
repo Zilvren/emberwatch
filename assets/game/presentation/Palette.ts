@@ -1,5 +1,5 @@
 import { Color } from 'cc';
-import theme from '../../ashen-labyrinth/interface/theme.json';
+import theme from '../../config/presentation/theme.json';
 
 export const pigment = theme.layers;
 export const cardLayout = theme.layout;

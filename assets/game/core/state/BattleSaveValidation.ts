@@ -1,4 +1,4 @@
-import limits from '../content/limits.json';
+import limits from '../../../config/gameplay/limits.json';
 import { requireValue, integer, object, flag, list } from './SaveFields';
 import type { GameState } from './GameState';
 import { hasId, type GameScenario } from '../content/GameScenario';

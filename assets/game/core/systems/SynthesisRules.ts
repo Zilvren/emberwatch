@@ -1,5 +1,5 @@
 import { CardSet } from '../content/ContentRegistry';
-import rewards from '../content/rewards.json';
+import rewards from '../../../config/gameplay/rewards.json';
 import { countKinds, recipeAvailability } from '../content/RecipeCatalog';
 import { ActionResult, CardKind, OwnedCard } from '../RulesTypes';
 import type { Feedback, SynthesisState } from './RuleContext';

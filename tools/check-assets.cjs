@@ -77,30 +77,10 @@ function inspect(root = path.resolve(__dirname, '..')) {
     }
 
     const load = createLoader();
-    const { MAP_ART, roomArtPaths } = load(
-        absolute('assets/game/presentation/IllustrationCatalog.ts')
-    );
-    const startingRelicArt = read('assets/game/core/content/starting-relic-art.json');
-    const terrace = read('assets/game/core/content/terrace.json');
-    const dynamic = [
-        ...MAP_ART.map(([, name]) => name + '.png'),
-        terrace.background + '.jpg',
-        terrace.fallbackBackground + '.jpg',
-        terrace.atlas + '.png',
-        ...roomArtPaths().map((name) => name + '.jpg'),
-        ...Object.values(startingRelicArt).map((item) => item.resource + '.png'),
-    ];
-    for (const name of dynamic) {
-        const file = 'assets/resources/' + name;
-        if (!indexed.has(file) || !indexed.has(file + '.meta'))
-            fail(file + ': missing dynamic illustration');
-        else if (
-            !Object.values(read(file + '.meta').subMetas ?? {}).some(
-                (s) => s.importer === 'sprite-frame'
-            )
-        )
-            fail(file + ': missing SpriteFrame import');
-    }
+    const dynamic = require('./check-dynamic-assets.cjs').checkDynamicAssets({
+        read, indexed, fail,
+        illustrations: load(absolute('assets/game/presentation/IllustrationCatalog.ts')),
+    });
     const build = read('build-config.json');
     if (
         assets.get(build.startScene) !== 'assets/TheEnd.scene' ||
@@ -170,7 +150,7 @@ function inspect(root = path.resolve(__dirname, '..')) {
         metadata,
         uuids: assets.size,
         graphs: graphs.size,
-        dynamicArt: dynamic.length,
+        ...dynamic,
         actors: actors.size,
         failures,
     };

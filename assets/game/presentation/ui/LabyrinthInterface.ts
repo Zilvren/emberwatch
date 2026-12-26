@@ -1,5 +1,5 @@
 import { pigment, inkColor } from '../Palette';
-import { fixedLabels } from '../../core/content/GameText';
+import { fixedLabels } from '../InterfaceText';
 import { POPUP_KEYS, SCREEN_KEYS } from './ViewBindings';
 import { Color, JsonAsset, Label, Node, Sprite, SpriteFrame, UITransform } from 'cc';
 import { applySerifFont } from '../cards/CardFaceAssets';

@@ -1,4 +1,4 @@
-import limits from './content/limits.json';
+import limits from '../../config/gameplay/limits.json';
 import { Random } from './Random';
 import {
     ActionResult,

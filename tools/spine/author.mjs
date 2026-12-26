@@ -15,10 +15,10 @@ const {StdioClientTransport,getDefaultEnvironment}=mcpRequire('@modelcontextprot
 const actors=value('--actor')?[value('--actor')]:Object.keys(roles);
 const sourceOnly=process.argv.includes('--source-only');
 const working=path.join(ROOT,'temp/spine08-authoring');
-const runtime=path.join(ROOT,'assets/resources/actors/spine08');
+const runtime=path.join(ROOT,'assets/compatibility/actors/spine08');
 const source=path.join(ROOT,'art-source/spine08');
 await fs.mkdir(working,{recursive:true});await fs.mkdir(runtime,{recursive:true});await fs.mkdir(source,{recursive:true});
-await fs.copyFile(path.join(ROOT,'assets/resources/actors/sketch08/master08-thin.png'),path.join(runtime,'master08-thin.png'));
+await fs.copyFile(path.join(ROOT,'assets/compatibility/actors/sketch08/master08-thin.png'),path.join(runtime,'master08-thin.png'));
 const transport=new StdioClientTransport({command:process.execPath,args:[path.join(path.resolve(mcpRoot),'build/index.js')],cwd:ROOT,env:{...getDefaultEnvironment(),SPINE_EXE:spine},stderr:'pipe'});
 const client=new Client({name:'the-end-spine-authoring',version:'1.0.0'},{capabilities:{}});
 const report={date:new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'}),mcpRoot,spine,actors:[]};

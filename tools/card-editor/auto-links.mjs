@@ -147,6 +147,15 @@ export function upgradeCopy(data) {
 // Older full exports keep their authored prose. Migrate only the phrases that now
 // receive positional values from the engine and fill the previously absent groups.
 export function upgradeWording(input, current) {
+    // Preserve all authored colors when opening an export made before these components had palettes.
+    const layers = input.theme?.layers;
+    if (layers && typeof layers === 'object') {
+        for (const [key, defaults] of Object.entries(current.theme?.layers ?? {})) {
+            if (!Object.hasOwn(layers, key)) layers[key] = structuredClone(defaults);
+            else if (layers[key] && typeof layers[key] === 'object')
+                layers[key] = { ...defaults, ...layers[key] };
+        }
+    }
     const g = input.texts?.groups;
     if (
         !g ||

@@ -1,7 +1,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { ts } = require('../load-ts.cjs');
-const { tableNames } = require('../check-content.cjs');
+const { tableNames, files, gameplay, appearanceFiles } = require('../config-paths.cjs');
 
 const game = path.resolve(__dirname, '../../assets/game');
 const content = path.join(game, 'core/content');
@@ -9,6 +9,7 @@ const modules = {
     catalog: 'CardCatalog',
     'suit-cards': 'SuitCards',
     'suit-face': '../../presentation/cards/SuitFace',
+    'interface-text': '../../presentation/InterfaceText',
     'game-text': 'GameText',
     'card-text': 'CardText',
     'world-text': 'WorldText',
@@ -22,6 +23,7 @@ const modules = {
     'enemy-catalog': 'EnemyCatalog',
     'extraction-map': 'ExtractionMap',
     random: '../Random',
+    'card-appearance': '../../presentation/cards/CardAppearance',
     'card-view': '../../presentation/cards/CardViewModel',
     'curtain-model': '../../presentation/cards/CurtainModel',
 };
@@ -33,21 +35,23 @@ const paths = new Map(
 );
 const urls = new Map([...paths].map(([url, file]) => [file, url]));
 const tables = new Map(tableNames.map((name) => ['/shared/' + name + '.js', name]));
-for (const [url, name] of tables)
-    urls.set(
-        name === 'theme'
-            ? path.resolve(game, '../../assets/ashen-labyrinth/interface/theme.json')
-            : path.resolve(content, name + '.json'),
-        url
-    );
+for (const [url, name] of tables) urls.set(files[name], url);
+
+const appearances = new Map();
+for (const file of Object.values(appearanceFiles)) {
+    const url = '/shared/' + path.basename(file) + '.js';
+    appearances.set(url, file);
+    urls.set(file, url);
+}
 
 // Read-only game data. The legacy workshop edits only the catalog it can validate.
-const suitTable = path.resolve(content, 'four-suit-cards.json');
+const suitTable = path.resolve(gameplay, 'four-suit-cards.json');
 const suitUrl = '/shared/four-suit-cards.js';
 urls.set(suitTable, suitUrl);
 
 // Transpile only explicitly shared sources. Resolve relative imports after type erasure.
 function sharedSource(url, resources) {
+    if (appearances.has(url)) return 'export default ' + JSON.stringify(JSON.parse(fs.readFileSync(appearances.get(url), 'utf8'))) + ';';
     if (url === suitUrl) return 'export default ' + JSON.stringify(JSON.parse(fs.readFileSync(suitTable, 'utf8'))) + ';';
     const table = tables.get(url);
     if (table)

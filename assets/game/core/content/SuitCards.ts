@@ -1,4 +1,4 @@
-import table from './four-suit-cards.json';
+import table from '../../../config/gameplay/four-suit-cards.json';
 import type { CardDefinition, CardRarity } from './CardTypes';
 import { freezeData } from './ImmutableData';
 import { renderText } from './RuleText';
@@ -63,7 +63,6 @@ export interface SuitCard extends Readonly<Values> {
 }
 
 const labels = { attack: '攻击', skill: '技能', power: '能力', joker: '双面' };
-const accents = { '♠': '#91A7BE', '♦': '#D59455', '♣': '#80A697', '♥': '#CD7978' };
 const index: Record<string, SuitCard> = Object.create(null);
 const start: Record<string, number> = {};
 const pool: string[] = [];
@@ -103,8 +102,6 @@ function definition(card: SuitCard): CardDefinition {
         weight: 0,
         role: 'normal',
         tag: (suit === null ? '无花色' : suit + (card.rank ?? '')) + ' ' + labels[type],
-        color: suit === null ? '#9E9C96' : accents[suit],
-        art: type === 'attack' ? 'attack' : block ? 'dodge' : 'battery',
         chapter: 'ashen-labyrinth',
         initialCount: 0,
         reward: false,

@@ -38,3 +38,16 @@ export function battleWindowLayout(frameWidth: number, frameHeight: number) {
         playAreaBottom: bottom + (stacked ? 463 + 124 * portrait : 279),
     };
 }
+
+/** Keep the camera crop, including its shake margin, when the overlay has
+ * a different local scale. The original painting remains a static fallback. */
+export function battlefieldCrop(
+    frame: ReturnType<typeof battleWindowLayout>,
+    aspect: number,
+    localWidth = frame.width
+) {
+    const factor = localWidth / frame.width;
+    const rise = frame.height * .12 * frame.portrait;
+    const height = Math.max(frame.height + 12 + rise, (frame.width + 16) / aspect);
+    return { width: height * aspect * factor, height: height * factor, y: rise * factor / 2 };
+}

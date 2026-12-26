@@ -1,5 +1,5 @@
 import { pigment, inkColor } from '../Palette';
-import motion from '../../core/content/motion.json';
+import motion from '../../../config/presentation/motion.json';
 import { Color, Graphics, Label, Node, Tween, tween, UITransform, Vec2, Vec3 } from 'cc';
 import type { CardTooltipItem, CardTooltipRequest } from '../ui/UIEvents';
 

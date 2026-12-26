@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../../../output/designs/ui/terrace-battleground/">
+<title>星辉高台 · 战斗取景</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:0 2.6vw 24px;color:#f3ece0;background:#0b111b;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1700px;margin:auto}header,.group,figcaption,footer{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #44413b;padding:20px 0 14px}
+h1,figcaption{font-family:"Noto Serif SC",serif;font-weight:500}
+h1{margin:0;font-size:clamp(21px,1.7vw,30px);letter-spacing:.08em}
+h1 small{font:500 13px Georgia,serif;letter-spacing:.24em;color:#d6b780;vertical-align:middle;margin-right:22px}
+.group{gap:4px;flex-wrap:wrap}button,a{color:#c2cdde;background:transparent;border:1px solid transparent;border-radius:3px;cursor:pointer;
+ font:inherit;text-decoration:none;padding:5px 12px}
+button:hover,a:hover,button:focus-visible,a:focus-visible{border-color:#78694c;color:#fff2c8}
+button[aria-pressed=true]{color:#f1d4a1;background:#252422;border-color:#8c754c}
+#gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 1.5vw}
+figure{margin:0}figcaption{gap:10px;padding:12px 0 8px;font-size:19px}
+b{color:#eac386;font:500 20px Georgia,serif}figcaption span{font:14px system-ui,sans-serif;color:#a0afbf;margin-left:auto}
+figure button{padding:0;display:block;width:100%;border:1px solid #38475a;cursor:zoom-in}
+figure img{display:block;width:100%;height:auto}
+footer{padding-top:15px}#play{border-color:#997a50;color:#f1cd91}#controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#gallery.single{display:block;margin:auto;max-width:min(1440px, calc(150dvh - 240px))}
+#gallery.single button{cursor:zoom-out}body.gray figure img{filter:grayscale(1)}
+@media(max-width:820px){#gallery{grid-template-columns:1fr}header{padding-top:10px}h1 small{display:none}figcaption{font-size:16px}
+figcaption span{font-size:12px}button,a{font-size:13px;padding:5px 8px}#gallery.single{max-width:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><small>THE END</small>星辉高台 · 战斗取景</h1>
+<div class="group" id="mode"><button data-mode="duo">双怪</button><button data-mode="boss">首领</button><button data-mode="phone">手机横屏</button><button data-mode="art">纯背景</button></div>
+<div class="group"><button id="gray" aria-pressed="false">灰度</button><a id="play" href="http://127.0.0.1:7462/play.html">进入试玩 ↗</a></div>
+</header>
+<div id="gallery"></div>
+<footer><div id="choices" class="group"></div><div class="group">
+<a href="../../../../docs/designs/ui/map-redesign/fine-v1/m3-clean.jpg" target="_blank">M3 地图 ↗</a>
+<a href="aim.png" target="_blank">出牌瞄准 ↗</a></div></footer>
+</main>
+<script>
+const shots = [
+    ['ledge','A','岩阶下','近处岩壁压低视线，谷口朝右打开'],
+    ['lakeshore','B','隔湖望台','水面横穿全景，远处环台更完整'],
+    ['cove','B+','湾口草甸','湖面收在左岸，松林衬出右侧轮廓'],
+    ['highpass','C','云海上沿','环台退入雾中，留出最远的视线'],
+    ['overlook','D','高台远眺','初版 M3D 取景'],
+    ['wall','E','迷宫外墙','EF3 建筑对照']
+];
+const find = id => document.getElementById(id);
+let selected = -1, mode = 'duo';
+function source(id) {
+    if (mode === 'art') return id === 'wall' ? '../battle-slate-fusion/room-EF3.png' : id+'.png';
+    return id+'-'+mode+'.png';
+}
+function render() {
+    const grid = find('gallery');
+    grid.classList.toggle('single', selected >= 0);
+    grid.replaceChildren();
+    shots.forEach(([id,key,name,note],i)=>{
+        if (selected < 0 ? i > 3 : selected !== i) return;
+        const fig = document.createElement('figure');
+        fig.innerHTML = '<figcaption><b>'+key+'</b>'+name+'<span>'+note+'</span></figcaption>'+
+            '<button aria-label="'+(selected < 0 ? '放大'+name : '返回总览')+'"><img src="'+source(id)+'" alt="'+name+'"></button>';
+        fig.querySelector('button').onclick = () => show(selected < 0 ? i : -1);
+        grid.append(fig);
+    });
+    for (const button of find('mode').children) button.setAttribute('aria-pressed',button.dataset.mode === mode);
+    [...find('choices').children].forEach((b,i)=>b.setAttribute('aria-pressed', selected+1 === i));
+    const url = new URL('http://127.0.0.1:7462/play.html');
+    url.searchParams.set('scene',shots[selected < 0 ? 2 : selected][0]);
+    if (mode === 'boss') url.searchParams.set('enemy','b05');
+    find('play').href = url;
+}
+function show(i){selected = i;render();window.scrollTo(0,0)}
+['四图总览',...shots.map(([id,k,t])=>k+' '+t)].forEach((text,i)=>{
+    const b=document.createElement('button');b.textContent=text;b.onclick=()=>show(i-1);find('choices').append(b);
+});
+for (const button of find('mode').children) button.onclick = () => {mode=button.dataset.mode;render()};
+find('gray').onclick=()=>find('gray').setAttribute('aria-pressed',document.body.classList.toggle('gray'));
+document.addEventListener('keydown',e=>{
+    if(e.key==='Escape')show(-1);
+    if(e.key==='ArrowRight')show((selected+1)%shots.length);
+    if(e.key==='ArrowLeft')show(((selected<0?0:selected)+shots.length-1)%shots.length);
+});
+render();
+</script>
+</body></html>

@@ -2,14 +2,13 @@ import { hex, clamp, makeNode, makeSprite, makeLabel } from './MapGraphics';
 import { TerrainFilter } from './TerraceArt';
 import { paintTerrace, TerraceMist } from './TerraceBoard';
 import { terraceControls, terraceLegend } from './TerraceControls';
-import { pigment } from '../Palette';
-import motion from '../../core/content/motion.json';
+import { inkColor, pigment } from '../Palette';
+import motion from '../../../config/presentation/motion.json';
 import { MAP_ART, type MapArtKey } from '../IllustrationCatalog';
 import {
     _decorator,
     BlockInputEvents,
     Button,
-    Color,
     Component,
     EventMouse,
     EventTouch,
@@ -35,7 +34,7 @@ import {
     type ParchmentMapViewModel,
     type ParchmentNodeView,
 } from './ExtractionMapViewModel';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('ParchmentOnionMap');
 
 const { ccclass } = _decorator;
@@ -647,6 +646,7 @@ export class ParchmentOnionMap extends Component {
             bossDefeated: this.model.bossDefeated,
             zoom: Number(this.zoom.toFixed(3)),
             targetZoom: Number(this.targetZoom.toFixed(3)),
+            cameraMoving: this.zoom !== this.targetZoom || this.panX !== this.targetPanX || this.panY !== this.targetPanY,
             overviewZoom: this.model.overviewZoom,
             pan: { x: Number(this.panX.toFixed(1)), y: Number(this.panY.toFixed(1)) },
             nodes: this.model.nodes,
@@ -1191,7 +1191,7 @@ export class ParchmentOnionMap extends Component {
             dismiss.addComponent(Button).transition = Button.Transition.NONE;
             dismiss.on(Button.EventType.CLICK, () => this.toggleLegend());
             const shade = dismiss.addComponent(Graphics);
-            shade.fillColor = new Color(26, 18, 12, 105);
+            shade.fillColor = inkColor(pigment.ParchmentOnionMap.sheetShadow);
             shade.rect(-m.scrollWidth / 2, -m.scrollHeight / 2, m.scrollWidth, m.scrollHeight);
             shade.fill();
             if (this.portraitPaper) {

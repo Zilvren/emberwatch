@@ -33,7 +33,7 @@ const read=file=>JSON.parse(fs.readFileSync('assets/'+file,'utf8'));
 const hp=read('prefabs/cards/HandCard.prefab');
 const {width,height}=hp[hp[0].data.__id__]._components.map(r=>hp[r.__id__]).find(a=>a.__type__==='cc.UITransform')._contentSize;
 const f=battleWindowLayout(1440,900);
-const cfg=read('game/core/content/motion.json').cards;
+const cfg=read('config/presentation/motion.json').cards;
 const face={width,height,titleDrop:height*66/340,titleHeight:height*.092};
 const fan={width,height,scale:f.handScale};
 for(const n of [6,10])fan[n]=battleHandSlots(n,f.handWidth/f.handScale,face,cfg).map(q=>[q.x,q.y,q.angle,q.scale]);

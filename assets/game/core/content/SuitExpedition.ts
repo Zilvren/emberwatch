@@ -1,7 +1,7 @@
 import type { GameScenario } from './ScenarioTypes';
 import { freezeData } from './ImmutableData';
 import { entryTier, type EntryTierId } from './EntryTiers';
-import balance from './suit-expedition.json';
+import balance from '../../../config/gameplay/suit-expedition.json';
 
 export const SUIT_BALANCE = freezeData(balance);
 export const SUIT_VERSION = 5;

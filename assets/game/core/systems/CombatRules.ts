@@ -3,7 +3,7 @@ import { SuitBattleFlow } from './SuitBattleFlow';
 import { expeditionStamina } from '../content/SuitExpedition';
 import { suitIncomingDamage } from '../queries/SuitQueries';
 import type { CardDisposalDestination, CombatEvent } from '../state/CombatEvents';
-import limits from '../content/limits.json';
+import limits from '../../../config/gameplay/limits.json';
 import { GameContent } from '../content/ContentRegistry';
 import { playerMaxHealth } from '../content/GameScenario';
 import { fistFinisherFor, fistTargetMatches } from '../content/FistCards';

@@ -9,7 +9,7 @@ import { suitMapGuidance, visibleRouteMap, type RouteChoice, type RouteMapModel 
 import { RoutePoint } from './RoutePoint';
 import { ParchmentOnionMap } from './ParchmentOnionMap';
 import { drawChoiceFocus, drawChoiceImprint, drawChoiceShadow, drawFootsteps } from './TrailEngraving';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('RouteMap');
 const { ccclass, property } = _decorator;
 
@@ -208,10 +208,10 @@ export class RouteMap extends Component {
             label.overflow = Label.Overflow.SHRINK;
             label.enableWrapText = false;
             label.horizontalAlign = Label.HorizontalAlign.CENTER;
-            label.color = new Color(251, 229, 179);
+            label.color = inkColor(pigment.RouteMap.routeLabel);
             label.enableOutline = true;
             label.outlineWidth = 2;
-            label.outlineColor = new Color(39, 25, 19);
+            label.outlineColor = inkColor(pigment.RouteMap.routeOutline);
         }
         if (this.exitGuide) {
             const portrait = this.onion?.portraitLayout;

@@ -13,6 +13,7 @@ async function capture() {
     try {
         browser=await chromium.launch({channel:'chrome'});
         const page=await browser.newPage({viewport:{width:1440,height:900}});
+        await require('../battle-slate-fusion/wall-reference.cjs')(page);
         const errors=[];
         page.on('pageerror',e=>errors.push(String(e)));
         page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,220))});
@@ -31,6 +32,7 @@ async function capture() {
             }
             cc.game.pause();
             const d=cc.director.getScene().getComponentInChildren('GameDirector');
+            d.renderer.shoulder.light.apply(d.renderer.shoulder.backdrop, 'room');
             window.battle=d.scene.screens.battle;
             window.stageNode=d.renderer.shoulder.stage;
             window.drawStill=()=>{cc.director.tick(0);cc.director.tick(0);return document.getElementById('GameCanvas').toDataURL('image/png').split(',')[1]};

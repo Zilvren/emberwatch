@@ -6,6 +6,22 @@
 
 ## 变更索引
 
+2026-12-26 · 用户提交全部 61 项选择。按[确认清单](art-bible.md#suit-release)替换此前未定稿的卡内画，保留已确认的 15 张。早期选稿页中的速览为建议搭配，补绘的 14-C、43-C 保留作缩放检查，均未选用。按正式图集复核时仍需观察密集手牌中 20-A 的筹码和 43-B 靠近帘布的残影。见[整套接入](art-validation.md#suit-release)。
+
+2026-12-26 · 用户将星辉高台横屏节点由 C「山野地标」改选为 B「手绘信物」，九类图标和图例同步切换，保留标准短划虚线。选稿以[本次接入](art-validation.md#terrace-tokens)为准。保留[初次对照](art-validation.md#terrace-landmarks)与[此前 C 版实机](art-validation.md#terrace-landmarks-live)供追溯。
+
+2026-12-26 · 星辉高台仍为同一层。用户指出六张俯视候选的地形过于相似，随后明确暂停新图，只补现有高原的其他战场。保留 M3 原底图、60 格路线和之前的三处战场。将[先前试配](ui/terrace-atlas/README.md)中的六张地面取景接入对应位置，台顶使用改善后排落脚的修订稿。具体分区和微风强度由本次制作确定，最终观感待验收。见[实机记录](art-validation.md#highland-battles)。
+
+2026-12-26 · 四面骰《稳守》选用新一轮 C「三折纸壁」。原第三批 A 组的 D「弧盾断矛」和《防御》都突出钴蓝盾面、银边与四角盾心，用户反馈手牌过于相似。保留《防御》，让纸张折成的壁面承受长矛。原 D 对应[本轮对照](../../output/designs/ui/steady-guard/compare.png)的 00，另三种候选未采用。见[验收记录](art-validation.md#steady-guard)。
+
+2026-12-25 · 门外营地主界面最终选定 B「月轮」。A「叠门」保留纯石门，C「引路」在地面增加金线和圆盘，均只作[方案对照](../../output/designs/ui/camp-renewal/comparison.jpg)。B 在保持开阔通道的同时，以断环集中视线。横屏昼夜已接入，详见[验证](art-validation.md#camp-meridian)。
+
+2026-12-24 · 用户认为战斗操作区第一轮的星印、星轨、鸦羽三套方案均与画风不符，三套撤出候选。复盘发现粗亮轮廓、多层徽饰和重复的体力刻度抢过了手牌。第二轮保留叠牌、单焰读数和细线暗石按钮，改画石阶、林门、湖月三组。见[战斗操作区试配](art-validation.md#battle-actions)。本轮尚未选稿。
+
+2026-12-24 · 用户确认保留 B 断崖草甸与 C 星辉湖岸，按地形接入。A01 继续作为自然战场画风基准和默认底图，取景跟随节点位置。两处湖岸与断崖岩坡的边界按 M3 底图手工标定。详见[节点取景验证](art-validation.md#terrace-terrain)。
+
+2026-12-23 · 用户选定 [A01 林间空地](../../assets/resources/art/shoulder/surface.png) 为星辉高台地表战场。保留手绘原稿的树冠、草叶和月光。A02、A03、A+、断崖与湖岸作为[取景和画法对照](ui/terrace-close/index.html)留档。EF3 转作建筑参照，详见[接入验证](art-validation.md#pine-hollow)。
+
 2026-12-23 · 第三批 A 组。用户选择[推荐组合](../../output/designs/ui/card-wave3a-d/recommended.jpg)。03、04 采用 E，分别让绸带切点避开帘尾和加强影刃。05 保留原 B 的扭转与裂口，D / E 对照中的 00 对应这张原 B。其余三张选 D。端内画面见[验收手册](art-validation.md#stage-live)。
 
 2026-12-22 · 35 双面王牌。B × E 的 [02「浮现」](../../output/designs/ui/joker-be/art/35-02.png)确定揭面和暗部第三张脸，黑白试色中的 00 对应这张旧紫色原稿。用户随后选定 [03「暗红帽褶」](ui/joker-noir/art/双面王牌-黑白暗红.png)，替换配色并保留构图。
@@ -32,17 +48,17 @@
 
 **2026-12-22 · A 靛蓝月光，画风方向已选，地表环境已接入。** 玩家选定[干净赛璐璐 A](ui/battle-04a/study-a.png)，并要求暂不改白模。保留 EF3 的单门回纹、星河、空气透视、03B 站位、04A 细线和原卡面。地表以靛蓝墙面衬托中景，浅蓝月光在石地形成两层柔边明暗面，暖光集中在火盆和短距离反射。仅调整场景受光。角色与怪物保持白模和 01B 原有受光、接触阴影及动作，概念稿里的人物造型与卡牌简图不作为本次资产变更。
 
-参数位于 `assets/game/core/content/shoulder-lighting.json` 的 `surface.moonlight`，`ShoulderLighting.ts` 仅为 room 传值，由 `assets/resources/art/shoulder/surface-light.effect` 的场景分支使用。Web Desktop 复核单怪、双怪、首领、精英、飞行敌人、掷骰、选敌与竖屏，确认角色与怪物保持 0.73 受光，新增月光通道为零。构建、架构及 43 项定向测试通过。[实机前后对照](ui/battle-cel/index.html) · [双怪](ui/battle-cel/pair.png) · [手机](../../output/designs/ui/battle-cel/phone.png)。
+参数位于 `assets/config/presentation/shoulder-lighting.json` 的 `surface.moonlight`，`ShoulderLighting.ts` 仅为 room 传值，由 `assets/resources/art/shoulder/surface-light.effect` 的场景分支使用。Web Desktop 复核单怪、双怪、首领、精英、飞行敌人、掷骰、选敌与竖屏，确认角色与怪物保持 0.73 受光，新增月光通道为零。构建、架构及 43 项定向测试通过。[实机前后对照](ui/battle-cel/index.html) · [双怪](ui/battle-cel/pair.png) · [手机](../../output/designs/ui/battle-cel/phone.png)。
 
 **同期探索，留档。** 玩家喜欢[《口袋传奇》](https://store.steampowered.com/app/3129790/Pocket_Legend/?l=schinese)的整屏明暗分区与配色。[前期 A 与 B](ui/battle-04a/index.html)中已选择 A。另参考[《哈迪斯》美术访谈](https://mcvuk.com/business-news/behind-the-art-of-hades-we-value-artistic-integrity-and-excellence-in-artistic-craft-at-supergiant-however-were-first-and-foremost-a-game-design-lead-team/)的墨线与色彩设计，以项目自有战场绘制[三档墨线研究](ui/battle-ink/index.html)，通过 `docs/designs/ui/battle-ink/capture.cjs` 在独立会话叠加实际界面。H1 至 H3 为未采用的静帧研究，未接入游戏。
 
 **2026-12-22 · 战斗美术第四步，04A 细线已确认并接入。** 六组部件均采用 04A，护盾与血条使用细切边，双剑无硬底板，原火焰加细边，不增加能量刻度，结束回合与顶栏保留细线和暖象牙色。保留 EF3、03B 和定稿手牌。见[实机](../../output/designs/ui/battle-04a/pair.png)、[出牌后](ui/battle-04a/spent.png)、[耗尽能量](../../output/designs/ui/battle-04a/empty.png)、[下一回合](../../output/designs/ui/battle-04a/next.png)、[手机竖屏](../../output/designs/ui/battle-04a/phone.png)及[历史评审](../../output/designs/ui/battle-hud/compare.png)。
 
-显式运行 `node tools/author-battle-hud.cjs` 从 `docs/designs/ui/battle-hud/metal.js` 的 04A 矢量稿烘焙 `assets/resources/art/battle-hud.png`，布局数据保存在 `assets/game/core/content/battle-hud.json`。游戏通过 `BattleHudArt.ts`、`BattleControls.ts`、`UIProgress.ts`、`EnemyIntent.ts` 和 `StatusBarBattle.ts` 显示。Web Desktop 已核对双怪、单怪、首领、禁用与悬停、血量变化、能量耗尽与恢复、窄屏和经典战斗启动。种子 17 连打三次探路犬，血量依次为 28、22、16、10，回合交接后主角 56/64。构建与架构检查通过，43 项定向测试通过。
+显式运行 `node tools/author-battle-hud.cjs` 从 `docs/designs/ui/battle-hud/metal.js` 的 04A 矢量稿烘焙 `assets/resources/art/battle-hud.png`，布局数据保存在 `assets/config/presentation/battle-hud.json`。游戏通过 `BattleHudArt.ts`、`BattleControls.ts`、`UIProgress.ts`、`EnemyIntent.ts` 和 `StatusBarBattle.ts` 显示。Web Desktop 已核对双怪、单怪、首领、禁用与悬停、血量变化、能量耗尽与恢复、窄屏和经典战斗启动。种子 17 连打三次探路犬，血量依次为 28、22、16、10，回合交接后主角 56/64。构建与架构检查通过，43 项定向测试通过。
 
 **2026-12-22 · 战斗美术第三步，03B 已确认并接入。** 玩家选择 03B 错层站位、缩小普通怪物、去掉位置字样。怪物头顶显示意图，脚下居中显示名称和血量，双怪状态提示直接用怪物名。保留原有混合编组、数值和选敌规则。[实机双怪](ui/battle-03b/pair.png) · [中央掷骰](../../output/designs/ui/battle-03b/roll.png) · [单怪](../../output/designs/ui/battle-03b/single.png) · [首领](../../output/designs/ui/battle-03b/boss.png) · [窄屏](../../output/designs/ui/battle-03b/medium.png) · [手机](../../output/designs/ui/battle-03b/phone.png) · [原布局评审](ui/battle-layout/index.html)。
 
-`assets/game/core/content/shoulder-composition.json` 保存 03B 参考锚点和显示比例。`ShoulderComposition.ts` 为抬牌、瞄准和脚下血条留出空间，实际站位会适当上提。普通怪物横屏按适配尺寸的 90% 显示，随竖屏比例逐渐增至 98%，点击区域按缩小前的适配尺寸保留，精英和首领不应用普通怪物缩放。名称与蚀血状态由 `TideBattleLayout.ts` 和 `GameRenderer.ts` 显示。Web Desktop 在 1440 × 900、1024 × 768、390 × 844 下核对显示和选敌框，种子 17 实际选中探路犬后由 28 降至 22，薄壳螺保持 26。布局、投骰、手牌动作与编辑器 35 项检查通过。
+`assets/config/presentation/shoulder-composition.json` 保存 03B 参考锚点和显示比例。`ShoulderComposition.ts` 为抬牌、瞄准和脚下血条留出空间，实际站位会适当上提。普通怪物横屏按适配尺寸的 90% 显示，随竖屏比例逐渐增至 98%，点击区域按缩小前的适配尺寸保留，精英和首领不应用普通怪物缩放。名称与蚀血状态由 `TideBattleLayout.ts` 和 `GameRenderer.ts` 显示。Web Desktop 在 1440 × 900、1024 × 768、390 × 844 下核对显示和选敌框，种子 17 实际选中探路犬后由 28 降至 22，薄壳螺保持 26。布局、投骰、手牌动作与编辑器 35 项检查通过。
 
 **2026-12-22 · 战斗美术第二步，EF3 已确认并接入。** 按玩家最后指定的 EF3 采用单门与连续浅浮雕，保留蓝灰夜色、星带和 01B 受光。地表战斗与地表奖励沿用共享底图 `assets/resources/art/shoulder/surface.png`，素材与[EF3 原画](ui/battle-slate-fusion/room-EF3.png)相同。仅在战斗的 `surface-light.effect` 中按背景贴图坐标将回纹区域局部对比保留至 0.74，远处空气透视强度设为 0.34，集中在消失点和远墙根部。参数由 `shoulder-lighting.json` 和 `ShoulderLighting.ts` 管理。未变更地下场景。Web Desktop 构建及架构检查通过，肩视布局、四面骰与手牌动作 24 项检查通过。[定稿单怪](../../output/designs/ui/battle-layout/00-single.png) · [定稿双怪](../../output/designs/ui/battle-layout/00-pair.png) · [历次组合稿](ui/battle-slate-fusion/index.html)。
 
@@ -52,7 +68,7 @@
 
 三张均为独立重绘，建筑比例、地平线及火盆位置有小幅差异。运行 `node docs/designs/ui/battle-light/capture.cjs --slate`，在 Web Desktop 种子 1 第二回合暂停后的同一帧替换底图。白模、受光强度 0.73、手牌和 HUD 保持一致，切换、拖动与背景单看已核对。正式游戏仍使用 01B。
 
-**2026-12-22 · 战斗美术第一步，01B 已确认并接入地表战斗。** [原受光对照](ui/battle-light/index.html) · [双怪实机](../../output/designs/ui/battle-light/light-pair.png) · [中央掷骰](../../output/designs/ui/battle-light/light-pair-roll.png)。以白模明度和轮廓近似冷暖受光，保留白模贴图。环境光强度为 0.73。地面怪物使用外层软影和贴地窄影，悬空怪物沿用悬空影。地下场景维持原有受光。配置在 `assets/game/core/content/shoulder-lighting.json`，材质为 `assets/resources/art/shoulder/surface-light.effect`。由 `ShoulderBattle.ts`、`ShoulderLighting.ts`、`WhiteboxActor.ts` 装配和复用。
+**2026-12-22 · 战斗美术第一步，01B 已确认并接入地表战斗。** [原受光对照](ui/battle-light/index.html) · [双怪实机](../../output/designs/ui/battle-light/light-pair.png) · [中央掷骰](../../output/designs/ui/battle-light/light-pair-roll.png)。以白模明度和轮廓近似冷暖受光，保留白模贴图。环境光强度为 0.73。地面怪物使用外层软影和贴地窄影，悬空怪物沿用悬空影。地下场景维持原有受光。配置在 `assets/config/presentation/shoulder-lighting.json`，材质为 `assets/resources/art/shoulder/surface-light.effect`。由 `ShoulderBattle.ts`、`ShoulderLighting.ts`、`WhiteboxActor.ts` 装配和复用。
 
 Web Desktop 验证了地表单敌、双敌、首回合投骰及窗口缩放。种子 1 薄壳螺第二回合手牌归位的实机与上轮 01B 对照，单通道差异上限 2/255。另在渲染层模拟切换地表及地下，确认材质撤下和恢复。双敌时中央骰子会短暂覆盖前排怪物面部，下一轮构图评审保留中央落点，检查前排站位。
 
@@ -323,7 +339,7 @@ Web Desktop 验证了地表单敌、双敌、首回合投骰及窗口缩放。�
 | 字阶与颜色 | 常规战斗牌卡名、类型、效果为 20.5 / 11.4 / 14.5，紧凑为 17.5 / 9.8 / 13.4。宋体优先，徽章单独使用粗数字。标题 `#F4EBD9`，效果 `#E4DCD0`，正文底色参数 `#252328`。类型字三档 `#BCB4AB`、`#96B8CE`、`#D6BA78`，不是帘布纯色填充 |
 | 触发状态 | 当前条件满足且可用时，菱形与外框同频呼吸一个周期 1.7 秒。由未满足转入就绪时点亮约 0.28 秒。受限时停止呼吸并降低亮度。减少动态效果时保持静态提示 |
 
-**实现入口**。`assets/game/presentation/cards/CardPresentation.ts`、`CardViewModel.ts`、`SupplyCardFace.ts`，`assets/prefabs/cards/HandCard.prefab` 与 `assets/ashen-labyrinth/interface/theme.json`。标准卡与紧凑卡分别按真实尺寸验收，物资牌另核重量铜环和正文。没有批准改动运行资源。
+**实现入口**。`assets/game/presentation/cards/CardPresentation.ts`、`CardViewModel.ts`、`SupplyCardFace.ts`，`assets/prefabs/cards/HandCard.prefab` 与 `assets/config/presentation/theme.json`。标准卡与紧凑卡分别按真实尺寸验收，物资牌另核重量铜环和正文。没有批准改动运行资源。
 
 ## 2026-11-30 · 休息石龛与合成工作台
 
@@ -474,7 +490,7 @@ Web Desktop 验证了地表单敌、双敌、首回合投骰及窗口缩放。�
 | 导航小像与物资 | `nav-deck`、`nav-satchel`、`nav-map`、`nav-recipes`、`nav-settings`、`nav-stores` | 112 × 112 |
 | 顶栏、回合按钮、弹窗 | `nav-lintel`、`turn-plaque`、`field-tablet` | 1152 × 98、448 × 144、480 × 320 |
 
-顶栏和弹窗使用九宫格缩放，固定角点纹样。导航小像保留原画颜色，回合按钮的响应色列在 `assets/ashen-labyrinth/interface/theme.json`。生命、格挡、能量、堆数和按键文案使用原生 Label。资源绑定在 `HUD.prefab`、`BattleScreen.prefab`、`SettingsPopup.prefab` 与 `BattlePilePopup.prefab`。
+顶栏和弹窗使用九宫格缩放，固定角点纹样。导航小像保留原画颜色，回合按钮的响应色列在 `assets/config/presentation/theme.json`。生命、格挡、能量、堆数和按键文案使用原生 Label。资源绑定在 `HUD.prefab`、`BattleScreen.prefab`、`SettingsPopup.prefab` 与 `BattlePilePopup.prefab`。
 
 ## 2026-11-28 · 旧地图专用素材与启动画面
 

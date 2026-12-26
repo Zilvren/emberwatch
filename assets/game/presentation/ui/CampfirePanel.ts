@@ -1,3 +1,4 @@
+import { inkColor, pigment } from '../Palette';
 import {
     BlockInputEvents,
     Color,
@@ -73,9 +74,9 @@ export class CampfirePanel {
         });
         this.sheet = child(this.root, 'CampfireSheet');
         const desk = this.sheet.addComponent(PaperPanel);
-        desk.fill = new Color(33, 31, 38, 249);
-        desk.line = new Color(172, 143, 101, 246);
-        desk.innerLine = new Color(112, 92, 68, 150);
+        desk.fill = inkColor(pigment.CampfirePanel.deskFill);
+        desk.line = inkColor(pigment.CampfirePanel.deskLine);
+        desk.innerLine = inkColor(pigment.CampfirePanel.deskInner);
         desk.corner = 8;
         desk.metalTrim = true;
     }
@@ -108,7 +109,7 @@ export class CampfirePanel {
         place(this.root, 0, 0, width, height);
         place(this.sheet, 0, -22, w, h);
         this.shade.clear();
-        this.shade.fillColor = new Color(14, 13, 17, 184);
+        this.shade.fillColor = inkColor(pigment.CampfirePanel.veil);
         this.shade.rect(-width / 2, -height / 2, width, height);
         this.shade.fill();
         if (heal) {

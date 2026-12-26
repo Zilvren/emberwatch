@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../../../output/designs/ui/camp-renewal/">
+<title>营地 · 穿过圆拱门</title>
+<style>
+:root{color-scheme:dark;--sand:#efce95;--dim:#a3b5ba;--line:#394351}
+*{box-sizing:border-box}
+body{margin:0;background:#090f17;color:#f3eddb;font:15px/1.5 system-ui,sans-serif}
+main{width:min(98vw,1440px,max(880px,calc((100dvh - 162px) * 1.6)));margin:0 auto}
+header,nav,footer,.bar,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:12px 0}
+h1{font:600 23px "Noto Serif SC","SimSun",serif;letter-spacing:.12em;margin:0}
+h1 small{font:italic 17px Georgia,serif;color:var(--sand);letter-spacing:.1em;margin-right:13px}
+button,a{font:inherit;color:#c8d5d9;cursor:pointer;border:1px solid transparent;background:none;text-decoration:none;padding:6px 13px;white-space:nowrap;border-radius:2px}
+button:hover,a:hover,:focus-visible{border-color:#a69169;color:#fff3db}
+[aria-pressed=true],#live{border-color:#907653;background:#2f2923;color:var(--sand)}
+button:disabled{color:#687381;cursor:default}
+section{position:relative;aspect-ratio:8/5;background:#111b28;box-shadow:0 6px 22px #0007}
+video,img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;display:block}
+[hidden]{display:none!important}
+.bar{padding:10px 0;flex-wrap:nowrap;border-bottom:1px solid var(--line)}
+input{flex:1;min-width:60px;accent-color:#dfbe8a;cursor:pointer}
+output{color:#c2ced6;font-variant-numeric:tabular-nums;font-size:13px}
+footer{font-size:14px;color:var(--dim)}
+#info{margin-left:10px}
+@media(max-width:960px){header,footer{padding:5px 0}h1{display:none}nav{gap:1px}button,a{padding:4px 8px;font-size:13px}.bar{padding:3px 0}footer{font-size:12px}}
+
+#board{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;margin:8px 0 12px}
+#board button{border:1px solid #354450;padding:0;text-align:left;background:#111c2a}
+#board button:hover{border-color:#bd955a}
+#board img{display:block;position:static;width:100%;height:auto}
+#board span{display:flex;align-items:center;gap:22px;min-height:56px;padding:0 17px;color:#c0cbd1}
+#board strong{font:600 19px 'SimSun',serif;letter-spacing:.07em;color:#ffefcc}
+#board i{font:18px Georgia;color:#d3ab6d;margin-right:12px}
+#board[hidden],#player[hidden]{display:none}
+main.grid{max-width:1660px;width:97vw}
+#film{position:static;width:100%;height:auto}
+#bar{display:flex;align-items:center;justify-content:space-between;padding:10px 0;gap:4px;flex-wrap:wrap}
+#note{font-size:14px;color:#abbec7}
+#still img{object-fit:contain}
+footer{border-top:1px solid #40505e}
+#hold{touch-action:none}
+@media(max-width:1150px){#board span{gap:9px;font-size:12px}#board strong{font-size:15px}}
+@media(max-width:840px){#board{grid-template-columns:1fr}#board span{min-height:36px;flex-wrap:wrap;padding:5px 8px}#note{display:none}}
+</style></head>
+<body><main class="grid">
+<header><h1><small>THE END</small>门外营地　/　B 月轮定稿</h1>
+<nav id="choice"></nav><a id="live" target="_blank" href="http://127.0.0.1:7468/play.html">进入实机 ↗</a></header>
+<div id="board"></div>
+<div id="player" hidden><section id="still"><img id="shot" alt="营地实机截图"></section>
+<video id="film" controls muted playsinline hidden></video>
+<div id="bar"><span id="note"></span><nav>
+<button id="hold">按住对照原版</button><button id="phone">手机横屏</button>
+<button id="watch">看交互录像</button><a id="full" target="_blank">原尺寸 ↗</a>
+</nav></div></div>
+<footer><span>点击画面放大　·　← → 切换　·　Esc 返回　·　录屏约第 6 秒开始展示物品反馈</span>
+<nav><a href="instrument-detail.png" target="_blank">近看陈列 ↗</a><a href="../camp-meridian/day.mp4" target="_blank">月轮白天 ↗</a><a href="../camp-meridian/night.mp4" target="_blank">月轮夜晚 ↗</a></nav></footer>
+</main>
+<script>
+const items=[
+ ['original','00','原版','原有门洞、物件和文字位置。'],
+ ['passage','A','叠门','门内看得见层层回廊，远处露出另一片星空。'],
+ ['meridian','B','月轮','已选。门楣和箱锁都采用带转轴的断环。'],
+ ['court','C','引路','把断环延伸到台阶平台，双线沿地面向前。'],
+ ['night','B','夜景','相同的圆拱和物件，换成夜间光线。']
+];
+const $=s=>document.querySelector(s);
+let at=-1,mobile=false,playing=false;
+function button(group,label,fn){
+    const n=document.createElement('button');n.textContent=label;n.onclick=fn;$(group).append(n);return n
+}
+button('#choice','总览',()=>choose(-1));
+items.forEach(([key,num,title,note],i)=>{
+    button('#choice',num+' '+title,()=>choose(i));
+    if(i>=4)return;
+    const el=button('#board','',()=>choose(i));
+    el.innerHTML='<img src="'+key+'.png" alt="'+title+'"><span><strong><i>'+num+'</i>'+title+'</strong>'+note+'</span>'
+});
+function still(i){
+    $('#shot').src=items[i][0]+(mobile?'-phone':'')+'.png';
+}
+function choose(i){
+    at=i;playing=false;$('#film').pause();
+    const grid=i<0;
+    $('main').classList.toggle('grid',grid);
+    $('#board').hidden=!grid;$('#player').hidden=grid;
+    [...$('#choice').children].forEach((el,n)=>el.setAttribute('aria-pressed',n===i+1));
+    $('#live').href=(grid||i===2||i===4)?'http://127.0.0.1:7457/?seed=17&save=off&campLight='+(i===4?'night':'day'):'http://127.0.0.1:7468/play.html?design='+items[i][0];
+    $('#live').textContent=(grid||i===2||i===4)?'进入主游戏 ↗':'查看留稿 ↗';
+    if(grid)return;
+    const [key,num,title,info]=items[i];
+    $('#note').textContent=info;$('#film').hidden=true;$('#still').hidden=false;
+    $('#watch').hidden=!(i===2||i===4)||mobile;$('#watch').textContent='看交互录像';
+    $('#hold').hidden=!i;$('#phone').textContent=mobile?'桌面':'手机横屏';
+    $('#still').style.aspectRatio=mobile?'844/390':'8/5';
+    still(i);$('#full').href=$('#shot').src;
+}
+$('#hold').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);still(0)};
+$('#hold').onlostpointercapture=()=>{if(at>=0)still(at)};
+$('#watch').onclick=()=>{
+    if(playing){choose(at);return}
+    playing=true;$('#hold').hidden=true;$('#still').hidden=true;$('#film').hidden=false;
+    $('#watch').textContent='看静帧';$('#film').src='../camp-meridian/'+(at===2?'day':'night')+'.mp4';$('#full').href=$('#film').src;$('#film').play();
+};
+$('#phone').onclick=()=>{mobile=!mobile;choose(at)};
+document.onkeydown=e=>{
+    if(e.key==='ArrowLeft')choose(at<1?4:at-1);
+    if(e.key==='ArrowRight')choose((at+1)%5);
+    if(e.key==='Escape')choose(-1);
+};
+choose(-1);
+</script></body></html>

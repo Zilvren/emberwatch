@@ -1,6 +1,6 @@
 /** Explicit native authoring step. Ordinary builds never run this tool. */
 const N = require('./native-assets.cjs'),fs = require('node:fs'),path = require('node:path');
-const base = 'assets/resources/actors/paperdoll08';
+const base = 'assets/compatibility/actors/paperdoll08';
 const bones = [
     ['Hips','Bones',0,186,0], ['Chest','Hips',0,114,0], ['Head','Chest',11,25,0], ['Cloak','Chest',-1,25,0], ['Pack','Chest',-45,5,0],
     ['RearUpperArm','Chest',-39,2,-7],['RearForearm','RearUpperArm',0,-61,3],['RearHand','RearForearm',0,-62,0],

@@ -49,7 +49,7 @@ test('all three active actors use original08 native parts and one contact event'
   const g=N.read('assets/prefabs/actors/'+prefab+'.prefab'),actor=g.find(o=>o.__type__===N.script('ActorPresentation')),skin=g[actor.artwork.__id__];
   assert.equal(actor.paperDoll,null);assert.equal(skin.__type__,N.script('NativeActorSkin'));assert.equal(skin.boneNodes.length,10);
   assert.equal(g.find(o=>o.__type__==='cc.Node'&&o._name==='Visual')._active,true);
-  const data=N.read('assets/resources/actors/native08/'+role+'-skin.json'),attack=N.read('assets/animations/native08/Native08_'+role+'_attack.anim');
+  const data=N.read('assets/compatibility/actors/native08/'+role+'-skin.json'),attack=N.read('assets/animations/native08/Native08_'+role+'_attack.anim');
   assert.ok(!attack.some(o=>o.__type__==='cc.ObjectCurve'));assert.equal(attack[0]._duration,data.attackDuration);assert.deepEqual(attack[0]._events,[{frame:data.contactTime,func:'notifyImpact',params:[]}]);
   assert.ok(attack.filter(o=>o.__type__==='cc.RealCurve').every(c=>c._values.every(v=>v.interpolationMode===2)));
  }

@@ -1,11 +1,12 @@
 import { pigment, inkColor, cardLayout as layout, cardStyle, curtainStyle } from '../Palette';
-import artworkData from '../../core/content/artwork.json';
+import artworkData from '../../../config/presentation/artwork.json';
 import {
     applySerifFont,
     CARD_FACE_TEXT_DENSITY,
     CARD_NUMERAL_FONT,
     getAtlasSprites,
     placeCardText,
+    prepareCardTextSampling,
     setCardTextFont,
     type CardAtlasSprites,
 } from './CardFaceAssets';
@@ -41,7 +42,8 @@ import {
     Vec3,
     Vec4,
 } from 'cc';
-import { CARD, CardDefinition, CardKind, titleColor, type CardConditionState, type CardRarity } from '../../core/content/CardCatalog';
+import { titleColor } from './CardAppearance';
+import { CARD, CardDefinition, CardKind, type CardConditionState, type CardRarity } from '../../core/content/CardCatalog';
 import { PaperPanel } from '../primitives/PaperPanel';
 import { SupplyCardFace } from './SupplyCardFace';
 import {
@@ -56,7 +58,7 @@ import {
 } from './CardViewModel';
 import { dispatchCardTooltip } from '../ui/UIEvents';
 import type { CardDesignReference } from './CardDesignReference';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('CardPresentation');
 const { ccclass, property } = _decorator;
 
@@ -178,6 +180,7 @@ export class CardPresentation extends Component {
     private suitMark?: SuitMark;
     private docked = false;
     private visibleStrip = 224;
+    private textSamplingPending = true;
     expanded = false;
 
     get tooltips(): readonly CardTooltipEntry[] {
@@ -219,6 +222,33 @@ export class CardPresentation extends Component {
     onDisable(): void {
         this.emitTooltip(false);
         this.stopConditionGemTweens();
+    }
+
+    onEnable(): void {
+        this.textSamplingPending = true;
+    }
+
+    lateUpdate(): void {
+        if (!this.textSamplingPending || !this.labyrinthTheme) return;
+        const results = [
+            prepareCardTextSampling(this.titleLabel),
+            prepareCardTextSampling(this.typeLabel, true),
+            prepareCardTextSampling(this.effectLabel, true),
+            prepareCardTextSampling(this.descriptionLabel, true),
+            prepareCardTextSampling(this.costLabel),
+            prepareCardTextSampling(this.statusLabel),
+        ];
+        if (this.supplyFace?.node.activeInHierarchy) {
+            const supply = this.supplyFace;
+            results.push(
+                prepareCardTextSampling(supply.nameLabel),
+                prepareCardTextSampling(supply.valueLabel, true),
+                prepareCardTextSampling(supply.description, true),
+                prepareCardTextSampling(supply.weight),
+                prepareCardTextSampling(supply.status)
+            );
+        }
+        this.textSamplingPending = results.some(result => !result);
     }
 
     onDestroy(): void {
@@ -270,6 +300,7 @@ export class CardPresentation extends Component {
         if (this.effectLabel) this.effectLabel.string = model.effect;
         if (this.descriptionLabel) this.descriptionLabel.string = model.description;
         if (this.detailsLabel) this.detailsLabel.string = model.fullDescription;
+        this.textSamplingPending = true;
         this.tooltipEntries = model.tooltips;
         if (this.tooltipShown) this.emitTooltip(true, this.conditionReduced);
     }
@@ -506,6 +537,7 @@ export class CardPresentation extends Component {
         this.updateCostFlame(!!blocked, sprites);
         this.updateRulePaper();
         this.applyAppearance();
+        this.textSamplingPending = true;
         if (this.tooltipShown) this.emitTooltip(true, this.conditionReduced);
     }
 

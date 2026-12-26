@@ -4,7 +4,7 @@
 
 ## 2026-12-18 · 内容工坊接入
 
-适用于 The end。已在本地工程接入[声音页](http://127.0.0.1:7460/sound)，听感仍待玩家确认。声音素材保持原样，`assets/game/core/content/sound.json` 统一管理已接入录音的映射、营火与配乐音量、交叉淡化、怪物入场触发、连续抽弃牌的音高与声像、备用合成声和短音效。`assets/game/core/content/motion.json` 提供抽弃牌节拍。播放器分别见 `assets/game/presentation/audio/` 下的 `CampfireLoop.ts`、`LabyrinthAudio.ts` 和 `GameAudio.ts`。网页的 `tools/card-editor/sounds.js` 支持单次、连续试听和停止。正式听感请进入原生试玩核对。下方原数值用于默认版本对照。
+适用于 The end。已在本地工程接入[声音页](http://127.0.0.1:7460/sound)，听感仍待玩家确认。声音素材保持原样，`assets/config/presentation/sound.json` 统一管理已接入录音的映射、营火与配乐音量、交叉淡化、怪物入场触发、连续抽弃牌的音高与声像、备用合成声和短音效。`assets/config/presentation/motion.json` 提供抽弃牌节拍。播放器分别见 `assets/game/presentation/audio/` 下的 `CampfireLoop.ts`、`LabyrinthAudio.ts` 和 `GameAudio.ts`。网页的 `tools/card-editor/sounds.js` 支持单次、连续试听和停止。正式听感请进入原生试玩核对。下方原数值用于默认版本对照。
 
 ## 原始接入与默认听感
 

@@ -144,12 +144,12 @@ function meterText(node: Node, size: number, color: string): void {
     label.lineHeight = size + 4;
     label.enableOutline = true;
     label.outlineWidth = 1.15;
-    label.outlineColor = new Color(26, 17, 15, 234);
+    label.outlineColor = inkColor(pigment.BattleControls.numberStroke);
     label.color = inkColor(color);
     const value = node.getComponent(UIValue);
     if (value) {
         value.normalColor = inkColor(color);
-        value.alertColor = new Color(255, 211, 173);
+        value.alertColor = inkColor(pigment.BattleControls.numberAlert);
     }
 }
 
@@ -181,7 +181,7 @@ export function finishBattleMeter(group: Node, side: 'health' | 'enemy'): void {
     battleLayer(group, 'meter', 0);
     const fill = battleLayer(group, 'blood', 1);
     const marker = detail(group, 'HealthEdge', 2);
-    marker.fillColor = new Color(255, 187, 146);
+    marker.fillColor = inkColor(pigment.BattleControls.markerFill);
     marker.rect(-.8, -9, 1.6, 18);
     marker.fill();
     group.getComponentInChildren(UIProgress)!.usePaintedFill(fill, marker.node);

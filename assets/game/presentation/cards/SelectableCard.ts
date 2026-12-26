@@ -4,7 +4,7 @@ import type { CardKind } from '../../core/RulesTypes';
 import { ButtonAction } from '../ui/ButtonAction';
 import { CardPresentation } from './CardPresentation';
 import type { SuitFaceContext } from './SuitFace';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('SelectableCard');
 const { ccclass, property } = _decorator;
 

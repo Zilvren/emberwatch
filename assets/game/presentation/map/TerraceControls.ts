@@ -1,8 +1,8 @@
 import { Button, Graphics, Label, Node } from 'cc';
 import type { ParchmentMapViewModel as Model } from './ExtractionMapViewModel';
 import { hex, makeLabel, makeNode } from './MapGraphics';
-import { placeGlyph, type Glyph } from './TerraceArt';
-import theme from '../../core/content/terrace.json';
+import { drawReachable, placeGlyph, type Landmark } from './TerraceArt';
+import theme from '../../../config/presentation/terrace.json';
 
 const ink = '#f5e8d0',
     gold = '#e5bf85';
@@ -94,7 +94,7 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
         0,
         193
     );
-    const glyphs: [Glyph | 'reachable', string][] = [
+    const glyphs: [Landmark | 'reachable', string][] = [
         ['hero', '当前位置'],
         ['reachable', '可前往'],
         ['monster', '普通战斗'],
@@ -112,16 +112,7 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
         const x = i % 2 ? 43 : -213,
             y = 138 - Math.floor(i / 2) * 49;
         if (icon === 'reachable') {
-            g.lineWidth = 2.6;
-            g.strokeColor = hex(gold);
-            g.circle(x, y, 16);
-            g.stroke();
-            g.fillColor = hex(gold);
-            g.moveTo(x - 5, y + 22);
-            g.lineTo(x + 5, y + 22);
-            g.lineTo(x, y + 16);
-            g.close();
-            g.fill();
+            drawReachable(g, x, y, 16);
         } else placeGlyph(panelRoot, icon, x, y, icon === 'hidden' ? 58 : 39, 'Key-' + icon);
         makeLabel(
             panelRoot,

@@ -1,0 +1,27 @@
+{
+    "initial": "pine-hollow",
+    "native": {
+        "pine-hollow": "surface",
+        "slate-shelf": "slate-shelf",
+        "reed-bank": "reed-bank"
+    },
+    "themes": {
+        "cove": "原稿",
+        "pine-hollow": "A01 林间",
+        "pine-contour": "A02 着色线",
+        "pine-ink": "A03 墨线",
+        "pine-moonlight": "A+ 月隙",
+        "slate-shelf": "B 断崖",
+        "reed-bank": "C 湖岸"
+    },
+    "keys": {
+        "Digit0": "cove",
+        "Digit1": "pine-hollow",
+        "Digit2": "pine-contour",
+        "Digit3": "pine-ink",
+        "Digit4": "pine-moonlight",
+        "KeyA": "pine-hollow",
+        "KeyB": "slate-shelf",
+        "KeyC": "reed-bank"
+    }
+}

@@ -1,7 +1,8 @@
+import { interfaceValues as ruleValues, interfaceTextValues } from '/shared/interface-text.js';
 import { work, ui, at, put, mutate, endGroup } from './workshop.js';
 import { $, all, esc, icon, modal } from './forms.js';
 import textSource from '/shared/texts.js';
-import { renderText, ruleValues, gameValues, textKeys, textIssues } from '/shared/rule-text.js';
+import { renderText, gameValues, textKeys, textIssues } from '/shared/rule-text.js';
 import { displayCard, cardValues } from '/shared/card-text.js';
 import { relicValues, relicDescription, skillValues, routeValues } from '/shared/world-text.js';
 import { autoLink } from './auto-links.mjs';
@@ -12,6 +13,7 @@ export function sourceFor(data = work.data) {
     const shared = ruleValues(data);
     textSource.groups = data.texts.groups;
     Object.assign(gameValues, shared);
+    Object.assign(interfaceTextValues, shared);
     return shared;
 }
 export function visibleCard(card, data = work.data, defs = rows(data), values = sourceFor(data)) {

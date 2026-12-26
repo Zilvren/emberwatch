@@ -2,13 +2,13 @@
 
 《The end》 · 2026-12-20（Asia/Shanghai） · V2.15 · 72 张奖励牌已接入职业战斗，其中 39 张有花色、33 张无花色
 
-**分支实施记录。** 用户确认将 V2.13 完整实装至 `codex/four-suit-rebuild`。当前代码使用混色轮转、染牌及底池押注、共 72 张奖励及升级，实机参数见[职业说明](four-suit-rebuild.md)和[正式牌表](../../assets/game/core/content/four-suit-cards.json)。原 V2.6 对子实现是历史版本，可在 `2d53cea:docs/designs/four-suit-die-card-pool.md` 回查。V2.13 采用四色等概率自然掷骰，实装的结算与存档证据见[职业验证](../four-suit-verification.md)。
+**分支实施记录。** 用户确认将 V2.13 完整实装至 `codex/four-suit-rebuild`。当前代码使用混色轮转、染牌及底池押注、共 72 张奖励及升级，实机参数见[职业说明](four-suit-rebuild.md)和[正式牌表](../../assets/config/gameplay/four-suit-cards.json)。原 V2.6 对子实现是历史版本，可在 `2d53cea:docs/designs/four-suit-die-card-pool.md` 回查。V2.13 采用四色等概率自然掷骰，实装的结算与存档证据见[职业验证](../four-suit-verification.md)。
 
 [查看新版卡表](four-suit-die-card-pool-review.html#cards) · [第三主流派候选历史](four-suit-die-third-archetype-options.md) · [底池押注试算](four-suit-die-card-pool-review.html#betting) · [V2.4 混色轮转 19+4 历史卡表](../../output/design/four-suit-die-mixed-rotation-confirmed-20261220.md) · [通用牌防守试算](four-suit-die-card-pool-review.html#defense) · [11 败局反扑试算](four-suit-die-card-pool-review.html#counter) · [历次评审与测算](four-suit-die-class-review.md)
 
 [V2.15 花色归属确认](four-suit-die-class-review.md#29-v215-原生花色归属确认) · [V2.15 实战复核](four-suit-die-class-review.md#30-v215-同种子实战与构筑压力复核) · [V2.13 两张调整](four-suit-die-card-pool-review.html#latest-review) · [V2.12 历史全池复测](four-suit-die-card-pool-review.html#full-review)。
 
-用户确定基础打击和防御各 5 张，并在 V2.14 要求取消基础攻防牌花色。B3 顺风一击与 B4 起手拨骰作为职业专属起手牌各 1 张，共 12 张。72 张奖励牌按 24 白、32 蓝、16 金规划。V2.15 经用户确认，底池押注的 17 张牌及通用的 16 张牌为无花色，另外 39 张继续参加原生花色构筑。仅本牌自身满足【当令】效果条件时显示激活光效。V2.13 强化 08 的群攻与 21 的染色防御，当前所有普通、升级数值沿用该版。既有平衡数据采用各历史评审的花色分布，V2.15 的实战复测见职业验证。共用规则参考 `assets/game/core/content/limits.json`、`assets/game/core/systems/CombatRules.ts`、`assets/game/core/content/rewards.json`、`assets/game/core/content/suit-expedition.json` 和 `assets/game/core/systems/RewardRules.ts`。拳击连招和菜刀合成归属另一职业。
+用户确定基础打击和防御各 5 张，并在 V2.14 要求取消基础攻防牌花色。B3 顺风一击与 B4 起手拨骰作为职业专属起手牌各 1 张，共 12 张。72 张奖励牌按 24 白、32 蓝、16 金规划。V2.15 经用户确认，底池押注的 17 张牌及通用的 16 张牌为无花色，另外 39 张继续参加原生花色构筑。仅本牌自身满足【当令】效果条件时显示激活光效。V2.13 强化 08 的群攻与 21 的染色防御，当前所有普通、升级数值沿用该版。既有平衡数据采用各历史评审的花色分布，V2.15 的实战复测见职业验证。共用规则参考 `assets/config/gameplay/limits.json`、`assets/game/core/systems/CombatRules.ts`、`assets/config/gameplay/rewards.json`、`assets/config/gameplay/suit-expedition.json` 和 `assets/game/core/systems/RewardRules.ts`。拳击连招和菜刀合成归属另一职业。
 
 ## 一、染牌流 · 13 张
 
@@ -589,7 +589,7 @@ Joker 使用通用金卡的一个位置，原生无花色。两种打法都只�
 
 ### 9.3 从奖励里拿齐组件的难度
 
-沿用主线设计评估中的低区深度 0.22，参数取自 `assets/game/core/content/rewards.json`。每次独立三选一，同稀有度等权，同一份奖励内去重，允许下次再次出现同一牌名。整份出现金色的概率为 2.258%，非金色位置的白卡率为 70.04%。在 24 白、32 蓝、16 金的完整预算中枚举每份奖励的角色组合，用动态规划选择最利于当前目标的牌。选择时只知道本次选项和剩余奖励次数。未设计的通用位计为其它牌。每行独立以该行为目标，不计商店、首领奖励或遗物。这个估算适用于上述假设，实装分支有单独的奖励表。
+沿用主线设计评估中的低区深度 0.22，参数取自 `assets/config/gameplay/rewards.json`。每次独立三选一，同稀有度等权，同一份奖励内去重，允许下次再次出现同一牌名。整份出现金色的概率为 2.258%，非金色位置的白卡率为 70.04%。在 24 白、32 蓝、16 金的完整预算中枚举每份奖励的角色组合，用动态规划选择最利于当前目标的牌。选择时只知道本次选项和剩余奖励次数。未设计的通用位计为其它牌。每行独立以该行为目标，不计商店、首领奖励或遗物。这个估算适用于上述假设，实装分支有单独的奖励表。
 
 | 目标 | 5 次奖励 | 8 次奖励 | 12 次奖励 |
 | --- | ---: | ---: | ---: |
@@ -822,7 +822,7 @@ Joker 使用通用金卡的一个位置，原生无花色。两种打法都只�
 
 - 使用普通每回合抽 5、开场罗盘、3 体力和 10 张手牌容量。合成单体敌人的 8 个攻击窗口为 8、10、12、10、12、14、12、14。每组按固定时长运行，敌人持续存在，伤害可能溢出。累计损血和 100 伤害线用于对照，无法据此推断真人胜率。
 - 基准策略根据可见的手牌、费用、骰面、本金和动作估值选择出牌。用独立样本预估抽牌与掷骰，避免读取真实未来结果。短期估值偏好立刻兑现，会低估 39、46 与保留筹码的跨回合价值，另以优先准备、留本和全押策略对照。真人的最佳留本策略仍待试玩。
-- 46 项规则检查通过，在 10,000 个随机回合中检查 27,741 次主动操作。当前为设计评估，相关代码参照 `assets/game/core/content/limits.json`、`assets/game/core/content/rewards.json`、`assets/game/core/systems/suits/SuitRuntime.ts`。
+- 46 项规则检查通过，在 10,000 个随机回合中检查 27,741 次主动操作。当前为设计评估，相关代码参照 `assets/config/gameplay/limits.json`、`assets/config/gameplay/rewards.json`、`assets/game/core/systems/suits/SuitRuntime.ts`。
 - [复测脚本](../../output/verification/four-suit-die-v210-counter-20261220/study.cjs) · [全量结果与牌组](../../output/verification/four-suit-die-v210-counter-20261220/report.json) · [交互页桌面与移动验证](../../output/verification/four-suit-die-v210-counter-20261220/page-result.json)
 - OpenViking 验证记录 `viking://~/resources/projects/the-end/docs/four-suit-die-v210-counter-20261220.json` 和 `viking://~/resources/projects/the-end/docs/four-suit-die-v210-counter-page-20261220.json`。
 ## 十一、V2.11 通用牌首测与混搭复核（调整前历史）
@@ -833,7 +833,7 @@ Joker 使用通用金卡的一个位置，原生无花色。两种打法都只�
 
 ### 11.1 拿到防守牌的难度
 
-按设计对照参数 `assets/game/core/content/rewards.json` 中低区深度 0.22，每次独立三选一，同稀有度等权，同一次奖励内去重。白蓝位置白卡率 70.04%，整份奖励出现金卡率 2.258%。未纳入商店、首领和其它来源。用当前可选项和剩余奖励次数做动态规划，每个目标单独优化。
+按设计对照参数 `assets/config/gameplay/rewards.json` 中低区深度 0.22，每次独立三选一，同稀有度等权，同一次奖励内去重。白蓝位置白卡率 70.04%，整份奖励出现金卡率 2.258%。未纳入商店、首领和其它来源。用当前可选项和剩余奖励次数做动态规划，每个目标单独优化。
 
 | 想找的通用牌 | 3 次奖励 | 5 次奖励 | 8 次奖励 |
 | --- | ---: | ---: | ---: |
@@ -977,7 +977,7 @@ Joker 使用通用金卡的一个位置，原生无花色。两种打法都只�
 
 - 新牌直接增加的资源为攻防、状态、过牌、保留和体力。筹码仍按原赌单划出和返还，20 的防守奖励按实际敌方行动结算。19、29 保护 20 不会触发 33 的兑现收益。34、47 提供额外出牌机会，实际下注仍共用同一个结果。36,680 条旧对冲路径全部保留亏损分支，105,840 条开奖与连续反扑路径均未重复支出本金或转化同一笔亏损。
 - 65 项检查覆盖全部新牌、复制与额外结算、44 的实例保留和还原、47 还款、34 次回合人数、29 逐段减伤、61 消耗实际虚弱，以及原有赌单和入局选择。另测 10,000 个随机回合共 28,517 次主动操作。单体推演使用固定行动和统一的可见信息估值。多段受击与多敌资源分别验证，不将固定压力窗口当做实际胜率。
-- 本地依据为 `assets/game/core/content/limits.json`、`assets/game/core/content/rewards.json` 及 V2.10 设计。重做分支参数见 `assets/game/core/content/four-suit-cards.json`。本次仅评审新牌。完整普通与升级牌面在第五节和[交互卡表](four-suit-die-card-pool-review.html)。
+- 本地依据为 `assets/config/gameplay/limits.json`、`assets/config/gameplay/rewards.json` 及 V2.10 设计。重做分支参数见 `assets/config/gameplay/four-suit-cards.json`。本次仅评审新牌。完整普通与升级牌面在第五节和[交互卡表](four-suit-die-card-pool-review.html)。
 - [纸面模型](../../output/verification/four-suit-die-v211-universal-20261220/study.cjs) · [完整报告](../../output/verification/four-suit-die-v211-universal-20261220/report.json) · [组合补测](../../output/verification/four-suit-die-v211-universal-20261220/additional.json) · [浏览器核对](../../output/verification/four-suit-die-v211-universal-20261220/page-result.json)。补测通过 `node output/verification/four-suit-die-v211-universal-20261220/study.cjs --additional` 重现。
 - OpenViking 归档 `viking://~/resources/projects/the-end/designs/four-suit-die-card-pool.md` 以及 `viking://~/resources/projects/the-end/docs/four-suit-die-v211-universal-20261220.json`、`viking://~/resources/projects/the-end/docs/four-suit-die-v211-universal-additional-20261220.json`、`viking://~/resources/projects/the-end/docs/four-suit-die-v211-universal-page-20261220.json`。
 
@@ -989,7 +989,7 @@ Joker 使用通用金卡的一个位置，原生无花色。两种打法都只�
 
 46 种构筑使用调整前后各 512 个相同种子，标准档 3 体力，普通抽 5 张，开局罗盘额外发牌。连续回合承受 8、10、12、10、12、14、12、14 点固定压力。另有 57 个等位选牌样本组，每组 256 个种子，分别替换三条路线的第 10 张奖励为同稀有度专属或通用牌。五种有利轮转起手各 256 个种子，另测两个实际带赌单的高配轮转场景。固定目标持续在场，伤害是压力窗口累计结果，牌序与骰面的实际随机结果独立于策略预测。
 
-低区奖励按四面骰现行分支配置（`assets/game/core/content/suit-expedition.json` 和 `assets/game/core/systems/RewardRules.ts`）估计。一次奖励为三选一、同稀有度等权、首领保证一张金卡。8 次低区奖励估计如下。
+低区奖励按四面骰现行分支配置（`assets/config/gameplay/suit-expedition.json` 和 `assets/game/core/systems/RewardRules.ts`）估计。一次奖励为三选一、同稀有度等权、首领保证一张金卡。8 次低区奖励估计如下。
 
 | 起步或成型目标 | V2.11 | V2.12 |
 | --- | ---: | ---: |

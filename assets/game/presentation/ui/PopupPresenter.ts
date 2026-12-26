@@ -1,5 +1,5 @@
 import { pageSizes } from './PageSettings';
-import chapter from '../../core/content/chapter.json';
+import chapter from '../../../config/gameplay/chapter.json';
 import { ButtonAction } from './ButtonAction';
 import type { Node } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
@@ -18,7 +18,7 @@ import { BattlePilePanel } from '../cards/BattlePilePanel';
 import { SupplyBagPanel } from '../cards/SupplyBagPanel';
 import { isCardPile } from '../cards/BattlePileModel';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('PopupPresenter');
 /** Overlay projection only; input decisions are owned by UiActionRouter. */
 export class PopupPresenter {

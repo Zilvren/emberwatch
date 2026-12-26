@@ -1,5 +1,5 @@
 import { Node, Sprite, SpriteFrame, UITransform, resources } from 'cc';
-import layout from '../../core/content/battle-hud.json';
+import layout from '../../../config/presentation/battle-hud.json';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
 
 type HudPart = keyof typeof layout.frames;

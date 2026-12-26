@@ -1,4 +1,5 @@
-import artwork from '../../core/content/artwork.json';
+import { fallbackArt, illustrationKey } from '../cards/CardAppearance';
+import artwork from '../../../config/presentation/artwork.json';
 import { pigment } from '../Palette';
 import { _decorator, Color, Component, Label, Node, Sprite, SpriteAtlas } from 'cc';
 import type { CardDefinition } from '../../core/content/CardCatalog';
@@ -50,11 +51,12 @@ export class RecipeCardView extends Component {
         action.payload = tile.payload;
         action.setText(tile.description);
         const { card } = tile;
-        const chosen = card.artKey
-            ? this.originalArt.getSpriteFrame(card.artKey) ?? this.items.getSpriteFrame(card.artKey)
+        const key = illustrationKey(card);
+        const chosen = key
+            ? this.originalArt.getSpriteFrame(key) ?? this.items.getSpriteFrame(key)
             : null;
         this.artwork.spriteFrame = chosen ?? this.items.getSpriteFrame(card.id) ??
-            this.originalArt.getSpriteFrame(card.id) ?? this.originalArt.getSpriteFrame(card.art) ??
+            this.originalArt.getSpriteFrame(card.id) ?? this.originalArt.getSpriteFrame(fallbackArt(card)) ??
             this.originalArt.getSpriteFrame('rummage');
         const rarity = card.rarity ?? 'common';
         const grade = grades[rarity];

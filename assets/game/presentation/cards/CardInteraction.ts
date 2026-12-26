@@ -1,4 +1,4 @@
-import motion from '../../core/content/motion.json';
+import motion from '../../../config/presentation/motion.json';
 import { _decorator, Component, EventTouch, Node, Tween, tween, UITransform, Vec2, Vec3 } from 'cc';
 import { dispatchAction, dispatchCardAim, dispatchCardDrop } from '../ui/UIEvents';
 import { handFocusScale, handRevealLift, type HandSlotPose } from './CardMotionCurves';

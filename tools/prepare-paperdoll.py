@@ -4,7 +4,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 from PIL import Image
 ROOT=Path(__file__).resolve().parent.parent
-OUT=ROOT/'assets/resources/actors/paperdoll08'
+OUT=ROOT/'assets/compatibility/actors/paperdoll08'
 def runs(values):
     result=[];start=None
     for i,v in enumerate(values+[True]):

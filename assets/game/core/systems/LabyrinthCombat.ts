@@ -1,4 +1,4 @@
-import limits from '../content/limits.json';
+import limits from '../../../config/gameplay/limits.json';
 import type { CardDefinition } from '../content/CardCatalog';
 import type { BattleEnemy } from '../state/EnemyState';
 import type { Battle, CalmBattle } from '../RulesTypes';

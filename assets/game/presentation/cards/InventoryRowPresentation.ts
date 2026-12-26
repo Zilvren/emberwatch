@@ -1,11 +1,12 @@
+import { fallbackArt } from './CardAppearance';
 import { pigment } from '../Palette';
-import artwork from '../../core/content/artwork.json';
+import artwork from '../../../config/presentation/artwork.json';
 import { _decorator, Color, Component, Label, Node, Sprite, SpriteFrame, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { CardKind, OwnedCard } from '../../core/RulesTypes';
 import { ButtonAction } from '../ui/ButtonAction';
 import { effectSummary } from '../../core/content/CardCatalog';
-import { phrases } from '../../core/content/GameText';
+import { phrases } from '../InterfaceText';
 const say = phrases('InventoryRowPresentation');
 const { ccclass, property } = _decorator;
 const order: CardKind[] = artwork.inventoryOrder;
@@ -41,7 +42,7 @@ export class InventoryRowPresentation extends Component {
         if (this.artwork) {
             this.artwork.node.active = true;
             this.artwork.spriteFrame =
-                this.illustrations[order.indexOf(definition.art)] ?? this.illustrations[2];
+                this.illustrations[order.indexOf(fallbackArt(definition))] ?? this.illustrations[2];
             const rect = this.artwork.spriteFrame?.rect;
             if (rect) {
                 const scale = this.artworkSize / Math.max(rect.width, rect.height);

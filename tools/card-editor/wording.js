@@ -1,4 +1,5 @@
-import { ruleValues, renderText, textIssues } from '/shared/rule-text.js';
+import { interfaceValues as ruleValues } from '/shared/interface-text.js';
+import { renderText, textIssues } from '/shared/rule-text.js';
 import { example } from './word-examples.js';
 import { work, ui, at } from './workshop.js';
 import {

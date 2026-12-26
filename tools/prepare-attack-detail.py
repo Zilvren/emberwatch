@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'assets/resources/actors/sketch08'
+OUT = ROOT / 'assets/compatibility/actors/sketch08'
 TIMES = [0.08, 0.07, 0.07, 0.06, 0.05, 0.06, 0.08, 0.09]
 
 def empty_runs(projection, start, end):

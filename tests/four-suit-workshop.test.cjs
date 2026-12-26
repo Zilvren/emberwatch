@@ -7,7 +7,7 @@ const os = require('node:os');
 const { createEditorServer } = require('../tools/card-editor-server.cjs');
 const { names, validateSuitData, inspect } = require('../tools/check-suit-content.cjs');
 const { previewBundle } = require('../tools/card-editor/preview.cjs');
-const source = path.resolve(__dirname, '../assets/game/core/content');
+const source = path.resolve(__dirname, '../assets/config/gameplay');
 
 test('the workshop checks card identity, all four distributions and progression data as one set', () => {
     assert.deepEqual(inspect().failures, []);

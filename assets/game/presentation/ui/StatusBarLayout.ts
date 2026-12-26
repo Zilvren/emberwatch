@@ -1,4 +1,4 @@
-import theme from '../../../ashen-labyrinth/interface/theme.json';
+import theme from '../../../config/presentation/theme.json';
 export interface StatusSlot { x: number; y: number; width: number; height: number }
 export function statusBarLayout(width: number, presentation: 'strip' | 'floating' = 'strip', recipesVisible = false, healthVisible = true, style = theme.hud) {
     const narrow = width < style.compactMin;

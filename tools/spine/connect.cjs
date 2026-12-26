@@ -22,17 +22,17 @@ function connect(actor){
  }
  let skeleton=graph[node]._components.map(r=>r.__id__).find(i=>graph[i].__type__==='sp.Skeleton');
  if(skeleton===undefined)skeleton=component(node,'sp.Skeleton',{});
- Object.assign(graph[skeleton],{_enabled:true,_customMaterial:null,_color:N.color('ffffff'),_skeletonData:N.asset(N.uuid('assets/resources/actors/spine08/'+actor+'.json'),'sp.SkeletonData'),defaultSkin:'default',defaultAnimation:'',loop:true,_premultipliedAlpha:false,_timeScale:1,_preCacheMode:-1,_cacheMode:0,_sockets:[],_useTint:false,_debugMesh:false,_debugBones:false,_debugSlots:false,_enableBatch:false});
+ Object.assign(graph[skeleton],{_enabled:true,_customMaterial:null,_color:N.color('ffffff'),_skeletonData:N.asset(N.uuid('assets/compatibility/actors/spine08/'+actor+'.json'),'sp.SkeletonData'),defaultSkin:'default',defaultAnimation:'',loop:true,_premultipliedAlpha:false,_timeScale:1,_preCacheMode:-1,_cacheMode:0,_sockets:[],_useTint:false,_debugMesh:false,_debugBones:false,_debugSlots:false,_enableBatch:false});
  let rig=graph[node]._components.map(r=>r.__id__).find(i=>graph[i].__type__===N.script('SpineActorRig'));
  if(rig===undefined)rig=component(node,N.script('SpineActorRig'),{});
- Object.assign(graph[rig],{skeleton:N.ref(skeleton),contract:N.asset(N.uuid('assets/resources/actors/spine08/'+actor+'.contract.json'),'cc.JsonAsset')});
+ Object.assign(graph[rig],{skeleton:N.ref(skeleton),contract:N.asset(N.uuid('assets/compatibility/actors/spine08/'+actor+'.contract.json'),'cc.JsonAsset')});
  presentation.spineRig=N.ref(rig);
  for(const object of graph){
   if(object.__type__==='cc.Node'&&['NativeBones','PaperDoll'].includes(object._name))object._active=false;
   if(object.__type__===N.script('NativeActorSkin')||object.__type__===N.script('StableActorSprite'))object._enabled=false;
  }
  N.write(file,graph);
- return {actor,file,skeletonUuid:N.uuid('assets/resources/actors/spine08/'+actor+'.json')};
+ return {actor,file,skeletonUuid:N.uuid('assets/compatibility/actors/spine08/'+actor+'.json')};
 }
 const arg=process.argv.indexOf('--actor'),actors=arg<0?Object.keys(roles):[process.argv[arg+1]];
 for(const actor of actors)console.log(JSON.stringify(connect(actor)));

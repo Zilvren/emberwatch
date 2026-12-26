@@ -8,6 +8,10 @@
 
 2026-12-18 · 已接入本地工程，16 个页面共用 13 张数据表。使用入口为 `tools/card-editor-server.cjs` 和 `tools/card-editor/`。归档于 `viking://~/resources/projects/the-end/docs/card-editor-usage.md`。界面试用反馈和正式美术验收另行记录。
 
+## 2026-12-25 · 外观与规则分开保存
+
+原卡牌、物资和奖励页面仍可同时编辑数值与外观。改标识色或插画会更新独立外观文件，规则表保持原样。经典工坊仍导出 13 张逻辑表。旧主题导入会补齐新增组件色板，保留已编辑的颜色。若其他编辑器修改了同一卡牌表的外观，先查看冲突差异再合并。关联实现见 `tools/config-paths.cjs`、`tools/card-editor/appearance.cjs` 和 `tools/card-editor/catalog-store.cjs`。
+
 ## 先试一张牌
 
 1. 在项目目录运行 `npm run cards`，打开[本地内容工坊](http://127.0.0.1:7460/)。已有服务时可直接打开。服务仅监听本机，端口可由 `CARD_EDITOR_PORT` 指定。

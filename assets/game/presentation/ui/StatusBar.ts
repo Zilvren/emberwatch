@@ -1,5 +1,5 @@
-import artwork from '../../core/content/artwork.json';
-import { pigment, hudStyle } from '../Palette';
+import artwork from '../../../config/presentation/artwork.json';
+import { inkColor, pigment, hudStyle } from '../Palette';
 import { _decorator, Color, Component, JsonAsset, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
 import { PaperPanel } from '../primitives/PaperPanel';
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
@@ -87,7 +87,7 @@ export class StatusBar extends Component {
         if (saved && this.icons) {
             saved.spriteFrame = this.icons.getSpriteFrame('ic-' + (artwork.controls as Record<string, string>)[data.saveSymbol]);
             saved.color = new Color().fromHEX(data.saveTone === 'danger' ? pigment.StatusBar.danger : data.saveTone === 'warning' ? hudStyle.warning : pigment.StatusBar.save);
-            if (this.battleRail && data.saveTone === 'normal') saved.color = new Color(178, 165, 146, 198);
+            if (this.battleRail && data.saveTone === 'normal') saved.color = inkColor(pigment.StatusBar.saveNormal);
         }
         this.bag?.getComponent(ButtonAction)?.setText(data.bag,input.deckCount);
         if (this.rulesNotice) {
