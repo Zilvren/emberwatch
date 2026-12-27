@@ -174,3 +174,29 @@ test('the bright edge contracts without growing back and fragments expire across
     assert(shieldShards(0.01, settings).length > 1);
     assert.deepEqual(shieldShards(settings.shatterTime, settings), []);
 });
+test('enemy self-recoil during its attack stays marked as in-attack so it never cancels attack completion', () => {
+    const burn = require('../assets/config/gameplay/suit-traits.json').traits.s15.burn;
+    for (const job of ['magician', 'warrior']) {
+        const run = start(job, 's15', null);
+        const startHp = run.battle.hp;
+        assert.equal(run.endTurn().ok, true);
+        const hits = planVitalHits(run.lastCombatEvents, settings);
+        const recoil = hits.find((h) => h.slot === 0);
+        assert.ok(recoil, job + ' missing recoil hit');
+        assert.equal(recoil.counter, true, job + ' recoil must not interrupt actor attack');
+        assert.equal(recoil.loss, burn, job);
+        assert.equal(recoil.hp, startHp - burn, job);
+        assert.equal(recoil.guard, 0, job);
+
+        const lethal = start(job, 's15', null);
+        lethal.battle.hp = burn;
+        assert.equal(lethal.endTurn().ok, true);
+        assert.equal(lethal.phase, 'rewards', job);
+        const killHits = planVitalHits(lethal.lastCombatEvents, settings);
+        const fatalRecoil = killHits.find((h) => h.slot === 0);
+        assert.ok(fatalRecoil, job + ' missing lethal recoil hit');
+        assert.equal(fatalRecoil.counter, true, job);
+        assert.equal(fatalRecoil.hp, 0, job);
+        assert.equal(fatalRecoil.loss, burn, job);
+    }
+});

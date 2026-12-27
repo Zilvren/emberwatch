@@ -56,7 +56,7 @@ export function planVitalHits(events: readonly CombatEvent[], timing: VitalTimin
         }));
     for (const e of events) {
         if (e.type === 'enemy-recoil') {
-            add(e.enemySlot,e.remainingHp,0,e.amount,0);
+            add(e.enemySlot, e.remainingHp, 0, e.amount, 0, true);
         } else if (e.type === 'damage-enemy' || e.type === 'counter-damage') {
             const absorbed = e.armorBlocked ?? 0;
             const counter = e.type === 'counter-damage';

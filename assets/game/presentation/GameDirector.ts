@@ -752,7 +752,7 @@ export class GameDirector extends Component {
             if (this.ui.reduced && !last) return;
             const loss = this.ui.reduced ? hits.reduce((sum,item) => item.slot === hit.slot ? sum + item.loss : sum,0) : hit.loss;
             const dead = hit.hp === 0;
-            // Counters occur inside the enemy's attack. Its completion still owns the death animation.
+            // Counters and self-recoil occur inside the enemy's attack. Its completion still owns the death animation.
             if (!hit.counter && (loss > 0 || (!player && hit.absorbed))) {
                 if (dead || (player && last && done)) {
                     pending++;
