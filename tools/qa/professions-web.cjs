@@ -1,4 +1,5 @@
 'use strict';
+const plateau = require('./campfire-route.cjs');
 const path = require('node:path'),
     fs = require('node:fs'),
     assert = require('node:assert/strict');
@@ -139,7 +140,7 @@ async function run() {
             page.on('response', (r) => {
                 if (r.status() >= 400) report.errors.push(r.url());
             });
-            await page.goto(origin + '/?seed=17&save=on');
+            await page.goto(origin + '/?seed=' + plateau.seed + '&save=on');
             await ready();
             const before = await state();
             await click('camp-gate');
@@ -202,7 +203,7 @@ async function run() {
             await page.reload();
             await ready();
             assert.deepEqual(await state(), open);
-            await click('enter-b0-n7');
+            await click('enter-' + plateau.discovery);
             for (let i = 0; i < 2 && (await state()).rewards; i++) {
                 const rewards = (await state()).rewards;
                 for (const key of [...rewards.cards, ...(rewards.nextCards || [])])
@@ -228,7 +229,7 @@ async function run() {
                 await checkCards('warrior-deck', true);
                 await click('modal-close');
             }
-            await click('enter-b0-n6');
+            await click('enter-' + plateau.battle);
             const battle = await state();
             assert.equal(battle.phase, 'battle');
             assert.equal(!!battle.battle.suit, !warrior);
@@ -268,25 +269,30 @@ async function run() {
             assert.equal((await state()).battle.turn, 2);
             await shot(job + '-second-turn');
             if (warrior) {
-                for (let i = 0; i < 28 && (await state()).phase === 'battle'; i++) {
-                    const next = await page.evaluate(() => {
-                        const g = __survivalGame;
-                        const available = g.battle?.hand.filter((c) => !g.cardBlocked(c));
-                        return (
-                            available?.find((c) => c.kind === 'suit_b1') ??
-                            available?.find((c) => c.kind === 'suit_b2')
-                        )?.id;
-                    });
-                    if (next) await play(next);
-                    else await click('end-turn');
-                }
+                const winFight = async () => {
+                    for (let i = 0; i < 48 && (await state()).phase === 'battle'; i++) {
+                        const next = await page.evaluate(() => {
+                            const g = __survivalGame;
+                            const available = g.battle?.hand.filter((c) => !g.cardBlocked(c));
+                            return (
+                                available?.find(
+                                    (c) => c.kind === 'suit_b1' || c.kind === 'suit_b1_plus'
+                                ) ?? available?.find((c) => c.kind === 'suit_b2')
+                            )?.id;
+                        });
+                        if (next) await play(next);
+                        else await click('end-turn');
+                    }
+                    assert.equal((await state()).phase, 'rewards');
+                };
+                await winFight();
                 const rewards = await state();
                 assert.equal(rewards.phase, 'rewards');
                 assert.ok(rewards.rewards.cards.every((id) => rewards.discoveryPool.includes(id)));
                 await shot('warrior-reward');
                 await click('rewards-done');
                 if ((await state()).rewards) await click('rewards-done');
-                await click('enter-b0-n13');
+                await click('enter-' + plateau.fire);
                 await click('rest-synthesis');
                 await checkCards('warrior-fire', true);
                 await click('campfire-card');
@@ -297,7 +303,7 @@ async function run() {
                 await page.reload();
                 await ready();
                 assert.deepEqual(await state(), saved);
-                await click('rest-extract');
+                await plateau.leaveViaRift({page,ui,state,click,winFight,shot: name => shot('warrior-' + name)});
                 assert.equal((await state()).phase, 'shelter');
                 await click('camp-gate');
                 await click('camp-class-magician');

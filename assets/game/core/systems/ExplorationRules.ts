@@ -1,5 +1,13 @@
-import { canChallengeBossAtCurrentNode, canExtractAtCurrentNode, isNodeCleared, isSectorRevealed } from '../queries/ExplorationQueries';
+import {
+    campfireHealing,
+    canChallengeBossAtCurrentNode,
+    canExtractAtCurrentNode,
+    fieldPayout,
+    isNodeCleared,
+    isSectorRevealed,
+} from '../queries/ExplorationQueries';
 import { CardSet } from '../content/ContentRegistry';
+import { campfireActions } from '../queries/CampfireActions';
 import rewardTable from '../../../config/gameplay/rewards.json';
 import limits from '../../../config/gameplay/limits.json';
 import { FOUR_SUIT_SCENARIO, currentNodeId, hasId, nodeDefinition, nodeTitle, playerMaxHealth } from '../content/GameScenario';
@@ -28,8 +36,9 @@ import {
 import { isSuitScenario } from '../content/SuitExpedition';
 import { isSuitEnemy, selectEncounter, SUIT_ENEMIES, validEncounter } from '../content/SuitEnemies';
 import { Random } from '../Random';
-import { ActionResult, MAX_SUPPLY_POINTS, NodeKind, Route, type Rewards } from '../RulesTypes';
-import { campRelic, SALVAGE_BONUS, type CampRelicId } from '../content/GateCamp';
+import { ActionResult, NodeKind, Route, type Rewards } from '../RulesTypes';
+import { campRelic, type CampRelicId } from '../content/GateCamp';
+import { offerRelics, relicInfo, isRelicId } from '../content/ExpeditionRelics';
 import type { Feedback, ExplorationState } from './RuleContext';
 import { EntryTierId, entryTier, affordableEntryTier } from '../content/EntryTiers';
 import { phrases } from '../content/GameText';
@@ -109,7 +118,8 @@ export class ExplorationRules {
         this.ports.fight(formation[0], formation.slice(1));
     }
     startPreviewEncounter(enemyId: PlayableEnemyId, partner?: string): ActionResult {
-        if (this.state.phase !== 'map') return this.feedback.result(false, say('eventPending'));
+        if (this.state.phase !== 'map' || this.state.extractionMap?.relicOffer)
+            return this.feedback.result(false, say('eventPending'));
         if (isSuitScenario(this.state.scenario) ? !isSuitEnemy(enemyId) : !isLabyrinthEnemy(enemyId))
             return this.feedback.result(false, say('missingNode'));
         if (partner && !validEncounter([enemyId,partner],false,false))
@@ -167,7 +177,7 @@ export class ExplorationRules {
             const nextMap = generateExtractionMap(
                 extractionStageSeed(this.state.seed, this.state.day, nextStage)
             );
-            this.state.extractionMap = createExtractionProgress(nextMap, nextStage);
+            this.state.extractionMap = createExtractionProgress(nextMap, nextStage, extraction.foundRelics);
             this.state.visited = [];
             this.state.fixedDone = false;
             this.state.returnElapsed = 0;
@@ -293,8 +303,7 @@ export class ExplorationRules {
                 definition.supplies[0] === definition.supplies[1]
                     ? definition.supplies[0]
                     : this.random.int(definition.supplies[0], definition.supplies[1]);
-            const supplies = Math.min(rolled + (this.state.carriedRelic === 'salvage_magnet' ? SALVAGE_BONUS : 0),
-                MAX_SUPPLY_POINTS - this.state.supplies);
+            const supplies = fieldPayout(this.state, rolled);
             this.ports.collect(node, supplies, definition.discover ? rewardTable.fieldChoices.discovery : 0);
             return this.feedback.result(true, say('found', definition.title, supplies));
         } else if (definition.type === 'rest') {
@@ -339,6 +348,15 @@ export class ExplorationRules {
             return this.feedback.result(true, result.message);
         }
 
+        if (result.role === 'relicChest') {
+            extraction.relicOffer = offerRelics(
+                extraction.map.seed,
+                this.state.carriedRelic,
+                extraction.foundRelics,
+                extraction.map.version >= 4 ? nodeId : undefined
+            );
+            return this.feedback.result(true, '');
+        }
         extraction.activeNode = nodeId;
         const roomId = extractionRoomId(extraction.map, nodeId);
         if (result.combatRequired) {
@@ -353,29 +371,44 @@ export class ExplorationRules {
 
         const [low, high] = result.role === 'chest' ? rewardTable.fieldSupplies.chest : rewardTable.fieldSupplies.unknown;
         const rolled = this.random.int(low, high);
-        const supplies = Math.min(
-            rolled + (this.state.carriedRelic === 'salvage_magnet' ? SALVAGE_BONUS : 0),
-            MAX_SUPPLY_POINTS - this.state.supplies
-        );
+        const supplies = fieldPayout(this.state, rolled);
         this.ports.collect(nodeId, supplies, result.role === 'unknown' ? rewardTable.fieldChoices.unknown : rewardTable.fieldChoices.chest);
         const label = result.role === 'chest' ? say('chest') : say('unknown');
         return this.feedback.result(true, say('found', label, supplies));
+    }
+    chooseRelic(id: string): ActionResult {
+        const ext = this.state.extractionMap;
+        const node = ext?.map.nodes.find(n=>n.id === ext.currentNodeId);
+        if (this.state.phase !== 'map' || !ext?.relicOffer || !isRelicId(id) ||
+            ext.relicOffer.indexOf(id) < 0 || node?.role !== 'relicChest' || isNodeCleared(ext,node.id))
+            return this.feedback.result(false,say('badRelic'));
+        const stock = ext.foundRelics ?? (ext.foundRelics = {});
+        stock[id] = (stock[id] ?? 0) + 1;
+        delete ext.relicOffer;
+        this.finishNode(node.id);
+        return this.feedback.result(true,say('pickedRelic',relicInfo(id).name));
     }
     rest(): ActionResult {
         const room = nodeDefinition(this.state.scenario, this.currentNode, this.state.expeditionMap, this.state.extractionMap);
         if (this.state.phase !== 'rest' || room?.type !== 'rest')
             return this.feedback.result(false, say('restOnly'));
         const stop = this.state.extractionMap;
-        if (stop?.restAction) return this.feedback.result(false, '这处营火已经使用过了。');
+        if (stop?.restAction) return this.feedback.result(false, say('fireSpent'));
         const limit = playerMaxHealth(this.state.scenario);
-        if (this.state.health === limit) return { ok: true, message: say('full') };
-        const restored = Math.min(room.restoreHealth, limit - this.state.health);
+        const restored = campfireHealing(this.state, room.restoreHealth, limit);
+        if (stop && isSuitScenario(this.state.scenario)) {
+            if (!restored && !campfireActions(this.state.cards, restored).restOnly)
+                return this.feedback.result(false, say('upgradeInstead'));
+            stop.restAction = 'heal';
+            if (!restored) return this.feedback.result(true, say('rested'));
+        } else if (this.state.health === limit) return { ok: true, message: say('full') };
         this.state.health += restored;
-        if (stop && isSuitScenario(this.state.scenario)) stop.restAction = 'heal';
         return this.feedback.result(true, say('healed', restored));
     }
     finishRest(): ActionResult {
         if (this.state.phase !== 'rest') return this.feedback.result(false, say('campOnly'));
+        if (isSuitScenario(this.state.scenario) && !this.state.extractionMap?.restAction)
+            return this.feedback.result(false, say('useFireFirst'));
         if (!this.ports.hasDamageSource())
             return this.feedback.result(false, say('requireAttack'));
         this.finishNode(this.currentNode);

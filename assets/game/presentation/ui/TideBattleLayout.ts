@@ -1,23 +1,24 @@
-import { activeEffects } from '../../core/state/SuitState';
 import { pigment, inkColor } from '../Palette';
 import { Graphics, instantiate, Node, Rect, UITransform, Vec2, Vec3 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { resolveEnemySpec } from '../../core/content/LabyrinthEnemies';
-import { battleEnemies, intentDamage } from '../../core/queries/BattleQueries';
-import { suitIncomingDamage } from '../../core/queries/SuitQueries';
+import { battleEnemies } from '../../core/queries/BattleQueries';
+import { forecastAttacks } from '../../core/queries/EncounterQueries';
 import { ActorPresentation } from '../actors/ActorPresentation';
 import type { ShoulderBattle } from '../actors/ShoulderBattle';
 import { HandPresentation } from '../cards/HandPresentation';
 import { SceneAtmosphere } from '../effects/SceneAtmosphere';
 import { battleWindowLayout } from './BattleWindowLayout';
-import { BattleControls, finishBattleMeter } from './BattleControls';
+import { BattleControls } from './BattleControls';
+import { BattleStatusHint, BattleVitals } from './BattleVitals';
+import { battleVitals } from './BattleVitalModel';
 import { BattleRelicBar } from './BattleRelicBar';
 import { ButtonAction } from './ButtonAction';
 import { UIProgress } from './UIProgress';
 import { UIValue } from './UIValue';
 import { EnemyIntent } from './EnemyIntent';
 
-interface EnemyControls { vitals: Node; intent: EnemyIntent; target: Node }
+interface EnemyControls { vitals: Node; intent: EnemyIntent; target: Node; meter?: BattleVitals }
 
 /** Position the encounter HUD against the active actor's resting pose. */
 export class TideBattleLayout {
@@ -28,7 +29,29 @@ export class TideBattleLayout {
     private enemy: ActorPresentation | null = null;
     private partner: ActorPresentation | null = null;
     private readonly enemyControls: EnemyControls[];
+    private playerMeter?: BattleVitals;
+    private statusHint?: BattleStatusHint;
+    private aimed = false;
+    private canInspect = false;
+    setAiming(active: boolean): void {
+        this.aimed = active;
+        const show = this.canInspect && !active;
+        this.statusHint?.refresh(show);
+        for (const { intent } of this.enemyControls) intent.enabled = show;
+    }
     private readonly relicBar: BattleRelicBar;
+    meter(slot: number): BattleVitals | undefined {
+        return slot < 0 ? this.playerMeter : this.enemyControls[slot]?.meter;
+    }
+    tickVitals(dt: number): void {
+        this.playerMeter?.tick(dt);
+        for (const row of this.enemyControls) row.meter?.tick(dt);
+    }
+    resetVitals(): void {
+        this.playerMeter?.reset();
+        for (const row of this.enemyControls) row.meter?.reset();
+        this.statusHint?.refresh(false);
+    }
     constructor(private readonly screen: Node) {
         this.enemyControls = [{ vitals: screen.getChildByName('EnemyVitals')!,
             intent: screen.getChildByName('EnemyIntent')!.getComponent(EnemyIntent)!,
@@ -60,30 +83,39 @@ export class TideBattleLayout {
         if (!target?.activeInHierarchy) return null;
         return target.getComponent(UITransform)?.getBoundingBoxToWorld() ?? null;
     }
-    renderOpponents(game: GameReadModel, canInspect: boolean): void {
+    renderCombatants(game: GameReadModel, canInspect: boolean, instant = false): void {
         const battle = game.battle!, members = battleEnemies(battle);
-        let block = battle.block;
-        this.enemyControls.forEach(({vitals, intent, target}, slot) => {
+        const forecasts = forecastAttacks(battle);
+        this.canInspect = canInspect;
+        const inspect = canInspect && !this.aimed;
+        this.statusHint?.refresh(inspect);
+        this.playerMeter?.render(battleVitals(game), undefined, instant);
+        this.enemyControls.forEach(({vitals, intent, target, meter}, slot) => {
             const member = members[slot], alive = !!member?.hp;
-            target.active = vitals.active = intent.node.active = alive;
-            if (!alive) return;
-            for (const value of vitals.getComponentsInChildren(UIValue)) {
-                if (value.key === 'banner/text1')
-                    value.setValue(resolveEnemySpec(game.scenario.enemies, member.enemy).title);
-                if (value.key === 'battle/text5')
-                    value.setValue(
-                        (member.armor ?? 0) > 0
-                            ? `${member.hp}/${member.maxHp} · 甲${member.armor}`
-                            : `${member.hp}/${member.maxHp}`
-                    );
+            target.active = intent.node.active = alive;
+            vitals.active = alive || !!meter?.awaitingContact;
+            if (!alive && meter?.awaitingContact) {
+                const actor = slot === 0 ? this.enemy : this.partner;
+                if (actor) actor.node.active = true;
             }
-            vitals.getComponentInChildren(UIProgress)!.setRatio(member.hp / member.maxHp);
-            intent.render(game, canInspect, member, block);
-            if (slot >= (battle.pendingEnemy ?? 0)) block = Math.max(0, block - (activeEffects(battle)?suitIncomingDamage(activeEffects(battle)!,member):intentDamage(member)));
+            if (!alive) return;
+            const title = resolveEnemySpec(game.scenario.enemies, member.enemy).title;
+            if (meter) meter.render(battleVitals(game, member), title, instant);
+            else {
+                for (const value of vitals.getComponentsInChildren(UIValue)) {
+                    if (value.key === 'banner/text1') value.setValue(title);
+                    if (value.key === 'battle/text5') value.setValue(
+                        `${member.hp}/${member.maxHp}` + (member.armor ? ` · 甲${member.armor}` : '')
+                    );
+                }
+                vitals.getComponentInChildren(UIProgress)!.setRatio(member.hp / member.maxHp);
+            }
+            intent.render(game, inspect, member, forecasts[slot]);
         });
     }
     fitWindow(frame: ReturnType<typeof battleWindowLayout>): void {
-        if (frame.width === this.frame.width && frame.height === this.frame.height && frame.scale === this.frame.scale) return;
+        if (frame.width === this.frame.width && frame.height === this.frame.height &&
+            frame.scale === this.frame.scale && frame.vitalZoom === this.frame.vitalZoom) return;
         this.screen.getChildByName('Hand')!.getComponent(HandPresentation)!.cancelGestures();
         this.frame = frame;
         this.placeInWindow();
@@ -95,8 +127,10 @@ export class TideBattleLayout {
         this.partner = partner;
         if (partner && this.enemyControls.length === 1) this.addPartnerControls();
         if (shoulder) {
-            finishBattleMeter(this.screen.getChildByName('PlayerVitals')!, 'health');
-            for (const controls of this.enemyControls) finishBattleMeter(controls.vitals, 'enemy');
+            this.statusHint ??= new BattleStatusHint(this.screen);
+            this.playerMeter ??= new BattleVitals(this.screen.getChildByName('PlayerVitals')!, true, this.statusHint);
+            for (const controls of this.enemyControls)
+                controls.meter ??= new BattleVitals(controls.vitals, false, this.statusHint);
             this.placeInWindow();
             return;
         }
@@ -158,7 +192,9 @@ export class TideBattleLayout {
         const message = guide.getChildByName('battle-text2')!;
         const marker = guide.getChildByName('Pixel shape')!;
         marker.active = !this.shoulder;
-        const meters = this.shoulder ? f.meterScale : 1;
+        const meters = this.shoulder ? f.meterScale * f.vitalZoom : 1;
+        this.playerMeter?.resetOffset();
+        for (const row of this.enemyControls) row.meter?.resetOffset();
         child('PlayerVitals').setScale(meters, meters, 1);
         this.relicBar.fit(f);
         if (this.shoulder) {
@@ -168,8 +204,10 @@ export class TideBattleLayout {
             const hero = this.shoulder.hero.node.getChildByName('VitalsAnchor')!;
             const playerVitals = child('PlayerVitals');
             playerVitals.setWorldPosition(hero.worldPosition);
-            const warning = playerVitals.getChildByName('CriticalWarning');
-            if (warning) warning.setPosition(32, -34, warning.position.z);
+            if (f.vitalZoom > 1) {
+                const { x, y } = playerVitals.position;
+                playerVitals.setPosition(x + 123 * (f.vitalZoom - 1), y);
+            }
             message.setPosition(f.portrait > 0 ? f.width / 2 - 171 : 0,
                 f.portrait > 0 ? f.actionY + 122 * f.controlScale : Math.max(-64, f.actionY + 114));
             [enemy, this.partner].forEach((actor, slot) => {
@@ -178,7 +216,7 @@ export class TideBattleLayout {
                 controls.vitals.setScale(meters, meters, 1);
                 controls.vitals.setWorldPosition(actor.node.getChildByName('VitalsAnchor')!.worldPosition);
                 controls.intent.node.setWorldPosition(actor.node.getChildByName('IntentAnchor')!.worldPosition);
-                controls.intent.fitShoulder(f.width, f.height, !!this.partner, f.intentScale);
+                controls.intent.fitShoulder(f.width, !!this.partner, f.intentScale);
             });
         } else {
             message.setPosition(320, -100);
@@ -217,6 +255,13 @@ export class TideBattleLayout {
             const scale = bounds.node.worldScale.x / this.screen.worldScale.x;
             hit.getComponent(UITransform)!.setContentSize(bounds.width * scale, bounds.height * scale);
         });
+        // Both inspectors use the same clear space, left of the nearest target.
+        if (this.shoulder) {
+            const first = this.enemyControls[0].target;
+            const left = first.position.x - first.getComponent(UITransform)!.width / 2;
+            for (const { intent, target } of this.enemyControls)
+                intent.fitInspector(target, left, f.width, f.height);
+        }
 
         child('drawPile').setPosition(-f.pileX, f.pileY);
         child('discardPile').setPosition(f.pileX, f.pileY);

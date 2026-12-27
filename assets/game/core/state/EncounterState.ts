@@ -1,4 +1,40 @@
-import { SUIT_TRAITS as traits } from '../content/SuitEnemies';
+import type { MonsterId } from '../content/EncounterPatterns';
+import { PREVIOUS_TRAITS as traits } from '../content/PreviousEncounters';
+
+export interface ReliefState {
+    index: number;
+    saved: boolean;
+    done: boolean;
+    edge: string;
+    before: number;
+    firstAttack: boolean;
+}
+
+export interface CurrentEncounterState {
+    version: 2;
+    kind: MonsterId;
+    round: number;
+    acted: boolean;
+    group: string;
+    slot: number;
+    companionAlive: boolean;
+    spent: number;
+    cue?: ReliefState;
+}
+export type EncounterState = CurrentEncounterState | PreviousEncounterState;
+
+export function createEncounterState(id: string, group = '', slot = 0): CurrentEncounterState {
+    return {
+        version: 2,
+        kind: id as MonsterId,
+        round: 1,
+        acted: false,
+        group,
+        slot,
+        companionAlive: !!group,
+        spent: 0,
+    };
+}
 
 /** Only the selected monster's counters enter the save, including any in-progress card reaction. */
 function trait<K extends string, T extends object>(kind: K, fields: T) {
@@ -72,7 +108,8 @@ function initialTrait(id: string) {
     }
 }
 
-export type EncounterState = ReturnType<typeof initialTrait> & {
+export type PreviousEncounterState = ReturnType<typeof initialTrait> & {
+    version?: never;
     /** Number of the next enemy action. Independent of a player's extra turns. */
     round: number;
     acted: boolean;
@@ -80,6 +117,6 @@ export type EncounterState = ReturnType<typeof initialTrait> & {
     activeAttack: string;
 };
 
-export function createEncounterState(id: string): EncounterState {
+export function createPreviousState(id: string): PreviousEncounterState {
     return { ...initialTrait(id), round: 1, acted: false, played: 0, activeAttack: '' };
 }

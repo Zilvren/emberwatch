@@ -6,6 +6,7 @@ const { createLoader } = require('../tools/load-ts.cjs');
 
 const load = createLoader();
 const { battleWindowLayout } = load(resolve(__dirname, '../assets/game/presentation/ui/BattleWindowLayout.ts'));
+const { battleVitals, vitalExplanation, vitalSlots } = load(resolve(__dirname, '../assets/game/presentation/ui/BattleVitalModel.ts'));
 const { battleHandSlots, handFocusScale, handRevealLift, hoverNeighborOffsets } = load(resolve(__dirname, '../assets/game/presentation/cards/CardMotionCurves.ts'));
 const handPrefab = JSON.parse(readFileSync(resolve(__dirname, '../assets/prefabs/cards/HandCard.prefab'), 'utf8'));
 const { width: cardWidth, height: cardHeight } = handPrefab[handPrefab[0].data.__id__]._components
@@ -112,7 +113,7 @@ test('the fan grows its arch from five to ten cards with even spacing and natura
     assert.deepEqual(battleHandSlots(0,1204,face,cards),[]);
 });
 
-test('both native health meters share a baseline, track dimensions and centered values', () => {
+test('both prefab anchors share a baseline before the C2 presenter lays out their values', () => {
     const player = child(battle, 'PlayerVitals'), enemy = child(battle, 'EnemyVitals');
     const heroTrack = child(player, 'healthTrack'), enemyTrack = child(enemy, 'enemyTrack');
     assert.equal(player._lpos.y + heroTrack._lpos.y, enemy._lpos.y + enemyTrack._lpos.y);
@@ -121,6 +122,52 @@ test('both native health meters share a baseline, track dimensions and centered 
         assert.equal(child(group, label)._lpos.x, track._lpos.x);
         assert.equal(child(group, label)._lpos.y, track._lpos.y);
     }
+});
+
+test('C2 reads the correct combatant, hides expired effects and never spends protection', () => {
+    const battle = { block: 4, fist: { counters: ['a'] } };
+    const game = { health: 50, maxHealth: 64, battle, strength: 2 };
+    const enemy = { hp: 23, maxHp: 29, armor: 2, weak: 1, vulnerable: 2 };
+    for (const source of ['suit', 'cardEffects']) {
+        battle[source] = { turn: { reduction: 2 }, preventHits: 1, playerWeak: 0, playerVulnerable: 0 };
+        const before = JSON.stringify([game, enemy]);
+        const hero = battleVitals(game);
+        assert.deepEqual(hero.defense, { icon: 'guard', amount: 4 });
+        assert.deepEqual(hero.effects.map(e => e.icon), ['reduction', 'prevent', 'strength', 'counter']);
+        const monster = battleVitals(game, enemy);
+        assert.deepEqual(monster.defense, { icon: 'armor', amount: 2 });
+        assert.deepEqual(monster.effects, [{ icon: 'weak', amount: 1 }, { icon: 'vulnerable', amount: 2 }]);
+        for (const meter of [hero, monster]) for (const effect of [meter.defense, ...meter.effects]) {
+            const {title, body} = vitalExplanation(effect, meter === hero);
+            assert.ok(title.includes(effect.amount) && body.length > 0);
+            assert.doesNotMatch(title + body, /[{}]/);
+        }
+        assert.equal(JSON.stringify([game, enemy]), before);
+        delete battle[source];
+    }
+    assert.deepEqual(battleVitals(game, { ...enemy, weak: 0, vulnerable: 0 }).effects, []);
+});
+
+test('the status row grows from the left without overlap, and the shield clears the first HP pixel', () => {
+    const { vitals } = require('../assets/config/presentation/battle-hud.json');
+    assert.ok(vitals.defenseOffset - 15 > vitals.barWidth / 2);
+    const origin = vitalSlots(1).first;
+    for (let count = 1; count <= 6; count++) {
+        const {first, step, scale} = vitalSlots(count);
+        assert.equal(first, origin);
+        assert.ok(step + 1e-6 >= scale * 40);
+        assert.ok(first + step * (count - 1) + 21 * scale <= vitals.barWidth / 2 + 1e-6);
+    }
+});
+
+test('C2 enlarges the actual small landscape display without scaling the entire battle', () => {
+    const desktop = battleWindowLayout(1920,1080,1080);
+    const mobile = battleWindowLayout(1688,780,390);
+    assert.equal(desktop.vitalZoom,1);
+    assert.equal(mobile.meterScale,1);
+    assert.ok(mobile.vitalZoom > 1);
+    assert.equal(mobile.vitalZoom,battleWindowLayout(844,390,390).vitalZoom);
+    assert.equal(battleWindowLayout(390,844,844).vitalZoom,1);
 });
 
 test('battle controls bind one live stamina value and the same blue gauge as the cards', () => {
@@ -153,6 +200,26 @@ test('battle controls bind one live stamina value and the same blue gauge as the
     for (const [index, name] of ['drawPile', 'discardPile'].entries()) {
         assert.equal(owner(controls.piles[index]), child(child(battle, name), 'CanvasDeck'));
     }
+});
+
+test('end turn uses the curved face and a non-interactive highlight behind the native caption', () => {
+    const controls = graph.find(c => c.cardAtlas && c.endTurn && c.piles);
+    const button = graph[controls.endTurn.__id__];
+    const node = graph[button.node.__id__];
+    const face = graph[graph[button.paintedSurface.__id__].node.__id__];
+    const gleam = graph[controls.endTurnGleam.__id__];
+    const overlay = graph[gleam.node.__id__];
+    const caption = graph[graph[button.caption.__id__].node.__id__];
+    const { frames } = require('../assets/config/presentation/battle-hud.json');
+    assert.equal(node._name, 'end-turn');
+    assert.deepEqual([size(face).width, size(face).height], frames.turn.slice(2));
+    assert.deepEqual(size(overlay), size(face));
+    assert.equal(child(face, 'TurnGleam'), overlay);
+    assert.equal(overlay._active, false);
+    assert.equal(gleam._dstBlendFactor, 1);
+    assert.equal(caption._lpos.x, 0);
+    assert.ok(size(node).width >= size(face).width && size(node).height >= size(face).height);
+    assert.ok(!overlay._components.some(ref => graph[ref.__id__].__type__ === 'cc.Button'));
 });
 
 test('04A decorations have separate, untrimmed atlas regions for live battle values', () => {

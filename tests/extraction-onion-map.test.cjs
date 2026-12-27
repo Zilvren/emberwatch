@@ -10,6 +10,7 @@ const {
     computeTreeDiameterAndCenter,
     extractionNodeById,
     extractionSectorById,
+    extractionStageSeed,
     generateExtractionMap,
     minSectorCrossings,
     otherEndpoint,
@@ -47,26 +48,97 @@ function shortestPath(map, fromId, toId, allowedSectors) {
     return null;
 }
 
-function assertTree60Invariants(map) {
+// Independent check on the final saved roles. Cross every gate and take the
+// cheapest detour, including roads not present in the original spanning tree.
+function relicRouteCosts(map, sites) {
+    const neighbors = new Map(map.nodes.map(n => [n.id, []]));
+    const fights = new Set(map.nodes.filter(n => ['monster', 'elite'].includes(n.role)).map(n => n.id));
+    for (const { from, to } of map.edges) {
+        neighbors.get(from).push(to);
+        neighbors.get(to).push(from);
+    }
+    return origins => {
+        const queue = origins.slice();
+        const cost = new Map(origins.map(id => [id, 0]));
+        while (queue.length) {
+            const at = queue.shift();
+            for (const next of neighbors.get(at)) {
+                const value = cost.get(at) + Number(fights.has(next));
+                if (value >= (cost.get(next) ?? Infinity)) continue;
+                cost.set(next, value);
+                if (fights.has(next)) queue.push(next);
+                else queue.unshift(next);
+            }
+        }
+        return sites.map(n => cost.get(n.id)).sort((a, b) => a - b);
+    };
+}
+
+function assertMapInvariants(map) {
     const { config } = map;
-    assert.equal(map.version, 2);
+    assert.equal(map.version, 4);
+    const backbone = map.edges.filter(e => !e.innerLink);
+    const passages = map.edges.filter(e => e.innerLink);
+    assert.equal(passages.length, map.bossDegree);
+    const borders = new Set();
+    for (const edge of passages) {
+        assert.ok(edge.crossSector);
+        const adjacent = edge.sectors.map(id => extractionSectorById(map, id));
+        assert.ok(adjacent.every(s => s.ring === 'middle'));
+        const [a,b] = adjacent.map(s => s.branchIndex).sort((a,b)=>a-b);
+        assert.ok(b - a === 1 || b - a === map.bossDegree - 1);
+        borders.add(a + '/' + b);
+        const u = extractionNodeById(map, edge.from);
+        const v = extractionNodeById(map, edge.to);
+        const turn = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+        for (const old of map.edges) {
+            const c = extractionNodeById(map, old.from);
+            const d = extractionNodeById(map, old.to);
+            assert.ok(turn(u,v,c)*turn(u,v,d)>=0 || turn(c,d,u)*turn(c,d,v)>=0,
+                'crossing links at seed ' + map.seed);
+        }
+    }
+    assert.equal(borders.size, map.bossDegree);
+    const treasure = map.nodes.filter(n => n.role === 'relicChest');
+    const ordinary = map.nodes.filter(n => n.role === 'chest');
+    assert.equal(treasure.length, 4);
+    assert.equal(ordinary.length, 7);
+    assert.equal(new Set(treasure.map(n => n.sectorId)).size, 4);
+    assert.ok(treasure.every(n => n.sectorId !== map.startSectorId));
+    assert.equal(treasure.filter(n => n.sectorId === map.startInnerSectorId).length, 1);
+    assert.ok(treasure.some(n => n.ring === 'outer' && n.danger === 'high'));
+    const costs = relicRouteCosts(map, treasure);
+    const [nearest] = costs([map.startNodeId]);
+    assert.ok(nearest >= 2 && nearest <= 3, 'early relic route at seed ' + map.seed);
+    const spine = shortestPath(map, map.startNodeId, map.bossNodeId);
+    const extra = costs(spine);
+    assert.ok(extra[1] >= 1 && extra[3] >= 2, 'unguarded hub detours at seed ' + map.seed);
+    for (const box of treasure) {
+        assert.ok(costs([box.id])[1] > 0, 'free chain of relics at seed ' + map.seed);
+    }
+    assert.ok(ordinary.some(n => n.sectorId === map.startSectorId));
+    const events = map.nodes.filter(n => n.role === 'unknown').length;
+    const fights = map.nodes.filter(n => ['monster', 'elite', 'boss'].includes(n.role)).length;
+    assert.ok(events >= 10 && events <= 16);
+    assert.equal(fights, 51 - events);
     assert.equal(map.nodes.length, config.totalNodes, `seed ${map.seed}: wrong total node count`);
     assert.equal(
-        map.edges.length,
+        backbone.length,
         config.totalNodes - 1,
-        `seed ${map.seed}: pure spanning tree must have V-1 edges`
+        `seed ${map.seed}: underlying spanning tree must have V-1 edges`
     );
     assert.ok(
         map.bossDegree >= config.bossDegreeMin && map.bossDegree <= config.bossDegreeMax,
         `seed ${map.seed}: bossDegree=${map.bossDegree} outside ${config.bossDegreeMin}..${config.bossDegreeMax}`
     );
 
-    // 1. Whole graph is a connected pure spanning tree (V nodes, V-1 edges, all reachable).
+    // 1. The original tree is connected, and removing the boss keeps all other nodes reachable.
     const visited = new Set([map.startNodeId]);
     const queue = [map.startNodeId];
     while (queue.length) {
         const cur = queue.shift();
         for (const edge of adjacentEdges(map, cur)) {
+            if (edge.innerLink) continue;
             const next = otherEndpoint(edge, cur);
             if (!visited.has(next)) {
                 visited.add(next);
@@ -75,11 +147,13 @@ function assertTree60Invariants(map) {
         }
     }
     assert.equal(visited.size, map.nodes.length, `seed ${map.seed}: disconnected spanning tree`);
+    const noBoss = new Set(map.sectors.filter(s=>s.ring!=='core').map(s=>s.id));
+    assert.ok(shortestPath(map, map.startNodeId, map.mainRiftNodeId, noBoss));
 
     // 2. Boss sits at the exact unique Jordan Center of the tree, and its degree matches bossDegree.
     const bossAdj = adjacentEdges(map, map.bossNodeId);
     assert.equal(bossAdj.length, map.bossDegree, `seed ${map.seed}: boss edge count mismatch`);
-    const { end1, end2, centers, path: diamPath } = computeTreeDiameterAndCenter(map.nodes, map.edges);
+    const { end1, end2, centers, path: diamPath } = computeTreeDiameterAndCenter(map.nodes, backbone);
     assert.deepEqual(
         centers,
         [map.bossNodeId],
@@ -156,7 +230,13 @@ function assertTree60Invariants(map) {
             );
         }
     }
-    const totalCampfires = map.nodes.filter((n) => n.role === 'campfire').length;
+    const fires = map.nodes.filter((n) => n.role === 'campfire');
+    const totalCampfires = fires.length;
+    assert.equal(totalCampfires, 4);
+    for (const fire of fires) {
+        assert.equal(fire.danger, 'low');
+        assert.equal(adjacentEdges(map, fire.id).length, 1, 'through fire at seed ' + map.seed);
+    }
     assert.ok(
         totalCampfires <= config.campfireBudget,
         `seed ${map.seed}: campfires=${totalCampfires} exceeded budget ${config.campfireBudget}`
@@ -176,11 +256,11 @@ function assertTree60Invariants(map) {
     );
 }
 
-test('500 seeds of 60-node pure spanning-tree map satisfy all topology, Cut A, diameter, and danger invariants', () => {
+test('500 seeds keep seven ordinary and four relic chests, all events, the original spine and a full ring of passages', () => {
     const degreeCounts = new Map([[3, 0], [4, 0]]);
     for (let seed = 1; seed <= 500; seed++) {
         const map = generateExtractionMap(seed);
-        assertTree60Invariants(map);
+        assertMapInvariants(map);
         degreeCounts.set(map.bossDegree, (degreeCounts.get(map.bossDegree) ?? 0) + 1);
     }
     // Boss degree must genuinely fluctuate between 3 and 4 across seeds.
@@ -192,6 +272,55 @@ test('500 seeds of 60-node pure spanning-tree map satisfy all topology, Cut A, d
     const b = generateExtractionMap(33);
     assert.deepEqual(a, b);
     assert.deepEqual(a.config, DEFAULT_EXTRACTION_MAP_CONFIG);
+});
+
+test('small workshop floors use spare low-risk endpoints before leaving a fire on a through route', () => {
+    for (const [seed, totalNodes, branches] of [[5, 48, 3], [35, 48, 4], [41, 50, 3], [17, 50, 4]]) {
+        const map = generateExtractionMap(extractionStageSeed(seed, 1, 4), {
+            totalNodes, bossDegreeMin: branches, bossDegreeMax: branches, campfireBudget: 5,
+        });
+        const fires = map.nodes.filter(n => n.role === 'campfire');
+        assert.equal(fires.length, 5);
+        assert.ok(fires.every(n => n.danger === 'low'));
+        assert.equal(map.nodes.filter(n => n.role === 'chest').length, Math.round(totalNodes * 0.10));
+        assert.equal(map.nodes.filter(n => n.role === 'relicChest').length, Math.round(totalNodes * 0.05));
+        assert.ok(fires.every(n => n.isLeaf) || !map.nodes.some(n => n.isLeaf &&
+            n.danger === 'low' && ['monster', 'unknown'].includes(n.role)));
+    }
+});
+
+test('raising ordinary salvage to 10% preserves every question mark and relic chest', () => {
+    for (const seed of [1, 2, 5, 6, 17, 35, 197]) {
+        const old = generateExtractionMap(seed, { chestPercent: 5 });
+        const current = generateExtractionMap(seed);
+        const changed = current.nodes.filter((node, i) => node.role !== old.nodes[i].role);
+        assert.equal(changed.length, 3);
+        assert.ok(changed.every(node => node.role === 'chest' && extractionNodeById(old, node.id).role === 'monster'));
+        assert.deepEqual(current.edges, old.edges);
+    }
+});
+
+test('chest budgets only exchange places with ordinary combat, even with no preset chest slots', () => {
+    const defaults = require('../assets/config/gameplay/extraction.json').placement;
+    const combat = pool => pool.map(role => role === 'chest' ? 'monster' : role);
+    const few = {
+        ...defaults,
+        startChests: 0,
+        startSide: combat(defaults.startSide),
+        lowPattern: combat(defaults.lowPattern),
+        highLeaves: combat(defaults.highLeaves),
+    };
+    for (const placement of [defaults, few]) {
+        for (const totalNodes of [48, 50, 60, 70, 72]) {
+            const map = generateExtractionMap(17, {totalNodes}, placement);
+            const none = generateExtractionMap(17, {totalNodes, chestPercent: 0, relicChestPercent: 0}, placement);
+            assert.deepEqual(map.edges, none.edges);
+            assert.equal(map.nodes.filter(n => n.role === 'chest').length, Math.round(totalNodes * 0.10));
+            assert.equal(map.nodes.filter(n => n.role === 'relicChest').length, Math.round(totalNodes * 0.05));
+            const replaced = map.nodes.map(n => ['chest','relicChest'].includes(n.role) ? {...n, role:'monster'} : n);
+            assert.deepEqual(replaced, none.nodes);
+        }
+    }
 });
 
 test('stone gates disclose danger tier with zero erosion, reveal core Boss via start inner, and allow pass-through Boss', () => {
@@ -324,7 +453,7 @@ test('STS2 progress-scaled encounter pool switches from early single-enemy pool 
     );
 });
 
-test('GameSession end-to-end: v2 60-node map persists, pass-through Boss challenges on demand, and rifts extract cleanly', () => {
+test('GameSession end-to-end: v4 70-node map persists, pass-through Boss challenges on demand, and rifts extract cleanly', () => {
     const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
     catalog.installCatalog(require('../assets/resources/data/cards.json'));
     const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
@@ -343,6 +472,8 @@ test('GameSession end-to-end: v2 60-node map persists, pass-through Boss challen
     assert.equal(session.execute({ type: 'start', tier: 'standard' }).ok, true);
 
     const finishNodeInteraction = () => {
+        const offer = session.view.extractionMap.relicOffer;
+        if (offer) assert.ok(session.execute({ type: 'choose-relic', id: offer[0] }).ok);
         if (session.view.phase === 'battle') {
             session.game.battle.hp = 1;
             if (session.game.battle.companions) {
@@ -359,8 +490,8 @@ test('GameSession end-to-end: v2 60-node map persists, pass-through Boss challen
 
     // Walk inside starting outer sector to the gate to startInnerSectorId.
     const ext = session.view.extractionMap;
-    assert.equal(ext.map.version, 2);
-    assert.equal(ext.map.nodes.length, 60);
+    assert.equal(ext.map.version, 4);
+    assert.equal(ext.map.nodes.length, 70);
     const gate = ext.map.edges.find(
         (e) =>
             e.crossSector &&
@@ -383,7 +514,7 @@ test('GameSession end-to-end: v2 60-node map persists, pass-through Boss challen
     assert.equal(previewView.previewPopup.title, '开启区域石门');
     assert.equal(previewView.previewPopup.confirmActionId, `gate-breach-${gate.id}`);
 
-    // Open gate, reload from SaveRepository, verify v2 state & battlesCompleted persist identically.
+    // Open gate, reload from SaveRepository and verify progress and battlesCompleted persist identically.
     assert.equal(session.execute({ type: 'breach-gate', edgeId: gate.id }).ok, true);
     const savedAfterBreach = session.game.exportState();
     session = open();

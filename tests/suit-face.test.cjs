@@ -166,7 +166,7 @@ test('live card identity controls dye, temporary discount and enemy marks separa
     assert.ok(layout[2].font >= 17);
 });
 
-test('changing aimed enemy refreshes damage, conditional defense, and split group totals without mutating battle', () => {
+test('only the aimed card uses its target, while an untargeted area card keeps neutral damage', () => {
     const a = card('61'),
         b = card('12'),
         c = card('63');
@@ -180,9 +180,33 @@ test('changing aimed enemy refreshes damage, conditional defense, and split grou
     assert.match(g.model(a, 1).description, /虚弱/);
     assert.equal(g.model(c, 0).description, '获得 4 格挡');
     assert.equal(g.model(c, 1).description, '获得 4 格挡');
-    assert.equal(g.model(b).effect, '群伤 5 / 7');
-    assert.match(g.model(b).tooltips[0].body, /敌人 1 · 5 伤害\n敌人 2 · 7 伤害/);
+    assert.equal(g.model(b).effect, '全体 5 伤害');
+    assert.doesNotMatch(g.model(b).tooltips[0].body, /敌人 [12] ·/);
     assert.equal(JSON.stringify(g.battle), saved);
+});
+
+test('a hand has no implicit victim, even with one enemy or a defeated first slot', () => {
+    for (const companions of [[], [{ hp: 30, enemy: 'second', intent: 'attack', weak: 2 }]]) {
+        const strike = card('b1'), second = card('b1',1), pay = card('61'), breakCard = card('06');
+        const g = table([strike,second,pay,breakCard],companions);
+        g.battle.vulnerable = 1;
+        g.battle.weak = 2;
+        assert.equal(g.model(strike).effect, '造成 6 点伤害');
+        assert.equal(g.model(pay).effect, '造成 6 点伤害');
+        assert.equal(g.model(strike,0).effect, '造成 9 点伤害');
+        assert.equal(g.model(second).effect, '造成 6 点伤害');
+        assert.equal(g.model(strike).effect, '造成 6 点伤害');
+        assert.deepEqual([g.combat.preview(breakCard,null).damage,g.combat.preview(breakCard,null).nextDamage],[6,6]);
+        if (companions.length) {
+            assert.equal(g.model(strike,1).effect, '造成 6 点伤害');
+            g.battle.hp = 0;
+            companions[0].vulnerable = 1;
+            assert.equal(g.model(strike,0).effect, '造成 6 点伤害');
+            assert.equal(g.model(strike,1).effect, '造成 9 点伤害');
+        }
+        g.s.playerWeak = 1;
+        assert.equal(g.model(strike).effect,'造成 4 点伤害');
+    }
 });
 
 test('hand updates after dye and subsequent play use the locked count for each preview', () => {

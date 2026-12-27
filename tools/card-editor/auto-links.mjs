@@ -92,6 +92,8 @@ const supplyLinks = (text) =>
 
 export function autoLink(path, text, data) {
     if (typeof text !== 'string' || !text) return text;
+    if (path.startsWith('extraction.relicChest.items.') && path.endsWith('.effect'))
+        return text.replace(/((?:获得|回复|多抽)\s*)\d+(?=\s*(?:点|张))/g, '$1{amount}');
     const [table, section, index] = path.split('.');
     const line = globalLinks(text);
     if (table === 'cards' && section === 'cards' && data.cards?.cards?.[index])
@@ -157,6 +159,55 @@ export function upgradeWording(input, current) {
         }
     }
     const g = input.texts?.groups;
+    if(g?.EnemyIntent&&current.texts?.groups?.EnemyIntent){
+        for(const [k,v] of Object.entries(current.texts.groups.EnemyIntent))
+            if(!Object.hasOwn(g.EnemyIntent,k))g.EnemyIntent[k]=v;
+    }
+    // Upgrading a draft cannot reintroduce the removed campfire exit.
+    if (g?.ShelterRules) delete g.ShelterRules.restExit;
+    if (g?.GameRenderer) delete g.GameRenderer.leave;
+    const rest = input.texts?.labels?.rest;
+    if (g && current.texts?.groups?.CampfireMenu) {
+        const defaults = current.texts.groups;
+        g.CampfireMenu ??= {};
+        delete g.CampfireMenu.removed;
+        if (g.CampfireMenu.choice === '第 {0} 天 · 恢复、升级、移除三选一')
+            g.CampfireMenu.choice = defaults.CampfireMenu.choice;
+        for (const group of ['CampfireMenu', 'SurvivalGame', 'InventoryRules', 'ExplorationRules']) {
+            if (!g[group]) continue;
+            for (const [key, line] of Object.entries(defaults[group] ?? {}))
+                if (!Object.hasOwn(g[group], key)) g[group][key] = line;
+        }
+        if (g.ExplorationRules?.rest === '抵达营火休息点。')
+            g.ExplorationRules.rest = defaults.ExplorationRules.rest;
+    }
+    if (rest) {
+        delete rest['RestControls/Choices/rest-extract/ButtonSurface/rest-extractCaption'];
+        for (const [path, old] of [
+            ['rest-heal/ButtonSurface/rest-healCaption', '休息'],
+            ['rest-synthesis/ButtonSurface/rest-synthesisCaption', '合成'],
+            ['rest-synthesis/ButtonSurface/rest-synthesisCaption', '整理牌组'],
+            ['rest-synthesis/ButtonSurface/Description', '按配方制作卡牌'],
+            ['rest-synthesis/ButtonSurface/Description', '升级或移除一张牌'],
+        ]) {
+            const key = 'RestControls/Choices/' + path;
+            if (rest[key] === old) rest[key] = current.texts.labels.rest[key];
+        }
+    }
+    if (g?.GameRenderer?.lightedPath === '前往亮起的地点。休息点可以撤离返营。')
+        g.GameRenderer.lightedPath = current.texts.groups.GameRenderer.lightedPath;
+    if (typeof g?.PopupPresenter?.fourSuitHelp === 'string') {
+        g.PopupPresenter.fourSuitHelp = g.PopupPresenter.fourSuitHelp.replace(
+            '营火与裂隙也能撤离。', '从裂隙可以撤离。营火休整后继续探索。'
+        ).replace(
+            '每处营火可恢复、升级或移除一张牌，三选一。',
+            '营火可先绕开。踏入后须恢复血量或升级一张牌，才能继续探索。'
+        );
+    }
+    if (typeof g?.PopupPresenter?.inventoryHint === 'string')
+        g.PopupPresenter.inventoryHint = g.PopupPresenter.inventoryHint.replace(
+            '营火供休整，离开后继续探索。', '踏入营火后须恢复血量或升级一张牌。整理背包不消耗营火。'
+        );
     if (
         !g ||
         Object.hasOwn(g, 'CardText') ||

@@ -93,6 +93,7 @@ test('all authored enemies are reachable, early normals are single and groups ar
             const formation = selectEncounter(rng, stage, completed, elite, boss);
             assert.deepEqual(formation, selectEncounter(replay, stage, completed, elite, boss));
             assert.ok(validEncounter(formation, elite, boss));
+            if (formation.includes('s02')) assert.deepEqual(formation, ['s02']);
             if (elite || boss || completed < 3) assert.equal(formation.length, 1);
             if (formation.length === 2) pairs++;
             for (const id of formation) seen.add(id);
@@ -102,6 +103,8 @@ test('all authored enemies are reachable, early normals are single and groups ar
     assert.equal(seen.size, 30);
     assert.ok(pairs > 100 && pairs < 500);
     assert.equal(isSuitEnemy('constructor'), false);
+    assert.ok(validEncounter(['s02'], false, false));
+    assert.equal(validEncounter(['s01', 's02'], false, false), false);
     assert.equal(validEncounter(['s02', 's01'], false, false), false);
     assert.equal(validEncounter(['s01'], false, true), false);
     assert.equal(validEncounter(['e01', 'b01'], true, true), false);

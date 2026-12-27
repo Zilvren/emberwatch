@@ -322,8 +322,16 @@ test('extraction consumes the reserved relic even without a battle, with no repe
     const session = checkpoint.resume();
     assert.equal(session.view.carriedRelic, 'keeper_watch');
     ok(session.execute({ type: 'enter-node', id: checkpoint.node }));
-    ok(session.execute({ type: 'extract-at-rest' }));
     assert.equal(session.execute({ type: 'extract-at-rest' }).ok, false);
+    ok(session.execute({ type: 'finish-rest' }));
+    const afterFire = checkpoint.resume();
+    assert.equal(afterFire.view.carriedRelic, 'keeper_watch');
+    assert.deepEqual(afterFire.view.storedRelics, { keeper_watch: 1, survey_map: 2 });
+    const { state, rift } = require('./fixtures/rest-site.cjs').beforeRift(afterFire.game.exportState());
+    const exit = checkpoint.withState(state).resume();
+    ok(exit.execute({ type: 'enter-node', id: rift }));
+    ok(exit.execute({ type: 'choose-map-exit', destination: 'camp' }));
+    assert.equal(exit.execute({ type: 'choose-map-exit', destination: 'camp' }).ok, false);
     const returned = checkpoint.resume();
     assert.equal(returned.view.carriedRelic, undefined);
     assert.deepEqual(returned.view.storedRelics, { survey_map: 2 });

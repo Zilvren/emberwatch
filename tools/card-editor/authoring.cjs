@@ -82,6 +82,71 @@ group('motion.camera', {
     dragThreshold: ['拖拽阈值', 1, 40, 1, 'px'],
     bossBias: ['向首领偏移比例', 0, 0.85, 0.01],
 });
+group('motion.vitals', {
+    hitGap: ['逐击间隔', 0.06, 0.5, 0.005, '秒'],
+    comboLimit: ['连击展开时长上限', 0.2, 1.5, 0.005, '秒'],
+    flashTime: ['命中亮色时长', 0.02, 0.3, 0.005, '秒'],
+    trailHold: ['残影停留', 0, 0.5, 0.005, '秒'],
+    trailTime: ['残影收回', 0.05, 0.8, 0.005, '秒'],
+    recoilTime: ['血条回弹时长', 0.04, 0.35, 0.005, '秒'],
+    recoil: ['普通命中位移', 0, 8, 0.1, 'px'],
+    lastRecoil: ['末击位移', 0, 10, 0.1, 'px'],
+    shatterTime: ['碎盾消散时长', 0.06, 0.5, 0.005, '秒'],
+    shatterSpread: ['碎盾散开倍率', 0, 1.7, 0.05],
+});
+group('motion.status', {
+    gain: ['获得状态时长', 0.06, 0.75, 0.01, '秒'],
+    stack: ['叠加与减层时长', 0.06, 0.75, 0.01, '秒'],
+    slide: ['换位时长', 0.04, 0.5, 0.01, '秒'],
+    exit: ['消失时长', 0.06, 0.6, 0.01, '秒'],
+    rise: ['进退位移', 0, 8, 0.5, 'px'],
+    scale: ['出现时图标放大比例', 0, 0.42, 0.01],
+    digit: ['层数放大比例', 0, 0.6, 0.01],
+    trigger: ['生效时长', 0.08, 0.65, 0.01, '秒'],
+    triggerScale: ['生效时缩放幅度', 0, 0.48, 0.01],
+    triggerRise: ['生效时位移', 0, 9, 0.5, 'px'],
+    split: ['易伤裂盾张开距离', 0, 5, 0.1, 'px'],
+    angle: ['虚弱断剑摆角', 0, 28, 1, '°'],
+});
+group('motion.strike', {
+    width: ['刀光中段宽度', 2, 24, 0.5, 'px'],
+    span: ['刀身长度倍率', 0.5, 1.3, 0.01],
+    reach: ['刀尖到达时间', 0.01, 0.1, 0.001, '秒'],
+    tailStart: ['尾锋起收时间', 0.01, 0.15, 0.001, '秒'],
+    glint: ['亮芯掠过用时', 0.02, 0.3, 0.001, '秒'],
+    life: ['刀光总时长', 0.07, 0.42, 0.001, '秒'],
+    riseAngle: ['上挑基准角度', 35, 65, 1, '°'],
+    fallAngle: ['下劈基准角度', 35, 65, 1, '°'],
+    angleRange: ['倾角变化幅度', 8, 24, 1, '°'],
+    centerRadius: ['刀刃中心活动半径比例', 0.02, 0.12, 0.001],
+    minSize: ['小目标基准尺寸下限', 80, 180, 1, 'px'],
+    maxSize: ['大目标基准尺寸上限', 160, 260, 1, 'px'],
+});
+group('motion.numbers', {
+    number: ['普通伤害字号', 24, 56, 1, 'px'],
+    finisher: ['连击末击字号', 24, 60, 1, 'px'],
+    guard: ['抵挡提示字号', 18, 36, 1, 'px'],
+    ink: ['文字描边宽度', 0, 4, 0.1, 'px'],
+    normalX: ['普通命中横移', -100, 130, 1, 'px'],
+    normalY: ['普通命中上移', -60, 100, 1, 'px'],
+    firstX: ['第一行横移', -100, 130, 1, 'px'],
+    firstY: ['第一行上移', -60, 100, 1, 'px'],
+    secondX: ['第二行横移', -100, 130, 1, 'px'],
+    secondY: ['第二行上移', -60, 100, 1, 'px'],
+    thirdX: ['追击横移', -100, 130, 1, 'px'],
+    thirdY: ['追击上移', -90, 100, 1, 'px'],
+    heroX: ['主角受击横移', -100, 130, 1, 'px'],
+    heroY: ['主角受击上移', -60, 140, 1, 'px'],
+    margin: ['屏幕两侧留距', 40, 150, 1, 'px'],
+    rise: ['上浮距离', 0, 60, 1, 'px'],
+    drift: ['上浮横移', -30, 30, 1, 'px'],
+    lastDrift: ['末击上浮横移', -30, 30, 1, 'px'],
+    pop: ['初显放大比例', 0, 0.3, 0.005],
+    inTime: ['放大用时', 0.01, 0.2, 0.001, '秒'],
+    settle: ['恢复原大时刻', 0.02, 0.4, 0.001, '秒'],
+    still: ['开始淡出时刻', 0.05, 0.8, 0.001, '秒'],
+    life: ['显示总时长', 0.1, 1.5, 0.001, '秒'],
+});
 group('motion.feedback', {
     toast: seconds('短提示停留', 10, 0.1),
     defeatFadeIn: seconds('战败幕布淡入', 4, 0.01),
@@ -129,12 +194,16 @@ for (const kind of ['tap', 'attack', 'block', 'heal', 'loot', 'enemy'])
         peak: ['峰值增益', 0, 0.25, 0.001],
         attack: ['起音', 0.001, 0.3, 0.001, '秒'],
     });
+group('extraction.config', {
+    chestPercent: ['古石匣占比', 0, 100, 1, '%'],
+    relicChestPercent: ['遗物宝箱占比', 0, 100, 1, '%'],
+});
 group('extraction.placement', {
     highShare: ['高危区比例', 0, 1, 0.01],
     highMinimum: ['高危区保底', 2, 7],
     elitePerHigh: ['每个高危区精英数', 0, 4],
     startBattles: ['起始主路战斗数', 1, 6],
-    startChests: ['起始支路宝箱数', 0, 6],
+    startChests: ['起始支路优先保留古石匣', 0, 6],
     innerShare: ['内环节点占比', 0.15, 0.6, 0.01],
     rotationDegrees: ['全图随机旋转', 0, 45, 1, '°'],
     branchChance: ['支路分叉概率', 0, 1, 0.01],
@@ -402,8 +471,24 @@ function validateAuthored(tables, assets, check) {
         check(theme[key].titleY < theme[key].typeY, 'theme.' + key + '.titleY · 卡名需要位于类型上方');
     check(theme.hud.compactMin < theme.hud.wideMin, 'theme.hud · 紧凑断点应小于宽屏断点');
     check(theme.panel.bodySize <= theme.panel.lineHeight, 'theme.panel · 行高不能小于正文字号');
-    fields(motion, 'version cards flight resolve camera feedback', 'motion');
-    for (const name of ['cards', 'flight', 'resolve', 'camera', 'feedback']) {
+    fields(motion, 'version cards flight resolve camera feedback vitals numbers status strike', 'motion');
+    const strike = motion.strike;
+    check(strike && strike.reach <= strike.tailStart,
+        'motion.strike.tailStart · 尾锋应在刀尖到达后收起');
+    check(strike && strike.tailStart < strike.life && strike.glint <= strike.life,
+        'motion.strike.life · 总时长应覆盖刀尖、尾锋和亮芯');
+    check(strike && strike.maxSize >= strike.minSize,
+        'motion.strike.maxSize · 目标尺寸上限不能小于下限');
+    check(motion.vitals.comboLimit >= motion.vitals.hitGap,
+        'motion.vitals.comboLimit · 展开时长上限不能短于逐击间隔');
+    const numbers = motion.numbers;
+    check(numbers && numbers.inTime < numbers.settle,
+        'motion.numbers.inTime · 放大用时须短于恢复原大的时间');
+    check(numbers && numbers.settle <= numbers.still,
+        'motion.numbers.still · 数字恢复原大后才能开始淡出');
+    check(numbers && numbers.still < numbers.life,
+        'motion.numbers.life · 显示总时长须大于开始淡出的时间');
+    for (const name of ['cards', 'flight', 'resolve', 'camera', 'feedback', 'vitals', 'numbers', 'status', 'strike']) {
         const base = 'motion.' + name + '.';
         exact(
             motion[name],
@@ -473,6 +558,22 @@ function validateAuthored(tables, assets, check) {
         only(list, (v) => ['monster', 'chest', 'unknown'].includes(v), 24) && list.length > 0;
     const p = extraction.placement,
         l = extraction.legacy;
+    const chest = extraction.relicChest;
+    fields(chest, 'title items pool', 'extraction.relicChest');
+    fields(chest.items, 'scale_shield quill_book wind_wheel ember_censer victory_bell hunter_badge', 'extraction.relicChest.items');
+    check(nonempty(chest.title) && chest.title.length <= 8, 'extraction.relicChest.title · 请填写 1～8 字的标题');
+    const names = new Set(Object.values(camp.relics).map(row => row.name.trim()));
+    for (const [id, item] of Object.entries(chest.items)) {
+        const key = 'extraction.relicChest.items.' + id;
+        fields(item, 'name amount effect', key);
+        check(nonempty(item.name) && item.name.length <= 9 && !names.has(item.name.trim()), key + '.name · 请填写不重复的 1～9 字名称');
+        names.add(item.name.trim());
+        check(Number.isSafeInteger(item.amount) && item.amount > 0 && item.amount <= 99, key + '.amount · 数值应为 1～99');
+        check(nonempty(item.effect) && item.effect.includes('{amount}'), key + '.effect · 效果说明需引用 {amount}');
+    }
+    check(only(chest.pool, id => typeof id === 'string' && (Object.hasOwn(chest.items, id) || Object.hasOwn(camp.relics, id))) &&
+        unique(chest.pool) && chest.pool.filter(id => Object.hasOwn(chest.items, id)).length >= 3,
+        'extraction.relicChest.pool · 遗物编号需有效且不重复，至少启用三件可叠加的遗物');
     fields(
         p,
         'highShare highMinimum elitePerHigh highLeaves startBattles startChests startAfterBattles startSide lowPattern innerShare rotationDegrees branchChance mirrorChance riftSideBias riftJitter minSpacing',
@@ -650,9 +751,9 @@ function validateAuthored(tables, assets, check) {
                     (frame === 'native' && assets.nativeIcons.includes(id))),
             'artwork.controls.' + id + ' · 未找到控件图标'
         );
-    fields(
+    exact(
         artwork.relicFrames,
-        'survey_map salvage_magnet keeper_watch emptyShelf',
+        [...Object.keys(camp.relics), ...Object.keys(chest.items), 'emptyShelf'],
         'artwork.relicFrames'
     );
     for (const [id, frame] of Object.entries(artwork.relicFrames))

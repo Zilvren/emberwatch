@@ -15,7 +15,7 @@ const turnStart=await state();
 const attack=turnStart.hand.find(c=>['attack','heavy'].includes(c.kind)&&!c.blocked);
 await click('card-'+attack.id);await click('enemy-target');
 assert((await effects()).filter(e=>e.name==='TidalPulse').length===1,'A surveyor attack should release exactly one wave.');
-assert((await effects()).filter(e=>e.name==='PressureImpact').length===1,'The surveyor hit must use the pressure-ring effect.');
+assert((await effects()).every(e=>e.name!=='PressureImpact'),'Retired impact ring returned on hit.');
 await click('end-turn');await click('end-turn');
 const buoy=await page.evaluate(()=>{
     const root=cc.director.getScene().getChildByName('Canvas').getChildByName('GameRoot');

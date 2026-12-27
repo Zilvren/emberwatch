@@ -14,7 +14,7 @@ const { cardProfession, cardTemplate, templateLayout, isSharedCard } = game(
     'core/content/Professions'
 );
 const { cardViewModel } = game('presentation/cards/CardViewModel');
-const { campfireBlocked } = game('core/queries/CampfireActions');
+const { campfireActions } = game('core/queries/CampfireActions');
 const { labyrinth, cards } = require('../assets/resources/data/cards.json');
 const theme = require('../assets/config/presentation/theme.json');
 const catalog = createGameContent();
@@ -24,8 +24,8 @@ const shared = Object.fromEntries(
 const warriorDeck = { ...shared, ...labyrinth.warriorExtras };
 const ok = (result) => assert.ok(result.ok, result.message);
 const expected = (deck) => Object.entries(deck).flatMap(([kind, n]) => Array(n).fill(kind));
-function start(profession = 'warrior', content = catalog) {
-    const g = new SurvivalGame(17, undefined, content);
+function start(profession = 'warrior', content = catalog, seed = 17) {
+    const g = new SurvivalGame(seed, undefined, content);
     ok(g.start('standard', undefined, profession));
     return g;
 }
@@ -38,8 +38,9 @@ function reopen(g, content = catalog) {
 }
 
 test('both professions share a campaign and map but choose separate decks, rewards and relics', () => {
-    const w = start(),
-        m = start('magician');
+    const { seed, discovery, battle } = require('../tools/qa/plateau-opening.cjs');
+    const w = start('warrior', catalog, seed),
+        m = start('magician', catalog, seed);
     assert.equal(w.scenario.id, m.scenario.id);
     assert.equal(w.scenario.version, m.scenario.version);
     assert.deepEqual(w.extractionMap, m.extractionMap);
@@ -67,7 +68,7 @@ test('both professions share a campaign and map but choose separate decks, rewar
         assert.equal(g.start('standard', undefined, other.profession).ok, false);
         assert.equal(g.profession, before.profession);
         assert.deepEqual(g.cards, before.cards);
-        ok(g.enterNode('b0-n7'));
+        ok(g.enterNode(discovery));
         while (g.rewards) {
             const pool = g.rewards.cards;
             assert.ok(pool.length);
@@ -79,7 +80,7 @@ test('both professions share a campaign and map but choose separate decks, rewar
             assert.equal(g.discover(other.discoveryPool[0]).ok, false);
             ok(g.discover(pool[0]));
         }
-        ok(g.enterNode('b0-n6'));
+        ok(g.enterNode(battle));
         const next = reopen(g);
         assert.equal(!!next.battle.suit, g === m);
         assert.ok(
@@ -233,7 +234,7 @@ test('the same autosave slot restores warrior between enemies, keeping turn orde
     assert.equal(resume.view.profession, 'warrior');
     assert.deepEqual(resume.view.discoveryPool, labyrinth.discoveryPool);
     const g = resume.game;
-    ok(g.startPreviewEncounter('s01', 's02'));
+    ok(g.startPreviewEncounter('s04', 's05'));
     const direct = reopen(g);
     ok(direct.endTurn());
     ok(g.endTurn(0, 1));
@@ -269,7 +270,7 @@ test('card views use the owning profession including generated and upgraded card
     assert.ok(theme[templateLayout('standard')].dividerY);
 });
 
-test('warrior weapons create standard temporary cards and campfire removal protects the last affordable attack', () => {
+test('warrior weapons create standard temporary cards and only eligible cards appear for upgrade', () => {
     const g = start();
     g.cards[0].kind = 'knife';
     ok(g.startPreviewEncounter('s01'));
@@ -283,11 +284,10 @@ test('warrior weapons create standard temporary cards and campfire removal prote
     assert.equal(cardTemplate(restored.content.cards[generated.kind]), 'standard');
     const deck = restored.cards.filter((c) => c.kind === 'suit_b1');
     const weapon = restored.cards.find((c) => c.kind === 'knife');
-    const check = (d, a) => campfireBlocked(d, a, d[0].id, 3, restored.content.cards);
-    assert.equal(check(deck, 'upgrade'), '');
-    assert.ok(check([weapon], 'upgrade'));
-    assert.ok(check(deck.slice(0, 1), 'remove'));
-    assert.equal(check(deck, 'remove'), '');
+    assert.ok(weapon && deck.length);
+    assert.deepEqual(campfireActions([weapon, ...deck], 0), { deck, restOnly: false });
+    assert.deepEqual(campfireActions([weapon], 0), { deck: [], restOnly: true });
+    assert.deepEqual(campfireActions([weapon], 1), { deck: [], restOnly: false });
 });
 
 test('warrior extra turns preserve the enemy intent across a save without forging an enemy action', () => {

@@ -1,6 +1,7 @@
 import { CardKind, carriedWeight, generatedCards, isBattleCard } from '../content/CardCatalog';
 import rewards from '../../../config/gameplay/rewards.json';
 import { CardSet } from '../content/ContentRegistry';
+import { isSuitScenario } from '../content/SuitExpedition';
 import { ActionResult, BAG_CAPACITY, OwnedCard, SAFE_BOX_CAPACITY, SAFE_BOX_ZONE } from '../RulesTypes';
 import type { Feedback, InventoryState } from './RuleContext';
 import { BAG_ZONES, SLOT_COUNT, supplySlots, type BagZone, type SupplySort } from '../queries/SupplySlots';
@@ -176,6 +177,9 @@ export class InventoryRules {
         const card = this.state.cards[index];
         if (this.state.phase !== 'rewards' && this.state.phase !== 'rest')
             return this.feedback.result(false, say('whenOrganizing'));
+        if (this.state.phase === 'rest' && isSuitScenario(this.state.scenario) &&
+            isBattleCard(this.content.cards[card.kind]))
+            return this.feedback.result(false, say('keepDeck'));
         if (this.content.cards[card.kind].role === 'basic' || this.content.cards[card.kind].role === 'cash')
             return this.feedback.result(false, say('immutable'));
         if (this.content.cards[card.kind].role === 'supply') this.pinSlots(this.supplySlots);

@@ -114,6 +114,7 @@ const fields = {
     prerequisite: '前置说明',
     price: '购买价格',
     initialStock: '初始库存',
+    amount: '每件数值',
     bonusSupplies: '搜刮加成',
     rewardSupplies: '任务奖励',
     battles: '战斗地点',
@@ -134,6 +135,8 @@ export function textLabel(key, data = work.data) {
 export function fieldValues(path, data = work.data) {
     const [table, part, index] = path.split('.'),
         shared = sourceFor(data);
+    if (path.startsWith('extraction.relicChest.items.'))
+        return { amount: data.extraction.relicChest.items[path.split('.')[3]].amount };
     if (table === 'cards')
         return cardValues(data.cards.cards[index], rows(data), shared, data.limits);
     if (table === 'camp') {
@@ -157,6 +160,7 @@ export function renderedLine(path, data = work.data, values = fieldValues(path, 
     return renderText(at(path, data) ?? '', values);
 }
 export function isCopy(path) {
+    if (path.startsWith('extraction.relicChest.items.') && path.endsWith('.effect')) return true;
     return /^(?:cards\.cards\.\d+\.(?:tag|text|summary)|camp\.(?:skills\.\d+\.effect|relics\.[^.]+\.effect|tasks\.[^.]+\.instruction|dialogue\.\d+\.(?:line|next))|chapter\.routeDescriptions\.[^.]+|rewards\.spareParts\.(?:text|tag)|texts\.(?:groups|labels)\.)/.test(
         path
     );

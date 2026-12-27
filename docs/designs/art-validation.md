@@ -742,3 +742,203 @@ Web Desktop 构建后运行 `node docs/designs/ui/card-wave3a-live/capture.cjs`�
 **工坊与回归。** [魔术师](../../output/designs/ui/battle-hud/energy/selected/magician-cards.png)和[战士](../../output/designs/ui/battle-hud/energy/selected/warrior-cards.png)各验九张费用牌及三张物资牌。[独立副本](../../output/designs/ui/battle-hud/energy/selected/templates.json)调整战士圆槽宽度和偏移，保存并重载，魔术师模板未受影响。构建、工坊校验与交互测试及 62 项相关测试通过。正式复核入口为 [capture.cjs](ui/battle-hud/energy/capture.cjs)。
 
 **选稿留档。** [三种读数](../../output/designs/ui/battle-hud/energy/in-battle.png) · [原版与候选四档](../../output/designs/ui/battle-hud/energy/readouts.png) · [图集](../../output/designs/ui/battle-hud/energy/energy-bases.png) · [绘制提示](../../output/designs/ui/battle-hud/energy/selected/art-prompt.md)。01 取单个大数字和牌角同形的思路，参考[《怪物火车 2》](https://store.steampowered.com/app/2742830/Monster_Train_2/)。02 参考[《杀戮尖塔 2》](https://store.steampowered.com/app/2868840/Slay_the_Spire_2/)的当前值与上限并列，03 参考[《口袋传奇》](https://store.steampowered.com/app/3129790/)的读数靠近手牌。候选只用于选稿。
+
+<a id="guest-world-fit"></a>
+## 72. 归客 · 营地环境、受光与服装 · 2026-12-27
+
+**The end · 隔离试配，未选稿。** 用户认为上一轮立绘与游戏有些违和，尚未确认原因。以[第 64 节](#guest-front-detail)的 A 稿为对照，L 沿用交领与方孔钱，改用月光。M 和 D 试穿断环肩扣、单侧外衣和皮靴，分别采用月光和日光。各稿独立绘制，眉眼、手指及褶面有微小差异。
+
+[同机位夜景](../../output/designs/ui/guest-world-20261227/桌面-夜景三稿.png) · [日光换装](../../output/designs/ui/guest-world-20261227/桌面-日光换装.png) · [横屏对照](../../output/designs/ui/guest-world-20261227/横屏-夜景三稿.png) · [交互对照](../../output/designs/ui/guest-world-20261227/index.html)
+
+**画面观察。** 在营地夜景里，A 的白袖受暖光，L 的袖口与发梢转为石阶同向的冷光，脸也略暗。L 和 M 的主要区别落在领口与下摆。M 的肩扣呼应门楣断环，绑腿换成皮靴。模拟横屏仍能认出肩扣，腕坠花色太小。灰度对照发现拱门与头发靠得太近，试配时调整背景取景，保留人物位置。以上仅供判断造型与环境的关系。
+
+**复核范围。** 在 Pink/Cocos Web Desktop 选人页沿用 `assets/game/presentation/ui/CampClassSelection.ts` 的全身和头像尺寸、职业文字及战士入口。四稿均为 1024 × 1536 透明图，按透明度 128 检查四边无裁切。以原中性底、营地日景、营地夜景与星辉台顶检查 1440 × 900 桌面、844 × 390 模拟横屏，共 32 个画面。场景取景、文字区压暗和脚底阴影仅用于预览。返回营地后导出状态与进入前一致。未做实体手机测试或战斗动作评审。正式游戏仍用 `assets/config/presentation/camp-presentation.json` 指定的魔术师占位图与中性底。
+
+<a id="turn-review"></a>
+## 73. 结束回合按钮 · 全职业共用试配 · 2026-12-27
+
+**The end · 三款候选，未定稿，未替换正式界面。** [战斗对比](../../output/designs/ui/end-turn/battle.png) · [原版与五种状态](../../output/designs/ui/end-turn/states.png) · [横屏模拟](../../output/designs/ui/end-turn/landscape.png) · [试用说明](ui/end-turn/README.md)
+
+**设计观察。** 00 为原版。01 单向切角用右缘表达推进，02 弧形金托强化按压感，03 双线横牌沿用手牌细边。三版共用石墨灰、旧金属和暖象牙字，不跟随能量球颜色。沿用「结束回合」这一动作。现有界面在特定结算条件下可切换文案，输入仍对应同一个 `end-turn`。没有增加第二个动作或修改战斗规则。
+
+**复核范围。** [同帧捕获和输入](../../output/designs/ui/end-turn/checks.json) · [切换记录](../../output/designs/ui/end-turn/switching.json)。原版与候选的原生按钮位置、点击范围一致。鼠标进入、按下、移出取消、桌面点击与横屏模拟轻触通过，切换外观不改变战斗数据。焦点由控件接口触发，禁用为控件预览态。未做实体手柄或手机测试。按钮、战斗布局与手柄相关的 17 项测试通过。
+
+<a id="turn-arc"></a>
+## 74. 结束回合 · 02 弧形金托 · 2026-12-27
+
+**The end · 用户最终选定，已接入。** [正式桌面](../../output/designs/ui/end-turn/arc/frames/desktop-02.png) · [五种状态](../../output/designs/ui/end-turn/arc/states.png) · [横屏模拟](../../output/designs/ui/end-turn/arc/frames/phone-02.png) · [工坊预览](../../output/designs/ui/end-turn/arc/workshop.png) · [生产规格](production-asset-spec.md#turn-arc)
+
+**原生复核。** 以关闭存档的双怪遭遇进行 [桌面与横屏检查](../../output/designs/ui/end-turn/arc/checks.json)。无美术覆盖脚本。四字标题居中，按下后移出取消，鼠标点击和模拟触屏均推进至第 2 回合。焦点使用原生焦点接口，禁用使用控件预览态。未做实体手柄、实体手机或整局回归。
+
+**资源与工坊。** [交付核对](../../output/designs/ui/end-turn/arc/delivery.json)确认母版来自首轮图集的第二行，战斗图集在原按钮区域之外的像素不变。工坊按密度取图和校验裁区，14 项颜色参数在[临时副本](../../output/designs/ui/end-turn/arc/editor-check.json)核对，修改文字色后保存、重载并回读。Web Desktop 构建、工坊校验与交互测试、21 项相关回归通过。
+
+<a id="relic-chest"></a>
+## 75. 星辉高台 · 遗物与内圈通路 · 2026-12-27
+
+**The end · 方向已确认，已接入 Web Desktop，成品观感待用户验收。** [地图图例](../../output/playwright/relic-chest/desktop-legend.png)中的古石匣和遗物宝箱有相近的弧顶、包边和投影，金色小锁与蓝色晶石可区分用途。[开门前](../../output/playwright/relic-chest/desktop-route.png)看不到雾内宝箱类型。[开门后](../../output/playwright/relic-chest/desktop-map.png)可沿内圈通路到达。领完离开后显示[压暗的开箱](../../output/playwright/relic-chest/desktop-opened.png)。
+
+**物件显示。** [商店](../../output/playwright/relic-chest/shop.png)、[仓库](../../output/playwright/relic-chest/warehouse.png)、[三选一](../../output/playwright/relic-chest/desktop-selected.png)和[战斗栏](../../output/playwright/relic-chest/desktop-battle.png)复用原生图集。三选一的触发时机与效果分行，数字与单位在当前文案下同排。只有出现可叠加候选时才标注[新遗物与件数变化](../../output/playwright/relic-chest/stacked-selected.png)。[模拟横屏触控](../../output/playwright/relic-chest/phone-selected.png)、[竖屏兼容](../../output/playwright/relic-chest/portrait-selected.png)和[模拟手柄](../../output/playwright/relic-chest/pad-selected.png)均完成选取。未使用实体手机或实体手柄。
+
+**验证。** `tools/qa/relic-chest.cjs` 在隔离存档中定位到内圈门前，随后使用 Cocos 实际输入，检查读档、折返、两职业随行怀表与盾徽同时生效。见[原生流程](../../output/playwright/relic-chest/report.json)。[生成检查](../../output/playwright/relic-chest/stress.json)覆盖 7,500 张地图、26,246 条内圈通路。按星辉高台预设横屏半径折算，最短新通路约 101 个地图单位。另用 12 份第 2 版地图、战斗和奖励存档复核[原路线与有效进度](../../output/playwright/relic-chest/legacy.json)。旧侵蚀机制的两个空字段沿用原有读取逻辑清除。
+
+Web Desktop 构建、类型、架构、资源和工坊检查通过。全量测试通过 483 项。工坊交互回归由 `npm run test:workshop` 执行，含 `tools/qa/workshop-world.cjs` 对可见节点、插画、投放池、效果预览和宝箱切片的核对，测试修改只写入临时副本。
+
+<a id="plateau-70"></a>
+## 76. 星辉高台 · 70 格密度试配 · 2026-12-27
+
+**The end · 已按用户要求将新地图设为 70 格，密度观感待确认。** 本轮调整 `assets/config/gameplay/extraction.json` 的 `config.totalNodes`，沿用同一张 M3 底图、图标尺寸和镜头范围。种子 17 的[60 格](../../output/playwright/floor70/60-17-full.png)和[70 格](../../output/playwright/floor70/70-17-full.png)各有四分支，战斗节点由 36 增至 40。种子 35 的[60 格](../../output/playwright/floor70/60-35-full.png)和[70 格](../../output/playwright/floor70/70-35-full.png)各有三分支，战斗节点由 35 增至 41。相同种子改变节点总数后会重新生成分支内位置，不能把画面差异解读为仅在原图插入 10 个标记。
+
+**实机观察。** 对照使用 Pink/Cocos Web Desktop 游戏。为比较间距，独立测试存档揭示所有区域。[正常开局](../../output/playwright/floor70/70-17-opening.png)和[带迷雾的全图](../../output/playwright/floor70/70-17-fog.png)仍按可见性规则展示。桌面全图的外围支路更密，节点图标保持分离。[模拟手机横屏](../../output/playwright/floor70/phone-70-17-full.png)能辨认走向，两种箱子的锁扣在近景更容易区分。未做实体手机测试。见[并排对照](../../output/playwright/floor70/index-both.png)。
+
+**规则与交互。** 抽样首层种子 1～10,000，全部保留 4 个古石匣、4 个遗物宝箱、4 处营火与 3 处裂隙。按 1440 × 900 横屏地图坐标和地标标称尺寸，未发现两枚节点图标相撞。该检查不含所有缩放下的文字或点击范围。见[统计](../../output/playwright/floor70/stats.json)和[实机记录](../../output/playwright/floor70/comparison.json)。`tools/qa/relic-chest.cjs` 从种子 197 的正常路线完成四次选取，读档、折返均未重复发奖。`tools/qa/workshop-world.cjs` 验证 70 → 60 → 70 切换和分类合计。490 项测试、工坊校验及工坊交互回归通过。
+
+<a id="intent-readability"></a>
+## 77. 怪物的攻击意图与能力 · 2026-12-27
+
+**The end · 交互方向已确认，Web Desktop 已接入，画面待用户验收。** [常态与查看对照](../../output/designs/ui/intent-readability/hover.png)采用原生 Cocos 战场。移到怪物或攻击标记上时显示行动、能力名称、触发条件与进度。离开收起。魔术师、战士共用读法。探路犬只在单独遭遇中刷新，旧版已进入的双怪战斗保留原来进度。
+
+**实机观察。** [常态](../../output/designs/ui/intent-readability/frames/desktop-scout-open-idle.png)的探路犬头顶只显示双剑和 4。[试胆将触发](../../output/designs/ui/intent-readability/frames/desktop-scout-open-inspect.png)时说明两次攻击的总伤害。[打出防御](../../output/designs/ui/intent-readability/frames/desktop-scout-guard-inspect.png)后头顶变为 3，试胆已阻止。相同格挡下，[脊骨蛙](../../output/designs/ui/intent-readability/frames/desktop-repeat-guard-inspect.png)的 3×2 仍会造成 1 点生命损失。[双怪](../../output/designs/ui/intent-readability/frames/desktop-pair-open-inspect-1.png)显示当前目标名称。[巨钟铸师](../../output/designs/ui/intent-readability/frames/phone-boss-open-inspect.png)用模拟横屏触控检查较长说明，未使用实体手机。
+
+**验证。** [交互记录](../../output/designs/ui/intent-readability/checks.json)覆盖桌面与横屏触控各四种场景。合计 40 次查看与收起，查看前后的游戏状态相同，10 次结束回合的生命值均与独立副本结算一致。[编组与旧档](../../output/designs/ui/intent-readability/roster-checks.json)覆盖两职业、探路犬放在两个位置的 120 次无效组合和 4 份旧战斗状态。[工坊](../../output/designs/ui/intent-readability/solo-editor.png)与[可选编组](../../output/designs/ui/intent-readability/pairs-editor.png)使用正式数据的隔离副本。Web Desktop 构建、类型检查、工坊校验、保存回读、牌堆实机与 70 项相关回归通过。复核入口见[操作说明](ui/intent-readability/README.md)。
+
+<a id="gambler-lineup-ink"></a>
+## 78. 青年赌徒 · 黑白造型草图 · 2026-12-27
+
+**The end · 第一轮候选，未选稿。** 依据[魔术师的第一印象](art-bible.md#magician)探索六位青年男性。统一用卷袖白衬衫、长裤和空手的站姿，先比较脸部与全身轮廓。服装细节、笔触、分色和专属背景仍待选人后研究。
+
+[选稿页](../../output/designs/ui/gambler-lineup-20261227/index.html) · [全身](../../output/designs/ui/gambler-lineup-20261227/六人-全身.png) · [脸部](../../output/designs/ui/gambler-lineup-20261227/六人-面孔.png) · [横屏大小](../../output/designs/ui/gambler-lineup-20261227/六人-横屏大小.png)
+
+**观察与限制。** 01 的颈部偏长，02 抱臂较直。04 有一条额外的鼻贴。04 至 06 轮廓线比前三张更重，在小图中更醒目。脸部近景直接取自同一张全身稿。两张三人原图各为 1536 × 1024，按人物可见高度排齐。依据 `assets/game/presentation/ui/CampClassSelection.ts` 的立绘布局，模拟 844 × 390 窗口时全身约高 335 像素。选稿页离线检查六种视口的全身、脸部与横屏大小，独立选择和取消正常。仅为图稿对照，未导入游戏或替换正式资源。
+
+<a id="gambler-gestures"></a>
+## 79. 青年赌徒 · 01 脸与六个新动作 · 2026-12-27
+
+**The end · 面部方向已选，动作待选。** 用户明确保留[首轮 01](#gambler-lineup-ink) 的脸，替换全部六个动作。A 回身、B 挽袖、C 搭衣、D 拉椅、E 靠坐、F 起身均为黑白动作草图。外套与木椅用于交代动作和重心，服装及背景另审。
+
+[选稿页](../../output/designs/ui/gambler-gestures-20261227/index.html) · [六种动作](../../output/designs/ui/gambler-gestures-20261227/动作-两排.png) · [上半身](../../output/designs/ui/gambler-gestures-20261227/动作-上半身.png) · [首轮与新稿脸部](../../output/designs/ui/gambler-gestures-20261227/动作-脸型.png) · [横屏大小](../../output/designs/ui/gambler-gestures-20261227/动作-横屏大小.png)
+
+**观察与检查。** 近景直接取自对应的全身原稿。A 的转头与 F 的俯身使眼睑和下颌轮廓略有变化。参照 `assets/game/presentation/ui/CampClassSelection.ts` 选人立绘高度，以同一比例展示站姿和坐姿，横屏大小视图中站姿约高 335 像素。离线核对七种视口的全身、上半身、脸型与横屏大小，检查选择、取消和跨视图保留。未上色、未试配背景，未修改正式游戏和工坊。
+
+**颈肩修订 · 2026-12-27。** 用户指出初稿颈部过长、第一次修正又太短。最新稿以两版为参照，尽量保持发型、眉眼、手的着力点和脚底位置，调整 A 至 E 的头部高度及肩线。F 保留俯身时的自然遮挡。各版为独立绘制，局部有细微变化。页面默认显示最新稿，支持逐动作切换三档。已离线验证七种窗口下切换、点选和保留选择。比例与动作均待用户确认。
+
+[修订后的全身](../../output/designs/ui/gambler-gestures-20261227/修订-两排.png) · [脸型核对](../../output/designs/ui/gambler-gestures-20261227/修订-脸型.png) · [B 挽袖](../../output/designs/ui/gambler-gestures-20261227/颈肩对照-B.png) · [E 靠坐](../../output/designs/ui/gambler-gestures-20261227/颈肩对照-E.png)
+
+<a id="battle-vitals-c2"></a>
+## 80. 生命条与状态图标 · C2 · 2026-12-27
+
+**The end · 已选用并接入 Web Desktop。** [原生双怪战斗](../../output/playwright/battle-vitals/desk-wounded.png)显示主角格挡和减伤，偷灰鸦带护甲、虚弱和易伤，埋砂蜥只有虚弱。与[初轮](../../output/designs/ui/battle-vitals/comparison.png)和[C 的细调](../../output/designs/ui/battle-vitals/refined.png)分开留档。正式战斗读数来自游戏，未加载试配控件。
+
+**显示与交互。** [无状态](../../output/playwright/battle-vitals/desk-opening.png)时收起状态行。[打出防御](../../output/playwright/battle-vitals/desk-block.png)后格挡从 4 增至 9。[下一回合](../../output/playwright/battle-vitals/desk-next.png)格挡、护甲、虚弱和本回合减伤消失，易伤还剩 1 层。[模拟触屏](../../output/playwright/battle-vitals/phone-tooltip.png)按住查看、松手收起。[低生命](../../output/playwright/battle-vitals/phone-boss.png)时保留 2/64 红线和 5 点格挡。手机为浏览器横屏模拟，未使用实体手机或实体手柄验收。
+
+**验证。** `tools/qa/battle-vitals.cjs` 在关闭存档的独立对局中借助临时测试牌复现状态，检查战斗节点、图集、状态开合、出牌和回合结算。见[原生记录](../../output/playwright/battle-vitals/native.json)与[操作说明](ui/battle-vitals/README.md)。[内容工坊](../../output/playwright/vitals-shipped/workshop-world/battle-vitals.png)使用临时副本验证图集、数字、校验与保存回读。Web Desktop 构建、类型与架构检查、工坊交互和 57 项相关自动化回归均通过。
+
+<a id="gambler-wardrobe"></a>
+## 81. 青年赌徒 · 穿着与随身特征 · 2026-12-27
+
+**The end · 黑白选稿，未定案。** 本轮沿用[首轮 01](#gambler-lineup-ink) 的脸，暂时用同一正面站姿比较轮廓，最终动作后定。用户允许打破规整的穿着，加入服装以外的元素。以下旧物、肢体与奇幻现象均为造型提案，尚未确定角色经历和玩法。
+
+[选稿页](../../output/designs/ui/gambler-wardrobe-20261227/index.html) · [九套全身](../../output/designs/ui/gambler-wardrobe-20261227/九套-全身.png) · [上半身](../../output/designs/ui/gambler-wardrobe-20261227/九套-近景.png) · [横屏大小](../../output/designs/ui/gambler-wardrobe-20261227/九套-横屏.png) · [六套剪裁](../../output/designs/ui/gambler-wardrobe-20261227/六套-剪裁.png) · [离线包](../../output/designs/ui/gambler-wardrobe-20261227/青年赌徒-造型选稿.zip)
+
+**造型观察。** A 把旧桌毡披上肩，B 露出瓷指关节，C 背负账册。D 的一只袖子为容纳四面骰的瓷臂让开，E 把骰子移到心口，F 的影子在身后支起半件外衣。G 的墨痕沿手臂向上延伸，H 用镂空义足改变小腿轮廓，I 在披布外露出锁骨缝线和裂领。缩小时 F 和 G 的黑色轮廓仍然清晰，B 的材质及 I 的缝线主要在近景可见。S1 至 S6 保留作衣长、袖形与披挂方式对照。独立绘制的各张稿件在颈肩比例和笔触上略有差别。
+
+**检查范围。** 近景取自全身线稿。按 `assets/game/presentation/ui/CampClassSelection.ts` 在 844 × 390 横屏选人页的立绘高度估算，画面中人物约高 335 像素。离线浏览器在七种窗口尺寸下检查两组稿件的全身、上半身和横屏大小，共 42 组布局，另验证放大、切换和跨组选择。对照页可分别选整套与单个细节，选择仅用于并排查看。未上色、未设定最终动作或背景，未改动游戏资源、运行配置和内容工坊。
+
+<a id="gambler-human-wardrobe"></a>
+## 82. 青年赌徒 · 穿着与随身物 · 2026-12-27
+
+**The end · J 至 O 六套黑白候选。** 沿用[首轮 01](#gambler-lineup-ink) 的面部方向和临时对照站姿。[上轮](#gambler-wardrobe) 的机械化造型不再沿用。本轮保持自然人体，前三套试穿衣习惯，后三套试随身物件。首轮展示时尚未选定服装与随身物，后续选择见[散局组合](#gambler-afterhours)。未修改游戏、内容工坊、剧情或玩法。
+
+[选稿页](../../output/designs/ui/gambler-human-20261227/index.html) · [六套全身](../../output/designs/ui/gambler-human-20261227/六套-全身.png) · [上半身](../../output/designs/ui/gambler-human-20261227/六套-近景.png) · [横屏大小](../../output/designs/ui/gambler-human-20261227/六套-横屏.png) · [离线包](../../output/designs/ui/gambler-human-20261227/青年赌徒-穿着与随身物.zip)
+
+**观察。** J 把礼服系在腰间，K 让外套从一肩滑下、另一侧仍别着白花，L 用三枚旧钱压住披巾。M 的喜鹊衔着筹码，N 的挎包夹着欠据，O 腰侧带着骰盅和四面骰。N 初稿中挎包遮住手臂，修订稿把包移向身前，两只手都能看清。选稿页以修订稿展示 M 至 O，原稿单独保留。候选各自重绘，面部与衣褶略有出入。
+
+**验证。** 参照 `assets/game/presentation/ui/CampClassSelection.ts` 的横屏高度比例，按 844 × 390 估算，六人均约高 335 像素。K 的滑肩和 M 的鸟在此尺寸仍可辨认，O 的四面骰在近景更清楚。离线浏览器检查七种窗口下的全身、上半身、横屏大小和多选对照。未在引擎中替换立绘。
+
+<a id="gambler-afterhours"></a>
+### 散局 · 穿着组合 · 2026-12-27
+
+**用户已选服装构成。** 保留整套 J「散局」，特别是系在腰间的礼服。加入 L 坠着钱币的披巾和 O 腰间的骰盅。角色的脸、自然人体及暂用站姿沿用前稿。具体披巾长度、骰盅挂点、动作、上色、背景和正式接入另审。
+
+[选稿页](../../output/designs/ui/gambler-afterhours-20261227/index.html) · [J 与 J4](../../output/designs/ui/gambler-afterhours-20261227/散局-原稿和组合.png) · [横屏大小](../../output/designs/ui/gambler-afterhours-20261227/散局-横屏大小.png) · [三档长度](../../output/designs/ui/gambler-afterhours-20261227/散局-披巾长度.png) · [单人黑白稿](../../output/designs/ui/gambler-afterhours-20261227/散局-完整组合.png) · [离线包](../../output/designs/ui/gambler-afterhours-20261227/散局-JLO-服装组合.zip)
+
+**试稿观察。** J1、J2、J3 的钱币依次落在肘边、手边和小腿旁。J4 单人稿采用与 L 接近的长披巾，露出衬衫领口，骰盅向外侧提起。与 J 原稿等高对照时，礼服下摆和披巾分列身体两侧。黑白稿分别绘制，发梢和衣褶有细微变化。选稿页在七种窗口尺寸下检查了两组对照、三种观看尺寸和放大选择，横屏模拟人物约高 335 像素。
+
+<a id="vital-motion"></a>
+## 83. C 冲击与残影、手牌指向 · 2026-12-27
+
+<a id="impact-numbers"></a>
+### 伤害数字 B 错位停留 · 2026-12-27
+
+**The end · 已采用，已接入 Web Desktop。** 以下旧版录像保留血条 C 的原选稿。伤害数字以新版[六场景实机](../../output/designs/ui/impact-numbers/current/approved.mp4)和[连击慢放](../../output/designs/ui/impact-numbers/current/numbers.gif)为准。B 的选择仅涉及浮字。血条保留 C2 和冲击与残影 C。
+
+**验证。** [同帧对照](../../output/designs/ui/impact-numbers/current/compare.mp4)包含 A、B、C。正式版移除试配层后重录普通攻击、两次命中、快速追击、群攻、完全格挡和部分格挡。六段 858 帧逐帧核对，B 的数字内容、位置、缩放、透明度及生命和防御变化与选稿一致。普通攻击只生成数字，未生成 PressureImpact。护甲碎裂时保留盾形反馈，实际扣血显示 −4、−6，不再附加文字。减少动态时合并同一目标的扣血并关闭位移和回弹。核对了桌面与浏览器模拟横屏，未用实体手机。
+
+**编辑与回归。** [工坊预览](../../output/playwright/impact-numbers/approved-studio/workshop-world/damage-numbers.png)与正式战斗共享位移曲线，临时副本已检查调参、预览、保存与回读。构建、类型和架构校验、工坊检查与 58 项相关回归通过。详见[复核方法](ui/impact-numbers/README.md)。
+
+**The end · 已选用并接入 Web Desktop。** [正式录像](../../output/designs/ui/vital-motion/official.mp4)取自无选稿覆盖层的游戏。以《破局》攻击拥有 17 点生命、2 点护甲的偷灰鸦，逐击显示 13、7 点生命。[四版对照](../../output/designs/ui/vital-motion/compare.mp4)和[局部慢放](../../output/designs/ui/vital-motion/detail.mp4)使用同一测试遭遇，核对过出牌前后游戏状态。录像为静音的 60 帧采样。测试按需要临时配牌，不改初始牌组。
+
+**瞄准。** [手牌对照](../../output/designs/ui/vital-motion/aim.png)中，待机、指向空处、指向普通怪、取消瞄准时三张《打击》均显示 6。指向易伤目标时只有当前牌显示 9。点击确认后，生命从 29 降至 20。鼠标拖动和[模拟横屏触控](../../output/playwright/vital-motion/aim-phone-easy.png)均核对过，未使用实体手机或实体手柄。
+
+**验证。** [实机记录](../../output/playwright/vital-motion/report.json)覆盖单怪、双怪、连打、群伤、护甲、部分格挡、击杀、奖励转场和减少动态。[工坊](../../output/playwright/vital-motion-editor/workshop-world/vital-impact.png)核对了动效参数、节奏示意和临时副本的保存回读。构建、类型、架构、内容校验、147 项相关回归与工坊测试通过。未运行完整游戏通关测试。详见[操作说明](ui/vital-motion/README.md)。
+
+<a id="status-motion"></a>
+### 状态变化 · 2026-12-27 · B 与 C 已接入
+
+[正式战斗](../../output/designs/ui/status-motion/approved.mp4)与[局部慢放](../../output/designs/ui/status-motion/close.mp4)展示易伤与虚弱、战士力量、《破局》双击。三组共 970 帧。按相同出牌与遭遇比对选稿，逐帧战斗数值和起止状态相同。入场、换位、叠加、减层和退场沿用 B 的曲线。两次命中之间施加的易伤只响应第二击。实际触发时用 C 的断剑摆动、裂盾张合与力量上提。此前的 [四版对照](../../output/designs/ui/status-motion/compare.mp4)仅作留档。
+
+[工坊状态页](../../output/playwright/status-motion-studio/workshop-world/status-motion.png)共用游戏的状态图集和曲线。检查了临时副本调参、预览、保存与回读。正式导出通过 164 项相关测试、工坊测试、状态提示和快速连打复核。浏览器独立存档下，桌面和模拟横屏读档不重播入场。打击命中已有易伤的目标后，裂盾张开 17 帧，另一只怪保持静止。减少动态时分片为 0。未在实体手机验证。详见[复核方法](ui/status-motion/README.md)。
+
+<a id="strike-fx"></a>
+### 《打击》象牙刀光 · 2026-12-27 · 01B 疾切已接入，圆内落点待视觉确认
+
+[六刀原速](../../output/designs/ui/strike-fx/series-live.mp4)　·　[四分之一速](../../output/designs/ui/strike-fx/details.mp4)　·　[同帧六刀](../../output/designs/ui/strike-fx/series.jpg)　·　[完整战场](../../output/designs/ui/strike-fx/approved.mp4)　·　[复核方法](ui/strike-fx/README.md)
+
+- 观察刀刃完全展开时的中点。以怪物受击点为圆心，中心在小圆内变化。圆的半径设为目标基准尺寸的 6%，这是本次实装值，可在工坊调整。巨钟铸师的连续六刀跨两个回合，中点距受击点约 5.77～13.92 个设计像素，均在半径 13.92 的圆内。刀尖和尾锋可以伸出圆外，画面不绘制定位圆。
+- 使用 Web Desktop 真实出牌录像。六刀演示仅在关闭存档的样本内补入两张临时《打击》。偷灰鸦、埋砂蜥及快速连续两刀沿用原手牌，逐帧核对 268 帧的角色姿态、选敌区域、血条、浮字和输入状态，与选定的试演一致。快速出牌时旧牌仍会经过目标，刀光位于飞牌上方。
+- 独立读档核对魔术师、战士、升级牌、其他攻击及减少动态。命中时刻与刀光出现时刻一致，收尾无残留，三组最终存档与纯规则执行一致。桌面及浏览器模拟手机横屏已检查，未在实体手机验收。本次没有改动伤害、音效或怪物受击动作。
+
+<a id="gambler-humanoid-ink"></a>
+## 84. 魔术师 · 类人赌徒线稿 · 2026-12-27
+
+**The end · 造型方向已更新，三套线稿待选。** 用户认为[人类赌徒的组合稿](#gambler-afterhours)和游戏仍有违和感，提出试面具或头套，最后指定类人身架并先看线稿。A 偏面把四面骰斜放在一只眼睛上方，保留腰间礼服和骰盅。B 盅客以倒扣的骰盅遮脸，身体重心低，手托四面骰。C 长耳用头套的两道折角拉开轮廓，披巾下坠三枚钱币。三者均为原创的双足类人候选，职业和规则不变。
+
+[三套线稿](../../output/designs/ui/gambler-fit-20261227/赌徒-三套类人线稿.png) · [黑白选稿页](../../output/designs/ui/gambler-fit-20261227/index.html) · [头部对照](../../output/designs/ui/gambler-fit-20261227/线稿-头部对照.png) · [离线包](../../output/designs/ui/gambler-fit-20261227/魔术师-三套类人线稿.zip)
+
+**线稿检查。** 全身、头部和缩小对照来自同一张 1536 × 1024 白底黑线图。绘制范围没有触及画布边缘。离线选稿页在七种窗口尺寸下检查了三种视图、头身分选、切换与取消。线稿重绘了眼部与手指，和此前的试色有局部差别。
+
+**前一阶段的试放。** 在用户要求先看线稿前，曾在关闭存档的 Web Desktop 导出中，进入 `assets/game/presentation/ui/CampClassSelection.ts` 对应选人页，临时试配三种造型的初次试色、头像和独立的星辉高台牌桌夜景，另留中性底色对照。1440 × 900 桌面与 844 × 390 横屏模拟均已返回营地并核对状态。候选选色、场景、动作和角色均未定稿，未改动运行资源或内容工坊。
+
+<a id="gambler-inspiration"></a>
+## 85. 蒙面赌徒 · 原画与实物参考 · 2026-12-27
+
+**The end · 灵感研究，未选稿。** 延续[前三套线稿](#gambler-humanoid-ink)的类人身架。这次把问题放在「对手能看见什么，玩家还能看见什么」。[Mega Crit 的美术手记](https://www.megacrit.com/news/2024-10-02-neowsletter-issue-2/)提到小尺寸下的站姿、动作和表情容易被误读。[静默猎手早期探索](https://www.megacrit.com/images/the_silent_concepts_cropped.png)和[铁甲战士草稿](https://www.megacrit.com/images/ironclad_evolution.jpg)用于观察头部遮挡、衣物体量和重心。人物设计独立绘制，未将外部游戏原画导入项目。
+
+选稿材料包括[新旧线稿与参考页](../../output/designs/ui/gambler-inspiration-20261227/index.html)、[全身](../../output/designs/ui/gambler-inspiration-20261227/新稿-全身.png)、[手势](../../output/designs/ui/gambler-inspiration-20261227/新稿-手势.png)和[白底原图](../../output/designs/ui/gambler-inspiration-20261227/赌徒-三个秘密-黑白研究.png)。
+
+- **D 藏筹。** 看[拉图尔画中左下方的手](https://collections.louvre.fr/ark:/53355/cl010066276)。角色回头望向对方，筹码却藏在腰后。缩小时指尖和筹码仍需拉开。
+- **E 空衣。** [隆吉的威尼斯赌厅](https://www.fondazionezani.com/en/house-museum/works/venetian-ridotto/)里有戴面具的赌客，[梅森瓷塑](https://www.metmuseum.org/art/collection/search/203075)以宽袍遮住身体。试稿用斜披巾遮去一侧轮廓，手搭在骰盅上，领子里露出两道眼神。
+- **F 露隙。** 参考[能面表演中的俯仰](https://www.the-noh.com/en/world/mask.html)与[Kawai 等人的面具投影对照](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0071389)。试稿让他用手指压住面具的开口，从缝隙里露出一只眼睛。赌注越高越难掩饰情绪是表演设想，未确定任何触发或玩法。
+
+**检查范围。** 前后两组线稿共六个候选。七种窗口下验证全身、头部、手势、缩小视图与跨组选择。线稿和交互可离线使用，外部参考需联网，保留原站链接。未改变正式服装、角色配置或 `assets/game/presentation/ui/CampClassSelection.ts`。
+
+<a id="gambler-d-f"></a>
+## 86. 蒙面赌徒 · 藏筹与双片面具 · 2026-12-27
+
+**The end · 身形和面具组合已选，眼位待看。** 用户选择[第二轮线稿](#gambler-inspiration)中 D「藏筹」的身形与气质，搭配 F「露隙」的双片面具。此轮以 D 的站姿比较，保留侧身回望、细长四肢和腰后藏筹的手，面具只露一只眼睛。具体动作、神情、开合和配色均未定稿。
+
+[眼位对照](../../output/designs/ui/gambler-df-20261227/眼位前后.png) · [前移版](../../output/designs/ui/gambler-df-20261227/藏筹-眼位前移.png) · [D、F 与组合](../../output/designs/ui/gambler-df-20261227/组合对照.png) · [选稿页](../../output/designs/ui/gambler-df-20261227/index.html) · [离线包](../../output/designs/ui/gambler-df-20261227/藏筹-面具与眼位对照.zip)
+
+**眼位调整。** 结合用户当时正在看的面具近景，将「研究可以再往前面放一点」暂按眼睛沿斜缝向前移处理。对比两张 1024 × 1536 全身图，以眼白像素重心估算，眼睛向画面左侧移动约 20 像素、向下约 16 像素。局部眼缝略宽，衣褶有少量变化。眼位近景直接放大全身原图。另绘的开合探索仅比较表情，其眼位有偏差，未用于此处对照。
+
+**检查。** 六种窗口下核对头部、全身、缩小和 D 与 F 原稿对照的显示范围，验证放大切换和选稿操作。未修改 `assets/game/presentation/ui/CampClassSelection.ts`、游戏素材或工坊配置。
+
+<a id="gambler-mask-study"></a>
+## 87. 蒙面赌徒 · 三种面具轮廓 · 2026-12-27
+
+**The end · 试画，未选稿。** 用户提出重新设计面具。保留 D「藏筹」的身形、回望与腰后筹码，以 [F 双片面具](#gambler-d-f)作为对照。新稿放开面部覆盖范围、分片和眼睛数量。旧稿尚未撤下。当前绘制要求见[文字稿](magician-character-brief.md)。
+
+[选稿页](../../output/designs/ui/gambler-mask-20261227/index.html) · [面具与旧稿](../../output/designs/ui/gambler-mask-20261227/面具-含原稿.png) · [全身与旧稿](../../output/designs/ui/gambler-mask-20261227/全身-含原稿.png) · [小尺寸对比](../../output/designs/ui/gambler-mask-20261227/横屏-含原稿.png) · [Gemini 资料包](../../output/designs/ui/gambler-mask-20261227/Gemini-面具重设计资料.zip) · [含提示词的线稿包](../../output/designs/ui/gambler-mask-20261227/藏筹-面具线稿及选稿页.zip)
+
+**造型观察。** M1「缺月」从白瓷边缘挖去一大段圆弧，缩小时缺口仍然醒目。M2「错面」用两张错开的假面把表情分成两层，前面眼缝收窄，后面的一只眼在观察对手。M3「悬面」用兜帽里的黑影托住横向半面具，侧边垂一枚小钱，缩小时钱饰较弱。三款均为造型提案，不增加剧情或玩法。
+
+**检查范围。** 头肩和全身分别绘制，线条和细部略有区别。按 `assets/game/presentation/ui/CampClassSelection.ts` 的比例估算，844 × 390 窗口中立绘框高约 335 像素，去白边后的人物约高 318 至 319 像素。离线检查七种窗口、三种视图和是否并排显示原稿共 42 种布局，以及多选、取消和复制选择。未替换游戏和工坊中的资源。

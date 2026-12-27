@@ -4,6 +4,7 @@ import type { ExtractionMap, SectorId } from '../content/ExtractionMap';
 import type { EntryTierId } from '../content/EntryTiers';
 import type { Profession } from '../content/Professions';
 import type { CampRelicId, CampRelicStock } from '../content/GateCamp';
+import type { FoundRelics, RelicId } from '../content/ExpeditionRelics';
 import type { TaskRewards } from '../content/CampTasks';
 import type { Battle, OwnedCard, Phase, Rewards, Settlement } from '../RulesTypes';
 
@@ -60,6 +61,11 @@ export interface GameState {
 export interface ExtractionMapProgress {
     readonly map: ExtractionMap;
     stage: number;
+    /** Owned by this expedition only. A pending draw is persisted before the first click. */
+    foundRelics?: FoundRelics;
+    /** Relics brought down from earlier floors, excluding the equipped camp relic. */
+    relicCountAtEntry?: number;
+    relicOffer?: RelicId[];
     currentNodeId: string;
     activeNode: string | null;
     revealedSectors: SectorId[];
@@ -71,6 +77,6 @@ export interface ExtractionMapProgress {
     /** Number of regular/elite battles completed in this map (drives dynamic encounter pool). */
     battlesCompleted: number;
     bossDefeated: boolean;
-    /** One action per visited campfire. Cleared when leaving the active room. */
+    /** Consumed before leaving. 'remove' is a spent fire in older saves only. */
     restAction?: 'heal' | 'upgrade' | 'remove';
 }

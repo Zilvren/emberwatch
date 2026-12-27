@@ -37,16 +37,29 @@ function isRewardableRole(role: ExtractionNodeRole): boolean {
         role === 'monster' ||
         role === 'elite' ||
         role === 'chest' ||
+        role === 'relicChest' ||
         role === 'campfire' ||
         role === 'unknown' ||
         role === 'boss'
     );
 }
 
-export function createExtractionProgress(map: ExtractionMap, stage = 1): ExtractionMapProgress {
+export function createExtractionProgress(
+    map: ExtractionMap,
+    stage = 1,
+    foundRelics?: ExtractionMapProgress['foundRelics']
+): ExtractionMapProgress {
+    // A previous floor may have used a different distribution, including V3's one chest.
+    let relicCountAtEntry = 0;
+    if (foundRelics) {
+        for (const id of Object.keys(foundRelics) as (keyof typeof foundRelics)[]) {
+            relicCountAtEntry += foundRelics[id] ?? 0;
+        }
+    }
     return {
         map,
         stage,
+        ...(relicCountAtEntry ? { foundRelics: { ...foundRelics }, relicCountAtEntry } : {}),
         currentNodeId: map.startNodeId,
         activeNode: null,
         revealedSectors: [map.startSectorId],
@@ -88,6 +101,8 @@ export function breachGate(progress: ExtractionMapProgress, edgeId: string): Gat
  *   cross to adjacent branches or explicitly invoke Boss battle via `challengeBoss()`.
  */
 export function moveToNode(progress: ExtractionMapProgress, targetNodeId: string): MoveNodeResult {
+    if (progress.relicOffer)
+        return {ok:false, message:say('chooseRelic'), combatRequired:false};
     if (targetNodeId === progress.currentNodeId) {
         return {
             ok: false,

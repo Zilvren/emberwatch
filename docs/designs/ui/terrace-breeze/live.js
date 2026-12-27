@@ -20,7 +20,7 @@
     let look=q.get('motion')==='still'?'still':'breeze';
     function url(){
         history.replaceState(null,'','?'+new URLSearchParams({
-            seed:17,save:'off',preview:'encounter',enemy:'s01',partner:'s02',land:zone,motion:look
+            seed:17,save:'off',preview:'encounter',enemy:'s04',partner:'s05',land:zone,motion:look
         }));
     }
     url();

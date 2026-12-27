@@ -10,7 +10,7 @@ export interface DamageCalculationInput {
     readonly battle: Battle | null;
     readonly strength: number;
     readonly playedCard: boolean;
-    readonly target?: BattleEnemy;
+    readonly target?: BattleEnemy | null;
     readonly rage?: RageEffect;
 }
 
@@ -82,14 +82,14 @@ export function calculateAttackDamage(input: DamageCalculationInput): DamageBrea
     }
 
     // Stage 4: Labyrinth / Calm multipliers & deferred bonus
-    const enemy = target ?? battle;
+    const enemy = target === undefined ? battle : target;
     const afterLabyrinth = labyrinthDamage(battle, card, afterHits);
 
     // Stage 5: Post-calculation extras (%maxHp + blood erosion)
-    const percentMaxHp = rage?.damagePercentMaxHp
+    const percentMaxHp = enemy && rage?.damagePercentMaxHp
         ? Math.ceil(enemy.maxHp * rage.damagePercentMaxHp)
         : 0;
-    const bloodErosion = playedCard ? bloodErosionDamage(enemy) : 0;
+    const bloodErosion = playedCard && enemy ? bloodErosionDamage(enemy) : 0;
     const total = afterLabyrinth + percentMaxHp + bloodErosion;
 
     return {

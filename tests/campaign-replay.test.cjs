@@ -14,7 +14,7 @@ function saveDisk() {
 
 for (const [seed, destination] of [
     [17, 'boss'],
-    [33, 'rift'],
+    [9, 'rift'], // The four-chest layout still reaches a pair of enemies on this route.
     [19, 'loss'],
 ]) {
     test('saved campaign matches uninterrupted commands · ' + destination, () => {

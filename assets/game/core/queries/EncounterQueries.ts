@@ -1,8 +1,15 @@
-import { isSuitEnemy, SUIT_ENEMIES, SUIT_TRAITS as traits } from '../content/SuitEnemies';
+import { isSuitEnemy, SUIT_ENEMIES, SUIT_TRAITS, type SuitAttack } from '../content/SuitEnemies';
+import { PREVIOUS_ENEMIES, PREVIOUS_TRAITS as traits } from '../content/PreviousEncounters';
 import type { EnemyView } from '../state/EnemyState';
-import type { CombatCard } from '../RulesTypes';
+import type { Battle, CombatCard } from '../RulesTypes';
+import type { ReadonlyValue } from '../state/GameState';
+import { activeEffects } from '../state/SuitState';
+import { battleEnemies, intentPerHitDamage } from './BattleQueries';
+import { suitIncomingStrikes } from './SuitQueries';
+import { phrases } from '../content/GameText';
 import {
     actionIndex,
+    monsterTurn,
     blockedSquares,
     encounterStrikes,
     guardLoss,
@@ -12,6 +19,7 @@ import {
 } from './EncounterPlan';
 
 export { validateEncounter } from './EncounterValidation';
+const say = phrases('EnemyIntent');
 
 type HandView = EnemyView & {
     readonly hand: readonly Readonly<CombatCard>[];
@@ -19,23 +27,123 @@ type HandView = EnemyView & {
 };
 
 export function encounterDescription(enemy: EnemyView): string {
-    return isSuitEnemy(enemy.enemy) ? SUIT_ENEMIES[enemy.enemy].rule : '';
+    if (!isSuitEnemy(enemy.enemy)) return '';
+    if (enemy.encounter && enemy.encounter.version !== 2) return PREVIOUS_ENEMIES[enemy.enemy].rule;
+    return SUIT_ENEMIES[enemy.enemy].rule;
 }
 
-export function encounterIntent(enemy: EnemyView): string {
+export function encounterAbility(enemy: EnemyView): string {
+    if (!isSuitEnemy(enemy.enemy)) return '';
+    if (enemy.encounter && enemy.encounter.version !== 2)
+        return PREVIOUS_ENEMIES[enemy.enemy].ability ?? '';
+    return SUIT_ENEMIES[enemy.enemy].ability;
+}
+
+/** Only an actual repeated strike uses a multiplier. Additional effects belong in the ability text. */
+export function attackReadout(strikes: readonly SuitAttack[]) {
+    const total = strikes.reduce((sum, hit) => sum + hit.damage * hit.hits, 0);
+    const count = strikes.reduce((sum, hit) => sum + hit.hits, 0);
+    const repeated = strikes.length === 1 && count > 1;
+    return {
+        total,
+        count,
+        repeated,
+        label: repeated ? strikes[0].damage + '×' + count : String(total),
+    };
+}
+
+export type AttackForecast = ReturnType<typeof attackReadout> & {
+    strikes: SuitAttack[];
+    loss: number;
+};
+
+/** Read the current intent in action order. Block is shared, prevention only consumes a charge
+ * when a hit would actually hurt. Never play a turn, draw a card or mutate the live battle. */
+export function forecastAttacks(battle: ReadonlyValue<Battle>): AttackForecast[] {
+    const effects = activeEffects(battle);
+    let block = battle.block;
+    let prevented = effects?.preventHits ?? 0;
+    return battleEnemies(battle).map((enemy, slot) => {
+        if (
+            enemy.hp <= 0 ||
+            enemy.intent !== 'attack' ||
+            slot < (battle.pendingEnemy ?? 0) ||
+            enemy.encounter?.acted ||
+            battle.calm?.deferred === 'scheduled'
+        ) {
+            return { strikes: [], ...attackReadout([]), loss: 0 };
+        }
+        const strikes = effects
+            ? suitIncomingStrikes(effects, enemy)
+            : enemy.encounter
+              ? encounterStrikes(enemy)
+              : [{ damage: intentPerHitDamage(enemy), hits: enemy.hits ?? 1 }];
+        if (enemy.encounter) block = Math.max(0, block - guardLoss(enemy.encounter));
+        let loss = 0;
+        for (const { damage, hits } of strikes) {
+            for (let index = 0; index < hits; index++) {
+                const absorbed = Math.min(block, damage);
+                block -= absorbed;
+                if (absorbed === damage) continue;
+                if (prevented > 0) prevented--;
+                else loss += damage - absorbed;
+            }
+        }
+        return { strikes, ...attackReadout(strikes), loss };
+    });
+}
+
+/** Only the three optional relief windows may briefly annotate the badge.
+ * All damage is already in the strike list. The caption never charges the player. */
+export function encounterOpportunity(enemy: EnemyView): string {
+    const s = enemy.encounter;
+    if (s?.version !== 2 || s.acted || enemy.hp <= 0) return '';
+    const turn = monsterTurn(enemy, s);
+    const n = turn.offered || turn.warning;
+    if (!n) return '';
+    if (turn.saved) return say('cueSaved', turn.saved);
+    if (turn.offered && s.cue?.done) return '';
+    const text =
+        s.kind === 'e01'
+            ? say('cueGuard', n)
+            : s.kind === 'e04'
+              ? say('cueEdge', n)
+              : turn.offered && s.cue?.index === 1
+                ? say(s.cue.firstAttack ? 'cueOther' : 'cueAttack', n)
+                : say('cueWhite', n);
+    return turn.warning ? say('cueNext', text) : text;
+}
+
+export function encounterActionNotes(enemy: EnemyView): string[] {
     const state = enemy.encounter;
-    if (!state || enemy.hp <= 0) return '';
-    const strikes = encounterStrikes(enemy).map(({ damage, hits }) =>
-        hits > 1 ? damage + '×' + hits : String(damage)
-    );
-    const parts = ['攻击 ' + (strikes.join('＋') || '0')];
+    if (!state || enemy.hp <= 0) return [];
+    const parts: string[] = [];
+    if (state.version === 2) {
+        const turn = monsterTurn(enemy, state),
+            definition = SUIT_ENEMIES[state.kind];
+        const move = definition.moves[turn.action];
+        parts.push(definition.tier === 'boss' ? say('bossMove', turn.phase, move) : move);
+        if (turn.nextArmor) parts.push(say('chargeArmor', turn.nextArmor));
+        else if (enemy.armor) parts.push(say('looseArmor'));
+        if (turn.recoil) parts.push(say('selfWound', Math.min(turn.recoil, enemy.hp)));
+        if (turn.exposed) parts.push(say('openNext'));
+        return parts;
+    }
     const shave = guardLoss(state),
         armor = nextArmor(state);
     if (shave) parts.push('先削 ' + shave + ' 格挡');
     if (armor) parts.push('随后得 ' + armor + ' 甲');
     if (state.kind === 'e01' && !state.interrupted)
         parts.push('首牌后先打 ' + weakenedDamage(traits.e01.earlyHit, enemy.weak));
-    return parts.join(' · ');
+    return parts;
+}
+
+export function encounterIntent(enemy: EnemyView): string {
+    if (!enemy.encounter || enemy.hp <= 0) return '';
+    return [
+        '攻击 ' + attackReadout(encounterStrikes(enemy)).label,
+        ...encounterActionNotes(enemy),
+    ].join(' · ');
 }
 
 function bellNames(keys: string): string {
@@ -58,14 +166,45 @@ function pairNames(keys: string): string {
 export function encounterProgress(enemy: EnemyView): string {
     const s = enemy.encounter;
     if (!s || enemy.hp <= 0) return '';
+    if (s.version === 2) {
+        const turn = monsterTurn(enemy, s),
+            moves = SUIT_ENEMIES[s.kind].moves;
+        const opportunity = encounterOpportunity(enemy);
+        if (opportunity) return opportunity;
+        if (s.group && !s.companionAlive) return say('allyFallen');
+        switch (s.kind) {
+            case 'e03':
+                if (turn.step === 1 && enemy.armor) return say('chainReady', enemy.armor);
+                break;
+            case 'e07':
+                return say('heatLevel', turn.counter);
+            case 'e11':
+                return say('boneLeft', turn.counter);
+            case 'e14':
+                return say('nextMove', moves[turn.counter]);
+            case 'b01':
+                if (turn.step === 2)
+                    return enemy.armor ? say('gateLeft', enemy.armor) : say('gateOpen');
+                break;
+            case 'b12':
+                if (turn.knockdown) return say('pawnCleared');
+                if (turn.counter > 0) return say('pawnReady', turn.counter);
+                return say(
+                    'pawnCharge',
+                    SUIT_TRAITS.b12.step - ((enemy.maxHp - enemy.hp) % SUIT_TRAITS.b12.step)
+                );
+        }
+        return say('nextMove', moves[(turn.action + 1) % moves.length]);
+    }
     const step = actionIndex(s);
     switch (s.kind) {
         case 's01':
             return s.shell ? '薄壳 · 首击减 ' + traits.s01.reduction : '薄壳已破';
         case 's02':
-            return s.round === 1 && s.unguarded && weakenedDamage(traits.s02.bite, enemy.weak) > 0
-                ? '无格挡时补咬'
-                : '';
+            if (s.round !== 1) return say('expired');
+            return s.unguarded && weakenedDamage(traits.s02.bite, enemy.weak) > 0
+                ? say('willTrigger')
+                : say('stopped');
         case 's03':
             return s.bitten ? '避开左端起手' : s.stumbled ? '首击加 ' + traits.s03.bonus : '';
         case 's04':
@@ -215,6 +354,11 @@ export function encounterCardHint(b: HandView, card: Readonly<CombatCard>): stri
     for (const enemy of [b, ...(b.companions ?? [])]) {
         const s = enemy.encounter;
         if (!s || enemy.hp <= 0) continue;
+        if (s.version === 2) {
+            if (s.kind === 'e04' && s.cue && !s.cue.done && s.cue.edge === card.id)
+                hints.push(say('cueMarked'));
+            continue;
+        }
         switch (s.kind) {
             case 's03':
                 if (s.bitten === card.id) hints.push('绊手');

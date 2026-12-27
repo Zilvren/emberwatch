@@ -7,11 +7,26 @@ import {
     type SectorDanger,
     type SectorId,
 } from '../content/ExtractionMap';
-import type { ExtractionMapProgress, ReadonlyValue } from '../state/GameState';
+import type { ExtractionMapProgress, GameState, ReadonlyValue } from '../state/GameState';
+import { MAX_SUPPLY_POINTS } from '../RulesTypes';
+import { SALVAGE_BONUS } from '../content/GateCamp';
+import { hasRelic, relicBonus } from '../content/ExpeditionRelics';
 import { phrases } from '../content/GameText';
 const say = phrases('ExplorationQueries');
 
 type ProgressView = ReadonlyValue<ExtractionMapProgress>;
+type Expedition = ReadonlyValue<Pick<GameState, 'carriedRelic' | 'extractionMap' | 'supplies' | 'health'>>;
+
+/** Previews use the same modifiers and capacity limits as actual collection. */
+export function fieldPayout(state: Expedition, base: number): number {
+    const extra = hasRelic(state, 'salvage_magnet') ? SALVAGE_BONUS : 0;
+    return Math.min(base + extra, MAX_SUPPLY_POINTS - state.supplies);
+}
+
+export function campfireHealing(state: Expedition, base: number, maxHealth: number): number {
+    const extra = relicBonus(state, 'ember_censer');
+    return Math.max(0, Math.min(base + extra, maxHealth - state.health));
+}
 
 export interface FogSectorSummary {
     readonly sectorId: SectorId;
@@ -76,6 +91,7 @@ export function inspectSectorFog(progress: ProgressView, sectorId: SectorId): Fo
 
 /** Cross-sector stone-gate edges incident to the player's current node whose target sector is still sealed. */
 export function availableSealedGates(progress: ProgressView): readonly ExtractionEdge[] {
+    if (progress.relicOffer) return [];
     return adjacentEdges(progress.map, progress.currentNodeId).filter((edge) => {
         if (!edge.crossSector) return false;
         const other = extractionNodeById(progress.map, otherEndpoint(edge, progress.currentNodeId));
@@ -88,6 +104,7 @@ export function availableSealedGates(progress: ProgressView): readonly Extractio
  * Discloses the target region's danger tier.
  */
 export function previewGateBreach(progress: ProgressView, edgeId: string): GateBreachPreview {
+    if (progress.relicOffer) return {ok:false,message:say('chooseRelic')};
     const edge = progress.map.edges.find((item) => item.id === edgeId);
     if (!edge) return { ok: false, message: say('missing') };
     if (!edge.crossSector) {

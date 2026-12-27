@@ -6,7 +6,8 @@ const { once } = require('node:events');
 const { chromium, devices } = require('playwright');
 const { servePreview } = require('../serve-preview.cjs');
 const root = path.resolve(__dirname, '../..');
-const output = path.join(root, 'output/playwright/highland');
+const output = path.resolve(root, process.env.PLAYWRIGHT_EVIDENCE_DIR ?? 'output/playwright', 'highland');
+assert.ok(output.startsWith(path.join(root, 'output/playwright') + path.sep));
 const load = require('../load-ts.cjs').createGameLoader();
 const moduleAt = (file) => load(path.join(root, 'assets/game', file + '.ts'));
 const { GameSession } = moduleAt('application/GameSession');
@@ -17,15 +18,15 @@ const { scenes } = require('../../assets/config/presentation/battle-breeze.json'
 const { decide } = require('../balance/four-suit.cjs');
 const { SurvivalGame } = moduleAt('core/SurvivalGame');
 const cases = [
-    ['field', '风过花坡', 'b0-n5'],
-    ['pass', '夹岩隘口', 'b2-n1'],
-    ['north', '雾松北湖', 'b3-n9'],
-    ['beach', '月白石滩', 'b1-n11'],
+    ['field', '风过花坡', 'b0-n6'],
+    ['pass', '夹岩隘口', 'b2-n4'],
+    ['north', '雾松北湖', 'b3-n13'],
+    ['beach', '月白石滩', 'b1-n12'],
     ['steps', '环台石阶', 'b0-n0'],
     ['summit', '星辉台顶', 'core-boss'],
-    ['pine', 'surface', 'b0-n6'],
-    ['bluff', 'slate-shelf', 'b2-n12'],
-    ['bank', 'reed-bank', 'b1-n10'],
+    ['pine', 'surface', 'b0-n7'],
+    ['bluff', 'slate-shelf', 'b1-n9'],
+    ['bank', 'reed-bank', 'b1-n11'],
 ];
 fs.mkdirSync(output, { recursive: true });
 const write = (name, data) =>

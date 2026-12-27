@@ -5,7 +5,7 @@
     const initial = new URLSearchParams(location.search).get('back');
     let choice = keys.includes(initial) ? initial : window.cardBackStudy.defaultBack || 'moon';
     function address() {
-        const query = new URLSearchParams({seed,save:'off',preview:'encounter',enemy:'s01',partner:'s02',back:choice});
+        const query = new URLSearchParams({seed,save:'off',preview:'encounter',enemy:'s04',partner:'s05',back:choice});
         history.replaceState(null,'',location.pathname+'?'+query);
         document.title='卡背试配 · '+choices[choice].name;
     }

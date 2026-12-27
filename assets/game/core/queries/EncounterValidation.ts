@@ -1,6 +1,8 @@
-import { isSuitEnemy, SUIT_TRAITS as traits, SUIT_ENEMIES } from '../content/SuitEnemies';
+import { isSuitEnemy, MONSTER_BOOK, SUIT_TRAITS, pairBudget } from '../content/SuitEnemies';
+import { PREVIOUS_ENEMIES, PREVIOUS_TRAITS as traits } from '../content/PreviousEncounters';
+import { reliefFor } from '../content/EncounterPatterns';
 import config from '../../../config/gameplay/limits.json';
-import { createEncounterState } from '../state/EncounterState';
+import { createPreviousState, type CurrentEncounterState } from '../state/EncounterState';
 import type { BattleEnemy } from '../state/EnemyState';
 import { flag, integer, list, object, requireValue, text } from '../state/SaveFields';
 import { encounterAttack } from './EncounterPlan';
@@ -31,12 +33,78 @@ const limits: Readonly<Record<string, number>> = {
     seals: 2,
 };
 
+function validateCurrent(s: CurrentEncounterState, enemy: BattleEnemy): void {
+    requireValue(s.kind === enemy.enemy && isSuitEnemy(s.kind), 'encounter.kind');
+    integer(s.round, 1, 1000000, 'encounter.round');
+    flag(s.acted, 'encounter.acted');
+    text(s.group, 'encounter.group', 64);
+    integer(s.slot, 0, s.group ? 1 : 0, 'encounter.slot');
+    flag(s.companionAlive, 'encounter.companionAlive');
+    if (s.group)
+        requireValue(
+            !!pairBudget(s.group) && s.group.split('+')[s.slot] === s.kind,
+            'encounter.pair'
+        );
+    integer(
+        s.spent,
+        0,
+        s.kind === 'b12' ? Math.floor((enemy.maxHp - enemy.hp) / SUIT_TRAITS.b12.step) : 0,
+        'encounter.spent'
+    );
+    requireValue(s.spent < s.round, 'encounter.pawns');
+    const cue = s.cue;
+    requireValue(Object.keys(s).length === (cue ? 9 : 8), 'encounter.fields');
+    if (cue !== undefined) {
+        object(cue, 'encounter.cue');
+        requireValue(
+            !s.acted &&
+                reliefFor(s.kind, s.round, MONSTER_BOOK) > 0 &&
+                Object.keys(cue).length === 6,
+            'encounter.cue window'
+        );
+        integer(cue.index, 0, s.kind === 'e04' ? 1 : 2, 'encounter.cue.index');
+        flag(cue.saved, 'encounter.cue.saved');
+        flag(cue.done, 'encounter.cue.done');
+        flag(cue.firstAttack, 'encounter.cue.firstAttack');
+        integer(cue.before, 0, Number.MAX_SAFE_INTEGER, 'encounter.cue.before');
+        text(cue.edge, 'encounter.cue.edge', 256);
+        requireValue(
+            (s.kind === 'e04' || cue.edge === '') &&
+                (s.kind === 'e01' || cue.before === 0) &&
+                (s.kind === 'b12' || !cue.firstAttack),
+            'encounter.cue owner'
+        );
+        requireValue(
+            cue.done === (cue.saved || cue.index === (s.kind === 'e04' ? 1 : 2)),
+            'encounter.cue result'
+        );
+        if (cue.saved && s.kind !== 'e04')
+            requireValue(cue.index >= (s.kind === 'b12' ? 2 : 1), 'encounter.cue sequence');
+    }
+}
+
 /** Compare the variant shape with a newly spawned enemy. No invalid field is silently repaired. */
 export function validateEncounter(enemy: BattleEnemy): void {
     const s = enemy.encounter;
     if (!s || !isSuitEnemy(enemy.enemy)) throw new Error('四面骰战斗缺少有效怪物状态');
     object(s, 'encounter');
-    const expected: Record<string, unknown> = { ...createEncounterState(enemy.enemy) };
+    if (s.version === 2) validateCurrent(s, enemy);
+    else validatePrevious(enemy);
+    if (enemy.weak !== undefined) integer(enemy.weak, 0, 1000000, 'weak');
+    if (enemy.vulnerable !== undefined) integer(enemy.vulnerable, 0, 1000000, 'vulnerable');
+    requireValue(
+        enemy.intent === 'attack' && !enemy.boosted && !enemy.enemySequence,
+        'encounter intent'
+    );
+    if (enemy.hp > 0) {
+        const plan = encounterAttack(enemy);
+        requireValue(enemy.attack === plan.attack && enemy.hits === plan.hits, 'encounter damage');
+    }
+}
+function validatePrevious(enemy: BattleEnemy) {
+    const s = enemy.encounter;
+    if (!s || s.version === 2) throw Error('无效的旧版遭遇状态');
+    const expected: Record<string, unknown> = { ...createPreviousState(enemy.enemy) };
     const fields: Record<string, unknown> = { ...s };
     requireValue(
         s.kind === enemy.enemy && Object.keys(expected).length === Object.keys(fields).length,
@@ -83,7 +151,8 @@ export function validateEncounter(enemy: BattleEnemy): void {
             break;
         case 'b01':
             requireValue(
-                s.doors === Math.min(2, Math.floor((s.round - 1) / SUIT_ENEMIES.b01.cycle.length)),
+                s.doors ===
+                    Math.min(2, Math.floor((s.round - 1) / PREVIOUS_ENEMIES.b01.cycle.length)),
                 'doors'
             );
             break;
@@ -94,15 +163,5 @@ export function validateEncounter(enemy: BattleEnemy): void {
                     'bells'
                 );
             break;
-    }
-    if (enemy.weak !== undefined) integer(enemy.weak, 0, 1000000, 'weak');
-    if (enemy.vulnerable !== undefined) integer(enemy.vulnerable, 0, 1000000, 'vulnerable');
-    requireValue(
-        enemy.intent === 'attack' && !enemy.boosted && !enemy.enemySequence,
-        'encounter intent'
-    );
-    if (enemy.hp > 0) {
-        const plan = encounterAttack(enemy);
-        requireValue(enemy.attack === plan.attack && enemy.hits === plan.hits, 'encounter damage');
     }
 }

@@ -1,71 +1,63 @@
 import type { GameReadModel } from '../../core/GameReadModel';
 import { nodeDefinition } from '../../core/content/GameScenario';
-import { expeditionStamina, isSuitScenario } from '../../core/content/SuitExpedition';
+import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { suitCard, upgradedKind, type SuitCard } from '../../core/content/SuitCards';
-import { campfireBlocked, type CampfireAction } from '../../core/queries/CampfireActions';
-import { isBattleCard } from '../../core/content/CardCatalog';
+import { campfireActions } from '../../core/queries/CampfireActions';
+import { campfireHealing } from '../../core/queries/ExplorationQueries';
+import { phrases } from '../InterfaceText';
 
-export type CampfirePage = 'deck' | 'heal' | CampfireAction;
+const say = phrases('CampfireMenu');
+
+export type CampfirePage = 'deck' | 'heal' | 'upgrade';
 
 export function campfireCardName(card: Pick<SuitCard, 'name' | 'suit'>): string {
     return card.suit === null ? card.name : card.suit + '  ' + card.name;
 }
 
-const outcomes = { heal: '已恢复血量', upgrade: '已升级一张牌', remove: '已移除一张牌' };
-
-/** V1 has a repeatable rest and the recipe book. Only a live V2 fire owns a single choice. */
 export function campfireOptions(g: GameReadModel) {
     const map = g.extractionMap;
     if (g.phase !== 'rest' || !isSuitScenario(g.scenario) || !map?.activeNode) return;
     const room = nodeDefinition(g.scenario, g.currentNode, null, map);
     if (room?.type !== 'rest') return;
     const used = map.restAction;
-    const heal = Math.max(0, Math.min(room.restoreHealth, g.maxHealth - g.health));
-    const deck = g.cards.filter(
-        (c) => g.content.cards[c.kind] && isBattleCard(g.content.cards[c.kind])
-    );
+    const heal = campfireHealing(g, room.restoreHealth, g.maxHealth);
+    const { deck, restOnly } = campfireActions(g.cards, heal);
+    const canHeal = !used && (heal > 0 || restOnly);
+    const canEdit = !used && deck.length > 0;
+    const status = () => {
+        if (used === 'upgrade') return say('upgraded', g.day);
+        if (used === 'heal' && !restOnly) return say('healed', g.day);
+        if (used) return say('rested', g.day);
+        if (restOnly) return say('restOnly', g.day);
+        if (!canHeal) return say('upgradeOnly', g.day);
+        if (!canEdit) return say('healOnly', g.day);
+        return say('choice', g.day);
+    };
     return {
         deck,
         heal,
         used,
-        status: '第 ' + g.day + ' 天 · ' + (used ? outcomes[used] : '恢复、升级、移除三选一'),
-        canHeal: !used && heal > 0,
-        canEdit: !used && deck.length > 0,
+        restOnly,
+        canHeal,
+        canEdit,
+        canLeave: !!used,
+        status: status(),
+        spent: used ? say('spent') : '',
     };
 }
 
 export type CampfireOptions = NonNullable<ReturnType<typeof campfireOptions>>;
 
-/** Keep duplicate cards separate, including duplicate names printed in different suits. */
+/** Duplicate names can refer to different copies and suits. Only the selected ID changes. */
 export function campfireSelection(g: GameReadModel, id: string) {
+    if (g.phase !== 'rest' || !g.extractionMap?.activeNode || g.extractionMap.restAction) return;
     const card = g.cards.find((c) => c.id === id);
-    const definition = card && g.content.cards[card.kind];
-    const before =
-        card &&
-        (suitCard(card.kind) ??
-            (definition && isBattleCard(definition)
-                ? {
-                      id: card.kind,
-                      name: definition.name,
-                      cost: definition.cost,
-                      text: definition.text,
-                      suit: null,
-                  }
-                : undefined));
-    if (!before) return;
-    const upgrade = upgradedKind(before.id);
-    const stamina = expeditionStamina(g.entryTier, true);
-    const reason = (action: CampfireAction) =>
-        g.extractionMap?.restAction
-            ? '这处营火已经使用。'
-            : campfireBlocked(g.cards, action, id, stamina, g.content.cards);
-    return {
-        before,
-        after: upgrade ? suitCard(upgrade) : undefined,
-        upgradeBlocked: reason('upgrade'),
-        removeBlocked: reason('remove'),
-        copies: g.cards.filter((c) => c.kind === before.id).length,
-    };
+    if (!card) return;
+    const before = suitCard(card.kind);
+    const upgrade = upgradedKind(card.kind);
+    const after = upgrade && suitCard(upgrade);
+    if (!before || !after) return;
+    return { before, after };
 }
 
 /** In the same local units as RestControls. Leave the top HUD and lower exit bar clear. */

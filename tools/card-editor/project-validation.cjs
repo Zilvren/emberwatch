@@ -7,6 +7,7 @@ const { validateSuitData } = require('../check-suit-content.cjs');
 const { files, appearanceFiles } = require('../config-paths.cjs');
 const { splitAppearance } = require('./appearance.cjs');
 const { upgradeCopy } = require('./auto-links.mjs');
+const { vitalFields } = require('./vitals-fields.mjs');
 const { problem } = require('./catalog-store.cjs');
 const { root } = require('./registry.cjs');
 
@@ -105,6 +106,8 @@ function validateCards(t, before, check) {
                 typeof enemy.title === 'string' &&
                 enemy.title.trim() &&
                 enemy.hp <= 100000 &&
+                Array.isArray(enemy.moves)&&enemy.moves.length===template.enemies[id].moves.length&&
+                enemy.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=24)&&
                 enemy.supplies <= 10000 &&
                 enemy.cycle.every((x) =>
                     Array.isArray(x) ? x.length === 2 && x[0] <= 10000 && x[1] <= 20 : x <= 10000
@@ -112,11 +115,18 @@ function validateCards(t, before, check) {
             'suit-enemies.enemies.' + id + ' · 名称、生命、奖励或行动无效'
         );
     }
+    for(const [key,row] of Object.entries(enemies.formations)){
+        check(equal(Object.keys(row).sort(),['cycle','hp','rewardChoices','supplies'])&&
+            enemies.pairs.some(pair=>pair.join('+')===key),
+            'suit-enemies.formations.'+key+' · 编组数值必须对应一组已配置的双怪');
+    }
     check(
+        t['suit-traits'].version===before['suit-traits'].version &&
         equal(Object.keys(t['suit-traits']).sort(), Object.keys(before['suit-traits']).sort()) &&
             equal(Object.keys(t['suit-traits'].traits).sort(), Object.keys(enemies.enemies).sort()),
         'suit-traits · 机制与怪物不匹配'
     );
+    sameShape(t['suit-traits'],before['suit-traits'],'suit-traits',check);
     sameShape(t['suit-expedition'], before['suit-expedition'], 'suit-expedition', check);
     for (const [key, n] of Object.entries(t['suit-expedition']))
         if (typeof n === 'number') check(n <= 10000, 'suit-expedition.' + key + ' · 数值过大');
@@ -239,8 +249,15 @@ function validatePresentation(t, assets, check) {
         );
     }
     const hud = t['battle-hud'];
+    for (const [key, title, min, max, step] of vitalFields) {
+        const value = hud.vitals?.[key];
+        check(Number.isFinite(value) && value >= min && value <= max && (step || Number.isInteger(value)),
+            'battle-hud.vitals.' + key + ' · ' + title + ' 超出范围');
+    }
+    const gap = hud.vitals?.defenseOffset - hud.vitals?.barWidth / 2;
+    check(gap >= 16 && gap <= 32, 'battle-hud.vitals · 护盾偏移应比生命条半宽多 16 至 32 个单位');
     for (const [key, bounds] of Object.entries(hud.frames))
-        rect(hud.resource, bounds, 'battle-hud.frames.' + key);
+        rect(hud.resource, bounds.map(n => n * hud.density), 'battle-hud.frames.' + key);
     check(
         hud.density > 0 &&
             positive(hud.topFade.steps) &&
@@ -288,6 +305,14 @@ function validatePresentation(t, assets, check) {
     );
     const map = t.terrace,
         breeze = t['battle-breeze'];
+    const sheet = map.relicSheet;
+    check(permutation(Object.keys(sheet.frames), ['relicChest', 'openedChest']),
+        'terrace.relicSheet.frames · 宝箱图集缺少对应的裁区');
+    for (const [key, bounds] of Object.entries(sheet.frames)) {
+        rect(sheet.resource, bounds, 'terrace.relicSheet.frames.' + key);
+        check(bounds[2] === bounds[3], 'terrace.relicSheet.frames.' + key + ' · 请使用正方形裁区');
+    }
+    check(positive(map.landmarks.size.relicChest), 'terrace.landmarks.size.relicChest · 地标尺寸必须大于零');
     check(
         map.fog.sampleStep >= 2 &&
             map.fog.blendRadius > 0 &&

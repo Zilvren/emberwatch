@@ -181,7 +181,7 @@ async function inspect(browser, base, mobile) {
         shots.push({ label, ...report });
     }
     try {
-        await p.goto(base + '/?seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
+        await p.goto(base + '/?seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
         await idle();
         await p.waitForFunction(
             () => !cc.director.getScene().getComponentInChildren('GameDirector').toastRoot?.active

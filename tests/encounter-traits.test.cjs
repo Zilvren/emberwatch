@@ -68,6 +68,8 @@ test('each monster has a validated rule template and all mechanical inputs are i
     );
     for (const [id, trait] of Object.entries(config.SUIT_TRAITS)) {
         assert.ok(Object.isFrozen(trait));
+        assert.equal(config.SUIT_ENEMIES[id].ability, trait.ability);
+        assert.ok(trait.ability && !trait.rule.startsWith(trait.ability + ' · '));
         assert.doesNotMatch(config.SUIT_ENEMIES[id].rule, /[{}]/);
     }
     assert.ok(Object.isFrozen(config.SEALED_SQUARES[0]));
@@ -76,6 +78,8 @@ test('each monster has a validated rule template and all mechanical inputs are i
 test('invalid traits fail during content loading, before starting a player run', () => {
     for (const change of [
         (t) => delete t.s01,
+        (t) => delete t.s02.ability,
+        (t) => { t.s02.ability = '   '; },
         (t) => delete t.e11.spike,
         (t) => {
             t.b12.penalty = 0;

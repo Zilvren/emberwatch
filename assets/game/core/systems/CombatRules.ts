@@ -2,10 +2,11 @@ import { suitCard, usesNeutralScript, customSuitPrint } from '../content/SuitCar
 import { activeEffects, newSuitBattleState, type SuitPreview, type SuitEffect } from '../state/SuitState';
 import { SuitBattleFlow } from './SuitBattleFlow';
 import { expeditionStamina, SUIT_BALANCE } from '../content/SuitExpedition';
-import { isSuitEnemy } from '../content/SuitEnemies';
+import { isSuitEnemy, pairBudget } from '../content/SuitEnemies';
+import { PREVIOUS_ENEMIES } from '../content/PreviousEncounters';
 import { EncounterEngine } from './EncounterEngine';
 import { suitIncomingDamage, suitHitDamage, snapshot, copies } from '../queries/SuitQueries';
-import type { CardDisposalDestination, CombatEvent } from '../state/CombatEvents';
+import { strikeModifiers, type CardDisposalDestination, type CombatEvent, type ReceivedHit } from '../state/CombatEvents';
 import limits from '../../../config/gameplay/limits.json';
 import { GameContent } from '../content/ContentRegistry';
 import { playerMaxHealth } from '../content/GameScenario';
@@ -15,7 +16,8 @@ import type { BattleEnemy } from '../state/EnemyState';
 import { resolveEnemySpec } from '../content/LabyrinthEnemies';
 import { advanceEnemyIntent, spawnFormation } from './EnemyTurn';
 import { Random } from '../Random';
-import { ActionResult, CardKind, CombatCard, OwnedCard } from '../RulesTypes';
+import { ActionResult, CardKind, CombatCard, OwnedCard, MAX_SUPPLY_POINTS } from '../RulesTypes';
+import { hasRelic, relicBonus } from '../content/ExpeditionRelics';
 import {
     chargesRage,
     blockAmount,
@@ -229,13 +231,14 @@ export class CombatRules {
         const enemies = this.queueEnemies();
         return new CombatActionQueue(undefined, enemies ? event => enemies.onEvent(event) : undefined);
     }
-    suitPreview(card: Readonly<CombatCard>, target?: number): SuitPreview | undefined {
+    suitPreview(card: Readonly<CombatCard>, target?: number | null): SuitPreview | undefined {
         if (this.usesPrint(card.kind)) return this.suitFlow().cards.preview(card, target);
         const b=this.state.battle, d=this.content.cards[card.kind];
         if (!b?.suit || !customSuitPrint(d)) return undefined;
         const shot=snapshot(b,card,this.playType(card.kind),false,{cardInfo:kind=>this.cardInfo(kind)});
         const enemies=battleEnemies(b);
-        const enemy = enemies[target ?? -1] ?? enemies.find(e=>e.hp>0);
+        const enemy = target === null ? null : target === undefined ? enemies.find(e => e.hp > 0)
+            : enemies[target]?.hp ? enemies[target] : null;
         const totalDamage=shot.type==='attack'?this.attackDamage(card.kind,true,enemy):0;
         const hits=d.effect.hits??1, damage=totalDamage/hits;
         const block=blockAmount(d.effect);
@@ -259,15 +262,15 @@ export class CombatRules {
             message = say('retreat');
         } else if (!hasLivingEnemy(b)) {
             const def = this.state.scenario.enemies[b.enemy];
-            flow.events.push({ type: 'battle-won', enemy: b.enemy, rewardSupplies: def.rewardSupplies });
-            this.winBattle();
+            const rewardSupplies = this.winBattle();
+            flow.events.push({ type: 'battle-won', enemy: b.enemy, rewardSupplies });
             message = say('win', def.title);
         }
         this.lastEvents = flow.events;
         return this.feedback.result(true, message);
     }
     startBattle(enemy: string, companions?: readonly string[]): void {
-        const formation = spawnFormation(this.state.scenario, this.content.enemies, enemy, companions);
+        const formation = spawnFormation(this.state.scenario, this.content.enemies, enemy, companions, this.state.extractionMap?.stage ?? 1);
         const suits = !!this.ports.usesSuits?.();
         const suit = suits ? newSuitBattleState(this.random) : undefined;
         const shuffler = suit ? new Random(suit.rng.cards) : this.random;
@@ -307,18 +310,18 @@ export class CombatRules {
         queue.addToBottom({ type: 'apply-opening-bonuses' });
         this.runQueue(queue, { message: '', counterDamage: 0, finishedEarly: false });
     }
-    attackDamage(kind: string, playedCard = true, target?: BattleEnemy): number {
+    attackDamage(kind: string, playedCard = true, target?: BattleEnemy | null): number {
         const card = this.content.cards[kind];
         const b = this.state.battle;
         if (b && this.usesPrint(kind)) {
             const card = b.hand.find(c => c.kind === kind);
             if (card) {
-                const p = this.suitPreview(card, target ? battleEnemies(b).indexOf(target) : undefined)!;
+                const p = this.suitPreview(card, target ? battleEnemies(b).indexOf(target) : target)!;
                 return p.totalDamage;
             }
         }
         const rage = playedCard ? this.chargedEffect(card.effect) : undefined;
-        const enemy = b ? (target ?? battleEnemies(b).find((member) => member.hp > 0) ?? b) : target;
+        const enemy = target === undefined && b ? battleEnemies(b).find((member) => member.hp > 0) ?? b : target;
         const amount = calculateAttackDamage({
             card,
             battle: b,
@@ -607,6 +610,7 @@ export class CombatRules {
                 if (rage) queue.addToBottom({ type: 'consume-rage' });
                 queue.addToBottom({
                     type: 'damage-enemy',
+                    strength: this.strength,
                     enemySlot,
                     amount: damage,
                     consumeCalibration: !preserveDamageBuff,
@@ -735,25 +739,36 @@ export class CombatRules {
         const effects=activeEffects(b);
         if(effects) perHit=suitHitDamage(effects,perHit);
         const incoming = perHit * hits;
+        const strikes: ReceivedHit[] = [];
         let blocked = 0;
         let damage = 0;
         for (let i = 0; i < hits; i++) {
+            const before = this.state.health;
             const hitDamage = Math.max(0, perHit - b.block);
             blocked += perHit - hitDamage;
             b.block = Math.max(0, b.block - perHit);
-            if (hitDamage && effects && effects.preventHits>0) {
+            const prevented = hitDamage > 0 && !!effects && effects.preventHits > 0;
+            if (prevented) {
                 effects.preventHits--;
                 blocked+=hitDamage;
-                continue;
+            } else {
+                this.state.health = Math.max(0, this.state.health - hitDamage);
+                damage += hitDamage;
             }
-            this.state.health = Math.max(0, this.state.health - hitDamage);
-            damage += hitDamage;
+            strikes.push({ health: this.state.health, block: b.block, loss: before - this.state.health,
+                absorbed: perHit - hitDamage, ...(prevented ? { prevented: true as const } : {}) });
             if (this.state.health === 0) break;
         }
         if(effects){effects.turn.enemyAttacked=true;effects.turn.enemyLoss+=damage;}
         ctx.emit({
             type: 'enemy-attack',
+            ...strikeModifiers({
+                weak: member.encounter ? member.weak : undefined,
+                vulnerable: effects?.playerVulnerable,
+                reduction: effects?.turn.reduction,
+            }),
             enemySlot: slot,
+            strikes,
             incoming,
             blocked,
             hpLoss: damage,
@@ -827,7 +842,9 @@ export class CombatRules {
                 );
                 ctx.emit({
                     type: 'damage-enemy',
+                    ...strikeModifiers({ strength: action.strength }),
                     enemySlot: action.enemySlot,
+                    remainingArmor: target.armor ?? 0,
                     amount: hpLoss,
                     ...(armorBlocked > 0 ? { armorBlocked } : {}),
                     remainingHp: target.hp,
@@ -935,6 +952,7 @@ export class CombatRules {
                     if (damage > 0) {
                         subActions.push({
                             type: 'damage-enemy',
+                            strength: this.strength,
                             enemySlot: action.enemySlot,
                             amount: damage,
                             consumeCalibration: !action.preserveDamageBuff,
@@ -1041,13 +1059,13 @@ export class CombatRules {
                 const primary = enemyAt(action.primaryEnemySlot);
                 if (!hasLivingEnemy(b)) {
                     const enemyDef = resolveEnemySpec(this.state.scenario.enemies, b.enemy);
-                    this.winBattle();
-                    outcome.message = say('winBonus', enemyDef.title, enemyDef.rewardSupplies);
+                    const rewardSupplies = this.winBattle();
+                    outcome.message = say('winBonus', enemyDef.title, rewardSupplies);
                     outcome.finishedEarly = true;
                     ctx.emit({
                         type: 'battle-won',
                         enemy: b.enemy,
-                        rewardSupplies: enemyDef.rewardSupplies,
+                        rewardSupplies,
                     });
                     ctx.stop();
                 } else if (primary.hp === 0) {
@@ -1091,6 +1109,9 @@ export class CombatRules {
                 if (!member || !member.hp) return;
                 if (member.encounter) {
                     this.queueEnemies(ctx.emit,ctx,outcome)!.act(action.enemySlot);
+                    // Recoil can defeat the final monster before the next player turn.
+                    if (!outcome.finishedEarly && this.state.health > 0 && !hasLivingEnemy(b))
+                        ctx.addToTop({type:'check-battle-resolution',primaryEnemySlot:action.enemySlot});
                 } else {
                     if (member.armor) member.armor=0;
                     this.receiveStrike(b,action.enemySlot,intentPerHitDamage(member),Math.max(1,member.hits??1),ctx,outcome);
@@ -1127,14 +1148,14 @@ export class CombatRules {
                 ctx.emit({
                     type: 'counter-damage',
                     enemySlot: action.enemySlot,
+                    remainingArmor: member.armor ?? 0,
                     amount: action.amount,
                     ...(armorBlocked > 0 ? { armorBlocked } : {}),
                     remainingHp: member.hp,
                     fromFist: action.fromFist,
                 });
                 if (!hasLivingEnemy(b)) {
-                    const enemyDef = resolveEnemySpec(this.state.scenario.enemies, b.enemy);
-                    this.winBattle();
+                    const rewardSupplies = this.winBattle();
                     outcome.message = action.fromFist
                         ? say('counterKill', outcome.counterDamage)
                         : say('shieldKill');
@@ -1142,7 +1163,7 @@ export class CombatRules {
                     ctx.emit({
                         type: 'battle-won',
                         enemy: b.enemy,
-                        rewardSupplies: enemyDef.rewardSupplies,
+                        rewardSupplies,
                     });
                     ctx.stop();
                 }
@@ -1179,7 +1200,7 @@ export class CombatRules {
                 return;
             }
             case 'begin-player-turn': {
-                b.stamina = b.maxStamina;
+                b.stamina = b.maxStamina + (b.turn === 1 ? relicBonus(this.state,'wind_wheel') : 0);
                 if (b.encounter) {
                     if (this.state.entryTier === 'low' && (b.turn-1)%SUIT_BALANCE.lowBonusInterval===0)
                         b.stamina += SUIT_BALANCE.lowEntryBonus;
@@ -1204,11 +1225,15 @@ export class CombatRules {
                 return;
             }
             case 'apply-opening-bonuses': {
-                if (b.calm && OPENING_FREE_SKILL && this.state.carriedRelic === 'keeper_watch') {
+                if (b.calm && OPENING_FREE_SKILL && hasRelic(this.state, 'keeper_watch')) {
                     b.calm.freeSkill = true;
                 }
+                const bonuses: CombatAction[] = [];
+                const armor = relicBonus(this.state,'scale_shield');
+                const draw = relicBonus(this.state,'quill_book');
+                if (armor) bonuses.push({type:'gain-block',amount:armor,source:'relic:scale_shield'});
+                if (draw) bonuses.push({type:'draw-cards',count:draw});
                 if (this.state.campSkills?.length) {
-                    const bonuses: CombatAction[] = [];
                     for (const skill of CAMP_SKILLS) {
                         if (this.state.campSkills.indexOf(skill.id) < 0) continue;
                         if (skill.openingBlock) {
@@ -1222,17 +1247,28 @@ export class CombatRules {
                             bonuses.push({ type: 'draw-cards', count: skill.openingDraw });
                         }
                     }
-                    if (bonuses.length) ctx.addAllToTop(bonuses);
                 }
+                if (bonuses.length) ctx.addAllToTop(bonuses);
                 return;
             }
         }
     }
-    winBattle(): void {
+    winBattle(): number {
         const battle = this.state.battle!,
-            definition = resolveEnemySpec(this.state.scenario.enemies, battle.enemy);
+            encounter = battle.encounter,
+            definition = encounter && encounter.version !== 2
+                ? PREVIOUS_ENEMIES[battle.enemy]
+                : resolveEnemySpec(this.state.scenario.enemies, battle.enemy);
+        const group = encounter?.version === 2 ? pairBudget(encounter.group) : undefined;
+        const map = this.state.extractionMap;
+        const role = map?.map.nodes.find(n=>n.id===map.currentNodeId)?.role;
+        const bounty = role==='elite' || role==='boss' ? relicBonus(this.state,'hunter_badge') : 0;
+        const reward = Math.min(MAX_SUPPLY_POINTS - this.state.supplies, (group?.supplies ?? definition.rewardSupplies) + bounty);
+        const heal = relicBonus(this.state,'victory_bell');
+        if (heal) this.state.health = Math.min(playerMaxHealth(this.state.scenario),this.state.health+heal);
         this.state.battle = null;
-        this.ports.win(definition.rewardSupplies, definition.rewardChoices,
+        this.ports.win(reward, group?.rewardChoices ?? definition.rewardChoices,
             battle.fist?.unlockedHere ?? []);
+        return reward;
     }
 }

@@ -1,3 +1,4 @@
+const plateau = require('./plateau-opening.cjs');
 const assert = require('node:assert/strict');
 
 module.exports = async function checkAudio(page, url, controls) {
@@ -94,7 +95,7 @@ module.exports = async function checkAudio(page, url, controls) {
             return Math.round(10 * Math.log10(energy / (samples.length * 12)) * 10) / 10;
         });
     }
-    await page.goto(url + '?seed=17&save=on');
+    await page.goto(url + '?seed=' + plateau.seed + '&save=on');
     await idle();
     await page.mouse.click(8, 8);
     await waitFire();
@@ -112,13 +113,13 @@ module.exports = async function checkAudio(page, url, controls) {
     assert(!exploration.campfire, 'Fire continued outside camp');
     const explorationDb = await measureMusic();
     assert(explorationDb > -68, 'Exploration music output was silent');
-    await click('enter-b0-n7');
+    await click('enter-' + plateau.discovery);
     assert(count(await snapshotAudio(), 'exploration') === 1, 'Map refresh restarted the music');
     for(let i=0;i<2 && (await state()).rewards;i++) {
         await click('reward-select-0');
         await click('discover-confirm');
     }
-    await click('enter-b0-n6');
+    await click('enter-' + plateau.battle);
     await waitMusic('battle');
     assert.match((await state()).battle?.enemy ?? '',/^s[0-9]+$/,'Expected an opening encounter');
     const opened = await snapshotAudio();

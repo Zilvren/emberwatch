@@ -143,10 +143,13 @@
     width: 107px;
 }
 .map-form .tabs {
-    gap: clamp(10px, 1vw, 16px);
+    gap: 0;
+    justify-content: space-between;
+    flex-wrap: wrap;
 }
 .map-form .tabs button {
     font-size: 13px;
+    padding-inline: 2px;
 }
 .sort-row.simple {
     align-items: center;

@@ -8,7 +8,6 @@ import {
     Sprite,
     SpriteAtlas,
     SpriteFrame,
-    UIOpacity,
     UITransform,
     Vec2,
 } from 'cc';
@@ -19,10 +18,8 @@ import {
     sliceAtlasFrame,
 } from '../cards/CardFaceAssets';
 import { DeckStackGraphic } from '../primitives/DeckStackGraphic';
-import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { ButtonPresentation } from './ButtonPresentation';
 import { UIValue } from './UIValue';
-import { UIProgress } from './UIProgress';
 import { applyBattleFrame, battleLayer } from './BattleHudArt';
 
 const { ccclass, property } = _decorator;
@@ -61,66 +58,31 @@ function inset(
     return trim;
 }
 
-function turnDetails(surface: Node): UIOpacity {
-    const { width, height } = surface.getComponent(UITransform)!;
-    const add = (name: string) => {
-        const node = new Node(name);
-        node.layer = surface.layer;
-        surface.addChild(node);
-        return node.addComponent(Graphics);
-    };
-    const shade = add('TurnShadow');
-    shade.node.setSiblingIndex(0);
-    const w = width - 12,
-        h = height - 9;
-    for (let i = 6; i >= 1; i--) {
-        const color = inkColor(metal.shadow);
-        color.a = i === 1 ? 174 : 28;
-        shade.fillColor = color;
-        shade.roundRect(-w / 2 - i, -h / 2 - 2.5 - i, w + 2 * i, h + 2 * i, 5 + i);
-        shade.fill();
-    }
-    const detail = add('TurnInlay');
-    detail.lineWidth = 1;
-    detail.strokeColor = inkColor(metal.inlay);
-    for (const side of [-1, 1]) {
-        const x = side * (width / 2 - 22);
-        for (const sign of [-1, 1]) {
-            detail.moveTo(x, sign * 20);
-            detail.lineTo(x, sign * 10);
-            detail.lineTo(x - side * 4, sign * 6);
-            detail.stroke();
-            // Inward-facing facets, kept outside even the longer extra-turn caption.
-            detail.fillColor = inkColor(sign > 0 ? metal.edgeLight : metal.edgeShade);
-            detail.moveTo(x - side * 5, 0);
-            detail.lineTo(x + side, sign * 6);
-            detail.lineTo(x + side * 4, sign * 6);
-            detail.lineTo(x - side * 2, 0);
-            detail.close();
-            detail.fill();
-        }
-    }
-    return detail.node.addComponent(UIOpacity);
-}
-
-function finish(button: ButtonPresentation, rim: Sprite, inlay?: UIOpacity): void {
+function finishPile(button: ButtonPresentation, rim: Sprite): void {
     button.paintDetail = (state) => {
         const active = state === 'hover' || state === 'focus';
         const disabled = state === 'disabled';
         const style = button.theme!.json!.button;
         rim.color = active ? Color.WHITE : inkColor(disabled ? style.darkDisabledLine : metal.trim);
-        if (inlay) {
-            inlay.opacity = active ? 255 : disabled ? 64 : 180;
-            button.caption!.color = inkColor(
-                disabled
-                    ? style.darkDisabledText
-                    : active
-                      ? metal.capacity
-                      : pigment.CardPresentation.title
-            );
-        }
     };
     button.refreshInteractable();
+}
+
+/** Keep the focus indicator under the native focus node, outside the oval face. */
+function turnFocus(button: ButtonPresentation): void {
+    const ring = button.focusRing!.node;
+    ring.getComponent(Graphics)!.enabled = false;
+    const outline = detail(ring, 'TurnFocus', 0);
+    const { width, height } = ring.getComponent(UITransform)!;
+    const w = width - 2, h = height - 6;
+    const stroke = (value: string, weight: number) => {
+        outline.strokeColor = inkColor(value);
+        outline.lineWidth = weight;
+        outline.roundRect(-w / 2, -h / 2, w, h, h / 2 - 3);
+        outline.stroke();
+    };
+    stroke(pigment.EndTurn.turnFocusOutline, 3.4);
+    stroke(pigment.EndTurn.turnFocus, 1.6);
 }
 
 function lettering(label: Label, number = false): void {
@@ -133,22 +95,18 @@ function lettering(label: Label, number = false): void {
     label.enableShadow = true;
 }
 
-const meterFont = 'Georgia, "Noto Serif SC", "Source Han Serif SC", "SimSun", serif';
-const finishedMeters = new WeakSet<Node>();
-
-function meterText(node: Node, size: number, color: string): void {
-    const label = node.getComponent(Label)!;
-    applySerifFont(label, meterFont);
+function styleStamina(label: Label, size: number): void {
+    applySerifFont(label, 'Georgia, "Noto Serif SC", "Source Han Serif SC", "SimSun", serif');
     label.fontSize = size;
     label.lineHeight = size + 4;
     label.enableOutline = true;
-    label.outlineWidth = 1.15;
-    label.outlineColor = inkColor(pigment.BattleControls.numberStroke);
-    label.color = inkColor(color);
-    const value = node.getComponent(UIValue);
+    label.outlineColor = inkColor(metal.numberStroke);
+    label.outlineWidth = 2;
+    label.color = inkColor('#fff2d8');
+    const value = label.getComponent(UIValue);
     if (value) {
-        value.normalColor = inkColor(color);
-        value.alertColor = inkColor(pigment.BattleControls.numberAlert);
+        value.normalColor = label.color;
+        value.alertColor = inkColor(metal.numberAlert);
     }
 }
 
@@ -162,40 +120,6 @@ function detail(parent: Node, name: string, index: number): Graphics {
     return g;
 }
 
-function armor(shield: Node): void {
-    shield.getChildByName('PaintedShield')!.active = false;
-    battleLayer(shield, 'guard', 0);
-    meterText(shield.getChildByName('battle-text4')!, 25, '#f9edd9');
-}
-
-/** Clip the blood horizontally, preserving both the bevel and the HP values. */
-export function finishBattleMeter(group: Node, side: 'health' | 'enemy'): void {
-    if (finishedMeters.has(group)) return;
-    finishedMeters.add(group);
-    for (const part of ['Bezel', 'Recess', 'Track', 'Fill']) {
-        const node = group.getChildByName(side + part)!;
-        node.getComponent(ShapeGraphic)!.enabled = false;
-        node.getComponent(Graphics)!.enabled = false;
-    }
-    battleLayer(group, 'meter', 0);
-    const fill = battleLayer(group, 'blood', 1);
-    const marker = detail(group, 'HealthEdge', 2);
-    marker.fillColor = inkColor(pigment.BattleControls.markerFill);
-    marker.rect(-.8, -9, 1.6, 18);
-    marker.fill();
-    group.getComponentInChildren(UIProgress)!.usePaintedFill(fill, marker.node);
-    meterText(group.getChildByName(side === 'health' ? 'battle-text3' : 'battle-text5')!, 19, '#fff1de');
-    if (side === 'enemy') {
-        meterText(group.getChildByName('banner-text1')!, 21, '#f4ebd9');
-    } else {
-        armor(group.getChildByName('ArmorShield')!);
-        const warning = group.getChildByName('CriticalWarning')!;
-        warning.getChildByName('StatIcon')!.active = false;
-        warning.getComponent(Label)!.enabled = true;
-        meterText(warning, 17, '#ffd9b5');
-    }
-}
-
 /** The battle HUD shares the hand's stamina seal, cut corners and reading surface.
  * Native pile and button nodes still own their counters, focus, gestures and flight anchors. */
 @ccclass('BattleControls')
@@ -207,24 +131,16 @@ export class BattleControls extends Component {
     @property(Label) stamina: Label = null!;
     @property(ButtonPresentation) endTurn: ButtonPresentation = null!;
     @property([DeckStackGraphic]) piles: DeckStackGraphic[] = [];
-    private fineLineHud = false;
+    @property(Sprite) endTurnGleam: Sprite = null!;
+    private endTurnReady = false;
 
     onLoad(): void {
         const base = this.cardAtlas.getSpriteFrame('common')!;
-        const stone = sliceAtlasFrame(base, 40, 1316, 432, 238);
         const rim = sliceAtlasFrame(base, 28, 84, 456, 688);
         rim.insetTop = rim.insetBottom = rim.insetLeft = rim.insetRight = 52;
         const rule = sliceAtlasFrame(base, 1280, 1319, 256, 32);
         lettering(this.stamina, true);
-        const turn = this.endTurn;
-        const plaque = turn.paintedSurface!;
-        plaque.spriteFrame = stone;
-        lettering(turn.caption!);
-        if (!this.fineLineHud) {
-            const size = turn.surface!.getComponent(UITransform)!;
-            finish(turn, inset(plaque.node, rim, size.width - 6, size.height - 6, 3),
-                turnDetails(turn.surface!));
-        } else applyBattleFrame(plaque, 'turn');
+        lettering(this.endTurn.caption!);
         for (const stack of this.piles) {
             const cover = stack.painted!;
             const pile = stack.node.parent!;
@@ -237,39 +153,48 @@ export class BattleControls extends Component {
             stack.illustration = layer(cover.node, 'PileIcon', icon, side, side, countHeight / 2);
             layer(cover.node, 'CountRule', rule, width, 10, countHeight - height / 2);
             const button = pile.getComponentInChildren(ButtonPresentation)!;
-            finish(button, inset(cover.node, rim, width + 3, height + 3, 5));
+            finishPile(button, inset(cover.node, rim, width + 3, height + 3, 5));
             lettering(pile.getChildByName(pile.name + '-text0')!.getComponent(Label)!, true);
             lettering(pile.getChildByName(pile.name + '-text1')!.getComponent(Label)!);
         }
     }
 
-    useFineLineHud(): void {
-        if (this.fineLineHud) return;
-        this.fineLineHud = true;
-        const turn = this.endTurn;
-        const plaque = turn.paintedSurface!;
-        const rim = plaque.node.getChildByName('CopperInlay');
-        if (rim) rim.active = false;
-        for (const key of ['TurnShadow', 'TurnInlay']) {
-            const layer = turn.surface!.getChildByName(key);
-            if (layer) layer.active = false;
-        }
-        plaque.type = Sprite.Type.SIMPLE;
+    /** Called after the shared HUD atlas is ready. Input and press travel remain native. */
+    prepareEndTurn(): void {
+        if (this.endTurnReady) return;
+        const button = this.endTurn;
+        const plaque = button.paintedSurface!;
+        const gleam = this.endTurnGleam;
+        const shade = battleLayer(button.surface!, 'turn', 0);
         applyBattleFrame(plaque, 'turn');
-        turn.paintDetail = state => {
-            const lit = state === 'hover' || state === 'focus';
-            const disabled = state === 'disabled';
-            turn.caption!.color = inkColor(disabled ? turn.theme!.json!.button.darkDisabledText :
-                lit ? metal.capacity : pigment.CardPresentation.title);
-            if (!lit && !disabled && state !== 'pressed') plaque.color = Color.WHITE;
+        applyBattleFrame(gleam, 'turn');
+        turnFocus(button);
+        const palette = pigment.EndTurn;
+        gleam.color = inkColor(palette.turnGleam);
+        const normal = [palette.turnFace, palette.turnInk, palette.turnShadow, 2.5] as const;
+        const lit = [palette.turnLitFace, palette.turnLitInk, palette.turnLitShadow, 3.6] as const;
+        const tones = {
+            normal,
+            hover: lit,
+            focus: lit,
+            pressed: [palette.turnPressedFace, palette.turnPressedInk, palette.turnPressedShadow, 1],
+            disabled: [palette.turnDisabledFace, palette.turnDisabledInk, palette.turnShadow, 2.5],
+        } as const;
+        button.paintDetail = (state) => {
+            const [surface, text, shadow, drop] = tones[state];
+            plaque.color = inkColor(surface);
+            button.caption!.color = inkColor(text);
+            shade.color = inkColor(shadow);
+            shade.node.setPosition(0, -drop);
+            gleam.node.active = state === 'hover' || state === 'focus';
         };
-        turn.refreshInteractable();
+        button.refreshInteractable();
+        this.endTurnReady = true;
     }
 
     setStamina(remaining: number, maximum: number): void {
         // Bonus stamina may exceed the turn allowance. Only the water level is capped.
         this.staminaFill.fillRange = Math.max(0, Math.min(1, remaining / Math.max(1, maximum)));
-        meterText(this.stamina.node, remaining > 9 ? 42 : 53, '#fff2d8');
-        this.stamina.outlineWidth = 2;
+        styleStamina(this.stamina, remaining > 9 ? 42 : 53);
     }
 }

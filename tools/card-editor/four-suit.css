@@ -632,3 +632,53 @@
         display: block;
     }
 }
+.pattern-probe, .pattern-scroll, .pattern-readout, .formation-budget,
+.formation-budget .sides > div, .cycle-step > .stack {
+    min-width: 0;
+}
+.pattern-probe > .inline {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+}
+.pattern-probe > .inline label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--soft);
+}
+.pattern-probe [data-probe][type=number] {
+    width: 80px;
+}
+.pattern-probe input[type=checkbox] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--amber);
+}
+.pattern-readout {
+    margin: 16px 0 10px;
+    font-size: 13px;
+}
+.pattern-readout b { color: var(--amber); }
+.pattern-scroll {
+    margin-top: 8px;
+    overflow: auto;
+    font-variant-numeric: tabular-nums;
+}
+.pattern-scroll table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+.pattern-scroll th, .pattern-scroll td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+.pattern-scroll th { color: var(--soft); font-weight: 500; }
+.pattern-scroll td:last-child {
+    min-width: 106px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.cycle-step > .stack { gap: 6px; }

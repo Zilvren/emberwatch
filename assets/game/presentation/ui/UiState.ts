@@ -23,6 +23,7 @@ export interface UiState {
     overlay: Overlay;
     selectedCard: string;
     selectedGateEdgeId: string;
+    selectedChestRelic: string;
     discardId: string;
     discardReturn: 'bag' | 'supply-bag' | null;
     page: number;
@@ -60,6 +61,7 @@ export function initialUiState(): UiState {
         overlay: null,
         selectedCard: '',
         selectedGateEdgeId: '',
+        selectedChestRelic: '',
         discardId: '',
         discardReturn: null,
         page: 0,

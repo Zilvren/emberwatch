@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>打击 · 01B 疾切 · The End</title>
+        <link rel="stylesheet" href="/review.css" />
+        <script defer src="/review.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <b>THE END</b>
+                <h1>打击 · 01B 疾切</h1>
+                <div>
+                    <a href="/details.mp4" download="打击-六刀慢放.mp4">六刀慢放 ↓</a>
+                    <a href="/approved.mp4" download="打击-实机原速.mp4">原速录像 ↓</a>
+                </div>
+            </header>
+            <nav id="scenes" aria-label="选择战斗片段">
+                <a id="launch" target="_blank" rel="noopener">进入实机试打 ↗</a>
+            </nav>
+            <section class="watch">
+                <div class="stage">
+                    <video
+                        id="film"
+                        muted
+                        playsinline
+                        loop
+                        preload="auto"
+                        aria-label="打击特效实机对照"
+                    ></video>
+                    <div id="wait" role="status">正在读取实机录像</div>
+                </div>
+                <div class="player">
+                    <button id="play">播放</button
+                    ><button id="again" aria-label="重播这一段">重播</button>
+                    <input
+                        id="seek"
+                        type="range"
+                        step="1"
+                        min="0"
+                        max="118"
+                        value="0"
+                        aria-label="按帧定位"
+                    />
+                    <output id="clock">0.00 秒</output>
+                    <div id="rates">
+                        <button data-rate="1" aria-pressed="true">1×</button
+                        ><button data-rate=".5">0.5×</button><button data-rate=".25">0.25×</button>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div id="beats"></div>
+                    <span id="tip"></span>
+                </div>
+            </section>
+            <section id="choices" aria-label="切换拍摄范围">
+                <div class="bar">
+                    <h2>历史选稿</h2>
+                    <button id="live">返回实机</button><button id="grid">四版同屏</button
+                    ><span>← → 逐帧　·　空格暂停</span>
+                </div>
+                <div id="modes"></div>
+            </section>
+            <footer>
+                <span>Web Desktop 实机　·　60 帧 / 秒　·　静音录像</span
+                ><span id="sample-note"></span>
+            </footer>
+        </main>
+    </body>
+</html>

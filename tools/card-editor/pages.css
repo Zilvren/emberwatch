@@ -767,15 +767,28 @@
 .object-plate {
     height: 155px;
 }
-.camp-object {
+.camp-object, .object-plate .sprite-panel {
     display: block;
     width: 116px;
     aspect-ratio: 1;
-    background: url('/art/relic-objects.png') var(--x) 0%/300% auto no-repeat;
     filter: drop-shadow(0 8px 9px #0d0a0b94);
 }
 .camp-object.skill {
-    background-image: url('/art/skill-objects.png');
+    background: url('/art/skill-objects.png') var(--x) 0%/300% auto no-repeat;
+}
+.relic-editor {
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+}
+.relic-preview {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 12px;
+    align-items: center;
+}
+.relic-preview .sprite-panel, .relic-pool .terrace-icon {
+    width: 64px;
+    height: 64px;
 }
 .room-panel {
     max-width: 940px;

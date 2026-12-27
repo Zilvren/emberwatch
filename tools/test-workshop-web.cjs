@@ -243,9 +243,20 @@ async function run() {
         await fill('@cycle.0.0', 5);
         assert.match(await loc('#cycle-readout').innerText(), /5 × 2/);
         await shot('monster');
+        await action('current-monster', 's02');
+        await fill('suit-traits.traits.s02.ability', '追咬');
+        await fill('suit-traits.traits.s02.rule', '若没有格挡，补咬 {bite} 点。');
+        assert.equal(await loc('#trait-title').innerText(), '追咬');
+        assert.equal(await loc('#trait-readout').innerText(), '若没有格挡，补咬 1 点。');
+        assert.ok(await loc('[data-bind="suit-enemies.enemies.s02.soloOnly"]').isChecked());
+        await action('current-monster', 's01');
+        await loc('[data-bind="suit-enemies.enemies.s01.soloOnly"]').evaluate(el => el.click());
         await go('lineups');
+        await tab('lineup', 'first');
+        assert.ok(await loc('.current-formation option[value="s02"]').count());
         await tab('lineup', 'pairs');
         await action('current-add', 'pairs');
+        assert.equal(await loc('.current-formation option:is([value="s02"], [value="s01"])').count(), 0);
         await shot('lineups');
         await go('config');
         await action('inspect-table', 'terrace');
@@ -364,7 +375,11 @@ async function run() {
         assert.equal(read('motion').cards.dragReturnTime, 0.22);
         assert.equal(read('camp-presentation').magician.name, '持牌人');
         assert.deepEqual(read('suit-enemies').enemies.s01.cycle[0], [5, 2]);
+        assert.equal(read('suit-enemies').enemies.s01.soloOnly, true);
+        assert.ok(read('suit-enemies').pairs.every(row => !row.includes('s02') && !row.includes('s01')));
         assert.equal(read('suit-traits').traits.s01.reduction, 4);
+        assert.equal(read('suit-traits').traits.s02.ability, '追咬');
+        assert.equal(read('suit-traits').traits.s02.rule, '若没有格挡，补咬 {bite} 点。');
         assert.equal(
             read('suit-enemies').pairs.length,
             JSON.parse(before['suit-enemies.json']).pairs.length + 1

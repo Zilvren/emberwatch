@@ -5,6 +5,7 @@ const U = require('./ui-authoring.cjs');
 const file = 'assets/prefabs/screens/RestScreen.prefab';
 const art = 'assets/ashen-labyrinth/interface/';
 const previous = N.read(file);
+const labels = N.read('assets/config/text/texts.json').labels.rest;
 const g = new N.Graph(file, 'RestScreen');
 g.root = g.node('RestScreen', null);
 g.component(g.root, N.script('GameView'), { key: 'rest' });
@@ -54,15 +55,16 @@ ink(header, 'Day', '第 — 天 · 休息点', 'rest/day', 152, 37, 304, 28, 19,
 ink(header, 'Location', '余温壁炉', 'rest/title', 208, -9, 416, 72, 54, 'ffebcb', 0);
 ink(controls, 'Health', '血量  — / —', 'rest/health', 566, 370, 190, 40, 25, 'f5dfc3', 2);
 
-const choices = g.node('Choices', controls, 0, -271, 1096, 190);
+const choices = g.node('Choices', controls, 0, -276, 880, 196);
 const options = [
-    ['rest-heal', '休息', 'rest-bedroll.png', 130, 83, '恢复 — 点血量', 'rest/recovery'],
-    ['rest-synthesis', '合成', 'nav-recipes.png', 115, 97, '按配方制作卡牌', ''],
-    ['rest-bag', '整理背包', 'nav-satchel.png', 100, 101, '背包 — 张 · 安全箱 — 张', 'rest/pack'],
-    ['rest-extract', '撤离', 'draw-gate.png', 79, 106, '结束本局 · 带回 — 张物资卡', 'rest/extraction'],
+    ['rest-heal', 'rest-bedroll.png', 130, 83, '恢复 — 点血量', 'rest/recovery'],
+    ['rest-synthesis', 'nav-recipes.png', 115, 97, '', ''],
+    ['rest-bag', 'nav-satchel.png', 100, 101, '背包 — 张 · 安全箱 — 张', 'rest/pack'],
 ];
-for (const [index, [id, caption, image, w, h, hint, key]] of options.entries()) {
-    const item = button(choices, id, caption, (index - 1.5) * 270, 0, 246, 196);
+for (const [index, [id, image, w, h, hint, key]] of options.entries()) {
+    const path = 'RestControls/Choices/' + id + '/ButtonSurface/';
+    const caption = labels[path + id + 'Caption'];
+    const item = button(choices, id, caption, (index - (options.length - 1) / 2) * 310, 0, 246, 196);
     prop(item.surface, 'Object', image, 0, 44, w, h);
     item.style.paintedSurface = N.ref(prop(item.surface, 'Nameplate', 'turn-plaque.png', 0, -28, 158, 44));
     // Ink is on top of the painted plate. The whole illustration remains the hit area.
@@ -71,9 +73,9 @@ for (const [index, [id, caption, image, w, h, hint, key]] of options.entries()) 
     const transform = g.graph[item.captionNode]._components.map(r => g.graph[r.__id__]).find(c => c.__type__ === 'cc.UITransform');
     transform._contentSize.width = 151;
     transform._contentSize.height = 40;
-    ink(item.surface, 'Description', hint, key, 0, -76, 242, 48, 18, 'f0dfcb');
+    ink(item.surface, 'Description', hint || labels[path + 'Description'], key, 0, -76, 242, 48, 18, 'f0dfcb');
 }
-const onward = button(controls, 'rest-done', '继续探索　›', 569, -402, 178, 55);
+const onward = button(controls, 'rest-done', labels['RestControls/rest-done/ButtonSurface/rest-doneCaption'], 569, -402, 178, 55);
 Object.assign(onward.style, { transparentSurface: false });
 g.graph[onward.style.caption.__id__]._fontSize = 22;
 

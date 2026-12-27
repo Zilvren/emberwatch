@@ -18,7 +18,7 @@ const { SUIT_BALANCE } = core('content/SuitExpedition');
 const { SUIT_ENEMIES, SUIT_TRAITS } = core('content/SuitEnemies');
 const { suitCard, upgradedKind } = core('content/SuitCards');
 const { availableSealedGates } = core('queries/ExplorationQueries');
-const { blockedSquares, actionIndex, weakenedDamage } = core('queries/EncounterPlan');
+const { suitIncomingDamage } = core('queries/SuitQueries');
 const { battleEnemies } = core('queries/BattleQueries');
 
 const sum = (values) => values.reduce((n, x) => n + x, 0);
@@ -55,28 +55,19 @@ function deepDecision(g) {
             view: g.suitPreview(card, 0),
             spec: suitCard(card.kind),
         }));
-    const sealed = s.kind === 'b12' ? blockedSquares(s) : [];
-    const step = actionIndex(s),
-        echo = SUIT_TRAITS.b10,
-        board = SUIT_TRAITS.b12;
-    const penalty = weakenedDamage(board.penalty, b.weak);
-    const base = g.incomingDamage - (sealed.includes(s.position) ? penalty : 0);
     const hp = b.hp + (b.armor || 0);
     let best = -Infinity,
         selected;
-    function visit(mask, first, depth, stamina, damage, guard, space, engine) {
-        const harm = Math.max(0, base + (sealed.includes(space) ? penalty : 0) - guard);
-        let delayed = 0;
-        if (s.kind === 'b10' && step !== 2) {
-            const tuned = step === 0 ? s.tunedLeft : s.tunedRight;
-            const unit = tuned ? echo.tunedBlock : echo.blockPerEcho;
-            const charges = Math.min(echo.echoCap, Math.floor(Math.min(base, guard) / unit));
-            delayed = 0.7 * charges * weakenedDamage(echo.echoDamage, b.weak > 2 - step);
-        }
+    function visit(mask, first, depth, stamina, damage, guard, cue, engine) {
+        const next = {
+            ...b, hp: Math.max(0, b.hp - Math.max(0,damage-(b.armor||0))),
+            encounter: {...s,cue},
+        };
+        const harm = Math.max(0, suitIncomingDamage(b.suit,next)-guard);
         const score =
             damage >= hp
                 ? 10000 - depth
-                : damage - 1.48 * (harm + delayed) + engine - (harm >= g.health ? 1000 : 0);
+                : damage - 1.48 * harm + engine - (harm >= g.health ? 1000 : 0);
         if (score > best) {
             best = score;
             selected = first;
@@ -87,7 +78,11 @@ function deepDecision(g) {
             if (mask & (1 << i) || p.cost > stamina) continue;
             const attack =
                 d.type === 'attack' || (d.type === 'joker' && g.incomingDamage - b.block <= 10);
-            const destination = Math.max(1, Math.min(board.size, space + (attack ? -1 : 1)));
+            let response=cue;
+            if(cue&&!cue.done){
+                response=cue.index===0?{...cue,index:1,firstAttack:attack}:
+                    {...cue,index:2,done:true,saved:cue.firstAttack!==attack};
+            }
             const draw = 2 * Math.min(3, p.draw) + 0.45 * p.nextBlock;
             const utility =
                 draw +
@@ -104,12 +99,12 @@ function deepDecision(g) {
                 stamina - p.cost,
                 damage + (attack ? p.totalDamage * (p.copies + 1) : 0),
                 guard + (d.type === 'joker' && attack ? 0 : p.block),
-                destination,
+                response,
                 engine + utility
             );
         }
     }
-    visit(0, undefined, 0, b.stamina, 0, b.block, s.position ?? 1, 0);
+    visit(0, undefined, 0, b.stamina, 0, b.block, s.cue, 0);
     return selected
         ? ['play', selected.id, g.suitPreview(selected, 0).target ? 0 : undefined]
         : ['endTurn'];
@@ -159,11 +154,11 @@ function spendFire(g, log, healPolicy) {
         return (d.type === 'attack' ? 3 : 0) + (d.rarity !== 'basic' ? 2 : 0);
     };
     const best = upgradable.sort((a, b) => value(b) - value(a))[0];
-    if (missing > 0 && healPolicy !== 'never' && (missing >= 12 || !best)) {
+    if (!best || (missing >= 12 && healPolicy !== 'never')) {
         const before = g.health;
         checked(g.rest());
         log.healing += g.health - before;
-    } else if (best) {
+    } else {
         checked(g.useCampfire('upgrade', best.id));
         log.upgrades++;
     }
@@ -259,6 +254,7 @@ function explore(g, goal, style, fires, afterBoss = false) {
             checked(g.challengeBoss());
         } else {
             checked(g.enterNode((fire || path)[0].next));
+            if(progress.relicOffer)checked(g.chooseRelic(progress.relicOffer[0]));
             log.steps++;
             if (progress.bossDefeated) log.postBossSteps++;
         }
@@ -809,7 +805,7 @@ function writeup(report) {
                 })
             ),
             '## 第二层实际结果',
-            '裂隙与首领是两个独立的目标分支，不能相加。只有实际完成返营命令才算成功，营火直接撤离不计入裂隙。二层平均回血只统计首领分支的真实营火效果。响应首领机制只改变首领战，因此同一走法的裂隙分支共用一次实测。',
+            '裂隙与首领是两个独立的目标分支，不能相加。只有实际完成返营命令才算成功，营火只用于休整和整理背包。二层平均回血只统计首领分支的真实营火效果。响应首领机制只改变首领战，因此同一走法的裂隙分支共用一次实测。',
             outcomes([
                 'rush',
                 'balanced',
@@ -907,7 +903,7 @@ function writeup(report) {
             '- 运行 `node tools/balance/suit-depths.cjs ' +
                 n +
                 '`。只通过真实游戏命令战斗、选牌、休整、开门、深入和结算。首层起点不携带永久技能或额外遗物。每次深入校验继续出发的生命、牌组和第二层战斗计数。',
-            '- 进取、均衡、谨慎、优先格挡使用 `tools/balance/four-suit.cjs` 的出牌与奖励策略。应对二层首领机制时，只对可见手牌做最多四张牌的短程估算，考虑白骨弈者封格和井底双声的回声，执行第一张后重新规划。这个估算不会展开未来抽牌、连招和随机结果。',
+            '- 进取、均衡、谨慎、优先格挡使用 `tools/balance/four-suit.cjs` 的出牌与奖励策略。应对二层首领机制时，只对可见手牌做最多四张牌的短程估算，按当前意图计算余音与骨卒，计入击落和可选减伤，执行第一张后重新规划。这个估算不会展开未来抽牌、连招和随机结果。',
             '- 直达采用最短首领路径，路上仍可用营火。脚本知道完整地图连通关系和裂隙位置，只有真正开雾后才读取普通房间类型。相邻石门均先开启。裂隙路线按已知普通战 2、精英 5、迷雾 1.5 和每步 0.01 的代价动态选路。这比完全靠画面认路更有利。',
             '- 缺血至少 12 时治疗，否则优先升级能打伤害的牌。只升级组不治疗。绕路仅限已揭晓、路径没有未清战斗的营火。战后折返从击败首领的位置出发，再回中心，不额外打怪。',
             '- [汇总数据](suit-depths.json) 含参数、每种怪物、配对差异及种子。[逐种子记录](suit-depths-runs.jsonl.gz) 按种子逐行压缩，记录每次掉血、治疗、选牌、峰值回合和返营结果。检查范围含规则源码、内容表和测试脚本，运行期间' +

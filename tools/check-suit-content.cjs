@@ -227,9 +227,7 @@ function validateSuitData(input, bindings = []) {
         requireValue(
             pools.pairs.every(
                 (ids) =>
-                    ids.length === 2 &&
-                    new Set(ids).size === 2 &&
-                    ids.every((id) => SUIT_ENEMIES[id]?.tier === 'normal')
+                    ids.length === 2 && validEncounter(ids, false, false)
             ),
             'paired enemies'
         );

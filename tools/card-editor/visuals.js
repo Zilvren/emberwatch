@@ -1,11 +1,16 @@
 import { artPages, assetTabs, dieAssets, refreshResources, resourceEdit } from './resources.js';
 import { mapArt, mapModel } from './terrace.js';
+import { vitalStage, vitalPreviewFrame } from './vital-preview.js';
+import { numberStage, numberPreviewFrame } from './number-preview.js';
+import { statusStage, statusPreviewFrame } from './status-preview.js';
+import { strikeStage, strikePreviewFrame } from './strike-preview.js';
 import { ui, work, at, put, currentPath } from './workshop.js';
 import {
     $,
     all,
     esc,
     icon,
+    sprite,
     btn,
     action,
     link,
@@ -110,6 +115,10 @@ const categories = {
     cards: '手牌与悬停',
     flight: '抽弃牌',
     resolve: '出牌展示',
+    vitals: '血条受击',
+    numbers: '伤害数字',
+    status: '状态变化',
+    strike: '打击刀光',
     camera: '地图操作',
     feedback: '提示与过场',
 };
@@ -125,6 +134,10 @@ function motionParams() {
 function fan() {
     const { cards, flight, resolve, camera, feedback } = base().motion;
     const mode = ui.motionTab;
+    if (mode === 'vitals') return vitalStage(base());
+    if (mode === 'numbers') return numberStage(base());
+    if (mode === 'status') return statusStage(base());
+    if (mode === 'strike') return strikeStage(base());
     if (mode === 'camera') {
         try {
             return `<div class="camera-preview"><div id="zoom-mini" style="transform:scale(${camera.zoom})">${mapArt(mapModel('opening'), 'opening', false)}</div></div>`;
@@ -178,6 +191,15 @@ export function motionPreview() {
             ['exhaust', '消耗'],
         ],
         camera: [['zoom', '缩放']],
+        vitals: [['double', '两次命中'], ['rush', '连续攻击']],
+        status: [['row', '获得与换位'], ['use', '状态生效'], ['expire', '减层与消失']],
+        strike: [['single', '单次疾切'], ['streak', '连续六刀'], ['inspect', '逐刀慢放']],
+        numbers: [
+            ['single', '单击'],
+            ['double', '两次命中'],
+            ['rush', '追击'],
+            ['guard', '完全格挡'],
+        ],
         feedback: [['defeat', '过场']],
     }[mode];
     const message = {
@@ -185,6 +207,10 @@ export function motionPreview() {
         flight: `连续四张 · 抽牌 ${(flight.drawTime + flight.drawSpacing * 3).toFixed(2)} 秒 · 弃牌 ${(flight.discardTime + flight.discardSpacing * 3).toFixed(2)} 秒`,
         resolve: `入场 ${resolve.enter} 秒 · 停留 ${resolve.hold} 秒 · 快速离场 ${resolve.quick} 秒`,
         camera: `初始 ${camera.zoom} 倍 · 最大 ${camera.zoomMax} 倍。图中为缩放示例。`,
+        vitals: `逐击间隔 ${base().motion.vitals.hitGap} 秒。红线在命中时更新，浅色残影停留 ${base().motion.vitals.trailHold} 秒后收回。示意仅用于查看节奏。`,
+        numbers: `普通 ${base().motion.numbers.number}，末击 ${base().motion.numbers.finisher}。每次命中后 ${base().motion.numbers.still} 秒开始淡出。示意数字不参与战斗结算。`,
+        status: `获得、叠层与退场用错峰回落。实际生效时，断剑轻摆、裂盾张合、力量上提，持续 ${base().motion.status.trigger} 秒。`,
+        strike: `打击和打击+共用。刀尖 ${Math.round(base().motion.strike.reach*1000)} 毫秒到位。刀刃中心围绕受击点变化，范围半径为目标基准尺寸的 ${+(base().motion.strike.centerRadius * 100).toFixed(1)}%。`,
         feedback: `完整过场约 ${(feedback.defeatFadeIn + feedback.captionIn + feedback.hold + feedback.captionOut + feedback.defeatFadeOut).toFixed(2)} 秒，减少动态效果时会跳过淡化。`,
     }[mode];
     return `<div class="section-head"><h2>${categories[mode]}</h2>${['cards', 'flight', 'resolve'].includes(mode) ? professionTabs() : '<small>节奏示意</small>'}</div>
@@ -216,7 +242,15 @@ export function playMotion(which) {
         if (!preview.isConnected) return;
         const t = (now - start) / 1000;
         let end = 0;
-        if (mode === 'cards') {
+        if (mode === 'vitals') {
+            end = vitalPreviewFrame(preview, base(), which === 'rush' ? 6 : 2, t);
+        } else if (mode === 'numbers') {
+            end = numberPreviewFrame(preview, base(), which, t);
+        } else if (mode === 'status') {
+            end = statusPreviewFrame(preview, base(), which, t);
+        } else if (mode === 'strike') {
+            end = strikePreviewFrame(preview, base(), which, t);
+        } else if (mode === 'cards') {
             // B2 is the non-targeted starter. B1 stays in its slot when aiming.
             const el = nodes[1],
                 s = el.style;
@@ -337,7 +371,8 @@ export function refreshVisual() {
 
 const layerLabels = {
     CardPresentation: '战斗卡面',
-    BattleControls: '战斗手牌区控件',
+    BattleControls: '战斗控件与生命条',
+    EndTurn: '结束回合按钮',
     CardHoverTooltip: '悬停说明',
     SupplyCardFace: '物资卡面',
     InventoryRowPresentation: '行囊条目',
@@ -345,7 +380,6 @@ const layerLabels = {
     SupplyBagPanel: '拖拽提示',
     CampAtmosphere: '营地气氛',
     SceneAtmosphere: '场景尘埃',
-    TideResonance: '命中光环',
     MapPointPresentation: '地点状态',
     ParchmentOnionMap: '迷宫地图',
     RouteMap: '路线地图',
@@ -400,11 +434,21 @@ const styleNames = {
     mote: '微粒',
     ripple: '涟漪',
     shadow: '投影',
-    capacity: '能量上限与按钮悬停文字',
-    trim: '牌堆与按钮边框',
-    inlay: '按钮嵌线',
-    edgeLight: '端饰亮面',
-    edgeShade: '端饰暗面',
+    trim: '牌堆边框',
+    turnFace: '常态底色',
+    turnInk: '常态文字',
+    turnShadow: '常态投影',
+    turnLitFace: '悬停与焦点底色',
+    turnLitInk: '悬停与焦点文字',
+    turnLitShadow: '悬停与焦点投影',
+    turnGleam: '金属高光',
+    turnFocus: '焦点描边',
+    turnFocusOutline: '焦点暗边',
+    turnPressedFace: '按下底色',
+    turnPressedInk: '按下文字',
+    turnPressedShadow: '按下投影',
+    turnDisabledFace: '禁用底色',
+    turnDisabledInk: '禁用文字',
     emptyPile: '空牌堆插画',
     spine: '脊线',
     body: '主体',
@@ -484,7 +528,6 @@ const tokens = {
     layoutSupplyBag: '物资格',
     moveHighlight: '换位',
     drawDust: '尘埃',
-    ringImpact: '命中',
     show: '显示',
     refresh: '状态',
     draw: '绘制',
@@ -880,13 +923,6 @@ const iconCaptions = {
     open: '打开',
     native: '原生贴图',
 };
-function sprite(group, key) {
-    const { width, height, frames } = ui.authoring.atlas[group];
-    if (!frames[key]) return icon('image', 30);
-    const [x, y, w, h] = frames[key],
-        file = group === 'controls' ? 'control-icons' : 'relic-objects';
-    return `<i aria-hidden="true" class="sprite-panel" style="background-image:url('/art/${file}.png');background-position:${(x * 100) / (width - w)}% ${(y * 100) / (height - h)}%;background-size:${(width * 100) / w}% ${(height * 100) / h}%"></i>`;
-}
 const currentControls = () =>
     Object.keys(art().controls).filter((k) => currentPath('artwork.controls.' + k));
 export function searchIcons() {
@@ -935,7 +971,7 @@ function controlGallery() {
 function relicBindings() {
     const labels = {
         ...Object.fromEntries(
-            Object.entries(base().camp.relics).map(([id, row]) => [id, row.name])
+            Object.entries({ ...base().camp.relics, ...base().extraction.relicChest.items }).map(([id, row]) => [id, row.name])
         ),
         emptyShelf: '仓库无遗物时',
     };
@@ -943,7 +979,7 @@ function relicBindings() {
         id,
         labels[id] ?? id,
     ]);
-    return `<div class="section-head"><h2>遗物插画</h2>${link('调整价格、库存与效果', 'camp', 'relics')}</div><div class="relic-bindings">${Object.entries(
+    return `<div class="section-head"><h2>遗物插画</h2>${link('宝箱投放与效果', 'extraction', 'extraction.relicChest.title')}${link('商店遗物', 'camp', 'relics')}</div><div class="relic-bindings">${Object.entries(
         art().relicFrames
     )
         .map(([id, value]) =>

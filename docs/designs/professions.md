@@ -15,7 +15,7 @@
 | 固有遗物 | 四面骰 | 暂无 |
 | 卡牌正面 | 骰面模板 | 无骰模板 |
 
-两个职业均可携带仓库中的随行遗物。战士当前直接使用共用攻防起步，保留「投石」「护住要害」等旧卡记录。未为战士新增职业技能、胜负代价、怪物或第二套地图。职业旧卡仍按奖励、装备生成和拳法解锁条件出现。「打击」「防御」在两边均可通过营火升级，原本没有升级版的旧卡可移除。移除前保留至少一张当前档位可反复打出的攻击牌。
+两个职业均可携带仓库中的随行遗物。战士当前直接使用共用攻防起步，保留「投石」「护住要害」等旧卡记录。未为战士新增职业技能、胜负代价、怪物或第二套地图。职业旧卡仍按奖励、装备生成和拳法解锁条件出现。2026-12-27 已接入营火恢复与升级二选一。共用的「打击」「防御」两边都能升级。升级列表只显示有升级版且尚未升级的牌，营火不能移除卡牌。见 `CampfireActions.ts`、`CampfireMenuModel.ts`。
 
 ## 所属职业与牌效
 
@@ -33,7 +33,7 @@
 
 ## 同一张牌，按职业呈现
 
-`assets/config/gameplay/four-suit-cards.json` 中的 B1、B2 及其升级数值是唯一来源。`SuitCards.ts` 保留稳定的 `suit_b1`、`suit_b2` 和对应 `_plus` 编号。`ContentRegistry.ts` 把同一定义对象放入两边的卡库视图。每次发牌生成单独的手牌实例，某一趟升级或移除一张牌不会改写定义、其他副本或以后出发的牌组。
+`assets/config/gameplay/four-suit-cards.json` 中的 B1、B2 及其升级数值是唯一来源。`SuitCards.ts` 保留稳定的 `suit_b1`、`suit_b2` 和对应 `_plus` 编号。`ContentRegistry.ts` 把同一定义对象放入两边的卡库视图。每次发牌生成单独的手牌实例，某一趟升级一张牌不会改写定义、其他副本或以后出发的牌组。
 
 `assets/game/core/content/Professions.ts` 集中判断职业、共用范围和模板。`CardViewModel.ts`、`CardPresentation.ts` 和 `SuitFace.ts` 按当前职业渲染。手牌、牌堆、牌组、奖励与营火共用这个判断。`assets/config/presentation/theme.json` 的 `layout` 和 `warriorLayout` 分开保存两套正面的位置与尺寸。共用卡牌继续引用同一份图集格位。表现决策查[美术规范](art-bible.md)。
 

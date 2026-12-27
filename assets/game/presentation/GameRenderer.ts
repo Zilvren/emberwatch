@@ -10,6 +10,7 @@ import { nodeDefinition } from '../core/content/GameScenario';
 import { resolveEnemySpec } from '../core/content/LabyrinthEnemies';
 import { expeditionRoomId } from '../core/content/ExpeditionMap';
 import { extractionRoomId } from '../core/content/ExtractionMap';
+import { campfireHealing } from '../core/queries/ExplorationQueries';
 import { battleEnemies } from '../core/queries/BattleQueries';
 import type { SceneBindings } from './ui/GameView';
 import { ActorPresentation } from './actors/ActorPresentation';
@@ -54,6 +55,10 @@ export class GameRenderer extends NativeViewWriter {
     private lookApplied = false;
     private hiddenCombatUi: Node[] = [];
     private readonly battleLayout: TideBattleLayout;
+    combatMeter(slot: number) { return this.battleLayout.meter(slot); }
+    tickVitals(dt: number): void { this.battleLayout.tickVitals(dt); }
+    resetVitals(): void { this.battleLayout.resetVitals(); }
+    setAiming(active: boolean): void { this.battleLayout.setAiming(active); }
     private shoulder: ShoulderBattle | null = null;
     readonly breeze = new BattleBreeze();
     fitEncounterWindow(frame: ReturnType<typeof battleWindowLayout>): void {
@@ -223,9 +228,9 @@ export class GameRenderer extends NativeViewWriter {
                 'rest/title': room?.title ?? say('rest'),
                 'rest/day': say('restDay', g.day),
                 'rest/health': say('health', g.health, g.maxHealth),
-                'rest/recovery': g.health === g.maxHealth ? say('fullHealth') : say('restore', Math.min(g.maxHealth - g.health, room?.type === 'rest' ? room.restoreHealth : 0)),
+                'rest/recovery': g.health === g.maxHealth ? say('fullHealth') :
+                    say('restore', room?.type === 'rest' ? campfireHealing(g, room.restoreHealth, g.maxHealth) : 0),
                 'rest/pack': say('packing', packed, secured),
-                'rest/extraction': say('leave', packed + secured),
             });
             screen.getChildByName('RestControls')!.active = !this.ui.overlay;
         }
@@ -270,7 +275,7 @@ export class GameRenderer extends NativeViewWriter {
         const gauge = screen.getChildByName('StaminaGauge');
         if (gauge) gauge.active = true;
         const controls = screen.getComponent(BattleControls)!;
-        if (this.shoulder) controls.useFineLineHud();
+        controls.prepareEndTurn();
         controls.setStamina(b.stamina, b.maxStamina);
         const members = battleEnemies(b);
         this.opponents = this.shoulder
@@ -298,23 +303,22 @@ export class GameRenderer extends NativeViewWriter {
                     ? say('rageCount', b.rage, RAGE_LIMIT)
                     : say('rageMeter', '●'.repeat(b.rage), '○'.repeat(Math.max(0, RAGE_LIMIT - b.rage)))
                 : '',
-            strength ? say('strength', strength) : '',
+            !this.shoulder && strength ? say('strength', strength) : '',
             fists?.damageBonus ? say('fistDamage', fists.damageBonus) : '',
             fists?.blockBonus ? say('fistBlock', fists.blockBonus) : '',
-            fists?.counters.length ? say('counters', fists.counters.length) : '',
+            !this.shoulder && fists?.counters.length ? say('counters', fists.counters.length) : '',
         ].filter(Boolean).join(' · ');
         const statusLabel = screen.getChildByName('banner-text2');
         if (statusLabel) {
             statusLabel.active = !!status;
         }
-        this.battleLayout.renderOpponents(g,
-            !locked && !this.ui.selectedCard && !b.cardChoice);
+        this.battleLayout.renderCombatants(g,
+            !locked && !this.ui.selectedCard && !b.cardChoice, restoring || this.ui.reduced);
         this.text(screen, {
             'banner/text0': `ENCOUNTER / ROUND ${b.turn}`,
             'banner/text2': status,
             'battle/text2': say('target'),
-            'battle/text3': `${g.health}/${g.maxHealth}`,
-            'battle/text4': String(b.block),
+            ...(!this.shoulder ? { 'battle/text3': `${g.health}/${g.maxHealth}`, 'battle/text4': b.block } : {}),
             'battle/text6': say('lowHealth'),
             'battle/text8': '',
             'drawPile/text0': drawCount,
@@ -345,8 +349,10 @@ export class GameRenderer extends NativeViewWriter {
             });
         }
         screen.getChildByName('TargetGuide')!.active = !!this.ui.selectedCard;
-        for (const progress of screen.getComponentsInChildren(UIProgress))
-            if (progress.key === 'health') progress.setRatio(g.health / g.maxHealth);
+        if (!this.shoulder) {
+            for (const progress of screen.getComponentsInChildren(UIProgress))
+                if (progress.key === 'health') progress.setRatio(g.health / g.maxHealth);
+        }
         this.hand?.refresh(
             g,
             this.ui.selectedCard,
@@ -354,8 +360,7 @@ export class GameRenderer extends NativeViewWriter {
             this.ui.reduced,
             restoring
         );
-        this.button(screen, 'end-turn', calm?.deferred === 'scheduled' ? say('bonusTurn') : say('endTurn'),
-            !locked && !b.cardChoice);
+        this.button(screen, 'end-turn', say('endTurn'), !locked && !b.cardChoice);
         const canReadPiles = !locked && !b.cardChoice;
         this.button(screen, 'draw-pile', say('drawPile'), canReadPiles);
         this.button(screen, 'discard-pile', say('discardPile'), canReadPiles);

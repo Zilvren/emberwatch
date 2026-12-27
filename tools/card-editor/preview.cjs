@@ -102,7 +102,8 @@ function createPreviews(build) {
             throw problem(422, '战斗选项只适用于试打。');
         if (
             partner &&
-            !roster.pairs.some(([first, second]) => first === enemy && second === partner)
+            (roster.enemies[enemy]?.soloOnly || roster.enemies[partner]?.soloOnly ||
+                !roster.pairs.some(([first, second]) => first === enemy && second === partner))
         )
             throw problem(422, '请选择已配置的双怪组合。');
         const id = randomUUID();

@@ -9,7 +9,7 @@ const { nextMapNodes, expeditionRoomId } = from('core/content/ExpeditionMap');
 
 // Start at the node immediately adjacent to the campfire in a real generated extraction expedition.
 function restCheckpoint({ cargo = true, materials = true } = {}) {
-    const seed = 17;
+    const { seed } = require('../../tools/qa/plateau-opening.cjs');
     const fresh = new GameSession(seed);
     assert.ok(fresh.execute({ type: 'start', tier: 'emergency' }).ok);
     const state = fresh.game.exportState();
@@ -75,4 +75,17 @@ function restCheckpoint({ cargo = true, materials = true } = {}) {
     }
     return { before: state, node, disk, key: repo.key, resume, withState };
 }
-module.exports = { restCheckpoint };
+// A second, independent checkpoint for verifying settlement without changing the
+// cargo under test. Entering the rift and extracting still use real commands.
+function beforeRift(state) {
+    const copy = structuredClone(state);
+    const e = copy.extractionMap;
+    const rift = e.map.mainRiftNodeId;
+    const edge = e.map.edges.find(l => l.from === rift || l.to === rift);
+    const near = edge.from === rift ? edge.to : edge.from;
+    e.currentNodeId = near;
+    e.exploredNodeIds = [...new Set([...e.exploredNodeIds, near])];
+    e.revealedSectors = e.map.sectors.map(s => s.id);
+    return { state: copy, rift };
+}
+module.exports = { restCheckpoint, beforeRift };

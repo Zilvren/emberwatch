@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { restCheckpoint } = require('./fixtures/rest-site.cjs');
+const { restCheckpoint, beforeRift } = require('./fixtures/rest-site.cjs');
 const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');
 const ok = result => assert.ok(result.ok, result.message);
 
-test('a rest stop allows repeated healing, crafting and inventory changes before a saved extraction', () => {
+test('legacy healing, crafting and packing persist through campfire departure and later rift settlement', () => {
     const checkpoint = restCheckpoint();
     let session = checkpoint.resume();
     const command = (type, fields) => session.execute({ type, ...fields });
@@ -30,7 +30,19 @@ test('a rest stop allows repeated healing, crafting and inventory changes before
     session.game.health = 49;
     ok(command('rest'));
     assert.equal(session.view.health, 50);
-    ok(command('extract-at-rest'));
+    const packed = session.game.exportState();
+    assert.equal(command('extract-at-rest').ok, false);
+    assert.equal(command('choose-map-exit', {destination:'camp'}).ok, false);
+    assert.deepEqual(session.game.exportState(), packed);
+    ok(command('finish-rest'));
+    session = checkpoint.resume();
+    assert.equal(session.view.phase, 'map');
+    assert.equal(session.view.day, packed.day);
+    assert.deepEqual(session.view.cards, packed.cards);
+    const approach = beforeRift(session.game.exportState());
+    session = checkpoint.withState(approach.state).resume();
+    ok(command('enter-node', {id:approach.rift}));
+    ok(command('choose-map-exit', {destination:'camp'}));
     const returned = session.game.exportState();
     assert.equal(returned.phase, 'shelter');
     assert.equal(returned.day, checkpoint.before.day + 1);
@@ -93,25 +105,19 @@ test('only supplies in the safe box reach the warehouse on defeat, exactly once 
     assert.equal(checkpoint.resume().view.storedSupplies, undefined);
 });
 
-test('an empty bag can leave immediately or continue along the same map without resting', () => {
-    for (const leave of ['finish-rest', 'extract-at-rest']) {
-        const checkpoint = restCheckpoint({ cargo: false });
-        const session = checkpoint.resume();
-        ok(session.execute({ type: 'enter-node', id: checkpoint.node }));
-        ok(session.execute({ type: leave }));
-        const restored = checkpoint.resume().view;
-        assert.equal(restored.health, 5);
-        assert.deepEqual(restored.storedSupplies, { salvage_rope: 2 });
-        if (leave === 'finish-rest') {
-            assert.equal(restored.phase, 'map');
-            assert.ok(restored.visited.includes(checkpoint.node));
-            assert.equal(restored.day, 1);
-        } else {
-            assert.equal(restored.phase, 'shelter');
-            assert.equal(restored.settlement.returnedCards, 0);
-            assert.equal(restored.day, 2);
-        }
-    }
+test('an unused fire permits continuing without resting but never direct extraction', () => {
+    const checkpoint = restCheckpoint({ cargo: false });
+    const session = checkpoint.resume();
+    ok(session.execute({ type: 'enter-node', id: checkpoint.node }));
+    assert.equal(session.execute({ type: 'extract-at-rest' }).ok, false);
+    assert.equal(checkpoint.resume().view.phase, 'rest');
+    ok(session.execute({ type: 'finish-rest' }));
+    const restored = checkpoint.resume().view;
+    assert.equal(restored.health, 5);
+    assert.deepEqual(restored.storedSupplies, { salvage_rope: 2 });
+    assert.equal(restored.phase, 'map');
+    assert.ok(restored.visited.includes(checkpoint.node));
+    assert.equal(restored.day, 1);
 });
 
 test('rest packing persists exact cells and empty gaps, and swaps occupied cells across two full compartments', () => {

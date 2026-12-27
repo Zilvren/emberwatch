@@ -7,7 +7,7 @@
     const requested = query.get('look');
     let look = keys.includes(requested) ? requested : 'threshold';
     const link = () => '?' + new URLSearchParams({
-        seed:'17', save:'off', preview:'encounter', enemy:'s01', partner:'s02', look
+        seed:'17', save:'off', preview:'encounter', enemy:'s04',partner:'s05', look
     });
     history.replaceState(null,'',link());
     const nav = document.createElement('nav');

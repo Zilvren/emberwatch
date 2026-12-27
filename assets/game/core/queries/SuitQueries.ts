@@ -103,16 +103,17 @@ export function payment(b: Battle, card: CombatCard, shot: SuitSnapshot, modifie
 /** Direct power damage bypasses these attack multipliers, but still goes through enemy armor. */
 export function attackValue(
     b: Battle,
-    target: BattleEnemy,
+    target: BattleEnemy | null,
     kind: string,
     base: number,
-    modifiers?: SuitModifiers
+    modifiers?: SuitModifiers,
+    appliesVulnerable = false
 ): number {
     if (!base) return 0;
-    const raw = modifiers?.adjustDamage?.(base, kind, target) ?? base;
+    const raw = target ? modifiers?.adjustDamage?.(base, kind, target) ?? base : base;
     return Math.max(
         0,
-        Math.floor(raw * (activeEffects(b)!.playerWeak ? 0.75 : 1) * (target.vulnerable ? 1.5 : 1))
+        Math.floor(raw * (activeEffects(b)!.playerWeak ? 0.75 : 1) * (target?.vulnerable || appliesVulnerable ? 1.5 : 1))
     );
 }
 
@@ -328,25 +329,23 @@ function onSuitEffect(s: SuitBattleState, d: SuitCard, shot: SuitSnapshot): bool
 export function suitPreview(
     b: Battle,
     card: CombatCard,
-    slot?: number,
+    slot?: number | null,
     modifiers: SuitModifiers = {}
 ): SuitPreview {
     const s = activeEffects(b)!,
         def = suitCard(card.kind)!;
     const enemies = battleEnemies(b);
-    const enemy =
-        (slot === undefined ? undefined : enemies[slot]) ?? enemies.find((e) => e.hp) ?? b;
+    // Card choices can use the rules' default target. An un-aimed hand passes null explicitly.
+    const enemy = slot === null ? null : slot === undefined ? enemies.find((e) => e.hp) ?? b
+        : enemies[slot]?.hp ? enemies[slot] : null;
     const shot = snapshot(b, card, actionType(def), false, modifiers);
     const values = amounts(b, shot);
     const damage = attackValue(b, enemy, card.kind, values.damage, modifiers);
-    const nextEnemy =
-        def.code === '06'
-            ? { ...enemy, vulnerable: (enemy.vulnerable ?? 0) + def.vulnerable }
-            : enemy;
-    let nextDamage = attackValue(b, nextEnemy, card.kind, values.follow);
+    // A follow-up benefits from vulnerability the card itself applies even without an aimed victim.
+    let nextDamage = attackValue(b, enemy, card.kind, values.follow, undefined, def.code === '06' && def.vulnerable > 0);
     let { draw, hits } = values;
     if (def.code === '09' && !s.gamble && s.lit.length === 4 && !s.turn.locked) hits++;
-    if (def.code === '61' && enemy.weak) {
+    if (def.code === '61' && enemy?.weak) {
         hits += enemy.weak;
         nextDamage = attackValue(b, enemy, card.kind, def.boost);
     }

@@ -15,8 +15,6 @@ export interface SuitFaceContext {
     retained?: boolean;
     history?: number;
     colors?: number;
-    targets?: string;
-    areaDamage?: number[];
 }
 
 export interface SuitMark {
@@ -102,7 +100,7 @@ function shortEffect(d: SuitCard, ctx: SuitFaceContext): [string, string] {
             : p && damage !== p.nextDamage
               ? p.totalDamage + ' 伤害 · ' + hits + ' 段'
               : damage + ' × ' + hits + ' 伤害';
-    const area = ctx.areaDamage ? '群伤 ' + ctx.areaDamage.join(' / ') : '全体 ' + damage + ' 伤害';
+    const area = '全体 ' + damage + ' 伤害';
     const guard = '获得 ' + block + ' 格挡',
         draw = '抽 ' + (p?.draw ?? d.draw) + ' 张牌';
     const stopped = ctx.gamble ? '赌局中' : ctx.locked ? '骰面已固定' : '';
@@ -372,10 +370,8 @@ export function suitFace(d: SuitCard, ctx: SuitFaceContext = {}, profession?: Pr
     if (mark.hint) live.push('敌方标记 · ' + mark.hint);
     if (p && (d.type === 'joker' || d.code === '11')) {
         live.push(p.text);
-        if (ctx.targets) live.push(ctx.targets);
     } else if (p && d.type !== 'power') {
-        if (ctx.targets) live.push(ctx.targets);
-        else if (p.totalDamage || p.block || p.draw || d.code === '18')
+        if (p.totalDamage || p.block || p.draw || d.code === '18')
             live.push('当前 · ' + effect);
         if (p.nextBlock) live.push('下回合开始获得 ' + p.nextBlock + ' 格挡。');
         if (p.copies) live.push('本次额外结算 ' + p.copies + ' 次。');

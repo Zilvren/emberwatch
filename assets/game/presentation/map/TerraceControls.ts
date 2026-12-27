@@ -3,6 +3,10 @@ import type { ParchmentMapViewModel as Model } from './ExtractionMapViewModel';
 import { hex, makeLabel, makeNode } from './MapGraphics';
 import { drawReachable, placeGlyph, type Landmark } from './TerraceArt';
 import theme from '../../../config/presentation/terrace.json';
+import { RELIC_CHEST } from '../../core/content/ExpeditionRelics';
+import { phrases } from '../InterfaceText';
+
+const say = phrases('TerraceControls');
 
 const ink = '#f5e8d0',
     gold = '#e5bf85';
@@ -74,7 +78,7 @@ export function terraceControls(
 
 export function terraceLegend(root: Node, model: Model, close: () => void) {
     const w = 536,
-        h = 464;
+        h = 506;
     const dismiss = makeNode(root, 'LegendDismiss', model.designWidth, model.designHeight);
     dismiss.addComponent(Button).transition = Button.Transition.NONE;
     dismiss.on(Button.EventType.CLICK, close);
@@ -92,7 +96,7 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
     const g = panel(panelRoot, w, h);
     makeLabel(panelRoot, 'Title', theme.title + ' · 图例', 25, gold, 300, 46).node.setPosition(
         0,
-        193
+        216
     );
     const glyphs: [Landmark | 'reachable', string][] = [
         ['hero', '当前位置'],
@@ -101,6 +105,7 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
         ['elite', '精英战斗'],
         ['boss', '中心首领'],
         ['chest', '古石匣'],
+        ['relicChest', RELIC_CHEST.title],
         ['campfire', '营火'],
         ['unknown', '未知事件'],
         ['rift', '折光裂隙'],
@@ -110,7 +115,7 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
     ];
     glyphs.forEach(([icon, text], i) => {
         const x = i % 2 ? 43 : -213,
-            y = 138 - Math.floor(i / 2) * 49;
+            y = 161 - Math.floor(i / 2) * 47;
         if (icon === 'reachable') {
             drawReachable(g, x, y, 16);
         } else placeGlyph(panelRoot, icon, x, y, icon === 'hidden' ? 58 : 39, 'Key-' + icon);
@@ -128,7 +133,7 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
     for (const high of [true, false]) {
         const x = high ? -213 : 43;
         const cloud = makeNode(panelRoot, high ? 'RoseMist' : 'BlueMist', 42, 32);
-        cloud.setPosition(x, -156);
+        cloud.setPosition(x, -171);
         const mist = cloud.addComponent(Graphics);
         for (const [x, y, r] of [
             [-11, -1, 8],
@@ -149,15 +154,15 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
             180,
             36,
             Label.HorizontalAlign.LEFT
-        ).node.setPosition(x + 125, -156);
+        ).node.setPosition(x + 125, -171);
     }
     makeLabel(
         panelRoot,
         'Hint',
-        '淡红雾表示高价值区，开门后揭示节点。',
+        say('hint'),
         18,
         '#d4caba',
         490,
         38
-    ).node.setPosition(0, -201);
+    ).node.setPosition(0, -218);
 }

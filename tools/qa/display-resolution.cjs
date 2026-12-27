@@ -147,7 +147,7 @@ async function verify(page, url, highDensity = false) {
     await click('settings');
     await check('1920x1080');
     await shot('restored');
-    await page.goto(url + '/?seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
+    await page.goto(url + '/?seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
     await ready();
     assert.equal((await ui()).phase, 'battle');
     const battle = await state();

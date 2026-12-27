@@ -60,13 +60,14 @@ export type GameReadModel = ReadonlyValue<
         content: GameContent;
     }
 > & {
-    suitPreview(card: Readonly<CombatCard>, target?: number): SuitPreview | undefined;
+    /** null is a hand with no aim. Only a live slot may contribute target-side modifiers. */
+    suitPreview(card: Readonly<CombatCard>, target?: number | null): SuitPreview | undefined;
     cardBlocked(card: Readonly<CombatCard>): string;
     cardConditionState(card: Readonly<CombatCard>): CardConditionState;
     rewardCardBlocked(kind: string): string;
     rewardZone(kind: string): OwnedCard['zone'];
     supplyMoveBlocked(card: Readonly<OwnedCard>, to: OwnedCard['zone']): string;
     supplyDropBlocked(id: string, to: OwnedCard['zone'], slot: number): string;
-    attackDamage(kind: string): number;
+    attackDamage(kind: string, target?: number | null): number;
     cardCost(kind: string, id?: string): number;
 };

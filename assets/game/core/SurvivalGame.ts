@@ -13,9 +13,8 @@ import {
     SAFE_BOX_ZONE,
 } from './RulesTypes';
 import { CardKind } from './content/CardCatalog';
-import { campfireBlocked, type CampfireAction } from './queries/CampfireActions';
 import { upgradedKind } from './content/SuitCards';
-import { expeditionStamina, isSuitScenario } from './content/SuitExpedition';
+import { isSuitScenario } from './content/SuitExpedition';
 import { GameContent, createGameContent, professionContent } from './content/ContentRegistry';
 import { DEFAULT_PROFESSION, isProfession, type Profession } from './content/Professions';
 import {
@@ -301,6 +300,9 @@ export class SurvivalGame {
     breachGate(edgeId: string): ActionResult {
         return this.explorationRules.breachGate(edgeId);
     }
+    chooseRelic(id: string): ActionResult {
+        return this.explorationRules.chooseRelic(id);
+    }
     chooseMapExit(destination: 'continue' | 'camp'): ActionResult {
         return this.explorationRules.chooseMapExit(destination);
     }
@@ -322,14 +324,16 @@ export class SurvivalGame {
     resolveCombatChoice(id: string | null): ActionResult {
         return this.combatRules.resolveChoice(id);
     }
-    suitPreview(card: Readonly<CombatCard>, target?: number) {
+    suitPreview(card: Readonly<CombatCard>, target?: number | null) {
         return this.combatRules.suitPreview(card, target);
     }
     cardCost(kind: CardKind, id?: string): number {
         return this.combatRules.cardCost(kind, id);
     }
-    attackDamage(kind: CardKind): number {
-        return this.combatRules.attackDamage(kind);
+    attackDamage(kind: CardKind, target?: number | null): number {
+        if (target === undefined) return this.combatRules.attackDamage(kind);
+        const member = target === null ? undefined : target === 0 ? this.battle : this.battle?.companions?.[target - 1];
+        return this.combatRules.attackDamage(kind, true, member?.hp ? member : null);
     }
     get strength(): number {
         return this.combatRules.strength;
@@ -371,28 +375,25 @@ export class SurvivalGame {
     sortSupplies(order: SupplySort): ActionResult {
         return this.inventoryRules.sortSupplies(order);
     }
-    useCampfire(action: CampfireAction, id: string): ActionResult {
+    useCampfire(action: 'upgrade', id: string): ActionResult {
         const map = this.extractionMap;
         if (!isSuitScenario(this.scenario) || this.phase !== 'rest' || !map?.activeNode)
-            return this.feedback.result(false, '只能在新的营火处整理牌组。');
-        if (map.restAction) return this.feedback.result(false, '这处营火已经使用过了。');
-        const reason = campfireBlocked(this.cards, action, id, expeditionStamina(this.entryTier, true), this.content.cards);
-        if (reason) return this.feedback.result(false, reason);
-        const index = this.cards.findIndex(card => card.id === id);
-        const card = this.cards[index], name = this.content.cards[card.kind].name;
-        if (action === 'upgrade') card.kind = upgradedKind(card.kind)!;
-        else this.cards.splice(index, 1);
-        map.restAction = action;
-        return this.feedback.result(true, (action === 'upgrade' ? '已升级「' : '已移除「') + name + '」。');
+            return this.feedback.result(false, say('fireOnly'));
+        if (map.restAction) return this.feedback.result(false, say('fireSpent'));
+        const card = this.cards.find(item => item.id === id);
+        const next = card && upgradedKind(card.kind);
+        if (action !== 'upgrade' || !card || !next)
+            return this.feedback.result(false, say('invalidUpgrade'));
+        const name = this.content.cards[card.kind].name;
+        card.kind = next;
+        map.restAction = 'upgrade';
+        return this.feedback.result(true, say('upgraded', name));
     }
     finishRest(): ActionResult {
         return this.explorationRules.finishRest();
     }
     rest(): ActionResult {
         return this.explorationRules.rest();
-    }
-    extractAtRest(): ActionResult {
-        return this.shelterRules.extractAtRest();
     }
     advanceTime(seconds: number): void {
         return this.explorationRules.advanceTime(seconds);

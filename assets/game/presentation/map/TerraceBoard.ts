@@ -16,6 +16,17 @@ import theme from '../../../config/presentation/terrace.json';
 
 const { size, radius, offsetHero, risk, clearedAlpha } = theme.landmarks;
 
+export function drawSupplyHint(parent: Node, x: number, y: number, range: string) {
+    const tag = makeNode(parent, 'SurveySupplies', 58, 22);
+    tag.setPosition(x, y - 34);
+    const bg = tag.addComponent(Graphics);
+    bg.fillColor = hex(risk.background, 222);
+    bg.roundRect(-29, -11, 58, 22, 5);
+    bg.fill();
+    const label = makeLabel(tag, 'Range', '+' + range, 60, '#FFE2A2', 222, 82);
+    label.node.setScale(0.25, 0.25, 1);
+}
+
 function trail(g: Graphics, e: Edge) {
     const styles = theme.routes;
     const style = e.next ? styles.next : e.state === 'gate' ? styles.revealed : styles[e.state];
@@ -160,7 +171,7 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
         extent = size[kind]
     ) => {
         const alpha = faded ? clearedAlpha : 255;
-        const base = kind === 'chest' ? 0.27 : 0.36;
+        const base = kind === 'chest' || kind === 'relicChest' ? 0.27 : 0.36;
         groundLight(
             ground,
             'contact',
@@ -172,6 +183,7 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
         );
         if (!faded) {
             if (kind === 'campfire') groundLight(ground, 'ember', x, y - 5, 86, 61);
+            if (kind === 'relicChest') groundLight(ground, 'moon', x, y, 80, 60);
             if (kind === 'hero' || kind === 'rift')
                 groundLight(ground, 'ice', x, y - 3, extent * 1.57, extent * 1.37);
             if (kind === 'boss' || available)
@@ -184,7 +196,7 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
                     : radius.normal;
             drawReachable(focus, x, y, r);
         }
-        placeGlyph(sprites, kind, x, y, extent, name, alpha);
+        placeGlyph(sprites, faded && kind === 'relicChest' ? 'openedChest' : kind, x, y, extent, name, alpha);
     };
     for (const n of m.nodes) {
         const { x, y, role } = n;
@@ -196,6 +208,7 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
         if (!n.current || landmark) {
             draw(role, 'node-' + n.id, x, y, n.reachable, n.cleared && !landmark);
         }
+        if (n.supplyHint) drawSupplyHint(tags, x, y, n.supplyHint);
         if (n.current) {
             // Keep the destination visible when standing at the boss or a rift.
             const px = x + (landmark ? size[role] * offsetHero.x : 0);

@@ -1,10 +1,14 @@
-import { placement, priorities, dialogues } from './distribution.js';
+import { placement, priorities, dialogues, parameter } from './distribution.js';
+import { chestCounts } from '/shared/extraction-map.js';
 import { mapPreview, mapIcon } from './terrace.js';
+import { renderedLine } from './value-fields.js';
+import { relicActive } from '/shared/world-text.js';
 import { ui, work, copy, mutate, put } from './workshop.js';
 import {
     $,
     esc,
     icon,
+    sprite,
     btn,
     action,
     note,
@@ -105,12 +109,10 @@ export function campPage() {
             ${note('任务触发由游戏规则控制。完成记录跨天保留，已领取的任务不会重复发奖。')}</div>`);
             const skill = tab === 'skills';
             const id = skill ? row.id : key;
-            const frame = (
-                skill
-                    ? ['footing', 'guard', 'initiative']
-                    : ['survey_map', 'salvage_magnet', 'keeper_watch']
-            ).indexOf(skill ? id : work.data.artwork.relicFrames[id]);
-            return primary(`<div class="object-plate"><span class="camp-object ${skill ? 'skill' : 'relic'}" style="--x:${frame * 50}%"></span><code>${esc(id)}</code></div>
+            const picture = skill
+                ? `<span class="camp-object skill" style="--x:${['footing','guard','initiative'].indexOf(id) * 50}%"></span>`
+                : sprite('relics', work.data.artwork.relicFrames[id]);
+            return primary(`<div class="object-plate">${picture}<code>${esc(id)}</code></div>
             <div class="stack">${textField('名称', p + 'name', { max: 28 })}
             ${
                 skill
@@ -140,7 +142,7 @@ export function campPage() {
                               ? num('搜刮额外获得', p + 'bonusSupplies', 0, 100000, { full: true })
                               : key === 'keeper_watch'
                                 ? toggle('首回合首张技能免费', p + 'freeSkill')
-                                : note('探索效果由遗物规则控制。')
+                                : toggle('显示相邻搜刮物资', p + 'revealSupplies')
                       )
             }
             ${textField('效果说明', p + 'effect', { rows: 3 })}
@@ -160,7 +162,7 @@ export function campPage() {
                             ? '遗物机制由游戏执行，价格、库存、磁石加成与文案在此修改。'
                             : '日志由玩家主动打开。'
                   )
-        }</div>
+        }${tab === 'relics' ? link('宝箱投放与效果', 'extraction', 'extraction.relicChest.title') : ''}</div>
     </div></section>`;
 }
 function tierMeter(tier) {
@@ -372,6 +374,31 @@ export function chapterPage() {
     </section>`;
 }
 
+function relicChestControls() {
+    const { pool, items } = layout().relicChest;
+    const entries = { ...items, ...camp().relics };
+    const eligible = id => Object.hasOwn(items, id) || (Object.hasOwn(camp().relics,id) && relicActive(entries[id]));
+    return `<div class="stack relic-pool">
+        <div class="section-head">${mapIcon('relicChest')}${textField('宝箱名称', 'extraction.relicChest.title', {max:8})}${mapIcon('openedChest')}</div>
+        ${note('每层 ' + chestCounts(layout().config).relicChest + ' 个遗物宝箱，每箱三选一。优先抽取未持有的遗物，持续至本趟结束。新遗物不足时用可叠加遗物补足，请至少启用三件可叠加遗物。')}
+        ${link('调整宝箱占比','extraction','extraction.config.relicChestPercent')}
+        <div class="inline">${link('遗物插画', 'artwork', 'artwork.relicFrames.survey_map')}${link('宝箱切片', 'artwork', 'chest-art')}</div>
+        <div class="section-head"><h2>宝箱遗物池</h2><small>${pool.filter(eligible).length} / ${Object.keys(entries).length} 件</small></div>
+        ${Object.entries(entries).map(([id, row]) => {
+            const p = 'extraction.relicChest.items.' + id + '.';
+            const field = Object.hasOwn(items, id);
+            const active = eligible(id);
+            return `<div class="relic-editor stack" data-relic="${esc(id)}">
+                <div class="relic-preview">${sprite('relics',work.data.artwork.relicFrames[id])}
+                    ${toggle(row.name,'@relic-pool.' + id,{ value:pool.includes(id),hint:field?'可叠加':active?'商店共用':'商店效果已停用，不会抽取' })}
+                </div>
+                ${field
+                    ? grid(textField('名称',p+'name',{max:9}),num('每件数值',p+'amount',1,99)) + textField('效果说明',p+'effect',{rows:2})
+                    : note(esc(renderedLine('camp.relics.' + id + '.effect'))) + link('修改商店遗物','camp','camp.relics.'+id+'.name')}
+            </div>`;
+        }).join('')}
+    </div>`;
+}
 function mapControls() {
     const p = 'extraction.config.';
     const roomType = {
@@ -384,6 +411,7 @@ function mapControls() {
         elite: 'battle',
     };
     if (ui.mapTab === 'placement') return placement();
+    if (ui.mapTab === 'relicChest') return relicChestControls();
     if (ui.mapTab === 'config')
         return `<div class="stack">
         ${num('节点总数', p + 'totalNodes', 48, 72, { meta: '48 – 72' })}
@@ -391,9 +419,12 @@ function mapControls() {
             num('首领最少分支', p + 'bossDegreeMin', 3, 4),
             num('首领最多分支', p + 'bossDegreeMax', 3, 4),
             num('额外裂隙', p + 'extraRiftCount', 1, 2),
-            num('营火预算', p + 'campfireBudget', 1, 8)
+            num('营火预算', p + 'campfireBudget', 1, 8),
+            parameter(p + 'chestPercent'),
+            parameter(p + 'relicChestPercent')
         )}
-        ${note('包含一个主裂隙。营火受可用区域限制，实际数量可能小于预算。')}
+        ${note('两类宝箱按整层节点数分别四舍五入，空出的位置转为普通战斗。第一只遗物宝箱优先放在起始分支内圈，其余按沿途战斗场次分散投放，优先为高危外圈留一箱。')}
+        ${note('每层含一个主裂隙。内圈相邻区域由石门直接相连。营火优先分散在低危区支路尽头，数量受可用区域限制，踏入后须恢复或升级才能继续。')}
         ${sect(
             '预览设置',
             `<div class="stack"><div class="seed-controls">
@@ -432,6 +463,7 @@ export function mapPage() {
             ${tabs('mapTab', [
                 ['config', '生成参数'],
                 ['rooms', '特殊节点'],
+                ['relicChest', '遗物宝箱'],
                 ['battles', '房间池'],
                 ['placement', '投放与分支'],
             ])}
@@ -452,6 +484,12 @@ function blankRoom(type, title) {
     return { type, title, icon: 'scavenge', cost: 0, supplies: [1, 2], cardReward: 'random' };
 }
 export function worldEdit(key, value) {
+    if (key.startsWith('@relic-pool.')) {
+        const id = key.split('.')[1];
+        const { pool } = layout().relicChest;
+        layout().relicChest.pool = value ? [...new Set([...pool, id])] : pool.filter(k => k !== id);
+        return;
+    }
     if (key === '@mapStage') {
         ui.mapStage = value;
         if (value !== 1 && ui.mapMode === 'regions') ui.mapMode = 'all';

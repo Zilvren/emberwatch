@@ -135,7 +135,7 @@ async function capture(directory,variants,artKey,{
         for(const file of files)await page.route('**/pilot/'+file+'.png',r=>r.fulfill({
             path:path.join(artDirectory,file+'.png'),contentType:'image/png'
         }));
-        await page.goto('http://127.0.0.1:'+server.address().port+'/?seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
+        await page.goto('http://127.0.0.1:'+server.address().port+'/?seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
         await page.waitForFunction(()=>{
             const s=window.__emberUI?.snapshot();
             return s?.ready&&s.phase==='battle'&&!s.busy&&!s.handMotion?.dealing;

@@ -255,20 +255,6 @@ function battleControls(g) {
     face(g,digits,53);
     component(g,digits,'cc.Label')._string='—';
     const piles = [paintedPile(g,'drawPile'), paintedPile(g,'discardPile')];
-    const end = named(g,'end-turn'), style = component(g,end,N.script('ButtonPresentation'));
-    place(g,end,640,-228,190,64);
-    g.graph[end]._lscale=N.vec(.74,.74,1);
-    const surface = style.surface.__id__;
-    place(g,surface,0,0,190,64);
-    place(g,g.graph[style.focusRing.__id__].node.__id__,0,0,198,72);
-    const caption = g.graph[style.caption.__id__];
-    const relief = sprite(g,surface,'TurnPlaque',null,0,0,172,48);
-    before(g,surface,relief,caption.node.__id__);
-    style.paintedSurface = N.ref(g.graph.indexOf(component(g,relief,'cc.Sprite')));
-    style.transparentSurface = true;
-    place(g,caption.node.__id__,0,0,130,44);
-    Object.assign(caption,{_string:'结束回合', _fontSize:24,_lineHeight:30,_enableWrapText:false,
-        _color:N.color('f4ebd9'),_isBold:true,_enableOutline:false});
     const type = N.script('BattleControls');
     const controls = component(g,g.root,type) ?? g.graph[g.component(g.root,type)];
     Object.assign(controls, {
@@ -276,12 +262,33 @@ function battleControls(g) {
         pilePaper: N.asset(N.uuid('assets/ashen-labyrinth/interface/pile-bluestone.png') + '@f9941','cc.SpriteFrame'),
         staminaFill: N.ref(g.graph.indexOf(component(g,fill,'cc.Sprite'))),
         stamina: N.ref(g.graph.indexOf(component(g,digits,'cc.Label'))),
-        endTurn: N.ref(g.graph.indexOf(style)),
         piles,
     });
+    endTurnButton(g);
     const hand = named(g,'Hand');
     g.graph[hand]._lpos=N.vec(-12.5,-450);
     const { spacing, fanCurve, fanAngle, hoverLift, hoverScale } = N.read('assets/config/presentation/motion.json').cards;
     Object.assign(component(g,hand,N.script('HandPresentation')), {spacing, fanCurve, fanAngle, hoverLift, hoverScale});
 }
-module.exports = {crest,navigation,tablet,tabletScrim,inventoryTablets,roundLabel,emptyBag,battle,battleControls};
+function endTurnButton(g) {
+    const end = named(g,'end-turn'), style = component(g,end,N.script('ButtonPresentation'));
+    const controls = component(g,g.root,N.script('BattleControls'));
+    const [, , width, height] = N.read('assets/config/presentation/battle-hud.json').frames.turn;
+    const surface = style.surface.__id__, caption = g.graph[style.caption.__id__];
+    place(g,surface,0,0,190,64);
+    place(g,g.graph[style.focusRing.__id__].node.__id__,0,0,198,72);
+    const relief = sprite(g,surface,'TurnPlaque',null,0,0,width,height);
+    before(g,surface,relief,caption.node.__id__);
+    const gleam = sprite(g,relief,'TurnGleam',null,0,0,width,height);
+    // SRC_ALPHA, ONE. Use the native additive blend only while hovering or focused.
+    component(g,gleam,'cc.Sprite')._dstBlendFactor=1;
+    g.graph[gleam]._active=false;
+    style.paintedSurface = N.ref(g.graph.indexOf(component(g,relief,'cc.Sprite')));
+    style.transparentSurface = true;
+    place(g,caption.node.__id__,0,0,130,44);
+    Object.assign(caption,{_string:'结束回合', _fontSize:24,_lineHeight:30,_enableWrapText:false,
+        _color:N.color('f4ebd9'),_isBold:true,_enableOutline:false});
+    controls.endTurn = N.ref(g.graph.indexOf(style));
+    controls.endTurnGleam = N.ref(g.graph.indexOf(component(g,gleam,'cc.Sprite')));
+}
+module.exports = {crest,navigation,tablet,tabletScrim,inventoryTablets,roundLabel,emptyBag,battle,battleControls,endTurnButton};

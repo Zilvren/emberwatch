@@ -27,6 +27,10 @@ function exampleValues() {
         recovery,
     } = t['suit-expedition'];
     const monster = t['suit-enemies'].enemies[ui.suitMonster];
+    const rosterTraits=t['suit-traits'].traits;
+    const currentTrait=rosterTraits[ui.suitMonster];
+    const basicAttack = monster?.cycle.find((a) => typeof a === 'number');
+    const repeatedAttack = monster?.cycle.find(Array.isArray);
     const total = deckCount();
     const selectedRoom = t.chapter.nodes[ui.room];
     const room = (type) =>
@@ -112,7 +116,7 @@ function exampleValues() {
         }[key];
     }
     const defs = {
-        SurvivalGame: { taskDone: [task.title, task.rewardSupplies] },
+        SurvivalGame: { taskDone: [task.title, task.rewardSupplies], upgraded: [t['four-suit-cards'][0].name] },
         FistCombat: {
             needPair: [moveNames(byId, fist.stance)],
             missingHook: [fetchNames(byId, fist.fetch)],
@@ -162,10 +166,26 @@ function exampleValues() {
             price: [relic.price, '×' + relic.initialStock],
             supplies: [initialSupplies],
         },
+        RelicChestPanel: {
+            take: [relic.name],
+            counted: [Object.values(t.extraction.relicChest.items)[0].name, 2],
+            stack: [1, 2],
+        },
         ExplorationRules: {
+            pickedRelic: [relic.name],
             fee: [room('scavenge')?.cost, initialSupplies],
             enter: [selectedRoom?.title],
             healed: [recovery],
+        },
+        CampfireMenu: {
+            choice: [initialDay],
+            upgradeOnly: [initialDay],
+            healOnly: [initialDay],
+            restOnly: [initialDay],
+            healed: [initialDay],
+            upgraded: [initialDay],
+            rested: [initialDay],
+            healTitle: [recovery],
         },
         GameRenderer: {
             staminaHint: [tier.stamina],
@@ -181,11 +201,33 @@ function exampleValues() {
             enemyTurn: [monster?.title],
         },
         EnemyIntent: {
+            namedAttack: [monster?.title],
+            cueNext: [currentTrait?.ability],
+            cueGuard: [rosterTraits.e01.relief],
+            cueEdge: [rosterTraits.e04.relief],
+            cueWhite: [rosterTraits.b12.relief],
+            cueAttack: [rosterTraits.b12.relief],
+            cueOther: [rosterTraits.b12.relief],
+            cueSaved: [currentTrait?.relief],
+            chargeArmor: [currentTrait?.cover??currentTrait?.shell],
+            selfWound: [currentTrait?.backlash??currentTrait?.recoil??currentTrait?.burn],
+            nextMove: [monster?.moves?.[1]],
+            bossMove: [undefined,monster?.moves?.[0]],
+            chainReady: [rosterTraits.e03.shell],
+            gateLeft: [rosterTraits.b01.gate1],
+            heatLevel: [rosterTraits.e07.heatCap],
+            boneLeft: [rosterTraits.e11.bones],
+            pawnCharge: [rosterTraits.b12.step],
+            single: [basicAttack],
+            repeat: [repeatedAttack?.[1], repeatedAttack?.[0]],
             charged: [
                 monster
                     ? Math.max(...monster.cycle.map((v) => (Array.isArray(v) ? v[0] * v[1] : v)))
                     : undefined,
             ],
+        },
+        BattleVitals: {
+            vulnerableTip: [t['suit-expedition'].vulnerablePercent - 100],
         },
         ShelterRules: {
             learned: [skill.name],

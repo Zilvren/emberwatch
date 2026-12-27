@@ -69,11 +69,11 @@ function checkFields(tables, check) {
         'version enemies earlyThreshold early late elite boss weights initialSteps'
     );
     rows(encounters?.enemies, 'encounters.enemies', 'title actorId rewardSupplies rewardChoices');
-    fields(extraction, 'extraction', 'version config battleRooms rooms placement legacy');
+    fields(extraction, 'extraction', 'version config battleRooms rooms relicChest placement legacy');
     fields(
         extraction?.config,
         'extraction.config',
-        'totalNodes bossDegreeMin bossDegreeMax extraRiftCount campfireBudget'
+        'totalNodes bossDegreeMin bossDegreeMax extraRiftCount campfireBudget chestPercent relicChestPercent'
     );
     fields(extraction?.rooms, 'extraction.rooms', 'boss elite campfire chest unknown start rift');
     fields(
@@ -152,7 +152,7 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
         cards,
         enemies,
     }))
-        check(data?.version === (name === 'extraction' ? 2 : 1), name + '.version');
+        check(data?.version === (name === 'extraction' ? 4 : 1), name + '.version');
     attempt('工坊', () => validateAuthored(tables, assets, check));
     const proposed = tableNames.map((name) => [files[name], structuredClone(tables[name])]);
     const load = createLoader(new Map([...proposed, ...bindings]));
@@ -184,6 +184,8 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
         );
         for (const [id, item] of Object.entries(camp.relics))
             verify('camp.relics.' + id + '.effect', item.effect, relicValues(item));
+        for (const [id, item] of Object.entries(extraction.relicChest.items))
+            verify('extraction.relicChest.items.' + id + '.effect', item.effect, { amount: item.amount }, false, 36);
         for (const [id, row] of Object.entries(camp.tasks))
             verify('camp.tasks.' + id + '.instruction', row.instruction, {
                 ...gameValues,
@@ -437,12 +439,25 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
             return check(false, 'extraction.config.totalNodes · 节点数应为 48～72');
         if (extraction.config.bossDegreeMin > extraction.config.bossDegreeMax)
             return check(false, 'extraction.config.bossDegreeMin · 首领最少分支不能超过最多分支');
-        const map = core('ExtractionMap').generateExtractionMap(17, extraction.config);
-        check(
-            map.nodes.length === extraction.config.totalNodes &&
-                map.edges.length === map.nodes.length - 1,
-            'extraction.tree'
-        );
+        const { generateExtractionMap, chestCounts } = core('ExtractionMap');
+        const expected = chestCounts(extraction.config);
+        for (const degree of [3, 4]) {
+            if (degree < extraction.config.bossDegreeMin || degree > extraction.config.bossDegreeMax) continue;
+            const config = { ...extraction.config, bossDegreeMin: degree, bossDegreeMax: degree };
+            const map = generateExtractionMap(17, config, extraction.placement);
+            check(
+                map.nodes.length === config.totalNodes &&
+                    map.edges.length === map.nodes.length - 1 + degree &&
+                    map.edges.filter(edge => edge.innerLink).length === degree &&
+                    map.nodes.filter(node => node.role === 'chest').length === expected.chest &&
+                    map.nodes.filter(node => node.role === 'relicChest').length === expected.relicChest,
+                'extraction · 内圈通路或宝箱数量错误'
+            );
+        }
+        const { offerRelics, RELIC_CHEST_CHOICES } = core('ExpeditionRelics');
+        const held = Object.fromEntries(extraction.relicChest.pool.map(id => [id, 1]));
+        check(offerRelics(17, undefined, held, 'b0-n1').length === RELIC_CHEST_CHOICES,
+            'extraction.relicChest.pool · 遗物池无法完成三选一');
     });
     attempt('limits', () => {
         const { combat, inventory } = limits;

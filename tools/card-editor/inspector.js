@@ -20,10 +20,34 @@ import {
     disabled,
 } from './forms.js';
 import { ownerOptions, isOwnerPath, isCustomSuitPath, suitOptions } from './card-ownership.js';
-import { worldLabels } from './current-world.js';
+import { editPair } from './encounter-data.mjs';
+import { fieldsForTrait } from './monster-patterns.js';
+import { worldLabels, lineupChoices, soloControl } from './current-world.js';
+import { vitalFields } from './vitals-fields.mjs';
 
 const labels = {
     ...worldLabels,
+    ...Object.fromEntries(vitalFields.map(([key, title]) => [key, title])),
+    vitals: '生命条与状态',
+    vitalShade: '生命数字衬影',
+    vitalNumber: '当前生命数字',
+    vitalMax: '最大生命数字',
+    vitalName: '敌人名称颜色',
+    vitalGuard: '护盾数字颜色',
+    vitalStack: '状态层数颜色',
+    vitalLow: '低生命提醒',
+    vitalShadow: '生命文字阴影',
+    vitalAlert: '低生命数字',
+    vitalStroke: '生命文字描边',
+    vitalFlash: '命中初亮色',
+    vitalTrail: '血条残影色',
+    vitalHit: '受击伤害数字',
+    vitalBreak: '击穿护甲时的伤害数字',
+    vitalHitInk: '伤害描边',
+    strikeRim: '刀光暗缘',
+    strikeEdge: '刀光刃边',
+    strikeIvory: '象牙刀光',
+    strikeCore: '刀光亮芯',
     magician: '魔术师',
     warrior: '战士',
     actorId: '临时形象',
@@ -61,7 +85,7 @@ const labels = {
     deepBosses: '深层首领',
     enemies: '怪物',
     traits: '怪物机制',
-    sealedSquares: '封格序列',
+    formations: '双怪整场数值',
     planes: '远景图层',
     still: '固定层',
     terrain: '地形',
@@ -134,6 +158,9 @@ const labels = {
     entryTiers: '入场档位',
     skills: '技能',
     relics: '遗物',
+    relicChest: '遗物宝箱',
+    relicSheet: '宝箱图集',
+    openedChest: '已开启的宝箱',
     tasks: '任务',
     dialogue: '对话',
     layers: '组件色板',
@@ -229,6 +256,24 @@ function control(path) {
     const original = at(path, work.base);
     const label = valueLabel(path);
     const opt = { readonly: !editable(path), full: true };
+    if(path==='suit-enemies.deepHealthBonus'||path==='suit-traits.phaseTurns')
+        return num(label,path,path.endsWith('phaseTurns')?1:0,1000,{...opt,plain:true});
+    const trait=/^suit-traits\.traits\.([seb]\d+)\.([a-zA-Z0-9]+)$/.exec(path);
+    if(trait&&typeof value==='number')return fieldsForTrait(trait[1],trait[2],{...opt,plain:true});
+    const solo = /^suit-enemies\.enemies\.(s\d+)\.soloOnly$/.exec(path);
+    if (solo) return soloControl(solo[1], opt);
+    const pair = /^suit-enemies\.pairs\.(\d+)\.([01])$/.exec(path);
+    if (pair) {
+        const other = work.data['suit-enemies'].pairs[pair[1]][1 - Number(pair[2])];
+        return select(label, path, lineupChoices('pairs', other), opt);
+    }
+    if (path.startsWith('extraction.relicChest.pool.') || path.startsWith('artwork.relicFrames.')) {
+        const entries = { ...work.data.camp.relics, ...work.data.extraction.relicChest.items };
+        const ids = path.startsWith('artwork.')
+            ? Object.keys(ui.authoring.atlas.relics.frames)
+            : Object.keys(entries);
+        return select(label, path, ids.map(id => [id, entries[id]?.name || id]), opt);
+    }
     if (isOwnerPath(path)) return select('所属职业', path, ownerOptions(), opt);
     if (isCustomSuitPath(path))
         return select('花色', path, suitOptions, { ...opt, value: value ?? 'neutral' });
@@ -311,7 +356,7 @@ function fields() {
         (visible
             .map(
                 (p) =>
-                    `<div class="path-row"><div><code>${esc(p)}</code>${item('undo', '还原字段', `data-action="inspect-reset" data-key="${esc(p)}" ${disabled(!editable(p) || at(p) === at(p, work.base))}`)}</div>${control(p)}</div>`
+                    `<div class="path-row"><div><code>${esc(p)}</code>${item('undo', '还原字段', `data-action="inspect-reset" data-key="${esc(p)}" ${disabled(!editable(p) || at(p,work.base)===undefined || at(p) === at(p, work.base))}`)}</div>${control(p)}</div>`
             )
             .join('') || empty('没有符合条件的字段'))
     );
@@ -354,7 +399,7 @@ export function inspectorEdit(path, value) {
         ui.configQuery = '';
         ui.fieldOffset = 0;
     } else if (path === 'camp-presentation.magician.background') put(path, value || null);
-    else if (!editable(path)) return true;
+    else if (!editable(path)||editPair(path,value,work.data,work.base)) return true;
     else return false;
     return true;
 }
@@ -367,14 +412,17 @@ export function refreshInspector(input) {
         const reset = input
             .closest('.path-row')
             ?.querySelector('button[data-action="inspect-reset"]');
-        if (reset) reset.disabled = at(path) === at(path, work.base);
+        if (reset) reset.disabled = at(path,work.base)===undefined || at(path) === at(path, work.base);
     }
 }
 export function inspectorAction(act, key) {
     if (act === 'inspect-table') selectConfig(key);
     if (act === 'inspect-offset') ui.fieldOffset += Number(key);
     if (act === 'inspect-reset' && editable(key))
-        mutate('还原字段', () => put(key, copy(at(key, work.base))));
+        mutate('还原字段', () => {
+            const original=copy(at(key,work.base));
+            if(!editPair(key,original,work.data,work.base))put(key,original);
+        });
     return true;
 }
 export function inspectorSearch() {

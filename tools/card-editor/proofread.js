@@ -47,8 +47,8 @@ function bindings(data) {
     });
     for (const [id, trait] of Object.entries(data['suit-traits'].traits))
         local(
-            data['suit-enemies'].enemies[id].title,
-            '怪物机制',
+            data['suit-enemies'].enemies[id].title + ' · ' + trait.ability,
+            '怪物能力',
             'suit-traits.traits.' + id + '.rule',
             trait.rule,
             trait,
@@ -87,6 +87,10 @@ function bindings(data) {
     );
     for (const [id, r] of Object.entries(data.camp.relics))
         add(r, 'effect', 'camp.relics.' + id, r.name, '遗物', 'camp', 'relics');
+    for (const [id, r] of Object.entries(data.extraction.relicChest.items)) {
+        const key = 'extraction.relicChest.items.' + id;
+        add(r, 'effect', key, r.name, '遗物宝箱', 'extraction', key + '.effect');
+    }
     for (const [id, r] of Object.entries(data.camp.tasks))
         add(r, 'instruction', 'camp.tasks.' + id, r.title, '任务', 'camp', 'tasks');
     data.camp.dialogue.forEach((r, i) => {

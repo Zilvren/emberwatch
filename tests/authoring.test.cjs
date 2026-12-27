@@ -283,6 +283,10 @@ test('map generation and save validation agree across sparse and dense placement
                         extraRiftCount: seed % 2 ? 1 : 2,
                     };
                     const map = generateExtractionMap(seed, config, placement);
+                    for (const [role, percent] of [['chest', map.config.chestPercent], ['relicChest', map.config.relicChestPercent]]) {
+                        assert.equal(map.nodes.filter(n => n.role === role).length, Math.round(totalNodes * percent / 100));
+                    }
+                    assert.equal(map.edges.filter(e=>e.innerLink).length,degree);
                     assert.equal(
                         map.nodes.filter((n) => n.role === 'rift').length,
                         1 + config.extraRiftCount
@@ -337,6 +341,23 @@ test('non-painted controls require a real atlas frame and UI pagination stays wi
         ['motion.cards.dragInertia', -1],
         ['motion.cards.dragRebound', 31],
         ['motion.cards.dragReturnTime', -0.1],
+        ['motion.vitals.hitGap', 0],
+        ['motion.vitals.shatterTime', -0.2],
+        ['motion.vitals.comboLimit', 0.19],
+        ['motion.numbers.number', 0],
+        ['motion.numbers.life', 0.17],
+        ['motion.numbers.inTime', 0.15],
+        ['motion.status.slide', 0],
+        ['motion.status.exit', -0.1],
+        ['motion.status.trigger', 0],
+        ['motion.status.split', 6],
+        ['motion.status.angle', 29],
+        ['motion.strike.width', 0],
+        ['motion.strike.tailStart', 0.014],
+        ['motion.strike.life', 0.075],
+        ['motion.strike.maxSize', 120],
+        ['motion.strike.centerRadius', 0],
+        ['motion.strike.centerRadius', 0.15],
         ['motion.cards.handFullScale', 1.1],
         ['motion.cards.handSingleScale', 0.7],
         ['theme.pages.shop', 0],

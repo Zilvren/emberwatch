@@ -8,7 +8,7 @@ const { FOUR_SUIT_SCENARIO } = core('content/GameScenario');
 const { SUIT_ENEMIES } = core('content/SuitEnemies');
 const { SuitBattleFlow } = core('systems/SuitBattleFlow');
 const { spawnFormation } = core('systems/EnemyTurn');
-const { encounterCardHint, validateEncounter } = core('queries/EncounterQueries');
+const { encounterAbility, encounterCardHint, encounterIntent, forecastAttacks, validateEncounter } = core('queries/EncounterQueries');
 const { encounterHitCount } = core('queries/EncounterPlan');
 const { intentDamage } = core('queries/BattleQueries');
 const { Random } = core('Random');
@@ -129,6 +129,77 @@ test('normal draw does not ring the bell, delayed draws and natural wheel draws 
     }
 });
 
+test('inspecting a solo scout never spends a card, block, health or a random roll', () => {
+    const g = preview('s02');
+    const state = g.exportState();
+    const [open] = forecastAttacks(g.battle);
+    assert.equal(open.total, 4);
+    assert.equal(open.loss, 4);
+    assert.equal(open.label, '4');
+    assert.equal(open.count, 2);
+    assert.equal(encounterIntent(g.battle), '攻击 4');
+    assert.equal(encounterAbility(g.battle), '试胆');
+    assert.deepEqual(g.exportState(), state);
+    const card = g.battle.hand.find((c) => c.kind === 'suit_b2');
+    assert.ok(g.play(card.id).ok);
+    const [guarded] = forecastAttacks(g.battle);
+    assert.equal(guarded.total, 3);
+    assert.equal(guarded.loss, 0);
+    assert.equal(guarded.label, '3');
+    assert.equal(guarded.count, 1);
+    assert.equal(encounterIntent(g.battle), '攻击 3');
+    const hp = g.health;
+    assert.ok(g.endTurn().ok);
+    assert.equal(g.health, hp);
+});
+
+test('forecast follows each actual hit through vulnerability, reduction, prevention and block', () => {
+    for (const [block, preventHits, reduction, vulnerable] of [
+        [5, 0, 0, 0], [3, 1, 0, 0], [1, 1, 1, 1], [0, 1, 0, 1], [0, 0, 5, 0],
+    ]) {
+        const g = preview('s07');
+        assert.ok(g.endTurn().ok);
+        g.battle.block = block;
+        g.battle.suit.preventHits = preventHits;
+        g.battle.suit.turn.reduction = reduction;
+        g.battle.suit.playerVulnerable = vulnerable;
+        const hp = g.health, state = g.exportState();
+        const [shown] = forecastAttacks(g.battle);
+        assert.equal(shown.label, shown.strikes[0].damage + '×2');
+        assert.deepEqual(g.exportState(), state);
+        assert.ok(g.endTurn().ok);
+        assert.equal(shown.loss, hp - g.health);
+        const events = g.lastCombatEvents.filter((e) => e.type === 'enemy-attack');
+        assert.equal(shown.total, events.reduce((n, e) => n + e.incoming, 0));
+        assert.equal(shown.strikes[0].hits, 2);
+    }
+});
+
+test('both slots share protection and a resumed inspection skips the enemy that already acted', () => {
+    const g = new SurvivalGame(17, FOUR_SUIT_SCENARIO);
+    assert.ok(g.start('standard').ok);
+    const state = g.exportState();
+    for (const id of Object.keys(SUIT_ENEMIES)) {
+        assert.equal(g.startPreviewEncounter('s02', id).ok, false);
+        assert.equal(g.startPreviewEncounter(id, 's02').ok, false);
+    }
+    assert.deepEqual(g.exportState(), state);
+    assert.ok(g.startPreviewEncounter('s04', 's05').ok);
+    g.battle.block = 3;
+    g.battle.suit.preventHits = 1;
+    const all = forecastAttacks(g.battle);
+    assert.deepEqual(all.map((f) => f.loss), [0, 0]);
+    assert.equal(g.battle.suit.preventHits, 1);
+    const hp = g.health;
+    assert.ok(g.endTurn(0, 1).ok);
+    assert.equal(g.battle.block, 0);
+    const left = forecastAttacks(g.battle);
+    assert.equal(left[0].total, 0);
+    assert.deepEqual(left[1], all[1]);
+    assert.ok(g.endTurn(1, 1).ok);
+    assert.equal(hp, g.health);
+});
+
 test('preventing a hit without spending block cannot sharpen teeth or create echoes', () => {
     for (const id of ['s06', 'b10']) {
         const g = preview(id);
@@ -142,12 +213,13 @@ test('preventing a hit without spending block cannot sharpen teeth or create ech
     }
 });
 
-test('a guarded dog checks the block remaining after the front slot and can resume mid-turn', () => {
+test('a retired snail and scout save can still resume between actions without allowing a new pair', () => {
     for (const shield of [0, 4, 5, 7]) {
         const g = preview('s01'),
             b = g.battle;
-        const pair = spawnFormation(g.scenario, g.content.enemies, 's01', ['s02']);
-        Object.assign(b, pair);
+        // Reconstruct the old save from two singles. No live spawn path can create it now.
+        assert.throws(() => spawnFormation(g.scenario, g.content.enemies, 's01', ['s02']));
+        b.companions = [spawnFormation(g.scenario, g.content.enemies, 's02')];
         b.draw.push(...b.hand);
         b.hand = [];
         delete b.suit;

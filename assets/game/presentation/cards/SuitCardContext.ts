@@ -1,7 +1,8 @@
 import { activeEffects } from '../../core/state/SuitState';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { CombatCard } from '../../core/RulesTypes';
-import { battleEnemies } from '../../core/queries/BattleQueries';
+import { battleEnemies, bloodErosionDamage } from '../../core/queries/BattleQueries';
+import type { CardViewOptions } from './CardViewModel';
 import { encounterCardHint } from '../../core/queries/EncounterQueries';
 import type { SuitFaceContext } from './SuitFace';
 
@@ -28,9 +29,9 @@ export function suitHandContext(
     const b = game.battle;
     const effects = activeEffects(b);
     if (!b || !effects) return undefined;
-    const preview = game.suitPreview(entry, slot);
+    const preview = game.suitPreview(entry, slot ?? null);
     if (!preview) return undefined;
-    const ctx: SuitFaceContext = {
+    return {
         preview,
         temporary: entry.temporary,
         hint: encounterCardHint(b, entry),
@@ -40,29 +41,28 @@ export function suitHandContext(
         colors: effects.turn.colors.length,
         history: effects.history.length,
     };
-    if (b.companions?.length && (preview.totalDamage || preview.all || preview.target)) {
-        const targets: string[] = [],
-            damage: number[] = [];
-        let differs = false;
-        battleEnemies(b).forEach((enemy, index) => {
-            if (!enemy.hp) return;
-            const p = index === slot ? preview : game.suitPreview(entry, index);
-            if (!p) return;
-            if (p.totalDamage !== preview.totalDamage || p.block !== preview.block) differs = true;
-            damage.push(p.totalDamage);
-            targets.push(
-                '敌人 ' +
-                    (index + 1) +
-                    ' · ' +
-                    p.totalDamage +
-                    ' 伤害' +
-                    (p.block ? '，' + p.block + ' 格挡' : '')
-            );
-        });
-        if (differs) {
-            ctx.targets = targets.join('\n');
-            if (preview.all) ctx.areaDamage = damage;
-        }
-    }
-    return ctx;
+}
+
+/** Both the initial face and pointer transitions use this path. Never infer an aim from formation order. */
+export function handFaceOptions(
+    game: GameReadModel, entry: Readonly<CombatCard>, slot?: number
+): CardViewOptions {
+    const battle = game.battle;
+    const victim = battle && slot !== undefined ? battleEnemies(battle)[slot] : undefined;
+    const aimed = victim?.hp ? slot : undefined;
+    const suit = suitHandContext(game, entry, aimed);
+    const def = game.content.cards[entry.kind];
+    const charged = battle?.rage !== undefined && def.effect.rage && battle.rage >= def.effect.rage.threshold;
+    return {
+        field: true,
+        labyrinth: true,
+        suit,
+        labyrinthCatalog: game.content.catalog.labyrinth,
+        profession: game.profession,
+        bloodErosionDamage: victim?.hp ? bloodErosionDamage(victim) : 0,
+        damage: !suit && def.effect.type === 'damage' && (!charged || aimed !== undefined)
+            ? game.attackDamage(entry.kind, aimed ?? null) : undefined,
+        cost: suit?.preview?.cost ?? game.cardCost(entry.kind, entry.id),
+        conditionState: suit && def.suit === undefined ? undefined : game.cardConditionState(entry),
+    };
 }

@@ -30,8 +30,9 @@ function start(seed = 17, tier = 'standard') {
 }
 
 function atFire() {
-    const g = start();
-    for (const id of ['b0-n7', 'b0-n6', 'b0-n13']) {
+    const { seed, discovery, battle, fire } = require('../tools/qa/campfire-route.cjs');
+    const g = start(seed);
+    for (const id of [discovery, battle, fire]) {
         ok(g.enterNode(id));
         if (g.battle) fight(g);
         while (g.phase === 'rewards') ok(g.discover(g.rewards.cards[0]));
@@ -117,7 +118,7 @@ test('a pending forward choice resumes identically, without drawing, paying or r
 
 test('double encounter can be saved exactly between enemy actions, but cannot skip a living slot', () => {
     const g = start();
-    ok(g.startPreviewEncounter('s01', 's02'));
+    ok(g.startPreviewEncounter('s04', 's05'));
     const direct = reopen(g);
     ok(direct.endTurn());
     ok(g.endTurn(0, 1));
@@ -132,6 +133,55 @@ test('double encounter can be saved exactly between enemy actions, but cannot sk
     assert.throws(() => SurvivalGame.fromState(tampered));
 });
 
+test('neither profession can settle at a fresh, spent, reloaded or cleared campfire', () => {
+    for (const profession of ['magician', 'warrior']) {
+        const g = new SurvivalGame(17, campaign);
+        ok(g.start('standard', undefined, profession));
+        const e = g.extractionMap;
+        const fire = e.map.nodes.find((n) => n.role === 'campfire');
+        const edge = e.map.edges.find(
+            (l) => !l.crossSector && (l.from === fire.id || l.to === fire.id)
+        );
+        const from = edge.from === fire.id ? edge.to : edge.from;
+        e.currentNodeId = from;
+        if (!e.exploredNodeIds.includes(from)) e.exploredNodeIds.push(from);
+        e.revealedSectors = e.map.sectors.map((s) => s.id);
+        g.health -= 12;
+        ok(g.enterNode(fire.id));
+        const repo = new FourSuitSaves(store());
+        repo.save(g.exportState());
+        assert.equal(repo.warning, '');
+        const open = () => new GameSession(17, repo);
+        for (const phase of ['rest', 'rest', 'map']) {
+            const session = open();
+            assert.ok(session.restored, session.startupMessage);
+            assert.equal(session.view.phase, phase);
+            const before = session.game.exportState();
+            for (const command of [
+                ...(!session.view.extractionMap.restAction ? [{ type: 'finish-rest' }] : []),
+                { type: 'campfire', action: 'remove', id: g.usableCards[0].id },
+                { type: 'extract-at-rest' },
+                { type: 'choose-map-exit', destination: 'camp' },
+                { type: 'choose-map-exit', destination: 'continue' },
+            ]) {
+                assert.equal(session.execute(command).ok, false);
+                assert.deepEqual(session.game.exportState(), before);
+            }
+            assert.deepEqual(open().game.exportState(), before);
+            if (phase === 'rest')
+                ok(
+                    session.execute({
+                        type: session.view.extractionMap.restAction ? 'finish-rest' : 'rest',
+                    })
+                );
+        }
+        const after = open().view;
+        assert.equal(after.health, g.maxHealth);
+        assert.equal(after.day, 1);
+        assert.ok(after.extractionMap.clearedNodeIds.includes(fire.id));
+    }
+});
+
 test('the fire action is durable, cannot be doubled, and supplies survive a successful extraction', () => {
     const g = atFire(),
         item = g.usableCards[0],
@@ -143,7 +193,22 @@ test('the fire action is durable, cannot be doubled, and supplies survive a succ
     assert.equal(r.useCampfire('remove', item.id).ok, false);
     assert.ok(r.carriedCards.length);
     const stock = r.carriedCards.length;
-    ok(r.extractAtRest());
+    assert.equal(r.chooseMapExit('camp').ok, false);
+    ok(r.finishRest());
+    assert.equal(r.phase, 'map');
+    assert.equal(r.day, 1);
+    assert.equal(r.carriedCards.length, stock);
+    assert.equal(r.chooseMapExit('camp').ok, false);
+    const m = r.extractionMap.map;
+    for (const {edge, next} of require('../tools/qa/campfire-route.cjs').onward(m)) {
+        const node = m.nodes.find(n => n.id === next);
+        if (!r.extractionMap.revealedSectors.includes(node.sectorId)) ok(r.breachGate(edge.id));
+        ok(r.enterNode(next));
+        if (r.battle) fight(r);
+        if (r.extractionMap.relicOffer) ok(r.chooseRelic(r.extractionMap.relicOffer[0]));
+        while (r.phase === 'rewards') ok(r.discover(null));
+    }
+    ok(r.chooseMapExit('camp'));
     assert.equal(r.phase, 'shelter');
     assert.equal(r.day, 2);
     assert.equal(r.mapClears[campaign.id], undefined);
@@ -160,14 +225,17 @@ test('the fire action is durable, cannot be doubled, and supplies survive a succ
     );
     const cut = atFire();
     const card = cut.usableCards[1];
-    ok(cut.useCampfire('remove', card.id));
-    assert.equal(
-        cut.cards.some((c) => c.id === card.id),
-        false
-    );
-    ok(cut.finishRest());
-    assert.equal(cut.extractionMap.restAction, undefined);
-    reopen(cut);
+    assert.equal(cut.useCampfire('remove', card.id).ok, false);
+    assert.equal(cut.finishRest().ok, false);
+    // A pre-change save may already have consumed its action before returning to the map.
+    const previous = cut.exportState();
+    previous.extractionMap.restAction = 'remove';
+    const resumed = SurvivalGame.fromState(previous);
+    assert.equal(resumed.useCampfire('upgrade', card.id).ok, false);
+    assert.equal(resumed.rest().ok, false);
+    ok(resumed.finishRest());
+    assert.equal(resumed.extractionMap.restAction, undefined);
+    reopen(resumed);
 });
 
 test('v5 reads settled persistent progress from the classic slot, leaving live and previous bytes intact', () => {
@@ -257,6 +325,8 @@ test('failure keeps only packed safe items and the next departure starts clean',
     const item = g.carriedCards.find((c) => c.zone === 'base');
     assert.ok(item);
     ok(g.moveSupply(item.id, 'overflow'));
+    assert.equal(g.finishRest().ok, false);
+    ok(g.useCampfire('upgrade', g.usableCards[0].id));
     ok(g.finishRest());
     ok(g.startPreviewEncounter('b07'));
     while (g.phase === 'battle') ok(g.endTurn());

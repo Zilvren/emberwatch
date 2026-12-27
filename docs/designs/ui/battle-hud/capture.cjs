@@ -31,7 +31,7 @@ async function boot(){
     await page.mouse.click(rect.x,rect.y);await page.mouse.move(2,3);await delay(650);await ready();
  };
 
- await page.goto('http://127.0.0.1:'+server.address().port+'/?seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
+ await page.goto('http://127.0.0.1:'+server.address().port+'/?seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
  await ready();await delay(260);
  if(damaged){
     const start=await state();

@@ -2,7 +2,7 @@
 // as if they controlled the current campaign. Existing cards remain independently editable.
 export function currentPath(path) {
     return ![
-        /^(enemies|encounters|classic-v1)(\.|$)/,
+        /^(enemies|encounters|classic-v1|previous-encounters)(\.|$)/,
         /^artwork\.(rooms|defaultRoom|firstLayer|inventoryOrder)(\.|$)/,
         /^artwork\.controls\.(rules-help|recipe-|painted-recipe|painted-close)/,
         /^chapter\.(initialHealth|maxHealth|initialSupplies|fixedNodeId|routes|routeDescriptions)(\.|$)/,

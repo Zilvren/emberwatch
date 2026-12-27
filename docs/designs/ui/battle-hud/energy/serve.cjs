@@ -9,7 +9,7 @@ async function openBattle(port = 0) {
     const url =
         'http://127.0.0.1:' +
         server.address().port +
-        '/?seed=17&save=off&preview=encounter&enemy=s01&partner=s02';
+        '/?seed=17&save=off&preview=encounter&enemy=s04&partner=s05';
     return { server, url };
 }
 module.exports = openBattle;

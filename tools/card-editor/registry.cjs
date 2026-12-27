@@ -18,6 +18,10 @@ const definitions = {
     'starting-relics': ['出生遗物', '职业', 'journey'],
     'suit-enemies': ['怪物与遭遇', '职业', 'bestiary'],
     'suit-traits': ['怪物机制', '职业', 'bestiary'],
+    'previous-encounters': [
+        '旧战斗兼容记录', '工程', 'config',
+        '仅供已开战的旧存档继续结算及旧版指纹识别。新战斗使用怪物与遭遇、怪物机制。', true,
+    ],
     camp: ['入场、技能、任务与商店', '世界', 'camp'],
     extraction: ['地图生成', '世界', 'extraction'],
     chapter: [

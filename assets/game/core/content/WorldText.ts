@@ -41,7 +41,7 @@ export function relicValues(relic: RelicText, shared: Values = gameValues): Valu
     };
 }
 export function relicActive(relic: RelicText): boolean {
-    return relic.freeSkill !== false && relic.revealSupplies !== false;
+    return relic.freeSkill !== false && relic.revealSupplies !== false && relic.bonusSupplies !== 0;
 }
 
 export function routeValues(

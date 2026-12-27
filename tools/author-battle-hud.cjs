@@ -1,4 +1,4 @@
-// Explicit offline bake of the approved 04A SVG masters. Never run during game startup or build.
+// Explicit offline bake of the approved HUD masters. Never run during game startup or build.
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
@@ -10,11 +10,15 @@ async function bake() {
     try {
         const page = await browser.newPage();
         await page.addScriptTag({ path: path.join(root, 'docs/designs/ui/battle-hud/metal.js') });
-        const png = await page.evaluate(async ({ density, frames }) => {
+        for (const source of ['settings.js', 'paint.js'])
+            await page.addScriptTag({ path: path.join(root, 'docs/designs/ui/battle-vitals', source) });
+        const turn = fs.readFileSync(path.join(root, 'art-source/ashen-labyrinth/interface/end-turn.png'), 'base64');
+        const png = await page.evaluate(async ({ density, frames, turn }) => {
             const kit = makeKit(1);
             const shapes = {
-                meter: kit.meter(0), blood: kit.meter(1, true), guard: kit.guard(),
-                swords: kit.swords(), turn: kit.button(),
+                ...window.vitalsKit.productionFrames(),
+                swords: kit.swords(),
+                turn: { w: frames.turn[2], h: frames.turn[3], png: turn },
                 intent: kit.intent(), cards: kit.utility('bag'), bag: kit.utility('supply-bag'),
                 map: kit.utility('map'), settings: kit.utility('settings'),
             };
@@ -24,17 +28,39 @@ async function bake() {
             const ctx = canvas.getContext('2d');
             ctx.scale(density, density);
             ctx.imageSmoothingQuality = 'high';
-            for (const [key, { w, h, source }] of Object.entries(shapes)) {
+            for (const [key, { w, h, source, png }] of Object.entries(shapes)) {
                 const [x, y, width, height] = frames[key];
                 if (w !== width || h !== height) throw Error('Unexpected size for ' + key);
+                if (source instanceof HTMLCanvasElement) {
+                    ctx.drawImage(source, x, y, w, h);
+                    continue;
+                }
                 const image = new Image();
-                image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
+                image.src = png ? 'data:image/png;base64,' + png :
+                    'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
                 await image.decode();
                 ctx.drawImage(image, x, y, w, h);
             }
             return canvas.toDataURL().split(',')[1];
-        }, spec);
-        fs.writeFileSync(path.join(root, 'assets/resources', spec.resource + '.png'), Buffer.from(png, 'base64'));
+        }, { ...spec, turn });
+        const target = path.join(root, 'assets/resources', spec.resource + '.png');
+        const baked = Buffer.from(png, 'base64');
+        if (process.argv.includes('--turn-only') || process.argv.includes('--vitals-only')) {
+            // Copy complete cells including their transparent gutters. Other art remains pixel-identical.
+            const { PNG } = require('playwright-core/lib/utilsBundle');
+            const current = PNG.sync.read(fs.readFileSync(target));
+            const fresh = PNG.sync.read(baked);
+            const turnOnly = process.argv.includes('--turn-only');
+            const keys = turnOnly ? ['turn'] : ['swords','turn','intent','cards','bag','map','settings'];
+            const [src, dst] = turnOnly ? [fresh, current] : [current, fresh];
+            for (const key of keys) {
+                const [x, y, w, h] = spec.frames[key].map(value => value * spec.density);
+                PNG.bitblt(src, dst, x, y, w, h, x, y);
+            }
+            fs.writeFileSync(target, PNG.sync.write(dst));
+        } else {
+            fs.writeFileSync(target, baked);
+        }
     } finally {
         await browser.close();
     }

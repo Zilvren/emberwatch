@@ -6,6 +6,26 @@
 
 ## 变更索引
 
+2026-12-27 · The end 魔术师。用户选定[第二轮](art-validation.md#gambler-inspiration)中 D 的身形和气质与 F 的面具设计。[组合稿](art-validation.md#gambler-d-f)以 D 侧身回望、腰后藏筹作为对照姿态，F 抬手扶面具的动作没有一并采用。面具开合试稿仅供比较。
+
+2026-12-27 · The end 魔术师。用户认为[散局组合](art-validation.md#gambler-afterhours)放进游戏仍有违和感，提出面具或头套，随后明确做类人角色，以《杀戮尖塔》为感觉参照。人类面部 01 和四足试画均停在前一阶段。当前先审[三套线稿](art-validation.md#gambler-humanoid-ink)，此前的临时试色和选人页试放不作为造型确认。
+
+2026-12-27 · The end 青年赌徒。用户从[J 至 O](art-validation.md#gambler-human-wardrobe)中选定 J「散局」整套，单独点名 J 的腰间礼服、L 的钱币披巾和 O 的腰间骰盅。见[合并后的黑白试稿](art-validation.md#gambler-afterhours)。本次确定的是服装构成，单人稿采用的长度与挂点尚未确认。
+
+2026-12-27 · The end 血条受击。原版会先刷新生命，随后合计飘字。用户比较即时扣血、延迟残影、冲击与残影后选择 C。沿用 C2 无框血条，加入逐击变化、短残影、破甲碎片与末击回弹。同时确认手牌只在明确指向敌人时应用该目标的状态修正。见[实机记录](art-validation.md#vital-motion)。
+
+2026-12-27 · The end 青年赌徒。用户澄清参考维克托时不希望主角看起来像机械人。[上一轮](art-validation.md#gambler-wardrobe)中用机械关节改变身体轮廓的思路停用。保留 01 的脸，改从个人穿衣习惯和随身物件探索。见[六套新稿](art-validation.md#gambler-human-wardrobe)，均待选。
+
+2026-12-27 · The end 战斗生命与状态。首轮对照原版、A 精修原版、B 暗石细框和 C 无框悬浮。用户要求去掉虚弱与易伤背后的圆圈，认为边框过多，偏好 C 的布局。第二轮以 C 为参照，比较 C1 去边、C2 收细和 C3 并排。当前先用 C2。保留生命线左侧独立护盾与下方左对齐图标，避免用装饰承载层数。见[选稿与接入](art-validation.md#battle-vitals-c2)。
+
+2026-12-27 · The end 青年赌徒。用户选择[首轮黑白稿](art-validation.md#gambler-lineup-ink)中 01 的脸，同时明确六个动作均不采用。该选择只针对面部。后续动作单独评审，见[新动作对照](art-validation.md#gambler-gestures)。
+
+2026-12-27 · The end 青年赌徒选人立绘。本轮整体未获认可。用户在对照中指出 01「扣袖·昂首」，随后要求专属背景与人物画成一体，并给人物增加少量手绘感。华丽会客厅过于繁复，墙面与桌角过简。木窗牌室稿之后，用户明确指出人物在内的整体画面有「AI 味」，与游戏画风不符。以上人物与场景均不作为后续画风基准。保留[人物气质方向](art-bible.md#magician)，未替换 `assets/game/presentation/ui/CampClassSelection.ts` 使用的正式资源。
+
+2026-12-27 · The end 高原遗物。用户要求重画全部九件，保留高原拾得物题材。旧遗物画法与纹理密集的试稿均已撤下。物件按《防御》《稳守》的大色面和切光绘制。宝箱按用户后续决定回到地图节点画法，钴蓝卡牌式箱体仅作历史对照。运行资源分别见 `relic-objects.plist` 和 `terrace.json`。现行依据见[高原拾得物与遗物宝箱](art-bible.md#plateau-relics)。
+
+2026-12-27 · 结束回合最终改选首轮 02「弧形金托」。01 单向轮廓和 03 双线曾合并为三档，C 短暂选用后被 02 取代。[双线对照](../../output/designs/ui/end-turn/hybrid/comparison.png)仅供追溯。正式按钮保留圆弧下托，和职业能量颜色分开。见[正式复核](art-validation.md#turn-arc)。
+
 2026-12-26 · 用户要求体力去掉火焰意象，选用 [01 青蓝圆槽](art-validation.md#stamina-seal)。先前的火焰徽章、火盆、含火种晶体均淘汰。选稿对照里 02 为切角石牌，03 为手牌签。三款只借鉴其他游戏的信息安排，原画和字形使用本项目资源。01 的主读数保留在左下，牌角同步使用同款小圆槽，物资重量仍用铜环。
 
 2026-12-26 · 用户指出两枚战斗牌堆图标占面过小、黑底显空，随后指定底色对照中的 3「青石」。将剑身加宽，保留草图的左右构图、上方两片碎钢与直角断裂。底纹覆盖计数区，两侧共用。见[青石牌堆实机](art-validation.md#pile-bluestone)。

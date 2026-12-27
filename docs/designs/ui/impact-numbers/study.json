@@ -1,0 +1,81 @@
+{
+    "variants": {
+        "A": {
+            "name": "双行错位",
+            "caption": "旧版分行上浮，保留原先的字号。"
+        },
+        "B": {
+            "name": "错位停留",
+            "caption": "当前正式版。数字分开停留，末击略大。"
+        },
+        "C": {
+            "name": "逐击让位",
+            "caption": "新一击原位落下，前一击向上退开，末击略有回弹。"
+        }
+    },
+    "scenes": {
+        "split": {
+            "name": "两次命中",
+            "button": "打出《破局》",
+            "enemy": "s04",
+            "other": "s05",
+            "key": "06",
+            "start": 17,
+            "guard": 2,
+            "end": 7,
+            "loss": [4, 6]
+        },
+        "fast": {
+            "name": "快速连打",
+            "button": "《破局》接《打击》",
+            "enemy": "s04",
+            "other": "s05",
+            "key": "06",
+            "start": 17,
+            "guard": 2,
+            "end": 0,
+            "loss": [4, 6, 7],
+            "repeat": 3
+        },
+        "single": {
+            "name": "普通伤害",
+            "button": "打出《打击》",
+            "enemy": "s04",
+            "other": "s05",
+            "key": "b1",
+            "start": 29,
+            "guard": 0,
+            "end": 23,
+            "loss": [6]
+        },
+        "guard": {
+            "name": "完全格挡",
+            "button": "结束回合",
+            "enemy": "s07",
+            "start": 38,
+            "guard": 0,
+            "end": 38,
+            "loss": []
+        },
+        "area": {
+            "name": "群体伤害",
+            "button": "打出群攻牌",
+            "enemy": "s04",
+            "other": "s05",
+            "key": "02",
+            "start": 29,
+            "guard": 0,
+            "end": 22,
+            "loss": [7, 7]
+        },
+        "partial": {
+            "name": "部分格挡",
+            "button": "结束回合",
+            "enemy": "s07",
+            "start": 38,
+            "guard": 0,
+            "end": 38,
+            "loss": [1]
+        }
+    }
+}

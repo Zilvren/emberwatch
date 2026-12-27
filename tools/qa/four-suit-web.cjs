@@ -1,4 +1,5 @@
 'use strict';
+const plateau = require('./campfire-route.cjs');
 // Observe the native Web Desktop game. The pilot reads diagnostic snapshots but acts only through real controls.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -170,7 +171,7 @@ async function verify(page, url) {
         assert.equal((await state()).phase, 'rewards');
     }
 
-    await open('seed=17&save=on');
+    await open('seed=' + plateau.seed + '&save=on');
     await shot('home');
     for (const name of ['skills', 'keeper', 'warehouse', 'journal']) {
         await click('camp-' + name);
@@ -193,14 +194,14 @@ async function verify(page, url) {
     assert.equal(g.cards.length, 12);
     assert.equal(g.cards.filter((c) => c.kind === 'suit_b1').length, 5);
     assert.equal(g.cards.filter((c) => c.kind === 'suit_b2').length, 5);
-    assert.equal(g.extractionMap.map.nodes.length, 60);
+    assert.equal(g.extractionMap.map.nodes.length, 70);
     await reload();
-    await click('enter-b0-n7');
+    await click('enter-' + plateau.discovery);
     await take('find');
     await click('bag');
     await shot('run-deck');
     await click('modal-close');
-    await click('enter-b0-n6');
+    await click('enter-' + plateau.battle);
     await shot('fight');
     await reload();
     await page.mouse.click(174, 150);
@@ -208,24 +209,28 @@ async function verify(page, url) {
     await page.keyboard.press('Escape');
     await winFight();
     await take('reward');
-    await click('enter-b0-n13');
+    await click('enter-' + plateau.fire);
     assert.equal((await state()).phase, 'rest');
+    assert.equal((await ui()).hits.some(h=>h.id==='rest-done' && h.enabled), false);
+    await reload();
+    assert.equal((await ui()).hits.some(h=>h.id==='rest-done' && h.enabled), false);
     await shot('campfire');
     await click('rest-synthesis');
     await shot('campfire-list');
     await click('campfire-card');
     await shot('campfire-upgrade');
-    await click('campfire-remove');
-    await shot('campfire-remove');
+    assert.ok(!(await ui()).hits.some(h=>h.id==='campfire-remove'));
     await click('campfire-cancel');
     assert.ok(!(await state()).extractionMap.restAction);
+    assert.equal((await ui()).hits.some(h=>h.id==='rest-done' && h.enabled), false);
     await click('rest-synthesis');
     await click('campfire-card');
     await click('campfire-confirm');
     assert.equal((await state()).extractionMap.restAction, 'upgrade');
+    assert.ok((await ui()).hits.some(h=>h.id==='rest-done' && h.enabled));
     await reload();
     await shot('campfire-spent');
-    await click('rest-extract');
+    await plateau.leaveViaRift({page,ui,state,click,winFight,shot});
     await shot('homecoming');
     const returned = await state();
     assert.equal(returned.day, 2);
@@ -238,7 +243,7 @@ async function verify(page, url) {
     assert.equal((await state()).cards.length, 12);
     assert.equal((await state()).day, 2);
 
-    await open('seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
+    await open('seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
     await shot('two-enemies');
     const first = await state();
     assert.equal(first.battle.companions.length, 1);

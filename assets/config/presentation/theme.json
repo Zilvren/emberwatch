@@ -222,16 +222,44 @@
       "applyAppearanceCostLabelColor3": "#f5ecc8"
     },
     "BattleControls": {
-      "shadow": "#0b070f",
-      "capacity": "#eddabb",
       "trim": "#f5efe6",
-      "inlay": "#a58560",
-      "edgeLight": "#dfbd87",
-      "edgeShade": "#755233",
       "emptyPile": "#aaa1a6",
       "numberStroke": "#1a110fea",
       "numberAlert": "#ffd3ad",
-      "markerFill": "#ffbb92"
+      "vitalStroke": "#120f18f2",
+      "vitalAlert": "#ffbea8",
+      "vitalNumber": "#fff5e4",
+      "vitalMax": "#ded5c4",
+      "vitalName": "#fff1d8",
+      "vitalGuard": "#fff3db",
+      "vitalStack": "#fff4df",
+      "vitalLow": "#ffd9ba",
+      "vitalShadow": "#050510ec",
+      "vitalFlash": "#ffedc5",
+      "vitalTrail": "#f8c39e",
+      "vitalHit": "#fff1dc",
+      "vitalBreak": "#ffdeba",
+      "vitalHitInk": "#191622",
+      "strikeRim": "#655040",
+      "strikeEdge": "#f1dbac",
+      "strikeIvory": "#fff4d6",
+      "strikeCore": "#fffbee"
+    },
+    "EndTurn": {
+      "turnFace": "#edeaeb",
+      "turnInk": "#f6ebd7",
+      "turnShadow": "#16131991",
+      "turnLitFace": "#fffdf7",
+      "turnLitInk": "#ffdfa4",
+      "turnLitShadow": "#161319aa",
+      "turnGleam": "#ffdfa454",
+      "turnFocus": "#ffdfa3",
+      "turnFocusOutline": "#241e1acc",
+      "turnPressedFace": "#bcb4ae",
+      "turnPressedInk": "#fbe2b2",
+      "turnPressedShadow": "#1613195a",
+      "turnDisabledFace": "#928f92",
+      "turnDisabledInk": "#aea9a1"
     },
     "InventoryRowPresentation": {
       "refreshStatusLabelColor": "#8c5547",
@@ -277,10 +305,6 @@
       "drawDustColors2": "#dbc79d16",
       "drawDustColors3": "#dbc79d1a",
       "drawDustColors4": "#dbc79d1e"
-    },
-    "TideResonance": {
-      "markInkStrokeColor": "#64eee0ff",
-      "ringImpactInkStrokeColor": "#f3f2cef0"
     },
     "MapPointPresentation": {
       "availableFill": "#795139ff",

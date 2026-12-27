@@ -1,3 +1,4 @@
+const plateau = require('./plateau-opening.cjs');
 const assert = require('node:assert/strict');
 
 module.exports = async function checkAudio(page, url, controls) {
@@ -56,18 +57,18 @@ module.exports = async function checkAudio(page, url, controls) {
         await idle();
         await page.waitForTimeout(350);
     };
-    await page.goto(url + '?seed=17&save=off');
+    await page.goto(url + '?seed=' + plateau.seed + '&save=off');
     await idle();
     await page.mouse.click(8, 8);
     await click('camp-gate');
     await click('camp-class-confirm');
     await click('entry-confirm');
-    await click('enter-b0-n7');
+    await click('enter-' + plateau.discovery);
     for(let i=0;i<2 && (await state()).rewards;i++) {
         await click('reward-select-0');
         await click('discover-confirm');
     }
-    await click('enter-b0-n6');
+    await click('enter-' + plateau.battle);
     await settle();
     const opened = await snapshot();
     const openingDraws = played(opened, 'draw');

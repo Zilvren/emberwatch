@@ -1,5 +1,7 @@
+import hud from '../../../config/presentation/battle-hud.json';
+
 /** Distances in battle-local coordinates, measured from the center of the visible window. */
-export function battleWindowLayout(frameWidth: number, frameHeight: number) {
+export function battleWindowLayout(frameWidth: number, frameHeight: number, displayHeight = frameHeight) {
     const scale = Math.min(frameWidth / 960, frameHeight / 900);
     const width = frameWidth / scale, height = frameHeight / scale;
     const stacked = width < 1160;
@@ -11,6 +13,10 @@ export function battleWindowLayout(frameWidth: number, frameHeight: number) {
     const turnScale = stacked ? 1 + .30 * portrait : .84;
     const energyScale = stacked ? controlScale : .86;
     const meterScale = 1 + .42 * portrait;
+    // Account for physical screen height without tying label size to framebuffer supersampling.
+    const vitalZoom = width > height && displayHeight > 0
+        ? Math.max(1, Math.min(hud.vitals.maxScale, hud.vitals.smallScreenHeight / displayHeight, width / 1320))
+        : 1;
     const intentScale = 1 + .50 * portrait;
     const edge = width / 2, bottom = -height / 2;
     const actorScale = Math.min(1, width / 1320);
@@ -22,7 +28,7 @@ export function battleWindowLayout(frameWidth: number, frameHeight: number) {
     const controlsY = bottom + 371 + 112 * portrait;
     return {
         width, height, scale, stacked, actorScale, healthY,
-        portrait, handScale, controlScale, energyScale, turnScale, meterScale, intentScale,
+        portrait, handScale, controlScale, energyScale, turnScale, meterScale, vitalZoom, intentScale,
         // The actors' authored floor and both health bars move as one across aspect ratios.
         worldY: healthY + 124 * actorScale,
         healthX: Math.min(edge - 134, 580),

@@ -16,7 +16,7 @@ import {
     Vec3,
 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { battleEnemies, bloodErosionDamage } from '../../core/queries/BattleQueries';
+import { battleEnemies } from '../../core/queries/BattleQueries';
 import { DeckStackGraphic } from '../primitives/DeckStackGraphic';
 import { dispatchAction } from '../ui/UIEvents';
 import { CardInteraction } from './CardInteraction';
@@ -44,7 +44,7 @@ import {
     type Point2D,
 } from './CardMotionCurves';
 import { CardPresentation } from './CardPresentation';
-import { suitHandContext } from './SuitCardContext';
+import { handFaceOptions } from './SuitCardContext';
 import { phrases } from '../InterfaceText';
 const say = phrases('HandPresentation');
 const { ccclass, property } = _decorator;
@@ -433,7 +433,10 @@ export class HandPresentation extends Component {
         this.locked = locked;
         this.reduced = reduced;
         const hand = game.battle?.hand ?? [];
-        const firstTarget = game.battle && battleEnemies(game.battle).find((member) => member.hp > 0);
+        if (locked || restoring || !hand.some(c => c.id === this.aimedCard)) {
+            this.aimedCard = '';
+            this.aimedSlot = undefined;
+        }
         const ids = hand.map((c) => c.id);
         const key = ids.filter((id) => !this.resolvingIds.has(id)).join('|');
         const rageWeaponEquipped =
@@ -463,7 +466,7 @@ export class HandPresentation extends Component {
                 this.cards.set(entry.id, card);
                 newlyDrawnIds.add(entry.id);
             }
-            const suit = suitHandContext(game, entry, this.aimedCard === entry.id ? this.aimedSlot : undefined);
+            const aim = this.aimedCard === entry.id ? this.aimedSlot : undefined;
             card.configure(
                 entry.kind,
                 game.cardBlocked(entry),
@@ -472,24 +475,7 @@ export class HandPresentation extends Component {
                 game.content.cards,
                 say('costUnit'),
                 {
-                    field: true,
-                    labyrinth: true,
-                    suit,
-                    labyrinthCatalog: game.content.catalog.labyrinth,
-                    profession: game.profession,
-                    bloodErosionDamage: firstTarget ? bloodErosionDamage(firstTarget) : 0,
-                    damage:
-                        !suit && game.content.cards[entry.kind].effect.type === 'damage' &&
-                        !(
-                            game.battle?.rage !== undefined &&
-                            !!game.content.cards[entry.kind].effect.rage &&
-                            game.battle.rage >= game.content.cards[entry.kind].effect.rage!.threshold
-                        )
-                            ? game.attackDamage(entry.kind)
-                            : undefined,
-                    cost: suit?.preview?.cost ?? game.cardCost(entry.kind, entry.id),
-                    conditionState: suit && game.content.cards[entry.kind].suit === undefined
-                        ? undefined : game.cardConditionState(entry),
+                    ...handFaceOptions(game, entry, aim),
                     reduced,
                     rageReady:
                         rageWeaponEquipped &&
@@ -1171,8 +1157,8 @@ export class HandPresentation extends Component {
     /** Keep the hand pose and hover timer intact when dragging across different targets. */
     previewTarget(id: string, slot?: number): void {
         const game = this.game;
-        if (!game?.battle?.suit) return;
-        const target = slot !== undefined && slot >= 0 ? slot : undefined;
+        if (!game?.battle) return;
+        const target = slot !== undefined && battleEnemies(game.battle)[slot]?.hp ? slot : undefined;
         const next = target === undefined ? '' : id;
         if (next === this.aimedCard && target === this.aimedSlot) return;
         const previous = this.aimedCard;
@@ -1182,8 +1168,8 @@ export class HandPresentation extends Component {
             if (!cardId || this.resolvingIds.has(cardId)) continue;
             const entry = game.battle.hand.find(c => c.id === cardId);
             if (!entry) continue;
-            const context = suitHandContext(game, entry, cardId === next ? target : undefined);
-            if (context) this.cards.get(cardId)?.previewSuitTarget(game.content.cards, context);
+            const options = handFaceOptions(game, entry, cardId === next ? target : undefined);
+            this.cards.get(cardId)?.previewTarget(game.content.cards, options);
         }
     }
 

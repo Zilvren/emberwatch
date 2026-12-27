@@ -45,8 +45,8 @@ async function capture() {
             const view = globalThis.__emberUI?.snapshot();
             return view?.ready && __survivalGame.battle?.turn === n && !view.busy && !view.handMotion?.dealing;
         }, turn);
-        await page.goto('http://127.0.0.1:' + server.address().port + '/?seed=1&save=off&preview=encounter&enemy=s01'
-            + (pair ? '&partner=s02' : ''));
+        await page.goto('http://127.0.0.1:' + server.address().port + '/?seed=1&save=off&preview=encounter&enemy='
+            + (pair ? 's04&partner=s05' : 's01'));
         await idle(1);
         const hit = await page.evaluate(() => __emberUI.snapshot().hits.find(h => h.id === 'end-turn' && h.enabled));
         await page.mouse.click(hit.x + hit.width / 2, hit.y + hit.height / 2);
