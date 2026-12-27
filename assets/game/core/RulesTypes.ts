@@ -1,6 +1,6 @@
 import limits from '../../config/gameplay/limits.json';
 import { CardKind } from './content/CardTypes';
-import type { FistMove } from './content/CardTypes';
+import type { WarriorRule, FistMove } from './content/CardTypes';
 import type { SuitBattleState } from './state/SuitState';
 import type { BattleEnemy } from './state/EnemyState';
 import type { NodeKind } from './content/ScenarioTypes';
@@ -13,6 +13,8 @@ export const SAFE_BOX_ZONE = 'overflow' as const;
 export const BAG_CAPACITY = limits.inventory.bagCapacity;
 export const SAFE_BOX_CAPACITY = limits.inventory.safeBoxCapacity;
 export interface OwnedCard {
+    /** Base move submitted for this specific gauntlet. */
+    boundMove?: CardKind;
     id: string;
     kind: CardKind;
     zone: 'base' | typeof SAFE_BOX_ZONE;
@@ -22,12 +24,39 @@ export interface OwnedCard {
     found: boolean;
 }
 export interface CombatCard {
+    boundMove?: CardKind;
+    comboEligible?: true;
+    free?: true;
+    damageBonus?: number;
     id: string;
     kind: CardKind;
     origin?: string;
     temporary: boolean;
 }
+export type WarriorSelection = 'adapt' | 'adapt-more' | 'trade' | 'fetchWeapon' | 'copyAttack'
+    | 'surprise' | 'lastRetrieve' | 'retrieve' | 'continue-combo' | 'switch-result';
+export interface WarriorBattle {
+    powers: Partial<Record<WarriorRule, number>>;
+    armor: number;
+    pendingArmor: number;
+    chargeProgress: number;
+    charges: number;
+    freeWeapons: number;
+    temporaryPlays: number;
+    wrathBonus: number;
+    nextDraw: number;
+    nextStamina: number;
+    generated: number;
+    turnStrength: number;
+    attacks: number;
+    firstAttack?: CombatCard;
+    playedMove?: boolean;
+    playedPair?: boolean;
+    freeCards?: string[];
+    shocks?: number[];
+}
 export type CombatCardChoice =
+    | { mode: 'warrior'; action: WarriorSelection; ids: string[]; sourceId?: string; amount?: number }
     | { mode: 'discard-to-top' | 'retain-hand' | 'replace-weapon'; ids: string[] }
     | { mode: 'deck-discovery' | 'fist-discovery'; ids: string[] }
     | { mode: 'switch-stance' | 'recover-stamina'; ids: string[]; sourceId: string };
@@ -44,6 +73,9 @@ export interface FistBattle {
 }
 
 export interface Battle extends BattleEnemy {
+    warrior?: WarriorBattle;
+    /** Origins consumed by crafting after this battle was dealt. */
+    spentMaterials?: Pick<OwnedCard, 'id' | 'kind' | 'boundMove'>[];
     suit?: SuitBattleState;
     /** Pending printed-card effects on a deck without the magician's innate die. */
     cardEffects?: SuitBattleState;
@@ -95,6 +127,8 @@ export interface Rewards {
     discovery?: true;
     guaranteedFinisher?: CardKind;
     nextCards?: CardKind[];
+    /** Already rolled before a pool change. Valid only on this reward screen. */
+    priorOffers?: CardKind[];
 }
 export interface ActionResult {
     ok: boolean;

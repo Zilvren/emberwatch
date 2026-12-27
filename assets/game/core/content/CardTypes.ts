@@ -34,7 +34,63 @@ export interface LabyrinthEffect {
     amount: number;
     threshold?: number;
 }
+/** Mechanic name, primary effect, and the number of configurable parameters. */
+export const WARRIOR_RULES = {
+    'blade': ['equip', 0],
+    'plainSlash': ['damage', 1],
+    'slash': ['damage', 2],
+    'dragonSlash': ['damage', 1],
+    'random-fist': ['equip', 0],
+    'opening': ['power', 0],
+    'retrieve': ['power', 0],
+    'chain': ['power', 0],
+    'bladeStrength': ['power', 1],
+    'replay': ['power', 0],
+    'armor': ['block|skill', 1],
+    'keepBlock': ['power', 0],
+    'shock': ['power', 1],
+    'lastDraw': ['block', 1],
+    'safeBlock': ['block', 1],
+    'doubleBlock': ['block', 0],
+    'payBlock': ['damage', 1],
+    'erosion': ['damage', 1],
+    'heroBlood': ['power', 1],
+    'sweep': ['damage', 1],
+    'bloodDraw': ['damage', 1],
+    'bloodDamage': ['power', 1],
+    'lastBlood': ['damage', 1],
+    'bloodWeak': ['power', 1],
+    'freeWeapon': ['damage', 0],
+    'generateBlock': ['power', 1],
+    'generatedFree': ['damage', 1],
+    'weaponEcho': ['power', 0],
+    'armed': ['damage', 1],
+    'veteran': ['damage', 1],
+    'fetchWeapon': ['skill', 0],
+    'fieldCover': ['block', 0],
+    'copyAttack': ['skill', 0],
+    'trade': ['skill', 1],
+    'adapt': ['skill', 1],
+    'surprise': ['draw', 0],
+    'lastSweep': ['damage', 1],
+    'lastRetrieve': ['damage', 0],
+    'prepare': ['skill', 2],
+    'refund': ['power', 1],
+    'strength': ['damage', 1],
+    'turnStrength': ['skill', 1],
+    'shield': ['equip', 2],
+    'bloodBlade': ['equip', 1],
+    'wrath': ['damage', 1],
+    'bound-fist': ['equip', 2],
+} as const;
+export type WarriorRule = keyof typeof WARRIOR_RULES;
+export interface WarriorEffect {
+    rule: WarriorRule;
+    value?: number;
+    extra?: number;
+}
 export interface LabyrinthCatalog {
+    warriorSharedStarter?: boolean;
     starter: Readonly<Record<string, number>>;
     /** Historic wire key for extra starts. Ownership determines which decks receive each card. */
     warriorExtras?: Readonly<Record<string, number>>;
@@ -89,6 +145,7 @@ export interface CardDefinition {
         extraDraw?: number;
         rage?: RageEffect;
         labyrinth?: LabyrinthEffect;
+        warrior?: WarriorEffect;
     };
 }
 
@@ -102,6 +159,7 @@ export const SUPPORT_ACTIONS = [
     'switch-stance',
     'after-finisher',
     'recover-stamina',
+    'continue-combo',
 ] as const;
 export type FistSupport = (typeof SUPPORT_ACTIONS)[number];
 // Support actions act on one instance, independently of the number of choices shown.
@@ -114,6 +172,7 @@ export type FistCard =
           type: 'finisher';
           combo: FistFinisher;
           temporaryCost: number;
+          temporaryAmount?: number;
           counter?: { partial: number; extra: number };
           damagePerHit?: number;
           blockPerCard?: number;

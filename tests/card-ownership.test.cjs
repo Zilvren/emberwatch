@@ -215,6 +215,7 @@ test('both source formats follow explicit ownership in every deck, pool and prin
         s.cards.find((c) => c.id === 'salvage_rope').profession = 'magician';
         s.cards.find((c) => c.id === 'rummage').profession = 'magician';
         s.labyrinth.warriorExtras.rummage = 1;
+        s.labyrinth.discoveryPool.push('rummage','heavy');
     });
     const m = start('magician'),
         w = start('warrior');
@@ -265,7 +266,7 @@ test('new ordinary cards of every affiliation can be paid, drawn and resumed in 
             own = 'custom_' + profession,
             other = mage ? 'custom_warrior' : 'custom_magician';
         let g = start(profession);
-        assert.equal(g.cards.length, (mage ? 12 : 10) + 4);
+        assert.equal(g.cards.length, (mage ? 12 : 9) + 4);
         for (const id of [own, 'custom_shared']) {
             assert.equal(g.cards.filter((c) => c.kind === id).length, 2);
             assert.ok(g.discoveryPool.includes(id));

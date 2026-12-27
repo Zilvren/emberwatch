@@ -1,5 +1,6 @@
 import type { CombatCard } from '../RulesTypes';
 import { requireValue, integer, object, flag, text, list } from './SaveFields';
+import { validateTemporaryStats } from './WarriorState';
 import { validateSavedBattle } from './BattleSaveValidation';
 import { validateExpeditionMap, validateExtractionMap } from './MapSaveValidation';
 import {
@@ -202,6 +203,10 @@ export function validateGameState(
             'run finisher unlocks'
         );
     }
+    if (s.edgeBonus !== undefined) {
+        requireValue(current && profession === 'warrior','edge profession');
+        integer(s.edgeBonus,0,Number.MAX_SAFE_INTEGER,'edge bonus');
+    }
     const fistUnlocks = s.fistUnlocks ?? [];
     if (s.synthesisRewardBoosts !== undefined) {
         object(s.synthesisRewardBoosts, 'synthesis reward boosts');
@@ -249,7 +254,12 @@ export function validateGameState(
         );
         if (!temporary || !card.temporary || definitions[card.kind].role !== 'temporary')
             requireValue(owns(card.kind), 'deck profession');
+        if (definitions[card.kind].effect.warrior?.rule === 'bound-fist') {
+            const bound = card.boundMove && definitions[card.boundMove];
+            requireValue(!!bound && bound.role === 'normal' && bound.fist?.type === 'move' && owns(bound.id),'bound fist');
+        } else requireValue(card.boundMove === undefined,'unbound card');
         if (temporary) {
+            validateTemporaryStats(card);
             flag(card.temporary, 'temporary');
             requireValue(definitions[card.kind].role !== 'supply', 'supply in battle');
             if (card.origin !== undefined) requireValue(owned.has(card.origin), 'card origin');
@@ -259,7 +269,7 @@ export function validateGameState(
             }
             if (definitions[card.kind].fist) {
                 requireValue(
-                    definitions[card.kind].role === 'temporary'
+                    definitions[card.kind].role === 'temporary' || (s.battle?.warrior && card.temporary && definitions[card.kind].effect.type === 'damage')
                         ? card.temporary === true && card.origin === undefined
                         : !card.temporary &&
                               card.origin === card.id &&
@@ -323,6 +333,15 @@ export function validateGameState(
         baseWeight <= BAG_CAPACITY && safeBoxWeight <= SAFE_BOX_CAPACITY,
         'inventory weight'
     );
+    if (s.battle?.spentMaterials !== undefined) {
+        requireValue(profession==='warrior','spent material profession');
+        list(s.battle.spentMaterials,10000,'spent materials');
+        for (const card of s.battle.spentMaterials) {
+            identity(card,owned,false);
+            requireValue(definitions[card.kind].role==='normal','spent battle material');
+            ownedKinds.set(card.id,card.kind);
+        }
+    }
     validateSavedBattle(s, scenario, definitions, (card) => identity(card, combat, true));
     requireValue((s.phase === 'rewards') === (s.rewards !== null), 'rewards phase');
     for (const r of [s.rewards, expeditionMap?.deferredRewards]) {
@@ -335,6 +354,15 @@ export function validateGameState(
         flag(r.cardTaken, 'cardTaken');
         list(r.cards, 3, 'reward cards');
         const pool = s.discoveryPool ?? [];
+        if (r.priorOffers !== undefined) {
+            list(r.priorOffers, 3, 'previous reward choices');
+            const visible = new Set([...r.cards, ...(r.nextCards ?? [])]);
+            requireValue(profession === 'warrior' && r.priorOffers.every(kind =>
+                visible.has(kind) && owns(kind) && definitions[kind]?.role === 'normal' &&
+                !definitions[kind].fist && pool.indexOf(kind) < 0 &&
+                (definitions[kind].effect.warrior === undefined || definitions[kind].effect.warrior?.rule === 'blade')
+            ), 'previous warrior offer');
+        }
         const stock = (cards: readonly CardKind[]) =>
             cards.length > 0 && new Set(cards).size === cards.length &&
             cards.every((kind) => owns(kind) && definitions[kind]?.role === 'supply');
@@ -345,7 +373,7 @@ export function validateGameState(
                 (kind) =>
                     !!definitions[kind] &&
                     definitions[kind].role !== 'supply' &&
-                    (pool.indexOf(kind) >= 0 ||
+                    (pool.indexOf(kind) >= 0 || (r.priorOffers?.indexOf(kind) ?? -1) >= 0 ||
                         (room?.type === 'battle' && fistUnlocks.indexOf(kind) >= 0)) &&
                     (!definitions[kind].fist || room?.type === 'battle')
             );
@@ -430,6 +458,7 @@ export function validateGameState(
         pathIndex: s.pathIndex,
         visited: s.visited,
         ...(s.discoveryPool === undefined ? {} : { discoveryPool: s.discoveryPool }),
+        ...(s.edgeBonus ? {edgeBonus:s.edgeBonus} : {}),
         ...(s.fistUnlocks === undefined ? {} : { fistUnlocks: [...s.fistUnlocks] }),
         ...(s.synthesisRewardBoosts === undefined
             ? {}

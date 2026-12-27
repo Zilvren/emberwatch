@@ -106,7 +106,7 @@ function exampleValues() {
             supplyValue: [supply.supplyValue],
             redeem: [supply.supplyValue],
             weight: [supply.weight, supply.tag],
-            erosionTip: [combat.bloodErosionPercent],
+            erosionTip: [combat.bloodErosionPercent, combat.bloodErosionCap],
             fetchHook: [fetchNames(byId, fist.fetch)],
             switchStance: [moveNames(byId, fist.stance, '和')],
             threshold: [rage?.threshold],

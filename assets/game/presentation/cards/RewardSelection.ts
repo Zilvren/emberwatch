@@ -57,16 +57,25 @@ export class RewardSelection extends Component {
         const battleChoice = game.battle?.cardChoice;
         const mode = battleChoice?.mode;
         const battle = game.battle;
-        const pile = mode === 'replace-weapon' ? (battle?.weapons ?? (battle?.weapon ? [battle.weapon] : []))
+        const action = battleChoice?.mode === 'warrior' ? battleChoice.action : undefined;
+        const byKind = mode === 'fist-discovery' || action === 'switch-result' || action === 'continue-combo';
+        const pile = action ? [...battle!.hand,...battle!.draw,...battle!.discard]
+            : mode === 'replace-weapon' ? (battle?.weapons ?? (battle?.weapon ? [battle.weapon] : []))
             : mode === 'discard-to-top' ? battle?.discard
             : mode === 'deck-discovery' ? [...battle!.draw, ...battle!.discard] : battle?.hand;
         const cards = battleChoice
             ? battleChoice.ids.slice(page * pageSizes.choices, (page + 1) * pageSizes.choices).map((id) =>
-                mode === 'fist-discovery' ? id : pile!.find((card) => card.id === id)!.kind)
+                byKind ? id : pile!.find((card) => card.id === id)!.kind)
             : game.rewards?.cards ?? [];
         const taken = !!game.rewards?.cardTaken;
         const supplyOffer = !battleChoice && game.content.cards[cards[0]]?.role === 'supply';
+        const warriorTitles = {
+            trade:say('trade'), adapt:say('adapt'), 'adapt-more':say('more'), fetchWeapon:say('fetchWeapon'),
+            copyAttack:say('copyAttack'), surprise:say('surprise'), retrieve:say('retrieve'), lastRetrieve:say('lastRetrieve'),
+            'continue-combo':say('continueCombo'), 'switch-result':say('switchResult'),
+        };
         const choiceTitle = {
+            warrior: action ? warriorTitles[action] : '',
             'retain-hand': say('retain'),
             'replace-weapon': say('replace'),
             'discard-to-top': say('top'),
@@ -93,14 +102,18 @@ export class RewardSelection extends Component {
                 '',
                 !taken,
                 battleChoice ? '' : game.rewardCardBlocked(kind),
-                missing.has(kind)
+                missing.has(kind),
+                undefined,
+                undefined,
+                battleChoice && !byKind ? { boundMove: pile?.find(c => c.id === battleChoice.ids[index])?.boundMove } : undefined
             );
         });
         const kind = cards[selection - page * pageSizes.choices],
             reason = kind && !battleChoice ? game.rewardCardBlocked(kind) : '';
         const stock = supplyOffer ? kind ?? cards[0] : undefined;
         const pages = battleChoice ? Math.ceil(battleChoice.ids.length / pageSizes.choices) : 1;
-        const choiceHint = mode === 'switch-stance' ? say('changeHint')
+        const choiceHint = battleChoice?.mode === 'warrior' && battleChoice.sourceId ? say('cancelHint')
+            : mode === 'switch-stance' ? say('changeHint')
             : mode === 'recover-stamina' ? say('recoverHint', FIST_RECOVERY, TEMPORARY_FIST_RECOVERY)
             : mode === 'deck-discovery' ? say('deckHint')
             : mode === 'fist-discovery' ? say('fistHint')
@@ -117,7 +130,8 @@ export class RewardSelection extends Component {
                 taken
                     ? say('taken')
                     : kind
-                      ? (mode === 'recover-stamina' ? say('remove') : mode === 'switch-stance' ? say('discard')
+                      ? (action ? (action==='adapt' || action==='adapt-more' || action==='trade' ? say('consume') : say('pick'))
+                      : mode === 'recover-stamina' ? say('remove') : mode === 'switch-stance' ? say('discard')
                           : say('take'))
                           + game.content.cards[kind].name
                       : say('choose')

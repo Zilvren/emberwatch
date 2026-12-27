@@ -7,7 +7,7 @@ import { freezeData, snapshotData } from './ImmutableData';
 import { RecipeDefinition, validateRecipes } from './RecipeCatalog';
 import { isFistBattleReward, validateFistCard, validateFistSet, withFistVariants } from './FistCards';
 
-import { CARD_RARITIES, LABYRINTH_RULES, type CardDefinition, type CardKind, type CardRarity,
+import { CARD_RARITIES, LABYRINTH_RULES, WARRIOR_RULES, type WarriorRule, type CardDefinition, type CardKind, type CardRarity,
     type CardRole, type EffectType, type LabyrinthCatalog, type LabyrinthRule } from './CardTypes';
 import { phrases } from './GameText';
 import { cardValues, displayCard, generatedCards } from './CardText';
@@ -47,7 +47,7 @@ export function isBattleCard(card: Pick<CardDefinition, 'role'>): boolean {
     return card.role === 'basic' || card.role === 'normal';
 }
 export function isLabyrinthRewardCard(card?: CardDefinition): boolean {
-    return card?.role === 'normal' && (!card.fist || isFistBattleReward(card));
+    return card?.role === 'normal' && !card.synthesisOnly && (!card.fist || isFistBattleReward(card));
 }
 export function labyrinthCardRarity(
     card: CardDefinition,
@@ -68,7 +68,7 @@ export function playableCard(card: CardDefinition): CardDefinition {
     const weight = carriedWeight(card);
     return weight === card.weight ? card : { ...card, weight };
 }
-export const ART_IDS = ['attack', 'dodge', 'knife', 'evade', 'repair', 'heavy', 'slash', 'cash', 'rope', 'battery'];
+export const ART_IDS = ['attack', 'dodge', 'knife', 'evade', 'repair', 'heavy', 'slash', 'cash', 'rope', 'battery', 'test'];
 export const EFFECT_NAMES: Record<EffectType, string> = {
     damage: say('damage'),
     block: say('block'),
@@ -191,8 +191,8 @@ export function validateCatalog(raw: unknown): Catalog {
             issues.push(`${label}：合成探索专用牌应为普通牌或临时牌，且不加入初始牌组。`);
         if (card.oncePerBattle !== undefined &&
             (card.oncePerBattle !== true || !isBattleCard(card) ||
-                (card.effect?.type !== 'heal' && card.effect?.type !== 'strength')))
-            issues.push(`${label}：每场限用一次适用于回复血量或获得力量的战斗牌。`);
+                ['heal', 'strength', 'skill', 'block', 'draw'].indexOf(card.effect?.type) < 0))
+            issues.push(`${label}：消耗需要配置在技能牌上。`);
         if (card.supplyValue !== undefined && !integer(card.supplyValue, 1, 999))
             issues.push(`${label}：兑换物资点需为 1～999 的整数。`);
         if (Object.prototype.hasOwnProperty.call(SYSTEM_ROLES, card.id)) {
@@ -226,6 +226,16 @@ export function validateCatalog(raw: unknown): Catalog {
             (effect.type !== 'equip' || !integer(effect.equippedStrength, 1, 999)))
             issues.push(`${label}：武器的装备力量需为 1～999 的整数。`);
         const fist = validateFistCard(card, issues);
+        const warrior = effect.warrior;
+        if (warrior !== undefined) {
+            const rule = warrior?.rule as WarriorRule;
+            const spec = Object.prototype.hasOwnProperty.call(WARRIOR_RULES, rule) && WARRIOR_RULES[rule];
+            if (!spec || spec[0].split('|').indexOf(effect.type) < 0 || effect.labyrinth ||
+                (spec[1] >= 1 ? !integer(warrior.value, 1, 999) : warrior.value !== undefined) ||
+                (spec[1] === 2 ? !integer(warrior.extra, 1, 999) : warrior.extra !== undefined) ||
+                (rule === 'bloodWeak' && warrior.value > 100))
+                issues.push(label + '：战士牌的机制、类型或数值无效。');
+        }
         const addition = effect.labyrinth;
         if (addition !== undefined) {
             const types = addition && Object.prototype.hasOwnProperty.call(LABYRINTH_RULES, addition.rule)
@@ -235,7 +245,7 @@ export function validateCatalog(raw: unknown): Catalog {
                 !integer(addition?.amount, 1, 12) ||
                 (addition.rule === 'calm-block' ? !integer(addition.threshold, 1, 12) : addition.threshold !== undefined))
                 issues.push(`${label}：地下迷宫的附加效果、数值或条件无效。`);
-        } else if ((effect.type === 'skill' || effect.type === 'power') && !fist)
+        } else if ((effect.type === 'skill' || effect.type === 'power') && !fist && !warrior)
             issues.push(`${label}：技能和能力需要配置可执行的效果。`);
         if (
             (effect.bonusWhen !== undefined || effect.bonus !== undefined) &&
@@ -352,6 +362,7 @@ export function validateCatalog(raw: unknown): Catalog {
                 ...(effect.block !== undefined ? { block: effect.block } : {}),
                 ...(effect.bonusWhen ? { bonusWhen: effect.bonusWhen, bonus: effect.bonus } : {}),
                 ...(effect.extraDraw ? { extraDraw: effect.extraDraw } : {}),
+                ...(warrior ? { warrior: { ...warrior } } : {}),
                 ...(effect.rage ? { rage: { ...effect.rage } } : {}),
                 ...(addition ? { labyrinth: {
                     rule: addition.rule,
@@ -378,6 +389,11 @@ export function validateCatalog(raw: unknown): Catalog {
     for (const card of cards) {
         if (card.effect.type !== 'equip') continue;
         const generated = generatedCards(card.effect);
+        if (card.effect.warrior?.rule === 'bound-fist' || card.effect.warrior?.rule === 'random-fist') {
+            if (generated.length || !cards.some(c => c.fist?.type === 'move'))
+                issues.push(card.name + '：拳套需要基础拳牌，由招式决定生成牌。');
+            continue;
+        }
         if (!generated.length) issues.push(`${card.name}：装备至少需要引用一张临时生成牌。`);
         if (new Set(generated).size !== generated.length)
             issues.push(`${card.name}：装备生成牌不能重复配置。`);
@@ -393,7 +409,7 @@ export function validateCatalog(raw: unknown): Catalog {
     if (cards.reduce((sum, card) => sum + card.initialCount, 0) > 30)
         issues.push('初始卡牌数量不能超过 30 张。');
     const recipes = validateRecipes(input.recipes, definitions, issues);
-    const rawLabyrinth = input.labyrinth as { starter?: Record<string, number>; warriorExtras?: Record<string, number>; discoveryPool?: unknown; enemyActions?: unknown } | undefined;
+    const rawLabyrinth = input.labyrinth as { starter?: Record<string, number>; warriorSharedStarter?: boolean; warriorExtras?: Record<string, number>; discoveryPool?: unknown; enemyActions?: unknown } | undefined;
     let labyrinth: LabyrinthCatalog | undefined;
     if (rawLabyrinth !== undefined) {
         const eligibleStarter = (value: unknown) =>
@@ -407,6 +423,9 @@ export function validateCatalog(raw: unknown): Catalog {
             !Object.keys(starter).some((id) => definitions[id]?.effect.type === 'damage'))
             issues.push('地下迷宫的基础牌组无效，至少需要一张攻击牌。');
         const extra = rawLabyrinth.warriorExtras;
+        const warriorSharedStarter = rawLabyrinth.warriorSharedStarter;
+        if (warriorSharedStarter !== undefined && typeof warriorSharedStarter !== 'boolean')
+            issues.push('战士共用起手开关必须为布尔值。');
         if (extra !== undefined && (!extra || typeof extra !== 'object' || Array.isArray(extra) ||
             Object.keys(extra).some(id => !eligibleReward(id) || !integer(extra[id], 1, 20))))
             issues.push('追加初始牌需要引用现有普通战斗牌，每种 1 至 20 张。');
@@ -414,7 +433,7 @@ export function validateCatalog(raw: unknown): Catalog {
         if (!Array.isArray(discoveryPool) || new Set(discoveryPool).size !== discoveryPool.length ||
             !discoveryPool.every(eligibleReward))
             issues.push('焦土迷宫奖励池需要引用不同的普通战斗牌。');
-        else labyrinth = { starter: { ...starter }, warriorExtras: { ...extra }, discoveryPool: [...discoveryPool] };
+        else labyrinth = { ...(warriorSharedStarter !== undefined ? { warriorSharedStarter } : {}), starter: { ...starter }, warriorExtras: { ...extra }, discoveryPool: [...discoveryPool] };
         if (rawLabyrinth?.enemyActions !== undefined)
             issues.push('怪物动作已移到 enemies.json，请在怪物动作页单独编辑。');
     }
@@ -462,6 +481,8 @@ export function effectSummary(
     if (effect.type === 'draw') primary = say('drawAmount', effect.amount);
     if (effect.type === 'block') primary = say('blockAmount', effect.amount);
     if (effect.type === 'strength') primary = say('gainStrength', effect.amount);
+    if (effect.warrior && (effect.type === 'skill' || effect.type === 'power' ||
+        (effect.type === 'equip' && !generatedCards(effect).length))) return displayCard(card, definitions).text;
     if (effect.type === 'skill' && card.fist?.type === 'support') return displayCard(card,definitions).text;
     if (effect.labyrinth) {
         const { rule, amount, threshold } = effect.labyrinth;
@@ -533,6 +554,8 @@ const CONDITIONAL_LABYRINTH_RULES: ReadonlySet<string> = new Set([
 export function hasCardCondition(card: CardDefinition): boolean {
     if (suitCard(card.id)) return true;
     const effect = card.effect;
+    if (effect.warrior && ['slash','dragonSlash','lastSweep','lastDraw','lastBlood','lastRetrieve','prepare',
+        'safeBlock','payBlock','generatedFree','armed','veteran','bloodDraw'].indexOf(effect.warrior.rule) >= 0) return true;
     if (effect.bonusWhen || effect.rage) return true;
     if (effect.labyrinth && CONDITIONAL_LABYRINTH_RULES.has(effect.labyrinth.rule)) return true;
     return card.fist?.type === 'move' || card.fist?.type === 'support';

@@ -39,8 +39,8 @@ export function statusBarLayout(width: number, presentation: 'strip' | 'floating
 
 /** Keep the same alignment box as the other screens so entering a fight
  * cannot move the top edge between the first layout and the resize event. */
-export function battleStatusLayout(width: number, style = theme.hud) {
-    const base = statusBarLayout(width, 'strip', false, false, style);
+export function battleStatusLayout(width: number, style = theme.hud, recipesVisible = false) {
+    const base = statusBarLayout(width, 'strip', recipesVisible, false, style);
     if (base.mode === 'narrow') return base;
     const compact = base.mode === 'compact';
     const touch = width >= 940 && width < 1160;
@@ -52,8 +52,8 @@ export function battleStatusLayout(width: number, style = theme.hud) {
     const hidden = slot(0, 0);
     const button = touch ? 78 : compact ? 48 : 54;
     const step = button + gap;
-    const utilities = [2, 1, 0].map(i => slot(edge - button / 2 - i * step, button));
-    const deck = slot(edge - 3 * step - 41, 82);
+    const utilities = (recipesVisible ? [3, 2, 1, 0] : [2, 1, 0]).map(i => slot(edge - button / 2 - i * step, button));
+    const deck = slot(edge - utilities.length * step - 41, 82);
     const sections = [hidden, hidden, hidden, hidden, deck];
     return { ...base, padding, sections, utilities, round: hidden };
 }

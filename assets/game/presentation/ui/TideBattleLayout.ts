@@ -280,7 +280,8 @@ export class TideBattleLayout {
         const playArea = child('PlayArea'), bottom = f.playAreaBottom, top = f.height / 2 - 85;
         playArea.setPosition(0, (bottom + top) / 2);
         playArea.getComponent(UITransform)!.setContentSize(f.width - 32, top - bottom);
-        child('banner-text2').setPosition(-f.width / 2 + 354, f.height / 2 - 137);
+        // Keep the warrior's charge and armor above the shoulder-view health bar.
+        child('banner-text2').setPosition(-f.width / 2 + 354, f.height / 2 - (this.shoulder ? 90 : 137));
         const weaponY = f.stacked ? f.height / 2 - 146 : 170;
         child('WeaponSlot').setPosition(720 - f.width / 2 + 23, weaponY);
     }

@@ -1,7 +1,8 @@
+import { testIllustration } from '../cards/SuitArt';
 import { fallbackArt, illustrationKey } from '../cards/CardAppearance';
 import artwork from '../../../config/presentation/artwork.json';
 import { pigment } from '../Palette';
-import { _decorator, Color, Component, Label, Node, Sprite, SpriteAtlas } from 'cc';
+import { _decorator, Color, Component, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
 import type { CardDefinition } from '../../core/content/CardCatalog';
 import { ButtonAction } from './ButtonAction';
 const { ccclass, property } = _decorator;
@@ -45,18 +46,40 @@ export class RecipeCardView extends Component {
     @property(Node) counter: Node = null!;
     @property(Label) quantity: Label = null!;
 
+    private caption?: Label;
+    private tileCaption(): Label {
+        if (this.caption) return this.caption;
+        const name = new Node('RecipeName');
+        name.layer = this.node.layer;
+        name.parent = this.node;
+        name.setPosition(0, -36, 0);
+        name.addComponent(UITransform).setContentSize(116, 44);
+        const label = name.addComponent(Label);
+        label.fontSize = 17;
+        label.lineHeight = 19;
+        label.overflow = Label.Overflow.SHRINK;
+        label.isBold = true;
+        label.enableOutline = true;
+        label.outlineWidth = 2;
+        label.outlineColor = Color.BLACK;
+        return this.caption = label;
+    }
+
     show(tile: RecipeTile): void {
         const action = this.getComponent(ButtonAction)!;
         action.actionId = tile.action;
         action.payload = tile.payload;
         action.setText(tile.description);
         const { card } = tile;
+        const caption = this.tileCaption();
+        caption.enableWrapText = false;
+        caption.string = tile.action === 'recipe-pick' ? tile.description.replace(' · ', '\n') : card.name;
         const key = illustrationKey(card);
         const chosen = key
             ? this.originalArt.getSpriteFrame(key) ?? this.items.getSpriteFrame(key)
             : null;
         this.artwork.spriteFrame = chosen ?? this.items.getSpriteFrame(card.id) ??
-            this.originalArt.getSpriteFrame(card.id) ?? this.originalArt.getSpriteFrame(fallbackArt(card)) ??
+            this.originalArt.getSpriteFrame(card.id) ?? testIllustration(fallbackArt(card)) ?? this.originalArt.getSpriteFrame(fallbackArt(card)) ??
             this.originalArt.getSpriteFrame('rummage');
         const rarity = card.rarity ?? 'common';
         const grade = grades[rarity];

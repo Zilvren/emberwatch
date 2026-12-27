@@ -102,7 +102,7 @@ export class RewardScreenPresenter {
             nextKind &&
             (g.content.cards[nextKind].role === 'supply' ? say('supply') : say('battle'));
         const context = choice
-            ? choice.mode + ':' + choice.ids.join(',')
+            ? (choice.mode === 'warrior' ? choice.action : choice.mode) + ':' + choice.ids.join(',')
             : reward!.source + ':' + reward!.cards.join(',');
         if (this.ui.rewardContext !== context) {
             this.ui.rewardContext = context;
@@ -157,7 +157,7 @@ export class RewardScreenPresenter {
         screen
             .getComponent(RewardSelection)!
             .refresh(g, this.ui.rewardSelection, choice ? this.ui.rewardPage : 0, canReadDetails);
-        const cancelsPlay = choice?.mode === 'switch-stance' || choice?.mode === 'recover-stamina';
+        const cancelsPlay = (choice?.mode === 'warrior' && !!choice.sourceId) || choice?.mode === 'switch-stance' || choice?.mode === 'recover-stamina';
         const discoveryChoice =
             choice?.mode === 'deck-discovery' || choice?.mode === 'fist-discovery';
         const canResume = nodeDiscovery && !!g.expeditionMap;

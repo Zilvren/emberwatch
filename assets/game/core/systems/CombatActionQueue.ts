@@ -6,20 +6,25 @@ import type { CombatEvent } from '../state/CombatEvents';
 /** Atomic combat actions resolved sequentially through the Slay-the-Spire style Action Queue. */
 export type CombatAction =
     | { readonly type: 'equip-weapon'; readonly card: CombatCard; readonly replaceWeapon?: string }
+    | { readonly type: 'warrior-shock'; readonly amount: number }
+    | { readonly type: 'warrior-after'; readonly card: CombatCard; readonly finale: boolean; readonly targetId?: string }
     | { readonly type: 'consume-rage' }
     | {
           readonly type: 'damage-enemy';
           readonly strength?: number;
+          readonly trueDamage?: number;
+          readonly addBlood?: number;
+          readonly passive?: boolean;
           readonly enemySlot: number;
           readonly amount: number;
           readonly consumeCalibration: boolean;
           readonly sourceCardKind: CardKind;
           readonly copied?: boolean;
       }
-    | { readonly type: 'gain-block'; readonly amount: number; readonly source: string }
+    | { readonly type: 'gain-block'; readonly amount: number; readonly source: string; readonly boosted?: boolean }
     | { readonly type: 'heal-player'; readonly amount: number }
     | { readonly type: 'gain-strength'; readonly amount: number }
-    | { readonly type: 'draw-cards'; readonly count: number; readonly requireLivingEnemy?: boolean; readonly normal?: true }
+    | { readonly type: 'draw-cards'; readonly count: number; readonly requireLivingEnemy?: boolean; readonly normal?: true; readonly surprise?: boolean }
     | {
           readonly type: 'apply-labyrinth';
           readonly definition: CardDefinition;

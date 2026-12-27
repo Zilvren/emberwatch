@@ -87,7 +87,9 @@ export class InventoryGrid extends Component {
                 true,
                 '',
                 missing.has(card.kind),
-                card.packedWeight
+                card.packedWeight,
+                undefined,
+                { boundMove: card.boundMove }
             );
         });
         this.content.getComponent(UITransform)!.height = Math.max(

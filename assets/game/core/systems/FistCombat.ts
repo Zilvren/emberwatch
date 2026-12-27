@@ -1,3 +1,4 @@
+import { fistFinisherTier } from '../content/FistCards';
 import { FIST_TARGET_COUNT } from '../content/CardTypes';
 import { availableTo } from '../content/Professions';
 import { fetchNames, moveNames } from '../content/CardText';
@@ -7,7 +8,7 @@ import { bloodErosionDamage, hasLivingEnemy } from '../queries/BattleQueries';
 import type { BattleEnemy } from '../state/EnemyState';
 import type { CardSet } from '../content/ContentRegistry';
 import {
-    FIST_HOOKS, fistFinisherFor, fistMove, fistSupport, fistTargetMatches,
+    FIST_HOOKS, FIST_MOVES, fistFinisherFor, fistMove, fistSupport, fistTargetMatches,
     fistTemporaryKind, type FistMove, type FistTargetAction,
 } from '../content/FistCards';
 import type { Random } from '../Random';
@@ -92,13 +93,28 @@ export class FistCombat {
             battle.hand.push(card);
             return say('stance', this.content.cards[card.kind].name);
         }
+        if (action === 'continue-combo') {
+            const ids = FIST_MOVES.map(move => this.content.fist!.moves[move])
+                .filter(id => availableTo(this.content.cards[id], this.state.profession ?? 'warrior'))
+                .map(fistTemporaryKind);
+            if (ids.length) battle.cardChoice = { mode:'warrior',action,ids };
+            return '';
+        }
         if (action !== 'switch-stance' && action !== 'recover-stamina') return '';
         const [target] = battle.hand.splice(battle.hand.findIndex((card) => card.id === targetId), FIST_TARGET_COUNT);
+        if (battle.warrior?.freeCards) battle.warrior.freeCards = battle.warrior.freeCards.filter(id=>id!==target.id);
         if (battle.calm?.retained === target.id) battle.calm.retained = null;
         if (action === 'switch-stance') {
             battle.discard.push(target);
             const [a, b] = limits.fist.stance as FistMove[];
-            const move = fistMove(this.content.cards[target.kind]) === a ? b : a;
+            const current = fistMove(this.content.cards[target.kind]);
+            if (battle.warrior && current !== a && current !== b) {
+                const ids = [a,b].map(m=>this.content.fist!.moves[m])
+                    .filter(id=>availableTo(this.content.cards[id],'warrior')).map(fistTemporaryKind);
+                if (ids.length) battle.cardChoice = {mode:'warrior',action:'switch-result',ids};
+                return '';
+            }
+            const move = current === a ? b : a;
             const variant = this.generate(battle, this.content.fist!.moves[move], handLimit);
             return say('switchMove', this.content.cards[variant.kind].name);
         }
@@ -118,13 +134,15 @@ export class FistCombat {
     }
 
     counterDamage(battle: Battle, incoming: number, fullyBlocked: boolean, attacker: BattleEnemy = battle): number {
-        return (battle.fist?.counters ?? []).reduce((total, source) => {
+        const counters = battle.fist?.counters ?? [];
+        if (battle.warrior && battle.fist) battle.fist.counters=[];
+        return counters.reduce((total, source) => {
             const kind = typeof source === 'string' ? source : source.copied;
             const finisher = this.content.cards[kind].fist;
             const counter = finisher?.type === 'finisher' ? finisher.counter : undefined;
             if (!counter) return total;
             const damage = (fullyBlocked ? incoming : counter.partial) + counter.extra;
-            const erosion = damage > 0 && typeof source === 'string' ? bloodErosionDamage(attacker, attacker.hp - total) : 0;
+            const erosion = !battle.warrior && damage > 0 && typeof source === 'string' ? bloodErosionDamage(attacker, attacker.hp - total) : 0;
             return total + damage + erosion;
         }, 0);
     }
@@ -134,9 +152,17 @@ export class FistCombat {
         if (definition.fist) battle.block += progress.blockBonus;
         this.applyFinisher(battle, definition);
         const move = fistMove(definition);
-        const combo = this.advanceCombo(battle, move, handLimit);
-        if (move && !card.temporary && progress.lastPlayed && hasLivingEnemy(battle)) {
-            if (this.content.cards[progress.lastPlayed.kind].fist) {
+        const w = battle.warrior;
+        const combo = fistSupport(definition) === 'continue-combo' ? '' : this.advanceCombo(battle, move, handLimit);
+        if (w && fistFinisherTier(definition) === 2 && !w.playedPair) {
+            w.playedPair = true;
+            const ids = battle.discard.filter(c=>!!fistMove(this.content.cards[c.kind])).map(c=>c.id);
+            if (w.powers.retrieve && ids.length) battle.cardChoice = {mode:'warrior',action:'retrieve',ids};
+        }
+        const opening = !!(move && w?.powers.opening && !w.playedMove);
+        if (w && move) w.playedMove = true;
+        if (move && (opening || ((!card.temporary || card.comboEligible) && progress.lastPlayed)) && hasLivingEnemy(battle)) {
+            if (opening || (progress.lastPlayed && this.content.cards[progress.lastPlayed.kind].fist)) {
                 const choices = (limits.fist.discovery as FistMove[]).filter(move =>
                     !battle.encounter || !this.state.profession ||
                     availableTo(this.content.cards[this.content.fist!.moves[move]], this.state.profession));
@@ -167,6 +193,7 @@ export class FistCombat {
         if (zone && index < 0) return '';
         const card: CombatCard = zone ? zone.splice(index, 1)[0]
             : { id: this.newId('card'), kind: id, temporary: true };
+        if (!zone && battle.warrior) battle.warrior.generated++;
         const inHand = this.addToHand(battle, card, handLimit);
         return `${this.content.cards[card.kind].name}${inHand ? say('toHand') : say('toTop')}。`;
     }
@@ -187,6 +214,11 @@ export class FistCombat {
         const kind = this.content.fist!.finishers[combo];
         const existing = battle.hand.find((card) => card.id === progress.finisherId) ??
             battle.draw.find((card) => card.id === progress.finisherId);
+        if (existing && previous.length === 3 && battle.warrior?.powers.chain) {
+            const original = this.content.cards[existing.kind].fist;
+            if (original?.type === 'finisher' && fistFinisherTier(this.content.cards[existing.kind]) === 2)
+                this.generate(battle,this.content.fist!.finishers[original.combo],handLimit);
+        }
         const finisher = existing ?? this.generate(battle, kind, handLimit);
         finisher.kind = fistTemporaryKind(kind);
         progress.finisherId = finisher.id;
@@ -208,6 +240,7 @@ export class FistCombat {
     private generate(battle: Battle, kind: string, handLimit: number): CombatCard {
         const card: CombatCard = { id: this.newId('card'), kind: fistTemporaryKind(kind), temporary: true };
         this.addToHand(battle, card, handLimit);
+        if (battle.warrior) battle.warrior.generated++;
         return card;
     }
 

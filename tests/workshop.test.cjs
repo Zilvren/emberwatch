@@ -64,7 +64,7 @@ test('all workshop resources support a coherent dry run, backup, save and clean 
     draft.rewards.catalog.spareParts.supplyValue = 9;
     draft.extraction.catalog.config.totalNodes = 54;
     draft.chapter.catalog.initialSupplies = 12;
-    draft.texts.catalog.groups.CardViewModel.erosionTip = '命中前按 {0}% 结算';
+    draft.texts.catalog.groups.CardViewModel.erosionTip = '命中前按 {0}% 结算，最多 {1} 点';
     draft.sound.catalog.mix.battle = 0.18;
     draft.artwork.catalog.firstLayer = 'surface';
     draft.motion.catalog.cards.tooltipDelay = 0.88;
@@ -75,7 +75,8 @@ test('all workshop resources support a coherent dry run, backup, save and clean 
     assert.equal((await api('encounters', 'PUT', draft.encounters)).status, 403);
     delete draft.enemies;
     delete draft.encounters;
-    assert.equal((await api('validate', 'POST', { changes: draft })).status, 200);
+    const validation = await api('validate', 'POST', { changes: draft });
+    assert.equal(validation.status, 200, await validation.text());
     assert.deepEqual(texts(), original);
     assert.equal(fs.existsSync(backupDirectory), false);
     const saved = await api('workshop', 'PUT', draft);
@@ -120,7 +121,7 @@ test('invalid cross-table edits, missing native references and stale batches do 
         (d) => (d.extraction.catalog.legacy.restRoom = 'missing'),
         (d) => (d.rewards.catalog.supplyChoices.battle = 4),
         (d) => (d.texts.catalog.groups.CardViewModel.erosionTip = 'missing token'),
-        (d) => (d.texts.catalog.groups.CardViewModel.erosionTip = '{0}{1}'),
+        (d) => (d.texts.catalog.groups.CardViewModel.erosionTip = '{0}{1}{2}'),
         (d) => (d.theme.catalog.layers.CardPresentation.title = '#eeeeeeFF'),
         (d) => (d.motion.catalog.camera.zoom = 3),
         (d) => (d.motion.catalog.flight.drawTime = 0),

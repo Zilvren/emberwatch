@@ -20,7 +20,7 @@ export function fistSupport(card: CardDefinition): FistSupport | undefined {
 
 export function fistTargetMatches(action: FistTargetAction, card: CardDefinition): boolean {
     const move = fistMove(card);
-    return !!move && (action === 'recover-stamina' || limits.fist.stance.indexOf(move) >= 0);
+    return !!move && (action === 'recover-stamina' || action === 'switch-stance');
 }
 
 export function fistFinisherFor(moves: readonly FistMove[]): FistFinisher | undefined {
@@ -50,6 +50,8 @@ export function withFistVariants(cards: readonly CardDefinition[]): CardDefiniti
             tag: card.tag.replace(say('comboTag'), ''),
             role: 'temporary',
             reward: false,
+            ...(fist.type === 'finisher' && fist.temporaryAmount !== undefined
+                ? { effect: { ...card.effect, amount: fist.temporaryAmount } } : {}),
             cost: fist.type === 'finisher' ? fist.temporaryCost : card.cost,
         });
     }
@@ -85,7 +87,8 @@ export function validateFistCard(card: CardDefinition, issues: string[]): FistCa
         Number.isInteger(value) && Number(value) >= min && Number(value) <= max;
     const parry = fist.combo.startsWith('parry-');
     const counter = fist.counter;
-    if (card.reward || !integer(fist.temporaryCost, 0, card.cost - 1) ||
+    if ((fist.temporaryAmount !== undefined && !integer(fist.temporaryAmount, 1, 999)) ||
+        card.reward || !integer(fist.temporaryCost, 0, card.cost - 1) ||
         card.effect.type !== (parry ? 'block' : 'damage') ||
         (parry ? !counter || !integer(counter.partial, 1, 999) || !integer(counter.extra, 0, 999) : counter !== undefined) ||
         (fist.damagePerHit !== undefined && (!integer(fist.damagePerHit, 1, 99) || parry)) ||
@@ -95,6 +98,7 @@ export function validateFistCard(card: CardDefinition, issues: string[]): FistCa
         type: 'finisher',
         combo: fist.combo,
         temporaryCost: fist.temporaryCost,
+        ...(fist.temporaryAmount === undefined ? {} : { temporaryAmount: fist.temporaryAmount }),
         ...(counter ? { counter: { partial: counter.partial, extra: counter.extra } } : {}),
         ...(fist.damagePerHit === undefined ? {} : { damagePerHit: fist.damagePerHit }),
         ...(fist.blockPerCard === undefined ? {} : { blockPerCard: fist.blockPerCard }),

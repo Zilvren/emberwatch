@@ -1,6 +1,6 @@
 import { pageSizes } from './PageSettings';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { countKinds, recipeAvailability } from '../../core/content/RecipeCatalog';
+import { countKinds, recipeAvailability, payableRecipes } from '../../core/content/RecipeCatalog';
 import { phrases } from '../InterfaceText';
 const say = phrases('RecipePanelModel');
 
@@ -22,13 +22,18 @@ export function initialRecipeBrowse(): RecipeBrowseState {
 export function recipeBrowse(game: GameReadModel, browse: Readonly<RecipeBrowseState>) {
     const definitions = game.content.cards;
     const counts = countKinds(game.cards);
-    const recipes = game.content.catalog.recipes.map((recipe) => {
+    const catalog = game.content.catalog;
+    const recipes = payableRecipes(catalog.recipes, game.cards, definitions, catalog.labyrinth?.starter).map((recipe) => {
         const categories = recipe.products.map(
             ({ card }) => definitions[card].tag.split('·')[0].trim() || say('other')
         );
-        const title = recipe.products
+        let title = recipe.products
             .map(({ card, count }) => `${definitions[card].name}${count > 1 ? ` ×${count}` : ''}`)
             .join(' + ');
+        const alt = recipe.blockAlternative;
+        if (alt) title += ' · ' + say('blockCost', alt.total, alt.minimum);
+        if (recipe.id.includes('/') || definitions[recipe.products[0].card].effect.warrior?.rule === 'bound-fist')
+            title += ' · ' + recipe.materials.slice(1).map(row => definitions[row.card].name + (row.count > 1 ? ' ×' + row.count : '')).join('、');
         return { recipe, ...recipeAvailability(recipe, counts), categories, title };
     });
     const categories = Array.from(

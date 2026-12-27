@@ -1,7 +1,7 @@
 import releasedStyles from '../../config/compatibility/classic-v1.json';
 import { phrases } from '../core/content/GameText';
 import { sourceContent, type GameContent } from '../core/content/ContentRegistry';
-import { SUIT_STARTER, SUIT_CARDS, suitCard } from '../core/content/SuitCards';
+import { SUIT_STARTER, SUIT_CARDS, SUIT_POOL, suitCard } from '../core/content/SuitCards';
 import { availableTo } from '../core/content/Professions';
 import { generatedCards } from '../core/content/CardText';
 import { ENCOUNTER_RULES } from '../core/content/SuitEnemies';
@@ -9,6 +9,7 @@ import { PREVIOUS_CATALOG, priorCatalog } from '../core/content/PreviousEncounte
 import { SUIT_BALANCE, SUIT_VERSION } from '../core/content/SuitExpedition';
 import { FOUR_SUIT_SCENARIO, getScenario } from '../core/content/GameScenario';
 import { GAME_STATE_VERSION, V6_VISIT_WINDOW, type GameState } from '../core/state/GameState';
+import { newWarriorBattle } from '../core/state/WarriorState';
 import { validateGameState } from '../core/state/SaveValidation';
 const say = phrases('RunSaveCodec');
 function previousSuitCamp(state: GameState): boolean {
@@ -170,6 +171,8 @@ export class RunSaveCodec {
         const warrior = {
             profession: 'warrior',
             deck: labyrinth?.warriorExtras,
+            sharedStarter: labyrinth?.warriorSharedStarter,
+            recipes: sourceContent(content).catalog.recipes,
             rewards: labyrinth?.discoveryPool,
             shared: SUIT_CARDS.filter((c) => availableTo(c, 'warrior')).map(
                 ({ id, cost, effect, oncePerBattle }) => [
@@ -197,7 +200,10 @@ export class RunSaveCodec {
             16
         );
         this.fistGameplay = JSON.stringify(gameplay.filter((card) => !!card.fist));
-        this.rulesPrefix = prefix(rules);
+        const ruleKey = prefix(rules);
+        // Exact shipped classic catalog after the warrior rebalance. Only the legacy
+        // reader uses this alias, so a changed rule still invalidates the match.
+        this.rulesPrefix = useReleasedStyles && ruleKey === 0x16ad6e94 ? 0x7f11e7ec : ruleKey;
         this.renderedPrefix = prefix(rendered);
         // v6 originally included display strings in its checksum. This mapping identifies the
         // 2026-12-18 catalog before its obsolete hand-limit wording was corrected. The payload
@@ -245,7 +251,9 @@ export class RunSaveCodec {
                     ? { earlierMagician: hash(JSON.stringify(supplies), this.earlierMagicianRules) }
                     : {}),
                 ...(!camp && state.profession === 'warrior'
-                    ? { gameplay: hash(JSON.stringify(supplies), this.warriorGameplay) }
+                    ? { gameplay: hash(JSON.stringify(supplies), this.warriorGameplay),
+                        previousWarriorRules: hash(JSON.stringify(supplies),0x5cfd1055),
+                        previousWarriorGameplay: hash(JSON.stringify(supplies),0xf9bfaaa1) }
                     : {}),
             };
         }
@@ -348,6 +356,28 @@ export class RunSaveCodec {
             compatible = [PREVIOUS_CATALOG, priorCatalog(true)].some((previous) =>
                 matches(new RunSaveCodec(this.content, false, previous).fingerprints(state))
             );
+        }
+        // Only the last dual-profession release may bring in a pre-redesign warrior run.
+        // Keep the actual deck, turn and already dealt rewards. Future drops use the new pool.
+        if (!compatible && state.profession === 'warrior' && 'previousWarriorRules' in fingerprints &&
+            fingerprints.previousWarriorRules === body.rulesHash &&
+            fingerprints.previousWarriorGameplay === body.gameplayHash &&
+            body.gameplayHash !== undefined) {
+            const pool = sourceContent(this.content).catalog.labyrinth!.discoveryPool
+                .filter(id => availableTo(this.content.cards[id],'warrior'));
+            const previous = new Set(state.discoveryPool);
+            state.discoveryPool = [...SUIT_POOL.filter(id => availableTo(this.content.cards[id], 'warrior')), ...pool];
+            for (const offer of [state.rewards, state.expeditionMap?.deferredRewards]) {
+                if (!offer) continue;
+                const displayed = [...offer.cards, ...(offer.nextCards ?? [])];
+                const prior = displayed.filter(id => previous.has(id) && state.discoveryPool!.indexOf(id) < 0);
+                if (prior.length) offer.priorOffers = prior;
+            }
+            if (state.battle) {
+                state.battle.warrior = newWarriorBattle();
+                state.battle.rage = 0;
+            }
+            compatible = true;
         }
         if (!compatible) throw new IncompatibleSave(say('changed'));
         if (body.earlierVisits !== undefined) restoreEarlierVisits(state, body.earlierVisits);

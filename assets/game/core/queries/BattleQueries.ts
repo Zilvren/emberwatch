@@ -49,6 +49,6 @@ export function bloodErosionDamage(
     hp = target.hp
 ): number {
     return target.bloodErosionTurns && hp > 0
-        ? Math.ceil((hp * limits.combat.bloodErosionPercent) / 100)
+        ? Math.min(limits.combat.bloodErosionCap, Math.ceil((hp * limits.combat.bloodErosionPercent) / 100))
         : 0;
 }

@@ -111,6 +111,7 @@ const fistLabels = {
     'fetch-hook': '补勾拳',
     'switch-stance': '切换架势',
     'after-finisher': '收招后抽牌',
+    'continue-combo': '续招选牌',
     'recover-stamina': '换气',
 };
 const scopeOf = (card) => (card.chapter && card.role === 'normal' ? 'chapter' : card.role);
@@ -253,7 +254,7 @@ function basic(card) {
     const pos = scopeOf(card),
         type = card.effect.type;
     const allowed =
-        fixed || supply || card.fist
+        fixed || supply || card.fist || card.effect.warrior
             ? [type]
             : pos === 'temporary'
               ? ['damage', 'block', 'heal']
@@ -347,6 +348,11 @@ function ruleChoices(card) {
     ];
 }
 function equipment(card) {
+    const rule = card.effect.warrior?.rule;
+    if (rule === 'random-fist' || rule === 'bound-fist') {
+        return sect('拳套生成规则', num('生成间隔（回合）',path()+'generateEvery',1,99,{fallback:1,optional:1}) +
+            note(rule === 'random-fist' ? '从基础拳牌中随机选择一张。' : '由合成消耗的基础招式决定。'));
+    }
     const ids = generatedCards(card.effect);
     const choices = book().cards.filter((c) => c.role === 'temporary');
     return sect(
@@ -401,6 +407,7 @@ function fistPanel(card) {
         ${
             finish
                 ? grid(
+                      num('临时版基础值', p + 'temporaryAmount',1,999,{fallback:card.effect.amount}),
                       num('临时版费用', p + 'temporaryCost', 0, Math.max(0, card.cost - 1)),
                       parry
                           ? num('每张增加格挡', p + 'blockPerCard', 0, 99, {
@@ -423,6 +430,52 @@ function fistPanel(card) {
 const hasRuleAmount = (lab) =>
     lab &&
     !['next-skill-free', 'discard-to-top', 'calibrate-attack', 'retain-hand'].includes(lab.rule);
+const warriorParams = {
+    plainSlash: ['开刃上限'],
+    slash: ['开刃上限', '压轴增伤'],
+    dragonSlash: ['开刃上限'],
+    bladeStrength: ['每回合力量'],
+    armor: ['下回合装甲'],
+    shock: ['单次伤害'],
+    lastDraw: ['额外抽牌'],
+    safeBlock: ['额外格挡'],
+    payBlock: ['支付格挡'],
+    erosion: ['蚀血层数'],
+    heroBlood: ['蚀血层数'],
+    sweep: ['蚀血层数'],
+    bloodDraw: ['抽牌张数'],
+    bloodDamage: ['增伤百分比'],
+    lastBlood: ['蚀血层数'],
+    bloodWeak: ['减伤百分比'],
+    generateBlock: ['每次格挡'],
+    generatedFree: ['生成张数门槛'],
+    armed: ['每把武器增伤'],
+    veteran: ['每张临时牌增伤'],
+    trade: ['抽牌张数'],
+    adapt: ['每张回复体力'],
+    lastSweep: ['群体伤害'],
+    prepare: ['额外抽牌', '额外体力'],
+    refund: ['回复体力'],
+    strength: ['获得力量'],
+    turnStrength: ['本回合力量'],
+    shield: ['下回合装甲', '满蓄势强化次数'],
+    bloodBlade: ['蚀血层数'],
+    wrath: ['每次成长'],
+    'bound-fist': ['单持力量', '双持总力量'],
+};
+function warriorPanel(card) {
+    const skill = card.effect.warrior;
+    const labels = warriorParams[skill.rule] ?? [];
+    const values = labels.map((label, i) =>
+        num(
+            label,
+            path() + 'effect.warrior.' + (i ? 'extra' : 'value'),
+            1,
+            skill.rule === 'bloodWeak' ? 100 : 999
+        )
+    );
+    return sect('战士机制', grid(...values) + link('合成与共用参数', 'journey', 'warrior'));
+}
 function effectPanel(card) {
     const p = path() + 'effect.',
         e = card.effect;
@@ -433,6 +486,7 @@ function effectPanel(card) {
     const variable = hasRuleAmount(lab);
     return join([
         card.fist ? fistPanel(card) : '',
+        e.warrior ? warriorPanel(card) : '',
         card.chapter && rules.some(([k]) => k)
             ? sect(
                   '迷宫附加效果',
@@ -460,7 +514,7 @@ function effectPanel(card) {
                   ) + note('格挡和抽牌设为 0 即可关闭。')
               )
             : '',
-        e.type === 'damage'
+        e.type === 'damage' && !e.warrior && e.rage
             ? sect(
                   '蓄势',
                   toggle('启用蓄势强化', '@rage', { value: !!e.rage }) +
@@ -485,7 +539,7 @@ function effectPanel(card) {
               )
             : '',
         e.type === 'equip' ? equipment(card) : '',
-        isBattleCard(card) && ['strength', 'heal'].includes(e.type)
+        isBattleCard(card) && ['strength', 'heal', 'draw', 'block', 'skill'].includes(e.type)
             ? toggle('每张每场限用一次', path() + 'oncePerBattle', { optional: false })
             : '',
         sect(

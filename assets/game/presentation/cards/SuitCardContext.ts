@@ -52,6 +52,7 @@ export function handFaceOptions(
     const aimed = victim?.hp ? slot : undefined;
     const suit = suitHandContext(game, entry, aimed);
     const def = game.content.cards[entry.kind];
+    const warrior = battle?.warrior && game.warriorPreview(entry, aimed);
     const charged = battle?.rage !== undefined && def.effect.rage && battle.rage >= def.effect.rage.threshold;
     return {
         field: true,
@@ -59,9 +60,12 @@ export function handFaceOptions(
         suit,
         labyrinthCatalog: game.content.catalog.labyrinth,
         profession: game.profession,
-        bloodErosionDamage: victim?.hp ? bloodErosionDamage(victim) : 0,
-        damage: !suit && def.effect.type === 'damage' && (!charged || aimed !== undefined)
-            ? game.attackDamage(entry.kind, aimed ?? null) : undefined,
+        temporary: entry.temporary,
+        boundMove: entry.boundMove,
+        block: warrior?.block,
+        bloodErosionDamage: warrior?.bloodErosionDamage ?? (victim?.hp ? bloodErosionDamage(victim) : 0),
+        damage: warrior?.damage ?? (!suit && def.effect.type === 'damage' && (!charged || aimed !== undefined)
+            ? game.attackDamage(entry.kind, aimed ?? null, entry.id) : undefined),
         cost: suit?.preview?.cost ?? game.cardCost(entry.kind, entry.id),
         conditionState: suit && def.suit === undefined ? undefined : game.cardConditionState(entry),
     };

@@ -135,7 +135,8 @@ test('combo paths are order-independent, editable by move, with validated target
     assert.equal(fistFinisherFor(['left-hook', 'left-hook']), undefined);
     const card = (move) => content.cards[content.fist.moves[move]];
     assert.ok(fistTargetMatches('switch-stance', card('uppercut')));
-    assert.ok(!fistTargetMatches('switch-stance', card('parry')));
+    assert.ok(fistTargetMatches('switch-stance', card('parry')));
+    assert.ok(!fistTargetMatches('switch-stance', content.cards.knife));
     for (const patch of [
         (x) => (x.discovery = []),
         (x) => (x.stance = ['straight', 'straight']),

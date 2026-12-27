@@ -1,3 +1,4 @@
+import { testIllustration } from './SuitArt';
 import { fallbackArt } from './CardAppearance';
 import { pigment } from '../Palette';
 import artwork from '../../../config/presentation/artwork.json';
@@ -26,7 +27,7 @@ export class InventoryRowPresentation extends Component {
         this.node.active = !!card;
         if (!card) return;
         const definition = game.content.cards[card.kind];
-        if (this.nameLabel) this.nameLabel.string = definition.name;
+        if (this.nameLabel) this.nameLabel.string = card.boundMove ? definition.name + ' · ' + game.content.cards[card.boundMove].name : definition.name;
         if (this.weightLabel) this.weightLabel.string = '';
         if (this.detailLabel)
             this.detailLabel.string = effectSummary(definition, game.content.cards);
@@ -42,7 +43,7 @@ export class InventoryRowPresentation extends Component {
         if (this.artwork) {
             this.artwork.node.active = true;
             this.artwork.spriteFrame =
-                this.illustrations[order.indexOf(fallbackArt(definition))] ?? this.illustrations[2];
+                testIllustration(fallbackArt(definition)) ?? this.illustrations[order.indexOf(fallbackArt(definition))] ?? this.illustrations[2];
             const rect = this.artwork.spriteFrame?.rect;
             if (rect) {
                 const scale = this.artworkSize / Math.max(rect.width, rect.height);

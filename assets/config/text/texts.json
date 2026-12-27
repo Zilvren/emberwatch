@@ -125,7 +125,11 @@
             "retreat": "探索失败，已撤回营地。",
             "counterKill": "反击 {0} 点，击败敌人。",
             "shieldKill": "回流盾反击击败敌人。",
-            "enemyTurn": "{0}即将行动。"
+            "enemyTurn": "{0}即将行动。",
+            "needBlock": "格挡不足",
+            "noTargets": "没有可选的牌",
+            "chooseCard": "请选择一张牌。",
+            "selected": "选牌完成。"
         },
         "ExplorationRules": {
             "badRelic": "这件遗物不在当前宝箱中。",
@@ -328,8 +332,8 @@
             "erosion": "{0}蚀血 {1} 回合",
             "freeSkill": "下张技能免费",
             "calibrated": "已校准",
-            "rageCount": "盾矛蓄势 {0}/{1}",
-            "rageMeter": "盾矛蓄势 {0}{1}",
+            "rageCount": "蓄势 {0}/{1}",
+            "rageMeter": "蓄势 {0}{1}",
             "strength": "力量 +{0}",
             "fistDamage": "拳伤 +{0}/段",
             "fistBlock": "拳牌格挡 +{0}/张",
@@ -342,7 +346,12 @@
             "endTurn": "结束回合",
             "drawPile": "查看抽牌堆",
             "discardPile": "查看弃牌堆",
-            "staminaHint": "每回合 {0}"
+            "staminaHint": "每回合 {0}",
+            "armor": "装甲 {0}",
+            "edge": "开刃 +{0}",
+            "charged": "强化 ×{0}",
+            "randomMove": "随机拳招",
+            "armedFree": "武器免费 ×{0}"
         },
         "BattlePileModel": {
             "draw": "抽牌堆",
@@ -379,7 +388,7 @@
             "synthesis": "可作为合成材料",
             "needed": "已有搭配 · 缺此材料",
             "basicTip": "可在初始卡组中获得。",
-            "weaponTip": "打出后进入武器槽，并按武器规则生成攻击牌。",
+            "weaponTip": "装备后占用武器槽，从下个回合起在抽牌前按武器规则生成临时牌。",
             "consumableTip": "使用并结算效果后永久消失。",
             "fistTip": "基础招式可连续打出组成连段，拳流派牌享受本场叠加效果。",
             "comboTip": "本回合已出牌时触发发现。上一张也是拳流派牌时，发现临时基础招式。",
@@ -387,7 +396,7 @@
             "supplyTip": "带回营地后，可以兑换成物资点。",
             "synthesisTip": "可以按配方使用本局卡组中的卡牌进行合成。",
             "neededTip": "本局卡组中已有这条配方的一部分材料，仍需要这张卡。",
-            "erosionTip": "每张对目标造成伤害的牌附加其受击前生命值 {0}% 的真实伤害，向上取整。重复施加延长回合。",
+            "erosionTip": "每张伤害牌对每个目标附加受击前生命值 {0}% 的真实伤害，向上取整，最多 {1} 点。王者之怒每段触发。重复施加延长回合。",
             "costUnit": "体力",
             "damage": "造成 {0} 点伤害",
             "multiDamage": "造成 {0} 点伤害 {1} 次",
@@ -417,7 +426,11 @@
             "unmet": "前置条件：未触发",
             "derivative": "衍生牌 · {0}",
             "temporaryLabel": "临时",
-            "temporaryDetails": "\n\n打出或回合结束时消失。"
+            "temporaryDetails": "\n\n打出或回合结束时消失。",
+            "continueCombo": "生成基础招式",
+            "boundMove": "绑定「{0}」",
+            "randomMove": "生成随机拳招",
+            "chooseMove": "生成绑定拳招"
         },
         "HandPresentation": {
             "target": "选择敌人为目标",
@@ -523,7 +536,20 @@
             "safe": "领取后放入安全箱，探索失败也能带回。",
             "bag": "领取后放入背包。可点背包里的物资卡，将它放入安全箱。",
             "deck": "收下后加入本趟牌组，从下一场战斗开始可抽到。",
-            "hover": "悬停超过 {0} 秒查看完整说明，左键选中后确认领取。"
+            "hover": "悬停超过 {0} 秒查看完整说明，左键选中后确认领取。",
+            "trade": "弃招换势 · 消耗一张临时牌",
+            "adapt": "临阵应变 · 消耗一张手牌",
+            "more": "临阵应变 · 可再消耗一张手牌",
+            "fetchWeapon": "整装备战 · 选择一把武器",
+            "copyAttack": "战术预演 · 复制一张攻击牌",
+            "surprise": "出奇制胜 · 选择本回合免费的牌",
+            "retrieve": "贴身短打 · 取回一张基础拳牌",
+            "lastRetrieve": "回身击 · 取回一张弃牌",
+            "continueCombo": "续招 · 选择一种基础招式",
+            "switchResult": "变招 · 选择一种招式",
+            "consume": "消耗 · ",
+            "pick": "选择 · ",
+            "cancelHint": "取消可保留手牌与体力。"
         },
         "SelectableCard": {
             "costUnit": "体力"
@@ -688,7 +714,6 @@
             "cueOther": "下一张非攻击可减 {0}",
             "cueSaved": "本招已减 {0}",
             "cueMarked": "瞄准",
-            "cueBonus": "可减 {0}",
             "chargeArmor": "出手后得 {0} 甲",
             "selfWound": "出手后自损 {0}",
             "openNext": "下轮易伤",
@@ -783,7 +808,8 @@
             "shortage": " · 还缺 "
         },
         "RecipePanelModel": {
-            "other": "未分类"
+            "other": "未分类",
+            "blockCost": "或格挡≥{0} 单张≥{1}"
         },
         "ShelterSummaryModel": {
             "cleared": "已通关 {0} 次",

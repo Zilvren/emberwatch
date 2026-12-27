@@ -68,6 +68,7 @@ const staticFiles = new Map([
     ['/shared/ui-theme.json', files.theme],
     ['/shared/ui-art.json', path.join(art, 'illustrations.json')],
     ['/shared/item-art.json', path.join(itemArt, 'items-manifest.json')],
+    ['/art/test.png', path.join(itemArt, 'test.png')],
     ['/art/materials.png', path.join(itemArt, 'materials.png')],
     ['/art/labyrinth-cards.png', path.join(art, 'illustrations.png')],
     ['/art/labyrinth-shelter.jpg', path.join(art, 'shelter.jpg')],

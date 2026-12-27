@@ -106,6 +106,12 @@ export function cardValues(
         values.generation = every === 1 ? say('each') : say('period', every);
         values.firstGeneration = every === 1 ? say('next') : say('cycle', every);
     }
+    if (e.warrior) {
+        values.skillValue = e.warrior.value ?? 0;
+        values.skillExtra = e.warrior.extra ?? 0;
+        if (e.warrior.rule === 'blade')
+            values.edgeCap = definitions[generatedCards(e)[0]]?.effect.warrior?.value ?? 0;
+    }
     if (e.labyrinth) {
         values.labAmount = e.labyrinth.amount;
         if (e.labyrinth.threshold !== undefined) values.labThreshold = e.labyrinth.threshold;

@@ -72,6 +72,7 @@ export class SurvivalGame {
     get maxHealth(): number { return playerMaxHealth(this.scenario); }
     get lowHealth(): boolean { return this.health <= limits.warnings.health; }
     cards: OwnedCard[] = [];
+    edgeBonus?: number;
     storedSupplies?: Record<CardKind, number>;
     route: Route | null = null;
     expeditionMap: ExpeditionMap | null = null;
@@ -164,6 +165,7 @@ export class SurvivalGame {
                 entryTier: this.entryTier,
                 health: this.health,
                 cards: this.cards,
+                ...(this.edgeBonus ? { edgeBonus: this.edgeBonus } : {}),
                 storedSupplies: this.storedSupplies,
                 route: this.route,
                 expeditionMap: this.expeditionMap,
@@ -222,6 +224,7 @@ export class SurvivalGame {
         this.visited = [];
         this.discoveryPool = undefined;
         this.fistUnlocks = undefined;
+        this.edgeBonus = undefined;
         this.synthesisRewardBoosts = {};
         this.synthesisBoostedRecipes = [];
         this.synthesisMaterialBoostedRecipes = [];
@@ -327,13 +330,16 @@ export class SurvivalGame {
     suitPreview(card: Readonly<CombatCard>, target?: number | null) {
         return this.combatRules.suitPreview(card, target);
     }
+    warriorPreview(card: Readonly<CombatCard>, slot?: number) {
+        return this.combatRules.warriorPreview(card, slot);
+    }
     cardCost(kind: CardKind, id?: string): number {
         return this.combatRules.cardCost(kind, id);
     }
-    attackDamage(kind: CardKind, target?: number | null): number {
-        if (target === undefined) return this.combatRules.attackDamage(kind);
+    attackDamage(kind: CardKind, target?: number | null, id?: string): number {
+        if (target === undefined) return this.combatRules.attackDamage(kind,true,undefined,id);
         const member = target === null ? undefined : target === 0 ? this.battle : this.battle?.companions?.[target - 1];
-        return this.combatRules.attackDamage(kind, true, member?.hp ? member : null);
+        return this.combatRules.attackDamage(kind, true, member?.hp ? member : null,id);
     }
     get strength(): number {
         return this.combatRules.strength;

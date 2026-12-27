@@ -9,6 +9,8 @@ export interface RecipeDefinition {
     readonly id: string;
     readonly materials: readonly RecipeCard[];
     readonly products: readonly RecipeCard[];
+    /** Keep the first ingredient. Printed block may replace the second ingredient. */
+    readonly blockAlternative?: { readonly minimum: number; readonly total: number };
 }
 
 export function validateRecipes(
@@ -75,7 +77,19 @@ export function validateRecipes(
         );
         if (signatures.has(signature)) issues.push(`${label}的材料和产物与另一条配方相同。`);
         signatures.add(signature);
-        recipes.push({ id, materials, products });
+        const alt = input.blockAlternative;
+        if (alt !== undefined && (materials.length !== 2 || !alt ||
+            !Number.isInteger(alt.minimum) || !Number.isInteger(alt.total) ||
+            alt.minimum < 1 || alt.total < alt.minimum || alt.total > 3 * alt.minimum)) {
+            issues.push(label + '的格挡替代配方需要两种材料，且总门槛为单张门槛的 1～3 倍。');
+            continue;
+        }
+        for (const product of products) {
+            if (cards[product.card].effect.warrior?.rule === 'bound-fist' &&
+                (alt || materials.filter(row => cards[row.card].fist?.type === 'move').length !== 1))
+                issues.push(label + '的拳套必须绑定一种基础招式。');
+        }
+        recipes.push({ id, materials, products, ...(alt ? { blockAlternative: { minimum: alt.minimum, total: alt.total } } : {}) });
     }
     const active = new Set<string>();
     const visited = new Set<string>();
@@ -105,6 +119,66 @@ export function validateRecipes(
     }
     for (const kind of edges.keys()) if (cycle(kind)) break;
     return recipes;
+}
+
+/** Show only distinct, minimal payments that the player can actually make. Multiple
+ * copies of one card share a row. Starting cards and conditional block never count. */
+export function payableRecipes(
+    recipes: readonly RecipeDefinition[],
+    deck: readonly { readonly kind: string }[],
+    definitions: Readonly<Record<string, CardDefinition>>,
+    starter: Readonly<Record<string, number>> = {}
+): RecipeDefinition[] {
+    const result: RecipeDefinition[] = [];
+    const counts = countKinds(deck);
+    for (const recipe of recipes) {
+        result.push(recipe);
+        const alt = recipe.blockAlternative;
+        if (!alt) continue;
+        const core = recipe.materials[0];
+        const candidates: { card: string; amount: number; available: number }[] = [];
+        for (const [kind, count] of counts) {
+            const card = definitions[kind];
+            if (
+                !card ||
+                card.role !== 'normal' ||
+                starter[kind] ||
+                card.chapter ||
+                card.effect.labyrinth ||
+                kind === core.card
+            )
+                continue;
+            const amount =
+                card.effect.type === 'block'
+                    ? card.effect.amount * (card.effect.warrior?.rule === 'doubleBlock' ? 2 : 1)
+                    : (card.effect.block ?? 0);
+            if (amount >= alt.minimum) candidates.push({ card: kind, amount, available: count });
+        }
+        candidates.sort((a, b) => b.amount - a.amount || a.card.localeCompare(b.card, 'en'));
+        // In descending order the last included card is always the smallest. Stopping
+        // at the first sufficient sum prevents unnecessary material consumption.
+        const chosen: RecipeCard[] = [];
+        function combine(start: number, remaining: number): void {
+            for (let i = start; i < candidates.length; i++) {
+                const { card, amount, available } = candidates[i];
+                for (let count = 1; count <= available; count++) {
+                    chosen.push({ card, count });
+                    if (count * amount >= remaining) {
+                        const key = chosen.map((row) => row.card + ':' + row.count).join(',');
+                        result.push({
+                            id: recipe.id + '/' + key,
+                            materials: [core, ...chosen],
+                            products: recipe.products,
+                        });
+                    } else combine(i + 1, remaining - count * amount);
+                    chosen.pop();
+                    if (count * amount >= remaining) break;
+                }
+            }
+        }
+        combine(0, alt.total);
+    }
+    return result;
 }
 
 export function recipeRelations(recipes: readonly RecipeDefinition[], kind: string) {

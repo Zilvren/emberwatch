@@ -1,6 +1,6 @@
 # The end 职业与共用卡牌
 
-2026-12-26 · 用户已确认每张牌与新建牌的职业归属可配置、共用基础牌、职业模板和选角信息范围。已接入 Pink/Cocos 主游戏与内容工坊。战士正式形象、专属遗物和数值平衡待设计。归档于 `viking://~/resources/projects/the-end/designs/professions.md`。
+2026-12-27 · 战士首测牌组已接入。用户已确认每张牌与新建牌的职业归属可配置、共用基础牌、职业模板和选角信息范围。已接入 Pink/Cocos 主游戏与内容工坊。战士正式形象、专属遗物和数值平衡待设计。归档于 `viking://~/resources/projects/the-end/designs/professions.md`。
 
 ## 玩家流程
 
@@ -8,14 +8,16 @@
 
 | 当前配置 | 魔术师 | 战士 |
 | --- | --- | --- |
-| 共用基础牌 | B1 打击 5 张，B2 防御 5 张 | 引用左侧相同编号与份数 |
-| 职业初始牌 | B3 顺风一击和 B4 起手拨骰各 1 张 | 暂未另加 |
-| 初始牌组总数 | 12 | 10 |
-| 初始战斗奖励池 | 72 种 | 从旧卡中选入 32 种 |
+| 共用基础牌 | B1 打击 5 张，B2 防御 5 张 | 默认关闭共用起手 |
+| 职业初始牌 | B3 顺风一击和 B4 起手拨骰各 1 张 | 攻击 4 张，防御 4 张，蚀血 1 张 |
+| 初始牌组总数 | 12 | 9 |
+| 初始战斗奖励池 | 72 种 | 57 种，逐种解锁拳法收招后最多 64 种 |
 | 固有遗物 | 四面骰 | 暂无 |
 | 卡牌正面 | 骰面模板 | 无骰模板 |
 
-两个职业均可携带仓库中的随行遗物。战士当前直接使用共用攻防起步，保留「投石」「护住要害」等旧卡记录。未为战士新增职业技能、胜负代价、怪物或第二套地图。职业旧卡仍按奖励、装备生成和拳法解锁条件出现。2026-12-27 已接入营火恢复与升级二选一。共用的「打击」「防御」两边都能升级。升级列表只显示有升级版且尚未升级的牌，营火不能移除卡牌。见 `CampfireActions.ts`、`CampfireMenuModel.ts`。
+两个职业均可携带仓库中的随行遗物。战士有 75 种正式牌，包括 3 种起始牌、57 种常规掉落、7 种本局解锁的拳法收招和 8 种合成专属。刀系、防战、蚀血、拳法的 13 条基础配方只在战士的探索中开放。详见[战斗卡评审](reincarnation-labyrinth-card-review.md)与[合成系统](card-synthesis-system.md)。
+
+营火按实际持牌筛选有升级版且尚未升级的牌。战士首测牌组尚无升级版，受伤时可恢复生命，满生命时可休息。装备和合成独立于营火操作。魔术师的共用打击、防御可升级。见 `CampfireActions.ts`、`CampfireMenuModel.ts`。
 
 ## 所属职业与牌效
 
@@ -37,12 +39,12 @@
 
 `assets/game/core/content/Professions.ts` 集中判断职业、共用范围和模板。`CardViewModel.ts`、`CardPresentation.ts` 和 `SuitFace.ts` 按当前职业渲染。手牌、牌堆、牌组、奖励与营火共用这个判断。`assets/config/presentation/theme.json` 的 `layout` 和 `warriorLayout` 分开保存两套正面的位置与尺寸。共用卡牌继续引用同一份图集格位。表现决策查[美术规范](art-bible.md)。
 
-`assets/resources/data/cards.json` 维护旧卡、自定义新卡及物资。`labyrinth.warriorExtras` 保留原有字段名，按卡牌所属职业提供追加初始牌。`labyrinth.discoveryPool` 是这些记录的战斗奖励候选。`labyrinth.starter` 仅供历史兼容与回归。编号卡牌仍在 `four-suit-cards.json`，两种格式均支持三种归属。
+`assets/resources/data/cards.json` 维护旧卡、自定义新卡及物资。`labyrinth.warriorSharedStarter` 控制战士是否发放共用编号起始牌，当前为 `false`，缺省时沿用旧配置的共用起手。`labyrinth.warriorExtras` 按卡牌所属职业提供初始牌。`labyrinth.discoveryPool` 是这些记录的战斗奖励候选。`labyrinth.starter` 仅供历史兼容与回归。编号卡牌仍在 `four-suit-cards.json`，两种格式均支持三种归属。
 
 ## 工坊与读档
 
-「卡牌库 → 共用」列出所有共用战斗牌。物资另列。切换预览职业后，普通版与升级版继续读同一份草稿。默认共 155 条不同记录。魔术师筛选包含 74 种专属和 2 种共用，战士筛选包含 75 条旧卡和 2 种共用。两组的共用项不重复计入总数。详见[工坊说明](../card-editor-usage.md)。
+「卡牌库 → 共用」列出所有共用战斗牌。物资另列。切换预览职业后，普通版与升级版继续读同一份草稿。默认共 207 条不同记录，由魔术师专属 74 条、战士专属 127 条、两边共用 2 条和物资 4 条构成。战士的记录数包含临时牌和旧存档兼容牌。详见[工坊说明](../card-editor-usage.md)。
 
-`CampClassSelection.ts` 读取 `camp-presentation.json` 的选角信息，战士暂用 `e07` 重甲持剑白模。`UiActionRouter.ts` 将待选职业交给 `GameSession.ts`。当前仍用 `ashen-labyrinth@5` 和同一个 `FourSuitSaves` 存档槽。`SaveValidation.ts` 在现行旧档没有职业标识时按魔术师恢复，拒绝跨职业专属牌和不匹配的战斗状态。`RunSaveCodec.ts` 按本趟职业核对规则。战士战斗的额外回合单独记录被推迟的敌方行动次数。
+`CampClassSelection.ts` 读取 `camp-presentation.json` 的选角信息，战士暂用 `e07` 重甲持剑白模。`UiActionRouter.ts` 将待选职业交给 `GameSession.ts`。当前仍用 `ashen-labyrinth@5` 和同一个 `FourSuitSaves` 存档槽。`SaveValidation.ts` 在现行旧档没有职业标识时按魔术师恢复，拒绝跨职业专属牌和不匹配的战斗状态。`RunSaveCodec.ts` 按本趟职业核对规则。战士战斗的额外回合单独记录被推迟的敌方行动次数。上一版战士探索存档沿用原牌组和已展示的奖励，之后按新池发奖。`WarriorState.ts` 与 `BattleSaveValidation.ts` 校验战斗内的装甲、蓄势、能力和待选项，`SaveValidation.ts` 校验探索开刃、绑定拳套和战斗中已经提交的材料。
 
 验证入口为 `tests/card-ownership.test.cjs`、`tools/qa/card-ownership-web.cjs`、`tests/professions.test.cjs`、`tests/ui-actions.test.cjs`、`tools/qa/professions-web.cjs`、`tools/test-workshop-web.cjs` 和 `tools/qa/workshop-world.cjs`。结果查[验证记录](../card-editor-verification.md)。

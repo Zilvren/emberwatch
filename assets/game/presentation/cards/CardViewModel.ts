@@ -75,7 +75,7 @@ interface DisplayInput {
 }
 function keywordDescription(id: string, erosionPercent = BLOOD_EROSION_PERCENT) {
     return id === 'blood-erosion'
-        ? say('erosionTip', erosionPercent)
+        ? say('erosionTip', erosionPercent, limits.combat.bloodErosionCap)
         : keywordDescriptions[id] ?? '';
 }
 function displayModel(input: DisplayInput, erosionPercent?: number, template = cardTemplate({
@@ -129,6 +129,9 @@ export interface CardViewOptions {
     packedWeight?: number;
     damage?: number;
     bloodErosionDamage?: number;
+    boundMove?: string;
+    block?: number;
+    temporary?: boolean;
     cost?: number;
     rageReady?: boolean;
     conditionState?: CardConditionState;
@@ -190,23 +193,27 @@ export function cardViewModel(
     if(detailLines[0]?.replace(/\s/g, '')===effect.replace(/\s/g,''))detailLines.shift();
     const detail=data.text===effect?'':detailLines.join('。').trim();
     const [baseEffect, ...additional] = data.effect.labyrinth ? effect.split('，') : [effect];
+    const skill = data.effect.warrior;
     const generated = generatedCards(data.effect).map((id) => definitions[id]?.name ?? id);
     const hits = data.effect.hits ?? 1;
     const erosion = damage === undefined ? 0 : options.bloodErosionDamage ?? 0;
     const currentDamage = (damage ?? data.effect.amount * hits) - erosion;
     const attack = hits === 1 ? say('damage', currentDamage)
-        : damage === undefined || data.fist ? say('multiDamage', currentDamage / hits, hits)
+        : damage === undefined || ((data.fist || skill?.rule === 'wrath') && currentDamage % hits === 0) ? say('multiDamage', currentDamage / hits, hits)
         : say('totalDamage', currentDamage, hits);
     const supportHeadline = data.fist?.type === 'support' && data.effect.type === 'skill' ? {
         'fetch-hook': say('fetchHook',fetchNames(definitions,textRules.fist.fetch)),
         'switch-stance': say('switchStance',moveNames(definitions,textRules.fist.stance,'和')),
         'recover-stamina': say('recoverStamina'),
         'after-finisher': '',
+        'continue-combo': say('continueCombo'),
     }[data.fist.action] : '';
     const abbreviate = baseEffect.length > 21 && !!data.effect.labyrinth;
     const primary =
         data.effect.type === 'equip'
-            ? say('generated', generated.join('」「'))
+            ? skill?.rule === 'bound-fist' ? options.boundMove ? say('boundMove',definitions[options.boundMove].name) : say('chooseMove')
+                : skill?.rule === 'random-fist' ? say('randomMove') : say('generated', generated.join('」「'))
+            : data.effect.type === 'block' && options.block !== undefined ? effectSummary({...data,effect:{...data.effect,amount:options.block}},definitions)
               : data.effect.type === 'damage'
                 ? attack + (erosion ? say('trueDamage', erosion) : '') + (data.effect.block ? say('getBlock', data.effect.block) : '') +
                     (data.effect.extraDraw ? say('extraDraw', data.effect.extraDraw) : '')
@@ -214,7 +221,8 @@ export function cardViewModel(
     const once = data.oncePerBattle ? say('once') : '';
     const context = [once, additional.join('，'), supportHeadline || abbreviate ? baseEffect : '', detail]
         .filter(Boolean).join('。');
-    const weaponDescription = data.effect.type === 'equip'
+    const weaponDescription = data.effect.type === 'equip' && !generated.length ? data.text
+        : data.effect.type === 'equip' && generated.length
         ? (data.effect.equippedStrength ? say('equippedStrength', data.effect.equippedStrength) : '') +
             ((data.generateEvery ?? 1) > 1 ? say('interval', data.generateEvery) :
                 generated.length === 1 ? say('eachOne',generated.length) : say('eachMany',generated.length))
@@ -227,7 +235,8 @@ export function cardViewModel(
               : data.effect.type === 'equip'
                 ? ['weapon']
                 : [];
-    if (data.effect.labyrinth?.rule === 'blood-erosion') keywords.push('blood-erosion');
+    if (data.effect.labyrinth?.rule === 'blood-erosion' || (skill &&
+        ['bloodBlade','heroBlood','bloodWeak','bloodDamage','sweep','wrath','lastBlood','erosion','bloodDraw'].indexOf(skill.rule)>=0)) keywords.push('blood-erosion');
     if (data.canSynthesize) {
         keywords.push('synthesis');
         if (options.neededForSynthesis) keywords.push('synthesis-needed');
@@ -237,7 +246,7 @@ export function cardViewModel(
         if (data.role === 'temporary') keywords.push('temporary');
         else if (data.fist.type === 'move') keywords.push('combo');
     }
-    const temporaryWeaponCard = data.role === 'temporary' && !data.fist;
+    const temporaryWeaponCard = (options.temporary || data.role === 'temporary') && !data.fist;
     const frameType: CardFrameType =
         data.role === 'supply' || data.role === 'cash'
             ? 'supply'
@@ -263,7 +272,7 @@ export function cardViewModel(
     const shortDescription =
         data.role === 'supply' ? data.text : data.summary ??
         (temporaryWeaponCard
-            ? say('dispose')
+            ? [context,say('dispose')].filter(Boolean).join('。')
             : weaponDescription + context);
 
     // Scheme 2 split tooltip stack: ALWAYS starts with the card's full-text main plaque,
@@ -288,7 +297,7 @@ export function cardViewModel(
         const leadEffect =
             data.effect.type === 'damage'
                 ? [primaryEffect, ...additional].filter(Boolean).join('，')
-                : effect;
+                : data.effect.type === 'block' && options.block !== undefined ? primaryEffect : effect;
         const cleanDetailSentences = detail
             .split('。')
             .map((s) => s.trim())
@@ -317,7 +326,8 @@ export function cardViewModel(
 
     // Derivative / generated card previews (e.g. Knife -> Slash, Shield Spear -> Slash/Club/Thrust)
     const seenGenerated = new Set<string>();
-    for (const genId of generatedCards(data.effect)) {
+    const products = options.boundMove ? [options.boundMove] : generatedCards(data.effect);
+    for (const genId of products) {
         if (seenGenerated.has(genId)) continue;
         seenGenerated.add(genId);
         if (!definitions[genId]) continue;
@@ -367,7 +377,7 @@ export function cardViewModel(
         fullDescription:
             effect +
             (temporaryWeaponCard
-                ? say('temporaryDetails')
+                ? (detail ? '\n' + detail : '') + say('temporaryDetails')
                 : [once, detail].filter(Boolean).map((line) => '\n\n' + line).join('')),
         weight: data.role === 'temporary' ? say('temporary') : '',
         ...(data.role === 'supply' ? { supplyWeight: options.packedWeight ?? data.weight } : {}),
@@ -375,7 +385,7 @@ export function cardViewModel(
         rarity: labyrinth ? labyrinthCardRarity(data, options.labyrinthCatalog) : undefined,
         ...(artKey ? { artKey } : data.fist && data.role === 'temporary' ? { artKey: data.id.replace(/_temp$/, '') } : {}),
         accent: cardAccent(data),
-        temporary: data.role === 'temporary',
+        temporary: options.temporary || data.role === 'temporary',
         conditionState,
         suitMark: template === 'die' ? {
             original: data.suit ?? null, current: mark,

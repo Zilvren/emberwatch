@@ -71,7 +71,13 @@ function profileContent(
     const owns = (id: string) => availableTo(base.cards[id], profession);
     const pool = [...SUIT_POOL, ...profile.discoveryPool].filter(owns);
     const starter: Record<string, number> = {};
-    const counts = preview ?? { ...SUIT_STARTER, ...profile.warriorExtras };
+    const warrior = profession === 'warrior';
+    const printed: Record<string, number> = {};
+    for (const kind of Object.keys(SUIT_STARTER)) {
+        if (warrior && profile.warriorSharedStarter === false && base.cards[kind].profession === 'shared') continue;
+        printed[kind] = SUIT_STARTER[kind];
+    }
+    const counts = preview ?? { ...printed, ...profile.warriorExtras };
     const initialDeck: string[] = [];
     for (const id of Object.keys(counts)) {
         if (!owns(id)) continue;
@@ -88,7 +94,9 @@ function profileContent(
             version: base.catalog.version,
             cards,
             fixedReward: pool.find((id) => !base.cards[id].fist) ?? pool[0],
-            recipes: [],
+            recipes: warrior ? base.catalog.recipes.filter(recipe =>
+                [...recipe.materials, ...recipe.products].every(row => owns(row.card))
+            ) : [],
             labyrinth: { starter, discoveryPool: pool },
         },
         initialDeck,

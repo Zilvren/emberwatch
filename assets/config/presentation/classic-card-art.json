@@ -318,5 +318,209 @@
     "card_1": {
         "art": "attack",
         "color": "#b97b58"
+    },
+    "fist_continue": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "linked_glove": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "opening_form": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "close_strikes": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "chain_force": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "blade_spirit": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "lone_blade": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "plate_up": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "stand_firm": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "hold_line": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "shock": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "regroup": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "quiet_guard": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "layered_guard": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "guard_break": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "urgent_guard": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "sleeve_needle": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "needle_strike": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "blood_temper": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "hero_blood": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "bloody_sweep": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "blood_trail": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "blood_instinct": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "rend": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "blood_weakness": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "quick_arm": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "improvise_guard": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "arsenal_strike": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "weapon_echo": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "quick_attack": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "veteran_slash": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "arm_up": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "field_works": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "rehearsal": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "trade_move": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "double_slash": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "adapt": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "surprise": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "clearing_slash": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "turning_strike": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "rest_up": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "momentum": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "rousing_strike": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "exert": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "garrison_shield": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "bastion": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "ruined_blade": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "blood_sting": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "ruined_king": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "royal_wrath": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "linked_gauntlet": {
+        "art": "test",
+        "color": "#a49370"
     }
 }

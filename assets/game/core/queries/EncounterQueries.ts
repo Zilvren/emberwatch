@@ -1,3 +1,4 @@
+import { weakenedDamage as bloodWeakness } from './WarriorQueries';
 import { isSuitEnemy, SUIT_ENEMIES, SUIT_TRAITS, type SuitAttack } from '../content/SuitEnemies';
 import { PREVIOUS_ENEMIES, PREVIOUS_TRAITS as traits } from '../content/PreviousEncounters';
 import type { EnemyView } from '../state/EnemyState';
@@ -73,11 +74,12 @@ export function forecastAttacks(battle: ReadonlyValue<Battle>): AttackForecast[]
         ) {
             return { strikes: [], ...attackReadout([]), loss: 0 };
         }
-        const strikes = effects
+        const base = effects
             ? suitIncomingStrikes(effects, enemy)
             : enemy.encounter
               ? encounterStrikes(enemy)
               : [{ damage: intentPerHitDamage(enemy), hits: enemy.hits ?? 1 }];
+        const strikes = base.map(hit => ({...hit,damage:bloodWeakness(battle.warrior,enemy,hit.damage)}));
         if (enemy.encounter) block = Math.max(0, block - guardLoss(enemy.encounter));
         let loss = 0;
         for (const { damage, hits } of strikes) {
@@ -109,7 +111,7 @@ export function encounterOpportunity(enemy: EnemyView): string {
             : s.kind === 'e04'
               ? say('cueEdge', n)
               : turn.offered && s.cue?.index === 1
-                ? say(s.cue.firstAttack ? 'cueOther' : 'cueAttack', n)
+                ? (s.cue.firstAttack ? say('cueOther', n) : say('cueAttack', n))
                 : say('cueWhite', n);
     return turn.warning ? say('cueNext', text) : text;
 }

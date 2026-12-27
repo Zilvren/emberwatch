@@ -25,6 +25,7 @@ export const shapes = {
     supply: '左提斜垂',
 };
 export const artLabels = {
+    test: '测试占位图',
     attack: '基础攻击',
     dodge: '基础躲避',
     knife: '刀具',
@@ -51,6 +52,7 @@ export const frameName = (key) => definitions()[key]?.name ?? artLabels[key] ?? 
 
 export function picture(card, cls = 'thumb', data = work.data) {
     const key = frameId(card, data);
+    if (key === 'test') return `<span class="${cls}" aria-hidden="true" style="--image:url('/art/test.png');--ratio:1.33333;--pos:50% 50%;--sheet:100% 100%"><i></i></span>`;
     const painted = Object.hasOwn(ui.art.paintings?.cards ?? {}, key);
     const atlas = painted ? ui.art.paintings : ui.art.craft;
     const frame = atlas?.cards[key];

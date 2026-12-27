@@ -1,6 +1,6 @@
 import { CardSet } from '../content/ContentRegistry';
 import rewards from '../../../config/gameplay/rewards.json';
-import { countKinds, recipeAvailability } from '../content/RecipeCatalog';
+import { countKinds, recipeAvailability, payableRecipes } from '../content/RecipeCatalog';
 import { ActionResult, CardKind, OwnedCard } from '../RulesTypes';
 import type { Feedback, SynthesisState } from './RuleContext';
 import { phrases } from '../content/GameText';
@@ -10,6 +10,7 @@ export class SynthesisRules {
     private previous?: {
         cards: OwnedCard[];
         revision: number;
+        spentMaterials?: NonNullable<SynthesisState['battle']>['spentMaterials'];
         boosts: Record<string, number>;
         boostedRecipes: string[];
         materialBoostedRecipes: string[];
@@ -24,6 +25,12 @@ export class SynthesisRules {
 
     blocked(mapUnlocked: boolean): string {
         if (this.state.phase === 'rest') return '';
+        if (this.state.profession === 'warrior' && ['battle','map','rewards'].indexOf(this.state.phase) >= 0) {
+            const battle = this.state.battle;
+            if (battle?.pendingEnemy !== undefined || battle?.cardChoice || battle?.cardEffects?.choice)
+                return say('battleOnly');
+            return '';
+        }
         if (this.state.phase === 'battle') return say('battleOnly');
         if (this.state.phase === 'map')
             return mapUnlocked ? '' : say('needRelic');
@@ -61,7 +68,9 @@ export class SynthesisRules {
     craft(recipeId: string, mapUnlocked: boolean): ActionResult {
         const blocked = this.blocked(mapUnlocked);
         if (blocked) return this.feedback.result(false, blocked);
-        const recipe = this.content.catalog.recipes?.find(({ id }) => id === recipeId);
+        const catalog = this.content.catalog;
+        const recipe = payableRecipes(catalog.recipes, this.state.cards, this.content.cards, catalog.labyrinth?.starter)
+            .find(({ id }) => id === recipeId);
         if (!recipe) return this.feedback.result(false, say('missingRecipe'));
         if (recipeAvailability(recipe, countKinds(this.state.cards)).status !== 'ready')
             return this.feedback.result(false, say('materialsMissing'));
@@ -71,17 +80,37 @@ export class SynthesisRules {
         const previousBoosts = { ...(this.state.synthesisRewardBoosts ?? {}) };
         const previousBoostedRecipes = [...(this.state.synthesisBoostedRecipes ?? [])];
         const previousMaterialBoostedRecipes = [...(this.state.synthesisMaterialBoostedRecipes ?? [])];
-        const cards = previousCards.filter(({ kind }) => {
+        const battle = this.state.battle;
+        const spentMaterials = battle?.spentMaterials;
+        const consumed: OwnedCard[] = [];
+        const cards = previousCards.filter((card) => {
+            const kind = card.kind;
             const remaining = needed.get(kind) ?? 0;
             if (!remaining) return true;
+            consumed.push(card);
             needed.set(kind, remaining - 1);
             return false;
         });
         for (const { card, count } of recipe.products) {
-            for (let index = 0; index < count; index++) cards.push(this.newCard(card));
+            for (let index = 0; index < count; index++) {
+                const product = this.newCard(card);
+                if (this.content.cards[card].effect.warrior?.rule === 'bound-fist') {
+                    product.boundMove = consumed.find(c => this.content.cards[c.kind].fist?.type === 'move')!.kind;
+                }
+                cards.push(product);
+            }
+        }
+        // The current encounter keeps its dealt instances. Only the expedition deck changes.
+        if (battle) {
+            battle.spentMaterials = [
+                ...(spentMaterials ?? []),
+                ...consumed.map(({ id, kind, boundMove }) => ({
+                    id, kind, ...(boundMove ? { boundMove } : {}),
+                })),
+            ];
         }
         this.state.cards = cards;
-        this.boostNextMaterials(recipeId);
+        this.boostNextMaterials(recipeId.split('/')[0]);
         const products = recipe.products.map(
             ({ card, count }) => `${this.content.cards[card].name} ×${count}`
         );
@@ -89,6 +118,7 @@ export class SynthesisRules {
         const result = this.feedback.result(true, message);
         this.previous = {
             cards: previousCards,
+            spentMaterials,
             revision: this.state.revision,
             boosts: previousBoosts,
             boostedRecipes: previousBoostedRecipes,
@@ -103,6 +133,10 @@ export class SynthesisRules {
         if (!this.previous || !this.canUndo)
             return this.feedback.result(false, say('noUndo'));
         this.state.cards = this.previous.cards;
+        if (this.state.battle) {
+            if (this.previous.spentMaterials) this.state.battle.spentMaterials = this.previous.spentMaterials;
+            else delete this.state.battle.spentMaterials;
+        }
         this.state.synthesisRewardBoosts = this.previous.boosts;
         this.state.synthesisBoostedRecipes = this.previous.boostedRecipes;
         this.state.synthesisMaterialBoostedRecipes = this.previous.materialBoostedRecipes;

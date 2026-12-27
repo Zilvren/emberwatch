@@ -108,7 +108,7 @@ export class StatusBar extends Component {
         const ui = this.node.getComponent(UITransform);
         if (!ui || ui.width === this.width) return;
         this.width = ui.width;
-        const grid = this.geometry = this.battleRail ? battleStatusLayout(this.width)
+        const grid = this.geometry = this.battleRail ? battleStatusLayout(this.width, undefined, !!this.recipeButton?.active)
             : statusBarLayout(this.width, this.presentation, !!this.recipeButton?.active, this.input.healthVisible !== false);
         ui.height = grid.height;
         this.paper?.getComponent(UITransform)?.setContentSize(grid.width, grid.height);

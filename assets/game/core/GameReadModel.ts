@@ -11,6 +11,7 @@ type VisibleState = Pick<
     GameState,
     | 'phase'
     | 'profession'
+    | 'edgeBonus'
     | 'day'
     | 'mapClears'
     | 'taskRewards'
@@ -62,12 +63,14 @@ export type GameReadModel = ReadonlyValue<
 > & {
     /** null is a hand with no aim. Only a live slot may contribute target-side modifiers. */
     suitPreview(card: Readonly<CombatCard>, target?: number | null): SuitPreview | undefined;
+    warriorPreview(card: Readonly<CombatCard>, slot?: number):
+        { damage?: number; bloodErosionDamage?: number; block?: number } | undefined;
     cardBlocked(card: Readonly<CombatCard>): string;
     cardConditionState(card: Readonly<CombatCard>): CardConditionState;
     rewardCardBlocked(kind: string): string;
     rewardZone(kind: string): OwnedCard['zone'];
     supplyMoveBlocked(card: Readonly<OwnedCard>, to: OwnedCard['zone']): string;
     supplyDropBlocked(id: string, to: OwnedCard['zone'], slot: number): string;
-    attackDamage(kind: string, target?: number | null): number;
+    attackDamage(kind: string, target?: number | null, id?: string): number;
     cardCost(kind: string, id?: string): number;
 };

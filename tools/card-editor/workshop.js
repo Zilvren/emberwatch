@@ -4,17 +4,17 @@ export function currentPath(path) {
     return ![
         /^(enemies|encounters|classic-v1|previous-encounters)(\.|$)/,
         /^artwork\.(rooms|defaultRoom|firstLayer|inventoryOrder)(\.|$)/,
-        /^artwork\.controls\.(rules-help|recipe-|painted-recipe|painted-close)/,
+        /^artwork\.controls\.(rules-help|painted-close)/,
         /^chapter\.(initialHealth|maxHealth|initialSupplies|fixedNodeId|routes|routeDescriptions)(\.|$)/,
         /^chapter\.nodes\.[^.]+\.(enemyId|companions|restoreHealth)(\.|$)/,
         /^extraction\.legacy(\.|$)/,
         /^camp\.entryTiers\.emergency\.stamina$/,
-        /^cards\.(fixedReward|recipes)(\.|$)/,
+        /^cards\.fixedReward(\.|$)/,
         /^cards\.labyrinth\.starter(\.|$)/,
         /^limits\.returnSeconds(\.|$)/,
-        /^rewards\.(synthesisBoost|fieldChoices\.discovery)(\.|$)/,
-        /^theme\.(pages\.(recipes|inventory)|layers\.RecipeCardView|card\.(hoverScale|hoverLift))(\.|$)/,
-        /^texts\.(groups\.(RecipePanel|RecipePanelModel|SynthesisRules|LabyrinthEnemies|MapPointPresentation)|labels\.recipes)(\.|$)/,
+        /^rewards\.(fieldChoices\.discovery)(\.|$)/,
+        /^theme\.(pages\.inventory|card\.(hoverScale|hoverLift))(\.|$)/,
+        /^texts\.(groups\.(LabyrinthEnemies|MapPointPresentation))(\.|$)/,
     ].some((re) => re.test(path));
 }
 // A project is edited as one draft. Never send an unchanged table in a save.

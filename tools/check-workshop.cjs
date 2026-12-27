@@ -105,8 +105,10 @@ function inspect() {
             for (const card of [...base.catalog.cards, ...native.SUIT_CARDS]) {
                 const id = card.id,
                     eligible = profiles.availableTo(card, profession);
-                const count =
-                    native.SUIT_STARTER[id] ?? base.catalog.labyrinth.warriorExtras?.[id] ?? 0;
+                const starter = base.catalog.labyrinth;
+                const skipShared = profession === 'warrior' && starter.warriorSharedStarter === false &&
+                    profiles.isSharedCard(card) && native.SUIT_STARTER[id] !== undefined;
+                const count = skipShared ? 0 : native.SUIT_STARTER[id] ?? starter.warriorExtras?.[id] ?? 0;
                 const reward =
                     native.SUIT_POOL.includes(id) ||
                     base.catalog.labyrinth.discoveryPool.includes(id);

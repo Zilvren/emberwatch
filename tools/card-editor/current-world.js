@@ -34,7 +34,7 @@ import {
     reorder,
 } from './forms.js';
 import { professionTabs, picture, suitPicture } from './faces.js';
-import { careerRewards, deckCount, extraStarts, suitKey } from './card-ownership.js';
+import { careerRewards, deckCount, extraStarts, sharedStarterEnabled, suitKey } from './card-ownership.js';
 import { availableTo, isSharedCard } from '/shared/professions.js';
 import { countOf, labels } from './four-suit.js';
 import { renderText } from '/shared/rule-text.js';
@@ -123,7 +123,7 @@ function deckSummary() {
 function loadout(warrior) {
     const starters = work.data['four-suit-cards']
         .map((row, i) => ({ row, i }))
-        .filter(({ row }) => row.starter !== undefined && availableTo(row, ui.profession))
+        .filter(({ row }) => row.starter !== undefined && availableTo(row, ui.profession) && sharedStarterEnabled(row))
         .map(
             ({
                 row,
@@ -140,9 +140,63 @@ function loadout(warrior) {
     return sect(
         '牌组配置',
         `<div id="deck-readout">${deckSummary()}</div>
-        <details><summary>编辑初始牌组</summary>${note('共用牌的张数会同步到所有职业。')}<div class="starter-grid">${starters.join('')}</div></details>`,
+        <details><summary>编辑初始牌组</summary>${warrior ? toggle('加入共用起始牌', 'cards.labyrinth.warriorSharedStarter', { value: work.data.cards.labyrinth.warriorSharedStarter !== false }) : ''}${note('共用牌的张数会同步到所有职业。')}<div class="starter-grid">${starters.join('')}</div></details>`,
         link('管理职业牌', 'profession', 'group/' + ui.profession) +
             link('卡牌模板', 'templates', ui.profession)
+    );
+}
+
+function warriorRecipes() {
+    const { cards, recipes } = work.data.cards;
+    const definitions = new Map(cards.map((card) => [card.id, card]));
+    const ingredients = cards
+        .filter((c) => c.canSynthesize && availableTo(c, 'warrior'))
+        .map((c) => [c.id, c.name]);
+    const choices = recipes.map((recipe, index) => {
+        const path = 'cards.recipes.' + index + '.';
+        const title = (rows) =>
+            rows
+                .map(
+                    (r) =>
+                        esc(definitions.get(r.card)?.name ?? r.card) +
+                        (r.count > 1 ? ' ×' + r.count : '')
+                )
+                .join(' + ');
+        const materialFields = recipe.materials
+            .map((row, i) =>
+                grid(
+                    select('材料 ' + (i + 1), path + 'materials.' + i + '.card', ingredients),
+                    num('数量', path + 'materials.' + i + '.count', 1, 99)
+                )
+            )
+            .join('');
+        const alternate = recipe.blockAlternative
+            ? grid(
+                  num('替代牌单张最低格挡', path + 'blockAlternative.minimum', 1, 999),
+                  num('替代牌合计格挡', path + 'blockAlternative.total', 1, 2997)
+              )
+            : '';
+        return (
+            '<details><summary>' +
+            title(recipe.products) +
+            ' ← ' +
+            title(recipe.materials) +
+            '</summary>' +
+            materialFields +
+            alternate +
+            link('查看成品', 'cards', recipe.products[0].card) +
+            '</details>'
+        );
+    });
+    return sect(
+        '战士合成',
+        choices.join('') +
+            grid(
+                num('开刃每次增伤', 'limits.combat.edgeGain', 1, 99),
+                num('每层蓄势所需格挡', 'limits.combat.blockPerRage', 1, 99),
+                num('蚀血比例（%）', 'limits.combat.bloodErosionPercent', 1, 100),
+                num('蚀血单次上限', 'limits.combat.bloodErosionCap', 1, 999)
+            )
     );
 }
 
@@ -184,7 +238,7 @@ export function journeyPage() {
                       )
             }</div>
         </div>
-        <div class="stack"><div class="sheet">${loadout(warrior)}</div>
+        <div class="stack"><div class="sheet">${loadout(warrior)}${warrior ? warriorRecipes() : ''}</div>
         <div class="sheet">${sect(
             '探索与战斗 · 职业共用',
             grid(

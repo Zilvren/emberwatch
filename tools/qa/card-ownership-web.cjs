@@ -89,6 +89,11 @@ async function run() {
         assert.equal(await template(), 'die');
         await tab('profession', 'warrior');
         assert.equal(await template(), 'standard');
+        // This retired drop must also be opted into the pool in the test catalog.
+        await tab('tab', 'placement');
+        const membership = page.locator('[data-bind="@membership"]');
+        if (!(await membership.isChecked())) await membership.evaluate((el) => el.click());
+        assert.ok(await membership.isChecked());
         await shot('reassigned');
         await group('stock');
         await open('salvage_rope');

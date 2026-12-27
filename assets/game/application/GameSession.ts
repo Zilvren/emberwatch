@@ -101,7 +101,7 @@ export class GameSession {
             return {ok:false, message:say('chooseRelic')};
         if (command.type === 'open-recipes') {
             if (!g.content.catalog.recipes.length) return { ok: false, message: say('blockedRecipes') };
-            if (['rest', 'map', 'battle'].indexOf(g.phase) < 0)
+            if (['rest', 'map', 'battle', 'rewards'].indexOf(g.phase) < 0)
                 return { ok: false, message: say('blockedRecipes') };
             this.recipesOpen = true;
             return { ok: true, message: '' };

@@ -119,8 +119,10 @@ export function followCard(row, group = ui.suitGroup) {
 }
 
 export const extraStarts = () => work.data.cards.labyrinth.warriorExtras ?? {};
-export const cardCount = (row) =>
-    row.code
+export const sharedStarterEnabled = (row, profession = ui.profession) =>
+    !row.code || profession !== 'warrior' || !isSharedCard(row) || work.data.cards.labyrinth.warriorSharedStarter !== false;
+export const cardCount = (row, profession = ui.profession) =>
+    !sharedStarterEnabled(row, profession) ? 0 : row.code
         ? [row.starter ?? 0].flat().reduce((sum, n) => sum + n, 0)
         : (extraStarts()[row.id] ?? 0);
 export const inRewardPool = (row) =>
@@ -137,11 +139,13 @@ export const careerRewards = (profession = ui.profession) =>
 export const careerStock = (profession = ui.profession) =>
     work.data.cards.cards.filter((row) => row.role === 'supply' && availableTo(row, profession));
 export const deckCount = (profession = ui.profession) =>
-    careerCards(profession).reduce((sum, row) => sum + cardCount(row), 0);
+    careerCards(profession).reduce((sum, row) => sum + cardCount(row, profession), 0);
 
 export function deploymentText(row) {
     const bits = [];
     if (row.role === 'temporary') bits.push('战斗中生成');
+    else if (row.synthesisOnly) bits.push('仅合成');
+    else if (row.fist?.type === 'finisher') bits.push('连段解锁');
     if (cardCount(row)) bits.push('起手 ×' + cardCount(row));
     if (inRewardPool(row)) bits.push('战斗奖励');
     return esc([ownerName(row), ...(bits.length ? bits : ['未投放'])].join(' · '));

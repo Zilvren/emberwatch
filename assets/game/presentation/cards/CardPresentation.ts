@@ -12,7 +12,7 @@ import {
 } from './CardFaceAssets';
 import { curtainModel } from './CurtainModel';
 import { curtainMaterial, curtainSprite } from './CurtainVisual';
-import { suitDivider, suitIllustration } from './SuitArt';
+import { suitDivider, suitIllustration, testIllustration } from './SuitArt';
 import { dividerLayout, type SuitMark } from './SuitFace';
 import {
     _decorator,
@@ -88,7 +88,7 @@ export function cardIllustration(
     if (exactPainting) return { painting: exactPainting, cutout: null, frame: exactPainting };
     const craftCutout = craftAtlas?.getSpriteFrame(resolvedKey) ?? null;
     if (craftCutout) return { painting: null, cutout: craftCutout, frame: craftCutout };
-    const fallbackPainting = atlas?.getSpriteFrame(art) ?? null;
+    const fallbackPainting = testIllustration(art) ?? atlas?.getSpriteFrame(art) ?? null;
     return { painting: fallbackPainting, cutout: null, frame: fallbackPainting ?? frames[artIndex] ?? frames[2] ?? null };
 }
 

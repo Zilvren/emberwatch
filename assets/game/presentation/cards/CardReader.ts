@@ -62,7 +62,7 @@ export class CardReader extends Component {
         face.hoverTooltipEnabled = !!reading;
         // The body shows the card's source. The area below the face holds the details button.
         face.show(selection.card.kind, game, 'reader-card', false, '', false, '',
-            neededForSynthesis, packedWeight, suit);
+            neededForSynthesis, packedWeight, suit, { boundMove: selection.card.boundMove });
         face.card?.setExpanded(false);
         this.title.string = definition.name;
         this.body.string = reading ?? (!supply

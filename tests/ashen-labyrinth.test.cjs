@@ -183,7 +183,7 @@ test('blood erosion follows the selected flock member through a save and an enem
     assert.deepEqual([fight.bloodErosionTurns, other.bloodErosionTurns], [undefined, 2]);
     ok(resumed.execute({type:'play-card', id:stones[0].id, target:0}));
     ok(resumed.execute({type:'play-card', id:stones[1].id, target:1}));
-    assert.deepEqual([fight.hp, other.hp], [17, 24]);
+    assert.deepEqual([fight.hp, other.hp], [15, 19]);
     ok(resumed.execute({type:'end-turn'}));
     assert.deepEqual([fight.bloodErosionTurns, other.bloodErosionTurns], [undefined, 1]);
 });
@@ -511,7 +511,7 @@ test('blood erosion applies after the hit, survives reload and expires after two
     session.game.battle.hp = session.game.battle.maxHp = 14;
     const blood = session.view.battle.hand.find(card => card.kind === 'lab_blood_erosion');
     ok(session.execute({ type: 'play-card', id: blood.id }));
-    assert.equal(session.view.battle.hp, 12);
+    assert.equal(session.view.battle.hp, 8);
     assert.equal(session.view.battle.stamina, 1);
     assert.equal(session.view.battle.bloodErosionTurns, 2);
 
@@ -519,15 +519,15 @@ test('blood erosion applies after the hit, survives reload and expires after two
     assert.ok(resumed.restored, resumed.startupMessage);
     assert.equal(resumed.view.battle.bloodErosionTurns, 2);
     const stone = resumed.view.battle.hand.find(card => card.kind === 'lab_throw_stone');
-    assert.equal(resumed.game.attackDamage(stone.kind), 5);
+    assert.equal(resumed.game.attackDamage(stone.kind), 6);
     ok(resumed.execute({ type: 'play-card', id: stone.id }));
-    assert.equal(resumed.view.battle.hp, 7);
+    assert.equal(resumed.view.battle.hp, 2);
     ok(resumed.execute({ type: 'end-turn' }));
     assert.equal(resumed.view.battle.bloodErosionTurns, 1);
-    assert.equal(resumed.game.attackDamage(stone.kind), 4);
+    assert.equal(resumed.game.attackDamage(stone.kind), 6);
     ok(resumed.execute({ type: 'end-turn' }));
     assert.equal(resumed.view.battle.bloodErosionTurns, 0);
-    assert.equal(resumed.game.attackDamage(stone.kind), 3);
+    assert.equal(resumed.game.attackDamage(stone.kind), 5);
 });
 
 test('reapplying blood erosion adds turns and a multi-hit card gets one current-HP bonus', () => {
@@ -538,13 +538,13 @@ test('reapplying blood erosion adds turns and a multi-hit card gets one current-
     battle.stamina = 10;
     play(session, 'blood_erosion');
     play(session, 'blood_erosion');
-    assert.equal(battle.hp, 32);
+    assert.equal(battle.hp, 25);
     assert.equal(battle.bloodErosionTurns, 4);
     const triple = { id: 'slash-' + ++fixtureId, kind: 'fist_triple', temporary: false };
     battle.hand.push(triple);
-    assert.equal(session.game.attackDamage(triple.kind), 10);
+    assert.equal(session.game.attackDamage(triple.kind), 8);
     ok(session.execute({ type: 'play-card', id: triple.id }));
-    assert.equal(battle.hp, 22);
+    assert.equal(battle.hp, 17);
     assert.equal(battle.bloodErosionTurns, 4);
 });
 
@@ -573,7 +573,7 @@ test('counter cards trigger blood erosion on damage and a copied counter does no
     const counter = session.view.content.cards.fist_chain_counter.fist.counter;
     const counterDamage = (incoming + counter.extra) * 4;
     ok(session.execute({ type: 'end-turn' }));
-    assert.equal(battle.hp, hp - counterDamage - Math.ceil(hp / 10));
+    assert.equal(battle.hp, hp - counterDamage - Math.min(5, Math.ceil(hp * 0.07)));
 });
 
 test('saved lower-risk and combat-heavy routes clear all seventeen layers and a new day rolls a fresh map', () => {
@@ -735,16 +735,16 @@ test('ordinary, elite and boss rooms draw strictly from their configured encount
 
 test('labyrinth discovery pool validates configured combat cards and rejects duplicates or invalid entries', () => {
     const validated = catalog.validateCatalog(structuredClone(source));
-    validated.labyrinth.discoveryPool = ['knife', 'dragon_slayer'];
-    assert.deepEqual(catalog.validateCatalog(validated).labyrinth.discoveryPool, ['knife', 'dragon_slayer']);
-    for (const invalid of [['lab_bypass', 'lab_bypass'], ['slash'], ['cash'], ['missing']]) {
+    validated.labyrinth.discoveryPool = ['knife', 'sleeve_needle'];
+    assert.deepEqual(catalog.validateCatalog(validated).labyrinth.discoveryPool, ['knife', 'sleeve_needle']);
+    for (const invalid of [['lab_bypass', 'lab_bypass'], ['dragon_slayer'], ['slash'], ['cash'], ['missing']]) {
         validated.labyrinth.discoveryPool = invalid;
         assert.throws(() => catalog.validateCatalog(validated), /焦土迷宫奖励池/);
     }
 });
 
 test('a battle always offers combat cards, using the configured pool when available', () => {
-    for (const pool of [[], ['dragon_slayer'], ['lab_valve', 'lab_bracelet'], ['lab_bypass', 'lab_probe', 'lab_clip', 'lab_vent']]) {
+    for (const pool of [[], ['sleeve_needle'], ['lab_valve', 'lab_bracelet'], ['lab_bypass', 'lab_probe', 'lab_clip', 'lab_vent']]) {
         const s = encounter(pool);
         assert.equal(s.view.battle.discovery, undefined);
         finishBattle(s);
@@ -839,7 +839,7 @@ test('moving to a connected room leaves its predecessor’s deferred reward behi
 });
 
 test('migrated weapons can be discovered and resume from the Maze autosave', () => {
-    const pool = ['knife', 'shield_spear', 'dragon_slayer'];
+    const pool = ['knife', 'metal_guard', 'sleeve_needle'];
     install(pool);
     let s, disk;
     for (let seed = 1; seed <= 512; seed++) {
@@ -847,12 +847,12 @@ test('migrated weapons can be discovered and resume from the Maze autosave', () 
         s = startSavedRoute(new GameSession(seed, new SaveRepository(disk)));
         enter(s, 'battle');
         finishBattle(s);
-        if (s.view.rewards.cards.includes('dragon_slayer')) break;
+        if (s.view.rewards.cards.includes('sleeve_needle')) break;
     }
     assert.deepEqual(s.view.rewards.cards.slice().sort(), [...pool].sort());
-    ok(s.execute({ type: 'discover', kind: 'dragon_slayer' }));
+    ok(s.execute({ type: 'discover', kind: 'sleeve_needle' }));
     const snapshot = s.game.exportState();
-    assert.ok(snapshot.cards.some(card => card.kind === 'dragon_slayer' && card.found));
+    assert.ok(snapshot.cards.some(card => card.kind === 'sleeve_needle' && card.found));
     const resumed = new GameSession(18, new SaveRepository(disk));
     assert.ok(resumed.restored, resumed.startupMessage);
     assert.deepEqual(resumed.game.exportState(), snapshot);

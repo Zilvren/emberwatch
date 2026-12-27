@@ -90,11 +90,11 @@ function checkFields(tables, check) {
     fields(
         limits?.combat,
         'limits.combat',
-        'weaponCapacity handLimit drawPerTurn calmLimit calmPerTurn maxCalmLimit drawOnDeferLimit rageLimit ragePerAttack coverBlock comboChoices maxStamina fistRecovery temporaryFistRecovery bloodErosionPercent'
+        'weaponCapacity handLimit drawPerTurn calmLimit calmPerTurn maxCalmLimit drawOnDeferLimit rageLimit ragePerAttack coverBlock comboChoices maxStamina fistRecovery temporaryFistRecovery bloodErosionPercent bloodErosionCap edgeGain blockPerRage'
     );
     fields(limits?.inventory, 'limits.inventory', 'supplies bagCapacity safeBoxCapacity');
     fields(cards, 'cards', 'version fixedReward cards recipes labyrinth');
-    fields(cards?.labyrinth, 'cards.labyrinth', 'starter warriorExtras discoveryPool');
+    fields(cards?.labyrinth, 'cards.labyrinth', 'starter warriorExtras warriorSharedStarter discoveryPool');
     if (Array.isArray(cards?.cards))
         for (const c of cards.cards)
             if (c?.effect?.rage)
@@ -468,6 +468,9 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
             'maxCalmLimit',
             'calmLimit',
             'calmPerTurn',
+            'bloodErosionCap',
+            'edgeGain',
+            'blockPerRage',
             'fistRecovery',
             'temporaryFistRecovery',
             'coverBlock',

@@ -110,9 +110,9 @@ async function run() {
         );
     const checkCards = async (name, warrior) => {
         const views = await activeFaces();
-        const shared = views.filter((v) => /^suit_b[12](_plus)?$/.test(v.kind));
+        const starters = views.filter((v) => warrior ? /^lab_(throw_stone|guard_vitals|blood_erosion)$/.test(v.kind) : /^suit_b[12](_plus)?$/.test(v.kind));
         assert.ok(
-            shared.length && shared.every((c) => c.die === !warrior),
+            starters.length && starters.every((c) => c.die === !warrior),
             name + ' ' + JSON.stringify(views)
         );
         await shot(name);
@@ -188,9 +188,6 @@ async function run() {
             );
             const expected = warrior
                 ? {
-                      ...Object.fromEntries(
-                          Object.entries(SUIT_STARTER).filter(([id]) => isSharedCard({ id }))
-                      ),
                       ...require('../../assets/resources/data/cards.json').labyrinth.warriorExtras,
                   }
                 : SUIT_STARTER;
@@ -203,6 +200,12 @@ async function run() {
             await page.reload();
             await ready();
             assert.deepEqual(await state(), open);
+            if (warrior) {
+                await click('recipe-open');
+                assert.equal((await ui()).overlay,'recipes');
+                await shot('warrior-map-recipes');
+                await click('modal-close');
+            } else assert.ok(!(await ui()).hits.some(h=>h.enabled && h.id==='recipe-open'));
             await click('enter-' + plateau.discovery);
             for (let i = 0; i < 2 && (await state()).rewards; i++) {
                 const rewards = (await state()).rewards;
@@ -259,6 +262,11 @@ async function run() {
                 JSON.stringify(faces.hand)
             );
             await shot(job + '-battle');
+            if (warrior) {
+                await click('recipe-open');
+                assert.equal((await ui()).overlay,'recipes');
+                await click('modal-close');
+            }
             await click('draw-pile');
             await checkCards(job + '-draw-pile', warrior);
             await click('modal-close');
@@ -276,8 +284,8 @@ async function run() {
                             const available = g.battle?.hand.filter((c) => !g.cardBlocked(c));
                             return (
                                 available?.find(
-                                    (c) => c.kind === 'suit_b1' || c.kind === 'suit_b1_plus'
-                                ) ?? available?.find((c) => c.kind === 'suit_b2')
+                                    (c) => c.kind === 'lab_throw_stone' || c.kind === 'lab_blood_erosion'
+                                ) ?? available?.find((c) => c.kind === 'lab_guard_vitals')
                             )?.id;
                         });
                         if (next) await play(next);
@@ -290,16 +298,21 @@ async function run() {
                 assert.equal(rewards.phase, 'rewards');
                 assert.ok(rewards.rewards.cards.every((id) => rewards.discoveryPool.includes(id)));
                 await shot('warrior-reward');
+                await click('recipe-open');
+                assert.equal((await ui()).overlay, 'recipes');
+                await click('modal-close');
+                assert.deepEqual((await state()).rewards, rewards.rewards);
                 await click('rewards-done');
                 if ((await state()).rewards) await click('rewards-done');
                 await click('enter-' + plateau.fire);
-                await click('rest-synthesis');
-                await checkCards('warrior-fire', true);
-                await click('campfire-card');
-                await checkCards('warrior-upgrade', true);
+                await click('recipe-open');
+                await shot('warrior-fire-recipes');
+                await click('modal-close');
+                await click('rest-heal');
                 await click('campfire-confirm');
                 const saved = await state();
-                assert.ok(saved.cards.some((c) => c.kind === 'suit_b1_plus'));
+                assert.equal(saved.profession,'warrior');
+                assert.ok(saved.cards.every(c => !c.kind.startsWith('suit_')));
                 await page.reload();
                 await ready();
                 assert.deepEqual(await state(), saved);

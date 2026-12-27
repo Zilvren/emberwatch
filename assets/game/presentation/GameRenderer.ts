@@ -166,9 +166,9 @@ export class GameRenderer extends NativeViewWriter {
             return;
         }
         if (g.phase !== 'map') this.ui.selectedGateEdgeId = '';
+        const recipes = screen.getChildByName('recipe-open');
+        if (recipes) recipes.active = !!g.content.catalog.recipes.length && !discovery && !this.ui.overlay && !g.extractionMap?.relicOffer;
         if (g.phase === 'map') {
-            const recipes = screen.getChildByName('recipe-open');
-            if (recipes) recipes.active = !this.shoulder;
             const initial = g.scenario.nodes[g.scenario.fixedNodeId];
             const fee = initial.type === 'scavenge' ? initial.cost : 0;
             const salvage =
@@ -261,7 +261,7 @@ export class GameRenderer extends NativeViewWriter {
             saveIndicator: this.saveIndicator(),
             muted: this.isMuted(),
             actionsEnabled: !this.ui.busy && !this.ui.overlay,
-            recipesVisible: !this.shoulder && (g.phase === 'map' || g.phase === 'battle'),
+            recipesVisible: g.content.catalog.recipes.length > 0 && !g.battle?.cardChoice,
             shoulderBattle: !!this.shoulder && g.phase === 'battle',
             rulesNotice: '',
         });
@@ -303,7 +303,11 @@ export class GameRenderer extends NativeViewWriter {
                     ? say('rageCount', b.rage, RAGE_LIMIT)
                     : say('rageMeter', '●'.repeat(b.rage), '○'.repeat(Math.max(0, RAGE_LIMIT - b.rage)))
                 : '',
-            !this.shoulder && strength ? say('strength', strength) : '',
+            b.warrior?.armor ? say('armor',b.warrior.armor) : '',
+            b.warrior?.charges ? say('charged',b.warrior.charges) : '',
+            b.warrior?.freeWeapons ? say('armedFree',b.warrior.freeWeapons) : '',
+            g.edgeBonus ? say('edge',g.edgeBonus) : '',
+            (!this.shoulder || b.warrior) && strength ? say('strength', strength) : '',
             fists?.damageBonus ? say('fistDamage', fists.damageBonus) : '',
             fists?.blockBonus ? say('fistBlock', fists.blockBonus) : '',
             !this.shoulder && fists?.counters.length ? say('counters', fists.counters.length) : '',
@@ -334,7 +338,9 @@ export class GameRenderer extends NativeViewWriter {
             const equipped = b.weapons ?? [b.weapon];
             const weapons = equipped.map((weapon) => {
                 const definition = this.game.content.cards[weapon.kind];
-                const products = generatedCards(definition.effect).map(id => this.game.content.cards[id].name).join('、');
+                const products = weapon.boundMove ? g.content.cards[weapon.boundMove].name
+                    : definition.effect.warrior?.rule === 'random-fist' ? say('randomMove')
+                    : generatedCards(definition.effect).map(id => g.content.cards[id].name).join('、');
                 const interval = definition.generateEvery ?? 1;
                 const start = b.weaponTurns?.[weapon.id] ?? b.equippedTurn;
                 const remaining = interval - ((b.turn - start) % interval);

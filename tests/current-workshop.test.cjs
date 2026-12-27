@@ -55,8 +55,10 @@ test('all studio edits are one coherent transaction with conflict detection and 
     cards[4].rarity = 'rare';
     cards[4].upText = '升级后造成 {damage} 点伤害。';
     update['suit-enemies'].catalog.enemies.s01.cycle[0] = [4, 3];
-    update['suit-enemies'].catalog.pairs.push(['s01', 's03']);
-    update['suit-traits'].catalog.traits.s01.reduction = 3;
+    const roster = update['suit-enemies'].catalog;
+    roster.pairs.push(['s01', 's03']);
+    roster.formations['s01+s03'] = structuredClone(roster.formations['s04+s05']);
+    update['suit-traits'].catalog.traits.s01.shell = 3;
     update['camp-presentation'].catalog.magician.name = '牌手';
     update['starting-relics'].catalog.fourSuit.four_suit_die.name = '职业遗物';
     update['suit-expedition'].catalog.rareOffer[0] = 0.13;

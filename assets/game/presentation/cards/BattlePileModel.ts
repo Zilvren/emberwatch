@@ -18,7 +18,15 @@ export function isCardPile(value: string | null): value is BattlePile {
 export function isCombatPile(value: string | null): value is CombatPile {
     return isCardPile(value);
 }
-export interface PileEntry { kind: string; count: number; temporary: boolean; suit?: SuitFaceContext }
+export interface PileEntry {
+    kind: string;
+    count: number;
+    temporary: boolean;
+    suit?: SuitFaceContext;
+    boundMove?: string;
+    damage?: number;
+    cost?: number;
+}
 export interface SupplyStack { kind: string; count: number; packedWeight: number }
 export const PILE_PAGE_SIZE = pageSizes.pile;
 
@@ -50,13 +58,20 @@ export function battlePileEntries(game: GameReadModel, pile: BattlePile): PileEn
     const battle = game.battle;
     function entry(card: Readonly<CombatCard>): PileEntry {
         const suit = suitPileContext(game, card);
-        return { kind: card.kind, count: 1, temporary: card.temporary, ...(suit ? { suit } : {}) };
+        const effect = game.content.cards[card.kind].effect;
+        return {
+            kind: card.kind, count: 1, temporary: card.temporary,
+            ...(suit ? { suit } : {}),
+            ...(card.boundMove ? { boundMove: card.boundMove } : {}),
+            ...(card.free ? { cost: 0 } : {}),
+            ...(card.damageBonus ? { damage: (effect.amount + card.damageBonus) * (effect.hits ?? 1) } : {}),
+        };
     }
     if (pile === 'discard-pile') return (battle?.discard ?? []).slice().reverse().map(entry);
     const groups = new Map<string, PileEntry>();
     for (const card of battle?.draw ?? []) {
         const item = entry(card);
-        const key = [card.kind, card.temporary, item.suit?.current, item.suit?.discount].join('/');
+        const key = [card.kind, card.temporary, card.boundMove, card.damageBonus, card.free, item.suit?.current, item.suit?.discount].join('/');
         const existing = groups.get(key);
         if (existing) existing.count++;
         else groups.set(key, item);

@@ -46,6 +46,7 @@ export interface GameState {
     visited: NodeKind[];
     discoveryPool?: string[];
     fistUnlocks?: string[];
+    edgeBonus?: number;
     synthesisRewardBoosts?: Record<string, number>;
     synthesisBoostedRecipes?: string[];
     synthesisMaterialBoostedRecipes?: string[];

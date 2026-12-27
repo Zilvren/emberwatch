@@ -14,7 +14,10 @@
         "maxStamina": 99,
         "fistRecovery": 1,
         "temporaryFistRecovery": 2,
-        "bloodErosionPercent": 10,
+        "bloodErosionPercent": 7,
+        "bloodErosionCap": 5,
+        "edgeGain": 2,
+        "blockPerRage": 5,
         "weaponCapacity": 2
     },
     "inventory": {

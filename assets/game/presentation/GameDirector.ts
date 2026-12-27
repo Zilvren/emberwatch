@@ -66,7 +66,7 @@ import { EntrySelection } from './ui/EntrySelection';
 import { CampSkillTree } from './ui/CampSkillTree';
 import { SuitConsole } from './ui/SuitConsole';
 import { CampfireMenu } from './ui/CampfireMenu';
-import { prepareSuitArt, prepareSuitDividers } from './cards/SuitArt';
+import { prepareSuitArt, prepareSuitDividers, prepareTestIllustration } from './cards/SuitArt';
 import { prepareStartingRelicArt } from './ui/StartingRelicArt';
 import { prepareTerrace } from './map/TerraceArt';
 import { prepareBattleHud } from './ui/BattleHudArt';
@@ -290,7 +290,7 @@ export class GameDirector extends Component {
         }
         this.game = this.session.view;
         await Promise.all([
-            prepareExpeditionArt(), prepareSurfaceLight(), prepareSuitArt(), prepareSuitDividers(),
+            prepareExpeditionArt(), prepareSurfaceLight(), prepareSuitArt(), prepareSuitDividers(), prepareTestIllustration(),
             prepareStartingRelicArt(), prepareBattleHud(), prepareTerrace(),
         ]);
         if (!this.isValid) return;
@@ -360,6 +360,11 @@ export class GameDirector extends Component {
             healEffect: () => this.effect('heal', this.hero, say('healed')),
         });
         this.mapBar = new ExpeditionBar(this.scene.screens.map);
+        const recipeButton = this.scene.screens.map.getChildByName('recipe-open')!;
+        for (const screen of [this.scene.screens.rest, this.scene.screens.rewards]) {
+            const button = instantiate(recipeButton);
+            button.parent = screen;
+        }
         this.compass = new SuitConsole(this.scene.screens.battle,
             id => this.resolveSuit(id), () => this.refresh());
         this.campfire = new CampfireMenu(this.scene.screens.rest, command => this.act(command));
@@ -432,6 +437,10 @@ export class GameDirector extends Component {
         const cover = Math.max(width / 1440, height / 900), content = Math.min(width / 1320, height / 790);
         this.campLayout.fit(width, height, unitsPerPixel);
         this.mapBar?.fit(width, height);
+        for (const screen of [this.scene.screens.map,this.scene.screens.rest,this.scene.screens.rewards]) {
+            const button = screen.getChildByName('recipe-open');
+            button?.setPosition(width/2 - 90, screen === this.scene.screens.map ? 90 - height/2 : height/2 - 78);
+        }
         this.relicChest?.fit(width,height);
         fitRestSite(this.scene.screens.rest, width, height);
         this.scene.popups['supply-bag'].getComponentInChildren(SupplyBagPanel)!.fitWindow(width, height);

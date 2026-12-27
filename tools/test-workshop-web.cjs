@@ -197,7 +197,8 @@ async function run() {
                 .filter(
                     (c) =>
                         availableTo(c, 'warrior') &&
-                        (c.starter !== undefined || read('cards').labyrinth.warriorExtras[c.id])
+                        ((read('cards').labyrinth.warriorSharedStarter !== false && c.starter !== undefined) ||
+                            read('cards').labyrinth.warriorExtras[c.id])
                 )
                 .map((c) => c.code ?? c.id)
         );
@@ -238,16 +239,17 @@ async function run() {
         await shot('journey');
         await go('bestiary');
         await fill('suit-enemies.enemies.s01.hp', 33);
-        await fill('suit-traits.traits.s01.reduction', 4);
+        await fill('suit-traits.traits.s01.shell', 4);
         await fill('@cycle.0.1', 2);
         await fill('@cycle.0.0', 5);
         assert.match(await loc('#cycle-readout').innerText(), /5 × 2/);
         await shot('monster');
-        await action('current-monster', 's02');
-        await fill('suit-traits.traits.s02.ability', '追咬');
-        await fill('suit-traits.traits.s02.rule', '若没有格挡，补咬 {bite} 点。');
+        await action('current-monster', 's03');
+        await fill('suit-traits.traits.s03.ability', '追咬');
+        await fill('suit-traits.traits.s03.rule', '追加追咬 {snap} 点。');
         assert.equal(await loc('#trait-title').innerText(), '追咬');
-        assert.equal(await loc('#trait-readout').innerText(), '若没有格挡，补咬 1 点。');
+        assert.equal(await loc('#trait-readout').innerText(), '追加追咬 2 点。');
+        await action('current-monster', 's02');
         assert.ok(await loc('[data-bind="suit-enemies.enemies.s02.soloOnly"]').isChecked());
         await action('current-monster', 's01');
         await loc('[data-bind="suit-enemies.enemies.s01.soloOnly"]').evaluate(el => el.click());
@@ -356,7 +358,7 @@ async function run() {
             damage: 27,
             name: '纸牌练习',
             hasDie: false,
-            basics: cards[0].starter,
+            basics: read('cards').labyrinth.warriorSharedStarter === false ? 0 : cards[0].starter,
         });
         await click('#close-game');
         assert.deepEqual(disk(), before);
@@ -377,9 +379,9 @@ async function run() {
         assert.deepEqual(read('suit-enemies').enemies.s01.cycle[0], [5, 2]);
         assert.equal(read('suit-enemies').enemies.s01.soloOnly, true);
         assert.ok(read('suit-enemies').pairs.every(row => !row.includes('s02') && !row.includes('s01')));
-        assert.equal(read('suit-traits').traits.s01.reduction, 4);
-        assert.equal(read('suit-traits').traits.s02.ability, '追咬');
-        assert.equal(read('suit-traits').traits.s02.rule, '若没有格挡，补咬 {bite} 点。');
+        assert.equal(read('suit-traits').traits.s01.shell, 4);
+        assert.equal(read('suit-traits').traits.s03.ability, '追咬');
+        assert.equal(read('suit-traits').traits.s03.rule, '追加追咬 {snap} 点。');
         assert.equal(
             read('suit-enemies').pairs.length,
             JSON.parse(before['suit-enemies.json']).pairs.length + 1

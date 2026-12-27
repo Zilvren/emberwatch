@@ -9,6 +9,8 @@ export type InventoryState = { readonly scenario: Pick<GameScenario, 'id' | 'ver
 export type SynthesisState = Pick<
     GameState,
     | 'cards'
+    | 'profession'
+    | 'battle'
     | 'phase'
     | 'revision'
     | 'synthesisRewardBoosts'
@@ -17,7 +19,7 @@ export type SynthesisState = Pick<
 >;
 export type CombatState = { readonly scenario: Pick<GameScenario, 'enemies' | 'maxHealth'> } & Pick<
     GameState,
-    'health' | 'battle' | 'entryTier' | 'phase' | 'fistUnlocks' | 'campSkills' | 'carriedRelic' | 'profession' | 'extractionMap' | 'supplies'
+    'edgeBonus' | 'health' | 'battle' | 'entryTier' | 'phase' | 'fistUnlocks' | 'campSkills' | 'carriedRelic' | 'profession' | 'extractionMap' | 'supplies'
 >;
 type NodeCompletionState = { readonly scenario: GameScenario } & Pick<
     GameState,
@@ -65,6 +67,7 @@ export type ShelterState = Pick<
     | 'synthesisBoostedRecipes'
     | 'synthesisMaterialBoostedRecipes'
     | 'fistUnlocks'
+    | 'edgeBonus'
     | 'route'
     | 'entryTier'
     | 'discoveryPool'

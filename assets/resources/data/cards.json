@@ -41,7 +41,7 @@
       "tag": "武器 · {weaponSlots}格",
       "cost": 2,
       "weight": 0,
-      "text": "占用{weaponSlots}个武器槽。",
+      "text": "挥砍击杀时，之后的挥砍本局伤害 +{edgeGain}。本阶上限 +{edgeCap}。",
       "role": "normal",
       "initialCount": 0,
       "reward": true,
@@ -53,8 +53,12 @@
         "generatedCards": [
           "slash"
         ],
-        "generatedCard": "slash"
-      }
+        "generatedCard": "slash",
+        "warrior": {
+          "rule": "blade"
+        }
+      },
+      "rarity": "common"
     },
     {
       "id": "evade",
@@ -202,19 +206,24 @@
       "tag": "战斗临时牌",
       "cost": 1,
       "weight": 0,
-      "text": "战斗结束后消失",
+      "text": "击杀开刃，本局伤害 +{edgeGain}。",
       "role": "temporary",
       "initialCount": 0,
       "reward": false,
       "effect": {
         "type": "damage",
-        "amount": 4
-      }
+        "amount": 4,
+        "warrior": {
+          "rule": "plainSlash",
+          "value": 6
+        }
+      },
+      "summary": "击杀开刃，本局伤害 +{edgeGain}。"
     },
     {
       "id": "lab_throw_stone",
       "profession": "warrior",
-      "name": "投石",
+      "name": "攻击",
       "tag": "攻击",
       "cost": 1,
       "weight": 0,
@@ -225,13 +234,13 @@
       "chapter": "ashen-labyrinth",
       "effect": {
         "type": "damage",
-        "amount": 3
+        "amount": 5
       }
     },
     {
       "id": "lab_guard_vitals",
       "profession": "warrior",
-      "name": "护住要害",
+      "name": "防御",
       "tag": "技能 · 防御",
       "cost": 1,
       "weight": 0,
@@ -242,7 +251,7 @@
       "chapter": "ashen-labyrinth",
       "effect": {
         "type": "block",
-        "amount": 3
+        "amount": 5
       }
     },
     {
@@ -259,7 +268,7 @@
       "chapter": "ashen-labyrinth",
       "effect": {
         "type": "damage",
-        "amount": 2,
+        "amount": 6,
         "labyrinth": {
           "rule": "blood-erosion",
           "amount": 2
@@ -748,11 +757,10 @@
       "text": "占用{weaponSlots}个武器槽。",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "rewardWeight": 1,
       "weaponSlots": 1,
-      "canSynthesize": true,
       "effect": {
         "type": "equip",
         "amount": 0,
@@ -787,11 +795,10 @@
       "text": "占用{weaponSlots}个武器槽。",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "rewardWeight": 1,
       "weaponSlots": 1,
-      "canSynthesize": true,
       "effect": {
         "type": "equip",
         "amount": 0,
@@ -867,10 +874,9 @@
       "summary": "占用 {weaponSlots} 槽，{firstGeneration}",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "weaponSlots": 1,
-      "canSynthesize": true,
       "effect": {
         "type": "equip",
         "amount": 0,
@@ -891,10 +897,9 @@
       "summary": "占用 {weaponSlots} 槽，{firstGeneration}",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "weaponSlots": 1,
-      "canSynthesize": true,
       "effect": {
         "type": "equip",
         "amount": 0,
@@ -916,10 +921,9 @@
       "summary": "占用 {weaponSlots} 槽，{firstGeneration}",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "weaponSlots": 2,
-      "canSynthesize": true,
       "effect": {
         "type": "equip",
         "amount": 0,
@@ -942,7 +946,7 @@
       "summary": "{rageWhen}强化伤害",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "effect": {
         "type": "damage",
@@ -965,7 +969,7 @@
       "summary": "{rageWhen}复制防御效果 {copyTimes} 次",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "effect": {
         "type": "damage",
@@ -989,13 +993,13 @@
       "initialCount": 0,
       "reward": true,
       "rewardWeight": 2.5,
-      "synthesisOnly": true,
       "oncePerBattle": true,
       "canSynthesize": true,
       "effect": {
         "type": "strength",
         "amount": 1
-      }
+      },
+      "rarity": "common"
     },
     {
       "id": "whetstone_2",
@@ -1010,12 +1014,11 @@
       "reward": true,
       "rarity": "rare",
       "rewardWeight": 1.7,
-      "synthesisOnly": true,
       "oncePerBattle": true,
       "canSynthesize": true,
       "effect": {
         "type": "strength",
-        "amount": 1
+        "amount": 2
       }
     },
     {
@@ -1028,12 +1031,10 @@
       "text": "",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "rewardWeight": 0.75,
-      "synthesisOnly": true,
       "oncePerBattle": true,
-      "canSynthesize": true,
       "effect": {
         "type": "strength",
         "amount": 2
@@ -1052,7 +1053,6 @@
       "reward": true,
       "rarity": "scarce",
       "rewardWeight": 0.35,
-      "synthesisOnly": true,
       "oncePerBattle": true,
       "canSynthesize": true,
       "effect": {
@@ -1067,11 +1067,11 @@
       "tag": "武器 · 合成产物",
       "cost": 2,
       "weight": 0,
-      "text": "占用 {weaponSlots} 个武器槽。",
+      "text": "挥砍击杀时，之后的挥砍本局伤害 +{edgeGain}。本阶上限 +{edgeCap}。",
       "summary": "装备时获得 {strength} 力量",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "synthesisOnly": true,
       "weaponSlots": 1,
@@ -1082,7 +1082,10 @@
         "equippedStrength": 1,
         "generatedCards": [
           "slash_rank_one"
-        ]
+        ],
+        "warrior": {
+          "rule": "blade"
+        }
       }
     },
     {
@@ -1092,11 +1095,11 @@
       "tag": "武器 · 合成产物",
       "cost": 2,
       "weight": 0,
-      "text": "占用 {weaponSlots} 个武器槽。",
+      "text": "挥砍击杀时，之后的挥砍本局伤害 +{edgeGain}。本阶上限 +{edgeCap}。",
       "summary": "装备时获得 {strength} 力量",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "rare",
       "synthesisOnly": true,
       "weaponSlots": 1,
@@ -1107,7 +1110,10 @@
         "equippedStrength": 2,
         "generatedCards": [
           "slash_rank_two"
-        ]
+        ],
+        "warrior": {
+          "rule": "blade"
+        }
       }
     },
     {
@@ -1117,11 +1123,11 @@
       "tag": "武器 · 合成产物",
       "cost": 2,
       "weight": 0,
-      "text": "占用 {weaponSlots} 个武器槽。",
+      "text": "挥砍击杀时，之后的挥砍本局伤害 +{edgeGain}。本阶上限 +{edgeCap}。",
       "summary": "装备时获得 {strength} 力量",
       "role": "normal",
       "initialCount": 0,
-      "reward": true,
+      "reward": false,
       "rarity": "scarce",
       "synthesisOnly": true,
       "weaponSlots": 1,
@@ -1131,7 +1137,10 @@
         "equippedStrength": 4,
         "generatedCards": [
           "slash_dragon"
-        ]
+        ],
+        "warrior": {
+          "rule": "blade"
+        }
       }
     },
     {
@@ -1141,15 +1150,21 @@
       "tag": "攻击 · 战斗临时牌",
       "cost": 1,
       "weight": 0,
-      "text": "打出后移出本场，战斗结束时消失。",
+      "text": "压轴额外造成 {skillExtra} 点伤害。击杀开刃。",
       "role": "temporary",
       "initialCount": 0,
       "reward": false,
       "synthesisOnly": true,
       "effect": {
         "type": "damage",
-        "amount": 7
-      }
+        "amount": 7,
+        "warrior": {
+          "rule": "slash",
+          "value": 10,
+          "extra": 2
+        }
+      },
+      "summary": "压轴额外造成 {skillExtra} 点伤害。击杀开刃。"
     },
     {
       "id": "slash_rank_two",
@@ -1158,15 +1173,21 @@
       "tag": "攻击 · 战斗临时牌",
       "cost": 1,
       "weight": 0,
-      "text": "打出后移出本场，战斗结束时消失。",
+      "text": "压轴额外造成 {skillExtra} 点伤害。击杀开刃。",
       "role": "temporary",
       "initialCount": 0,
       "reward": false,
       "synthesisOnly": true,
       "effect": {
         "type": "damage",
-        "amount": 10
-      }
+        "amount": 10,
+        "warrior": {
+          "rule": "slash",
+          "value": 14,
+          "extra": 5
+        }
+      },
+      "summary": "压轴额外造成 {skillExtra} 点伤害。击杀开刃。"
     },
     {
       "id": "slash_dragon",
@@ -1175,15 +1196,20 @@
       "tag": "攻击 · 战斗临时牌",
       "cost": 1,
       "weight": 0,
-      "text": "打出后移出本场，战斗结束时消失。",
+      "text": "压轴时力量加成翻倍。击杀开刃。",
       "role": "temporary",
       "initialCount": 0,
       "reward": false,
       "synthesisOnly": true,
       "effect": {
         "type": "damage",
-        "amount": 20
-      }
+        "amount": 20,
+        "warrior": {
+          "rule": "dragonSlash",
+          "value": 20
+        }
+      },
+      "summary": "压轴时力量加成翻倍。击杀开刃。"
     },
     {
       "id": "salvage_rope",
@@ -1279,9 +1305,10 @@
       },
       "effect": {
         "type": "damage",
-        "amount": 1,
-        "extraDraw": 1
-      }
+        "amount": 1
+      },
+      "rarity": "common",
+      "canSynthesize": true
     },
     {
       "id": "fist_right_hook",
@@ -1300,8 +1327,11 @@
       },
       "effect": {
         "type": "damage",
-        "amount": 3
-      }
+        "amount": 3,
+        "extraDraw": 1
+      },
+      "rarity": "common",
+      "canSynthesize": true
     },
     {
       "id": "fist_uppercut",
@@ -1321,8 +1351,9 @@
       },
       "effect": {
         "type": "damage",
-        "amount": 4
-      }
+        "amount": 6
+      },
+      "canSynthesize": true
     },
     {
       "id": "fist_straight",
@@ -1342,7 +1373,9 @@
       "effect": {
         "type": "damage",
         "amount": 2
-      }
+      },
+      "rarity": "common",
+      "canSynthesize": true
     },
     {
       "id": "fist_parry",
@@ -1362,7 +1395,9 @@
       "effect": {
         "type": "block",
         "amount": 3
-      }
+      },
+      "rarity": "common",
+      "canSynthesize": true
     },
     {
       "id": "fist_one_two",
@@ -1379,11 +1414,12 @@
       "fist": {
         "type": "finisher",
         "combo": "strike-two",
-        "temporaryCost": 0
+        "temporaryCost": 0,
+        "temporaryAmount": 2
       },
       "effect": {
         "type": "damage",
-        "amount": 2,
+        "amount": 3,
         "hits": 2
       }
     },
@@ -1406,11 +1442,12 @@
         "counter": {
           "partial": 2,
           "extra": 0
-        }
+        },
+        "temporaryAmount": 2
       },
       "effect": {
         "type": "block",
-        "amount": 2
+        "amount": 4
       }
     },
     {
@@ -1418,7 +1455,7 @@
       "profession": "warrior",
       "name": "三连拳",
       "tag": "拳流派 · {comboSize}连收招",
-      "cost": 2,
+      "cost": 1,
       "weight": 0,
       "text": "",
       "role": "normal",
@@ -1428,7 +1465,8 @@
       "fist": {
         "type": "finisher",
         "combo": "hooks-three",
-        "temporaryCost": 0
+        "temporaryCost": 0,
+        "temporaryAmount": 2
       },
       "effect": {
         "type": "damage",
@@ -1441,7 +1479,7 @@
       "profession": "warrior",
       "name": "直拳三连",
       "tag": "拳流派 · {comboSize}连收招",
-      "cost": 2,
+      "cost": 1,
       "weight": 0,
       "text": "",
       "role": "normal",
@@ -1451,7 +1489,8 @@
       "fist": {
         "type": "finisher",
         "combo": "straight-three",
-        "temporaryCost": 1
+        "temporaryCost": 0,
+        "temporaryAmount": 8
       },
       "effect": {
         "type": "damage",
@@ -1477,11 +1516,12 @@
         "counter": {
           "partial": 2,
           "extra": 2
-        }
+        },
+        "temporaryAmount": 4
       },
       "effect": {
         "type": "block",
-        "amount": 4
+        "amount": 7
       }
     },
     {
@@ -1500,11 +1540,12 @@
         "type": "finisher",
         "combo": "straight-four",
         "temporaryCost": 0,
-        "damagePerHit": 1
+        "damagePerHit": 1,
+        "temporaryAmount": 6
       },
       "effect": {
         "type": "damage",
-        "amount": 6,
+        "amount": 7,
         "hits": 2
       }
     },
@@ -1528,11 +1569,12 @@
           "partial": 2,
           "extra": 2
         },
-        "blockPerCard": 1
+        "blockPerCard": 1,
+        "temporaryAmount": 5
       },
       "effect": {
         "type": "block",
-        "amount": 4
+        "amount": 6
       }
     },
     {
@@ -1553,7 +1595,8 @@
       "effect": {
         "type": "skill",
         "amount": 0
-      }
+      },
+      "rarity": "common"
     },
     {
       "id": "fist_switch",
@@ -1562,7 +1605,7 @@
       "tag": "拳流派 · 辅助",
       "cost": 0,
       "weight": 0,
-      "text": "弃掉一张{stanceMoves}，获得另一种招式的临时牌。",
+      "text": "弃掉一张基础招式，选择不同的{stanceMoves}临时牌。",
       "role": "normal",
       "initialCount": 0,
       "reward": true,
@@ -1573,7 +1616,8 @@
       "effect": {
         "type": "skill",
         "amount": 0
-      }
+      },
+      "rarity": "common"
     },
     {
       "id": "fist_follow",
@@ -1614,7 +1658,8 @@
       "effect": {
         "type": "skill",
         "amount": 0
-      }
+      },
+      "rarity": "common"
     },
     {
       "id": "card_1",
@@ -1632,70 +1677,1104 @@
         "type": "damage",
         "amount": 3
       }
+    },
+    {
+      "id": "fist_continue",
+      "profession": "warrior",
+      "name": "续招",
+      "tag": "拳流派 · 技能",
+      "cost": 1,
+      "weight": 0,
+      "text": "选择一种基础招式，生成临时牌。保留当前连段。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "skill",
+        "amount": 0
+      },
+      "fist": {
+        "type": "support",
+        "action": "continue-combo"
+      }
+    },
+    {
+      "id": "linked_glove",
+      "profession": "warrior",
+      "name": "连指手套",
+      "tag": "武器",
+      "cost": 1,
+      "weight": 0,
+      "text": "下回合起，每回合随机生成一张基础拳牌，保留连击。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "equip",
+        "amount": 0,
+        "warrior": {
+          "rule": "random-fist"
+        }
+      },
+      "weaponSlots": 1,
+      "canSynthesize": true
+    },
+    {
+      "id": "opening_form",
+      "profession": "warrior",
+      "name": "开门式",
+      "tag": "能力",
+      "cost": 1,
+      "weight": 0,
+      "text": "每回合首张基础拳牌必定触发一次特殊发现。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "opening"
+        }
+      }
+    },
+    {
+      "id": "close_strikes",
+      "profession": "warrior",
+      "name": "贴身短打",
+      "tag": "能力",
+      "cost": 1,
+      "weight": 0,
+      "text": "每回合首次打出二连收招后，从弃牌堆选一张基础拳牌回手。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "retrieve"
+        }
+      }
+    },
+    {
+      "id": "chain_force",
+      "profession": "warrior",
+      "name": "连环劲",
+      "tag": "能力",
+      "cost": 2,
+      "weight": 0,
+      "text": "二连升三连时，额外生成一张原二连收招。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "chain"
+        }
+      }
+    },
+    {
+      "id": "blade_spirit",
+      "profession": "warrior",
+      "name": "刀意",
+      "tag": "能力",
+      "cost": 2,
+      "weight": 0,
+      "text": "每回合开始时，若装备了刀系武器，获得 {skillValue} 点力量。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "bladeStrength",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "lone_blade",
+      "profession": "warrior",
+      "name": "一刀流",
+      "tag": "能力",
+      "cost": 2,
+      "weight": 0,
+      "text": "回合结束时，若恰好打过一张攻击牌，免费重打一次。单体随机选敌。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "replay"
+        }
+      }
+    },
+    {
+      "id": "plate_up",
+      "profession": "warrior",
+      "name": "披甲",
+      "tag": "技能",
+      "cost": 1,
+      "weight": 0,
+      "text": "下回合开始时获得 {skillValue} 层装甲。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "skill",
+        "amount": 0,
+        "warrior": {
+          "rule": "armor",
+          "value": 2
+        }
+      },
+      "canSynthesize": true
+    },
+    {
+      "id": "stand_firm",
+      "profession": "warrior",
+      "name": "固守",
+      "tag": "技能",
+      "cost": 2,
+      "weight": 0,
+      "text": "下回合开始时获得 {skillValue} 层装甲。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "block",
+        "amount": 9,
+        "warrior": {
+          "rule": "armor",
+          "value": 1
+        }
+      },
+      "canSynthesize": true
+    },
+    {
+      "id": "hold_line",
+      "profession": "warrior",
+      "name": "坚壁",
+      "tag": "能力",
+      "cost": 3,
+      "weight": 0,
+      "text": "你的格挡在回合开始时保留。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "keepBlock"
+        }
+      }
+    },
+    {
+      "id": "shock",
+      "profession": "warrior",
+      "name": "震荡",
+      "tag": "能力",
+      "cost": 2,
+      "weight": 0,
+      "text": "每次获得格挡时，对随机敌人造成 {skillValue} 点伤害。可叠加。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "shock",
+          "value": 3
+        }
+      }
+    },
+    {
+      "id": "regroup",
+      "profession": "warrior",
+      "name": "整顿阵脚",
+      "tag": "技能",
+      "cost": 1,
+      "weight": 0,
+      "text": "压轴时，下回合多抽 {skillValue} 张。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "block",
+        "amount": 6,
+        "warrior": {
+          "rule": "lastDraw",
+          "value": 1
+        }
+      }
+    },
+    {
+      "id": "quiet_guard",
+      "profession": "warrior",
+      "name": "趁隙布防",
+      "tag": "技能",
+      "cost": 1,
+      "weight": 0,
+      "text": "所有敌人均无攻击意图时，再获得 {skillValue} 点格挡。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "block",
+        "amount": 5,
+        "warrior": {
+          "rule": "safeBlock",
+          "value": 3
+        }
+      }
+    },
+    {
+      "id": "layered_guard",
+      "profession": "warrior",
+      "name": "层层设防",
+      "tag": "技能",
+      "cost": 2,
+      "weight": 0,
+      "text": "重复获得一次。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "block",
+        "amount": 6,
+        "warrior": {
+          "rule": "doubleBlock"
+        }
+      }
+    },
+    {
+      "id": "guard_break",
+      "profession": "warrior",
+      "name": "弃守一击",
+      "tag": "攻击",
+      "cost": 0,
+      "weight": 0,
+      "text": "须先支付 {skillValue} 点格挡。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "damage",
+        "amount": 10,
+        "warrior": {
+          "rule": "payBlock",
+          "value": 5
+        }
+      }
+    },
+    {
+      "id": "urgent_guard",
+      "profession": "warrior",
+      "name": "紧急格挡",
+      "tag": "技能",
+      "cost": 0,
+      "weight": 0,
+      "text": "",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "block",
+        "amount": 5
+      },
+      "oncePerBattle": true
+    },
+    {
+      "id": "sleeve_needle",
+      "profession": "warrior",
+      "name": "袖针",
+      "tag": "武器",
+      "cost": 1,
+      "weight": 0,
+      "text": "占用 {weaponSlots} 个武器槽。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "equip",
+        "amount": 0,
+        "generatedCards": [
+          "needle_strike"
+        ]
+      },
+      "weaponSlots": 1,
+      "canSynthesize": true
+    },
+    {
+      "id": "needle_strike",
+      "profession": "warrior",
+      "name": "针刺",
+      "tag": "攻击",
+      "cost": 0,
+      "weight": 0,
+      "text": "打出后消失。",
+      "role": "temporary",
+      "initialCount": 0,
+      "reward": false,
+      "effect": {
+        "type": "damage",
+        "amount": 3
+      },
+      "summary": "打出后消失。"
+    },
+    {
+      "id": "blood_temper",
+      "profession": "warrior",
+      "name": "淬血",
+      "tag": "攻击",
+      "cost": 1,
+      "weight": 0,
+      "text": "命中后施加 {skillValue} 层蚀血。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "damage",
+        "amount": 5,
+        "warrior": {
+          "rule": "erosion",
+          "value": 1
+        }
+      },
+      "canSynthesize": true
+    },
+    {
+      "id": "hero_blood",
+      "profession": "warrior",
+      "name": "勇者之血",
+      "tag": "能力",
+      "cost": 2,
+      "weight": 0,
+      "text": "每张伤害攻击对每个目标施加 {skillValue} 层蚀血。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "heroBlood",
+          "value": 1
+        }
+      },
+      "canSynthesize": true
+    },
+    {
+      "id": "bloody_sweep",
+      "profession": "warrior",
+      "name": "横扫",
+      "tag": "攻击",
+      "cost": 1,
+      "weight": 0,
+      "text": "攻击所有敌人，命中后各施加 {skillValue} 层蚀血。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "damage",
+        "amount": 4,
+        "warrior": {
+          "rule": "sweep",
+          "value": 1
+        }
+      }
+    },
+    {
+      "id": "blood_trail",
+      "profession": "warrior",
+      "name": "循血追击",
+      "tag": "攻击",
+      "cost": 1,
+      "weight": 0,
+      "text": "若目标已有蚀血，抽 {skillValue} 张牌。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "damage",
+        "amount": 6,
+        "warrior": {
+          "rule": "bloodDraw",
+          "value": 1
+        }
+      }
+    },
+    {
+      "id": "blood_instinct",
+      "profession": "warrior",
+      "name": "嗜血本能",
+      "tag": "能力",
+      "cost": 2,
+      "weight": 0,
+      "text": "对带蚀血的敌人，攻击伤害提高 {skillValue}%。可叠加。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "bloodDamage",
+          "value": 50
+        }
+      }
+    },
+    {
+      "id": "rend",
+      "profession": "warrior",
+      "name": "撕裂",
+      "tag": "攻击",
+      "cost": 1,
+      "weight": 0,
+      "text": "压轴时，施加 {skillValue} 层蚀血。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "damage",
+        "amount": 6,
+        "warrior": {
+          "rule": "lastBlood",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "blood_weakness",
+      "profession": "warrior",
+      "name": "虚弱",
+      "tag": "能力",
+      "cost": 2,
+      "weight": 0,
+      "text": "带蚀血的敌人对你造成的伤害降低 {skillValue}%。不可叠加。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "bloodWeak",
+          "value": 50
+        }
+      }
+    },
+    {
+      "id": "quick_arm",
+      "profession": "warrior",
+      "name": "抢先拔刃",
+      "tag": "攻击",
+      "cost": 1,
+      "weight": 0,
+      "text": "本场战斗下一张武器牌费用变为 0。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "damage",
+        "amount": 3,
+        "warrior": {
+          "rule": "freeWeapon"
+        }
+      }
+    },
+    {
+      "id": "improvise_guard",
+      "profession": "warrior",
+      "name": "就地取材",
+      "tag": "能力",
+      "cost": 2,
+      "weight": 0,
+      "text": "每生成一张临时牌，获得 {skillValue} 点格挡。可叠加。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "generateBlock",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "arsenal_strike",
+      "profession": "warrior",
+      "name": "万兵齐发",
+      "tag": "攻击",
+      "cost": 3,
+      "weight": 0,
+      "text": "本回合已生成至少 {skillValue} 张临时牌时，费用变为 0。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "damage",
+        "amount": 20,
+        "warrior": {
+          "rule": "generatedFree",
+          "value": 3
+        }
+      }
+    },
+    {
+      "id": "weapon_echo",
+      "profession": "warrior",
+      "name": "兵器回响",
+      "tag": "能力",
+      "cost": 2,
+      "weight": 0,
+      "text": "每回合开始时，从已装备武器中随机额外生成一张临时牌，费用为 0。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "weaponEcho"
+        }
+      }
+    },
+    {
+      "id": "quick_attack",
+      "profession": "warrior",
+      "name": "快攻",
+      "tag": "攻击",
+      "cost": 0,
+      "weight": 0,
+      "text": "每把已装备的武器额外造成 {skillValue} 点伤害。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "damage",
+        "amount": 3,
+        "warrior": {
+          "rule": "armed",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "veteran_slash",
+      "profession": "warrior",
+      "name": "百战斩",
+      "tag": "攻击",
+      "cost": 2,
+      "weight": 0,
+      "text": "本场每打出一张临时牌，伤害提高 {skillValue} 点。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "damage",
+        "amount": 10,
+        "warrior": {
+          "rule": "veteran",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "arm_up",
+      "profession": "warrior",
+      "name": "整装备战",
+      "tag": "技能",
+      "cost": 0,
+      "weight": 0,
+      "text": "从抽牌堆或弃牌堆选一张武器加入手牌。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "skill",
+        "amount": 0,
+        "warrior": {
+          "rule": "fetchWeapon"
+        }
+      },
+      "oncePerBattle": true
+    },
+    {
+      "id": "field_works",
+      "profession": "warrior",
+      "name": "临时工事",
+      "tag": "技能",
+      "cost": 1,
+      "weight": 0,
+      "text": "生成一张「掩护」。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "block",
+        "amount": 3,
+        "warrior": {
+          "rule": "fieldCover"
+        }
+      }
+    },
+    {
+      "id": "rehearsal",
+      "profession": "warrior",
+      "name": "战术预演",
+      "tag": "技能",
+      "cost": 1,
+      "weight": 0,
+      "text": "从抽牌堆选一张正式攻击牌，生成临时副本。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "skill",
+        "amount": 0,
+        "warrior": {
+          "rule": "copyAttack"
+        }
+      },
+      "oncePerBattle": true
+    },
+    {
+      "id": "trade_move",
+      "profession": "warrior",
+      "name": "弃招换势",
+      "tag": "技能",
+      "cost": 0,
+      "weight": 0,
+      "text": "消耗一张临时牌，抽 {skillValue} 张。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "skill",
+        "amount": 0,
+        "warrior": {
+          "rule": "trade",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "double_slash",
+      "profession": "warrior",
+      "name": "连斩",
+      "tag": "攻击",
+      "cost": 1,
+      "weight": 0,
+      "text": "",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "damage",
+        "amount": 3,
+        "hits": 2
+      }
+    },
+    {
+      "id": "adapt",
+      "profession": "warrior",
+      "name": "临阵应变",
+      "tag": "技能",
+      "cost": 0,
+      "weight": 0,
+      "text": "消耗手中 1～2 张其他牌，每张获得 {skillValue} 点体力。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "skill",
+        "amount": 0,
+        "warrior": {
+          "rule": "adapt",
+          "value": 1
+        }
+      }
+    },
+    {
+      "id": "surprise",
+      "profession": "warrior",
+      "name": "出奇制胜",
+      "tag": "技能",
+      "cost": 1,
+      "weight": 0,
+      "text": "选择其中一张，本回合费用变为 0。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "effect": {
+        "type": "draw",
+        "amount": 3,
+        "warrior": {
+          "rule": "surprise"
+        }
+      },
+      "oncePerBattle": true
+    },
+    {
+      "id": "clearing_slash",
+      "profession": "warrior",
+      "name": "荡阵斩",
+      "tag": "攻击",
+      "cost": 2,
+      "weight": 0,
+      "text": "压轴时，再对所有敌人造成 {skillValue} 点伤害。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "damage",
+        "amount": 10,
+        "warrior": {
+          "rule": "lastSweep",
+          "value": 3
+        }
+      }
+    },
+    {
+      "id": "turning_strike",
+      "profession": "warrior",
+      "name": "回身击",
+      "tag": "攻击",
+      "cost": 1,
+      "weight": 0,
+      "text": "压轴时，从弃牌堆选一张牌加入手牌。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "damage",
+        "amount": 5,
+        "warrior": {
+          "rule": "lastRetrieve"
+        }
+      }
+    },
+    {
+      "id": "rest_up",
+      "profession": "warrior",
+      "name": "养精蓄锐",
+      "tag": "技能",
+      "cost": 1,
+      "weight": 0,
+      "text": "下回合多抽 {skillValue} 张。压轴时，下回合再获得 {skillExtra} 点体力。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "skill",
+        "amount": 0,
+        "warrior": {
+          "rule": "prepare",
+          "value": 2,
+          "extra": 1
+        }
+      }
+    },
+    {
+      "id": "momentum",
+      "profession": "warrior",
+      "name": "余势",
+      "tag": "能力",
+      "cost": 1,
+      "weight": 0,
+      "text": "此后每打出一张武器或能力牌，获得 {skillValue} 点体力。不可叠加。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "effect": {
+        "type": "power",
+        "amount": 0,
+        "warrior": {
+          "rule": "refund",
+          "value": 1
+        }
+      }
+    },
+    {
+      "id": "rousing_strike",
+      "profession": "warrior",
+      "name": "振奋一击",
+      "tag": "攻击",
+      "cost": 2,
+      "weight": 0,
+      "text": "随后获得 {skillValue} 点力量。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "effect": {
+        "type": "damage",
+        "amount": 8,
+        "warrior": {
+          "rule": "strength",
+          "value": 1
+        }
+      }
+    },
+    {
+      "id": "exert",
+      "profession": "warrior",
+      "name": "发劲",
+      "tag": "技能",
+      "cost": 0,
+      "weight": 0,
+      "text": "本回合获得 {skillValue} 点力量。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "effect": {
+        "type": "skill",
+        "amount": 0,
+        "warrior": {
+          "rule": "turnStrength",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "garrison_shield",
+      "profession": "warrior",
+      "name": "卫戍重盾",
+      "tag": "武器",
+      "cost": 1,
+      "weight": 0,
+      "text": "下回合获得 {skillValue} 装甲。每 {blockPerRage} 格挡蓄势 1 层，满层强化 {skillExtra} 张牌。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": false,
+      "rarity": "rare",
+      "effect": {
+        "type": "equip",
+        "amount": 0,
+        "warrior": {
+          "rule": "shield",
+          "value": 2,
+          "extra": 1
+        },
+        "generatedCards": [
+          "cover"
+        ]
+      },
+      "weaponSlots": 1,
+      "synthesisOnly": true,
+      "rageWeapon": true,
+      "canSynthesize": true
+    },
+    {
+      "id": "bastion",
+      "profession": "warrior",
+      "name": "不破壁垒",
+      "tag": "武器",
+      "cost": 1,
+      "weight": 0,
+      "text": "下回合获得 {skillValue} 装甲。每 {blockPerRage} 格挡蓄势 1 层，满层强化 {skillExtra} 张牌。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": false,
+      "rarity": "scarce",
+      "effect": {
+        "type": "equip",
+        "amount": 0,
+        "warrior": {
+          "rule": "shield",
+          "value": 4,
+          "extra": 2
+        },
+        "generatedCards": [
+          "cover"
+        ]
+      },
+      "weaponSlots": 1,
+      "synthesisOnly": true,
+      "rageWeapon": true
+    },
+    {
+      "id": "ruined_blade",
+      "profession": "warrior",
+      "name": "破败血刃",
+      "tag": "武器",
+      "cost": 1,
+      "weight": 0,
+      "text": "占用 {weaponSlots} 个武器槽。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": false,
+      "rarity": "rare",
+      "effect": {
+        "type": "equip",
+        "amount": 0,
+        "generatedCards": [
+          "blood_sting"
+        ]
+      },
+      "weaponSlots": 1,
+      "synthesisOnly": true,
+      "canSynthesize": true
+    },
+    {
+      "id": "blood_sting",
+      "profession": "warrior",
+      "name": "血刺",
+      "tag": "攻击",
+      "cost": 0,
+      "weight": 0,
+      "text": "命中后施加 {skillValue} 层蚀血。",
+      "role": "temporary",
+      "initialCount": 0,
+      "reward": false,
+      "effect": {
+        "type": "damage",
+        "amount": 4,
+        "warrior": {
+          "rule": "erosion",
+          "value": 1
+        }
+      },
+      "summary": "命中后施加 {skillValue} 层蚀血。"
+    },
+    {
+      "id": "ruined_king",
+      "profession": "warrior",
+      "name": "破败王者之刃",
+      "tag": "武器",
+      "cost": 2,
+      "weight": 0,
+      "text": "每张伤害攻击对每个目标施加 {skillValue} 层蚀血。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": false,
+      "rarity": "scarce",
+      "effect": {
+        "type": "equip",
+        "amount": 0,
+        "warrior": {
+          "rule": "bloodBlade",
+          "value": 1
+        },
+        "generatedCards": [
+          "royal_wrath"
+        ]
+      },
+      "weaponSlots": 1,
+      "synthesisOnly": true
+    },
+    {
+      "id": "royal_wrath",
+      "profession": "warrior",
+      "name": "王者之怒",
+      "tag": "攻击",
+      "cost": 1,
+      "weight": 0,
+      "text": "每段触发蚀血。打出后，本场后续生成的同名牌每段伤害 +{skillValue}。",
+      "role": "temporary",
+      "initialCount": 0,
+      "reward": false,
+      "effect": {
+        "type": "damage",
+        "amount": 2,
+        "warrior": {
+          "rule": "wrath",
+          "value": 1
+        },
+        "hits": 2
+      },
+      "summary": "每段触发蚀血。打出后，本场后续生成的同名牌每段伤害 +{skillValue}。"
+    },
+    {
+      "id": "linked_gauntlet",
+      "profession": "warrior",
+      "name": "连指拳套",
+      "tag": "武器",
+      "cost": 1,
+      "weight": 0,
+      "text": "每回合生成绑定招式，保留连击。单持 +{skillValue} 力量，双持共 +{skillExtra}。",
+      "role": "normal",
+      "initialCount": 0,
+      "reward": false,
+      "rarity": "rare",
+      "effect": {
+        "type": "equip",
+        "amount": 0,
+        "warrior": {
+          "rule": "bound-fist",
+          "value": 1,
+          "extra": 4
+        }
+      },
+      "weaponSlots": 1,
+      "synthesisOnly": true
     }
   ],
   "recipes": [
     {
-      "id": "knife_and_long_wood_stick",
+      "id": "merge_stones",
       "materials": [
         {
-          "card": "knife",
-          "count": 1
-        },
-        {
-          "card": "long_wood_stick",
-          "count": 1
-        }
-      ],
-      "products": [
-        {
-          "card": "rough_spear",
-          "count": 1
-        }
-      ]
-    },
-    {
-      "id": "rough_spear_and_scrap_blade",
-      "materials": [
-        {
-          "card": "rough_spear",
-          "count": 1
-        },
-        {
-          "card": "scrap_blade",
-          "count": 1
-        }
-      ],
-      "products": [
-        {
-          "card": "steel_spear",
-          "count": 1
-        }
-      ]
-    },
-    {
-      "id": "steel_spear_and_metal_guard",
-      "materials": [
-        {
-          "card": "steel_spear",
-          "count": 1
-        },
-        {
-          "card": "metal_guard",
-          "count": 1
-        }
-      ],
-      "products": [
-        {
-          "card": "shield_spear",
-          "count": 1
-        },
-        {
-          "card": "shield_spear_charge",
+          "card": "whetstone_1",
           "count": 2
-        },
+        }
+      ],
+      "products": [
         {
-          "card": "shield_spear_guard",
+          "card": "whetstone_2",
           "count": 1
         }
       ]
@@ -1746,10 +2825,6 @@
           "count": 1
         },
         {
-          "card": "whetstone_3",
-          "count": 1
-        },
-        {
           "card": "dragon_blood",
           "count": 1
         }
@@ -1760,6 +2835,185 @@
           "count": 1
         }
       ]
+    },
+    {
+      "id": "forge_shield",
+      "materials": [
+        {
+          "card": "metal_guard",
+          "count": 1
+        },
+        {
+          "card": "plate_up",
+          "count": 1
+        }
+      ],
+      "products": [
+        {
+          "card": "garrison_shield",
+          "count": 1
+        }
+      ],
+      "blockAlternative": {
+        "minimum": 5,
+        "total": 10
+      }
+    },
+    {
+      "id": "forge_bastion",
+      "materials": [
+        {
+          "card": "garrison_shield",
+          "count": 1
+        },
+        {
+          "card": "stand_firm",
+          "count": 1
+        }
+      ],
+      "products": [
+        {
+          "card": "bastion",
+          "count": 1
+        }
+      ],
+      "blockAlternative": {
+        "minimum": 5,
+        "total": 15
+      }
+    },
+    {
+      "id": "forge_blood",
+      "materials": [
+        {
+          "card": "sleeve_needle",
+          "count": 1
+        },
+        {
+          "card": "blood_temper",
+          "count": 1
+        }
+      ],
+      "products": [
+        {
+          "card": "ruined_blade",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "forge_king",
+      "materials": [
+        {
+          "card": "ruined_blade",
+          "count": 1
+        },
+        {
+          "card": "hero_blood",
+          "count": 1
+        }
+      ],
+      "products": [
+        {
+          "card": "ruined_king",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "bind_fist_left_hook",
+      "materials": [
+        {
+          "card": "linked_glove",
+          "count": 1
+        },
+        {
+          "card": "fist_left_hook",
+          "count": 1
+        }
+      ],
+      "products": [
+        {
+          "card": "linked_gauntlet",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "bind_fist_right_hook",
+      "materials": [
+        {
+          "card": "linked_glove",
+          "count": 1
+        },
+        {
+          "card": "fist_right_hook",
+          "count": 1
+        }
+      ],
+      "products": [
+        {
+          "card": "linked_gauntlet",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "bind_fist_uppercut",
+      "materials": [
+        {
+          "card": "linked_glove",
+          "count": 1
+        },
+        {
+          "card": "fist_uppercut",
+          "count": 1
+        }
+      ],
+      "products": [
+        {
+          "card": "linked_gauntlet",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "bind_fist_straight",
+      "materials": [
+        {
+          "card": "linked_glove",
+          "count": 1
+        },
+        {
+          "card": "fist_straight",
+          "count": 1
+        }
+      ],
+      "products": [
+        {
+          "card": "linked_gauntlet",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "bind_fist_parry",
+      "materials": [
+        {
+          "card": "linked_glove",
+          "count": 1
+        },
+        {
+          "card": "fist_parry",
+          "count": 1
+        }
+      ],
+      "products": [
+        {
+          "card": "linked_gauntlet",
+          "count": 1
+        }
+      ]
     }
   ],
   "labyrinth": {
@@ -1767,31 +3021,12 @@
       "lab_throw_stone": 4,
       "lab_guard_vitals": 4
     },
-    "warriorExtras": {},
+    "warriorExtras": {
+      "lab_throw_stone": 4,
+      "lab_guard_vitals": 4,
+      "lab_blood_erosion": 1
+    },
     "discoveryPool": [
-      "knife",
-      "evade",
-      "repair",
-      "heavy",
-      "follow_up",
-      "shield_push",
-      "scrap_shiv",
-      "rummage",
-      "long_wood_stick",
-      "scrap_blade",
-      "metal_guard",
-      "rough_spear",
-      "steel_spear",
-      "shield_spear",
-      "shield_spear_charge",
-      "shield_spear_guard",
-      "whetstone_1",
-      "whetstone_2",
-      "whetstone_3",
-      "dragon_blood",
-      "sharpened_knife",
-      "honed_knife",
-      "dragon_slayer",
       "fist_left_hook",
       "fist_right_hook",
       "fist_uppercut",
@@ -1800,7 +3035,56 @@
       "fist_stance",
       "fist_switch",
       "fist_follow",
-      "fist_breath"
-    ]
+      "fist_breath",
+      "fist_continue",
+      "linked_glove",
+      "opening_form",
+      "close_strikes",
+      "chain_force",
+      "knife",
+      "whetstone_1",
+      "whetstone_2",
+      "dragon_blood",
+      "blade_spirit",
+      "lone_blade",
+      "metal_guard",
+      "plate_up",
+      "stand_firm",
+      "hold_line",
+      "shock",
+      "regroup",
+      "quiet_guard",
+      "layered_guard",
+      "guard_break",
+      "urgent_guard",
+      "sleeve_needle",
+      "blood_temper",
+      "hero_blood",
+      "bloody_sweep",
+      "blood_trail",
+      "blood_instinct",
+      "rend",
+      "blood_weakness",
+      "quick_arm",
+      "improvise_guard",
+      "arsenal_strike",
+      "weapon_echo",
+      "quick_attack",
+      "veteran_slash",
+      "arm_up",
+      "field_works",
+      "rehearsal",
+      "trade_move",
+      "double_slash",
+      "adapt",
+      "surprise",
+      "clearing_slash",
+      "turning_strike",
+      "rest_up",
+      "momentum",
+      "rousing_strike",
+      "exert"
+    ],
+    "warriorSharedStarter": false
   }
 }

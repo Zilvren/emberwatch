@@ -41,6 +41,22 @@ function prepareSheet(sheetSpec: typeof spec.sheets[number]): Promise<void> {
     return request;
 }
 
+let placeholder: SpriteFrame | null = null;
+export function testIllustration(art: string): SpriteFrame | null {
+    return art === 'test' ? placeholder : null;
+}
+export function prepareTestIllustration(): Promise<void> {
+    if (placeholder) return Promise.resolve();
+    return new Promise((resolve,reject) => {
+        resources.load('ui/cards/test/spriteFrame',SpriteFrame,(error,frame) => {
+            if (error || !frame) return reject(error ?? new Error('缺少测试卡面'));
+            frame.addRef();
+            placeholder = frame;
+            resolve();
+        });
+    });
+}
+
 export async function prepareSuitArt(): Promise<void> {
     await Promise.all(spec.sheets.map(prepareSheet));
 }

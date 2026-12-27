@@ -1,3 +1,4 @@
+import { validateWarriorBattle, validWarriorChoice } from './WarriorState';
 import limits from '../../../config/gameplay/limits.json';
 import { requireValue, integer, object, flag, list } from './SaveFields';
 import type { GameState } from './GameState';
@@ -122,6 +123,8 @@ export function validateSavedBattle(
         }
         const current = isSuitScenario(scenario);
         const die = current && usesDie(s.profession ?? DEFAULT_PROFESSION);
+        requireValue(!!b.warrior === (current && s.profession === 'warrior'),'warrior profession');
+        if (b.warrior) validateWarriorBattle(b,definitions);
         const scripted = current && !die && s.cards.some(c=>usesNeutralScript(c.kind));
         requireValue((b.suit !== undefined) === die && (b.cardEffects !== undefined) === scripted, 'profession combat state');
         if (die || scripted) {
@@ -173,7 +176,7 @@ export function validateSavedBattle(
                     new Set(choice.ids).size === choice.ids.length &&
                     (choices
                         ? choice.ids.every((id) => choices.some((c) => c.id === id))
-                        : isFistChoiceValid(b, definitions)),
+                        : choice.mode === 'warrior' ? validWarriorChoice(b,definitions) : isFistChoiceValid(b, definitions)),
                 'combat choice'
             );
             if (choice.mode === 'replace-weapon')
@@ -253,7 +256,7 @@ function validateFistBattle(
         const card = definitions[fist.lastPlayed.kind];
         flag(fist.lastPlayed.temporary, 'last played temporary');
         requireValue(
-            !!card && (!card.fist || fist.lastPlayed.temporary === (card.role === 'temporary')),
+            !!card && (!card.fist || (battle.warrior && fist.lastPlayed.temporary && card.effect.type==='damage') || fist.lastPlayed.temporary === (card.role === 'temporary')),
             'last played kind'
         );
     }
@@ -286,7 +289,7 @@ function isFistChoiceValid(
     if (choice.mode === 'fist-discovery')
         return (
             !!battle.fist &&
-            choice.ids.length === limits.combat.comboChoices &&
+            choice.ids.length <= limits.combat.comboChoices &&
             choice.ids.every(
                 (kind) => definitions[kind]?.role === 'temporary' && !!fistMove(definitions[kind])
             )

@@ -119,7 +119,7 @@ export class RewardRules {
         return cards;
     }
     private offerFieldCards(
-        source: string, amount: number, offer: Pick<Rewards, 'cards' | 'guaranteedFinisher' | 'nextCards'>
+        source: string, amount: number, offer: Pick<Rewards, 'cards' | 'guaranteedFinisher' | 'nextCards' | 'priorOffers'>
     ): void {
         const cards = offer.cards.length ? offer.cards : offer.nextCards ?? [];
         const nextCards = offer.cards.length && offer.nextCards?.length ? offer.nextCards : undefined;
@@ -128,6 +128,7 @@ export class RewardRules {
                 source, supplies: amount, cards,
                 ...(offer.guaranteedFinisher ? { guaranteedFinisher: offer.guaranteedFinisher } : {}),
                 ...(nextCards ? { nextCards } : {}),
+                ...(offer.priorOffers?.length ? { priorOffers: offer.priorOffers } : {}),
                 supplyTaken: true, cardTaken: false, discovery: true,
             };
             this.state.phase = 'rewards';
@@ -164,6 +165,7 @@ export class RewardRules {
         if (reward.nextCards?.length) {
             this.offerFieldCards(reward.source, reward.supplies, {
                 cards: reward.nextCards,
+                priorOffers: reward.priorOffers?.filter(id => reward.nextCards!.indexOf(id) >= 0),
                 guaranteedFinisher: reward.nextCards[0] === reward.guaranteedFinisher ? reward.guaranteedFinisher : undefined,
             });
             return this.feedback.result(true, message + say('next'));

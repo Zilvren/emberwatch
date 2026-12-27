@@ -29,6 +29,10 @@ import {
 } from '../content/CardCatalog';
 import type { Feedback, CombatState } from './RuleContext';
 import { CAMP_SKILLS, OPENING_FREE_SKILL } from '../content/GateCamp';
+import { WarriorCombat } from './WarriorCombat';
+import { newWarriorBattle } from '../state/WarriorState';
+import { warriorTarget, weakenedDamage, chargeDirection, safeToBuild, warriorBlock } from '../queries/WarriorQueries';
+import { completeWarriorChoice, payWarriorTarget } from './WarriorChoices';
 import { FistCombat } from './FistCombat';
 import {
     advanceCalmRound, applyLabyrinthEffect, consumeCalibration, consumeDiscount,
@@ -61,6 +65,7 @@ interface QueueOutcome {
 
 export class CombatRules {
     private readonly fist: FistCombat;
+    private readonly warrior: WarriorCombat;
     private lastEvents: readonly CombatEvent[] = [];
 
     constructor(
@@ -70,6 +75,8 @@ export class CombatRules {
         private readonly random: Random,
         private readonly ports: CombatPorts
     ) {
+        this.warrior = new WarriorCombat(state, content, random, prefix => ports.nextId(prefix),
+            (amount,kind,target) => this.queueEnemies()?.adjustDamage(amount,kind,target) ?? amount);
         this.fist = new FistCombat(state, content, random, prefix => ports.nextId(prefix));
     }
     get lastCombatEvents(): readonly CombatEvent[] {
@@ -102,7 +109,7 @@ export class CombatRules {
             (highest, weapon) => Math.max(highest, this.content.cards[weapon.kind].effect.equippedStrength ?? 0),
             0
         );
-        return equipped + (battle.gainedStrength ?? 0);
+        return equipped + (battle.gainedStrength ?? 0) + this.warrior.strength(battle);
     }
     private chargedEffect(effect: CardDefinition['effect']) {
         const battle = this.state.battle, rage = effect.rage;
@@ -110,7 +117,7 @@ export class CombatRules {
             (battle.rage ?? 0) >= rage.threshold ? rage : undefined;
     }
     private addRage(b: NonNullable<CombatState['battle']>, amount = limits.combat.ragePerAttack): void {
-        if (!this.rageWeaponEquipped(b) || !amount) return;
+        if (b.warrior || !this.rageWeaponEquipped(b) || !amount) return;
         b.rage = Math.min(limits.combat.rageLimit, (b.rage ?? 0) + amount);
     }
     private consumeRage(b: NonNullable<CombatState['battle']>): void {
@@ -137,7 +144,7 @@ export class CombatRules {
             while (current.length && this.usedWeaponSlots(b) + slots > limits.combat.weaponCapacity) {
                 const replaceIndex = replaceId ? current.findIndex((weapon) => weapon.id === replaceId) : 0;
                 const replaced = current.splice(replaceIndex >= 0 ? replaceIndex : 0, 1)[0];
-                if (chargesRage(this.content.cards[replaced.kind])) b.rage = 0;
+                if (!b.warrior && chargesRage(this.content.cards[replaced.kind])) b.rage = 0;
                 this.discardReplacedWeapon(b, replaced);
                 replaceId = undefined;
             }
@@ -148,6 +155,7 @@ export class CombatRules {
         b.weapon = card;
         b.equippedTurn = b.turn;
         turns[card.id] = b.turn;
+        if (b.warrior) this.warrior.equipped(b, this.content.cards[card.kind]);
     }
     private generatedCard(b: NonNullable<CombatState['battle']>, kind: CardKind): void {
         const generated: CombatCard = {
@@ -161,17 +169,17 @@ export class CombatRules {
         amount: number,
         b: NonNullable<CombatState['battle']>,
         target: BattleEnemy,
-        consumeDamageBuff = true
+        consumeDamageBuff = true, trueDamage = 0, passive = false
     ): { hpLoss: number; armorBlocked: number } {
         const armor = target.armor ?? 0;
         const armorBlocked = Math.min(armor, amount);
         if (armorBlocked > 0) target.armor = armor - armorBlocked;
         const hpDamage = Math.max(0, amount - armorBlocked);
         const before = target.hp;
-        target.hp = Math.max(0, target.hp - hpDamage);
+        target.hp = Math.max(0, target.hp - hpDamage - trueDamage);
         this.addRage(b);
         if (consumeDamageBuff) consumeCalibration(b);
-        b.attackedThisTurn = true;
+        if (!passive) b.attackedThisTurn = true;
         return { hpLoss: before - target.hp, armorBlocked };
     }
     private applyBlock(amount: number, b: NonNullable<CombatState['battle']>): void {
@@ -179,11 +187,16 @@ export class CombatRules {
     }
     get incomingDamage(): number {
         const b = this.state.battle;
-        return b ? battleEnemies(b).slice(b.pendingEnemy ?? 0).reduce((sum, member) =>
-            sum + (activeEffects(b) ? suitIncomingDamage(activeEffects(b)!,member) : intentDamage(member)), 0) : 0;
+        if (!b) return 0;
+        const effects = activeEffects(b);
+        return battleEnemies(b).slice(b.pendingEnemy ?? 0).reduce((sum, member) => {
+            const hits = Math.max(1, member.hits ?? 1);
+            const amount = effects ? suitIncomingDamage(effects,member) : intentDamage(member);
+            return sum + weakenedDamage(b.warrior, member, amount / hits) * hits;
+        }, 0);
     }
     combatCard(card: Readonly<OwnedCard>): CombatCard {
-        return { id: card.id, kind: card.kind, origin: card.id, temporary: false };
+        return { id: card.id, kind: card.kind, origin: card.id, temporary: false, ...(card.boundMove ? {boundMove:card.boundMove} : {}) };
     }
     private cardInfo(kind: string) {
         const card = this.content.cards[kind];
@@ -295,6 +308,7 @@ export class CombatRules {
             weapon: null,
             equippedTurn: 0,
             ...(suit ? {suit} : {}),
+            ...(this.state.profession === 'warrior' && !suits ? {warrior:newWarriorBattle()} : {}),
             ...(generic ? {calm:initialCalm()} : {}),
             ...(extraScripts ? {cardEffects:newSuitBattleState(this.random)} : {}),
         };
@@ -310,7 +324,24 @@ export class CombatRules {
         queue.addToBottom({ type: 'apply-opening-bonuses' });
         this.runQueue(queue, { message: '', counterDamage: 0, finishedEarly: false });
     }
-    attackDamage(kind: string, playedCard = true, target?: BattleEnemy | null): number {
+    warriorPreview(card: Readonly<CombatCard>, slot?: number) {
+        const b = this.state.battle;
+        if (!b?.warrior) return;
+        const d = this.content.cards[card.kind];
+        if (d.effect.type === 'block') {
+            const amount = warriorBlock(b, d) * (chargeDirection(b, d, 0) === 'block' ? 2 : 1);
+            return { block: this.queueEnemies()?.adjustBlock(amount, d.id, card) ?? amount };
+        }
+        if (d.effect.type !== 'damage') return;
+        const target = slot === undefined ? null : battleEnemies(b)[slot];
+        const finale = b.stamina > 0 && this.cardCost(d.id, card.id) === b.stamina;
+        const plan = this.warrior.attack(b, d, card, target, this.strength, finale);
+        return {
+            damage: plan.total,
+            bloodErosionDamage: plan.strikes.reduce((sum, strike) => sum + strike.erosion, 0),
+        };
+    }
+    attackDamage(kind: string, playedCard = true, target?: BattleEnemy | null, id?: string): number {
         const card = this.content.cards[kind];
         const b = this.state.battle;
         if (b && this.usesPrint(kind)) {
@@ -322,6 +353,11 @@ export class CombatRules {
         }
         const rage = playedCard ? this.chargedEffect(card.effect) : undefined;
         const enemy = target === undefined && b ? battleEnemies(b).find((member) => member.hp > 0) ?? b : target;
+        if (b?.warrior && playedCard && card.effect.type === 'damage') {
+            const instance = b.hand.find(c => c.kind === kind && (!id || id === c.id));
+            const finale = b.stamina > 0 && this.cardCost(kind,instance?.id) === b.stamina;
+            return this.warrior.attack(b,card,instance,enemy ?? null,this.strength,finale).total;
+        }
         const amount = calculateAttackDamage({
             card,
             battle: b,
@@ -343,6 +379,12 @@ export class CombatRules {
         const base = Math.max(0,staminaCost(this.content.cards[kind], b?.calm)
             - (id ? effects?.turn.discounts[id] ?? 0 : 0));
         const card = b?.hand.find(c=>c.kind === kind && (!id || c.id === id));
+        if (b?.warrior) {
+            const effect = this.content.cards[kind].effect;
+            if (card && (card.free || (b.warrior.freeCards?.indexOf(card.id) ?? -1) >= 0)) return 0;
+            if (effect.type === 'equip' && b.warrior.freeWeapons) return 0;
+            if (effect.warrior?.rule === 'generatedFree' && b.warrior.generated >= effect.warrior.value!) return 0;
+        }
         return card ? this.queueEnemies()?.adjustCost(base,card) ?? base : base;
     }
     resolveChoice(id: string | null): ActionResult {
@@ -355,6 +397,23 @@ export class CombatRules {
         }
         if (!battle || !choice || (id !== null && choice.ids.indexOf(id) < 0))
             return this.feedback.result(false, say('selectionExpired'));
+        const generated = battle.warrior?.generated ?? 0;
+        if (choice.mode === 'warrior') {
+            if (!battle.warrior) return this.feedback.result(false,say('selectionExpired'));
+            if (id !== null && choice.sourceId) {
+                const source = battle.hand.find(c => c.id === choice.sourceId);
+                if (!source || (warriorTarget(battle,source,this.content.cards)?.ids.indexOf(id) ?? -1) < 0)
+                    return this.feedback.result(false,say('moved'));
+                const cost = this.cardCost(source.kind,source.id);
+                if (battle.stamina < cost) return this.feedback.result(false,say('exhausted'));
+                delete battle.cardChoice;
+                return this.commitPlay(battle,source,cost,{targetId:id});
+            }
+            if (id !== null) completeWarriorChoice(battle,choice,id,prefix=>this.ports.nextId(prefix));
+            delete battle.cardChoice;
+            this.resolveGeneration(battle,generated);
+            return this.feedback.result(true,id !== null ? say('selected') : choice.sourceId ? say('cancelPlay') : say('skipped'));
+        }
         if (choice.mode === 'replace-weapon') {
             const pending = battle.pendingEquip && battle.hand.find((card) => card.id === battle.pendingEquip);
             const replacement = id && this.weapons(battle).find((card) => card.id === id);
@@ -377,6 +436,7 @@ export class CombatRules {
                 : this.fist.resolveDiscovery(battle, choice.mode, id, this.handLimit);
             if (!message) return this.feedback.result(false, say('moved'));
             delete battle.cardChoice;
+            this.resolveGeneration(battle,generated);
             return this.feedback.result(true, message);
         }
         if (choice.mode === 'switch-stance' || choice.mode === 'recover-stamina') {
@@ -405,6 +465,14 @@ export class CombatRules {
         return this.feedback.result(true, id === null ? say('skipped')
             : choice.mode === 'discard-to-top' ? say('toTop') : say('kept'));
     }
+    private resolveGeneration(b: NonNullable<CombatState['battle']>, before: number): void {
+        if (!b.warrior || before === b.warrior.generated) return;
+        const queue = this.actionQueue();
+        this.warrior.generationTriggers(b.warrior,before,queue);
+        queue.addToBottom({type:'check-battle-resolution',primaryEnemySlot:0});
+        this.runQueue(queue,{message:'',counterDamage:0,finishedEarly:false});
+    }
+
     drawCards(count: number): { drawn: number; reshuffled: boolean } {
         const b = this.state.battle!;
         let drawn = 0;
@@ -435,6 +503,10 @@ export class CombatRules {
         const definition = this.content.cards[card.kind], effect = definition.effect;
         if ((battle?.stamina ?? 0) < this.cardCost(card.kind,card.id)) return say('noStamina');
         if (effect.type === 'none') return say('notPlayable');
+        if (battle?.warrior) {
+            if (effect.warrior?.rule === 'payBlock' && battle.block < effect.warrior.value!) return say('needBlock');
+            if (warriorTarget(battle,card,this.content.cards)?.ids.length === 0) return say('noTargets');
+        }
         if (effect.type === 'equip') {
             const slots = this.weaponSlots(card.kind), used = this.usedWeaponSlots(battle!);
             if (slots === limits.combat.weaponCapacity && used === slots && card.kind === battle?.weapon?.kind)
@@ -457,7 +529,18 @@ export class CombatRules {
         if (!b) return 'unmet';
         const effect = definition.effect;
         let met = false;
-        if (effect.bonusWhen === 'after-attack') met = !!b.attackedThisTurn;
+        if (b.warrior && effect.warrior) {
+            const skill = effect.warrior;
+            switch (skill.rule) {
+                case 'safeBlock': met = safeToBuild(b); break;
+                case 'payBlock': met = b.block >= skill.value!; break;
+                case 'generatedFree': met = b.warrior.generated >= skill.value!; break;
+                case 'armed': met = this.weapons(b).length > 0; break;
+                case 'veteran': met = b.warrior.temporaryPlays > 0; break;
+                case 'bloodDraw': met = battleEnemies(b).some(e => e.hp && e.bloodErosionTurns); break;
+                default: met = b.stamina > 0 && this.cardCost(card.kind,card.id) === b.stamina;
+            }
+        } else if (effect.bonusWhen === 'after-attack') met = !!b.attackedThisTurn;
         else if (effect.bonusWhen === 'behind-cover') met = b.block >= limits.combat.coverBlock;
         else if (effect.rage) {
             const rage = this.chargedEffect(effect);
@@ -521,6 +604,11 @@ export class CombatRules {
             b.cardChoice = { mode: 'replace-weapon', ids: this.weapons(b).map((weapon) => weapon.id) };
             return this.feedback.result(true, say('chooseWeapon'));
         }
+        const selection = b.warrior && warriorTarget(b,card,this.content.cards);
+        if (selection) {
+            b.cardChoice = selection;
+            return this.feedback.result(true,say('chooseCard'));
+        }
         if (definition.fist) {
             const choice = this.fist.targetChoice(b, card);
             if (choice) {
@@ -569,7 +657,7 @@ export class CombatRules {
         };
         queue.emit({ type: 'card-play-start', cardId: card.id, kind: card.kind, cost });
 
-        this.queueCardEffect(queue,b,definition,enemySlot,card,options);
+        this.queueCardEffect(queue,b,definition,enemySlot,card,options,cost > 0 && b.stamina === 0);
         queue.addToBottom({ type: 'dispose-played-card', card, definition });
         queue.addToBottom({ type: 'check-battle-resolution', primaryEnemySlot: enemySlot });
 
@@ -597,13 +685,26 @@ export class CombatRules {
     }
 
     private queueCardEffect(queue:CombatActionQueue,b:NonNullable<CombatState['battle']>,
-        definition:CardDefinition,enemySlot:number,card:CombatCard|undefined,options:CardPlayOptions):void {
+        definition:CardDefinition,enemySlot:number,card:CombatCard|undefined,options:CardPlayOptions,finale=false,replay=false):void {
         const effect=definition.effect,enemy=battleEnemies(b)[enemySlot];
         const adjustBlock = (n:number) => this.queueEnemies()?.adjustBlock(n,definition.id,card) ?? n;
         if (effect.type === 'equip') {
             if (card) queue.addToBottom({ type: 'equip-weapon', card, replaceWeapon: options.replaceWeapon });
         } else {
-            if (effect.type === 'damage') {
+            if (b.warrior && card && (effect.type === 'damage' || effect.type === 'block')) {
+                const skill = effect.warrior;
+                const damage = effect.type === 'damage' ? this.warrior.queueAttack(queue,b,definition,card,
+                    enemySlot,this.strength,finale,replay) : 0;
+                const direction = chargeDirection(b,definition,damage);
+                if (direction && --b.warrior.charges === 0) b.rage = 0;
+                const block = warriorBlock(b, definition);
+                if (block) {
+                    const amount = adjustBlock(direction === 'block' ? block * 2 : block);
+                    const count = skill?.rule === 'doubleBlock' ? 2 : 1;
+                    for (let i = 0; i < count; i++)
+                        queue.addToBottom({type:'gain-block',amount,source:definition.id,boosted:!!direction});
+                }
+            } else if (effect.type === 'damage') {
                 const rage = this.chargedEffect(effect);
                 const damage = this.attackDamage(definition.id, true, enemy);
                 const preserveDamageBuff = !!rage?.copyDefenseTimes && !!b.calm?.calibrated;
@@ -641,6 +742,7 @@ export class CombatRules {
                 queue.addToBottom({
                     type: 'draw-cards',
                     count: effect.type === 'draw' ? effect.amount : effect.extraDraw!,
+                    surprise: effect.warrior?.rule === 'surprise',
                     requireLivingEnemy: true,
                 });
             }
@@ -660,8 +762,13 @@ export class CombatRules {
             }
         }
 
-        if (card && this.fistEnabled) {
+        if (card && b.warrior) {
+            queue.addToBottom({type:'warrior-after',card,finale,targetId:definition.fist ? undefined : options.targetId});
+        }
+        if (card && this.fistEnabled && !replay) {
             queue.addToBottom({ type: 'fist-after-play', card });
+        } else if (replay && definition.fist) {
+            queue.addToBottom({ type:'fist-finisher',definition,copied:true });
         }
     }
 
@@ -682,6 +789,13 @@ export class CombatRules {
         const outcome: QueueOutcome = { message: '', counterDamage: 0, finishedEarly: false };
         const queue = this.actionQueue();
         if (b.pendingEnemy === undefined) {
+            const replay = b.warrior?.firstAttack;
+            if (replay && b.warrior?.powers.replay && b.warrior.attacks === 1) {
+                const living = members.filter(e => e.hp > 0);
+                const target = members.indexOf(living[this.random.int(0,living.length - 1)]);
+                this.queueCardEffect(queue,b,this.content.cards[replay.kind],target,replay,{},false,true);
+                queue.addToBottom({type:'check-battle-resolution',primaryEnemySlot:target});
+            }
             queue.addToBottom({ type: 'end-turn-discard' });
         }
         if (b.calm?.deferred === 'scheduled') {
@@ -691,13 +805,11 @@ export class CombatRules {
             return this.feedback.result(true, say('defer'));
         }
 
-        let paused = false;
         for (let index = next; index < members.length; index++) {
             const member = members[index];
             if (!member.hp) continue;
             if (slot !== undefined && index !== slot) {
                 queue.addToBottom({ type: 'pause-enemy-phase', nextEnemySlot: index });
-                paused = true;
                 break;
             }
             if (member.intent === 'attack') {
@@ -710,9 +822,7 @@ export class CombatRules {
             }
             queue.addToBottom({ type: 'advance-enemy-intent', enemySlot: index });
         }
-        if (!paused) {
-            queue.addToBottom({ type: 'advance-turn' });
-        }
+        queue.addToBottom({ type: 'advance-turn' });
 
         this.runQueue(queue, outcome);
         if (outcome.finishedEarly) {
@@ -738,6 +848,7 @@ export class CombatRules {
         const member = battleEnemies(b)[slot];
         const effects=activeEffects(b);
         if(effects) perHit=suitHitDamage(effects,perHit);
+        perHit = weakenedDamage(b.warrior,member,perHit);
         const incoming = perHit * hits;
         const strikes: ReceivedHit[] = [];
         let blocked = 0;
@@ -753,6 +864,7 @@ export class CombatRules {
                 blocked+=hitDamage;
             } else {
                 this.state.health = Math.max(0, this.state.health - hitDamage);
+                if (b.warrior?.armor && before > this.state.health) b.warrior.armor--;
                 damage += hitDamage;
             }
             strikes.push({ health: this.state.health, block: b.block, loss: before - this.state.health,
@@ -832,14 +944,36 @@ export class CombatRules {
                 ctx.emit({ type: 'consume-rage' });
                 return;
             }
+            case 'warrior-after': {
+                const w = b.warrior!;
+                if (action.targetId) {
+                    const before = w.generated;
+                    const draw = payWarriorTarget(b,this.content.cards[action.card.kind],action.targetId,prefix=>this.ports.nextId(prefix));
+                    if (draw) ctx.addToTop({type:'draw-cards', count:draw});
+                    this.warrior.generationTriggers(w,before,ctx);
+                }
+                this.warrior.afterPlay(b,action.card,action.finale,ctx);
+                return;
+            }
+            case 'warrior-shock': {
+                const living = members.filter(member => member.hp > 0);
+                if (!living.length) return;
+                const enemySlot = members.indexOf(living[this.random.int(0,living.length - 1)]);
+                ctx.addToTop({type:'damage-enemy',amount:action.amount,enemySlot,passive:true,
+                    sourceCardKind:'shock',consumeCalibration:false});
+                return;
+            }
             case 'damage-enemy': {
                 const target = enemyAt(action.enemySlot);
+                if (!target.hp) return;
                 const { hpLoss, armorBlocked } = this.applyDamage(
                     action.amount,
                     b,
                     target,
-                    action.consumeCalibration
+                    action.consumeCalibration, action.trueDamage, action.passive
                 );
+                if (!target.hp && b.warrior) this.warrior.onKill(action.sourceCardKind);
+                if (target.hp && action.addBlood) target.bloodErosionTurns = (target.bloodErosionTurns ?? 0) + action.addBlood;
                 ctx.emit({
                     type: 'damage-enemy',
                     ...strikeModifiers({ strength: action.strength }),
@@ -856,6 +990,7 @@ export class CombatRules {
             case 'gain-block': {
                 if (action.amount <= 0) return;
                 this.applyBlock(action.amount, b);
+                if (b.warrior) this.warrior.blockGained(b,action.amount,!!action.boosted,ctx);
                 ctx.emit({
                     type: 'gain-block',
                     amount: action.amount,
@@ -886,6 +1021,8 @@ export class CombatRules {
             case 'draw-cards': {
                 if (action.requireLivingEnemy && !hasLivingEnemy(b)) return;
                 const { drawn, reshuffled } = this.drawCards(action.count);
+                if (action.surprise && drawn && b.warrior)
+                    b.cardChoice = {mode:'warrior',action:'surprise',ids:b.hand.slice(-drawn).map(c=>c.id)};
                 ctx.emit({
                     type: 'draw-cards',
                     requested: action.count,
@@ -998,7 +1135,9 @@ export class CombatRules {
                 return;
             }
             case 'fist-support': {
+                const before = b.warrior?.generated ?? 0;
                 const msg = this.fist.applySupport(b, action.definition, this.handLimit, action.targetId);
+                if (b.warrior) this.warrior.generationTriggers(b.warrior,before,ctx);
                 if (msg) {
                     outcome.message = msg;
                     ctx.emit({ type: 'fist-support', kind: action.definition.id, message: msg });
@@ -1012,8 +1151,11 @@ export class CombatRules {
             case 'fist-after-play': {
                 const hadChoice = !!b.cardChoice;
                 const beforeBlock = b.block;
+                const before = b.warrior?.generated ?? 0;
                 const combo = this.fist.afterPlay(b, action.card, this.handLimit);
+                if (b.warrior) this.warrior.generationTriggers(b.warrior,before,ctx);
                 if (b.block > beforeBlock) {
+                    if (b.warrior) this.warrior.blockGained(b,b.block - beforeBlock,false,ctx);
                     ctx.emit({
                         type: 'gain-block',
                         amount: b.block - beforeBlock,
@@ -1080,6 +1222,12 @@ export class CombatRules {
             }
             case 'end-turn-discard': {
                 b.stamina = 0;
+                if (b.warrior) {
+                    b.warrior.turnStrength = 0;
+                    delete b.warrior.freeCards;
+                    delete b.warrior.firstAttack;
+                    b.warrior.attacks = 0;
+                }
                 const retained = b.calm?.retained ?? null;
                 const effects = activeEffects(b);
                 const keep = (card:CombatCard)=>card.id===retained || !!effects?.turn.retained.some(id=>id===card.id);
@@ -1177,6 +1325,8 @@ export class CombatRules {
             }
             case 'pause-enemy-phase': {
                 const nextMember = members[action.nextEnemySlot];
+                // A queued end-of-turn attack can defeat this enemy before its turn.
+                if (!nextMember.hp) return;
                 b.pendingEnemy = action.nextEnemySlot;
                 outcome.message = say('enemyTurn', resolveEnemySpec(this.state.scenario.enemies, nextMember.enemy).title);
                 outcome.finishedEarly = true;
@@ -1194,7 +1344,7 @@ export class CombatRules {
                     if (effects.playerVulnerable>0) effects.playerVulnerable--;
                 }
                 if (b.calm) advanceCalmRound(b.calm);
-                b.block = 0;
+                if (!b.warrior?.powers.keepBlock) b.block = 0;
                 b.turn++;
                 ctx.addToTop({ type: 'begin-player-turn', draw: true });
                 return;
@@ -1209,6 +1359,13 @@ export class CombatRules {
                 this.fist.resetTurn(b);
                 delete b.lastDefenseCardKind;
                 b.attackedThisTurn = false;
+                if (b.warrior) {
+                    if (b.warrior.powers.shock) ctx.addToTop({type:'check-battle-resolution',primaryEnemySlot:0});
+                    const scripted = !!activeEffects(b);
+                    this.warrior.beginTurn(b,ctx,action.draw !== false,scripted);
+                    if (scripted && action.draw !== false) this.suitFlow(ctx.emit).cards.startTurn();
+                    return;
+                }
                 const weapons = this.weapons(b);
                 for (const weapon of weapons) {
                     const readyTurn = b.weaponTurns?.[weapon.id] ?? b.equippedTurn;

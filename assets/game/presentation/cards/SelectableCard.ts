@@ -4,6 +4,7 @@ import type { CardKind } from '../../core/RulesTypes';
 import { ButtonAction } from '../ui/ButtonAction';
 import { CardPresentation } from './CardPresentation';
 import type { SuitFaceContext } from './SuitFace';
+import type { CardViewOptions } from './CardViewModel';
 import { phrases } from '../InterfaceText';
 const say = phrases('SelectableCard');
 const { ccclass, property } = _decorator;
@@ -52,7 +53,8 @@ export class SelectableCard extends Component {
         blocked = '',
         neededForSynthesis = false,
         packedWeight?: number,
-        suit?: SuitFaceContext
+        suit?: SuitFaceContext,
+        instance?: Pick<CardViewOptions, 'boundMove' | 'temporary' | 'damage' | 'cost'>
     ): void {
         this.card?.configure(
             kind,
@@ -69,6 +71,7 @@ export class SelectableCard extends Component {
                 neededForSynthesis,
                 packedWeight,
                 suit,
+                ...instance,
             }
         );
         this.card?.setSelected(selected);

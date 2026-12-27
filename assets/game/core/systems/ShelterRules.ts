@@ -93,6 +93,7 @@ export class ShelterRules {
             treatmentSpent: 0,
         };
         this.state.cards = [];
+        this.state.edgeBonus = undefined;
         this.state.synthesisRewardBoosts = {};
         this.state.synthesisBoostedRecipes = [];
         this.state.synthesisMaterialBoostedRecipes = [];
