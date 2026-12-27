@@ -1,5 +1,6 @@
-import { SUIT_TRAITS as traits } from '../content/SuitEnemies';
-import type { EncounterState } from '../state/EncounterState';
+// Counters for saved encounters created before the v2 monster roster.
+import { PREVIOUS_TRAITS as traits } from '../content/PreviousEncounters';
+import type { PreviousEncounterState as EncounterState } from '../state/EncounterState';
 import { actionIndex, blockedSquares } from '../queries/EncounterPlan';
 
 type BellState = Extract<EncounterState, { kind: 'b07' }>;

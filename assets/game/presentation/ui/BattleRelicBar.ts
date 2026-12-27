@@ -2,15 +2,25 @@ import { activeEffects } from '../../core/state/SuitState';
 import { inkColor, pigment } from '../Palette';
 import artwork from '../../../config/presentation/artwork.json';
 import { campRelic, type CampRelic } from '../../core/content/GateCamp';
+import { isRelicId, relicInfo, type RelicId } from '../../core/content/ExpeditionRelics';
+import { phrases } from '../InterfaceText';
 import type { StartingRelic } from '../../core/content/StartingRelics';
 import type { Suit } from '../../core/content/SuitCards';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { Graphics, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
+import { Graphics, Node, Sprite, SpriteAtlas, SpriteFrame, UITransform } from 'cc';
 import { battleRelicBarLayout, type ShoulderWindow } from '../actors/ShoulderComposition';
 import { dispatchCardTooltip } from './UIEvents';
 import { startingRelicFrame } from './StartingRelicArt';
 
-type BattleRelic = (StartingRelic & { readonly source: 'starting' }) | (CampRelic & { readonly source: 'expedition' });
+const say = phrases('RelicChestPanel');
+type BattleRelic =
+    | (StartingRelic & { readonly source: 'starting' })
+    | (CampRelic & { readonly source: 'expedition' })
+    | { readonly id: RelicId; readonly name: string; readonly effect: string; readonly source: 'found' };
+
+export function expeditionRelicFrame(id: RelicId, atlas: SpriteAtlas | null): SpriteFrame | null {
+    return atlas?.getSpriteFrame(artwork.relicFrames[id]) ?? null;
+}
 
 interface RelicSlotView {
     readonly root: Node;
@@ -23,11 +33,20 @@ interface RelicSlotView {
     hovered: boolean;
 }
 
-/** Intrinsic relics appear first, followed by any optional expedition relic. */
+/** Keep the starting and carried slots stable as the player opens more chests. */
 export function carriedRelics(game: GameReadModel): BattleRelic[] {
     const relics: BattleRelic[] = game.startingRelics.map(relic => ({ ...relic, source: 'starting' as const }));
     const relic = campRelic(game.carriedRelic);
     if (relic) relics.push({ ...relic, source: 'expedition' });
+    const found = game.extractionMap?.foundRelics;
+    for (const id of Object.keys(found ?? {})) {
+        if (!isRelicId(id)) continue;
+        const count = found?.[id];
+        if (!count) continue;
+        const info = relicInfo(id, count);
+        const name = count > 1 ? say('counted', info.name, count) : info.name;
+        relics.push({ id, name, effect: info.effect, source: 'found' });
+    }
     return relics;
 }
 
@@ -67,7 +86,7 @@ export class BattleRelicBar {
         const relics = game.phase === 'battle' ? carriedRelics(game) : [];
         const freeSkillReady = !!(activeEffects(game.battle)?.turn.freeSkill || game.battle?.calm?.freeSkill);
         const face = game.battle?.suit?.face;
-        const nextSignature = relics.map((item) => item.id).join(',') + '|' + (freeSkillReady ? 1 : 0) + '|' + (face ?? '');
+        const nextSignature = relics.map((item) => item.source + item.id + item.name).join(',') + '|' + (freeSkillReady ? 1 : 0) + '|' + (face ?? '');
         this.container.active = relics.length > 0;
         if (nextSignature === this.signature) return;
         this.signature = nextSignature;
@@ -90,8 +109,7 @@ export class BattleRelicBar {
             if (relic.source === 'starting') {
                 slot.icon.spriteFrame = startingRelicFrame(relic.id, face);
             } else {
-                const frameKey = artwork.relicFrames[relic.id];
-                slot.icon.spriteFrame = this.atlas?.getSpriteFrame(frameKey) ?? null;
+                slot.icon.spriteFrame = expeditionRelicFrame(relic.id, this.atlas);
             }
             slot.primed = relic.id === 'keeper_watch' && freeSkillReady;
             this.drawSlotDecor(slot);
@@ -153,7 +171,7 @@ export class BattleRelicBar {
                 {
                     kind: 'detail',
                     title: slot.relic.name,
-                    meta: slot.relic.source === 'starting' ? '职业遗物' : '遗物',
+                    meta: slot.relic.source === 'starting' ? '职业遗物' : slot.relic.source === 'found' ? say('found') : '遗物',
                     status: slot.primed ? '本回合首张技能免费' : slot.face ? `当前骰面 ${slot.face}` : undefined,
                     statusTone: slot.primed ? 'ready' : undefined,
                     body: slot.relic.effect,

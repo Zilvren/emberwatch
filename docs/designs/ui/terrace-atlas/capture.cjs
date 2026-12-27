@@ -28,7 +28,7 @@ async function sample(browser, url, mode, width, height) {
     page.on('console', msg => { if (msg.type()==='error') errors.push(msg.text().slice(0,200)); });
     try {
         const boss = mode === 'boss';
-        await page.goto(url+'?seed=17&save=off&preview=encounter&enemy='+(boss?'b05':'s01&partner=s02'));
+        await page.goto(url+'?seed=17&save=off&preview=encounter&enemy='+(boss?'b05':'s04&partner=s05'));
         await page.waitForFunction(() => {
             const s = window.__emberUI?.snapshot();
             return s?.ready && s.phase === 'battle' && !s.busy && !s.handMotion?.dealing;

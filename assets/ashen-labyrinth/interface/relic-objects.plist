@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>frames</key><dict>
-<key>survey_map</key><dict><key>frame</key><string>{{2,2},{252,252}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{252,252}</string></dict>
-<key>salvage_magnet</key><dict><key>frame</key><string>{{258,2},{252,252}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{252,252}</string></dict>
-<key>keeper_watch</key><dict><key>frame</key><string>{{514,2},{252,252}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{252,252}</string></dict>
-</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>textureFileName</key><string>relic-objects.png</string><key>size</key><string>{768,256}</string></dict></dict></plist>
+<key>survey_map</key><dict><key>frame</key><string>{{12,13},{414,414}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{414,414}</string></dict>
+<key>salvage_magnet</key><dict><key>frame</key><string>{{435,27},{388,388}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{388,388}</string></dict>
+<key>keeper_watch</key><dict><key>frame</key><string>{{841,7},{406,406}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{406,406}</string></dict>
+<key>scale_shield</key><dict><key>frame</key><string>{{20,419},{396,396}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{396,396}</string></dict>
+<key>quill_book</key><dict><key>frame</key><string>{{418,421},{406,406}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{406,406}</string></dict>
+<key>wind_wheel</key><dict><key>frame</key><string>{{839,425},{396,396}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{396,396}</string></dict>
+<key>ember_censer</key><dict><key>frame</key><string>{{11,833},{406,406}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{406,406}</string></dict>
+<key>victory_bell</key><dict><key>frame</key><string>{{402,835},{408,408}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{408,408}</string></dict>
+<key>hunter_badge</key><dict><key>frame</key><string>{{842,840},{402,402}}</string><key>offset</key><string>{0,0}</string><key>rotated</key><false/><key>sourceSize</key><string>{402,402}</string></dict>
+</dict><key>metadata</key><dict><key>format</key><integer>2</integer><key>textureFileName</key><string>relic-objects.png</string><key>size</key><string>{1254,1254}</string></dict></dict></plist>

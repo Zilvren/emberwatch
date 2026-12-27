@@ -38,7 +38,7 @@ function fixture() {
     assert.ok(game.start('standard').ok);
     const codes = ['25', '32', '45', '47', '65', '45', 'b3', 'b4', 'b2', 'b1', '21', '38'];
     codes.forEach((code, i) => { game.cards[i].kind = 'suit_' + code; });
-    assert.ok(game.startPreviewEncounter('s01', 's02').ok);
+    assert.ok(game.startPreviewEncounter('s04', 's05').ok);
     const b = game.battle;
     const pile = [...b.hand, ...b.draw, ...b.discard];
     const cards = codes.map(code => pile.splice(pile.findIndex(c => c.kind === 'suit_' + code), 1)[0]);
@@ -59,7 +59,7 @@ async function ready(page) {
 }
 
 async function capture(page, url) {
-    await page.goto(url + '/?seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
+    await page.goto(url + '/?seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
     await ready(page);
     await page.mouse.move(5, 5);
     const before = await page.evaluate(() => __survivalGame.exportState());

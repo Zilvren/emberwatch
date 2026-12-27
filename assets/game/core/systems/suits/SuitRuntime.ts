@@ -8,7 +8,7 @@ import {
     type SuitModifiers,
 } from '../../queries/SuitQueries';
 import type { Battle, CombatCard } from '../../RulesTypes';
-import type { CombatEvent } from '../../state/CombatEvents';
+import { strikeModifiers, type CombatEvent } from '../../state/CombatEvents';
 import {
     newSuitBattleState,
     type SuitAmountChoice,
@@ -23,6 +23,7 @@ import {
 import { Random } from '../../Random';
 
 export interface SuitPorts extends SuitModifiers {
+    readonly strength?: number;
     customEffect?(task: SuitEffect, card: CombatCard | undefined, emit: (event: CombatEvent) => void): void;
     canAutoPlay?(card: CombatCard): boolean;
     nextId(prefix: string): string;
@@ -183,7 +184,13 @@ export class SuitRuntime {
         if (mode !== 'power') this.b.attackedThisTurn = true;
         this.ports.emit({
             type: 'damage-enemy',
+            ...(mode === 'power' ? {} : strikeModifiers({
+                strength: mode === 'active' ? this.ports.strength : undefined,
+                weak: this.s.playerWeak,
+                vulnerable: enemy.vulnerable,
+            })),
             enemySlot: slot,
+            remainingArmor: enemy.armor ?? 0,
             amount,
             remainingHp: enemy.hp,
             sourceCardKind: kind,

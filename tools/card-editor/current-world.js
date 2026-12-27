@@ -1,4 +1,14 @@
 import { work, ui, mutate } from './workshop.js';
+import { editPair, syncFormations } from './encounter-data.mjs';
+import {
+    battleLabels,
+    fieldsForTrait,
+    cycleControls,
+    changeCycle,
+    formationPanels,
+    previewRounds,
+    refreshPatterns,
+} from './monster-patterns.js';
 import {
     $,
     esc,
@@ -10,6 +20,7 @@ import {
     search,
     num,
     select,
+    toggle,
     optionList,
     grid,
     textField,
@@ -46,6 +57,7 @@ const names = {
     ...labels,
     earlyBattles: '普通前期场数',
     earlyEliteBattles: '首层精英前期场数',
+    soloOnly: '仅单独出现',
     rewardChoices: '战斗卡候选数',
     startingHealth: '生命上限与初始生命',
     initialSupplies: '初始物资',
@@ -59,50 +71,13 @@ const names = {
     hp: '生命值',
     supplies: '战后物资',
     title: '名称',
-    rule: '机制说明',
+    ability: '能力名称',
+    rule: '能力描述',
     attack: '攻击',
     bonus: '追加伤害',
     armor: '护甲',
     armorCap: '护甲上限',
-    bite: '补咬',
-    blast: '爆炸',
-    penalty: '追加伤害',
-    barDamage: '撞闩追加伤害',
-    barCap: '每回合撞闩次数',
-    strength: '力量',
-    strengthCap: '力量上限',
-    echoDamage: '回声追击',
-    guards: '格挡次数',
-    shave: '削减格挡',
-    gaps: '裂缝',
-    nails: '钉子数量',
-    marks: '标记数',
-    pounce: '追击',
-    shot: '射击',
-    earlyHit: '提前攻击',
-    followUp: '追击值',
-    fee: '额外体力',
-    turns: '回合数',
-    slot: '手牌位置',
-    locks: '锁环数',
-    threshold: '触发阈值',
-    length: '记忆张数',
-    armorPercent: '护甲转化比例',
-    spike: '地刺伤害',
-    leftSlot: '左刺位置',
-    rightSlot: '右刺位置',
-    weightCap: '砝码上限',
-    smelt: '熔铸需求',
-    blockPerEcho: '回声所需格挡',
-    tunedBlock: '调音后格挡',
-    echoCap: '回声上限',
-    occupiedCap: '封格上限',
-    start: '起点',
-    size: '格数',
-    damageGoal: '攻击目标',
-    blockGoal: '格挡目标',
-    bonusCap: '加伤上限',
-    limit: '次数上限',
+    ...battleLabels,
 };
 export { names as worldLabels };
 export function worldSearch() {
@@ -113,7 +88,7 @@ export function worldSearch() {
             page: 'bestiary',
             symbol: 'skull',
             group: tierNames[key[0]] + '怪物',
-            tags: traits()[key].rule,
+            tags: [traits()[key].ability, traits()[key].rule, ...c.moves].join(' '),
         })),
         ...Object.entries(groups).map(([key, title]) => ({
             title,
@@ -235,7 +210,10 @@ function enemyList() {
             .filter(
                 ([id, m]) =>
                     (!ui.monsterTier || id[0] === ui.monsterTier) &&
-                    [id, m.title, traits()[id].rule].join(' ').toLowerCase().includes(q)
+                    [id, m.title, traits()[id].ability, traits()[id].rule, ...m.moves]
+                        .join(' ')
+                        .toLowerCase()
+                        .includes(q)
             )
             .map(
                 ([id, m]) =>
@@ -252,7 +230,9 @@ function enemyArt(id, label = '怪物原画') {
     return `<svg class="monster-art" viewBox="${[x, y, w, h].map(Number).join(' ')}" role="img" aria-label="${esc(label)}"><clipPath id="mob-crop"><rect x="${Number(x)}" y="${Number(y)}" width="${Number(w)}" height="${Number(h)}"/></clipPath><image clip-path="url(#mob-crop)" href="/studio-art/${encodeURIComponent(spec.directory + '/' + name)}"/></svg>`;
 }
 function cycles(m) {
-    return m.cycle.map((step) => (Array.isArray(step) ? step.join(' × ') : step)).join('　→　');
+    return m.cycle
+        .map((step, i) => m.moves[i] + ' ' + (Array.isArray(step) ? step.join(' × ') : step))
+        .join('　→　');
 }
 export function bestiaryPage() {
     const id = Object.hasOwn(enemies(), ui.suitMonster)
@@ -265,7 +245,7 @@ export function bestiaryPage() {
         t = 'suit-traits.traits.' + id + '.';
     const pools = Object.entries(groups).filter(([key]) => table()[key].flat().includes(id));
     return `<section class="collection-page"><div class="collection-tools">
-        ${heading('skull', '怪物', '战斗按行动顺序循环。修改机制参数会同步更新说明。', link('遭遇编组', 'lineups'))}</div>
+        ${heading('skull', '怪物', '编辑基础行动和机制。下方按游戏规则试算伤害、护甲及减伤提示。', link('遭遇编组', 'lineups'))}</div>
         <div class="split-page"><aside class="objects" data-scroll="monster-list">
         <div class="section-head"><h2>怪物 <small>${Object.keys(enemies()).length}</small></h2></div>
         ${search('monsterQuery', '搜索名称、编号或机制')}<select aria-label="怪物类型" data-search="monsterTier">${optionList({ '': '全部类型', ...tierNames }, ui.monsterTier)}</select>
@@ -278,7 +258,10 @@ export function bestiaryPage() {
             '基本资料',
             grid(
                 textField('名称', p + 'title', { full: true }),
-                num('生命值', p + 'hp', 1, 100000),
+                id.startsWith('s') ? soloControl(id) : '',
+                num('生命值', p + 'hp', 1, 100000, {
+                    hint: '单独出场生命。双怪在遭遇编组中单独设置。',
+                }),
                 num('战后物资', p + 'supplies', 1, 10000),
                 num('战斗卡候选数', p + 'rewardChoices', 0, 3, {
                     full: true,
@@ -289,32 +272,30 @@ export function bestiaryPage() {
         )}
         ${sect(
             '行动顺序',
-            m.cycle
-                .map((step, i) => {
-                    const vals = [step].flat();
-                    return `<div class="cycle-step"><b>${i + 1}</b>${grid(
-                        num('每段伤害', '@cycle.' + i + '.0', 1, 10000, {
-                            value: vals[0],
-                            plain: true,
-                        }),
-                        num('段数', '@cycle.' + i + '.1', 1, 20, {
-                            value: vals.length === 2 ? vals[1] : 1,
-                            plain: true,
-                        })
-                    )}</div>`;
-                })
-                .join('') + note('段数为 1 时按单次伤害结算。')
+            cycleControls(id) +
+                note(
+                    id === 'e14'
+                        ? '按盾签、平签、烈签配置，实战依次轮换六种顺序。'
+                        : '段数为 1 时按单次伤害结算，条件追击另计。'
+                )
         )}</div>
         <div class="sheet">${sect(
             '机制参数',
-            grid(
-                ...Object.keys(trait)
-                    .filter((k) => k !== 'rule')
-                    .map((k) => num(names[k] || k, t + k, 1, 1000, { meta: k }))
-            )
+            Object.keys(trait).length > 2
+                ? grid(
+                      ...Object.keys(trait)
+                          .filter((k) => k !== 'rule' && k !== 'ability')
+                          .map((k) => fieldsForTrait(id, k))
+                  )
+                : note('该能力取决于招式次序与易伤状态，无独立数值。')
         )}
-            ${sect('机制说明', textField('规则文案', t + 'rule', { rows: 5 }) + `<p id="trait-readout" class="live-rule">${esc(renderText(trait.rule, trait))}</p>`)}
-            ${id === 'b12' ? sect('每回合封格', work.data['suit-traits'].sealedSquares.map((cells, i) => grid(...cells.map((v, j) => num('第 ' + (i + 1) + ' 招 · 格 ' + (j + 1), 'suit-traits.sealedSquares.' + i + '.' + j, 1, trait.size)))).join('')) : ''}
+            ${sect(
+                '怪物能力',
+                textField('能力名称', t + 'ability') +
+                    textField('能力描述', t + 'rule', { rows: 4 }) +
+                    `<div class="live-rule"><b id="trait-title">${esc(trait.ability)}</b><div id="trait-readout">${esc(renderText(trait.rule, trait))}</div></div>`
+            )}
+            ${sect('行动试算', previewRounds(id), link('查看分层和编组', 'lineups', id[0] === 'b' ? 'firstBosses' : 'pairs'))}
         </div></div></div></div></div></section>`;
 }
 function tier(group) {
@@ -324,20 +305,46 @@ function tier(group) {
           ? 'b'
           : 's';
 }
+export function soloControl(id, opt = {}) {
+    const paired = table().pairs.some((pair) => pair.includes(id));
+    return toggle('仅单独出现', 'suit-enemies.enemies.' + id + '.soloOnly', {
+        ...opt,
+        readonly: paired || opt.readonly,
+        hint: paired ? '请先从双怪组合中移除该怪物。' : '开启后，该怪物只能独自出场。',
+    });
+}
+export function lineupChoices(key, exclude) {
+    return Object.entries(enemies())
+        .filter(
+            ([id, row]) =>
+                id[0] === tier(key) && id !== exclude && (key !== 'pairs' || !row.soloOnly)
+        )
+        .map(([id, m]) => [id, id.toUpperCase() + '　' + m.title]);
+}
 export function lineupsPage() {
     if (!Object.hasOwn(groups, ui.lineup)) ui.lineup = 'first';
     const key = ui.lineup,
         rows = table()[key],
         pairs = key === 'pairs';
-    const choices = Object.entries(enemies())
-        .filter(([id]) => id[0] === tier(key))
-        .map(([id, m]) => [id, id.toUpperCase() + '　' + m.title]);
+    const choices = lineupChoices(key);
+    const solo = Object.values(enemies())
+        .filter((m) => m.soloOnly)
+        .map((m) => m.title);
     return `<section class="scroll-page" data-scroll="lineups"><div class="page-limit stack current-page">
         ${heading('cross', '遭遇编组', '同一组内每行等概率抽取，重复条目可以增加权重。双怪按从左到右的顺序行动。', link('怪物属性', 'bestiary'))}
-        <div class="sheet">${grid(num('普通前期场数', 'suit-enemies.earlyBattles', 1, 10000), num('首层精英前期场数', 'suit-enemies.earlyEliteBattles', 1, 10000))}
+        <div class="sheet">${grid(
+            num('普通前期场数', 'suit-enemies.earlyBattles', 1, 10000),
+            num('首层精英前期场数', 'suit-enemies.earlyEliteBattles', 1, 10000),
+            num(names.deepHealthBonus, 'suit-enemies.deepHealthBonus', 0, 1000, {
+                hint: '第二层起只增加一次，双怪分别取整，首领不增加。',
+            }),
+            num(names.phaseTurns, 'suit-traits.phaseTurns', 1, 1000, {
+                hint: '首领按自身行动轮次切换阶段，第三阶段持续到战斗结束。',
+            })
+        )}
         ${note('按本层已完成战斗数切换。第一层的第一场普通战斗优先使用首战池。')}</div>
         <div class="sheet">${tabs('lineup', Object.entries(groups))}
-        <div class="section-head"><h2>${groups[key]} <small>${rows.length} 组</small></h2>${btn('添加组合', 'current-add', 'plus', key)}</div>
+        <div class="section-head"><h2>${groups[key]} <small>${rows.length} 组</small></h2>${btn('添加组合', 'current-add', 'plus', key, '', pairs && choices.length < 2 ? 'disabled' : '')}</div>
         <div class="formation-list">${
             rows
                 .map(
@@ -351,7 +358,7 @@ export function lineupsPage() {
                     (
                         id,
                         j
-                    ) => `<div>${select(pairs ? (j ? '后手' : '先手') : '怪物', 'suit-enemies.' + key + '.' + i + (pairs ? '.' + j : ''), choices)}
+                    ) => `<div>${select(pairs ? (j ? '后手' : '先手') : '怪物', 'suit-enemies.' + key + '.' + i + (pairs ? '.' + j : ''), pairs ? lineupChoices(key, row[1 - j]) : choices)}
             ${link('查看怪物', 'bestiary', id)}</div>`
                 )
                 .join('')}
@@ -359,7 +366,9 @@ export function lineupsPage() {
                 )
                 .join('') || note('暂未安排双怪遭遇。')
         }</div>
-            ${note(pairs ? '双怪组合随普通后期池一起抽取。' : '本组至少保留一行。')}</div>
+            ${note(pairs ? '双怪随普通后期池抽取。下方按有序组合配置生命、攻击与整场奖励。重复行共用同一份设置。' : '本组至少保留一行。')}</div>
+        ${pairs ? formationPanels() : ''}
+        ${pairs && solo.length ? note('仅单独出现：' + solo.join('、')) : ''}
         </div></section>`;
 }
 export function currentEdit(path, value) {
@@ -367,13 +376,8 @@ export function currentEdit(path, value) {
         const c = work.data['four-suit-cards'][Number(path.split('.')[1])];
         if (Array.isArray(c.starter)) c.starter[c.starter.findIndex((n) => n !== 0)] = value;
         else c.starter = value;
-    } else if (path.startsWith('@cycle.')) {
-        const a = enemies()[ui.suitMonster].cycle,
-            [, i, field] = path.split('.');
-        const vals = Array.isArray(a[i]) ? [...a[i]] : [a[i], 1];
-        vals[field] = value;
-        a[i] = vals[1] === 1 ? vals[0] : vals;
-    } else return false;
+    } else if (editPair(path, value, work.data, work.base) || changeCycle(path, value)) return true;
+    else return false;
     return true;
 }
 export function currentAction(act, key, el) {
@@ -381,13 +385,21 @@ export function currentAction(act, key, el) {
         ui.suitMonster = key;
         ui.revealObject = true;
     } else if (act === 'current-add') {
-        const ids = Object.keys(enemies()).filter((id) => id[0] === tier(key));
-        mutate('添加遭遇', () => table()[key].push(key === 'pairs' ? ids.slice(0, 2) : ids[0]));
+        const ids = lineupChoices(key).map(([id]) => id);
+        if (key === 'pairs' && ids.length < 2) return true;
+        mutate('添加遭遇', () => {
+            table()[key].push(key === 'pairs' ? ids.slice(0, 2) : ids[0]);
+            if (key === 'pairs') syncFormations(table(), work.base['suit-enemies'].formations);
+        });
     } else if (act === 'current-move')
-        mutate('调整遭遇顺序', () => reorder(table()[ui.lineup], Number(key), el.dataset.move));
+        mutate('调整遭遇顺序', () => {
+            reorder(table()[ui.lineup], Number(key), el.dataset.move);
+            if (ui.lineup === 'pairs') syncFormations(table());
+        });
     return true;
 }
 export function refreshCurrent() {
+    refreshPatterns();
     if ($('#deck-readout')) $('#deck-readout').innerHTML = deckSummary();
     if (!$('#monster-list')) return;
     $('#monster-list').innerHTML = enemyList();
@@ -395,5 +407,6 @@ export function refreshCurrent() {
         data = traits()[ui.suitMonster];
     $('#monster-title').textContent = row.title;
     $('#cycle-readout').textContent = cycles(row);
+    $('#trait-title').textContent = data.ability;
     $('#trait-readout').textContent = renderText(data.rule, data);
 }

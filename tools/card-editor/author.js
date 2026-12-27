@@ -27,6 +27,10 @@ export const authorPages = {
 };
 export function extraSearch() {
     return [
+        ...Object.entries(work.data.extraction.relicChest.items).map(([id,item]) => ({
+            page: 'extraction', key: 'extraction.relicChest.items.' + id + '.name',
+            group: '遗物宝箱', title: item.name, tags: id + ' ' + item.effect, symbol: 'map'
+        })),
         ...Object.entries(ui.authoring.parameters)
             .filter(([k]) => currentPath(k))
             .map(([path, field]) => {
@@ -55,6 +59,11 @@ export function extraSearch() {
 }
 export function authorTarget(page, key) {
     if (!key) return;
+    if (page === 'artwork' && key === 'chest-art') {
+        ui.artworkTab = 'map';
+        ui.jumpField = 'terrace.relicSheet.resource';
+        return;
+    }
     if (page === 'texts') chooseText(key);
     if (page === 'artwork' && key.startsWith('painting/')) {
         ui.artworkTab = 'paintings';
@@ -129,7 +138,8 @@ export function authorTarget(page, key) {
         ].includes(section)
     )
         ui.chapterTab = 'initial';
-    if (page === 'extraction' && section === 'config') ui.mapTab = 'config';
+    if (page === 'extraction' && ['config','rooms','relicChest'].includes(section)) ui.mapTab = section;
+    if (page === 'extraction' && section === 'battleRooms') ui.mapTab = 'battles';
     if (page === 'extraction' && ['legacy', 'placement'].includes(section)) {
         ui.mapTab = 'placement';
         ui.placementTab =

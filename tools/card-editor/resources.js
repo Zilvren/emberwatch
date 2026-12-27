@@ -31,6 +31,7 @@ import { battleWindowLayout } from '/shared/battle-window.js';
 import { shoulderHero, shoulderOpponent } from '/shared/shoulder-poses.js';
 import composition from '/shared/shoulder-composition.js';
 import atlas from '/shared/actor-atlases.js';
+import { vitalFields } from './vitals-fields.mjs';
 
 const data = () => work.data;
 const actorArt = () => data()['actor-atlases'];
@@ -50,12 +51,11 @@ const roleNames = {
     'camp-journal': '日志',
 };
 const hudNames = {
-    meter: '生命底板',
+    meter: '生命底线',
     blood: '血量',
-    guard: '格挡',
+    vitalShade: '生命数字衬影',
     swords: '攻击',
-    turn: '回合',
-    energy: '体力',
+    turn: '结束回合',
     intent: '意图',
     cards: '牌组',
     bag: '背包',
@@ -86,7 +86,7 @@ export function monsterSprite(id, cls = 'monster-clip') {
 function opponentChoices() {
     const choices = options();
     for (const [a, b] of data()['suit-enemies'].pairs)
-        if (roster()[a] && roster()[b])
+        if (roster()[a] && roster()[b] && !roster()[a].soloOnly && !roster()[b].soloOnly)
             choices.push([a + '+' + b, roster()[a].title + ' ＋ ' + roster()[b].title]);
     return choices;
 }
@@ -198,6 +198,20 @@ function fieldGallery() {
             }
         </div></div>`;
 }
+function chestSheetEditor() {
+    const frames = terrace().relicSheet.frames;
+    return `<div class="stack">
+        ${textField('宝箱图集资源', 'terrace.relicSheet.resource')}
+        ${num('地图宝箱尺寸', 'terrace.landmarks.size.relicChest', 1, 300)}
+        ${Object.keys(frames).map(key =>
+            `<div class="slot-focus"><div data-chest-crop="${esc(key)}">${mapIcon(key)}</div>
+                <div><b>${esc(glyphs[key])}</b>${grid(...['左侧','顶部','宽度','高度'].map((label,i)=>
+                    num(label, 'terrace.relicSheet.frames.' + key + '.' + i, i < 2 ? 0 : 1, 16384, {plain:true})))}</div>
+            </div>`).join('')}
+        ${note('裁区从图集左上角起算。地图和开箱面板分别使用一张正方形切片。')}
+        ${link('调整宝箱投放','extraction','extraction.relicChest.title')}
+    </div>`;
+}
 function mapGallery() {
     const t = terrace(),
         k = ui.assetSlot;
@@ -228,6 +242,7 @@ function mapGallery() {
                 link('切片配置', 'config', 'terrace.glyphs')
             )
         )}
+        ${sheet(sect('遗物宝箱',chestSheetEditor()))}
         </div></div>
         <details class="sheet alternate-map"><summary>竖屏地图与雾气素材</summary>
           ${note('竖屏仍由游戏的竖屏地图组件绘制。薄雾同时用于星辉高台。')}
@@ -385,9 +400,12 @@ function hud() {
                     id,
                     box,
                 ]) => `<button class="sheet" data-goto="config" data-target="battle-hud.frames.${esc(id)}.0">
-        ${crop(h.resource, box, 'hud-clip', `style="aspect-ratio:${Number(box[2])}/${Number(box[3])}"`)}<span>${esc(hudNames[id] || id)}</span></button>`
+        ${crop(h.resource, box.map(n => n * h.density), 'hud-clip', `style="aspect-ratio:${Number(box[2])}/${Number(box[3])}"`)}<span>${esc(hudNames[id] || data().texts.groups.BattleVitals[id] || id)}</span></button>`
             )
             .join('')}</div>
+        ${sheet(sect('生命条与状态', grid(...vitalFields.map(([key, title, min, max, step]) =>
+            num(title, 'battle-hud.vitals.' + key, min, max, { step })
+        )) + note('护盾偏移从血条中心量起。保持在半条宽度以外 16 至 32 个单位，避免挡住残血。虚弱和易伤直接显示图案与层数。')))}
         ${sheet(sect('顶部渐隐', grid(num('不透明度', 'battle-hud.topFade.opacity', 0, 255), num('渐变层数', 'battle-hud.topFade.steps', 1, 1024))))}`;
 }
 export function dieAssets() {
@@ -447,6 +465,8 @@ export function resourceEdit(key, value) {
     return true;
 }
 export function refreshResources() {
+    for (const el of document.querySelectorAll('[data-chest-crop]'))
+        el.innerHTML = mapIcon(el.dataset.chestCrop);
     if ($('#painting-list')) $('#painting-list').innerHTML = paintingList();
     if ($('#camp-illustration')) $('#camp-illustration').innerHTML = campPainting();
     if (ui.artworkTab === 'actors' && $('.field-picture'))

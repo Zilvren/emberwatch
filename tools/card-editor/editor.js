@@ -1,3 +1,5 @@
+import { upgradeEncounters } from './encounter-data.mjs';
+import { refreshPatterns } from './monster-patterns.js';
 import { isProfession, canChooseCardSuit } from '/shared/professions.js';
 import {
     isOwnerPath,
@@ -259,6 +261,7 @@ function render(reset = false) {
     sourceFor();
     preparePreview();
     main.innerHTML = isCard() ? cardPage(library()) : pages[ui.page][2]();
+    if(ui.page==='bestiary'||ui.page==='lineups')refreshPatterns();
 
     if (isCard()) {
         refreshCards();
@@ -511,6 +514,16 @@ async function load(recover = false) {
         ui.saving = false;
         navigate(pageFromLocation(), selectedId ?? '', false);
         if (local?.changes) {
+            const savedTables=Object.fromEntries(Object.entries(local.changes).map(([k,v])=>[k,v.catalog]));
+            const older=upgradeEncounters(savedTables,work.data,local.base);
+            if(older){
+                // Preserve the original recovery bytes before dropping retired parameters.
+                sessionStorage.setItem('the-end:workshop:encounters-v1',JSON.stringify(local));
+                for(const k of ['suit-enemies','suit-traits'])if(local.changes[k]){
+                    local.changes[k].catalog=savedTables[k];
+                    local.base[k]=copy(work.data[k]);
+                }
+            }
             const merged = reconcile(snapshot, local);
             if (merged.conflicts.length) mergeDialog(snapshot, merged);
             else {
@@ -523,6 +536,7 @@ async function load(recover = false) {
                     navigate(pageFromLocation(), selectedId ?? '', false);
                     verify();
                 } else refreshDirty();
+                if(older)notice('已保留旧草稿备份。怪物迁移了兼容属性和编组，旧能力参数与描述由新版机制替代。');
             }
         } else refreshDirty();
         if (info.issues?.length) ui.issues = info.issues;

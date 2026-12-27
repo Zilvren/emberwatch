@@ -1,4 +1,5 @@
 import { inkColor, pigment } from '../Palette';
+import { phrases } from '../InterfaceText';
 import {
     BlockInputEvents,
     Color,
@@ -30,10 +31,10 @@ import {
 } from './CampfireMenuModel';
 
 type Layout = ReturnType<typeof campfireLayout>;
+const say = phrases('CampfireMenu');
 const ink = '#f4ebd9',
     gold = '#d9ba82',
-    muted = '#b5ada4',
-    ember = '#d88a7c';
+    muted = '#b5ada4';
 
 function child(parent: Node, name: string): Node {
     const node = new Node(name);
@@ -117,40 +118,57 @@ export class CampfirePanel {
         } else {
             this.button('cancel', '取消', w / 2 - 86, h / 2 - 45, 'quiet', 124);
             if (mode === 'deck') this.showDeck(g, options, layout);
-            else this.showChange(g, options, selected, mode === 'remove', layout);
+            else this.showUpgrade(g, selected, layout);
         }
         this.root.active = true;
         return layout.current;
     }
 
     private showHeal(g: GameReadModel, amount: number): void {
-        this.label('Title', '恢复 ' + amount + ' 点血量', 0, 105, 516, 52, 35, gold);
+        this.label(
+            'Title',
+            amount ? say('healTitle', amount) : say('restTitle'),
+            0,
+            105,
+            516,
+            52,
+            35,
+            gold
+        );
         this.label(
             'Health',
-            g.health + '  →  ' + (g.health + amount) + ' / ' + g.maxHealth,
+            amount
+                ? g.health + '  →  ' + (g.health + amount) + ' / ' + g.maxHealth
+                : say('restDetail'),
             0,
             36,
             536,
             62,
-            42
+            amount ? 42 : 23
         );
-        this.label('Policy', '恢复后，本处营火不能再升级或移除卡牌。', 0, -28, 526, 54, 21, muted);
+        this.label(
+            'Policy',
+            amount ? say('healPolicy') : say('restPolicy'),
+            0,
+            -28,
+            526,
+            54,
+            21,
+            muted
+        );
         this.button('cancel', '取消', -115, -108);
-        this.button('confirm', '确认恢复', 115, -108, 'primary');
+        this.button(
+            'confirm',
+            amount ? say('healConfirm') : say('restConfirm'),
+            115,
+            -108,
+            'primary'
+        );
     }
 
     private showDeck(g: GameReadModel, options: CampfireOptions, l: Layout): void {
-        this.label('Title', '整理牌组', 0, l.h / 2 - 46, l.w - 320, 48, 33, gold);
-        this.label(
-            'Policy',
-            '选择一张牌查看升级或移除效果。每处营火只能使用一次。',
-            0,
-            l.h / 2 - 93,
-            l.w - 72,
-            34,
-            20,
-            muted
-        );
+        this.label('Title', say('deckTitle'), 0, l.h / 2 - 46, l.w - 320, 48, 33, gold);
+        this.label('Policy', say('deckHint'), 0, l.h / 2 - 93, l.w - 72, 34, 20, muted);
         options.deck.slice(l.offset, l.offset + l.columns).forEach((card, i) => {
             const x = l.cardX(i);
             this.face(i, g, card.kind, x, l.cardY, l.cardScale, card.id);
@@ -180,41 +198,14 @@ export class CampfirePanel {
         );
     }
 
-    private showChange(
-        g: GameReadModel,
-        options: CampfireOptions,
-        id: string,
-        removing: boolean,
-        l: Layout
-    ): void {
+    private showUpgrade(g: GameReadModel, id: string, l: Layout): void {
         const chosen = campfireSelection(g, id);
         if (!chosen) return;
-        const { before, after, removeBlocked, upgradeBlocked, copies } = chosen;
+        const { before, after } = chosen;
         const top = l.h / 2;
         const labelY = l.detailY + l.detailScale * 173 + 23;
-        this.label(
-            'Title',
-            removing ? '移除这张牌？' : '升级对比',
-            0,
-            top - 43,
-            l.w - 318,
-            50,
-            32,
-            gold
-        );
-        const policy = removing
-            ? '移除只影响本趟牌组，确认后不能撤销。'
-            : removeBlocked || '升级或移除后，本处营火不能再恢复血量。';
-        this.label(
-            'Policy',
-            policy,
-            0,
-            top - 86,
-            l.w - 68,
-            36,
-            20,
-            removing || removeBlocked ? ember : muted
-        );
+        this.label('Title', say('compare'), 0, top - 43, l.w - 318, 50, 32, gold);
+        this.label('Policy', say('upgradePolicy'), 0, top - 86, l.w - 68, 36, 20, muted);
         this.face(0, g, before.id, -l.columnX, l.detailY, l.detailScale);
         this.label(
             'Before',
@@ -234,95 +225,31 @@ export class CampfirePanel {
             l.textHeight,
             20
         );
-        if (removing) {
-            this.label(
-                'RemoveTitle',
-                campfireCardName(before),
-                l.columnX,
-                l.detailY + 35,
-                l.columnWidth,
-                54,
-                29,
-                ember
-            );
-            this.label(
-                'RemoveCount',
-                '同款  ' +
-                    copies +
-                    ' → ' +
-                    (copies - 1) +
-                    ' 张\n牌组  ' +
-                    options.deck.length +
-                    ' → ' +
-                    (options.deck.length - 1) +
-                    ' 张',
-                l.columnX,
-                l.detailY - 44,
-                l.columnWidth,
-                83,
-                24
-            );
-            this.label(
-                'RemoveNote',
-                removeBlocked || '其他卡牌保持不变。',
-                l.columnX,
-                l.bodyY,
-                l.columnWidth,
-                l.textHeight,
-                20,
-                muted
-            );
-        } else if (after) {
-            this.face(1, g, after.id, l.columnX, l.detailY, l.detailScale);
-            this.label(
-                'After',
-                '升级后  ·  ' + campfireCardName(after) + '  ·  ' + after.cost + ' 费',
-                l.columnX,
-                labelY,
-                l.columnWidth,
-                32,
-                20,
-                gold
-            );
-            this.label(
-                'AfterEffect',
-                after.text,
-                l.columnX,
-                l.bodyY,
-                l.columnWidth,
-                l.textHeight,
-                20,
-                gold
-            );
-            this.label('Arrow', '→', 0, l.detailY, 68, 56, 40, gold);
-        } else {
-            this.label(
-                'MaxLevel',
-                upgradeBlocked,
-                l.columnX,
-                l.detailY,
-                l.columnWidth,
-                80,
-                23,
-                muted
-            );
-        }
-        const gap = Math.min(l.w / 3.2, 262);
-        this.button('back', removing && (g.profession !== 'warrior' || after) ? '返回对比' : '重新选牌', -gap, l.footerY);
-        if (removing) {
-            this.button('confirm', '确认移除', 0, l.footerY, 'danger', 168, !removeBlocked);
-        } else {
-            this.button(
-                'confirm',
-                after ? '确认升级' : '已升级',
-                0,
-                l.footerY,
-                'primary',
-                168,
-                !upgradeBlocked
-            );
-            this.button('remove', '移除…', gap, l.footerY, 'secondary', 154, !removeBlocked);
-        }
+        this.face(1, g, after.id, l.columnX, l.detailY, l.detailScale);
+        this.label(
+            'After',
+            '升级后  ·  ' + campfireCardName(after) + '  ·  ' + after.cost + ' 费',
+            l.columnX,
+            labelY,
+            l.columnWidth,
+            32,
+            20,
+            gold
+        );
+        this.label(
+            'AfterEffect',
+            after.text,
+            l.columnX,
+            l.bodyY,
+            l.columnWidth,
+            l.textHeight,
+            20,
+            gold
+        );
+        this.label('Arrow', '→', 0, l.detailY, 68, 56, 40, gold);
+        const gap = Math.min(l.w / 4, 170);
+        this.button('back', say('repick'), -gap, l.footerY);
+        this.button('confirm', say('upgradeConfirm'), gap, l.footerY, 'primary', 168);
     }
 
     private face(

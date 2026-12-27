@@ -238,6 +238,50 @@ test('previous thirteen-table wording exports keep custom sentences when gaining
     assert.equal(g.CardViewModel.eachMany, '从下回合起，每回合共 {0} 张。');
 });
 
+test('old workshop exports drop the retired campfire exit while preserving other copy', () => {
+    const current = readTables();
+    const old = structuredClone(current);
+    const groups = old.texts.groups;
+    delete groups.CampfireMenu;
+    old.texts.labels.rest['RestControls/Choices/rest-synthesis/ButtonSurface/rest-synthesisCaption'] = '合成';
+    groups.ShelterRules.restExit = '请在休息点撤离。';
+    groups.GameRenderer.leave = '带回 {0} 张物资卡';
+    groups.GameRenderer.lightedPath = '前往亮起的地点。休息点可以撤离返营。';
+    groups.PopupPresenter.fourSuitHelp = '自定义文字。营火与裂隙也能撤离。';
+    old.texts.labels.rest['RestControls/Choices/rest-extract/ButtonSurface/rest-extractCaption'] = '撤离';
+    upgradeWording(old, current);
+    assert.deepEqual(validateTables(old), []);
+    assert.deepEqual(old.texts.labels.rest, current.texts.labels.rest);
+    assert.deepEqual(groups.CampfireMenu, current.texts.groups.CampfireMenu);
+    assert.equal(groups.GameRenderer.lightedPath, current.texts.groups.GameRenderer.lightedPath);
+    assert.match(groups.PopupPresenter.fourSuitHelp,/^自定义文字。/);
+    assert.doesNotMatch(groups.PopupPresenter.fourSuitHelp,/营火与裂隙也能撤离/);
+});
+
+test('old workshop text migrates the campfire to recovery and upgrade without overwriting custom copy', () => {
+    const current = readTables();
+    const draft = structuredClone(current);
+    const g = draft.texts.groups;
+    const prefix = 'RestControls/Choices/rest-synthesis/ButtonSurface/';
+    g.CampfireMenu = {
+        choice: '第 {0} 天 · 恢复、升级、移除三选一',
+        removed: '第 {0} 天 · 已移除一张牌',
+        spent: '这里已经休息过了',
+    };
+    g.PopupPresenter.fourSuitHelp = '旧说明。每处营火可恢复、升级或移除一张牌，三选一。';
+    draft.texts.labels.rest[prefix + 'rest-synthesisCaption'] = '整理牌组';
+    draft.texts.labels.rest[prefix + 'Description'] = '升级或移除一张牌';
+    delete g.ExplorationRules.useFireFirst;
+    delete g.SurvivalGame.upgraded;
+    delete g.InventoryRules.keepDeck;
+    upgradeWording(draft, current);
+    assert.deepEqual(validateTables(draft), []);
+    assert.deepEqual(draft.texts.labels.rest, current.texts.labels.rest);
+    assert.deepEqual(g.CampfireMenu, { ...current.texts.groups.CampfireMenu, spent: '这里已经休息过了' });
+    assert.match(g.PopupPresenter.fourSuitHelp, /^旧说明。营火可先绕开/);
+    assert.doesNotMatch(g.PopupPresenter.fourSuitHelp, /移除/);
+});
+
 test('editing wording does not invalidate gameplay saves, but changing card damage still does', () => {
     const before = setup(),
         after = setup((t) => {

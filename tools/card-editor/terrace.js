@@ -18,6 +18,8 @@ export const glyphs = {
     elite: '精英',
     boss: '首领',
     chest: '古石匣',
+    get relicChest() { return work.data.extraction.relicChest.title; },
+    openedChest: '已开启的宝箱',
     campfire: '营火',
     unknown: '未知地点',
     rift: '裂隙',
@@ -48,17 +50,20 @@ export const battleKeys = () => [
     'depths',
 ];
 export function glyphRect(key) {
+    if (Object.hasOwn(terrain().relicSheet.frames, key)) return terrain().relicSheet.frames[key];
     const { glyphs, columns, tile } = terrain(),
         i = glyphs.indexOf(key);
     return [(i % columns) * tile + 2, Math.floor(i / columns) * tile + 2, tile - 4, tile - 4];
 }
+const glyphSheet = (key) => Object.hasOwn(terrain().relicSheet.frames, key)
+    ? terrain().relicSheet.resource : terrain().atlas;
 export function crop(key, box, cls = '', attributes = '') {
     return `<svg class="${cls}" viewBox="${box.map(Number).join(' ')}" preserveAspectRatio="none" overflow="hidden" ${attributes}>
         <image href="${assetUrl(key)}"/></svg>`;
 }
 export function mapIcon(role) {
     return crop(
-        terrain().atlas,
+        glyphSheet(role),
         glyphRect(role),
         'terrace-icon',
         `aria-label="${esc(glyphs[role])}"`
@@ -114,7 +119,7 @@ export function mapModel(mode = ui.mapMode, stage = ui.mapStage) {
         const painting = expeditionPainting({
             extractionMap: { ...progress, currentNodeId: n.id },
         });
-        const name =
+        const name = n.role === 'relicChest' ? extraction.relicChest.title :
             battle && stage === 1
                 ? battleTitle(painting)
                 : (stage === 1 ? chapter.surfaceTitles[room] : null) ||
@@ -217,21 +222,21 @@ export function mapArt(m, mode, interactive = true) {
     const { size, radius, risk, coverage } = data.landmarks;
     const glyph = (role, x, y, w, h = w, alpha = 1) =>
         crop(
-            data.atlas,
+            glyphSheet(role),
             glyphRect(role),
             'world-glyph',
             `x="${x - w / 2}" y="${y - h / 2}" width="${Number(w)}" height="${Number(h)}" opacity="${alpha}" data-glyph="${esc(role)}"`
         );
     function marker(role, x, y, available) {
         const extent = size[role],
-            side = role === 'hidden' || role === 'start' ? extent : extent / coverage;
+            side = ['hidden','start','relicChest'].includes(role) ? extent : extent / coverage;
         const shadow =
             role === 'hidden'
                 ? ''
                 : glyph(
                       'contact',
                       x + extent * 0.065,
-                      y + extent * (role === 'chest' ? 0.27 : 0.36),
+                      y + extent * (role === 'chest' || role === 'relicChest' ? 0.27 : 0.36),
                       extent * 1.35,
                       extent * 0.44,
                       0.7
@@ -247,6 +252,7 @@ export function mapArt(m, mode, interactive = true) {
         const r = radius[role] || radius.normal;
         return (
             shadow +
+            (role === 'relicChest' ? glyph('moon',x,y,80,60) : '') +
             glow +
             (available
                 ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffe1a0" stroke-width="2.3"/><path d="M${x - 6},${y - r - 7}l6 9 6-9z" fill="#ffe4ab"/>`
@@ -260,10 +266,12 @@ export function mapArt(m, mode, interactive = true) {
             const role = hidden ? 'hidden' : n.current ? 'hero' : n.role,
                 x = hw + n.x,
                 y = hh - n.y;
-            const title = hidden ? '未揭示' : glyphs[role] + ' · ' + n.name;
+            const title = hidden ? '未揭示' : role === 'relicChest' ? n.name : glyphs[role] + ' · ' + n.name;
             const target =
                 !hidden && interactive
-                    ? `role="button" tabindex="0" data-goto="${n.battle ? 'artwork' : 'chapter'}" data-target="${esc(n.battle ? 'field/' + n.painting : n.room)}"`
+                    ? role === 'relicChest'
+                        ? 'role="button" tabindex="0" data-goto="extraction" data-target="extraction.relicChest.title"'
+                        : `role="button" tabindex="0" data-goto="${n.battle ? 'artwork' : 'chapter'}" data-target="${esc(n.battle ? 'field/' + n.painting : n.room)}"`
                     : '';
             return `<g ${target} data-node="${esc(n.id)}" data-role="${esc(n.role)}" data-painting="${esc(n.painting)}" aria-label="${esc(title)}">
             <title>${esc(title)}</title><circle cx="${x}" cy="${y}" r="${Math.max(24, size[role] / 2)}" class="node-hit${mode === 'regions' && n.battle && n.painting === ui.mapFocus ? ' highlighted' : ''}"/>
@@ -288,18 +296,18 @@ export function mapArt(m, mode, interactive = true) {
     return `<svg class="terrace-graph" viewBox="0 0 ${hw * 2} ${hh * 2}" aria-label="${esc(data.title)}地图" role="group">
       <image href="${assetUrl(data.background)}" width="100%" height="100%" preserveAspectRatio="none"/>${fog(m)}
       ${mode === 'regions' ? regionOverlay(ui.mapFocus) : ''}
-      ${m.edges.map((e) => trail(e, m)).join('')}${points}${gates}</svg>`;
+      ${m.edges.map((e) => e.innerLink ? `<g data-inner-link="${esc(e.id)}">${trail(e, m)}</g>` : trail(e, m)).join('')}${points}${gates}</svg>`;
 }
 export function mapPreview() {
     try {
         const mode = ui.mapStage === 1 ? ui.mapMode : ui.mapMode === 'regions' ? 'all' : ui.mapMode;
         const m = mapModel(mode);
-        const roles = ['monster', 'elite', 'boss', 'campfire', 'rift', 'chest', 'unknown'];
-        return `<div class="terrain-bar"><h2>${esc(terrain().title)} <small>第 ${ui.mapStage} 层 · ${m.nodes.length} 个节点</small></h2>
+        const roles = ['monster', 'elite', 'boss', 'campfire', 'rift', 'chest', 'relicChest', 'unknown', 'start'];
+        return `<div class="terrain-bar"><h2>${esc(terrain().title)} <small>第 ${ui.mapStage} 层 · ${m.nodes.length} 个节点 · 战斗 ${m.nodes.filter(n=>n.battle).length} · ${m.graph.edges.filter(e=>e.innerLink).length} 条内圈通路</small></h2>
         ${tabs('mapMode', [['opening', '开局视野'], ['all', '全部节点'], ...(ui.mapStage === 1 ? [['regions', '战场分区']] : [])], 'segmented')}</div>
         <div class="terrain-figure">${mapArt(m, mode)}</div>
-        <div class="terrain-summary">${roles.map((k) => `<span>${mapIcon(k)}${glyphs[k]} <b>${m.nodes.filter((n) => n.role === k).length}</b></span>`).join('')}</div>
-        <div class="terrain-bar">${mode === 'regions' && ui.mapFocus ? btn(battleTitle(ui.mapFocus) + ' · 显示全部分区', 'auth-clear-region', 'close') : note('种子 ' + ui.mapSeed + ' · 点击战斗节点查看实际背景，其他节点打开房间资料。')}${link('编辑战场', 'artwork', 'field/' + (ui.mapStage === 1 ? ui.mapFocus || terrain().battlefields.default : 'depths'))}</div>`;
+        <div class="terrain-summary">${roles.map((k) => `<span>${mapIcon(k)}${esc(glyphs[k])} <b>${m.nodes.filter((n) => n.role === k).length}</b></span>`).join('')}</div>
+        <div class="terrain-bar">${mode === 'regions' && ui.mapFocus ? btn(battleTitle(ui.mapFocus) + ' · 显示全部分区', 'auth-clear-region', 'close') : note('种子 ' + ui.mapSeed + ' · 点战斗查看背景，点遗物宝箱编辑投放，其他节点查看房间。')}${link('编辑战场', 'artwork', 'field/' + (ui.mapStage === 1 ? ui.mapFocus || terrain().battlefields.default : 'depths'))}</div>`;
     } catch (error) {
         return empty('暂时无法生成地图。' + error.message);
     }

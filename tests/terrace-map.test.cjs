@@ -21,13 +21,13 @@ const { expeditionPainting, EXPEDITION_PAINTINGS, surfaceBattleTitle } = from('p
 
 test('M3 encounters and rewards use the same painted terrain, including both shorelines', () => {
     for (const [seed, id, expected] of [
-        [17, 'b0-n6', 'surface'],
-        [17, 'b2-n12', 'slate-shelf'],
-        [17, 'b3-n9', '雾松北湖'],
-        [2, 'b1-n10', 'reed-bank'],
-        [2, 'b1-n11', '月白石滩'],
-        [2, 'b0-n5', '风过花坡'],
-        [2, 'b2-n1', '夹岩隘口'],
+        [17, 'b0-n7', 'surface'],
+        [17, 'b1-n13', 'slate-shelf'],
+        [17, 'b3-n11', '雾松北湖'],
+        [2, 'b1-n11', 'reed-bank'],
+        [2, 'b1-n12', '月白石滩'],
+        [2, 'b0-n3', '风过花坡'],
+        [2, 'b2-n4', '夹岩隘口'],
         [2, 'b0-n0', '环台石阶'],
     ]) {
         const game = sample(seed);
@@ -107,13 +107,14 @@ function cell(view, zone, p) {
     return y * zone.columns + x;
 }
 
-test('M3 shows the entire tree through fog without allowing direct movement across a sealed gate', () => {
+test('M3 shows all routes through fog without allowing direct movement across a sealed gate', () => {
     const game = sample(17),
         p = game.extractionMap;
     const snapshot = JSON.stringify(p);
     const view = buildParchmentMapView(game, '', 1440, 900);
-    assert.equal(view.nodes.length, 60);
-    assert.equal(view.edges.length, 59);
+    assert.equal(view.nodes.length, 70);
+    assert.equal(view.edges.length, view.nodes.length - 1 + p.map.bossDegree);
+    assert.equal(view.edges.filter(e=>e.innerLink).length, p.map.bossDegree);
     assert.deepEqual(new Set(view.edges.map((e) => e.id)), new Set(p.map.edges.map((e) => e.id)));
     assert.ok(view.edges.some((e) => e.state === 'fog'));
     assert.ok(view.nodes.every((n) => n.revealed || !n.actionId));
@@ -135,7 +136,7 @@ test('M3 shows the entire tree through fog without allowing direct movement acro
     const clear = buildParchmentMapView(game, '', 1440, 900);
     assert.equal(clear.gates.length, 0);
     assert.equal(clear.fogClouds.length, 0);
-    assert.equal(clear.edges.length, 59);
+    assert.equal(clear.edges.length, view.edges.length);
     assert.ok(clear.edges.every((e) => e.state !== 'fog' && e.state !== 'gate'));
     assert.deepEqual(clear.zones, view.zones);
 });

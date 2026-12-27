@@ -55,7 +55,7 @@ test('portrait preserves the generated board and camera geometry across CSS and 
         phone.portrait && { ...phone.portrait, fitScale: logical.fitScale }
     );
     for (const m of [phone, logical]) {
-        assert.equal(m.nodes.length, 60);
+        assert.equal(m.nodes.length, 70);
         assert.ok(m.overviewZoom * m.worldHalfWidth * 2 <= m.scrollWidth);
         assert.ok(m.overviewZoom * m.worldHalfHeight * 2 <= m.scrollHeight);
         assert.equal(m.currentNodeId, p.currentNodeId);

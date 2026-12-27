@@ -35,10 +35,33 @@
 - [卡背母版](../../art-source/ashen-labyrinth/interface/obelisk-card-back.json)保存 A 的轮廓、纸色和印色。[完整卡背](../../assets/ashen-labyrinth/interface/card-back.png)保留原 UUID，继续用于牌堆的后两层。
 - [牌堆图标母版](../../art-source/ashen-labyrinth/interface/pile-swords.svg)使用两个等大的正方形。完整剑和断剑复用同一把剑的剑身与剑柄。左格导出[抽牌直剑](../../assets/ashen-labyrinth/interface/draw-sword.png)，右格导出[弃牌断剑](../../assets/ashen-labyrinth/interface/discard-broken-sword.png)。导出保留透明边距，原生导入关闭裁边，开启线性多级纹理过滤。持柄段、脱落的剑尖和上方两粒碎片由 `broken-hilt`、`detached-tip`、`chips` 分组控制。调整构图时，两个断段共用同一组横纵比例，保持剑脊与握柄共线。
 - [青石底纹母版](../../art-source/ashen-labyrinth/interface/pile-bluestone.svg)覆盖从图案到数字的整块牌面，导出一张[共用底纹](../../assets/ashen-labyrinth/interface/pile-bluestone.png)。上部保留弧形色块，数字下方降低对比度。底纹与透明剑形分层，空堆时分别着色。
-- [BattleScreen](../../assets/prefabs/screens/BattleScreen.prefab)通过 `pilePaper` 引用共用底纹，两个入口各自绑定剑形。[BattleControls](../../assets/game/presentation/ui/BattleControls.ts)在计数线上方等比排入，保留原卡框和计数。重建预制体时由 `tools/battle-hud-art.cjs` 保持引用。内容工坊通过 `tools/card-editor-server.cjs` 直接提供同一套 PNG，营火撤离仍用原有的 `draw-gate.png`。
+- [BattleScreen](../../assets/prefabs/screens/BattleScreen.prefab)通过 `pilePaper` 引用共用底纹，两个入口各自绑定剑形。[BattleControls](../../assets/game/presentation/ui/BattleControls.ts)在计数线上方等比排入，保留原卡框和计数。重建预制体时由 `tools/battle-hud-art.cjs` 保持引用。内容工坊通过 `tools/card-editor-server.cjs` 直接提供同一套 PNG，2026-12-27 营火撤离入口已撤下。`tools/author-rest-site.cjs` 与 `RestScreen.prefab` 提供恢复、升级卡牌和整理背包，休整后启用继续探索，不再引用 `draw-gate.png`。
 - 用 `node tools/author-card-back.cjs` 离线生成整卡、青石底纹与两枚图标，追加 `--check` 只核对输出。普通构建直接打包资源。导出 Web 后运行 `node tools/qa/battle-piles.cjs` 核对真实贴图、牌堆计数、空堆状态、点击和工坊资源。
 
 <a id="stamina-seal"></a>
+<a id="turn-arc"></a>
+### 结束回合 · 弧形金托
+
+- [无字母版](../../art-source/ashen-labyrinth/interface/end-turn.png)只保存选中的 02。运行 `node tools/author-battle-hud.cjs --turn-only`，按 [战斗界面图集配置](../../assets/config/presentation/battle-hud.json) 的 `frames.turn` 局部打包。坐标和尺寸乘以 `density` 后才是实际贴图像素。工坊的「资源 → 战斗界面」与游戏共用同一张图集。
+- [BattleScreen](../../assets/prefabs/screens/BattleScreen.prefab) 保持原生按钮和居中标签。金托、投影和悬停亮面共用切片。高光层随按钮表面移动，不接收点击。[BattleControls](../../assets/game/presentation/ui/BattleControls.ts) 读取 `theme.layers.EndTurn`，配色可在工坊「界面主题 → 组件颜色 → 结束回合按钮」中调整。按压位移沿用原生按钮主题。
+- [GameRenderer](../../assets/game/presentation/GameRenderer.ts) 只使用 `texts.groups.GameRenderer.endTurn`，按原有锁定条件控制可用性。按键与点击仍交由 `end-turn` 处理。重建预制体用 `tools/battle-hud-art.cjs` 的 `endTurnButton`。见[实机记录](art-validation.md#turn-arc)。
+
+### 血条受击 · 冲击与残影 C
+
+2026-12-27 · The end · 当前选用，已接入。命中时间跟随角色回调，逐击后的生命与防护来自战斗事件。普通战斗中不因播放残影锁住新出牌。连续出牌时收完上一次未播的命中，退出战斗时清除尚未播放的队列与残影。回合结算、伤害公式和存档不依赖动效时长。
+
+- `assets/config/presentation/motion.json` 的 `vitals` 管理间隔、整组时长上限、亮色、残影、位移与碎盾节奏。`theme.json` 的 `BattleControls` 管理颜色。
+- `VitalTimeline.ts` 负责按接收者排定命中、计算残影和碎片位置。`VitalImpact.ts` 在 C2 挂点上绘制。`BattleVitals.ts` 同步读数，`GameDirector.ts` 把结算事件交给表现层。
+- 执行 `node tools/qa/vital-motion.cjs` 验证实际指向、受击、连击、群攻、击杀和减少动态。录像与复核见[实机记录](art-validation.md#vital-motion)。
+
+### 战斗生命条与状态 · C2
+
+2026-12-27 · The end · 当前采用，已接入。矢量源在 `docs/designs/ui/battle-vitals/paint.js` 的 `productionFrames()`。执行 `node tools/author-battle-hud.cjs --vitals-only` 重新烘焙生命与状态切片。保留 `assets/resources/art/battle-hud.png` 的尺寸、原生引用和其他已选控件的像素。普通构建不调用制图脚本。
+
+- `assets/config/presentation/battle-hud.json` 管理切片和布局。`BattleHudArt.ts` 按密度取图，`UIProgress.ts` 水平裁切红色填充。小屏适配基于显示高度，超采样档位不改变控件大小。
+- `BattleVitalModel.ts` 只读战斗状态。`BattleVitals.ts` 复用场景生命锚点，绘制数值、护盾和有效状态。文案取自 `texts.groups.BattleVitals`。状态效果和存档均不依赖表现层。
+- 验证时运行 `node tools/qa/battle-vitals.cjs`，检查满血、残血、护盾、双目标、提示开合和状态到期。见[实机记录](art-validation.md#battle-vitals-c2)。
+
 ### 体力与牌角费用
 
 - [青蓝圆槽](../../assets/ashen-labyrinth/interface/stamina-seal.png)独立成图。保留现有 `stamina-seal` UUID，使用第一格原分辨率与透明边距，不裁切，不合图。数字由引擎绘制。原图集其余画面仅供选稿追溯。
@@ -52,6 +75,12 @@
 2. **帘布**。保留[稀有度图集](../../assets/ashen-labyrinth/interface/card-rarity.png)的透明边距和挂点，使用 [CurtainVisual](../../assets/game/presentation/cards/CurtainVisual.ts) 与现有主题配置校准。四种帘形各验三档品级。定稿后收短的比例已经体现在布局中，出图不再缩一次。
 3. **职业分隔**。保留 R3、P5、03 深刻实心、无花色问号、独立的物资贯通线。四面骰走 `suitDivider`，区分无花色和无职业标记。触发光与铜面分开，受限时不能误报。检查普通、就绪、受限和减少动态状态。旧 M1 资料只供兼容追溯。
 4. **插画**。按[制作表](card-illustration-plan.md)基础编号交付无框正方形 PNG。源文件在 `art-source/ashen-labyrinth/suit-paintings/<正式卡名>.png`，通过 `approved.json` 关联卡牌编号，候选稿留在评审目录。插画内不烘焙费用、帘布、骰面与牌面文字。基础牌与升级、花色变体复用同一帧。核对战斗、奖励、背包与营火。详见[验收记录](art-validation.md#cards)。
+
+## 高原遗物与宝箱 · 2026-12-27
+
+**The end · 已接入，原生资源由同一份图集配置驱动。** 生产母版及提示保存在 `art-source/ashen-labyrinth/遗物宝箱/`。九件遗物的母版为 1254 × 1254 透明 PNG。保留原生 `assets/ashen-labyrinth/interface/relic-objects.png` 与同名 `.plist` 的既有标识，按实际轮廓设置九块正方形裁区。商店、仓库、三选一和战斗栏均读取 `assets/config/presentation/artwork.json` 的 `relicFrames`。编辑器解析同一份 plist，修改时须复核原生导入结果。
+
+`assets/resources/art/遗物宝箱.png` 为 1774 × 887 透明 PNG，闭箱与开箱分别对应 `assets/config/presentation/terrace.json` 下 `relicSheet.frames.relicChest` 和 `openedChest`。使用原始像素坐标、关闭自动裁切和动态合图，开启线性缩小采样。该图独立于既有 24 格地图图集。地标尺寸由 `landmarks.size.relicChest` 决定。资源检查入口为 `tools/check-dynamic-assets.cjs` 和 `tools/qa/relic-chest.cjs`。
 
 ## 地图与战斗背景
 

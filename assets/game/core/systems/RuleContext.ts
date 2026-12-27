@@ -2,7 +2,7 @@ import type { GameScenario } from '../content/ScenarioTypes';
 import type { ActionResult } from '../RulesTypes';
 import type { GameState } from '../state/GameState';
 export type FeedbackState = Pick<GameState, 'revision'>;
-export type InventoryState = Pick<
+export type InventoryState = { readonly scenario: Pick<GameScenario, 'id' | 'version'> } & Pick<
     GameState,
     'cards' | 'phase' | 'synthesisRewardBoosts' | 'synthesisMaterialBoostedRecipes'
 >;
@@ -17,7 +17,7 @@ export type SynthesisState = Pick<
 >;
 export type CombatState = { readonly scenario: Pick<GameScenario, 'enemies' | 'maxHealth'> } & Pick<
     GameState,
-    'health' | 'battle' | 'entryTier' | 'phase' | 'fistUnlocks' | 'campSkills' | 'carriedRelic' | 'profession'
+    'health' | 'battle' | 'entryTier' | 'phase' | 'fistUnlocks' | 'campSkills' | 'carriedRelic' | 'profession' | 'extractionMap' | 'supplies'
 >;
 type NodeCompletionState = { readonly scenario: GameScenario } & Pick<
     GameState,
@@ -27,7 +27,7 @@ export type RewardState = Pick<
     GameState,
     'phase' | 'rewards' | 'supplies' | 'discoveryPool' | 'synthesisRewardBoosts' | 'fistUnlocks'
 >;
-export type ExplorationState = NodeCompletionState &
+export type ExplorationState = NodeCompletionState & { readonly cards: Readonly<GameState['cards']> } &
     Pick<
         GameState,
         | 'day'

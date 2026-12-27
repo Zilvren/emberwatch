@@ -73,6 +73,17 @@ function checkDynamicAssets({ read, indexed, illustrations, fail }) {
     sprite(terrace.background, '.jpg');
     sprite(terrace.fallbackBackground, '.jpg');
     sprite(terrace.atlas);
+    const relics = sprite(terrace.relicSheet.resource);
+    for (const [name, cut] of Object.entries(terrace.relicSheet.frames))
+        region('relic chest ' + name, relics, ...cut);
+    const atlasPath = 'assets/ashen-labyrinth/interface/relic-objects';
+    const texture = Object.values(read(atlasPath + '.png.meta').subMetas).find(s => s.name === 'spriteFrame')?.userData;
+    const atlas = Object.values(read(atlasPath + '.plist.meta').subMetas);
+    for (const [id, key] of Object.entries(view('artwork').relicFrames)) {
+        const frame = atlas.find(s => s.name === key)?.userData;
+        if (!frame || !texture) fail(atlasPath + ': missing native relic frame for ' + id);
+        else region('relic ' + id, texture, frame.trimX, frame.trimY, frame.width, frame.height);
+    }
     effect(terrace.detailEffect);
     effect(view('shoulder-lighting').surface.effect);
     effect(view('camp-presentation').breeze.effect);

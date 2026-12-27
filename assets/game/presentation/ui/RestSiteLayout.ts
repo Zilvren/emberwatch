@@ -8,19 +8,23 @@ export function fitRestSite(root: Node, width: number, height: number): void {
     const controls = root.getChildByName('RestControls')!;
     fitCampRoom(controls, width, height);
     const area = controls.getComponent(UITransform)!;
-    const side = area.width / 2 - Math.min(70, area.width * .048);
-    const top = area.height / 2 - Math.min(74, area.height * .08);
+    const side = area.width / 2 - Math.min(70, area.width * 0.048);
+    const top = area.height / 2 - Math.min(74, area.height * 0.08);
     controls.getChildByName('Heading')!.setPosition(-side, top - 36);
     controls.getChildByName('Health')!.setPosition(side - 95, top);
     controls.getChildByName('rest-done')!.setPosition(side - 89, -area.height / 2 + 42);
 
     const row = controls.getChildByName('Choices')!;
-    const columns = area.width >= 1000 ? 4 : 2;
-    const spacing = Math.min(272, side * 2 / columns);
-    const lower = -area.height / 2 + 165;
-    row.setPosition(0, columns === 4 ? lower : lower + 195);
+    const columns = area.width >= 880 ? 3 : 2;
+    const spacing = Math.min(310, (side * 2) / columns);
+    const rows = Math.ceil(row.children.length / columns);
+    row.setPosition(0, -area.height / 2 + 174);
     row.children.forEach((choice, index) => {
-        choice.setPosition(((index % columns) - (columns - 1) / 2) * spacing,
-            -Math.floor(index / columns) * 195);
+        const line = Math.floor(index / columns);
+        const count = Math.min(columns, row.children.length - line * columns);
+        choice.setPosition(
+            ((index % columns) - (count - 1) / 2) * spacing,
+            (rows - 1 - line) * 204
+        );
     });
 }

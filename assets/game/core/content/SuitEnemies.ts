@@ -2,153 +2,172 @@ import type { Random } from '../Random';
 import type { EnemyDefinition } from './ScenarioTypes';
 import { freezeData } from './ImmutableData';
 import { renderText, textIssues, textKeys } from './RuleText';
+import {
+    cycleAttack,
+    traitRange,
+    isReliefHit,
+    scaledEnemyHealth,
+    type CycleStep,
+    type MonsterId,
+    type SuitAttack,
+} from './EncounterPatterns';
 import table from '../../../config/gameplay/suit-enemies.json';
 import traits from '../../../config/gameplay/suit-traits.json';
-import limits from '../../../config/gameplay/limits.json';
+export type { SuitAttack } from './EncounterPatterns';
 
 type Tier = 'normal' | 'elite' | 'boss';
-export interface SuitAttack {
-    readonly damage: number;
-    readonly hits: number;
-}
 interface SuitEnemy extends EnemyDefinition {
     readonly tier: Tier;
     readonly cycle: readonly SuitAttack[];
+    readonly moves: readonly string[];
+    readonly ability: string;
     readonly rule: string;
     readonly hp: number;
     readonly attack: number;
     readonly strongAttack: number;
 }
-
-type SuitEnemyId = keyof typeof table.enemies;
-
-/** A field cannot disappear by deleting its placeholder and its value together. */
-const traitFields: Readonly<Record<SuitEnemyId, string>> = {
-    s01: 'reduction',
-    s02: 'bite',
-    s03: 'bonus',
-    s04: 'armor armorCap',
-    s05: 'blast',
-    s06: 'bonus',
-    s07: 'reduction',
-    s08: 'guards shave',
-    s09: 'pounce',
-    s10: 'gaps armor',
-    s11: 'nails shot',
-    s12: 'penalty limit',
-    s13: 'armorCap',
-    s14: 'turns bonus',
-    s15: 'marks followUp',
-    e01: 'earlyHit',
-    e02: 'slot fee',
-    e03: 'locks reduction',
-    e04: 'length followUp',
-    e06: 'armor',
-    e07: 'armorPercent armorCap',
-    e08: 'bonus bonusCap',
-    e11: 'leftSlot rightSlot spike',
-    e14: 'followUp fee',
-    e15: 'damageGoal blockGoal followUp',
-    b01: 'barDamage barCap',
-    b05: 'cost weightCap bonus smelt strength strengthCap',
-    b07: 'threshold bonus armor followUp shave',
-    b10: 'blockPerEcho echoCap echoDamage tunedBlock',
-    b12: 'size start penalty occupiedCap',
+type SuitEnemyId = MonsterId;
+const traitFields: Readonly<Record<MonsterId, string>> = {
+    s01: 'shell',
+    s02: '',
+    s03: 'snap',
+    s04: 'cover pairCover',
+    s05: 'sand',
+    s06: 'tusk pairTusk',
+    s07: 'cover',
+    s08: 'cover',
+    s09: 'echo',
+    s10: 'shell leak',
+    s11: 'nail',
+    s12: 'squeeze interval',
+    s13: 'cover',
+    s14: 'recoil',
+    s15: 'ember burn',
+    e01: 'relief',
+    e02: 'rune backlash',
+    e03: 'shell backlash',
+    e04: 'relief',
+    e06: 'cover',
+    e07: 'cover heat backlash melt heatCap',
+    e08: 'chant voices',
+    e11: 'bones boneDamage',
+    e14: 'cover',
+    e15: '',
+    b01: 'gate1 gate2 gate3 rock',
+    b05: 'plate1 plate2 plate3 weight1 weight2 weight3 backlash',
+    b07: 'bell',
+    b10: 'echo1 echo2 echo3',
+    b12: 'piece step cuePeriod relief',
 };
-
-function invalidTrait(key: string): never {
-    throw new Error('四面骰怪物机制参数无效 ' + key);
+const integer = (n: number, min = 1, max = 1000) => Number.isSafeInteger(n) && n >= min && n <= max;
+function invalid(path: string): never {
+    throw new Error('怪物配置无效 ' + path);
 }
-
 function readTraits() {
     const rows = traits.traits;
     if (
-        traits.version !== 1 ||
+        traits.version !== 2 ||
+        !integer(traits.phaseTurns) ||
         !rows ||
         Object.keys(rows).length !== Object.keys(traitFields).length
     )
-        invalidTrait('traits');
-    for (const id of Object.keys(traitFields) as SuitEnemyId[]) {
+        invalid('suit-traits');
+    for (const id of Object.keys(traitFields) as MonsterId[]) {
         const row = rows[id];
-        if (!row || typeof row.rule !== 'string' || !row.rule.trim()) invalidTrait(id);
-        const { rule, ...values } = row;
-        const fields = traitFields[id].split(' ');
-        const used = textKeys(rule);
-        const data: Record<string, number> = values;
-        if (Object.keys(data).length !== fields.length || textIssues(rule, data).length)
-            invalidTrait(id);
+        if (
+            !row ||
+            typeof row.rule !== 'string' ||
+            !row.rule.trim() ||
+            typeof row.ability !== 'string' ||
+            !row.ability.trim() ||
+            /[{}\r\n]/.test(row.ability)
+        )
+            invalid(id + '.ability');
+        const { ability, rule, ...rest } = row;
+        const values: Record<string, number> = rest,
+            fields = traitFields[id].split(' ').filter(Boolean);
+        const keys = textKeys(rule);
+        if (Object.keys(values).length !== fields.length || textIssues(rule, values).length)
+            invalid(id + '.rule');
         for (const key of fields) {
-            const n = data[key];
-            if (!Number.isSafeInteger(n) || n <= 0 || n > 1000 || used.indexOf(key) < 0)
-                invalidTrait(id + '.' + key);
+            const { min, max, step } = traitRange(id, key);
+            if (!integer(values[key], min, max) || values[key] % step || keys.indexOf(key) < 0)
+                invalid(id + '.' + key);
         }
     }
-    const { s04, s10, s15, e04, e07, e08, e11, b01, b10, b12 } = rows;
-    if (s04.armor > s04.armorCap) invalidTrait('s04.armorCap');
-    if (s10.armor * s10.gaps > 100000) invalidTrait('s10.armor');
-    if (s15.marks > limits.combat.handLimit) invalidTrait('s15.marks');
-    if (e04.length > 256) invalidTrait('e04.length');
-    if (e07.armorPercent > 100) invalidTrait('e07.armorPercent');
-    if (e08.bonus > e08.bonusCap) invalidTrait('e08.bonusCap');
-    if (
-        e11.leftSlot < 2 ||
-        e11.leftSlot >= e11.rightSlot ||
-        e11.rightSlot >= limits.combat.handLimit
-    )
-        invalidTrait('e11.spikes');
-    if (b01.barCap > 20) invalidTrait('b01.barCap');
-    if (b10.tunedBlock >= b10.blockPerEcho || b10.echoCap > 10) invalidTrait('b10.echo');
-    if (
-        b12.start > b12.size ||
-        !Array.isArray(traits.sealedSquares) ||
-        traits.sealedSquares.length !== table.enemies.b12.cycle.length
-    )
-        invalidTrait('b12.board');
-    for (const squares of traits.sealedSquares) {
-        if (
-            !Array.isArray(squares) ||
-            !squares.length ||
-            new Set(squares).size !== squares.length ||
-            squares.some((n) => !Number.isInteger(n) || n < 1 || n > b12.size) ||
-            squares.length + b12.occupiedCap >= b12.size
-        )
-            invalidTrait('b12.sealedSquares');
-    }
+    if (rows.b12.relief > rows.b12.piece) invalid('b12.relief');
     return freezeData(rows);
 }
-
 export const SUIT_TRAITS = readTraits();
-export const SEALED_SQUARES: readonly (readonly number[])[] = freezeData(traits.sealedSquares);
+export const MONSTER_BOOK = freezeData(traits);
 
-/** Cycle entries are single hits, or [damage per hit, number of hits]. */
+const fourSteps: readonly string[] = ['e01', 'e04', 'e08', 'e15', 'b01', 'b07', 'b10'];
+function validateCycle(id: string, cycle: readonly CycleStep[]) {
+    if (!Array.isArray(cycle) || cycle.length !== (fourSteps.indexOf(id) >= 0 ? 4 : 3))
+        invalid(id + '.cycle');
+    for (const [index, v] of cycle.entries()) {
+        if (Array.isArray(v) && v.length !== 2) invalid(id + '.cycle.' + index);
+        const { damage, hits } = cycleAttack(v);
+        if (
+            !integer(damage, 1, 10000) ||
+            !integer(hits, 1, 20) ||
+            damage * hits > 90000 ||
+            (id === 'b10' && damage * hits > 45000)
+        )
+            invalid(id + '.cycle.' + index);
+        if (isReliefHit(id, index)) {
+            const relief = id === 'e01' ? SUIT_TRAITS.e01.relief : SUIT_TRAITS.e04.relief;
+            if (hits !== 1 || damage <= relief)
+                invalid(id + '.cycle.' + index + ' · 可选减伤招式须为单段，伤害大于减伤值');
+        }
+    }
+}
+export function spawnHealth(id: string, hp: number, stage: number) {
+    return scaledEnemyHealth(hp, stage, id, table.deepHealthBonus);
+}
+function validHp(id: string, hp: number) {
+    return integer(hp, 1, 100000) && spawnHealth(id, hp, 2) <= 100000;
+}
 function readEnemies(): Readonly<Record<string, SuitEnemy>> {
+    if (
+        table.version !== 2 ||
+        !integer(table.deepHealthBonus, 0, 1000) ||
+        !integer(table.earlyBattles, 1, 10000) ||
+        !integer(table.earlyEliteBattles, 1, 10000) ||
+        Object.keys(table.enemies).length !== Object.keys(traitFields).length
+    )
+        invalid('suit-enemies');
     const result: Record<string, SuitEnemy> = {};
-    for (const key of Object.keys(table.enemies) as (keyof typeof table.enemies)[]) {
-        const row = table.enemies[key];
-        const tier = key[0] === 'b' ? 'boss' : key[0] === 'e' ? 'elite' : 'normal';
-        const cycle = row.cycle.map((value) => {
-            const [damage, hits = 1] = Array.isArray(value) ? value : [value];
-            return { damage, hits };
-        });
-        const positive = (n: number) => Number.isSafeInteger(n) && n > 0;
+    for (const id of Object.keys(traitFields) as MonsterId[]) {
+        const row = table.enemies[id];
+        const tier: Tier = id[0] === 'b' ? 'boss' : id[0] === 'e' ? 'elite' : 'normal';
         if (
-            cycle.length !== 3 ||
-            cycle.some((a) => !positive(a.damage) || !positive(a.hits)) ||
-            !positive(row.hp) ||
-            !positive(row.supplies) ||
-            !row.title
+            !row ||
+            typeof row.title !== 'string' ||
+            !row.title.trim() ||
+            !validHp(id, row.hp) ||
+            (tier === 'normal' && (!('soloOnly' in row) || typeof row.soloOnly !== 'boolean')) ||
+            !integer(row.supplies, 1, 10000) ||
+            !integer(row.rewardChoices, 0, 3)
         )
-            throw new Error('四面骰怪物数据无效 ' + key);
+            invalid(id);
+        validateCycle(id, row.cycle);
         if (
-            key === 'e01' &&
-            cycle.some((hit) => hit.hits !== 1 || hit.damage <= SUIT_TRAITS.e01.earlyHit)
+            !Array.isArray(row.moves) ||
+            row.moves.length !== row.cycle.length ||
+            row.moves.some(
+                (m) => typeof m !== 'string' || !m.trim() || m.length > 24 || /[{}\r\n]/.test(m)
+            )
         )
-            invalidTrait('e01.earlyHit');
-        const { rule, ...values } = SUIT_TRAITS[key];
-        result[key] = {
+            invalid(id + '.moves');
+        const cycle = row.cycle.map(cycleAttack);
+        const { ability, rule, ...fields } = SUIT_TRAITS[id];
+        result[id] = {
             tier,
             title: row.title,
-            rule: renderText(rule, values),
+            ability,
+            rule: renderText(rule, fields),
+            moves: row.moves,
             cycle,
             actorId: 'clay-' + tier,
             hp: row.hp,
@@ -160,11 +179,42 @@ function readEnemies(): Readonly<Record<string, SuitEnemy>> {
     }
     return freezeData(result);
 }
-
 export const SUIT_ENEMIES = readEnemies();
+export interface FormationBudget {
+    readonly hp: readonly number[];
+    readonly cycle: readonly (readonly CycleStep[])[];
+    readonly supplies: number;
+    readonly rewardChoices: number;
+}
+const formations: Readonly<Record<string, FormationBudget>> = freezeData(table.formations);
+export function pairBudget(key: string): FormationBudget | undefined {
+    return Object.prototype.hasOwnProperty.call(formations, key) ? formations[key] : undefined;
+}
+export function attackCycle(id: MonsterId, group: string, slot: number): readonly CycleStep[] {
+    return pairBudget(group)?.cycle[slot] ?? table.enemies[id].cycle;
+}
+/** Exclude authored titles and explanations from ongoing expedition identities. */
+export const ENCOUNTER_RULES = freezeData({
+    version: table.version,
+    deepHealthBonus: table.deepHealthBonus,
+    phaseTurns: traits.phaseTurns,
+    formations,
+    monsters: (Object.keys(traitFields) as MonsterId[]).map((id) => {
+        const { hp, cycle, supplies, rewardChoices } = table.enemies[id];
+        const { ability, rule, ...values } = SUIT_TRAITS[id];
+        return [id, hp, cycle, supplies, rewardChoices, values];
+    }),
+});
 
 export function isSuitEnemy(id: string): boolean {
     return Object.prototype.hasOwnProperty.call(SUIT_ENEMIES, id);
+}
+
+/** Spawn constraints belong to the roster, not the stats of a monster already in a fight. */
+function canPair(id: string): boolean {
+    if (!isSuitEnemy(id) || SUIT_ENEMIES[id].tier !== 'normal') return false;
+    const row = table.enemies[id as SuitEnemyId];
+    return 'soloOnly' in row && row.soloOnly === false;
 }
 
 /** Only authored pairs can spawn. The order fixes which enemy acts first. */
@@ -177,6 +227,8 @@ export function validEncounter(ids: readonly string[], elite: boolean, boss: boo
         !boss &&
         !elite &&
         ids.length === 2 &&
+        ids[0] !== ids[1] &&
+        ids.every(canPair) &&
         table.pairs.some(([front, rear]) => ids[0] === front && ids[1] === rear)
     );
 }
@@ -187,6 +239,29 @@ function singles(ids: readonly string[]): string[][] {
 
 const first = singles(table.first);
 const early = singles(table.early);
+for (const pair of table.pairs) {
+    if (!Array.isArray(pair) || pair.length !== 2 || pair[0] === pair[1] || !pair.every(canPair))
+        throw new Error('双怪编组只能选择允许组队的普通怪物');
+
+    const key = pair.join('+'),
+        budget = pairBudget(key);
+    if (
+        !budget ||
+        !Array.isArray(budget.hp) ||
+        budget.hp.length !== 2 ||
+        !Array.isArray(budget.cycle) ||
+        budget.cycle.length !== 2 ||
+        !integer(budget.supplies, 1, 10000) ||
+        !integer(budget.rewardChoices, 0, 3)
+    )
+        invalid('formations.' + key);
+    pair.forEach((id, i) => {
+        if (!validHp(id, budget.hp[i])) invalid('formations.' + key + '.hp');
+        validateCycle(id, budget.cycle[i]);
+    });
+}
+for (const key of Object.keys(formations))
+    if (!table.pairs.some((p) => p.join('+') === key)) invalid('formations.' + key);
 const late = [...singles(table.late), ...table.pairs];
 const firstElites = singles(table.firstElites);
 const elites = singles(table.elites);

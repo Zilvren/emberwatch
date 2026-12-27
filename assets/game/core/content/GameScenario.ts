@@ -11,6 +11,7 @@ import {
     type ExpeditionMap,
 } from './ExpeditionMap';
 import { extractionRoomId, type ExtractionMap } from './ExtractionMap';
+import { RELIC_CHEST } from './ExpeditionRelics';
 import { isLabyrinthEnemy } from './LabyrinthEnemies';
 
 import type { GameScenario, NodeKind, Route } from './ScenarioTypes';
@@ -54,6 +55,7 @@ export function nodeTitle(
         | undefined = null
 ): string {
     const room = extraction ? extractionRoomId(extraction.map, id) : expeditionRoomId(map, id);
+    if (extraction && room === 'relicChest') return RELIC_CHEST.title;
     if (extraction && (extraction.stage ?? 1) === 1 && SURFACE_ROOM_TITLES[room])
         return SURFACE_ROOM_TITLES[room];
     if (map && labyrinthRegion(map) === 'surface' && SURFACE_ROOM_TITLES[room])

@@ -14,8 +14,8 @@
     let scene = Object.hasOwn(themes, query.get('scene')) ? query.get('scene') : (config.initial ?? 'cove');
     const url = (key, chief) => {
         const next = new URLSearchParams({seed: '17', save: 'off', preview: 'encounter',
-            enemy: chief ? 'b05' : 's01', scene: key});
-        if (!chief) next.set('partner', 's02');
+            enemy: chief ? 'b05' : 's04', scene: key});
+        if (!chief) next.set('partner', 's05');
         return '?' + next;
     };
     history.replaceState(null, '', url(scene, boss));

@@ -1,23 +1,27 @@
 import { activeEnemyPlan, type EnemyCatalog } from '../content/EnemyCatalog';
 import type { GameScenario } from '../content/GameScenario';
-import {
-    ENCOUNTER_OPENING,
-    isLabyrinthEnemy,
-    resolveEnemySpec,
-} from '../content/LabyrinthEnemies';
+import { ENCOUNTER_OPENING, isLabyrinthEnemy, resolveEnemySpec } from '../content/LabyrinthEnemies';
 import { nextEnemyAction, nextEnemyStep, stepIntent } from '../queries/BattleQueries';
 import type { BattleEnemy } from '../state/EnemyState';
+import { isSuitEnemy, validEncounter, pairBudget, spawnHealth } from '../content/SuitEnemies';
 
 /** Copy the live plan only at battle entry. A saved fight owns its current step and sequence. */
 export function spawnFormation(
     scenario: Pick<GameScenario, 'enemies'>,
     catalog: EnemyCatalog,
     leader: string,
-    companions?: readonly string[]
+    companions?: readonly string[],
+    stage = 1
 ): BattleEnemy & { companions?: BattleEnemy[] } {
-    const groupHealth = companions?.length
-        ? catalog.formationHealth[[leader, ...companions].join('+')]
-        : undefined;
+    if (
+        companions?.length &&
+        (isSuitEnemy(leader) || companions.some(isSuitEnemy)) &&
+        !validEncounter([leader, ...companions], false, false)
+    )
+        throw new Error('无效的双怪编组 ' + [leader, ...companions].join('+'));
+    const groupKey = companions?.length ? [leader, ...companions].join('+') : '';
+    const formation = pairBudget(groupKey);
+    const groupHealth = formation?.hp ?? catalog.formationHealth[groupKey];
     const spawn = (enemy: string, slot: number): BattleEnemy => {
         const definition = resolveEnemySpec(scenario.enemies, enemy);
         const row = isLabyrinthEnemy(enemy) ? catalog.plans[enemy] : undefined;
@@ -27,12 +31,13 @@ export function spawnFormation(
         const strongAttack = plan?.strongAttack ?? definition.strongAttack;
         if (hp === undefined || attack === undefined || strongAttack === undefined)
             throw new Error('缺少敌人数值 ' + enemy);
+        const health = isSuitEnemy(enemy) ? spawnHealth(enemy, hp, stage) : hp;
         const firstStep = slot === 0 ? ENCOUNTER_OPENING.front : ENCOUNTER_OPENING.rear;
         const index = plan ? (firstStep - 1) % plan.actions.length : 0;
         return {
             enemy,
-            hp,
-            maxHp: hp,
+            hp: health,
+            maxHp: health,
             attack,
             strongAttack,
             ...stepIntent(plan?.actions[index] ?? 'attack'),

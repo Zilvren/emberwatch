@@ -21,8 +21,7 @@ export type GameCommand =
     | { type: 'switch-room-reward' }
     | { type: 'finish-rest' }
     | { type: 'rest' }
-    | { type: 'campfire'; action: 'upgrade' | 'remove'; id: string }
-    | { type: 'extract-at-rest' }
+    | { type: 'campfire'; action: 'upgrade'; id: string }
     | { type: 'retry' }
     | { type: 'challenge-boss' }
     | { type: 'redeem-supplies' }
@@ -34,6 +33,7 @@ export type GameCommand =
     | { type: 'preview-enemy'; enemy: PlayableEnemyId; partner?: string }
     | { type: 'enter-node'; id?: string }
     | { type: 'breach-gate'; edgeId: string }
+    | { type: 'choose-relic'; id: string }
     | { type: 'choose-route'; route: Route }
     | { type: 'choose-map-exit'; destination: 'continue' | 'camp' }
     | { type: 'play-card'; id: string; target?: number }
@@ -97,6 +97,8 @@ export class GameSession {
     execute(command: GameCommand): ActionResult {
         const g = this.game,
             revision = g.revision;
+        if (g.extractionMap?.relicOffer && command.type !== 'choose-relic')
+            return {ok:false, message:say('chooseRelic')};
         if (command.type === 'open-recipes') {
             if (!g.content.catalog.recipes.length) return { ok: false, message: say('blockedRecipes') };
             if (['rest', 'map', 'battle'].indexOf(g.phase) < 0)
@@ -138,6 +140,9 @@ export class GameSession {
                 break;
             case 'breach-gate':
                 result = g.breachGate(command.edgeId);
+                break;
+            case 'choose-relic':
+                result = g.chooseRelic(command.id);
                 break;
             case 'challenge-boss':
                 result = g.challengeBoss();
@@ -183,9 +188,6 @@ export class GameSession {
                 break;
             case 'rest':
                 result = g.rest();
-                break;
-            case 'extract-at-rest':
-                result = g.extractAtRest();
                 break;
             case 'retry':
                 result = g.retry();

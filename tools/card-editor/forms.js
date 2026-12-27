@@ -2,6 +2,14 @@ import { at, ui, work } from './workshop.js';
 import { icon } from './icons.js';
 export { icon };
 
+export function sprite(group, key) {
+    const { width, height, frames } = ui.authoring.atlas[group];
+    if (!frames[key]) return icon('image', 30);
+    const [x, y, w, h] = frames[key],
+        file = group === 'controls' ? 'control-icons' : 'relic-objects';
+    return `<i aria-hidden="true" class="sprite-panel" style="background-image:url('/art/${file}.png');background-position:${(x * 100) / (width - w)}% ${(y * 100) / (height - h)}%;background-size:${(width * 100) / w}% ${(height * 100) / h}%"></i>`;
+}
+
 export const esc = (value) =>
     String(value ?? '').replace(
         /[&<>"']/g,

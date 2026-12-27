@@ -9,6 +9,7 @@ export type CombatAction =
     | { readonly type: 'consume-rage' }
     | {
           readonly type: 'damage-enemy';
+          readonly strength?: number;
           readonly enemySlot: number;
           readonly amount: number;
           readonly consumeCalibration: boolean;

@@ -1,6 +1,8 @@
 import layout from '../../../config/gameplay/extraction.json';
 import { freezeData } from './ImmutableData';
 import { Random } from '../Random';
+import { joinInnerSectors } from './InnerPassages';
+import { selectRelicSites } from './RelicChestPlacement';
 
 export type RingLayer = 'outer' | 'middle' | 'core';
 export type SectorDanger = 'high' | 'low' | 'core';
@@ -10,6 +12,7 @@ export type ExtractionNodeRole =
     | 'monster'
     | 'elite'
     | 'chest'
+    | 'relicChest'
     | 'campfire'
     | 'unknown'
     | 'rift'
@@ -41,6 +44,7 @@ export interface ExtractionNode {
 }
 
 export interface ExtractionEdge {
+    readonly innerLink?: true;
     readonly id: string;
     readonly from: string;
     readonly to: string;
@@ -54,10 +58,12 @@ export interface ExtractionMapConfig {
     readonly bossDegreeMax: number;
     readonly extraRiftCount: number;
     readonly campfireBudget: number;
+    readonly chestPercent: number;
+    readonly relicChestPercent: number;
 }
 
 export interface ExtractionMap {
-    readonly version: 2;
+    readonly version: 2 | 3 | 4;
     readonly seed: number;
     readonly config: ExtractionMapConfig;
     readonly bossDegree: number;
@@ -67,6 +73,7 @@ export interface ExtractionMap {
     readonly mainRiftNodeId: string;
     readonly coreSectorId: SectorId;
     readonly bossNodeId: string;
+    /** Main path in the original tree, before the adjacent inner sectors are joined. */
     readonly diameterNodeIds: readonly string[];
     readonly sectors: readonly ExtractionSector[];
     readonly nodes: readonly ExtractionNode[];
@@ -74,6 +81,14 @@ export interface ExtractionMap {
 }
 
 export const DEFAULT_EXTRACTION_MAP_CONFIG: ExtractionMapConfig = freezeData(layout.config);
+
+/** Both percentages use the full floor, including its start, rifts and boss. */
+export function chestCounts(config: ExtractionMapConfig) {
+    return {
+        chest: Math.round((config.totalNodes * config.chestPercent) / 100),
+        relicChest: Math.round((config.totalNodes * config.relicChestPercent) / 100),
+    };
+}
 
 interface LocalTreeNode {
     local: number;
@@ -153,6 +168,14 @@ export function extractionStageSeed(campaignSeed: number, day: number, stage = 1
     );
 }
 
+export function extractionNodeSeed(seed: number, nodeId: string): number {
+    let value = seed >>> 0;
+    for (let i = 0; i < nodeId.length; i++) {
+        value = (Math.imul(value, 31) + nodeId.charCodeAt(i)) >>> 0;
+    }
+    return value;
+}
+
 export function extractionRoomId(
     map: Pick<ExtractionMap, 'seed' | 'nodes'> | null | undefined,
     nodeId: string,
@@ -161,11 +184,9 @@ export function extractionRoomId(
     if (!map) return nodeId;
     const node = map.nodes.find((item) => item.id === nodeId);
     if (!node) return nodeId;
+    if (node.role === 'relicChest') return node.role;
     if (node.role !== 'monster') return placement.rooms[node.role];
-    let hash = map.seed >>> 0;
-    for (let i = 0; i < node.id.length; i++) {
-        hash = (Math.imul(hash, 31) + node.id.charCodeAt(i)) >>> 0;
-    }
+    const hash = extractionNodeSeed(map.seed, node.id);
     return placement.battleRooms[hash % placement.battleRooms.length];
 }
 
@@ -195,6 +216,13 @@ function validateConfig(raw?: Partial<ExtractionMapConfig>): ExtractionMapConfig
     }
     if (cfg.campfireBudget < 1 || cfg.campfireBudget > 8) {
         throw new Error(`campfireBudget must be 1..8, got ${cfg.campfireBudget}`);
+    }
+    if (![cfg.chestPercent, cfg.relicChestPercent].every(n => Number.isInteger(n) && n >= 0 && n <= 100)) {
+        throw new Error('宝箱占比应为 0～100 的整数。');
+    }
+    const counts = chestCounts(cfg);
+    if (counts.chest + counts.relicChest > cfg.totalNodes - 3 - cfg.extraRiftCount) {
+        throw new Error('宝箱过多，请为起点、首领和裂隙保留位置。');
     }
     return cfg;
 }
@@ -573,8 +601,116 @@ function distributeCounts(totalRemaining: number, slotCount: number, minPerSlot:
     return counts;
 }
 
+/** Apply the floor budget after normal placement. Leave the terrain, non-chest
+ * events and roads untouched. The starting branch keeps its guaranteed supplies. */
+function allocateChestSlots(
+    nodes: MutableNode[],
+    start: SectorId,
+    config: ExtractionMapConfig,
+    startChests: number,
+    random: Random
+) {
+    const target = chestCounts(config);
+    const candidates = nodes.filter((n) => n.role === 'chest');
+    const occupied = new Set<SectorId>();
+    const kept = new Set<MutableNode>();
+    const reserved = candidates
+        .filter((n) => n.sectorId === start)
+        .slice(0, Math.min(startChests, target.chest));
+    for (const n of reserved) {
+        occupied.add(start);
+        kept.add(n);
+    }
+
+    // Custom placement lists can supply fewer chests than the requested percentages.
+    // Only regular encounters outside the starting region may fill a shortfall.
+    const available = candidates.filter((n) => n.sectorId !== start);
+    const extra = Math.max(
+        target.relicChest - available.length,
+        target.chest + target.relicChest - candidates.length
+    );
+    if (extra > 0) {
+        const battles = nodes.filter((n) => n.sectorId !== start && n.role === 'monster');
+        candidates.push(...random.shuffle(battles).slice(0, extra));
+    }
+    function reserve(role: 'chest' | 'relicChest', count: number) {
+        const ring = role === 'relicChest' ? 'middle' : 'outer';
+        for (let i = 0; i < count; i++) {
+            const free = candidates.filter(
+                (n) => !kept.has(n) && (role === 'chest' || n.sectorId !== start)
+            );
+            if (!free.length)
+                throw new Error('古石匣和遗物宝箱超过可用位置，请降低占比或调整投放序列。');
+            const spread = free.filter((n) => !occupied.has(n.sectorId));
+            const pool = spread.length ? spread : free;
+            const preferred = pool.filter(n => n.ring === ring);
+            const choices = preferred.length ? preferred : pool;
+            const selected = choices[random.int(0, choices.length - 1)];
+            selected.role = role === 'relicChest' ? 'monster' : 'chest';
+            kept.add(selected);
+            occupied.add(selected.sectorId);
+        }
+    }
+    // Keep the original reservations so salvage remains in place for each seed.
+    // Relics can exchange these slots with regular encounters once all roads exist.
+    reserve('relicChest', target.relicChest);
+    reserve('chest', target.chest - reserved.length);
+    return { relicCount: target.relicChest, spare: candidates.filter(n => !kept.has(n)) };
+}
+
+/** Take final road degrees into account: an inner passage can turn a former
+ * dead end into a through road. Keep fires off all routes to other nodes. */
+function placeSideFires(
+    nodes: MutableNode[],
+    edges: readonly ExtractionEdge[],
+    degree: ReadonlyMap<string, number>,
+    ends: readonly MutableNode[]
+): void {
+    const fires = nodes.filter(n => n.role === 'campfire');
+    const movable = fires.filter(n => degree.get(n.id) !== 1);
+    const candidates = ends.filter(n => n.role === 'unknown' || n.role === 'monster');
+    const junction = (node: MutableNode) => {
+        const road = edges.find(e => e.from === node.id || e.to === node.id)!;
+        return otherEndpoint(road, node.id);
+    };
+    const placed = fires.filter(n => degree.get(n.id) === 1);
+    const occupied = new Set(placed.map(n => n.sectorId));
+    const forks = new Set(placed.map(junction));
+
+    // Prefer an event, especially on the starting branch, to preserve encounter costs.
+    movable.sort((a, b) => Number(b.branchKind === 'start') - Number(a.branchKind === 'start'));
+    for (const fire of movable) {
+        const stable = candidates.filter(n => n.role !== 'campfire');
+        // Small custom maps can run out of ordinary endpoints. Use a released
+        // salvage slot before leaving a fire on the road, never a placed chest.
+        const available = stable.length ? stable : nodes.filter(
+            n => n.danger === 'low' && degree.get(n.id) === 1 && n.role === 'monster'
+        );
+        const separate = available.filter(n => !forks.has(junction(n)));
+        const branches = separate.length ? separate : available;
+        const events = branches.filter(n => n.role === 'unknown');
+        const pool = events.length ? events : branches;
+        const target = pool.find(n => n.sectorId === fire.sectorId && !occupied.has(n.sectorId))
+            ?? pool.find(n => !occupied.has(n.sectorId))
+            ?? pool[0];
+        if (!target) continue;
+        // When the remaining events share a fork with a fire, trade the battle
+        // onto that optional leaf instead of putting it on the approach to a relic.
+        const event = available.find(n => n.role === 'unknown');
+        if (target.role === 'monster' && event) {
+            event.role = 'monster';
+            fire.role = 'unknown';
+        } else {
+            fire.role = target.role;
+        }
+        target.role = 'campfire';
+        occupied.add(target.sectorId);
+        forks.add(junction(target));
+    }
+}
+
 /**
- * Generates a pure 60-node spanning-tree dungeon map (Cut A: Inner + Outer two-tier subregions):
+ * Generate the original tree backbone first, then join neighboring inner sectors.
  * - Boss sits at the exact Jordan Center (degree randomly 3 -> 9 subregions or 4 -> 8 subregions).
  * - Start and Main Extraction Rift sit at the opposite endpoints of the exact Tree Diameter (~180 deg across Boss).
  * - High-Danger (dense consecutive combat, 0 campfires, higher rarity) vs Low-Danger are randomized across BOTH
@@ -801,7 +937,7 @@ export function generateExtractionMap(
     const startInnerSectorId = `b${startSub.branchIdx}-in`;
 
     const allNodes: MutableNode[] = [];
-    const rawEdges: Array<{ from: string; to: string }> = [];
+    const rawEdges: Array<{ from: string; to: string; innerLink?: true }> = [];
     const nodesByReg = new Map<SectorId, MutableNode[]>();
     for (const s of subregions) nodesByReg.set(s.id, []);
 
@@ -951,6 +1087,8 @@ export function generateExtractionMap(
         }
     }
 
+    rawEdges.push(...joinInnerSectors(allNodes, branchDefs.map(b => b.inRid), rawEdges, RELAX_RX, RELAX_RY));
+
     // Finalize canonical edges & degrees.
     const degree = new Map<string, number>(allNodes.map((n) => [n.id, 0]));
     const edges: ExtractionEdge[] = [];
@@ -963,12 +1101,27 @@ export function generateExtractionMap(
         degree.set(to, (degree.get(to) ?? 0) + 1);
         edges.push({
             id: edgeKey(from, to),
+            ...(pair.innerLink ? { innerLink: true as const } : {}),
             from,
             to,
             crossSector: a.sectorId !== b.sectorId,
             sectors: a.sectorId < b.sectorId ? [a.sectorId, b.sectorId] : [b.sectorId, a.sectorId],
         });
     }
+
+    // Keep the workshop's flexible salvage slots out of the pool even when
+    // lowering a percentage temporarily turns some of them into fights.
+    const fireEnds = allNodes.filter(n => n.danger === 'low' && degree.get(n.id) === 1 &&
+        (n.role === 'unknown' || n.role === 'monster'));
+    const budget = allocateChestSlots(allNodes, startSectorId, config, rules.startChests, random);
+    const spine = end1 === startNodeId ? diamPath : [...diamPath].reverse();
+    const approach = spine.slice(0, spine.indexOf(BOSS_NODE_ID) + 1);
+    // Do not rely on a surplus salvage slot to guard a relic. The workshop can
+    // turn it back into a chest without changing the relic route.
+    const relics = selectRelicSites(allNodes, edges, approach, budget.relicCount, normalizedSeed);
+    for (const site of budget.spare) site.role = 'monster';
+    for (const site of relics) site.role = 'relicChest';
+    placeSideFires(allNodes, edges, degree, fireEnds);
 
     const sectors: ExtractionSector[] = [
         {
@@ -1008,7 +1161,7 @@ export function generateExtractionMap(
     }));
 
     return {
-        version: 2,
+        version: 4,
         seed: normalizedSeed,
         config,
         bossDegree,

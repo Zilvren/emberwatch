@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>THE END · 战斗状态反馈</title>
+        <link rel="stylesheet" href="/review.css" />
+        <script defer src="/review.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <strong>THE END</strong>
+                <h1>状态变化</h1>
+                <a href="/close.mp4" download="状态动作慢放.mp4">局部慢放 ↓</a>
+                <a href="/approved.mp4" download="状态变化正式实机.mp4">完整实机 ↓</a>
+            </header>
+            <nav id="scenes" aria-label="对照场景"></nav>
+            <div class="work">
+                <section class="gallery">
+                    <div class="surface">
+                        <video
+                            id="clip"
+                            muted
+                            playsinline
+                            loop
+                            preload="auto"
+                            aria-label="状态实机录像"
+                        ></video
+                        ><span role="status" id="loading">载入中</span>
+                    </div>
+                    <div class="player">
+                        <button id="toggle">播放</button><button id="restart">重播</button>
+                        <input
+                            id="pos"
+                            type="range"
+                            min="0"
+                            step="1"
+                            aria-label="定位帧"
+                            value="0"
+                        />
+                        <output id="clock">0.00 秒</output>
+                        <div id="rates">
+                            <button data-rate="1">1×</button><button data-rate="0.5">0.5×</button
+                            ><button data-rate="0.25">0.25×</button>
+                        </div>
+                    </div>
+                    <div class="foot">
+                        <span id="event"></span><span>← → 逐帧　·　空格播放</span>
+                    </div>
+                </section>
+                <aside>
+                    <h2>定位动作</h2>
+                    <div id="marks"></div>
+                    <h2>画面选择</h2>
+                    <div id="modes"></div>
+                    <p id="copy"></p>
+                    <div id="entry">
+                        <span>正式版</span
+                        ><a id="launch" href="/play.html" target="_blank" rel="noopener"
+                            >进入战斗 ↗</a
+                        >
+                    </div>
+                    <small>临时手牌　·　不读写正式存档</small>
+                </aside>
+            </div>
+        </main>
+    </body>
+</html>

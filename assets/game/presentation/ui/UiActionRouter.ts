@@ -35,6 +35,19 @@ export class UiActionRouter {
         if (this.ui.busy || !this.session.view) return;
         const id = event.id,
             g = this.session.view;
+        const offer = g.extractionMap?.relicOffer;
+        if (offer) {
+            if (id === 'relic-select' && offer.some(key => key === event.payload)) {
+                this.ui.selectedChestRelic = event.payload;
+                this.actions.sound('tap');
+                this.actions.refresh();
+            } else if (id === 'relic-claim' && offer.some(key => key === this.ui.selectedChestRelic)) {
+                const selected = this.ui.selectedChestRelic;
+                this.ui.selectedChestRelic = '';
+                this.actions.act({type:'choose-relic',id:selected},'loot');
+            }
+            return;
+        }
         if (id.startsWith('rest-') && (g.phase !== 'rest' || this.ui.overlay)) return;
         if (this.ui.campPage === 'camp-class') {
             if (!this.ui.overlay) {
@@ -283,9 +296,6 @@ export class UiActionRouter {
             return;
         } else if (id === 'rest-heal') {
             this.actions.act({ type: 'rest' }, 'heal');
-            return;
-        } else if (id === 'rest-extract') {
-            this.actions.act({ type: 'extract-at-rest' });
             return;
         } else if (id === 'rest-cash') {
             this.ui.discardId = g.cards.find((c) => c.kind === 'cash')?.id ?? '';

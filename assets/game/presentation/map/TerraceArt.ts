@@ -18,6 +18,7 @@ import type { ExtractionNodeRole } from '../../core/content/ExtractionMap';
 export type Landmark = ExtractionNodeRole | 'hero' | 'gate' | 'hidden';
 export type Glyph =
     | Landmark
+    | 'openedChest'
     | 'hp'
     | 'supplies'
     | 'deck'
@@ -96,13 +97,21 @@ export function prepareTerrace(): Promise<void> {
             load(layout.atlas),
             load(mapArtPath('fogWisp')),
             prepareDetail(),
-        ]).then(([painting, sheet, fog, effect]) => {
+            load(layout.relicSheet.resource),
+        ]).then(([painting, sheet, fog, effect, relics]) => {
             if (effect) {
                 effect.addRef();
                 detail = effect;
             }
             frames.set('painting', painting);
             frames.set('mist', fog);
+            const cuts = layout.relicSheet.frames;
+            for (const key of Object.keys(cuts) as (keyof typeof cuts)[]) {
+                const [x, y, width, height] = cuts[key];
+                const frame = sliceAtlasFrame(relics, x, y, width, height);
+                frame.name = 'relic-' + key;
+                frames.set(key, frame);
+            }
             const { columns, tile } = layout;
             layout.glyphs.forEach((key, i) => {
                 const frame = sliceAtlasFrame(
@@ -119,7 +128,7 @@ export function prepareTerrace(): Promise<void> {
     return ready;
 }
 export function terraceFrame(
-    key: Glyph | 'painting' | 'mist' | 'contact' | 'ember' | 'ice' | 'moon'
+    key: Glyph | 'painting' | 'mist' | 'contact' | 'ember' | 'ice' | 'moon' | keyof typeof layout.relicSheet.frames
 ): SpriteFrame {
     return frames.get(key)!;
 }
@@ -134,7 +143,7 @@ export function placeGlyph(
     alpha = 255
 ) {
     // Size describes the visible mark, excluding the painted tile's transparent padding.
-    const painted = key in layout.landmarks.size && key !== 'hidden' && key !== 'start';
+    const painted = key in layout.landmarks.size && key !== 'hidden' && key !== 'start' && key !== 'relicChest';
     const side = painted ? size / layout.landmarks.coverage : size;
     const cool = key === 'monster' || key === 'chest' || key === 'unknown';
     const tint = cool ? layout.landmarks.coolTint : '#ffffff';

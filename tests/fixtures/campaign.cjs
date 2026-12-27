@@ -79,7 +79,8 @@ function recordCampaign(engine, seed, destination) {
     const ext = view.extractionMap;
     const path = route(ext.map, destination === 'loss' ? 'boss' : destination);
     while (view.phase !== 'shelter' && view.phase !== 'failure') {
-        if (view.battle) execute(combatCommand(view, destination === 'loss'));
+        if (ext.relicOffer) execute({ type: 'choose-relic', id: ext.relicOffer[0] });
+        else if (view.battle) execute(combatCommand(view, destination === 'loss'));
         else if (view.phase === 'rewards') {
             const id = view.rewards.cards.find((id) => {
                 const card = view.content.cards[id];

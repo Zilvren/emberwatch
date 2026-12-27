@@ -61,7 +61,7 @@ async function run(page,base,pair){
         const ui=window.__emberUI?.snapshot();
         return ui?.ready && __survivalGame.battle?.turn===n && !ui.busy && !ui.handMotion?.dealing;
     },turn);
-    await page.goto(base+'/?seed=1&save=off&preview=encounter&enemy=s01'+(pair?'&partner=s02':''));
+    await page.goto(base+'/?seed=1&save=off&preview=encounter&enemy='+(pair?'s04&partner=s05':'s01'));
     await ready(1);
     const hit=await page.evaluate(()=>__emberUI.snapshot().hits.find(h=>h.enabled&&h.id==='end-turn'));
     await page.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2);

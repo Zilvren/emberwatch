@@ -13,7 +13,7 @@ import {
 import { curtainModel } from './CurtainModel';
 import { curtainMaterial, curtainSprite } from './CurtainVisual';
 import { suitDivider, suitIllustration } from './SuitArt';
-import { dividerLayout, type SuitFaceContext, type SuitMark } from './SuitFace';
+import { dividerLayout, type SuitMark } from './SuitFace';
 import {
     _decorator,
     Animation,
@@ -295,9 +295,8 @@ export class CardPresentation extends Component {
     }
 
     /** Changing the aimed enemy must not restart hand motion or the ready-gem animation. */
-    previewSuitTarget(definitions: Readonly<Record<string, CardDefinition>>, suit: SuitFaceContext): void {
-        if (!this.suitMark) return;
-        const model = cardViewModel(definitions[this.kind], definitions, '体力', { suit });
+    previewTarget(definitions: Readonly<Record<string, CardDefinition>>, options: CardViewOptions): void {
+        const model = cardViewModel(definitions[this.kind], definitions, undefined, options);
         if (this.effectLabel) this.effectLabel.string = model.effect;
         if (this.descriptionLabel) this.descriptionLabel.string = model.description;
         if (this.detailsLabel) this.detailsLabel.string = model.fullDescription;

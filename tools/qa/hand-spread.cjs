@@ -25,7 +25,7 @@ function fixture(n) {
     assert.ok(run.buyCampRelic('keeper_watch').ok);
     assert.ok(run.start('standard', 'keeper_watch').ok);
     kinds.forEach((code,i)=>run.cards[i].kind='suit_'+code);
-    assert.ok(run.startPreviewEncounter('s01','s02').ok);
+    assert.ok(run.startPreviewEncounter('s04','s05').ok);
     const b=run.battle, pile=[...b.hand,...b.draw,...b.discard];
     b.hand=kinds.slice(0,n).map(code=>pile.splice(pile.findIndex(c=>c.kind==='suit_'+code),1)[0]);
     b.draw=pile;b.discard=[];
@@ -36,7 +36,7 @@ function fixture(n) {
 async function run(page, url) {
     const errors=[];
     page.on('pageerror', e=>errors.push(e.message));
-    await page.goto(url+'/?seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
+    await page.goto(url+'/?seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
     await page.waitForFunction(()=>globalThis.__emberUI?.snapshot()?.ready &&
         __emberUI.snapshot().phase==='battle'&&!__emberUI.snapshot().busy&&!__emberUI.snapshot().handMotion?.dealing,null,{timeout:45000});
     const saved=await page.evaluate(()=>__survivalGame.exportState());

@@ -11,11 +11,9 @@ export class UIProgress extends Component {
     @property(Color) filledColor = inkColor(pigment.UIProgress.filledColor);
     @property(Color) emptyColor = inkColor(pigment.UIProgress.emptyColor);
     private paintedFill?: Sprite;
-    private marker?: Node;
 
-    usePaintedFill(sprite: Sprite, marker: Node): void {
+    usePaintedFill(sprite: Sprite): void {
         this.paintedFill = sprite;
-        this.marker = marker;
         sprite.type = Sprite.Type.FILLED;
         sprite.fillType = Sprite.FillType.HORIZONTAL;
         sprite.fillStart = 0;
@@ -30,12 +28,9 @@ export class UIProgress extends Component {
             }
         });
         const ratio = Math.max(0, Math.min(1, value));
-        if (this.paintedFill && this.marker) {
+        if (this.paintedFill) {
             this.paintedFill.fillRange = ratio;
             this.paintedFill.node.active = ratio > 0;
-            this.marker.active = ratio > 0 && ratio < 1;
-            const width = this.paintedFill.node.getComponent(UITransform)!.width;
-            this.marker.setPosition(width * (ratio - .5) - .75, 0);
             return;
         }
         if (!this.track || !this.fill) return;

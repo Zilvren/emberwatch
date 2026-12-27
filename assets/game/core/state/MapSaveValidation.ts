@@ -9,7 +9,8 @@ import {
     pointRoomId,
     type ExpeditionMap,
 } from '../content/ExpeditionMap';
-import { extractionRoomId, type ExtractionMap } from '../content/ExtractionMap';
+import { chestCounts, extractionRoomId, type ExtractionMap } from '../content/ExtractionMap';
+import { isFieldRelic, isRelicId, RELIC_CHEST_CHOICES } from '../content/ExpeditionRelics';
 
 import { isSuitScenario } from '../content/SuitExpedition';
 import { validEncounter } from '../content/SuitEnemies';
@@ -141,7 +142,7 @@ export function validateExtractionMap(
     integer(ext.battlesCompleted, 0, 1000, 'extraction battlesCompleted');
     flag(ext.bossDefeated, 'extraction bossDefeated');
     object(ext.map, 'extraction map definition');
-    requireValue(ext.map.version === 2, 'extraction map version');
+    requireValue([2, 3, 4].indexOf(ext.map.version) >= 0, 'extraction map version');
     integer(ext.map.seed, 0, 0xffffffff, 'extraction map seed');
     object(ext.map.config, 'extraction map config');
     integer(ext.map.config.totalNodes, 48, 72, 'extraction totalNodes');
@@ -154,6 +155,10 @@ export function validateExtractionMap(
     );
     integer(ext.map.config.extraRiftCount, 1, 2, 'extraction extraRiftCount');
     integer(ext.map.config.campfireBudget, 1, 8, 'extraction campfireBudget');
+    if (ext.map.version === 4) {
+        integer(ext.map.config.chestPercent, 0, 100, 'chest percentage');
+        integer(ext.map.config.relicChestPercent, 0, 100, 'relic chest percentage');
+    }
     integer(ext.map.bossDegree, 3, 4, 'extraction bossDegree');
     list(ext.map.sectors, 16, 'extraction sectors');
     list(ext.map.nodes, 80, 'extraction nodes');
@@ -184,6 +189,7 @@ export function validateExtractionMap(
         'monster',
         'elite',
         'chest',
+        'relicChest',
         'campfire',
         'unknown',
         'rift',
@@ -239,7 +245,7 @@ export function validateExtractionMap(
         ext.map.diameterNodeIds.every((id) => nodeIds.has(id)),
         'extraction diameterNodeIds refs'
     );
-    validateTree(ext.map);
+    validateGraph(ext.map);
     requireValue(nodeIds.has(ext.currentNodeId), 'extraction currentNodeId');
     list(ext.revealedSectors, 16, 'extraction revealedSectors');
     const revealed = new Set(ext.revealedSectors);
@@ -272,6 +278,7 @@ export function validateExtractionMap(
     );
     const { phase } = state;
     const inRoom = phase === 'battle' || phase === 'rewards' || phase === 'rest';
+    validateFieldRelics(state, ext, cleared);
     requireValue(
         inRoom ? ext.activeNode === ext.currentNodeId : ext.activeNode === null,
         'extraction activeNode'
@@ -287,6 +294,9 @@ export function validateExtractionMap(
     return {
         map: ext.map,
         stage: ext.stage,
+        ...(ext.foundRelics ? { foundRelics: {...ext.foundRelics} } : {}),
+        ...(ext.relicCountAtEntry !== undefined ? { relicCountAtEntry: ext.relicCountAtEntry } : {}),
+        ...(ext.relicOffer ? { relicOffer: ext.relicOffer.slice() } : {}),
         ...(ext.restAction ? { restAction: ext.restAction } : {}),
         currentNodeId: ext.currentNodeId,
         activeNode: ext.activeNode,
@@ -300,15 +310,104 @@ export function validateExtractionMap(
     };
 }
 
-/** Verify the saved graph itself. Regenerating by seed would make existing campaigns depend on a future generator. */
-function validateTree(map: ExtractionMap): void {
+function validateFieldRelics(
+    state: GameState,
+    ext: ExtractionMapProgress,
+    cleared: Set<string>
+): void {
+    const chests = ext.map.nodes.filter((n) => n.role === 'relicChest');
+    if (ext.map.version < 4)
+        requireValue(ext.relicCountAtEntry === undefined, 'legacy relic count');
+    if (ext.map.version === 2) {
+        requireValue(
+            !chests.length && ext.foundRelics === undefined && ext.relicOffer === undefined,
+            'legacy map relics'
+        );
+        return;
+    }
+    if (ext.map.version === 4) {
+        const counts = chestCounts(ext.map.config);
+        requireValue(
+            ext.map.nodes.filter((n) => n.role === 'chest').length === counts.chest,
+            'ordinary chest count'
+        );
+        requireValue(chests.length === counts.relicChest, 'relic chest count');
+    } else {
+        requireValue(chests.length === 1, 'legacy relic chest count');
+    }
+    const pending = chests.find((n) => n.id === ext.currentNodeId && !cleared.has(n.id));
+    requireValue((ext.relicOffer !== undefined) === !!pending, 'relic chest choice');
+    let collected = 0;
+    for (const chest of chests) {
+        const opened = cleared.has(chest.id);
+        requireValue(
+            chest.sectorId !== ext.map.startSectorId &&
+                ext.exploredNodeIds.indexOf(chest.id) >= 0 === (opened || chest === pending) &&
+                ext.claimedNormalNodeIds.indexOf(chest.id) >= 0 === opened,
+            'relic chest progress'
+        );
+        if (opened) collected++;
+    }
+    const previous = ext.relicCountAtEntry === undefined ? 0 : ext.relicCountAtEntry;
+    integer(
+        previous,
+        0,
+        Math.min(Number.MAX_SAFE_INTEGER, (ext.stage - 1) * 72),
+        'relics at entry'
+    );
+    const maxTotal = ext.map.version === 3 ? ext.stage - 1 + collected : previous + collected;
+    let total = 0;
+    if (ext.foundRelics !== undefined) {
+        object(ext.foundRelics, 'expedition relics');
+        for (const id of Object.keys(ext.foundRelics)) {
+            if (!isRelicId(id)) throw Error('存档中有未知的探索遗物。');
+            const count = ext.foundRelics[id]!;
+            integer(count, 1, isFieldRelic(id) ? maxTotal : 1, 'expedition relic count');
+            requireValue(id !== state.carriedRelic, 'duplicate carried relic');
+            total += count;
+        }
+    }
+    requireValue(
+        Number.isSafeInteger(total) &&
+            (ext.map.version === 3 ? total >= collected && total <= maxTotal : total === maxTotal),
+        'expedition relic total'
+    );
+    if (pending) {
+        const offer = ext.relicOffer!;
+        list(offer, RELIC_CHEST_CHOICES, 'relic offer');
+        requireValue(
+            state.phase === 'map' &&
+                ext.revealedSectors.indexOf(pending.sectorId) >= 0 &&
+                offer.length === RELIC_CHEST_CHOICES &&
+                new Set(offer).size === offer.length &&
+                offer.every(
+                    (id) =>
+                        isRelicId(id) &&
+                        id !== state.carriedRelic &&
+                        (isFieldRelic(id) || !ext.foundRelics?.[id])
+                ),
+            'relic offer contents'
+        );
+    }
+}
+
+/** Check the saved tree backbone independently of the newer inner links. Never regenerate old maps. */
+function validateGraph(map: ExtractionMap): void {
     const nodes = new Map(map.nodes.map((node) => [node.id, node] as const));
     const neighbors = new Map(map.nodes.map((node) => [node.id, new Set<string>()] as const));
+    const backbone = new Map(map.nodes.map(n=>[n.id,new Set<string>()] as const));
+    const middle = map.sectors.filter(s=>s.ring==='middle').sort((a,b)=>a.branchIndex-b.branchIndex);
+    const borders = new Set<string>();
+    const border = (a:string,b:string) => JSON.stringify([a,b].sort());
+    if (map.version >= 3) {
+        requireValue(middle.length===map.bossDegree && middle.every((s,i)=>s.branchIndex===i),'inner sector order');
+        middle.forEach((s,i)=>borders.add(border(s.id,middle[(i+1)%middle.length].id)));
+    }
     const membership = new Set<string>(),
         links = new Set<string>();
     requireValue(
-        nodes.size === map.config.totalNodes && map.edges.length === nodes.size - 1,
-        'extraction tree size'
+        nodes.size === map.config.totalNodes && map.edges.length === nodes.size - 1 + borders.size,
+        'extraction graph size'
     );
     for (const sector of map.sectors) {
         for (const id of sector.nodeIds) {
@@ -339,12 +438,20 @@ function validateTree(map: ExtractionMap): void {
             'extraction edge identity'
         );
         links.add(edge.id);
+        if (edge.innerLink !== undefined) {
+            requireValue(edge.innerLink === true && borders.delete(border(left,right)), 'inner passage');
+        } else {
+            requireValue(!(edge.crossSector && a.ring==='middle' && b.ring==='middle'), 'unmarked inner passage');
+            backbone.get(a.id)!.add(b.id);
+            backbone.get(b.id)!.add(a.id);
+        }
         neighbors.get(a.id)!.add(b.id);
         neighbors.get(b.id)!.add(a.id);
     }
+    requireValue(!borders.size, 'missing inner passage');
     const reachable = new Set([map.startNodeId]);
     // Set iteration includes nodes appended during this traversal.
-    for (const id of reachable) for (const next of neighbors.get(id)!) reachable.add(next);
+    for (const id of reachable) for (const next of backbone.get(id)!) reachable.add(next);
     requireValue(reachable.size === nodes.size, 'extraction reachability');
     const start = nodes.get(map.startNodeId)!,
         boss = nodes.get(map.bossNodeId)!;
@@ -364,9 +471,15 @@ function validateTree(map: ExtractionMap): void {
         endpoints.has(start.id) &&
             endpoints.has(map.mainRiftNodeId) &&
             new Set(path).size === path.length &&
-            path.every((id, i) => i === 0 || neighbors.get(path[i - 1])!.has(id)),
+            path.every((id, i) => i === 0 || backbone.get(path[i - 1])!.has(id)),
         'extraction diameter path'
     );
+}
+
+/** Before 2026-12-27 the snail and scout could spawn together, in this order only.
+ * A saved fight can resume even between their actions. Never add this to the encounter pool. */
+function isRetiredNormalPair(ids: readonly string[]): boolean {
+    return ids.length === 2 && ids[0] === 's01' && ids[1] === 's02';
 }
 
 function validateRoom(
@@ -384,7 +497,7 @@ function validateRoom(
             (battle.companions === undefined || Array.isArray(battle.companions)), 'map battle');
         const ids = [battle!.enemy, ...(battle!.companions ?? []).map(enemy => enemy.enemy)];
         const valid = isSuitScenario(scenario)
-            ? validEncounter(ids, elite, boss)
+            ? validEncounter(ids, elite, boss) || (!elite && !boss && isRetiredNormalPair(ids))
             : labyrinthRoomEncounters(roomId, elite, boss).some(group =>
                 group.length === ids.length && group.every((id, i) => ids[i] === id));
         requireValue(valid, 'active map battle');

@@ -1,3 +1,4 @@
+import { upgradeEncounters } from './encounter-data.mjs';
 import { upgradeWording } from './auto-links.mjs';
 import { work, ui, tables, request, changes, mutate, differences, copy } from './workshop.js';
 import { esc, icon, btn, note, modal, disabled } from './forms.js';
@@ -65,6 +66,8 @@ const fields = {
     boss: '首领',
     earlyThreshold: '前期场数',
     relics: '遗物',
+    relicChest: '遗物宝箱',
+    relicSheet: '宝箱图集',
     skills: '技能',
     tasks: '任务',
     entryTiers: '入场',
@@ -129,13 +132,14 @@ const fields = {
 function names() {
     const data = [work.base, work.data];
     return Object.fromEntries(
-        data.flatMap(({ cards, chapter, camp, encounters }) => [
+        data.flatMap(({ cards, chapter, camp, encounters, extraction }) => [
             ...cards.cards.map((c) => [c.id, c.name]),
             ...camp.skills.map((s) => [s.id, s.name]),
             ...[
                 encounters.enemies,
                 chapter.nodes,
                 camp.relics,
+                extraction.relicChest.items,
                 camp.entryTiers,
                 camp.tasks,
             ].flatMap((obj) => Object.entries(obj).map(([id, c]) => [id, c.title ?? c.name])),
@@ -262,7 +266,20 @@ export async function inspectDraft(input, title) {
         Object.keys(input).some((key) => !Object.hasOwn(tables, key))
     )
         throw new Error('请使用本工坊导出的数据表。');
+    const previousEncounters=upgradeEncounters(input,work.data);
     upgradeWording(input, work.data);
+    // A pre-chest draft cannot express temporary relics or their artwork bindings.
+    if ([2, 3].includes(input.extraction?.version) && input.extraction.config) {
+        if (input.extraction.version === 2 && !input.extraction.relicChest)
+            input.extraction.relicChest = copy(work.data.extraction.relicChest);
+        input.extraction.config.chestPercent ??= work.data.extraction.config.chestPercent;
+        input.extraction.config.relicChestPercent ??= work.data.extraction.config.relicChestPercent;
+        input.extraction.version = work.data.extraction.version;
+    }
+    if (input.artwork?.relicFrames) {
+        for (const id of Object.keys(work.data.extraction.relicChest.items))
+            input.artwork.relicFrames[id] ??= work.data.artwork.relicFrames[id];
+    }
     // Older drafts could move the card while aiming. Targeted faces now stay in their slots.
     if (input.motion?.cards) delete input.motion.cards.aimFollow;
     // Old exports have no weapon cadence/charging controls. Preserve these for matching weapons.
@@ -318,6 +335,8 @@ export async function inspectDraft(input, title) {
         'encounters.initialSteps',
         'encounters.weights',
         'extraction.placement',
+        'terrace.relicSheet',
+        'terrace.landmarks.size.relicChest',
         'extraction.legacy',
     ]) {
         const keys = path.split('.'),
@@ -343,6 +362,7 @@ export async function inspectDraft(input, title) {
     pending = { keys, data };
     modal(
         title,
+        (previousEncounters?note('旧版怪物仅迁移可用的属性、行动及编组编辑。旧能力参数与描述不再适用，保留新版机制。请核对差异后载入。'):'')+
         note('对比当前草稿与将要载入的内容。载入后仍可撤销。') + (diff || note('内容与草稿一致。')),
         btn('取消', 'review') +
             btn('载入草稿', 'apply-draft', 'check', '', 'primary', disabled(!diff)),
@@ -417,7 +437,9 @@ export function issueDestination(message) {
         (table === 'suit-traits' && key === 'traits')
     )
         return { page: 'bestiary', target: id };
-    if (table === 'suit-enemies') return { page: 'lineups', target: key };
+    if (table === 'suit-enemies' && key==='formations')return {page:'lineups',target:'pairs'};
+    if (table === 'suit-traits'&&key==='phaseTurns')return {page:'lineups',target:path};
+    if (table === 'suit-enemies') return { page: 'lineups', target: key==='deepHealthBonus'?path:key };
     if (table === 'suit-expedition') return { page: 'journey', target: path };
     if (Object.hasOwn(tables, table)) return { page: 'config', target: path };
     return null;

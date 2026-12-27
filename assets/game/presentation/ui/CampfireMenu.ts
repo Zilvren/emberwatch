@@ -1,19 +1,24 @@
 import { Label, Node } from 'cc';
 import type { GameCommand } from '../../application/GameSession';
 import type { GameReadModel } from '../../core/GameReadModel';
+import { phrases } from '../InterfaceText';
 import { ButtonAction } from './ButtonAction';
 import { CampfirePanel } from './CampfirePanel';
 import { campfireOptions, campfireSelection, type CampfirePage } from './CampfireMenuModel';
 
-/** Reuse the book and bedroll controls, leaving the supply bag and both exits untouched. */
+const say = phrases('CampfireMenu');
+
+/** Packing is independent. Only a confirmed rest or upgrade unlocks departure. */
 export class CampfireMenu {
     private readonly controls: Node;
     private readonly heal: ButtonAction;
     private readonly edit: ButtonAction;
+    private readonly done: ButtonAction;
+    private readonly healCaption: string;
     private readonly healNote: Label;
     private readonly editNote: Label;
     private readonly day: Label;
-    private readonly original: { heal: string; edit: string; note: string };
+    private readonly editHint: string;
     private panel?: CampfirePanel;
     private game?: GameReadModel;
     private page = 0;
@@ -28,6 +33,8 @@ export class CampfireMenu {
         const row = controls.getChildByName('Choices')!;
         this.heal = row.getChildByName('rest-heal')!.getComponent(ButtonAction)!;
         this.edit = row.getChildByName('rest-synthesis')!.getComponent(ButtonAction)!;
+        this.done = controls.getChildByName('rest-done')!.getComponent(ButtonAction)!;
+        this.healCaption = this.heal.caption!.string;
         this.healNote = this.heal.node
             .getChildByPath('ButtonSurface/Description')!
             .getComponent(Label)!;
@@ -35,11 +42,7 @@ export class CampfireMenu {
             .getChildByPath('ButtonSurface/Description')!
             .getComponent(Label)!;
         this.day = controls.getChildByPath('Heading/Day')!.getComponent(Label)!;
-        this.original = {
-            heal: this.heal.caption!.string,
-            edit: this.edit.caption!.string,
-            note: this.editNote.string,
-        };
+        this.editHint = this.editNote.string;
         controls.on(Node.EventType.SIZE_CHANGED, this.paint, this);
     }
 
@@ -50,7 +53,7 @@ export class CampfireMenu {
         return this.mode ? this.controls.getChildByName('CampfireMenu') : null;
     }
     cancel(): void {
-        this.act(this.mode === 'remove' || this.mode === 'upgrade' ? 'back' : 'cancel', '');
+        this.act(this.mode === 'upgrade' ? 'back' : 'cancel', '');
     }
 
     render(g: GameReadModel, overlayOpen: boolean): void {
@@ -59,9 +62,9 @@ export class CampfireMenu {
             if (this.game) {
                 this.close();
                 this.game = undefined;
-                this.heal.setText(this.original.heal);
-                this.edit.setText(this.original.edit);
-                this.editNote.string = this.original.note;
+                this.editNote.string = this.editHint;
+                this.heal.setText(this.healCaption);
+                this.done.setEnabled(true);
                 this.heal.setEnabled(true);
                 this.edit.setEnabled(true);
             }
@@ -69,16 +72,14 @@ export class CampfireMenu {
         }
         this.game = g;
         this.day.string = options.status;
-        this.heal.setText('恢复');
-        this.edit.setText('整理牌组');
+        this.done.setEnabled(options.canLeave);
+        this.heal.setText(options.restOnly && !options.used ? say('restTitle') : this.healCaption);
         this.heal.setEnabled(options.canHeal);
         this.edit.setEnabled(options.canEdit);
-        this.healNote.string = options.used
-            ? '本处营火已用'
-            : options.heal
-              ? '恢复 ' + options.heal + ' 点血量'
-              : '血量已满';
-        this.editNote.string = options.used ? '本处营火已用' : '升级或移除一张牌';
+        // GameRenderer supplies the actual recovery preview until the action is spent.
+        if (options.used) this.healNote.string = options.spent;
+        else if (options.restOnly) this.healNote.string = say('restHint');
+        this.editNote.string = options.spent || (options.canEdit ? this.editHint : say('maxDeck'));
         if (overlayOpen || options.used) this.close();
         else this.paint();
     }
@@ -117,7 +118,6 @@ export class CampfireMenu {
         if (!g || !this.mode) return;
         const options = campfireOptions(g);
         if (!options || options.used || id === 'cancel') return this.close();
-        const selected = campfireSelection(g, this.selected);
         switch (id) {
             case 'previous':
                 this.page--;
@@ -128,14 +128,10 @@ export class CampfireMenu {
             case 'card':
                 if (!options.deck.some((c) => c.id === payload)) return;
                 this.selected = payload;
-                this.mode = g.profession === 'warrior' && !campfireSelection(g, payload)?.after ? 'remove' : 'upgrade';
+                this.mode = 'upgrade';
                 break;
             case 'back':
-                this.mode = this.mode === 'remove' && (g.profession !== 'warrior' || selected?.after) ? 'upgrade' : 'deck';
-                break;
-            case 'remove':
-                if (!selected || selected.removeBlocked) return;
-                this.mode = 'remove';
+                this.mode = 'deck';
                 break;
             case 'confirm': {
                 if (this.mode === 'deck') return;
@@ -144,12 +140,8 @@ export class CampfireMenu {
                     if (!options.canHeal) return;
                     command = { type: 'rest' };
                 } else {
-                    if (
-                        !selected ||
-                        (this.mode === 'upgrade' ? selected.upgradeBlocked : selected.removeBlocked)
-                    )
-                        return;
-                    command = { type: 'campfire', action: this.mode, id: this.selected };
+                    if (!campfireSelection(g, this.selected)) return;
+                    command = { type: 'campfire', action: 'upgrade', id: this.selected };
                 }
                 // Release the input gate before the command synchronously re-renders the room.
                 this.close();

@@ -137,6 +137,10 @@ export class GamepadNavigation {
             root = root.getComponentInChildren(InventoryGrid)?.reader ?? root;
             this.scope = 'reader';
         }
+        if (this.scope === 'map' && h.game.extractionMap?.relicOffer) {
+            this.scope = 'relic-chest';
+            root = root.getChildByName('RelicChestPanel')!;
+        }
         if (this.scope === 'map') this.map = root.getComponentInChildren(ParchmentOnionMap);
         if (this.map?.showingLegend) this.scope = 'legend';
         else if (this.map && ui.selectedGateEdgeId) this.scope = 'gate';
@@ -194,13 +198,19 @@ export class GamepadNavigation {
                 continue;
             this.targets.push(t);
         }
-        const info = (node?: Node) => {
-            if (node?.activeInHierarchy) this.targets.push({ node, id: node.name, readOnly: true });
+        const info = (node?: Node, id = node?.name) => {
+            if (id && node?.activeInHierarchy) this.targets.push({ node, id, readOnly: true });
         };
         if (this.scope === 'battle') {
             for (const intent of root.getComponentsInChildren(EnemyIntent))
                 if (intent.enabledInHierarchy) info(intent.node);
             for (const slot of root.getChildByName('BattleRelicBar')?.children ?? []) info(slot);
+            for (const meter of ['PlayerVitals', 'EnemyVitals', 'EnemyVitals-1']) {
+                for (const item of root.getChildByName(meter)?.children ?? []) {
+                    if (item.name === 'ArmorShield' || item.name.startsWith('EffectSlot'))
+                        info(item, meter + '/' + item.name);
+                }
+            }
         }
         if (this.scope === 'entry') info(root.getComponentInChildren(EntrySelection)?.relicIcon);
     }
@@ -226,6 +236,7 @@ export class GamepadNavigation {
                 'rewards',
                 'target',
                 'campfire',
+                'relic-chest',
                 'drop',
             ].indexOf(this.scope) < 0
         )
@@ -253,6 +264,8 @@ export class GamepadNavigation {
                 return list.find(isRoute) ?? byId('map-extract-camp');
             case 'gate':
                 return list.find((t) => t.id.startsWith('gate-breach-'));
+            case 'relic-chest':
+                return byId('relic-select');
             case 'rewards':
                 return list.find((t) => t.id.startsWith('reward-select-'));
             case 'battle': {
@@ -403,6 +416,7 @@ export class GamepadNavigation {
         else if (t.id === 'camp-class-' + this.host.ui.selectedProfession)
             this.refresh('camp-class-confirm');
         else if (t.id.startsWith('entry-tier-')) this.refresh('entry-confirm');
+        else if (t.id === 'relic-select') this.refresh('relic-claim');
     }
 
     private back(): void {

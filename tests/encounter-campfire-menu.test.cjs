@@ -36,8 +36,9 @@ test('a V2 campfire offers only actual missing health and cannot consume a full-
     assert.equal(menu.canHeal, false);
     assert.equal(menu.heal, 0);
     assert.equal(menu.canEdit, true);
-    assert.ok(game.rest().ok);
+    assert.equal(game.rest().ok, false);
     assert.equal(game.extractionMap.restAction, undefined);
+    assert.equal(game.finishRest().ok, false);
     game.health -= 3;
     assert.equal(campfireOptions(game).heal, 3);
     game.health = 1;
@@ -68,8 +69,7 @@ test('upgrade previews keep like-named copies separate, never showing supply car
     assert.equal(selection.before.suit, selection.after.suit);
     assert.equal(selection.before.name, '打击');
     assert.ok(selection.after.damage > selection.before.damage);
-    assert.equal(selection.copies, 5);
-    assert.equal(selection.upgradeBlocked, '');
+    assert.equal(campfireOptions(g).canLeave, false);
     assert.equal(campfireSelection(g, 'stock'), undefined);
     assert.equal(campfireSelection(g, 'stale'), undefined);
     assert.deepEqual(g.exportState(), before);
@@ -78,22 +78,52 @@ test('upgrade previews keep like-named copies separate, never showing supply car
     assert.equal(pair[0].kind, selection.before.id);
     assert.equal(campfireOptions(g).used, 'upgrade');
     assert.equal(campfireOptions(g).canEdit, false);
-    assert.ok(campfireSelection(g, pair[1].id).removeBlocked);
+    assert.equal(campfireSelection(g, pair[1].id), undefined);
+    assert.equal(campfireOptions(g).deck.length, 11);
 });
 
-test('removal previews respect the last affordable non-exhausting attack, and extracting remains available', () => {
+test('a fire cannot be skipped, used for removal or consumed by previewing an upgrade', () => {
     const g = atFire();
-    const attack = g.cards.find((card) => suitCard(card.kind).type === 'attack');
-    const guard = g.cards.find((card) => suitCard(card.kind).type === 'skill');
+    const attack = g.cards.find(card => suitCard(card.kind).type === 'attack');
+    const guard = g.cards.find(card => suitCard(card.kind).type === 'skill');
     g.cards = [attack, guard];
-    assert.match(campfireSelection(g, attack.id).removeBlocked, /攻击牌/);
-    assert.equal(campfireSelection(g, guard.id).removeBlocked, '');
-    assert.ok(g.useCampfire('remove', guard.id).ok);
-    assert.equal(campfireOptions(g).used, 'remove');
-    assert.equal(campfireOptions(g).deck.length, 1);
-    assert.ok(g.extractAtRest().ok);
-    assert.equal(g.phase, 'shelter');
-    assert.equal(g.day, 2);
+    const before = g.exportState();
+    assert.equal(campfireOptions(g).canLeave, false);
+    assert.ok(campfireSelection(g, guard.id).after);
+    assert.equal(g.useCampfire('remove', guard.id).ok, false);
+    assert.equal(g.discardCard(guard.id).ok, false);
+    assert.equal(g.useCampfire('upgrade', 'missing').ok, false);
+    assert.equal(g.chooseMapExit('camp').ok, false);
+    assert.equal(g.finishRest().ok, false);
+    assert.deepEqual(g.exportState(), before);
+    assert.ok(g.useCampfire('upgrade', guard.id).ok);
+    assert.equal(campfireOptions(g).canLeave, true);
+    assert.equal(campfireOptions(g).used, 'upgrade');
+    assert.equal(g.cards.length, 2);
+    assert.equal(g.useCampfire('upgrade', attack.id).ok, false);
+    assert.ok(g.finishRest().ok);
+    assert.equal(g.phase, 'map');
+    assert.equal(g.day, 1);
+    assert.equal(g.canChooseMapExit, false);
+    assert.equal(g.chooseMapExit('camp').ok, false);
+});
+
+test('only an exhausted full-health deck can spend a fire on a plain rest', () => {
+    const g = atFire();
+    g.cards = g.cards.filter(card => card.kind === 'suit_b1');
+    for (const card of g.cards) card.kind = 'suit_b1_plus';
+    const deck = structuredClone(g.cards);
+    assert.equal(campfireOptions(g).restOnly, true);
+    assert.equal(campfireOptions(g).canEdit, false);
+    assert.equal(campfireOptions(g).canHeal, true);
+    assert.equal(g.useCampfire('upgrade', deck[0].id).ok, false);
+    assert.equal(g.finishRest().ok, false);
+    assert.ok(g.rest().ok);
+    assert.equal(g.health, g.maxHealth);
+    assert.deepEqual(g.cards, deck);
+    assert.equal(g.rest().ok, false);
+    assert.ok(g.finishRest().ok);
+    assert.equal(g.phase, 'map');
 });
 
 test('campfire card pages and comparison columns fit the native controls from narrow to wide', () => {
@@ -166,7 +196,10 @@ test('rest buttons and selectable cards use existing native templates', () => {
     const controls = child(screen[1], 'RestControls');
     const choices = child(controls, 'Choices');
     assert.ok(child(child(controls, 'Heading'), 'Day'));
-    for (const id of ['rest-heal', 'rest-synthesis', 'rest-bag', 'rest-extract', 'rest-done']) {
+    assert.deepEqual(choices._children.map(ref => screen[ref.__id__]._name),
+        ['rest-heal', 'rest-synthesis', 'rest-bag']);
+    assert.ok(!screen.some(c => c.actionId === 'rest-extract' || c.key === 'rest/extraction'));
+    for (const id of ['rest-heal', 'rest-synthesis', 'rest-bag', 'rest-done']) {
         const node = child(id === 'rest-done' ? controls : choices, id);
         const components = node._components.map((c) => screen[c.__id__]);
         assert.ok(

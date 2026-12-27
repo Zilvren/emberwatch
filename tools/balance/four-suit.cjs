@@ -8,7 +8,7 @@ const { FOUR_SUIT_SCENARIO } = core('content/GameScenario');
 const { suitCard, upgradedKind } = core('content/SuitCards');
 const { SUIT_ENEMIES } = core('content/SuitEnemies');
 const { battleEnemies, intentDamage } = core('queries/BattleQueries');
-const { encounterCardHint } = core('queries/EncounterQueries');
+const { monsterTurn } = core('queries/EncounterPlan');
 const { adjacentEdges, otherEndpoint } = core('content/ExtractionMap');
 
 function checked(result) {
@@ -102,9 +102,13 @@ function decide(g, style, cardInfo = suitCard, pilotTurnBudget = 45) {
         const turnDie = ['B4', '37', '38', '42', '43', '57'].includes(d.code) ? 1.8 : 0;
         const power = d.type === 'power' && hp > 25 ? (b.turn < 4 ? 8 : 4) : 0;
         // The careful pilot sees the same immediate danger labels as a player. No hidden draw order.
-        const hint = style === 'careful' ? encounterCardHint(b, c) : '';
-        const exposure = hint.match(/(?:敌攻|撞闩)\s*\+(\d+)/);
-        const risk = exposure ? Number(exposure[1]) * 1.5 : hint === '绊手' ? 2.5 : 0;
+        const s=b.encounter, cue=s?.version===2?s.cue:null;
+        let benefit=0;
+        if(style==='careful'&&cue&&!cue.done){
+            if((s.kind==='e04'&&cue.edge!==c.id)||(s.kind==='e01'&&p.block>0)||
+                (s.kind==='b12'&&cue.index===1&&d.type!=='joker'&&cue.firstAttack!==(d.type==='attack')))
+                benefit=Math.min(danger,monsterTurn(b,s).offered)*defense;
+        }
         const value =
             (attack +
                 guard +
@@ -117,8 +121,7 @@ function decide(g, style, cardInfo = suitCard, pilotTurnBudget = 45) {
                 (d.code === '18' ? b.suit.history.length * 7 : 0) +
                 (d.code === '72' && b.draw.length ? 20 : 0)) /
                 Math.max(0.45, p.cost) +
-            (canFinish ? 100 : 0) -
-            risk;
+            (canFinish ? 100 : 0) + benefit;
         if (value > score) {
             score = value;
             chosen = ['play', c.id, p.target ? slot : undefined];
@@ -231,6 +234,8 @@ function expedition(
         if (!g.extractionMap.revealedSectors.includes(target.sectorId))
             invoke('breachGate', edge.id);
         invoke('enterNode', next);
+        const offer = g.extractionMap?.relicOffer;
+        if (offer) invoke('chooseRelic', offer[0]);
         if (next === map.bossNodeId && destination === 'boss') invoke('challengeBoss');
         if (g.phase === 'battle') battles.push(fight(g, style, invoke));
         if (g.phase === 'failure') break;

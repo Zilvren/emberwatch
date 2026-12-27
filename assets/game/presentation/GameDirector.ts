@@ -32,8 +32,10 @@ import {
 import { GameCommand, GameSession } from '../application/GameSession';
 import { loadGameContent } from '../infrastructure/GameContentLoader';
 import type { GameReadModel } from '../core/GameReadModel';
-import { battleEnemies, intentDamage } from '../core/queries/BattleQueries';
-import { suitIncomingDamage } from '../core/queries/SuitQueries';
+import { battleEnemies } from '../core/queries/BattleQueries';
+import { HERO, planVitalHits, VitalTimeline, type VitalHit } from './effects/VitalTimeline';
+import { DamageNumbers } from './effects/DamageNumbers';
+import { StrikeFlash } from './effects/StrikeFlash';
 import type { CardKind } from '../core/content/CardCatalog';
 import { ActorPresentation } from './actors/ActorPresentation';
 import { GameAudio } from './audio/GameAudio';
@@ -50,6 +52,8 @@ import { DeckStackGraphic } from './primitives/DeckStackGraphic';
 import { GameRenderer } from './GameRenderer';
 import { PlayerControls } from './ui/PlayerControls';
 import { GamepadNavigation } from './ui/GamepadNavigation';
+import { RelicChestPanel } from './ui/RelicChestPanel';
+import { BattleControls } from './ui/BattleControls';
 import { MapPointPresentation } from './map/MapPointPresentation';
 import { ButtonAction } from './ui/ButtonAction';
 import { StatusBar } from './ui/StatusBar';
@@ -73,7 +77,6 @@ import campArt from '../../config/presentation/camp-presentation.json';
 import { fitRestSite } from './ui/RestSiteLayout';
 import { SupplyBagPanel } from './cards/SupplyBagPanel';
 import { RecipePanel } from './ui/RecipePanel';
-import { ringImpact } from './effects/TideResonance';
 import { prepareExpeditionArt } from './ExpeditionArt';
 import { prepareSurfaceLight } from './actors/ShoulderLighting';
 import { FOUR_SUIT_SCENARIO } from '../core/content/GameScenario';
@@ -107,6 +110,7 @@ export class GameDirector extends Component {
     private renderer!: GameRenderer;
     private campLayout!: GateCampLayout;
     private mapBar?: ExpeditionBar;
+    private relicChest?: RelicChestPanel;
     private compass?: SuitConsole;
     private campfire?: CampfireMenu;
     private router!: UiActionRouter;
@@ -116,8 +120,17 @@ export class GameDirector extends Component {
     private cardTooltip?: CardHoverTooltip;
     private targetArrow?: CardTargetArrowLayer;
     private resolveShowcase?: CardResolveShowcase;
+    private readonly vitalTimeline = new VitalTimeline();
+    private readonly damageNumbers = new DamageNumbers();
+    private readonly strikeFlash = new StrikeFlash();
     private pendingPlayImpact: (() => void) | null = null;
-    private dragAimActive = false;
+    private draggingTarget = false;
+    private get dragAimActive(): boolean { return this.draggingTarget; }
+    private set dragAimActive(active: boolean) {
+        if (active === this.draggingTarget) return;
+        this.draggingTarget = active;
+        this.renderer?.setAiming(active);
+    }
     private lastPointerUI = new Vec2(720, 450);
     private get hero(): ActorPresentation | null {
         return this.renderer?.hero ?? null;
@@ -134,7 +147,8 @@ export class GameDirector extends Component {
         this.renderer.render(restoring);
         this.campLayout.render(this.game, !!this.ui.overlay);
         this.campfire?.render(this.game, !!this.ui.overlay);
-        this.mapBar?.render(this.game, !!this.ui.overlay);
+        this.mapBar?.render(this.game, !!this.ui.overlay || !!this.game.extractionMap?.relicOffer);
+        this.relicChest?.render(this.game, this.ui.selectedChestRelic);
         this.compass?.render(this.game, this.ui.busy || !!this.ui.overlay);
         if (this.compass?.blocked) {
             this.hand?.setLocked(true);
@@ -151,6 +165,10 @@ export class GameDirector extends Component {
             this.dragAimActive = false;
             this.targetArrow?.hide();
             this.pendingPlayImpact = null;
+            this.vitalTimeline.clear();
+            this.damageNumbers.clear();
+            this.strikeFlash.clear();
+            if (previousScreen === this.scene.screens.battle) this.renderer.resetVitals();
             this.resolveShowcase?.abort();
             for (const effect of this.effectsRoot?.children ?? []) {
                 Tween.stopAllByTarget(effect);
@@ -204,7 +222,6 @@ export class GameDirector extends Component {
     })
     popupRoots: Node[] = [];
     @property(Prefab) floatTemplate: Prefab | null = null;
-    @property(Prefab) attackTemplate: Prefab | null = null;
     @property(Prefab) healTemplate: Prefab | null = null;
     @property(SpriteFrame) labyrinthPaper: SpriteFrame | null = null;
     @property(JsonAsset) interfaceTheme: JsonAsset | null = null;
@@ -219,6 +236,7 @@ export class GameDirector extends Component {
     private motionQuery: MediaQueryList | null = null;
     private motionChanged = (event: MediaQueryListEvent) => {
         this.ui.reduced = event.matches;
+        if (event.matches) this.strikeFlash.clear();
         if (!this.renderer) return;
         this.syncActorMotionPreference();
         // A hit may already advance the rules phase while its animation finishes.
@@ -345,6 +363,8 @@ export class GameDirector extends Component {
         this.compass = new SuitConsole(this.scene.screens.battle,
             id => this.resolveSuit(id), () => this.refresh());
         this.campfire = new CampfireMenu(this.scene.screens.rest, command => this.act(command));
+        this.relicChest = new RelicChestPanel(this.scene.screens.map,
+            this.scene.screens.battle.getComponent(BattleControls)!.relicAtlas);
         this.gamepad = new GamepadNavigation({
             root: this.node, scene: this.scene, ui: this.ui, game: this.game,
             hand: this.hand, compass: this.compass, campfire: this.campfire,
@@ -389,6 +409,9 @@ export class GameDirector extends Component {
         this.cardTooltip?.dispose();
         this.targetArrow?.dispose();
         this.pendingPlayImpact = null;
+        this.vitalTimeline.clear();
+        this.damageNumbers.clear();
+        this.strikeFlash.clear();
         this.resolveShowcase?.dispose();
         this.motionQuery?.removeEventListener('change', this.motionChanged);
         this.defeatTween?.stop();
@@ -409,6 +432,7 @@ export class GameDirector extends Component {
         const cover = Math.max(width / 1440, height / 900), content = Math.min(width / 1320, height / 790);
         this.campLayout.fit(width, height, unitsPerPixel);
         this.mapBar?.fit(width, height);
+        this.relicChest?.fit(width,height);
         fitRestSite(this.scene.screens.rest, width, height);
         this.scene.popups['supply-bag'].getComponentInChildren(SupplyBagPanel)!.fitWindow(width, height);
         this.scene.popups.recipes?.getComponentInChildren(RecipePanel)?.fitWindow(width, height);
@@ -429,7 +453,7 @@ export class GameDirector extends Component {
         }
         if (this.ui.campPage && this.ui.campPage !== 'camp-journal' && !this.ui.overlay)
             this.renderer.render();
-        const frame = battleWindowLayout(width, height);
+        const frame = battleWindowLayout(width, height, height / unitsPerPixel);
         this.renderer.fitEncounterWindow(frame);
         this.compass?.fit(frame.width, frame.height);
         const hud = this.scene.hud.getComponent(UITransform)!;
@@ -450,7 +474,7 @@ export class GameDirector extends Component {
             this.game.phase === 'battle' ? belowHud : 345;
         this.toastRoot?.setPosition(0, y);
         if (
-            (this.ui.overlay === 'map' || (this.game?.phase === 'battle' && !this.ui.overlay)) &&
+            (this.ui.overlay === 'map' || this.game?.extractionMap?.relicOffer || (this.game?.phase === 'battle' && !this.ui.overlay)) &&
             this.toastRoot &&
             !this.session?.saveWarning
         )
@@ -459,6 +483,13 @@ export class GameDirector extends Component {
     update(dt: number): void {
         if (!this.renderer) return;
         this.renderer.breeze.update(dt, this.ui.reduced);
+        if (this.renderer.activeScreen === this.scene.screens.battle) {
+            const elapsed = this.ui.reduced ? Infinity : dt;
+            this.renderer.tickVitals(elapsed);
+            this.strikeFlash.tick(elapsed);
+            this.vitalTimeline.advance(elapsed);
+            this.damageNumbers.update(dt, this.ui.reduced);
+        }
         const previousPhase = this.game.phase;
         if (!this.ui.busy) this.session.advanceTime(dt);
         if (previousPhase === 'map' && this.game.phase === 'shelter')
@@ -504,6 +535,10 @@ export class GameDirector extends Component {
         this.dragAimActive = false;
         this.targetArrow?.hide();
         this.pendingPlayImpact = null;
+        this.vitalTimeline.clear();
+        this.damageNumbers.clear();
+        this.strikeFlash.clear();
+        this.renderer.resetVitals();
         this.resolveShowcase?.abort();
         this.audio.labyrinth.update(this.game, false);
         if (this.ui.overlay === 'recipes') this.session.execute({ type: 'close-recipes' });
@@ -619,6 +654,7 @@ export class GameDirector extends Component {
             ? card.tooltipAnchor.getComponent(UITransform)?.getBoundingBoxToWorld()
             : null;
         if (!card || !anchor) {
+            this.hand?.previewTarget('', undefined);
             this.targetArrow?.hide();
             return;
         }
@@ -667,35 +703,78 @@ export class GameDirector extends Component {
         const hit = this.pendingPlayImpact;
         this.pendingPlayImpact = null;
         hit?.();
+        this.vitalTimeline.finish();
     }
     private resolveSuit(id: string): void {
         const b = this.game.battle;
         if (!activeEffects(b)?.choice || this.ui.busy || this.ui.overlay) return;
+        this.flushPendingPlayImpact();
         const result = this.session.execute({ type: 'resolve-combat-choice', id });
         if (!result.ok) this.message(result.message);
         else {
             this.audio.play('tap');
             this.message(this.session.saveWarning);
-            this.showAdditionalHits(-1);
+            this.playHits(this.prepareHits());
         }
         this.refresh();
     }
-    private showAdditionalHits(primary: number): void {
-        const damage = new Map<number, number>();
-        let lost = 0;
-        for (const event of this.game.lastCombatEvents) {
-            if (event.type === 'damage-enemy' && event.enemySlot !== primary)
-                damage.set(event.enemySlot, (damage.get(event.enemySlot) ?? 0) + event.amount);
-            if (event.type === 'enemy-attack') lost += event.hpLoss;
+    /** The rules have already settled. Delay only the affected meters until the actor makes contact. */
+    private prepareHits(): VitalHit[] {
+        this.vitalTimeline.finish();
+        const hits = planVitalHits(this.game.lastCombatEvents, motion.vitals);
+        for (const hit of hits) {
+            if (!hit.index) this.renderer.combatMeter(hit.slot)?.hold();
         }
-        if (lost) this.effect('attack', this.hero, '−' + lost);
-        for (const [slot, amount] of damage) {
-            const actor = this.renderer.opponents[slot];
-            if (!actor || !amount) continue;
-            const alive = this.game.battle && battleEnemies(this.game.battle)[slot]?.hp;
-            actor.playAction(alive ? 'hurt' : 'death', this.ui.reduced);
-            this.effect('attack', actor, '−' + amount);
-        }
+        return hits;
+    }
+    private playHits(hits: readonly VitalHit[], done?: () => void): void {
+        let pending = 1;
+        const complete = () => { if (--pending === 0) done?.(); };
+        const heroHurt = hits.some(hit => hit.slot === HERO && hit.loss > 0);
+        this.vitalTimeline.start(hits, hit => {
+            const player = hit.slot === HERO;
+            const actor = player ? this.hero : this.renderer.opponents[hit.slot];
+            const meter = this.renderer.combatMeter(hit.slot);
+            if (!this.ui.reduced && hit.uses) {
+                for (const use of hit.uses) this.renderer.combatMeter(use.slot)?.triggerStatus(use.icon);
+            }
+            meter?.impact(hit, this.ui.reduced);
+            if (!actor || !actor.node.isValid) return;
+            if (!this.ui.reduced && !player && hit.loss > 0 && hit.sourceCardKind &&
+                suitCard(hit.sourceCardKind)?.code === 'B1') {
+                const layer = this.dragLayer ?? this.effectsRoot;
+                const body = actor.node.getComponent(UITransform);
+                if (layer && body && actor.node.activeInHierarchy) {
+                    this.strikeFlash.hit(layer, (actor.impactAnchor ?? actor.node).worldPosition, body, hit.slot);
+                }
+            }
+            const last = hit.index === hit.count - 1;
+            if (this.ui.reduced && !last) return;
+            const loss = this.ui.reduced ? hits.reduce((sum,item) => item.slot === hit.slot ? sum + item.loss : sum,0) : hit.loss;
+            const dead = hit.hp === 0;
+            // Counters occur inside the enemy's attack. Its completion still owns the death animation.
+            if (!hit.counter && (loss > 0 || (!player && hit.absorbed))) {
+                if (dead || (player && last && done)) {
+                    pending++;
+                    actor.playAction(dead ? 'death' : 'hurt', this.ui.reduced, undefined, () => {
+                        if (dead && actor.node.isValid && !player) {
+                            meter?.dismissDefeated();
+                            actor.node.active = false;
+                        }
+                        complete();
+                    });
+                } else actor.playAction('hurt', this.ui.reduced);
+            }
+            if (player && !loss) {
+                if (!heroHurt && last) this.effect('text', actor, say('blocked'), hit);
+                return;
+            }
+            const caption = loss > 0 ? say('hitLoss', loss) : say('armorStops', hit.absorbed);
+            if (loss || hit.absorbed) {
+                const visibleHit = loss === hit.loss ? hit : { ...hit, loss };
+                this.effect(loss ? 'attack' : 'text', actor, caption, visibleHit);
+            }
+        }, complete, this.ui.reduced);
     }
     private playCard(id: string, targetSlot?: number): void {
         const g = this.game,
@@ -721,8 +800,7 @@ export class GameDirector extends Component {
         this.dragAimActive = false;
         this.targetArrow?.hide();
 
-        const oldHp = victim.hp,
-            oldHealth = g.health,
+        const oldHealth = g.health,
             run = g.run;
         const cardKind = card.kind;
         const suitDefinition = suitCard(cardKind);
@@ -758,23 +836,17 @@ export class GameDirector extends Component {
         }
 
         const events = g.lastCombatEvents;
-        let eventDamage = 0;
-        let eventArmorBlocked = 0;
+        const hits = this.prepareHits();
         let eventHeal = 0;
         let drew = false;
         let equipped = false;
         let disposed: 'discard' | 'equipped' | 'exhausted' = 'discard';
         for (const item of events) {
-            if (item.type === 'damage-enemy' && item.enemySlot === slot) {
-                eventDamage += item.amount;
-                eventArmorBlocked += item.armorBlocked ?? 0;
-            } else if (item.type === 'heal-player') eventHeal += item.amount;
+            if (item.type === 'heal-player') eventHeal += item.amount;
             else if (item.type === 'draw-cards' && item.drawn > 0) drew = true;
             else if (item.type === 'equip-weapon') equipped = true;
             else if (item.type === 'card-disposed') disposed = item.destination;
         }
-        if (activeEffects(b)) this.showAdditionalHits(slot);
-        const dealt = eventDamage || Math.max(0, oldHp - victim.hp);
         const healed = eventHeal || Math.max(0, g.health - oldHealth);
         const battleEnded = g.phase !== 'battle';
         const choiceOpened = !!(g.battle?.cardChoice || activeEffects(g.battle)?.choice);
@@ -817,11 +889,8 @@ export class GameDirector extends Component {
             }
             const fireDeath = () => {
                 if (g.run !== run || !this.isValid) return;
-                if (isAttack || dealt > 0) {
-                    pending++;
-                    actor.playAction('death', this.ui.reduced, undefined, finishVictory);
-                    this.effect('attack', actor, `−${dealt}`);
-                }
+                pending++;
+                this.playHits(hits, finishVictory);
             };
             if (this.hero) {
                 this.hero.playAction(isAttack ? 'attack' : 'prepare', this.ui.reduced, fireDeath, finishVictory);
@@ -834,6 +903,7 @@ export class GameDirector extends Component {
 
         // Post-play choice modal opened: clear showcase so the 3-card choice screen is unobstructed.
         if (choiceOpened) {
+            this.playHits(hits);
             this.resolveShowcase?.abort();
             this.hand?.endResolving(id);
             this.refresh();
@@ -862,41 +932,13 @@ export class GameDirector extends Component {
             this.hand?.endResolving(id);
         }
 
-        const killedThisEnemy = victim.hp === 0;
         const fireVisualHit = () => {
             if (g.run !== run || !this.isValid) return;
-            if (isAttack || dealt > 0 || eventArmorBlocked > 0) {
-                actor.playAction(
-                    killedThisEnemy ? 'death' : 'hurt',
-                    this.ui.reduced,
-                    undefined,
-                    killedThisEnemy
-                        ? () => {
-                              if (this.isValid && actor.node?.isValid && victim.hp === 0) {
-                                  actor.node.active = false;
-                              }
-                          }
-                        : undefined
-                );
-                const hitText =
-                    eventArmorBlocked > 0 && dealt === 0
-                        ? `护甲抵挡 ${eventArmorBlocked}`
-                        : eventArmorBlocked > 0 && dealt > 0
-                          ? `破甲 −${dealt}`
-                          : `−${dealt}`;
-                this.effect(dealt > 0 ? 'attack' : 'text', actor, hitText);
-            }
+            this.playHits(hits);
             if (healed > 0) this.effect('heal', this.hero, say('healAmount', healed));
             else if (equipped) this.effect('text', this.hero, say('weaponReady'));
             else if (!isAttack && drew) this.effect('text', this.hero, say('draw'));
         };
-
-        if (killedThisEnemy) {
-            fireVisualHit();
-            this.refresh();
-            if (this.hero) this.hero.playAction(isAttack ? 'attack' : 'prepare', this.ui.reduced);
-            return;
-        }
 
         this.refresh();
         if (this.hero) {
@@ -931,7 +973,6 @@ export class GameDirector extends Component {
                 actor = this.renderer.opponents[slot],
                 turn = battle.turn;
             const attacking = member.intent === 'attack',
-                damage = Math.max(0, (activeEffects(battle)?suitIncomingDamage(activeEffects(battle)!,member):intentDamage(member)) - battle.block),
                 oldHp = member.hp;
             this.audio.play(attacking ? 'enemy' : 'block');
             let pending = 1;
@@ -954,28 +995,9 @@ export class GameDirector extends Component {
                 if (!result.ok) return;
                 const turnEvents = g.lastCombatEvents;
                 if (attacking) {
-                    let hpLoss = 0, hits = 0;
-                    for (const event of turnEvents) {
-                        if (event.type === 'enemy-attack' && event.enemySlot === slot) {
-                            hpLoss += event.hpLoss;
-                            hits += event.hits ?? 1;
-                        }
-                    }
-                    if (!hits) hpLoss = damage;
-                    if (hpLoss && this.hero) {
-                        pending++;
-                        this.hero.playAction(
-                            g.phase === 'failure' ? 'death' : 'hurt',
-                            this.ui.reduced,
-                            undefined,
-                            complete
-                        );
-                    }
-                    this.effect(
-                        hpLoss ? 'attack' : 'text',
-                        this.hero,
-                        hpLoss ? (hits > 1 ? `−${hpLoss} (${hits}段)` : `−${hpLoss}`) : say('blocked')
-                    );
+                    const hits = this.prepareHits();
+                    pending++;
+                    this.playHits(hits, complete);
                 } else {
                     const prepEv = turnEvents.find(
                         (item) => item.type === 'enemy-prepare-action' && item.enemySlot === slot
@@ -988,7 +1010,6 @@ export class GameDirector extends Component {
                 }
                 const counterDamage = oldHp - member.hp;
                 counterKill = counterDamage > 0 && member.hp === 0 && g.phase !== 'failure';
-                if (counterDamage > 0) this.effect('attack', actor, `−${counterDamage}`);
                 this.message(result.message);
             };
             if (actor)
@@ -1023,34 +1044,28 @@ export class GameDirector extends Component {
     private effect(
         kind: 'attack' | 'heal' | 'text',
         actor: ActorPresentation | null,
-        text: string
+        text: string,
+        hit?: VitalHit
     ): void {
         if (kind === 'attack')
             this.renderer.activeScreen
                 ?.getChildByName('World')
                 ?.getComponent(SceneAtmosphere)
                 ?.impact(this.ui.reduced);
-        const template =
-            kind === 'attack'
-                ? this.attackTemplate
-                : kind === 'heal'
-                  ? this.healTemplate
-                  : null;
-        if (!actor || !this.effectsRoot || !this.floatTemplate || (kind !== 'text' && !template)) return;
+        if (!actor || !this.effectsRoot || !this.floatTemplate) return;
         const anchor = actor.impactAnchor ?? actor.node;
-        const position = this.effectsRoot
-            .getComponent(UITransform)!
-            .convertToNodeSpaceAR(anchor.worldPosition);
-        if (kind === 'attack') {
-            if (actor !== this.hero) ringImpact(this.effectsRoot, position, this.ui.reduced);
-        } else if (template) {
-            const effect = instantiate(template);
+        const bounds = this.effectsRoot.getComponent(UITransform)!;
+        const position = bounds.convertToNodeSpaceAR(anchor.worldPosition);
+        if (kind === 'heal' && this.healTemplate) {
+            const effect = instantiate(this.healTemplate);
             effect.setPosition(position);
             this.effectsRoot.addChild(effect);
         }
         const floating = instantiate(this.floatTemplate);
-        floating.getComponentInChildren(Label)!.string = text;
-        floating.setPosition(position);
+        const number = floating.getComponentInChildren(Label)!;
+        number.string = text;
+        if (hit) this.damageNumbers.show(floating, number, hit, position, bounds, this.ui.reduced);
+        else floating.setPosition(position);
         this.effectsRoot.addChild(floating);
     }
     private bounds(node: Node): { x: number; y: number; width: number; height: number } {
@@ -1114,6 +1129,8 @@ export class GameDirector extends Component {
             decision: activeEffects(g.battle)?.choice?.title,
             suitFace: g.battle?.suit?.face,
             deckActions: !!this.campfire?.blocked,
+            relicOffer: this.game.extractionMap?.relicOffer,
+            selectedChestRelic: this.ui.selectedChestRelic,
             stamina: g.battle?.stamina,
             maxStamina: g.battle?.maxStamina,
             strength: g.strength,

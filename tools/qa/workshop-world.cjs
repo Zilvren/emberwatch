@@ -135,6 +135,81 @@ async function main() {
         );
         await page.fill('[data-bind="@mapStage"]', '1');
         check('Native map positions, reveal rules, gates, paintings and depth mapping agree');
+        const nodesOf = role => page.locator('.terrace-graph [data-role="' + role + '"]');
+        const distribution = async () => {
+            const result = {};
+            for (const role of ['chest','relicChest','monster','elite','boss','campfire','rift','unknown','start'])
+                result[role] = await nodesOf(role).count();
+            return result;
+        };
+        const counts = await distribution();
+        const size = m.nodes.length;
+        const qty = percent => Math.round(size * percent / 100);
+        const checkBudget = async (ordinary, relics) => {
+            const chest = qty(ordinary), relicChest = qty(relics);
+            const monster = counts.monster + counts.chest + counts.relicChest - chest - relicChest;
+            assert.deepEqual(await distribution(),{...counts,chest,relicChest,monster});
+        };
+        assert.equal(size, 70);
+        assert.equal(counts.chest, qty(10));
+        assert.equal(counts.relicChest, qty(5));
+        const fires = run.view.extractionMap.map.nodes.filter(n => n.role === 'campfire');
+        assert.equal(fires.length, 4);
+        assert.ok(fires.every(n => n.isLeaf && n.danger === 'low'));
+        assert.match(await page.locator('.map-form').innerText(), /低危区支路尽头/);
+        const relicSites = async () => nodesOf('relicChest').evaluateAll(nodes => nodes.map(n => n.dataset.node));
+        const runRelics = run.view.extractionMap.map.nodes.filter(n => n.role === 'relicChest');
+        assert.equal(new Set(runRelics.map(n => n.sectorId)).size, 4);
+        assert.ok(runRelics.some(n => n.ring === 'outer' && n.danger === 'high'));
+        assert.deepEqual(await relicSites(), runRelics.map(n => n.id));
+        assert.equal(counts.monster + counts.elite + counts.boss, 51 - counts.unknown);
+        const summary = await page.locator('.terrain-summary b').allTextContents();
+        assert.equal(summary.reduce((total, qty) => total + Number(qty), 0), size);
+        await shot('distribution');
+        const nodeTotal = page.locator('[data-bind="extraction.config.totalNodes"]');
+        await nodeTotal.fill('60');
+        assert.equal(await nodesOf('chest').count(), 6);
+        assert.equal(await nodesOf('relicChest').count(), 3);
+        await nodeTotal.fill(String(size));
+        assert.deepEqual(await distribution(), counts);
+        await page.fill('[data-bind="extraction.config.chestPercent"]','5');
+        await checkBudget(5,5);
+        await page.fill('[data-bind="extraction.config.relicChestPercent"]','2');
+        await checkBudget(5,2);
+        await page.fill('[data-bind="extraction.config.chestPercent"]','10');
+        await page.fill('[data-bind="extraction.config.relicChestPercent"]','5');
+        assert.deepEqual(await distribution(),counts);
+        assert.deepEqual(await nodesOf('campfire').evaluateAll(nodes => nodes.map(n => n.dataset.node)),
+            fires.map(n => n.id));
+        assert.deepEqual(await relicSites(), runRelics.map(n => n.id));
+        check('Relic locations match the game again after editing node count and both chest percentages');
+        const chest = nodesOf('relicChest').first();
+        assert.equal(await page.locator('.terrace-graph [data-inner-link]').count(),
+            m.edges.filter(e => e.innerLink).length);
+        assert.equal(await chest.locator('[data-glyph=relicChest] image').getAttribute('href'),
+            '/studio-art/' + encodeURIComponent(read('terrace').relicSheet.resource));
+        await chest.locator('.node-hit').click();
+        await page.waitForSelector('.relic-pool');
+        assert.equal(await page.locator('.relic-pool [data-relic] .sprite-panel').count(), 9);
+        const first = 'extraction.relicChest.items.scale_shield';
+        await page.fill('[data-bind="' + first + '.amount"]','7');
+        await click('[data-relic=quill_book] label.toggle');
+        assert.match(await page.locator('[data-bind="' + first + '.effect"]').inputValue(), /7 点格挡/);
+        await shot('relic-chest');
+        await click('[data-target=chest-art]');
+        await page.waitForSelector('[data-bind="terrace.relicSheet.resource"]');
+        assert.equal(await page.locator('[data-chest-crop] image').count(), 2);
+        await page.fill('[data-bind="terrace.landmarks.size.relicChest"]', '62');
+        await shot('chest-art');
+        await tab('artworkTab','relics');
+        assert.equal(await page.locator('.relic-bindings .sprite-panel').count(),10);
+        await click('[data-target="extraction.relicChest.title"]');
+        await page.waitForSelector('.relic-pool');
+        assert.equal(await page.isChecked('[data-bind="@relic-pool.quill_book"]'), false);
+        await click('[data-target="extraction.config.relicChestPercent"]');
+        await page.fill('[data-bind="extraction.config.chestPercent"]', '7');
+        await page.fill('[data-bind="extraction.config.relicChestPercent"]', '3');
+        await checkBudget(7,3);
         await go('artwork');
         await tab('artworkTab', 'rooms');
         const fields = read('terrace').battlefields;
@@ -173,9 +248,11 @@ async function main() {
         await select('@paintingSlot', 'B2');
         await shot('paintings');
         await tab('artworkTab', 'actors');
-        await select('@assetEnemy', 's01+s02');
+        const [lead, partner] = read('suit-enemies').pairs[0];
+        assert.equal(await page.locator('[data-bind="@assetEnemy"] option[value*="+"][value*="s02"]').count(), 0);
+        await select('@assetEnemy', lead + '+' + partner);
         assert.equal(await page.locator('.field-picture .monster-clip').count(), 2);
-        await select('@actorSlot', 's02');
+        await select('@actorSlot', partner);
         await shot('actors');
         await tab('artworkTab', 'camp');
         await select('camp-presentation.lighting', 'night');
@@ -186,6 +263,14 @@ async function main() {
             await page.locator('.hud-clip').count(),
             Object.keys(read('battle-hud').frames).length
         );
+        for (const key of ['weak', 'vulnerable', 'reduction', 'guard', 'armor']) {
+            const button = page.locator('[data-target="battle-hud.frames.' + key + '.0"]');
+            assert.equal((await button.innerText()).trim(), read('texts').groups.BattleVitals[key]);
+            assert.equal(await button.locator('.hud-clip').count(), 1);
+        }
+        const gap = read('battle-hud').vitals.statusGap === 48 ? 49 : 48;
+        await page.fill('[data-bind="battle-hud.vitals.statusGap"]', String(gap));
+        await shot('battle-vitals');
         await tab('artworkTab', 'relics');
         assert.equal(await page.locator('.die-icon').count(), 4);
         await go('sound');
@@ -201,8 +286,15 @@ async function main() {
         await shot('arrivals');
         await save();
         assert.equal(read('camp-presentation').lighting, 'night');
+        assert.equal(read('battle-hud').vitals.statusGap, gap);
         assert.equal(read('card-atlases').paintings.sheets[0].codes[0], 'B2');
         assert.equal(read('terrace').glyphs[1], 'hero');
+        assert.equal(read('extraction').relicChest.items.scale_shield.amount,7);
+        assert.ok(!read('extraction').relicChest.pool.includes('quill_book'));
+        assert.equal(read('terrace').landmarks.size.relicChest,62);
+        assert.equal(read('extraction').config.chestPercent, 7);
+        assert.equal(read('extraction').config.relicChestPercent, 3);
+        check('Both chest percentages, surplus combat encounters, inner passages and relics round-trip');
         assert.ok(read('sound').arrivals.includes('s01'));
         assert.equal(
             read('terrace').battlefields.default,
@@ -219,6 +311,81 @@ async function main() {
         await go('motion');
         await tab('motionTab', 'camera');
         assert.ok(await page.locator('#zoom-mini .terrace-graph').count());
+        await tab('motionTab', 'vitals');
+        assert.equal(await page.locator('[data-bind^="motion.vitals."]').count(), Object.keys(read('motion').vitals).length);
+        const interval = read('motion').vitals.hitGap === .18 ? .19 : .18;
+        await page.fill('[data-bind="motion.vitals.hitGap"]', String(interval));
+        await click('[data-action="auth-motion"][data-key="double"]');
+        await page.waitForFunction(() => document.querySelector('#hit-count')?.textContent === '第 1 击');
+        await shot('vital-impact');
+        await page.waitForFunction(() => document.querySelector('#hit-count')?.textContent === '第 2 击');
+        await click('[data-action="auth-motion"][data-key="rush"]');
+        await page.waitForFunction(() => document.querySelector('#hit-count')?.textContent === '第 6 击');
+        await tab('motionTab', 'numbers');
+        const numbers = read('motion').numbers;
+        assert.equal(await page.locator('[data-bind^="motion.numbers."]').count(), Object.keys(numbers).length);
+        const lastSize = numbers.finisher === 45 ? 44 : 45;
+        await page.fill('[data-bind="motion.numbers.finisher"]', String(lastSize));
+        await page.waitForFunction(size => document.querySelector('#damage-floats text:last-child')
+            ?.getAttribute('font-size') === String(size), lastSize);
+        assert.deepEqual(await page.locator('#damage-floats text').allTextContents(), ['−4', '−6']);
+        await shot('damage-numbers');
+        await click('[data-action="auth-motion"][data-key="rush"]');
+        await page.waitForFunction(() => document.querySelectorAll('#damage-floats text').length === 3);
+        await click('[data-action="auth-motion"][data-key="guard"]');
+        await page.waitForFunction(() => document.querySelector('#damage-floats text')?.textContent === '完全格挡');
+        await tab('motionTab', 'status');
+        const status = read('motion').status;
+        assert.equal(await page.locator('[data-bind^="motion.status."]').count(), Object.keys(status).length);
+        const split = status.split === 4 ? 3.6 : 4;
+        await page.fill('[data-bind="motion.status.split"]', String(split));
+        await page.waitForSelector('#status-study');
+        assert.deepEqual(await page.locator('#status-effects text').allTextContents(), ['1', '4', '2']);
+        await shot('status-motion');
+        await click('[data-action="auth-motion"][data-key="row"]');
+        await page.waitForFunction(() => document.querySelector('#status-effects')?.dataset.playing === 'row'
+            && document.querySelectorAll('#status-effects [data-effect]').length === 2);
+        await click('[data-action="auth-motion"][data-key="use"]');
+        await page.waitForFunction(() => document.querySelectorAll('#status-effects [clip-path]').length === 2);
+        await click('[data-action="auth-motion"][data-key="expire"]');
+        await page.waitForFunction(() => document.querySelector('#status-effects [data-effect="vulnerable"] text')?.textContent === '3');
+        assert.equal(await page.locator('#status-effects [data-effect="weak"]').count(),0);
+        await tab('motionTab','strike');
+        const strike=read('motion').strike;
+        assert.equal(await page.locator('[data-bind^="motion.strike."]').count(), Object.keys(strike).length);
+        const beforeCut=await page.locator('#strike-strokes polygon').nth(2).getAttribute('points');
+        const cutWidth=strike.width===9?8:9;
+        const cutRadius=strike.centerRadius===0.04?0.06:0.04;
+        const beforeCenter=await page.locator('#strike-strokes [data-cut]').getAttribute('transform');
+        await page.fill('[data-bind="motion.strike.centerRadius"]',String(cutRadius));
+        await page.waitForFunction(center => {
+            const cut=document.querySelector('#strike-strokes [data-cut]');
+            return cut && cut.getAttribute('transform')!==center;
+        },beforeCenter);
+        await page.fill('[data-bind="motion.strike.width"]',String(cutWidth));
+        await page.waitForFunction(points => document.querySelector('#strike-strokes polygon:nth-of-type(3)')
+            ?.getAttribute('points')!==points,beforeCut);
+        assert.equal(await page.locator('#strike-strokes polygon').count(),4);
+        await shot('strike-flash');
+        // The blade only lasts a fraction of a second. Observe each rendered path, not a polling interval.
+        await page.evaluate(() => {
+            const seen = new Map();
+            const observer = new MutationObserver(() => {
+                const cut = document.querySelector('#strike-strokes [data-cut] polygon');
+                if (cut) seen.set(cut.parentElement.dataset.cut, cut.parentElement.getAttribute('transform'));
+            });
+            observer.observe(document.querySelector('#motion-preview'), {subtree: true, childList: true});
+            window.strikePlayback = {seen, observer};
+        });
+        await click('[data-action="auth-motion"][data-key="streak"]');
+        await page.waitForFunction(() => window.strikePlayback.seen.size === 6 &&
+            !document.querySelector('#strike-strokes polygon'));
+        assert.equal(await page.evaluate(() => {
+            const {seen,observer}=window.strikePlayback;
+            observer.disconnect();
+            delete window.strikePlayback;
+            return new Set(seen.values()).size;
+        }),6);
         await go('theme');
         await tab('themeTab', 'card');
         assert.equal(
@@ -261,6 +428,11 @@ async function main() {
         assert.equal(read('theme').layout.titleY, original);
         assert.equal(read('theme').warriorLayout.titleY, 230);
         assert.equal(read('camp-presentation').warrior.actorId, 's02');
+        assert.equal(read('motion').vitals.hitGap, interval);
+        assert.equal(read('motion').numbers.finisher, lastSize);
+        assert.equal(read('motion').status.split, split);
+        assert.equal(read('motion').strike.width,cutWidth);
+        assert.equal(read('motion').strike.centerRadius,cutRadius);
         check(
             'Profession changes reach layout, template, actor, motion and rewards without editing the other layout'
         );

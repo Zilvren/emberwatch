@@ -51,10 +51,6 @@ export class ShelterRules {
             return;
         this.finishReturn('clear');
     }
-    extractAtRest(): ActionResult {
-        if (this.state.phase !== 'rest') return this.feedback.result(false, say('restExit'));
-        return this.finishReturn('extract');
-    }
     extractAtRift(): ActionResult {
         const extraction = this.state.extractionMap;
         const current = extraction?.map.nodes.find((n) => n.id === extraction.currentNodeId);

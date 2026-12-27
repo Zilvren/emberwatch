@@ -55,13 +55,15 @@ test('all studio edits are one coherent transaction with conflict detection and 
     cards[4].rarity = 'rare';
     cards[4].upText = '升级后造成 {damage} 点伤害。';
     update['suit-enemies'].catalog.enemies.s01.cycle[0] = [4, 3];
-    update['suit-enemies'].catalog.pairs.push(['s02', 's03']);
+    update['suit-enemies'].catalog.pairs.push(['s01', 's03']);
     update['suit-traits'].catalog.traits.s01.reduction = 3;
     update['camp-presentation'].catalog.magician.name = '牌手';
     update['starting-relics'].catalog.fourSuit.four_suit_die.name = '职业遗物';
     update['suit-expedition'].catalog.rareOffer[0] = 0.13;
     update['shoulder-composition'].catalog.single.x++;
     update['battle-hud'].catalog.topFade.opacity--;
+    update['battle-hud'].catalog.vitals.statusGap++;
+    update.texts.catalog.groups.BattleVitals.reductionTip = '这一轮每次少受到 {0} 点伤害。';
     update.terrace.catalog.title = '高台';
     const changes = Object.fromEntries(
         Object.entries(update).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(snapshot[k]))
@@ -118,9 +120,14 @@ test('invalid roster, art, mechanism and template edits fail before touching any
         ['four-suit-cards', (c) => (c[0].damage = [null, 7])],
         ['four-suit-cards', (c) => (c[2].starter = [1, 1, 0, 0])],
         ['four-suit-cards', (c) => (c[4].rank = {})],
-        ['suit-enemies', (v) => v.pairs.push(['b01', 's02'])],
+        ['suit-enemies', (v) => v.pairs.push(['b01', 's01'])],
+        ['suit-enemies', (v) => v.pairs.push(['s02', 's03'])],
+        ['suit-enemies', (v) => v.pairs.push(['s01', 's02'])],
+        ['suit-enemies', (v) => (v.enemies.s04.soloOnly = true)],
+        ['suit-enemies', (v) => (v.enemies.s02.soloOnly = 'false')],
         ['suit-enemies', (v) => (v.enemies.s01.cycle[0] = [2, 0])],
         ['suit-traits', (v) => (v.traits.s01.rule = '没有参数')],
+        ['suit-traits', (v) => (v.traits.s02.ability = '')],
         ['suit-expedition', (v) => (v.rareOffer = [0.8, 0.1])],
         ['actor-atlases', (v) => (v.tiles.s01[3] = 64000)],
         ['card-atlases', (v) => (v.paintings.sheets[0].codes[0] = 'B4')],
@@ -132,9 +139,23 @@ test('invalid roster, art, mechanism and template edits fail before touching any
         ['cards', (v) => (v.labyrinth.discoveryPool = [])],
         ['cards', (v) => (v.labyrinth.warriorExtras.suit_b1 = 1)],
         ['terrace', (v) => (v.fog.sampleStep = 0)],
+        ['terrace', (v) => (v.relicSheet.frames.openedChest[0] = 5000)],
+        ['extraction', (v) => (v.config.chestPercent = -1)],
+        ['extraction', (v) => (v.config.relicChestPercent = 110)],
+        ['extraction', (v) => Object.assign(v.config, {chestPercent: 45, relicChestPercent: 49})],
+        ['extraction', (v) => (v.relicChest.pool = ['scale_shield','scale_shield','keeper_watch'])],
+        ['extraction', (v) => (v.relicChest.pool = ['keeper_watch','survey_map','salvage_magnet'])],
+        ['extraction', (v) => (v.relicChest.items.scale_shield.amount = 0)],
+        ['extraction', (v) => (v.relicChest.items.scale_shield.effect = '固定数值')],
+        ['artwork', (v) => (v.relicFrames.scale_shield = 'missing')],
         ['shoulder-lighting', (v) => (v.surface.shadow.layers = -1)],
         ['battle-breeze', (v) => (v.scenes.surface.gustPeriod = 0)],
         ['battle-hud', (v) => (v.frames.turn[0] = -1)],
+        ['battle-hud', (v) => (v.vitals.defenseOffset = 101)],
+        ['battle-hud', (v) => (v.vitals.statusGap = 0)],
+        ['battle-hud', (v) => (v.vitals.maxScale = 3)],
+        // Fits the raw PNG if interpreted as pixels, but not the scaled HUD rectangle.
+        ['battle-hud', (v) => (v.frames.turn[0] = 400)],
         ['media-directories', (v) => (v.rooms = '../../other')],
     ]) {
         const change = structuredClone(data[key]);

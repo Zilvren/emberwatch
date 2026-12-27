@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>The End · 破局</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            html {
+                color-scheme: dark;
+            }
+            body {
+                background: #0d141e;
+                color: #eee4d4;
+                margin: 0;
+                min-height: 100svh;
+                font:
+                    16px Georgia,
+                    'Source Han Serif SC',
+                    SimSun,
+                    serif;
+            }
+            main {
+                max-width: 1450px;
+                padding: 0 28px 18px;
+                margin: auto;
+            }
+            header,
+            nav,
+            footer {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                flex-wrap: wrap;
+            }
+            header {
+                min-height: 68px;
+                border-bottom: 1px solid #574e43;
+            }
+            h1 {
+                font-size: 21px;
+                font-weight: 500;
+                margin: 0;
+            }
+            header span {
+                letter-spacing: 4px;
+                color: #e3c493;
+            }
+            a,
+            button {
+                font: inherit;
+                color: #e6dbca;
+                cursor: pointer;
+                text-decoration: none;
+                border: 0;
+                background: transparent;
+                padding: 8px 0;
+            }
+            header a:first-of-type,
+            nav select {
+                margin-left: auto;
+            }
+            header a {
+                color: #edd7b4;
+            }
+            button[aria-pressed='true'] {
+                border-bottom: 2px solid #e5c08a;
+                color: #fadb9b;
+            }
+            nav {
+                min-height: 59px;
+            }
+            select {
+                border: 0;
+                color: #cbdbeb;
+                background: #172332;
+                padding: 6px;
+            }
+            button:hover,
+            a:hover {
+                color: white;
+            }
+            video {
+                display: block;
+                width: 100%;
+                height: calc(100svh - 194px);
+                object-fit: contain;
+                min-height: 280px;
+                background: #0a1019;
+            }
+            footer {
+                min-height: 48px;
+                color: #b0c1d1;
+                font: 14px system-ui;
+            }
+            #status {
+                margin-left: auto;
+            }
+            select,
+            button,
+            a {
+                touch-action: manipulation;
+            }
+            @media (max-width: 780px), (max-height: 600px) {
+                main {
+                    padding: 0 12px;
+                }
+                header,
+                nav,
+                footer {
+                    min-height: 37px;
+                    gap: 10px;
+                }
+                header span {
+                    font-size: 13px;
+                }
+                h1 {
+                    font-size: 15px;
+                }
+                body {
+                    font-size: 13px;
+                }
+                footer {
+                    font-size: 11px;
+                }
+                video {
+                    height: calc(100svh - 120px);
+                    min-height: 180px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <header>
+                <span>THE END</span>
+                <h1>破局 · 受击反馈</h1>
+                <a href="/aim.html" target="_blank" rel="noopener">试拖《打击》 ↗</a
+                ><a href="/strike.html" target="_blank" rel="noopener">试打《破局》 ↗</a>
+            </header>
+            <nav aria-label="切换实机录像"></nav>
+            <video id="film" playsinline muted autoplay controls loop preload="auto"></video>
+            <footer>
+                <span>偷灰鸦　生命 17 / 29　护甲 2</span><span>第一击剩 13 点　第二击剩 7 点</span
+                ><span id="status"></span>
+            </footer>
+        </main>
+        <script>
+            const nav = document.querySelector('nav'),
+                player = document.getElementById('film'),
+                state = document.getElementById('status');
+            const views = {
+                official: 'C · 正式实机',
+                compare: '四版同步',
+                detail: '只看血条',
+                '00': '00 原版',
+                A: 'A 即时',
+                B: 'B 残影',
+                C: 'C 试配',
+            };
+            const rate = document.createElement('select');
+            rate.setAttribute('aria-label', '播放速度');
+            rate.innerHTML =
+                '<option value="1">原速</option><option value="0.5">半速</option><option value="0.25">四分之一速</option>';
+            let current = '',
+                token = 0,
+                filmUrl;
+            const slowed = (k) => ['compare', 'detail'].includes(k);
+            async function view(key) {
+                const number = ++token;
+                const at = slowed(current) === slowed(key) ? player.currentTime : 0;
+                const playing = !current || !player.paused;
+                current = key;
+                state.textContent = '正在读取录像';
+                for (const n of nav.querySelectorAll('button'))
+                    n.setAttribute('aria-pressed', String(n.dataset.key === key));
+                history.replaceState(null, '', '#' + key);
+                try {
+                    const res = await fetch('/' + key + '.mp4');
+                    if (!res.ok) throw Error('无法读取录像');
+                    const bytes = await res.arrayBuffer();
+                    if (number !== token) return;
+                    if (filmUrl) URL.revokeObjectURL(filmUrl);
+                    filmUrl = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+                    player.src = filmUrl;
+                    player.onloadedmetadata = () => {
+                        if (number !== token) return;
+                        player.currentTime = at;
+                        player.playbackRate = +rate.value;
+                        if (playing) player.play().catch(() => {});
+                        else player.pause();
+                        state.textContent = slowed(key)
+                            ? '原速后接四分之一速慢放'
+                            : '60 帧 / 秒 · 静音录像';
+                    };
+                } catch (e) {
+                    state.textContent = e.message;
+                }
+            }
+            for (const [id, text] of Object.entries(views)) {
+                const btn = document.createElement('button');
+                btn.dataset.key = id;
+                btn.textContent = text;
+                btn.onclick = () => view(id);
+                nav.appendChild(btn);
+            }
+            rate.onchange = () => {
+                player.playbackRate = +rate.value;
+            };
+            nav.appendChild(rate);
+            view(
+                Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : 'official'
+            );
+        </script>
+    </body>
+</html>

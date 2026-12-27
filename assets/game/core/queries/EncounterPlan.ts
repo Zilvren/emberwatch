@@ -1,28 +1,55 @@
 import {
-    SEALED_SQUARES,
-    SUIT_ENEMIES,
-    SUIT_TRAITS as traits,
-    type SuitAttack,
-} from '../content/SuitEnemies';
+    PREVIOUS_ENEMIES,
+    PREVIOUS_SQUARES,
+    PREVIOUS_TRAITS as traits,
+} from '../content/PreviousEncounters';
+import { MONSTER_BOOK, attackCycle, type SuitAttack } from '../content/SuitEnemies';
+import { projectMonsterTurn } from '../content/EncounterPatterns';
 import type { EnemyView } from '../state/EnemyState';
-import type { EncounterState } from '../state/EncounterState';
+import type {
+    EncounterState,
+    CurrentEncounterState,
+    PreviousEncounterState,
+} from '../state/EncounterState';
+
+export function monsterTurn(enemy: EnemyView, s: CurrentEncounterState) {
+    return projectMonsterTurn(
+        {
+            id: s.kind,
+            round: s.round,
+            hp: enemy.hp,
+            maxHp: enemy.maxHp,
+            armor: enemy.armor ?? 0,
+            paired: !!s.group,
+            companionAlive: s.companionAlive,
+            spent: s.spent,
+            relieved: s.cue?.saved ?? false,
+        },
+        attackCycle(s.kind, s.group, s.slot),
+        MONSTER_BOOK
+    );
+}
 
 export function actionIndex(state: EncounterState): number {
-    return (state.round - 1) % SUIT_ENEMIES[state.kind].cycle.length;
+    const cycle =
+        state.version === 2
+            ? attackCycle(state.kind, state.group, state.slot)
+            : PREVIOUS_ENEMIES[state.kind].cycle;
+    return (state.round - 1) % cycle.length;
 }
 
 export function weakenedDamage(amount: number, weak?: number): number {
     return weak ? Math.floor(amount * 0.75) : amount;
 }
 
-export function blockedSquares(state: Extract<EncounterState, { kind: 'b12' }>): number[] {
-    return Array.from(new Set([...SEALED_SQUARES[actionIndex(state)], ...state.occupied])).sort(
+export function blockedSquares(state: Extract<PreviousEncounterState, { kind: 'b12' }>): number[] {
+    return Array.from(new Set([...PREVIOUS_SQUARES[actionIndex(state)], ...state.occupied])).sort(
         (a, b) => a - b
     );
 }
 
 export function unsafeEnd(
-    state: Extract<EncounterState, { kind: 'b01' }>,
+    state: Extract<PreviousEncounterState, { kind: 'b01' }>,
     index: number,
     size: number
 ): boolean {
@@ -33,6 +60,7 @@ export function unsafeEnd(
 }
 
 export function guardLoss(state: EncounterState): number {
+    if (state.version === 2) return 0;
     if (state.kind === 's08' && actionIndex(state) === 1 && state.guards >= traits.s08.guards)
         return traits.s08.shave;
     if (state.kind === 'b07' && actionIndex(state) === 2 && state.learned.indexOf('H') >= 0)
@@ -40,7 +68,7 @@ export function guardLoss(state: EncounterState): number {
     return 0;
 }
 
-export function nextArmor(state: EncounterState): number {
+export function nextArmor(state: PreviousEncounterState): number {
     switch (state.kind) {
         case 's04':
             return state.round === 2 ? state.ash : 0;
@@ -61,8 +89,12 @@ export function nextArmor(state: EncounterState): number {
 export function encounterStrikes(enemy: EnemyView): SuitAttack[] {
     const s = enemy.encounter;
     if (!s || enemy.hp <= 0) return [];
+    if (s.version === 2)
+        return monsterTurn(enemy, s)
+            .strikes.map((h) => ({ damage: weakenedDamage(h.damage, enemy.weak), hits: h.hits }))
+            .filter((h) => h.damage > 0);
     const step = actionIndex(s);
-    const base = SUIT_ENEMIES[s.kind].cycle[step];
+    const base = PREVIOUS_ENEMIES[s.kind].cycle[step];
     let damage = base.damage;
     const before: SuitAttack[] = [];
     const after: SuitAttack[] = [];

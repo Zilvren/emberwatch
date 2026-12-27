@@ -3,6 +3,7 @@ import { requireValue, integer, object, flag, list } from './SaveFields';
 import type { GameState } from './GameState';
 import { hasId, type GameScenario } from '../content/GameScenario';
 import { expeditionStamina, isSuitScenario } from '../content/SuitExpedition';
+import { relicBonus } from '../content/ExpeditionRelics';
 import { DEFAULT_PROFESSION, usesDie } from '../content/Professions';
 import { suitCard, usesNeutralScript } from '../content/SuitCards';
 import { activeEffects, validateSuitState } from './SuitState';
@@ -44,8 +45,15 @@ export function validateSavedBattle(
                 'encounter formation'
             );
         }
-        for (const member of battleEnemies(b as Battle))
+        const members=battleEnemies(b as Battle);
+        const group=members.length>1?members.map(e=>e.enemy).join('+'):'';
+        for (const [slot,member] of members.entries()){
             validateBattleEnemy(member, scenario, !!b.companions);
+            const e=member.encounter;
+            requireValue(e?.version===b.encounter?.version,'encounter rules version');
+            if(e?.version===2)requireValue(e.group===group&&e.slot===slot&&
+                e.companionAlive===members.some((other,i)=>i!==slot&&other.hp>0),'encounter formation state');
+        }
         requireValue(hasLivingEnemy(b), 'living enemy');
         if (b.pendingEnemy !== undefined) {
             integer(b.pendingEnemy, 1, b.companions?.length ?? 0, 'pending enemy');
@@ -59,11 +67,14 @@ export function validateSavedBattle(
             );
         }
         integer(b.turn, 1, 1000000, 'turn');
-        integer(b.block, 0, b.suit ? Number.MAX_SAFE_INTEGER : 100000, 'block');
+        const opening = b.turn === 1;
+        const extraBlock = opening ? relicBonus(s, 'scale_shield') : 0;
+        const extraStamina = opening ? relicBonus(s, 'wind_wheel') : 0;
+        integer(b.block, 0, b.suit ? Number.MAX_SAFE_INTEGER : 100000 + extraBlock, 'block');
         integer(b.equippedTurn, 0, b.turn, 'equippedTurn');
         const budget = expeditionStamina(s.entryTier, isSuitScenario(scenario));
         integer(b.maxStamina, budget, budget, 'maxStamina');
-        integer(b.stamina, 0, b.suit ? Number.MAX_SAFE_INTEGER : MAX_BONUS_STAMINA, 'stamina');
+        integer(b.stamina, 0, b.suit ? Number.MAX_SAFE_INTEGER : MAX_BONUS_STAMINA + extraStamina, 'stamina');
         flag(b.attackedThisTurn, 'attack history');
         for (const [name, cards] of [
             ['draw', b.draw],

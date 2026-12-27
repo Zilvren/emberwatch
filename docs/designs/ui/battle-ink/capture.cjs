@@ -20,7 +20,7 @@ async function capture() {
         for(const id of frames) await page.route('**/ink-'+id+'.png',route=>route.fulfill({
             path:path.join(output,'ink-'+id+'.png'),contentType:'image/png',
         }));
-        await page.goto('http://127.0.0.1:'+server.address().port+'/?seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
+        await page.goto('http://127.0.0.1:'+server.address().port+'/?seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
         await page.waitForFunction(()=>{const s=globalThis.__emberUI?.snapshot();return s?.ready&&s.phase==='battle'&&!s.busy&&!s.handMotion?.dealing;});
         await page.evaluate(async ids=>{
             window.paintings={};

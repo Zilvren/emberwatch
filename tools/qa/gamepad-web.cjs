@@ -1,4 +1,5 @@
 'use strict';
+const plateau = require('./plateau-opening.cjs');
 // Exercise the Pink export using only standard Gamepad samples. Read diagnostics, never trigger UI handlers.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +12,8 @@ const { decide, expedition } = require('../balance/four-suit.cjs');
 const root = path.resolve(__dirname, '../..');
 const load = require('../load-ts.cjs').createGameLoader();
 const { SurvivalGame } = load(path.join(root, 'assets/game/core/SurvivalGame.ts'));
-const out = path.join(root, 'output/playwright/gamepad');
+const out = path.resolve(root, process.env.PLAYWRIGHT_EVIDENCE_DIR ?? 'output/playwright', 'gamepad');
+assert.ok(out.startsWith(path.join(root, 'output/playwright') + path.sep));
 const report = { actions: [], errors: [], screens: [] };
 
 async function exercise(page, origin) {
@@ -121,7 +123,7 @@ async function exercise(page, origin) {
         }
     };
 
-    await open('seed=17&save=on');
+    await open('seed=' + plateau.seed + '&save=on');
     assert.equal((await ui()).gamepad.id, 'camp-gate');
     await shot('camp');
     for (const page of ['skills', 'journal', 'keeper', 'warehouse']) {
@@ -172,10 +174,10 @@ async function exercise(page, origin) {
     await tap(1);
     assert.equal((await ui()).inventoryReader, false);
     await tap(1);
-    await click('enter-b0-n7');
+    await click('enter-' + plateau.discovery);
     await shot('discovery');
     await take();
-    await click('enter-b0-n6');
+    await click('enter-' + plateau.battle);
     assert.equal((await state()).phase, 'battle');
     await shot('hand');
     assert.equal((await tap(2)).scope, 'draw-pile');
@@ -208,8 +210,9 @@ async function exercise(page, origin) {
     assert.equal((await state()).phase, 'rewards');
     await shot('victory');
     await take();
-    await click('enter-b0-n13');
+    await click('enter-' + plateau.fire);
     assert.equal((await state()).phase, 'rest');
+    assert.ok(!(await ui()).gamepad.order.some(id => id.startsWith('rest-done')));
     await click('rest-bag');
     await focus('supply-inspect');
     const supply = (await ui()).gamepad.payload;
@@ -223,13 +226,18 @@ async function exercise(page, origin) {
     await tap(1);
     await click('rest-synthesis');
     await click('campfire-card');
-    await click('campfire-remove');
+    assert.ok(!(await ui()).hits.some(h => h.id === 'campfire-remove'));
     await tap(1);
+    await click('campfire-card');
     await click('campfire-confirm');
     assert.equal((await state()).extractionMap.restAction, 'upgrade');
-    await click('rest-extract');
-    assert.equal((await state()).day, 2);
-    assert.equal((await ui()).gamepad.scope, 'camp');
+    assert.ok(!(await ui()).gamepad.order.some(id => id.startsWith('rest-extract')));
+    await click('rest-done');
+    assert.equal((await state()).day, 1);
+    assert.equal((await ui()).gamepad.scope, 'map');
+    assert.ok(!(await ui()).gamepad.order.some(id => id.startsWith('map-extract-camp')));
+    assert.equal((await state()).extractionMap.currentNodeId, plateau.fire);
+    assert.equal((await state()).cards.find(c => c.id === supply).zone, 'overflow');
     const saved = await state();
     await page.reload();
     await ready();
@@ -302,7 +310,7 @@ async function exercise(page, origin) {
     assert.equal((await state()).battle.suit.ticket.entries[0].amount, 3);
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await open('seed=17&save=off&preview=encounter&enemy=s01&partner=s02');
+    await open('seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
     const battle = (await state()).battle;
     const attack = battle.hand.find((c) => c.kind.startsWith('suit_b1'));
     await click('card-select', attack.id);

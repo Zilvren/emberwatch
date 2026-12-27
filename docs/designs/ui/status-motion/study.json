@@ -1,0 +1,50 @@
+{
+    "variants": {
+        "00": {
+            "name": "原版"
+        },
+        "A": {
+            "name": "轻点"
+        },
+        "B": {
+            "name": "错峰回落"
+        },
+        "C": {
+            "name": "图形响应"
+        }
+    },
+    "scenes": {
+        "enemy": {
+            "name": "叠加与换位",
+            "profession": "magician",
+            "cards": ["suit_62", "suit_62", "suit_65", "suit_b1"],
+            "commands": [30, 84, 138, 192, 259],
+            "frames": 444
+        },
+        "hero": {
+            "name": "力量",
+            "profession": "warrior",
+            "cards": ["whetstone_1", "whetstone_2", "suit_b1"],
+            "commands": [30, 86, 144],
+            "frames": 224
+        },
+        "combo": {
+            "name": "两次命中",
+            "profession": "magician",
+            "cards": ["suit_06"],
+            "commands": [30, 119],
+            "frames": 302
+        },
+        "rush": {
+            "name": "快速出牌",
+            "profession": "magician",
+            "cards": ["suit_62", "suit_62", "suit_65", "suit_b1"],
+            "commands": [8, 14, 22, 29],
+            "frames": 130
+        }
+    },
+    "fps": 60,
+    "seed": 17,
+    "enemy": "s04",
+    "partner": "s05"
+}

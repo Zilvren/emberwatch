@@ -4,6 +4,13 @@
     "backgroundWidth": 3840,
     "fallbackBackground": "art/onion-map/terrace-m3",
     "atlas": "art/onion-map/terrace-icons",
+    "relicSheet": {
+        "resource": "art/遗物宝箱",
+        "frames": {
+            "relicChest": [165, 180, 634, 634],
+            "openedChest": [974, 86, 680, 680]
+        }
+    },
     "tile": 196,
     "columns": 4,
     "glyphs": [
@@ -16,7 +23,7 @@
     ],
     "landmarks": {
         "size": {
-            "hero": 51, "monster": 34, "elite": 41, "boss": 60, "chest": 36,
+            "hero": 51, "monster": 34, "elite": 41, "boss": 60, "chest": 36, "relicChest": 46,
             "campfire": 37, "unknown": 34, "rift": 50, "gate": 29, "start": 40, "hidden": 42
         },
         "coverage": 0.75,

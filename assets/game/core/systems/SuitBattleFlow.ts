@@ -4,9 +4,10 @@ import type { Battle, ActionResult } from '../RulesTypes';
 import { Random } from '../Random';
 import { battleEnemies, hasLivingEnemy } from '../queries/BattleQueries';
 import { CAMP_SKILLS, OPENING_FREE_SKILL } from '../content/GateCamp';
+import { hasRelic, relicBonus } from '../content/ExpeditionRelics';
 import { SUIT_BALANCE } from '../content/SuitExpedition';
 import { suitCard } from '../content/SuitCards';
-import type { CombatEvent } from '../state/CombatEvents';
+import { strikeModifiers, type CombatEvent, type ReceivedHit } from '../state/CombatEvents';
 import type { CombatState } from './RuleContext';
 import { SuitCombat } from './SuitCombat';
 import { EncounterEngine } from './EncounterEngine';
@@ -35,6 +36,7 @@ export class SuitBattleFlow {
             cardInfo: (kind) => suitCard(kind) ?? modifiers.cardInfo?.(kind),
         });
         this.cards = new SuitCombat(battle, random, {
+            strength: modifiers.strength,
             cardInfo: modifiers.cardInfo,
             customEffect: modifiers.customEffect,
             canAutoPlay: modifiers.canAutoPlay,
@@ -73,13 +75,19 @@ export class SuitBattleFlow {
                 ? SUIT_BALANCE.lowEntryBonus
                 : 0;
         b.block = 0;
-        b.stamina = b.maxStamina + bonus;
+        b.stamina = b.maxStamina + bonus + (opening ? relicBonus(this.state, 'wind_wheel') : 0);
         b.attackedThisTurn = false;
         const repayment = Math.min(activeEffects(b)!.debt, b.maxStamina, b.stamina);
         this.events.push({ type: 'turn-started', turn: b.turn, stamina: b.stamina - repayment });
         this.enemies.beginTurn();
         let extra = 0;
         if (opening) {
+            extra += relicBonus(this.state,'quill_book');
+            const armor = relicBonus(this.state,'scale_shield');
+            if (armor) {
+                b.block += armor;
+                this.events.push({type:'gain-block',amount:armor,totalBlock:b.block,source:'relic:scale_shield'});
+            }
             for (const skill of CAMP_SKILLS) {
                 if (!this.state.campSkills?.some((id) => id === skill.id)) continue;
                 extra += skill.openingDraw ?? 0;
@@ -96,7 +104,7 @@ export class SuitBattleFlow {
         }
         this.cards.startTurn(
             extra,
-            opening && !!OPENING_FREE_SKILL && this.state.carriedRelic === 'keeper_watch'
+            opening && !!OPENING_FREE_SKILL && hasRelic(this.state, 'keeper_watch')
         );
     }
 
@@ -146,27 +154,38 @@ export class SuitBattleFlow {
         const b = this.battle,
             suit = activeEffects(b)!;
         const scaled = suitHitDamage(suit, amount);
+        const strikes: ReceivedHit[] = [];
         let blocked = 0,
             hpLoss = 0,
             landed = 0;
         for (; landed < hits && this.state.health > 0; landed++) {
+            const before = this.state.health;
             const covered = Math.min(b.block, scaled);
             b.block -= covered;
             blocked += covered;
             const loss = Math.min(this.state.health, scaled - covered);
-            if (loss > 0 && suit.preventHits > 0) {
+            const prevented = loss > 0 && suit.preventHits > 0;
+            if (prevented) {
                 suit.preventHits--;
                 blocked += scaled - covered;
             } else {
                 this.state.health -= loss;
                 hpLoss += loss;
             }
+            strikes.push({ health: this.state.health, block: b.block, loss: before - this.state.health,
+                absorbed: covered, ...(prevented ? { prevented: true as const } : {}) });
         }
         if (landed) suit.turn.enemyAttacked = true;
         suit.turn.enemyLoss += hpLoss;
         this.events.push({
             type: 'enemy-attack',
+            ...strikeModifiers({
+                weak: battleEnemies(b)[slot]?.weak,
+                vulnerable: suit.playerVulnerable,
+                reduction: suit.turn.reduction,
+            }),
             enemySlot: slot,
+            strikes,
             incoming: scaled * landed,
             blocked,
             hpLoss,

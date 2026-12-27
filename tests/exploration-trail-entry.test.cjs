@@ -29,22 +29,22 @@ test('both shipped map prefabs bind the painted map and the shared native choice
         ['blades.png', 'guardian.png', 'fire.png', 'lens.png'].map(frame));
 });
 
-test('a normal departure generates the 60-node spanning-tree extraction map and projects parchment tree view state', () => {
+test('a normal departure generates the 70-node extraction map with inner passages and projects parchment view state', () => {
     const session = new GameSession(17);
     assert.ok(session.execute({ type: 'start', tier: 'standard' }).ok);
     const fresh = session.game.exportState();
     assert.equal(fresh.expeditionMap, null);
     assert.ok(fresh.extractionMap);
     assert.equal(fresh.extractionMap.stage, 1);
-    assert.equal(fresh.extractionMap.map.version, 2);
-    assert.equal(fresh.extractionMap.map.nodes.length, 60);
+    assert.equal(fresh.extractionMap.map.version, 4);
+    assert.equal(fresh.extractionMap.map.nodes.length, 70);
 
     const game = SurvivalGame.fromState(fresh);
     assert.deepEqual(game.exportState(), fresh);
 
     const view = buildParchmentMapView(game, '', 1440, 900, false);
     assert.ok(view);
-    assert.equal(view.nodes.length, 60);
+    assert.equal(view.nodes.length, fresh.extractionMap.map.nodes.length);
     const expectedFogCount = fresh.extractionMap.map.bossDegree === 3 ? 9 : 8;
     assert.equal(view.fogClouds.length, expectedFogCount);
     assert.ok(view.fogClouds.some((c) => c.rifts.length === 1));

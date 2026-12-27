@@ -18,7 +18,7 @@
     let look=keys.includes(q.get('wind'))?q.get('wind'):'breeze';
     function url(){
         history.replaceState(null,'','?'+new URLSearchParams({
-            seed:17,save:'off',preview:'encounter',enemy:'s01',partner:'s02',wind:look
+            seed:17,save:'off',preview:'encounter',enemy:'s04',partner:'s05',wind:look
         }));
     }
     url();

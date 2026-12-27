@@ -1,6 +1,7 @@
 import { hex, clamp, makeNode, makeSprite, makeLabel } from './MapGraphics';
-import { TerrainFilter } from './TerraceArt';
-import { paintTerrace, TerraceMist } from './TerraceBoard';
+import { TerrainFilter, terraceFrame } from './TerraceArt';
+import { RELIC_CHEST } from '../../core/content/ExpeditionRelics';
+import { drawSupplyHint, paintTerrace, TerraceMist } from './TerraceBoard';
 import { terraceControls, terraceLegend } from './TerraceControls';
 import { inkColor, pigment } from '../Palette';
 import motion from '../../../config/presentation/motion.json';
@@ -965,6 +966,8 @@ export class ParchmentOnionMap extends Component {
                 return this.sprites.elite;
             case 'chest':
                 return this.sprites.chest;
+            case 'relicChest':
+                return terraceFrame(node.cleared ? 'openedChest' : 'relicChest');
             case 'campfire':
                 return this.sprites.campfire;
             case 'unknown':
@@ -1026,6 +1029,8 @@ export class ParchmentOnionMap extends Component {
                 sp.node.setPosition(nx, ny);
             }
         }
+
+        if (node.supplyHint) drawSupplyHint(this.gatesLayer!, nx, ny, node.supplyHint);
 
         // Hero verdigris mask marks player's exact current location; offset lower-left when standing on Boss.
         if (node.current && this.sprites.hero) {
@@ -1254,7 +1259,7 @@ export class ParchmentOnionMap extends Component {
         gfx.stroke();
 
         const entries: ReadonlyArray<{
-            key: keyof OnionMapSprites | 'reachable';
+            key: keyof OnionMapSprites | 'reachable' | 'relicChest';
             text: string;
             size: number;
         }> = [
@@ -1266,10 +1271,11 @@ export class ParchmentOnionMap extends Component {
             { key: 'monster', text: say('monster'), size: 28 },
             { key: 'elite', text: say('elite'), size: 30 },
             { key: 'chest', text: say('chest'), size: 28 },
+            { key: 'relicChest', text: RELIC_CHEST.title, size: 35 },
             { key: 'campfire', text: say('campfire'), size: 28 },
             { key: 'unknown', text: say('unknown'), size: 26 },
         ];
-        const stepY = m.portrait ? (m.legendHeight - 82) / 5 : Math.min(44, (m.legendHeight - 104) / entries.length);
+        const stepY = m.portrait ? (m.legendHeight - 82) / Math.ceil(entries.length / 2) : Math.min(44, (m.legendHeight - 104) / entries.length);
         const startY = m.legendHeight / 2 - (m.portrait ? 58 + stepY / 2 : 84);
 
         entries.forEach((entry, idx) => {
@@ -1277,7 +1283,7 @@ export class ParchmentOnionMap extends Component {
             const y = startY - (m.portrait ? Math.floor(idx / 2) : idx) * stepY;
             const iconX = m.portrait ? column - 54 : -m.legendWidth / 2 + 40;
             const textX = m.portrait ? column + 29 : 20;
-            const frame = entry.key === 'reachable' ? null : this.sprites[entry.key];
+            const frame = entry.key === 'reachable' ? null : entry.key === 'relicChest' ? terraceFrame(entry.key) : this.sprites[entry.key];
             if (entry.key === 'reachable') {
                 const ring = makeNode(root, 'LegendRing', 32, 32).addComponent(Graphics);
                 ring.node.setPosition(iconX,y);

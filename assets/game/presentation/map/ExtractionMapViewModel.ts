@@ -1,4 +1,7 @@
 import type { GameReadModel } from '../../core/GameReadModel';
+import { hasRelic } from '../../core/content/ExpeditionRelics';
+import { SURVEY_SUPPLIES } from '../../core/content/GateCamp';
+import rewards from '../../../config/gameplay/rewards.json';
 import { terraceLayout, terraceZones, type TerraceZone } from './TerraceLayout';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { portraitMapLayout, type PortraitMapLayout } from './PortraitMapLayout';
@@ -14,6 +17,7 @@ import {
 import {
     canChallengeBossAtCurrentNode,
     canExtractAtCurrentNode,
+    fieldPayout,
     inspectSectorFog,
     isNodeCleared,
     isNodeExplored,
@@ -29,6 +33,7 @@ export interface ParchmentNodeView {
     readonly danger: SectorDanger;
     readonly role: ExtractionNodeRole;
     readonly isMainRift: boolean;
+    readonly supplyHint?: string;
     readonly x: number;
     readonly y: number;
     readonly revealed: boolean;
@@ -41,6 +46,7 @@ export interface ParchmentNodeView {
 }
 
 export interface ParchmentEdgeView {
+    readonly innerLink?: true;
     readonly id: string;
     readonly x1: number;
     readonly y1: number;
@@ -179,10 +185,38 @@ function nodeDashMargin(role: ExtractionNodeRole, hidden = false): number {
         case 'rift':
             return 34;
         case 'elite':
+        case 'relicChest':
             return hidden ? 9 : 25;
         default:
             return hidden ? 9 : 23;
     }
+}
+
+// On a short passage the original badge can hide the dot behind the gate. Keep
+// the usual orientation when it fits, otherwise move it to the clearer side.
+function innerGateBadge(
+    x: number, y: number, dx: number, dy: number,
+    nodes: readonly ParchmentNodeView[], portrait: boolean
+) {
+    const w = portrait ? 31 : 22, h = portrait ? 15 : 12;
+    const options = [[dx,dy],[0,h+19],[0,-h-19],[w+19,0],[-w-19,0]];
+    let best = options[0], widest = -Infinity;
+    for (const option of options) {
+        const [ox,oy] = option;
+        let space = Infinity;
+        for (const node of nodes) {
+            const rx = Math.max(0, Math.abs(x + ox - node.x) - w);
+            const ry = Math.max(0, Math.abs(y + oy - node.y) - h);
+            const radius = node.role === 'boss' ? 36 : node.revealed ? 26 : 11;
+            space = Math.min(space, Math.hypot(rx,ry) - radius);
+        }
+        if (space > widest) {
+            best = option;
+            widest = space;
+        }
+        if (space >= 4) break;
+    }
+    return best;
 }
 
 export function buildParchmentMapView(
@@ -194,6 +228,7 @@ export function buildParchmentMapView(
 ): ParchmentMapViewModel | null {
     const ext = game.extractionMap;
     if (!ext) return null;
+    const survey = SURVEY_SUPPLIES && hasRelic(game, 'survey_map');
 
     const canChallengeBoss = !readonly && game.phase === 'map' && canChallengeBossAtCurrentNode(ext);
     const canExtract = !readonly && game.phase === 'map' && canExtractAtCurrentNode(ext);
@@ -232,13 +267,20 @@ export function buildParchmentMapView(
         const explored = isNodeExplored(ext, node.id);
         const cleared = isNodeCleared(ext, node.id);
         const reachable =
-            !readonly &&
+            !readonly && !ext.relicOffer &&
             game.phase === 'map' &&
             revealed &&
             !current &&
             adjacentToCurrent.has(node.id);
+        let supplyHint: string | undefined;
+        if (survey && revealed && !cleared && adjacentToCurrent.has(node.id) &&
+            (node.role === 'chest' || node.role === 'unknown')) {
+            const [low, high] = rewards.fieldSupplies[node.role].map(n => fieldPayout(game, n));
+            supplyHint = low === high ? String(low) : low + '–' + high;
+        }
         return {
             id: node.id,
+            supplyHint,
             sectorId: node.sectorId,
             danger: node.danger,
             role: node.role,
@@ -272,6 +314,7 @@ export function buildParchmentMapView(
             const bothExplored = isNodeExplored(ext, a.id) && isNodeExplored(ext, b.id);
             edges.push({
                 id: edge.id,
+                innerLink: edge.innerLink,
                 x1: pa.x,
                 y1: pa.y,
                 x2: pb.x,
@@ -289,7 +332,7 @@ export function buildParchmentMapView(
         // Fog reveals connectivity, never a move action or a hidden encounter type.
         if (terrace && !aRev && !bRev) {
             edges.push({
-                id: edge.id, x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y,
+                id: edge.id, innerLink: edge.innerLink, x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y,
                 fromMargin: nodeDashMargin(a.role, true), toMargin: nodeDashMargin(b.role, true),
                 crossSector: edge.crossSector, danger: edgeDanger, state:'fog',
             });
@@ -304,7 +347,7 @@ export function buildParchmentMapView(
             const gx = pRev.x + (pSeal.x - pRev.x) * tGate;
             const gy = pRev.y + (pSeal.y - pRev.y) * tGate;
             const adjacent =
-                !readonly && game.phase === 'map' && revealedNode.id === ext.currentNodeId;
+                !readonly && !ext.relicOffer && game.phase === 'map' && revealedNode.id === ext.currentNodeId;
             const vx = pSeal.x - pRev.x;
             const vy = pSeal.y - pRev.y;
             const vLen = Math.hypot(vx, vy) || 1;
@@ -312,11 +355,15 @@ export function buildParchmentMapView(
             const uy = vy / vLen;
             // Place the compact danger pill slightly outward toward the sealed side so it never covers Boss/nodes.
             const badgeX = portrait ? 48 : 38, badgeY = portrait ? 36 : 28;
-            const badgeDx = Math.abs(ux) >= Math.abs(uy) ? (ux >= 0 ? badgeX : -badgeX) : ux * 18;
-            const badgeDy = Math.abs(uy) > Math.abs(ux) ? (uy >= 0 ? badgeY : -badgeY) : uy * 12;
+            let badgeDx = Math.abs(ux) >= Math.abs(uy) ? (ux >= 0 ? badgeX : -badgeX) : ux * 18;
+            let badgeDy = Math.abs(uy) > Math.abs(ux) ? (uy >= 0 ? badgeY : -badgeY) : uy * 12;
+            if (edge.innerLink) {
+                [badgeDx, badgeDy] = innerGateBadge(gx, gy, badgeDx, badgeDy, nodes, !!portrait);
+            }
 
             edges.push({
                 id: edge.id,
+                innerLink: edge.innerLink,
                 x1: pRev.x,
                 y1: pRev.y,
                 x2: terrace ? pSeal.x : gx,

@@ -1,5 +1,21 @@
 import type { CardKind } from '../content/CardTypes';
 
+/** Only the modifiers used at this contact. The live status row can change before the hit is shown. */
+export type StrikeModifier = 'strength' | 'weak' | 'vulnerable' | 'reduction';
+export function strikeModifiers(applied: Partial<Record<StrikeModifier, number | undefined>>) {
+    const modifiers = (Object.keys(applied) as StrikeModifier[]).filter(k => (applied[k] ?? 0) > 0);
+    return modifiers.length ? { modifiers } : {};
+}
+
+/** One actual enemy strike after block, prevention and the zero-HP floor. Never persisted. */
+export interface ReceivedHit {
+    readonly prevented?: true;
+    readonly health: number;
+    readonly block: number;
+    readonly loss: number;
+    readonly absorbed: number;
+}
+
 export type CardDisposalDestination = 'discard' | 'equipped' | 'exhausted';
 
 /** Structured, JSON-serializable trace emitted by every executed combat queue step. */
@@ -19,7 +35,9 @@ export type CombatEvent =
     | { readonly type: 'consume-rage' }
     | {
           readonly type: 'damage-enemy';
+          readonly modifiers?: readonly StrikeModifier[];
           readonly enemySlot: number;
+          readonly remainingArmor?: number;
           readonly amount: number;
           readonly armorBlocked?: number;
           readonly remainingHp: number;
@@ -51,6 +69,7 @@ export type CombatEvent =
           readonly kind: CardKind;
           readonly destination: CardDisposalDestination;
       }
+    | { readonly type:'enemy-recoil'; readonly enemySlot:number; readonly amount:number; readonly remainingHp:number }
     | { readonly type: 'enemy-defeated'; readonly enemySlot: number; readonly enemy: string }
     | { readonly type: 'battle-won'; readonly enemy: string; readonly rewardSupplies: number }
     | { readonly type: 'battle-lost'; readonly reason: string }
@@ -62,7 +81,9 @@ export type CombatEvent =
       }
     | {
           readonly type: 'enemy-attack';
+          readonly modifiers?: readonly StrikeModifier[];
           readonly enemySlot: number;
+          readonly strikes: readonly ReceivedHit[];
           readonly incoming: number;
           readonly blocked: number;
           readonly hpLoss: number;
@@ -77,6 +98,7 @@ export type CombatEvent =
     | {
           readonly type: 'counter-damage';
           readonly enemySlot: number;
+          readonly remainingArmor?: number;
           readonly amount: number;
           readonly armorBlocked?: number;
           readonly remainingHp: number;

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>THE END · 伤害数字</title>
+        <link rel="stylesheet" href="/review.css" />
+        <script defer src="/review.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <b>THE END</b>
+                <h1>伤害数字</h1>
+                <a id="film" href="/compare.mp4" download="两次命中与快速连打.mp4"
+                    >下载同步录像 ↓</a
+                >
+            </header>
+            <nav aria-label="遭遇样本" id="samples"></nav>
+            <section class="plate">
+                <div id="titles" class="cols"></div>
+                <div class="surface">
+                    <video id="clip" aria-label="三版同步画面" muted playsinline loop></video
+                    ><span id="progress" role="status">载入实机录像…</span>
+                </div>
+                <div class="playback">
+                    <button id="toggle" type="button">播放</button
+                    ><button id="start" aria-label="从头播放">重播</button>
+                    <label class="scrub"
+                        ><input
+                            id="time"
+                            type="range"
+                            aria-label="定位画面"
+                            min="0"
+                            max="125"
+                            value="0"
+                            step="1" /><output id="frame"></output
+                    ></label>
+                    <div id="speed" aria-label="播放速度">
+                        <button data-rate="1">1×</button
+                        ><button data-rate="0.5" aria-pressed="true">0.5×</button
+                        ><button data-rate="0.25">0.25×</button>
+                    </div>
+                </div>
+                <div class="summary">
+                    <p id="note"></p>
+                    <div id="marks"></div>
+                </div>
+            </section>
+            <div id="choices" class="cols"></div>
+            <footer>
+                <span>原生战斗画面　·　60 帧静音采样</span><span>试打使用临时手牌，关闭存档</span>
+            </footer>
+        </main>
+        <dialog aria-label="完整战斗画面" id="detail">
+            <div><span id="title"></span><button id="close">返回对照</button></div>
+            <video id="full" playsinline muted controls loop></video>
+        </dialog>
+    </body>
+</html>

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { restCheckpoint } = require('../tests/fixtures/rest-site.cjs');
+const { restCheckpoint, beforeRift } = require('../tests/fixtures/rest-site.cjs');
 const { enterOfferedBattle } = require('../tests/fixtures/offered-battle.cjs');
 const root = path.resolve(__dirname, '..');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || require.resolve('playwright', {
@@ -100,7 +100,8 @@ async function review(browser) {
     const native = await visit(browser, {viewport:{width:1440,height:900}}, fixture);
     const { page, click, state, snapshot, image, ready } = native;
     const rest = await state();
-    const choices = ['rest-heal', 'rest-synthesis', 'rest-bag', 'rest-extract'];
+    const choices = ['rest-heal', 'rest-synthesis', 'rest-bag', 'rest-done'];
+    assert.ok(!(await snapshot()).hits.some(hit => hit.id === 'rest-extract'));
     for (const id of choices) assert.ok((await snapshot()).hits.some(hit => hit.id === id && hit.enabled));
     await image('rest-1440');
     await click('rest-heal');
@@ -202,7 +203,18 @@ async function review(browser) {
     assert.equal(packed.health, 10);
     await page.reload(); await ready();
     assert.deepEqual(await state(), packed);
-    await click('rest-extract');
+    await click('rest-done');
+    const afterFire = await state();
+    assert.equal(afterFire.phase, 'map');
+    assert.equal(afterFire.day, rest.day);
+    assert.deepEqual(afterFire.cards, packed.cards);
+    assert.ok(!(await snapshot()).hits.some(hit => hit.id === 'map-extract-camp'));
+    const near = beforeRift(afterFire);
+    fixture.withState(near.state);
+    await page.evaluate(([key, body]) => localStorage.setItem(key,body), [fixture.key,fixture.disk.get(fixture.key)]);
+    await page.reload(); await ready();
+    await click('enter-' + near.rift);
+    await click('map-extract-camp');
     const returned = await state();
     assert.equal(returned.phase, 'shelter');
     assert.equal(returned.day, rest.day + 1);

@@ -82,7 +82,7 @@ async function main(){
         await once(server,'listening');
         const url='http://127.0.0.1:'+server.address().port;
         browser=await chromium.launch({channel:'chrome'});
-        const duo='s01&partner=s02';
+        const duo='s04&partner=s05';
         const cases=[['battle',1440,900,duo],['boss',1440,900,'b05'],['phone',390,844,duo]];
         const requested=process.argv.slice(2);
         await Promise.all(cases.filter(([kind])=>!requested.length||requested.includes(kind))

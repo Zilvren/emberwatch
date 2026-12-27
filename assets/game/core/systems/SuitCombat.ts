@@ -122,7 +122,7 @@ export class SuitCombat {
         if (t.guardIncome && t.enemyAttacked && !t.enemyLoss) this.r.deposit(t.guardIncome);
         t.guardIncome = 0;
     }
-    preview(card: CombatCard, target?: number): SuitPreview {
+    preview(card: CombatCard, target?: number | null): SuitPreview {
         return suitPreview(this.r.b, card, target, this.r.ports);
     }
     cost(card: CombatCard): number {
