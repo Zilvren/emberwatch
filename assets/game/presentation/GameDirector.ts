@@ -33,7 +33,13 @@ import { GameCommand, GameSession } from '../application/GameSession';
 import { loadGameContent } from '../infrastructure/GameContentLoader';
 import type { GameReadModel } from '../core/GameReadModel';
 import { battleEnemies } from '../core/queries/BattleQueries';
-import { HERO, planVitalHits, VitalTimeline, type VitalHit } from './effects/VitalTimeline';
+import {
+    HERO,
+    isActiveAttackStrike,
+    planVitalHits,
+    VitalTimeline,
+    type VitalHit,
+} from './effects/VitalTimeline';
 import { DamageNumbers } from './effects/DamageNumbers';
 import { StrikeFlash } from './effects/StrikeFlash';
 import type { CardKind } from '../core/content/CardCatalog';
@@ -749,8 +755,7 @@ export class GameDirector extends Component {
             }
             meter?.impact(hit, this.ui.reduced);
             if (!actor || !actor.node.isValid) return;
-            if (!this.ui.reduced && !player && hit.loss > 0 && hit.sourceCardKind &&
-                suitCard(hit.sourceCardKind)?.code === 'B1') {
+            if (!this.ui.reduced && isActiveAttackStrike(hit, this.game.content.cards)) {
                 const layer = this.dragLayer ?? this.effectsRoot;
                 const body = actor.node.getComponent(UITransform);
                 if (layer && body && actor.node.activeInHierarchy) {

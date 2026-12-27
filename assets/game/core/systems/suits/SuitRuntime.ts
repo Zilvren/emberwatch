@@ -196,6 +196,7 @@ export class SuitRuntime {
             sourceCardKind: kind,
             ...(armorBlocked ? { armorBlocked } : {}),
             ...(mode === 'copy' || mode === 'history' ? { copied: true } : {}),
+            ...(mode === 'power' ? { passive: true } : {}),
         });
         if (enemy.hp === 0)
             this.ports.emit({ type: 'enemy-defeated', enemySlot: slot, enemy: enemy.enemy });

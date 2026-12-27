@@ -1,6 +1,7 @@
 import type motion from '../../../config/presentation/motion.json';
 import type { CombatEvent, StrikeModifier } from '../../core/state/CombatEvents';
-import type { CardKind } from '../../core/content/CardTypes';
+import type { CardDefinition, CardKind } from '../../core/content/CardTypes';
+import { suitCard } from '../../core/content/SuitCards';
 
 export type VitalTiming = typeof motion.vitals;
 export const HERO = -1;
@@ -19,6 +20,17 @@ export interface VitalHit {
     at: number;
     uses?: StatusUse[];
     sourceCardKind?: CardKind;
+}
+
+/** Active attack cards (both professions) trigger the strike flash on enemy HP loss. */
+export function isActiveAttackStrike(
+    hit: Pick<VitalHit, 'slot' | 'loss' | 'counter' | 'sourceCardKind'>,
+    cards: Readonly<Record<string, Pick<CardDefinition, 'effect'>>>
+): boolean {
+    if (hit.slot === HERO || hit.counter || hit.loss <= 0 || !hit.sourceCardKind) return false;
+    const printed = suitCard(hit.sourceCardKind);
+    if (printed) return printed.type === 'attack' || printed.type === 'joker';
+    return cards[hit.sourceCardKind]?.effect.type === 'damage';
 }
 
 /** Keep hit histories separate by recipient. Area attacks play in parallel. */
@@ -69,7 +81,7 @@ export function planVitalHits(events: readonly CombatEvent[], timing: VitalTimin
                 counter,
                 counter ? (e.fromFist ? [{slot:HERO, icon:'counter'}] : undefined)
                         : applied(e.modifiers, HERO, e.enemySlot),
-                counter ? undefined : e.sourceCardKind
+                counter || (!counter && e.passive) ? undefined : e.sourceCardKind
             );
         } else if (e.type === 'enemy-attack') {
             for (const h of e.strikes) {

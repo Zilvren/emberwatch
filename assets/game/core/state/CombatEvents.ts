@@ -43,6 +43,7 @@ export type CombatEvent =
           readonly remainingHp: number;
           readonly sourceCardKind: CardKind;
           readonly copied?: boolean;
+          readonly passive?: boolean;
       }
     | {
           readonly type: 'gain-block';

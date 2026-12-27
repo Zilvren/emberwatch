@@ -984,6 +984,7 @@ export class CombatRules {
                     remainingHp: target.hp,
                     sourceCardKind: action.sourceCardKind,
                     copied: action.copied,
+                    ...(action.passive ? { passive: true } : {}),
                 });
                 return;
             }
