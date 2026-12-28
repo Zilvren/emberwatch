@@ -34,9 +34,9 @@ import {
     reorder,
 } from './forms.js';
 import { professionTabs, picture, suitPicture } from './faces.js';
-import { careerRewards, deckCount, extraStarts, sharedStarterEnabled, suitKey } from './card-ownership.js';
+import { cardCount, careerRewards, deckCount, extraStarts, sharedStarterEnabled, starterField, suitKey } from './card-ownership.js';
 import { availableTo, isSharedCard } from '/shared/professions.js';
-import { countOf, labels } from './four-suit.js';
+import { labels } from './four-suit.js';
 import { renderText } from '/shared/rule-text.js';
 
 const table = () => work.data['suit-enemies'];
@@ -129,7 +129,7 @@ function loadout(warrior) {
                 row,
                 i,
             }) => `<div><button data-goto="profession" data-target="${row.code}">${suitPicture(row.code)}<b>${esc(row.name)}${isSharedCard(row) ? ' · 共用' : ''}</b></button>
-            ${num(row.name + '张数', '@deck.' + i, 1, 12, { value: countOf(row), plain: true })}</div>`
+            ${num(row.name + '张数', starterField(row, '@deck.' + i), 1, 12, { value: cardCount(row), plain: true })}</div>`
         );
     for (const [id, count] of Object.entries(extraStarts())) {
         const card = work.data.cards.cards.find((c) => c.id === id);
@@ -140,7 +140,7 @@ function loadout(warrior) {
     return sect(
         '牌组配置',
         `<div id="deck-readout">${deckSummary()}</div>
-        <details><summary>编辑初始牌组</summary>${warrior ? toggle('加入共用起始牌', 'cards.labyrinth.warriorSharedStarter', { value: work.data.cards.labyrinth.warriorSharedStarter !== false }) : ''}${note('共用牌的张数会同步到所有职业。')}<div class="starter-grid">${starters.join('')}</div></details>`,
+        <details><summary>编辑初始牌组</summary>${warrior ? toggle('加入共用起始牌', 'cards.labyrinth.warriorSharedStarter', { value: work.data.cards.labyrinth.warriorSharedStarter !== false }) : ''}${note('打击和防御共用牌效，起手张数按职业设置。')}<div class="starter-grid">${starters.join('')}</div></details>`,
         link('管理职业牌', 'profession', 'group/' + ui.profession) +
             link('卡牌模板', 'templates', ui.profession)
     );

@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const source = (file) => load(path.resolve(__dirname, '../assets/game', file + '.ts'));
-source('core/content/CardCatalog').installCatalog(require('../assets/resources/data/cards.json'));
 const { GameSession } = source('application/GameSession');
 const { SurvivalGame, MAX_SUPPLY_POINTS } = source('core/SurvivalGame');
 const { ASHEN_LABYRINTH_SCENARIO } = source('core/content/GameScenario');

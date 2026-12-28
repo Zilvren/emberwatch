@@ -34,6 +34,8 @@ import {
     cardRows as everyCard,
     inRewardPool,
     cardCount,
+    sharedStarterEnabled,
+    starterField,
     deckCount,
     careerRewards,
     followCard,
@@ -217,6 +219,7 @@ export function groups() {
         ['shared', '共用', count('shared')],
         ['magician', work.data['camp-presentation'].magician.name, count('magician')],
         ['warrior', work.data['camp-presentation'].warrior.name, count('warrior')],
+        ['temporary', '临时牌', count('temporary')],
         ['stock', '物资卡', count('stock')],
     ];
 }
@@ -347,7 +350,9 @@ function attributes(c, p) {
             basic ? '' : select('花色', '@suit.color', suits, { value: color(c) }),
             textField('牌阶', p + 'rank', { optional: '', max: 12, placeholder: '无' })
         )}
-        ${isStarter ? num('起手张数', '@suit.count', 1, 12, { value: countOf(c), hint: isSharedCard(c) ? '所有职业共用这个数量。' : '仅加入所属职业的初始牌组。' }) : ''}
+        ${isStarter && sharedStarterEnabled(c) ? num('起手张数', starterField(c, '@suit.count'), 1, 12, {
+            value: cardCount(c), hint: isSharedCard(c) ? '共用牌效，按当前职业配置起手张数。' : '仅加入所属职业的初始牌组。',
+        }) : ''}
         ${
             basic
                 ? note('基础牌的效果、插画和升级数值沿用同一份定义。')

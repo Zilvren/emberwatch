@@ -40,7 +40,7 @@ test('all studio edits are one coherent transaction with conflict detection and 
     assert.deepEqual(Object.keys(snapshot).sort(), Object.keys(registry().metadata).sort());
     assert.equal((await fetch(origin + '/classic')).status, 404);
     assert.equal((await fetch(origin + '/recipes')).status, 404);
-    for (const key of ['classic-v1', 'bundled-tables', 'enemies', 'encounters']) {
+    for (const key of ['classic-v1', 'previous-warrior-cards', 'bundled-tables', 'enemies', 'encounters']) {
         assert.equal(snapshot[key].readOnly, true);
         assert.equal((await api(key, 'PUT', snapshot[key])).status, 403);
     }

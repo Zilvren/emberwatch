@@ -83,13 +83,12 @@ async function run() {
         await tab('suitPrint', 'base');
         await group('warrior');
         assert.ok((await members()).includes('19'));
-        await open('heavy');
+        await open('double_slash');
         await update('shared');
         await tab('profession', 'magician');
         assert.equal(await template(), 'die');
         await tab('profession', 'warrior');
         assert.equal(await template(), 'standard');
-        // This retired drop must also be opted into the pool in the test catalog.
         await tab('tab', 'placement');
         const membership = page.locator('[data-bind="@membership"]');
         if (!(await membership.isChecked())) await membership.evaluate((el) => el.click());
@@ -208,7 +207,7 @@ async function run() {
             [warrior, 'warrior'],
             [shared, 'shared'],
             ['salvage_rope', 'warrior'],
-            ['heavy', 'shared'],
+            ['double_slash', 'shared'],
         ])
             assert.equal(raw.cards.find((c) => c.id === id).profession, p);
         assert.equal(raw.cards.filter((c) => c.id === shared).length, 1);
@@ -236,7 +235,7 @@ async function run() {
             assert.ok(
                 rows.includes(owned) &&
                     rows.includes(shared) &&
-                    rows.includes('heavy') &&
+                    rows.includes('double_slash') &&
                     !rows.includes(foreign)
             );
             assert.equal(rows.includes('19'), !mage);
@@ -276,7 +275,7 @@ async function run() {
             assert.equal(result.shared, 'shared');
             assert.equal(result.stock.includes('salvage_rope'), !mage);
             assert.equal(result.rewards.includes('suit_19'), !mage);
-            assert.ok(result.rewards.includes('heavy'));
+            assert.ok(result.rewards.includes('double_slash'));
             for (const id of [owned, shared]) {
                 assert.equal(result.deck.filter((k) => k === id).length, 3);
                 assert.ok(result.rewards.includes(id));

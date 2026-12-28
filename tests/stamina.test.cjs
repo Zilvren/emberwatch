@@ -1,14 +1,9 @@
 const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');
 const { test } = require('node:test'),
     assert = require('node:assert/strict'),
-    path = require('node:path'),
-    fs = require('node:fs');
+    path = require('node:path');
 const root = path.resolve(__dirname, '..'),
     load = require('./fixtures/archived-cards.cjs').createGameLoader();
-const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
-catalog.installCatalog(
-    JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'))
-);
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
 const { ENTRY_TIERS } = load(path.join(root, 'assets/game/core/content/EntryTiers.ts'));
 const { SaveRepository } = load(path.join(root, 'assets/game/infrastructure/SaveRepository.ts'));

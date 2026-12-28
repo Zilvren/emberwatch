@@ -11,7 +11,7 @@ const { GameSession } = from('application/GameSession');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { enterEncounterPreview } = from('presentation/dev/EncounterPreview');
 const { cardViewModel } = from('presentation/cards/CardViewModel');
-const source = require('../assets/resources/data/cards.json');
+const source = require('./fixtures/archived-cards.cjs').archivedCatalog();
 
 const ok = (result) => assert.ok(result.ok, result.message);
 const fist = (name) => 'fist_' + name;

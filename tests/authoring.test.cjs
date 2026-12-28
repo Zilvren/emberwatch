@@ -2,8 +2,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createLoader } = require('./fixtures/archived-cards.cjs');
-const { readTables, tableNames, files, validateTables } = require('../tools/check-content.cjs');
+const { createLoader, archivedTables: readTables } = require('./fixtures/archived-cards.cjs');
+const { tableNames, files, validateTables } = require('../tools/check-content.cjs');
 
 function runtime(change) {
     const data = readTables();

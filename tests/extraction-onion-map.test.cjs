@@ -454,8 +454,6 @@ test('STS2 progress-scaled encounter pool switches from early single-enemy pool 
 });
 
 test('GameSession end-to-end: v4 70-node map persists, pass-through Boss challenges on demand, and rifts extract cleanly', () => {
-    const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
-    catalog.installCatalog(require('../assets/resources/data/cards.json'));
     const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
     const { SaveRepository } = load(path.join(root, 'assets/game/infrastructure/SaveRepository.ts'));
     const { buildParchmentMapView } = load(

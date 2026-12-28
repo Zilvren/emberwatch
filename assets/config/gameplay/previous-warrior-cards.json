@@ -1,0 +1,373 @@
+[
+  {
+    "id": "evade",
+    "profession": "warrior",
+    "name": "强化躲避",
+    "tag": "技能 · 防御",
+    "cost": 1,
+    "weight": 0,
+    "text": "格挡可抵消再次受击",
+    "role": "normal",
+    "initialCount": 1,
+    "reward": true,
+    "effect": {
+      "type": "block",
+      "amount": 5
+    }
+  },
+  {
+    "id": "repair",
+    "profession": "warrior",
+    "name": "急救",
+    "tag": "技能 · 恢复",
+    "cost": 2,
+    "weight": 0,
+    "text": "血量已满时无法使用。",
+    "role": "normal",
+    "initialCount": 1,
+    "reward": true,
+    "effect": {
+      "type": "heal",
+      "amount": 3
+    }
+  },
+  {
+    "id": "heavy",
+    "profession": "warrior",
+    "name": "重击",
+    "tag": "技能 · 攻击",
+    "cost": 1,
+    "weight": 0,
+    "text": "使用后进入弃牌堆",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": true,
+    "effect": {
+      "type": "damage",
+      "amount": 5
+    }
+  },
+  {
+    "id": "follow_up",
+    "profession": "warrior",
+    "name": "追击",
+    "tag": "攻击 · 连击",
+    "cost": 1,
+    "weight": 0,
+    "text": "本回合先打过攻击牌，再用此牌多造成 {bonus} 点伤害。",
+    "summary": "本回合先出攻击牌，本牌 +{bonus} 伤害",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": true,
+    "rarity": "rare",
+    "effect": {
+      "type": "damage",
+      "amount": 2,
+      "bonusWhen": "after-attack",
+      "bonus": 4
+    }
+  },
+  {
+    "id": "shield_push",
+    "profession": "warrior",
+    "name": "借势反击",
+    "tag": "攻击 · 掩体",
+    "cost": 1,
+    "weight": 0,
+    "text": "已有至少 {coverBlock} 格挡时，多造成 {bonus} 点伤害。格挡保留。",
+    "summary": "格挡达到 {coverBlock} 时额外造成 {bonus} 点伤害",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": true,
+    "rarity": "rare",
+    "effect": {
+      "type": "damage",
+      "amount": 3,
+      "bonusWhen": "behind-cover",
+      "bonus": 3
+    }
+  },
+  {
+    "id": "scrap_shiv",
+    "profession": "warrior",
+    "name": "废铁短刃",
+    "tag": "攻击 · 过牌",
+    "cost": 1,
+    "weight": 0,
+    "text": "先打出短刃腾出手位，再从牌堆抽牌。",
+    "summary": "抽 {extraDraw} 张牌",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": true,
+    "effect": {
+      "type": "damage",
+      "amount": 3,
+      "extraDraw": 1
+    }
+  },
+  {
+    "id": "rummage",
+    "profession": "warrior",
+    "name": "翻找行囊",
+    "tag": "技能 · 过牌",
+    "cost": 1,
+    "weight": 0,
+    "text": "最多持有 {handLimit} 张手牌。放不下的牌留在牌堆。",
+    "summary": "手牌上限 {handLimit} 张",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": true,
+    "effect": {
+      "type": "draw",
+      "amount": 2
+    }
+  },
+  {
+    "id": "lab_throw_stone",
+    "profession": "warrior",
+    "name": "攻击",
+    "tag": "攻击",
+    "cost": 1,
+    "weight": 0,
+    "text": "",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "chapter": "ashen-labyrinth",
+    "effect": {
+      "type": "damage",
+      "amount": 5
+    }
+  },
+  {
+    "id": "lab_guard_vitals",
+    "profession": "warrior",
+    "name": "防御",
+    "tag": "技能 · 防御",
+    "cost": 1,
+    "weight": 0,
+    "text": "",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "chapter": "ashen-labyrinth",
+    "effect": {
+      "type": "block",
+      "amount": 5
+    }
+  },
+  {
+    "id": "long_wood_stick",
+    "profession": "warrior",
+    "name": "长木棍",
+    "tag": "武器 · 合成材料",
+    "cost": 1,
+    "weight": 0,
+    "text": "占用{weaponSlots}个武器槽。",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "rarity": "rare",
+    "rewardWeight": 1,
+    "weaponSlots": 1,
+    "effect": {
+      "type": "equip",
+      "amount": 0,
+      "generatedCards": [
+        "club_hit"
+      ]
+    }
+  },
+  {
+    "id": "club_hit",
+    "profession": "warrior",
+    "name": "棍击",
+    "tag": "战斗临时牌",
+    "cost": 0,
+    "weight": 0,
+    "text": "战斗结束后消失。",
+    "role": "temporary",
+    "initialCount": 0,
+    "reward": false,
+    "effect": {
+      "type": "damage",
+      "amount": 2
+    }
+  },
+  {
+    "id": "scrap_blade",
+    "profession": "warrior",
+    "name": "废钢短刃",
+    "tag": "武器 · 合成材料",
+    "cost": 1,
+    "weight": 0,
+    "text": "占用{weaponSlots}个武器槽。",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "rarity": "rare",
+    "rewardWeight": 1,
+    "weaponSlots": 1,
+    "effect": {
+      "type": "equip",
+      "amount": 0,
+      "generatedCards": [
+        "thrust"
+      ]
+    }
+  },
+  {
+    "id": "thrust",
+    "profession": "warrior",
+    "name": "刺击",
+    "tag": "战斗临时牌",
+    "cost": 1,
+    "weight": 0,
+    "text": "造成{amount}点伤害，抽{extraDraw}张牌。战斗结束后消失。",
+    "role": "temporary",
+    "initialCount": 0,
+    "reward": false,
+    "effect": {
+      "type": "damage",
+      "amount": 3,
+      "extraDraw": 1
+    }
+  },
+  {
+    "id": "rough_spear",
+    "profession": "warrior",
+    "name": "粗制长矛",
+    "tag": "武器 · 合成产物",
+    "cost": 2,
+    "weight": 0,
+    "text": "占用{weaponSlots}个武器槽。{generation}生成{generatedNames}。",
+    "summary": "占用 {weaponSlots} 槽，{firstGeneration}",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "rarity": "rare",
+    "weaponSlots": 1,
+    "effect": {
+      "type": "equip",
+      "amount": 0,
+      "generatedCards": [
+        "slash",
+        "club_hit"
+      ]
+    }
+  },
+  {
+    "id": "steel_spear",
+    "profession": "warrior",
+    "name": "钢头长矛",
+    "tag": "武器 · 合成产物",
+    "cost": 2,
+    "weight": 0,
+    "text": "占用{weaponSlots}个武器槽。{generation}生成{generatedNames}。",
+    "summary": "占用 {weaponSlots} 槽，{firstGeneration}",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "rarity": "rare",
+    "weaponSlots": 1,
+    "effect": {
+      "type": "equip",
+      "amount": 0,
+      "generatedCards": [
+        "slash",
+        "club_hit",
+        "thrust"
+      ]
+    }
+  },
+  {
+    "id": "shield_spear",
+    "profession": "warrior",
+    "name": "盾矛",
+    "tag": "武器 · 合成产物 · 占用{weaponSlots}格",
+    "cost": 2,
+    "weight": 0,
+    "text": "占用{weaponSlots}个武器槽。{generation}生成{generatedNames}。",
+    "summary": "占用 {weaponSlots} 槽，{firstGeneration}",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "rarity": "rare",
+    "weaponSlots": 2,
+    "effect": {
+      "type": "equip",
+      "amount": 0,
+      "generatedCards": [
+        "slash",
+        "club_hit",
+        "thrust",
+        "cover"
+      ]
+    }
+  },
+  {
+    "id": "shield_spear_charge",
+    "profession": "warrior",
+    "name": "盾矛冲阵",
+    "tag": "盾矛配套 · 攻击",
+    "cost": 1,
+    "weight": 0,
+    "text": "造成{amount}点伤害。{rageWhen}，造成{rageDamage}点伤害并额外造成敌人最大生命值{ragePercent}%的伤害。",
+    "summary": "{rageWhen}强化伤害",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "rarity": "rare",
+    "effect": {
+      "type": "damage",
+      "amount": 5,
+      "rage": {
+        "threshold": 5,
+        "damage": 10,
+        "damagePercentMaxHp": 0.05
+      }
+    }
+  },
+  {
+    "id": "shield_spear_guard",
+    "profession": "warrior",
+    "name": "盾矛护阵",
+    "tag": "盾矛配套 · 攻防",
+    "cost": 1,
+    "weight": 0,
+    "text": "造成{amount}点伤害，获得{block}点格挡。{rageWhen}，复制本回合最近一次防御牌的完整效果{copyTimes}次。",
+    "summary": "{rageWhen}复制防御效果 {copyTimes} 次",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "rarity": "rare",
+    "effect": {
+      "type": "damage",
+      "amount": 1,
+      "block": 5,
+      "rage": {
+        "threshold": 5,
+        "copyDefenseTimes": 3
+      }
+    }
+  },
+  {
+    "id": "whetstone_3",
+    "profession": "warrior",
+    "name": "磨刀石·三阶",
+    "tag": "技能 · 合成材料",
+    "cost": 1,
+    "weight": 0,
+    "text": "",
+    "role": "normal",
+    "initialCount": 0,
+    "reward": false,
+    "rarity": "rare",
+    "rewardWeight": 0.75,
+    "oncePerBattle": true,
+    "effect": {
+      "type": "strength",
+      "amount": 2
+    }
+  }
+]

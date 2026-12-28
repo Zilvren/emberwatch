@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const from = file => load(path.resolve(__dirname, '../assets/game', file + '.ts'));
-const source = require('../assets/resources/data/cards.json');
+const source = require('./fixtures/archived-cards.cjs').archivedCatalog();
 const { installCatalog, validateCatalog } = from('core/content/CardCatalog');
 const { createGameContent } = from('core/content/ContentRegistry');
 const { ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');

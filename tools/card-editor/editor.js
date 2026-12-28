@@ -345,7 +345,7 @@ function navigate(page, target = '', push = true) {
             work.data.cards.cards.find((c) => c.id === target) ??
             work.data['four-suit-cards'].find((c) => c.code === code);
         group =
-            ['all', 'shared', 'stock'].includes(requested) || isProfession(requested)
+            ['all', 'shared', 'temporary', 'stock'].includes(requested) || isProfession(requested)
                 ? requested
                 : page === 'supplies'
                   ? 'stock'

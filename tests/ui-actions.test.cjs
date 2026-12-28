@@ -1,17 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const fs = require('node:fs');
 const root = path.resolve(__dirname, '..');
 const load = require('./fixtures/archived-cards.cjs').createGameLoader();
-load(path.join(root, 'assets/game/core/content/CardCatalog.ts')).installCatalog(
-    JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'))
-);
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
 const { UiActionRouter } = load(path.join(root, 'assets/game/presentation/ui/UiActionRouter.ts'));
 const { initialUiState } = load(path.join(root, 'assets/game/presentation/ui/UiState.ts'));
-function setup(scenario) {
-    const session = new GameSession(17, undefined, scenario),
+function setup(scenario, content) {
+    const session = new GameSession(17, undefined, scenario, false, content),
         ui = initialUiState(),
         commands = [],
         resolutions = [],
@@ -192,7 +188,10 @@ test('four-suit camp opens the folio before entry, with reversible UI and a sing
 });
 test('selecting a profession stays reversible until a single paid departure', () => {
     const { FOUR_SUIT_SCENARIO } = load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
-    const {click, game, ui} = setup(FOUR_SUIT_SCENARIO);
+    const { createGameContent } = load(path.join(root, 'assets/game/core/content/ContentRegistry.ts'));
+    const { validateCatalog } = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
+    const content = createGameContent(validateCatalog(require('../assets/resources/data/cards.json')));
+    const {click, game, ui} = setup(FOUR_SUIT_SCENARIO, content);
     const before = game.exportState();
     click('camp-gate');
     click('camp-class-warrior');
@@ -213,7 +212,9 @@ test('selecting a profession stays reversible until a single paid departure', ()
     assert.deepEqual(game.exportState(), departed);
     assert.equal(game.profession, 'warrior');
     assert.equal(game.phase, 'map');
-    assert.deepEqual([...new Set(game.cards.map(c=>c.kind))], ['suit_b1', 'suit_b2']);
+    assert.deepEqual(game.cards.map(c => c.kind), [
+        ...Array(5).fill('suit_b1'), ...Array(4).fill('suit_b2'), 'lab_blood_erosion',
+    ]);
     assert.deepEqual(game.startingRelics, []);
 });
 test('arriving home allows the next departure via entry tier selection', () => {

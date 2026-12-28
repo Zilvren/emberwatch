@@ -15,7 +15,7 @@ import {
 import { CardKind } from './content/CardCatalog';
 import { upgradedKind } from './content/SuitCards';
 import { isSuitScenario } from './content/SuitExpedition';
-import { GameContent, createGameContent, professionContent } from './content/ContentRegistry';
+import { GameContent, createGameContent, professionContent, savedRunContent } from './content/ContentRegistry';
 import { DEFAULT_PROFESSION, isProfession, type Profession } from './content/Professions';
 import {
     GameScenario,
@@ -189,6 +189,7 @@ export class SurvivalGame {
         );
     }
     static fromState(raw: unknown, content: GameContent = createGameContent()): SurvivalGame {
+        content = savedRunContent(content, raw);
         const state = validateGameState(raw, content.cards);
         const game = new SurvivalGame(
             state.seed,

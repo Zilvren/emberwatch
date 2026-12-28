@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { createEditorServer } = require('../tools/card-editor-server.cjs');
 const { files, tableNames, readTables, validateTables } = require('../tools/check-content.cjs');
-const { createLoader } = require('./fixtures/archived-cards.cjs');
+const { createLoader, archivedTables } = require('./fixtures/archived-cards.cjs');
 const { previewBundle } = require('../tools/card-editor/preview.cjs');
 const { createCatalogStore } = require('../tools/card-editor/catalog-store.cjs');
 
@@ -57,7 +57,7 @@ test('all workshop resources support a coherent dry run, backup, save and clean 
     const draft = await snapshot(),
         original = texts();
     assert.deepEqual(Object.keys(draft).sort(), Object.keys(files).sort());
-    draft.cards.catalog.cards.find((c) => c.id === 'lab_anchor').effect.labyrinth.amount = 7;
+    draft.cards.catalog.cards.find((c) => c.id === 'lab_blood_erosion').effect.labyrinth.amount = 7;
     draft.cards.catalog.cards.find((c) => c.role === 'supply').weight = 38;
     draft.limits.catalog.inventory.bagCapacity = 40;
     draft.camp.catalog.entryTiers.high.stamina = 6;
@@ -109,7 +109,10 @@ test('invalid cross-table edits, missing native references and stale batches do 
         (d) => (d.cards.catalog.cards[0].artKey = 'unknown_frame'),
         (d) => (d.cards.catalog.cards[0].unknown = 1),
         (d) => (d.cards.catalog.cards.find((c) => c.effect.type === 'equip').generateEvery = 0),
-        (d) => (d.limits.catalog.combat.weaponCapacity = 1),
+        (d) => {
+            d.cards.catalog.cards.find((c) => c.id === 'knife').weaponSlots = 2;
+            d.limits.catalog.combat.weaponCapacity = 1;
+        },
         (d) => (d.limits.catalog.warnings.health = -1),
         (d) => (d.limits.catalog.finishers['strike-two'] = 1000),
         (d) => (d.encounters.catalog.initialSteps.front = 0),
@@ -227,17 +230,17 @@ test('custom pictures survive card compilation, do not invalidate a run and rema
         game.exportState(),
         new Date().toISOString()
     );
-    const row = cards.cards.find((c) => c.id === 'lab_anchor');
+    const row = cards.cards.find((c) => c.id === 'lab_blood_erosion');
     row.artKey = 'shield_spear';
     installGameContent(cards, enemies);
     const content = createGameContent();
-    assert.equal(cardViewModel(content.cards.lab_anchor).artKey, 'shield_spear');
-    assert.equal(content.cards.lab_anchor.effect.type, 'damage');
+    assert.equal(cardViewModel(content.cards.lab_blood_erosion).artKey, 'shield_spear');
+    assert.equal(content.cards.lab_blood_erosion.effect.type, 'damage');
     assert.doesNotThrow(() => new RunSaveCodec(content).decode(saved));
 });
 
 test('tuning the map boss room preserves the boss encounter and save checks', () => {
-    const tables = readTables();
+    const tables = archivedTables();
     tables.extraction.rooms.boss = 'lightCut';
     assert.deepEqual(validateTables(tables), []);
     const load = createLoader(new Map(tableNames.map((k) => [files[k], tables[k]])));
@@ -283,7 +286,7 @@ test('backup selection is limited to known local batches and inspection never wr
 });
 
 test('the temporary hand is isolated from installed content and cannot give a supply or token to a player', () => {
-    const { cards, enemies } = readTables();
+    const { cards, enemies } = archivedTables();
     const load = createLoader();
     const from = (name) => load(path.resolve(__dirname, '../assets/game', name + '.ts'));
     const { createGameContent, installGameContent } = from('core/content/ContentRegistry');
@@ -308,7 +311,7 @@ test('the temporary hand is isolated from installed content and cannot give a su
 });
 
 test('staged attack thresholds, deferred draw cap and encounter settings use the proposed values', () => {
-    const tables = readTables();
+    const tables = archivedTables();
     Object.assign(tables.limits.combat, {
         coverBlock: 9,
         drawOnDeferLimit: 2,

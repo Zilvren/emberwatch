@@ -2,7 +2,7 @@
 // as if they controlled the current campaign. Existing cards remain independently editable.
 export function currentPath(path) {
     return ![
-        /^(enemies|encounters|classic-v1|previous-encounters)(\.|$)/,
+        /^(enemies|encounters|classic-v1|previous-encounters|previous-warrior-cards)(\.|$)/,
         /^artwork\.(rooms|defaultRoom|firstLayer|inventoryOrder)(\.|$)/,
         /^artwork\.controls\.(rules-help|painted-close)/,
         /^chapter\.(initialHealth|maxHealth|initialSupplies|fixedNodeId|routes|routeDescriptions)(\.|$)/,
@@ -10,7 +10,7 @@ export function currentPath(path) {
         /^extraction\.legacy(\.|$)/,
         /^camp\.entryTiers\.emergency\.stamina$/,
         /^cards\.fixedReward(\.|$)/,
-        /^cards\.labyrinth\.starter(\.|$)/,
+        /^cards\.labyrinth\.starter\.lab_/,
         /^limits\.returnSeconds(\.|$)/,
         /^rewards\.(fieldChoices\.discovery)(\.|$)/,
         /^theme\.(pages\.inventory|card\.(hoverScale|hoverLift))(\.|$)/,

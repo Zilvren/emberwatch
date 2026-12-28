@@ -1,6 +1,6 @@
 import releasedStyles from '../../config/compatibility/classic-v1.json';
 import { phrases } from '../core/content/GameText';
-import { sourceContent, type GameContent } from '../core/content/ContentRegistry';
+import { savedRunContent, sourceContent, type GameContent } from '../core/content/ContentRegistry';
 import { SUIT_STARTER, SUIT_CARDS, SUIT_POOL, suitCard } from '../core/content/SuitCards';
 import { availableTo } from '../core/content/Professions';
 import { generatedCards } from '../core/content/CardText';
@@ -137,7 +137,10 @@ export class RunSaveCodec {
                 ),
                 16
             );
-        this.gameplayPrefix = prefix(gameplay);
+        const gameplayKey = prefix(gameplay);
+        // The retired chapter can only transfer settled camp progress. Its last
+        // published deck also included cards now kept outside the live catalog.
+        this.gameplayPrefix = gameplayKey === 0x94c6f7e8 ? 0xc480e5a1 : gameplayKey;
         const professionCards = (profession: 'magician' | 'warrior') =>
             gameplay.filter(
                 (c, i) =>
@@ -177,7 +180,7 @@ export class RunSaveCodec {
             shared: SUIT_CARDS.filter((c) => availableTo(c, 'warrior')).map(
                 ({ id, cost, effect, oncePerBattle }) => [
                     id,
-                    SUIT_STARTER[id],
+                    labyrinth?.starter[id] ?? SUIT_STARTER[id],
                     cost,
                     effect,
                     oncePerBattle,
@@ -201,9 +204,10 @@ export class RunSaveCodec {
         );
         this.fistGameplay = JSON.stringify(gameplay.filter((card) => !!card.fist));
         const ruleKey = prefix(rules);
-        // Exact shipped classic catalog after the warrior rebalance. Only the legacy
-        // reader uses this alias, so a changed rule still invalidates the match.
-        this.rulesPrefix = useReleasedStyles && ruleKey === 0x16ad6e94 ? 0x7f11e7ec : ruleKey;
+        // Classic camp saves predate both the warrior rebalance and the retired
+        // card cleanup. Only the exact released catalogs may use the old identity.
+        this.rulesPrefix = useReleasedStyles && (ruleKey === 0x16ad6e94 || ruleKey === 0x8756d100)
+            ? 0x7f11e7ec : ruleKey;
         this.renderedPrefix = prefix(rendered);
         // v6 originally included display strings in its checksum. This mapping identifies the
         // 2026-12-18 catalog before its obsolete hand-limit wording was corrected. The payload
@@ -252,6 +256,8 @@ export class RunSaveCodec {
                     : {}),
                 ...(!camp && state.profession === 'warrior'
                     ? { gameplay: hash(JSON.stringify(supplies), this.warriorGameplay),
+                        firstTestRules: hash(JSON.stringify(supplies), 0x5673e87c),
+                        firstTestGameplay: hash(JSON.stringify(supplies), 0xace82aa3),
                         previousWarriorRules: hash(JSON.stringify(supplies),0x5cfd1055),
                         previousWarriorGameplay: hash(JSON.stringify(supplies),0xf9bfaaa1) }
                     : {}),
@@ -275,7 +281,7 @@ export class RunSaveCodec {
     }
 
     encode(raw: GameState, savedAt: string): string {
-        const state = validateGameState(raw, this.content.cards);
+        const state = validateGameState(raw, savedRunContent(this.content, raw).cards);
         const map = state.extractionMap;
         let earlierVisits: number[] | undefined;
         if (map && state.visited.length > V6_VISIT_WINDOW) {
@@ -343,6 +349,12 @@ export class RunSaveCodec {
             (body.gameplayHash === undefined &&
                 'gameplay' in fingerprints &&
                 matchesLegacy(new RunSaveCodec(this.content, true).fingerprints(state)));
+        // The nine-card warrior release already saved the complete battle state.
+        // Only the shipped pair of catalogs can take this path, never a modified draft.
+        if (!compatible && state.profession === 'warrior' && this.warriorGameplay === 0xdba67f59 &&
+            'firstTestGameplay' in fingerprints && body.gameplayHash !== undefined)
+            compatible = body.rulesHash === fingerprints.firstTestRules &&
+                body.gameplayHash === fingerprints.firstTestGameplay;
         // Only previously shipped encounter definitions are eligible. Recompute
         // the complete card, supply and profession identity for each one.
         if (
@@ -394,7 +406,7 @@ export class RunSaveCodec {
                 discoveryPool: undefined,
             };
         }
-        return validateGameState(state, this.content.cards);
+        return validateGameState(state, savedRunContent(this.content, state).cards);
     }
 }
 

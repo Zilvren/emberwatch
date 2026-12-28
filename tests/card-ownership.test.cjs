@@ -39,9 +39,9 @@ function setup(change = () => {}) {
     return { prints, source, content, start, view, codec, resume, SurvivalGame };
 }
 function makeCard(source, profession, effect) {
-    const card = structuredClone(source.cards.find((c) => c.id === 'lab_throw_stone'));
+    const card = structuredClone(source.cards.find((c) => c.id === 'lab_blood_erosion'));
     const id = 'custom_' + profession;
-    Object.assign(card, { id, profession, name: '测试' + profession, effect });
+    Object.assign(card, { id, profession, cost: 1, name: '测试' + profession, effect });
     source.cards.push(card);
     source.labyrinth.warriorExtras[id] = 2;
     source.labyrinth.discoveryPool.push(id);
@@ -63,9 +63,10 @@ function customDeck(extra = () => {}) {
     return setup((source) => {
         for (const [i, suit] of symbols.entries()) {
             const id = customId(i);
-            const base = source.cards.find((c) => c.id === 'lab_throw_stone');
+            const base = source.cards.find((c) => c.id === 'lab_blood_erosion');
             source.cards.push({
                 ...structuredClone(base),
+                cost: 1,
                 id,
                 profession: 'magician',
                 suit,
@@ -211,11 +212,10 @@ test('both source formats follow explicit ownership in every deck, pool and prin
         prints.find((c) => c.code === 'B2').profession = 'warrior';
         prints.find((c) => c.code === '19').profession = 'warrior';
         prints.find((c) => c.code === '02').profession = 'shared';
-        s.cards.find((c) => c.id === 'heavy').profession = 'shared';
+        s.cards.find((c) => c.id === 'double_slash').profession = 'shared';
         s.cards.find((c) => c.id === 'salvage_rope').profession = 'magician';
-        s.cards.find((c) => c.id === 'rummage').profession = 'magician';
-        s.labyrinth.warriorExtras.rummage = 1;
-        s.labyrinth.discoveryPool.push('rummage','heavy');
+        s.cards.find((c) => c.id === 'regroup').profession = 'magician';
+        s.labyrinth.warriorExtras.regroup = 1;
     });
     const m = start('magician'),
         w = start('warrior');
@@ -226,14 +226,14 @@ test('both source formats follow explicit ownership in every deck, pool and prin
             !mage
         );
         assert.equal(
-            g.cards.some((c) => c.kind === 'rummage'),
+            g.cards.some((c) => c.kind === 'regroup'),
             mage
         );
         assert.equal(g.discoveryPool.includes('suit_19'), !mage);
-        assert.equal(g.discoveryPool.includes('rummage'), mage);
+        assert.equal(g.discoveryPool.includes('regroup'), mage);
         assert.equal(g.content.supplyPool.includes('salvage_rope'), mage);
         assert.equal(view(g, 'salvage_rope').template, 'supply');
-        for (const id of ['suit_02', 'heavy']) {
+        for (const id of ['suit_02', 'double_slash']) {
             assert.ok(g.discoveryPool.includes(id));
             assert.equal(g.discoveryPool.filter((k) => k === id).length, 1);
             assert.equal(view(g, id).template, mage ? 'die' : 'standard');
@@ -247,10 +247,10 @@ test('both source formats follow explicit ownership in every deck, pool and prin
         assert.equal(view(g, 'suit_02_plus').template, mage ? 'die' : 'standard');
         resume(g);
         const wrong = g.exportState();
-        wrong.cards[0].kind = mage ? 'suit_19_plus' : 'rummage';
+        wrong.cards[0].kind = mage ? 'suit_19_plus' : 'regroup';
         assert.throws(() => SurvivalGame.fromState(wrong));
         const wrongReward = g.exportState();
-        wrongReward.discoveryPool.push(mage ? 'suit_19' : 'rummage');
+        wrongReward.discoveryPool.push(mage ? 'suit_19' : 'regroup');
         assert.throws(() => SurvivalGame.fromState(wrongReward));
     }
 });
@@ -266,7 +266,7 @@ test('new ordinary cards of every affiliation can be paid, drawn and resumed in 
             own = 'custom_' + profession,
             other = mage ? 'custom_warrior' : 'custom_magician';
         let g = start(profession);
-        assert.equal(g.cards.length, (mage ? 12 : 9) + 4);
+        assert.equal(g.cards.length, (mage ? 12 : 10) + 4);
         for (const id of [own, 'custom_shared']) {
             assert.equal(g.cards.filter((c) => c.kind === id).length, 2);
             assert.ok(g.discoveryPool.includes(id));
@@ -352,7 +352,7 @@ test('pre-ownership content and live saves retain default professions and cosmet
     });
     const live = setup((s, prints) => {
         prints[0].name = '测试打击';
-        s.cards.find((c) => c.id === 'heavy').name = '测试重击';
+        s.cards.find((c) => c.id === 'double_slash').name = '测试重击';
     });
     for (const p of ['warrior', 'magician']) {
         const g = old.start(p);

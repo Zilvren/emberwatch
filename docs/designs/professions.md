@@ -8,16 +8,16 @@
 
 | 当前配置 | 魔术师 | 战士 |
 | --- | --- | --- |
-| 共用基础牌 | B1 打击 5 张，B2 防御 5 张 | 默认关闭共用起手 |
-| 职业初始牌 | B3 顺风一击和 B4 起手拨骰各 1 张 | 攻击 4 张，防御 4 张，蚀血 1 张 |
-| 初始牌组总数 | 12 | 9 |
+| 共用基础牌 | B1 打击 5 张，B2 防御 5 张 | B1 打击 5 张，B2 防御 4 张 |
+| 职业初始牌 | B3 顺风一击和 B4 起手拨骰各 1 张 | 蚀血 1 张 |
+| 初始牌组总数 | 12 | 10 |
 | 初始战斗奖励池 | 72 种 | 57 种，逐种解锁拳法收招后最多 64 种 |
 | 固有遗物 | 四面骰 | 暂无 |
 | 卡牌正面 | 骰面模板 | 无骰模板 |
 
 两个职业均可携带仓库中的随行遗物。战士有 75 种正式牌，包括 3 种起始牌、57 种常规掉落、7 种本局解锁的拳法收招和 8 种合成专属。刀系、防战、蚀血、拳法的 13 条基础配方只在战士的探索中开放。详见[战斗卡评审](reincarnation-labyrinth-card-review.md)与[合成系统](card-synthesis-system.md)。
 
-营火按实际持牌筛选有升级版且尚未升级的牌。战士首测牌组尚无升级版，受伤时可恢复生命，满生命时可休息。装备和合成独立于营火操作。魔术师的共用打击、防御可升级。见 `CampfireActions.ts`、`CampfireMenuModel.ts`。
+营火按实际持牌筛选有升级版且尚未升级的牌。两职业都能升级打击和防御。打击从 6 点伤害升至 9 点，防御从 5 点格挡升至 8 点。装备和合成独立于营火操作。见 `CampfireActions.ts`、`CampfireMenuModel.ts`。
 
 ## 所属职业与牌效
 
@@ -39,11 +39,13 @@
 
 `assets/game/core/content/Professions.ts` 集中判断职业、共用范围和模板。`CardViewModel.ts`、`CardPresentation.ts` 和 `SuitFace.ts` 按当前职业渲染。手牌、牌堆、牌组、奖励与营火共用这个判断。`assets/config/presentation/theme.json` 的 `layout` 和 `warriorLayout` 分开保存两套正面的位置与尺寸。共用卡牌继续引用同一份图集格位。表现决策查[美术规范](art-bible.md)。
 
-`assets/resources/data/cards.json` 维护旧卡、自定义新卡及物资。`labyrinth.warriorSharedStarter` 控制战士是否发放共用编号起始牌，当前为 `false`，缺省时沿用旧配置的共用起手。`labyrinth.warriorExtras` 按卡牌所属职业提供初始牌。`labyrinth.discoveryPool` 是这些记录的战斗奖励候选。`labyrinth.starter` 仅供历史兼容与回归。编号卡牌仍在 `four-suit-cards.json`，两种格式均支持三种归属。
+`assets/resources/data/cards.json` 的 `labyrinth.warriorSharedStarter` 已开启。两职业共用 B1、B2 的牌效，各自配置开局张数。战士读取 `labyrinth.starter` 的 `suit_b1` 和 `suit_b2`，缺省时沿用编号牌的张数。魔术师从 `four-suit-cards.json` 读取张数。`labyrinth.warriorExtras` 按所属职业追加初始牌，当前仅含 1 张战士蚀血。`labyrinth.discoveryPool` 列出非编号牌的常规战斗奖励候选。
 
 ## 工坊与读档
 
-「卡牌库 → 共用」列出所有共用战斗牌。物资另列。切换预览职业后，普通版与升级版继续读同一份草稿。默认共 207 条不同记录，由魔术师专属 74 条、战士专属 127 条、两边共用 2 条和物资 4 条构成。战士的记录数包含临时牌和旧存档兼容牌。详见[工坊说明](../card-editor-usage.md)。
+2026-12-27 按定稿清理 46 条旧记录，包括零费的基础攻击、基础躲避、重复的攻防牌、镇静、旧盾矛和三阶磨刀石。工坊默认共 161 条记录，含魔术师专属 74 种、战士专属 73 种、共用 2 种、武器生成的临时牌 8 种、物资 4 种。两个职业页都包含共用牌，战士显示 75 种，魔术师显示 76 种。临时牌独立编辑。详见[工坊说明](../card-editor-usage.md)。
+
+已开始的战士探索按原牌组续玩。`ContentRegistry.ts` 只为旧档中的持牌、已提交材料、已展示旧奖励及其生成牌读取 `assets/config/gameplay/previous-warrior-cards.json`。该表只读。九张版探索保留原有战斗状态，回营后再次出发按十张版发牌。
 
 `CampClassSelection.ts` 读取 `camp-presentation.json` 的选角信息，战士暂用 `e07` 重甲持剑白模。`UiActionRouter.ts` 将待选职业交给 `GameSession.ts`。当前仍用 `ashen-labyrinth@5` 和同一个 `FourSuitSaves` 存档槽。`SaveValidation.ts` 在现行旧档没有职业标识时按魔术师恢复，拒绝跨职业专属牌和不匹配的战斗状态。`RunSaveCodec.ts` 按本趟职业核对规则。战士战斗的额外回合单独记录被推迟的敌方行动次数。上一版战士探索存档沿用原牌组和已展示的奖励，之后按新池发奖。`WarriorState.ts` 与 `BattleSaveValidation.ts` 校验战斗内的装甲、蓄势、能力和待选项，`SaveValidation.ts` 校验探索开刃、绑定拳套和战斗中已经提交的材料。
 

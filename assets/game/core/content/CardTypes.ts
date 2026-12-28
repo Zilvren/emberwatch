@@ -91,6 +91,7 @@ export interface WarriorEffect {
 }
 export interface LabyrinthCatalog {
     warriorSharedStarter?: boolean;
+    /** Warrior quantities for shared prints. Archived chapters stored their local starter IDs here. */
     starter: Readonly<Record<string, number>>;
     /** Historic wire key for extra starts. Ownership determines which decks receive each card. */
     warriorExtras?: Readonly<Record<string, number>>;

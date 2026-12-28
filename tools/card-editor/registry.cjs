@@ -22,6 +22,10 @@ const definitions = {
         '旧战斗兼容记录', '工程', 'config',
         '仅供已开战的旧存档继续结算及旧版指纹识别。新战斗使用怪物与遭遇、怪物机制。', true,
     ],
+    'previous-warrior-cards': [
+        '战士旧档牌效', '工程', 'config',
+        '用于接续旧存档中已持有或已展示的牌。', true,
+    ],
     camp: ['入场、技能、任务与商店', '世界', 'camp'],
     extraction: ['地图生成', '世界', 'extraction'],
     chapter: [

@@ -1,6 +1,6 @@
 import limits from '../../../config/gameplay/limits.json';
 import rewards from '../../../config/gameplay/rewards.json';
-import { SUIT_CARDS, SUITS, suitCard } from './SuitCards';
+import { SUIT_CARDS, SUIT_STARTER, SUITS, suitCard } from './SuitCards';
 import { isCardOwner, cardProfession, canChooseCardSuit } from './Professions';
 /** Card catalog schema shared by the game and local editor; no engine dependencies. */
 import { freezeData, snapshotData } from './ImmutableData';
@@ -81,9 +81,6 @@ export const EFFECT_NAMES: Record<EffectType, string> = {
     none: say('none'),
 };
 export const SYSTEM_ROLES: Record<string, CardRole> = {
-    attack: 'basic',
-    dodge: 'basic',
-    cash: 'cash',
     slash: 'temporary',
 };
 export const CARD: Record<CardKind, CardDefinition> = Object.create(null);
@@ -198,7 +195,8 @@ export function validateCatalog(raw: unknown): Catalog {
         if (Object.prototype.hasOwnProperty.call(SYSTEM_ROLES, card.id)) {
             if (card.role !== SYSTEM_ROLES[card.id])
                 issues.push(`${label}：系统卡牌的身份不能更改。`);
-        } else if (card.role === 'basic' || card.role === 'cash')
+        } else if ((card.role === 'basic' && card.id !== 'attack' && card.id !== 'dodge') ||
+            (card.role === 'cash' && card.id !== 'cash'))
             issues.push(`${label}：新卡请选择普通牌、临时牌或物资牌。`);
         const effect = card.effect;
         if (
@@ -295,22 +293,6 @@ export function validateCatalog(raw: unknown): Catalog {
             issues.push(`${label}：普通牌需要可执行的效果。`);
         if (card.weaponSlots !== undefined && effect.type !== 'equip')
             issues.push(`${label}：只有武器牌可以配置武器槽占用数。`);
-        if (
-            card.id === 'attack' &&
-            (effect.type !== 'damage' ||
-                card.cost !== 0 ||
-                card.weight !== 0 ||
-                card.initialCount < 1)
-        )
-            issues.push('基础攻击必须保留免费、零重量的伤害能力，并至少初始携带一张。');
-        if (
-            card.id === 'dodge' &&
-            (effect.type !== 'block' ||
-                card.cost !== 0 ||
-                card.weight !== 0 ||
-                card.initialCount < 1)
-        )
-            issues.push('基础躲避必须保留免费、零重量的格挡能力，并至少初始携带一张。');
         if (
             card.id === 'cash' &&
             (effect.type !== 'none' || card.cost !== 0 || card.initialCount !== 1)
@@ -412,15 +394,18 @@ export function validateCatalog(raw: unknown): Catalog {
     const rawLabyrinth = input.labyrinth as { starter?: Record<string, number>; warriorSharedStarter?: boolean; warriorExtras?: Record<string, number>; discoveryPool?: unknown; enemyActions?: unknown } | undefined;
     let labyrinth: LabyrinthCatalog | undefined;
     if (rawLabyrinth !== undefined) {
-        const eligibleStarter = (value: unknown) =>
-            typeof value === 'string' && definitions[value]?.chapter === 'ashen-labyrinth' && definitions[value].role === 'normal';
+        // Current warriors use the shared prints. Archived chapters use their own records.
+        const eligibleStarter = (id: string) =>
+            Object.prototype.hasOwnProperty.call(SUIT_STARTER, id) ||
+            (definitions[id]?.chapter === 'ashen-labyrinth' && definitions[id].role === 'normal');
         const eligibleReward = (value: unknown) =>
             typeof value === 'string' && isLabyrinthRewardCard(definitions[value]);
         const starter = rawLabyrinth?.starter;
         if (!starter || typeof starter !== 'object' || Array.isArray(starter) ||
             !Object.keys(starter).length ||
             Object.keys(starter).some((id) => !eligibleStarter(id) || !integer(starter[id], 1, 20)) ||
-            !Object.keys(starter).some((id) => definitions[id]?.effect.type === 'damage'))
+            !Object.keys(starter).some((id) =>
+                definitions[id]?.effect.type === 'damage' || suitCard(id)?.type === 'attack'))
             issues.push('地下迷宫的基础牌组无效，至少需要一张攻击牌。');
         const extra = rawLabyrinth.warriorExtras;
         const warriorSharedStarter = rawLabyrinth.warriorSharedStarter;

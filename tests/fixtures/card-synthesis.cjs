@@ -1,8 +1,7 @@
-const { readFileSync } = require('node:fs');
-const path = require('node:path');
+const { archivedCatalog } = require('./archived-cards.cjs');
 
 module.exports = function synthesisCatalog() {
-    const catalog = JSON.parse(readFileSync(path.join(__dirname, '../../assets/resources/data/cards.json'), 'utf8'));
+    const catalog = archivedCatalog();
     const heavy = catalog.cards.find(({ id }) => id === 'heavy');
     const make = (id, name, fields = {}) => ({
         ...heavy, id, name, initialCount: 0, reward: false, effect: { type: 'damage', amount: 6 }, ...fields,

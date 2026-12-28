@@ -1,4 +1,7 @@
 import { freezeData, snapshotData } from './ImmutableData';
+import previousWarriorCards from '../../../config/gameplay/previous-warrior-cards.json';
+import { displayCard, generatedCards } from './CardText';
+import type { GameState } from '../state/GameState';
 import { validateEnemyCatalog, type EnemyCatalog } from './EnemyCatalog';
 import {
     CardDefinition,
@@ -60,6 +63,35 @@ export function sourceContent(content: GameContent): GameContent {
     return sources.get(content)?.base ?? content;
 }
 
+// Resolve only cards already dealt on an earlier trip. They never become catalog
+// entries, recipe ingredients or candidates for a new reward.
+export function savedRunContent(content: GameContent, raw: unknown): GameContent {
+    const state = raw as GameState;
+    if (state?.profession !== 'warrior' || !Array.isArray(state.cards)) return content;
+    const missing = new Set<string>();
+    for (const zone of [state.cards, state.battle?.spentMaterials]) {
+        if (!Array.isArray(zone)) continue;
+        for (const card of zone) if (card && !content.cards[card.kind]) missing.add(card.kind);
+    }
+    for (const offer of [state.rewards, state.expeditionMap?.deferredRewards]) {
+        if (!Array.isArray(offer?.priorOffers)) continue;
+        for (const id of offer.priorOffers) if (!content.cards[id]) missing.add(id);
+    }
+    if (!missing.size) return content;
+    const cards: Record<CardKind, CardDefinition> = Object.assign(Object.create(null), content.cards);
+    const retired = previousWarriorCards as CardDefinition[];
+    for (const id of missing) {
+        const card = retired.find((row) => row.id === id);
+        if (!card) continue;
+        cards[id] = card;
+        for (const generated of generatedCards(card.effect))
+            if (!cards[generated]) missing.add(generated);
+    }
+    for (const id of missing)
+        if (cards[id]) cards[id] = freezeData(playableCard(displayCard(cards[id], cards)));
+    return Object.freeze({ ...sourceContent(content), cards: Object.freeze(cards) });
+}
+
 /** The two source formats describe effects. Ownership alone decides access to a card. */
 function profileContent(
     base: GameContent,
@@ -74,8 +106,9 @@ function profileContent(
     const warrior = profession === 'warrior';
     const printed: Record<string, number> = {};
     for (const kind of Object.keys(SUIT_STARTER)) {
-        if (warrior && profile.warriorSharedStarter === false && base.cards[kind].profession === 'shared') continue;
-        printed[kind] = SUIT_STARTER[kind];
+        const sharedWarrior = warrior && base.cards[kind].profession === 'shared';
+        if (sharedWarrior && profile.warriorSharedStarter === false) continue;
+        printed[kind] = sharedWarrior ? profile.starter[kind] ?? SUIT_STARTER[kind] : SUIT_STARTER[kind];
     }
     const counts = preview ?? { ...printed, ...profile.warriorExtras };
     const initialDeck: string[] = [];

@@ -110,7 +110,7 @@ async function run() {
         );
     const checkCards = async (name, warrior) => {
         const views = await activeFaces();
-        const starters = views.filter((v) => warrior ? /^lab_(throw_stone|guard_vitals|blood_erosion)$/.test(v.kind) : /^suit_b[12](_plus)?$/.test(v.kind));
+        const starters = views.filter((v) => /^suit_b[12](_plus)?$/.test(v.kind));
         assert.ok(
             starters.length && starters.every((c) => c.die === !warrior),
             name + ' ' + JSON.stringify(views)
@@ -187,9 +187,7 @@ async function run() {
                 path.join(root, 'assets/game/core/content/Professions.ts')
             );
             const expected = warrior
-                ? {
-                      ...require('../../assets/resources/data/cards.json').labyrinth.warriorExtras,
-                  }
+                ? { suit_b1: 5, suit_b2: 4, lab_blood_erosion: 1 }
                 : SUIT_STARTER;
             const kinds = open.cards.map((c) => c.kind);
             assert.deepEqual(
@@ -201,6 +199,9 @@ async function run() {
             await ready();
             assert.deepEqual(await state(), open);
             if (warrior) {
+                await click('bag');
+                await checkCards('warrior-starting-deck', true);
+                await click('modal-close');
                 await click('recipe-open');
                 assert.equal((await ui()).overlay,'recipes');
                 await shot('warrior-map-recipes');
@@ -284,8 +285,8 @@ async function run() {
                             const available = g.battle?.hand.filter((c) => !g.cardBlocked(c));
                             return (
                                 available?.find(
-                                    (c) => c.kind === 'lab_throw_stone' || c.kind === 'lab_blood_erosion'
-                                ) ?? available?.find((c) => c.kind === 'lab_guard_vitals')
+                                    (c) => c.kind.startsWith('suit_b1') || c.kind === 'lab_blood_erosion'
+                                ) ?? available?.find((c) => c.kind.startsWith('suit_b2'))
                             )?.id;
                         });
                         if (next) await play(next);
@@ -308,11 +309,15 @@ async function run() {
                 await click('recipe-open');
                 await shot('warrior-fire-recipes');
                 await click('modal-close');
-                await click('rest-heal');
+                await click('rest-synthesis');
+                await click('campfire-card');
+                await shot('warrior-upgrade');
                 await click('campfire-confirm');
                 const saved = await state();
                 assert.equal(saved.profession,'warrior');
-                assert.ok(saved.cards.every(c => !c.kind.startsWith('suit_')));
+                assert.equal(saved.extractionMap.restAction, 'upgrade');
+                assert.equal(saved.cards.filter(c => /^suit_b[12]_plus$/.test(c.kind)).length, 1);
+                assert.ok(saved.cards.every(c => !c.kind.startsWith('suit_') || isSharedCard({ id: c.kind })));
                 await page.reload();
                 await ready();
                 assert.deepEqual(await state(), saved);

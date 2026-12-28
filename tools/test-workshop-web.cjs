@@ -154,9 +154,9 @@ async function run() {
                 total +
                 ' cards opened, every printed die and supply divider matches native frames'
         );
-        await page.fill('#search', '翻找行囊');
+        await page.fill('#search', '整顿阵脚');
         await click('#card-list .card-row');
-        assert.equal(await loc('#inspector-title').innerText(), '翻找行囊');
+        assert.equal(await loc('#inspector-title').innerText(), '整顿阵脚');
         await shot('reserved');
         await action('suit-group', 'stock');
         assert.equal(
@@ -184,12 +184,18 @@ async function run() {
             assert.equal(await loc('#modal [data-template="standard"]').count(), 2);
             await page.keyboard.press('Escape');
         }
-        await action('suit-group', 'warrior');
-        assert.equal(
-            await loc('#card-list .card-row').count(),
-            [...cards, ...other].filter((c) => c.role !== 'supply' && availableTo(c, 'warrior'))
-                .length
+        await action('suit-group', 'temporary');
+        assert.deepEqual(
+            await loc('#card-list .card-row').evaluateAll((rows) => rows.map((r) => r.dataset.key)),
+            other.filter((c) => c.role === 'temporary').map((c) => c.id)
         );
+        await action('suit-group', 'warrior');
+        const warriorRows = await loc('#card-list .card-row').evaluateAll((rows) => rows.map((r) => r.dataset.key));
+        assert.deepEqual(warriorRows, [...cards, ...other].filter((c) =>
+            !['supply', 'temporary'].includes(c.role) && availableTo(c, 'warrior')
+        ).map((c) => c.code ?? c.id));
+        assert.equal(warriorRows.length, 75);
+        await shot('warrior-catalog');
         await tab('suitScope', 'start');
         assert.deepEqual(
             await loc('#card-list .card-row').evaluateAll((rows) => rows.map((r) => r.dataset.key)),
@@ -203,6 +209,17 @@ async function run() {
                 .map((c) => c.code ?? c.id)
         );
         await shot('warrior-shared');
+        await action('suit-open', 'B2');
+        await tab('suitTab', 'attributes');
+        const warriorGuard = 'cards.labyrinth.starter.suit_b2';
+        assert.equal(await field(warriorGuard).inputValue(), '4');
+        await fill(warriorGuard, 3);
+        await tab('profession', 'magician');
+        assert.equal(await field('@suit.count').inputValue(), '5');
+        await tab('profession', 'warrior');
+        assert.equal(await field(warriorGuard).inputValue(), '3');
+        await fill(warriorGuard, 4);
+        await tab('suitTab', 'numbers');
         await action('suit-group', 'magician');
         await action('suit-open', 'B3');
         await action('suit-compare');
@@ -350,6 +367,8 @@ async function run() {
                 name: g.content.cards.suit_b1.name,
                 hasDie: g.startingRelics.length > 0,
                 basics: g.cards.filter((c) => c.kind === 'suit_b1').length,
+                guards: g.cards.filter((c) => c.kind === 'suit_b2').length,
+                erosion: g.cards.filter((c) => c.kind === 'lab_blood_erosion').length,
             };
         });
         assert.deepEqual(warrior, {
@@ -358,7 +377,9 @@ async function run() {
             damage: 27,
             name: '纸牌练习',
             hasDie: false,
-            basics: read('cards').labyrinth.warriorSharedStarter === false ? 0 : cards[0].starter,
+            basics: 5,
+            guards: 4,
+            erosion: 1,
         });
         await click('#close-game');
         assert.deepEqual(disk(), before);

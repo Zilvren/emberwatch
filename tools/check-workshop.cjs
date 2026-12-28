@@ -108,7 +108,8 @@ function inspect() {
                 const starter = base.catalog.labyrinth;
                 const skipShared = profession === 'warrior' && starter.warriorSharedStarter === false &&
                     profiles.isSharedCard(card) && native.SUIT_STARTER[id] !== undefined;
-                const count = skipShared ? 0 : native.SUIT_STARTER[id] ?? starter.warriorExtras?.[id] ?? 0;
+                const override = profession === 'warrior' && profiles.isSharedCard(card) ? starter.starter[id] : undefined;
+                const count = skipShared ? 0 : override ?? native.SUIT_STARTER[id] ?? starter.warriorExtras?.[id] ?? 0;
                 const reward =
                     native.SUIT_POOL.includes(id) ||
                     base.catalog.labyrinth.discoveryPool.includes(id);

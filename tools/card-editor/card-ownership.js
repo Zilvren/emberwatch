@@ -25,9 +25,14 @@ export const ownerName = (card) =>
 
 export const isOwnerPath = (path) =>
     /^(four-suit-cards\.\d+|cards\.cards\.\d+)\.profession$/.test(path);
-export const cardGroup = (row) => (row.role === 'supply' ? 'stock' : cardProfession(row));
+export function cardGroup(row) {
+    if (row.role === 'supply') return 'stock';
+    if (row.role === 'temporary') return 'temporary';
+    return cardProfession(row);
+}
 export const inGroup = (row, group) =>
-    group === 'all' || group === cardGroup(row) || (isProfession(group) && isSharedCard(row));
+    group === 'all' || group === cardGroup(row) ||
+    (isProfession(group) && cardGroup(row) === 'shared');
 
 export const suitOptions = {
     neutral: '无花色',
@@ -121,10 +126,22 @@ export function followCard(row, group = ui.suitGroup) {
 export const extraStarts = () => work.data.cards.labyrinth.warriorExtras ?? {};
 export const sharedStarterEnabled = (row, profession = ui.profession) =>
     !row.code || profession !== 'warrior' || !isSharedCard(row) || work.data.cards.labyrinth.warriorSharedStarter !== false;
-export const cardCount = (row, profession = ui.profession) =>
-    !sharedStarterEnabled(row, profession) ? 0 : row.code
-        ? [row.starter ?? 0].flat().reduce((sum, n) => sum + n, 0)
-        : (extraStarts()[row.id] ?? 0);
+function warriorStarter(row, profession) {
+    if (profession !== 'warrior' || !row.code || !isSharedCard(row)) return;
+    const id = 'suit_' + row.code.toLowerCase();
+    if (Object.hasOwn(work.data.cards.labyrinth.starter, id)) return id;
+}
+export function starterField(row, fallback) {
+    const id = warriorStarter(row, ui.profession);
+    return id ? 'cards.labyrinth.starter.' + id : fallback;
+}
+export function cardCount(row, profession = ui.profession) {
+    if (!sharedStarterEnabled(row, profession)) return 0;
+    if (!row.code) return extraStarts()[row.id] ?? 0;
+    const id = warriorStarter(row, profession);
+    if (id) return work.data.cards.labyrinth.starter[id];
+    return [row.starter ?? 0].flat().reduce((sum, n) => sum + n, 0);
+}
 export const inRewardPool = (row) =>
     row.code
         ? row.starter === undefined
@@ -133,7 +150,7 @@ export const inRewardPool = (row) =>
           : work.data.cards.labyrinth.discoveryPool.includes(row.id);
 export const cardRows = () => [...work.data['four-suit-cards'], ...work.data.cards.cards];
 export const careerCards = (profession = ui.profession) =>
-    cardRows().filter((row) => row.role !== 'supply' && availableTo(row, profession));
+    cardRows().filter((row) => inGroup(row, profession));
 export const careerRewards = (profession = ui.profession) =>
     careerCards(profession).filter(inRewardPool);
 export const careerStock = (profession = ui.profession) =>
