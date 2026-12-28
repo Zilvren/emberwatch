@@ -5,7 +5,7 @@ const { test } = require('node:test'),
 const root = path.resolve(__dirname, '..'),
     load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
-const { ENTRY_TIERS } = load(path.join(root, 'assets/game/core/content/EntryTiers.ts'));
+const { BASE_STAMINA } = load(path.join(root, 'assets/game/core/content/EntryTiers.ts'));
 const { SaveRepository } = load(path.join(root, 'assets/game/infrastructure/SaveRepository.ts'));
 const { validateGameState } = load(path.join(root, 'assets/game/core/state/SaveValidation.ts'));
 const ok = (result) => assert.equal(result.ok, true, result.message);
@@ -34,38 +34,35 @@ function paidCard(session) {
     throw Error('No paid card drawn');
 }
 
-test('new sessions use stamina and charge the selected tier once before exploration', () => {
+test('legacy tier arguments cannot buy stamina or deduct an entry fee', () => {
     for (const id of ['emergency', 'low', 'standard', 'high']) {
         const session = new GameSession(127);
         session.game.supplies = 20;
-        const tier = ENTRY_TIERS[id];
         ok(session.execute({ type: 'start', tier: id }));
-        assert.equal(session.game.entryTier, id);
-        assert.equal(session.game.supplies, 20 - tier.cost + 3);
+        assert.equal(session.game.entryTier, 'standard');
+        assert.equal(session.game.supplies, 20 + 3);
         const before = session.game.exportState();
         assert.equal(session.execute({ type: 'start', tier: id }).ok, false);
         assert.deepEqual(session.game.exportState(), before);
         enterOfferedBattle(session);
-        assert.equal(session.game.battle.stamina, tier.stamina);
-        assert.equal(session.game.battle.maxStamina, tier.stamina);
+        assert.equal(session.game.battle.stamina, BASE_STAMINA);
+        assert.equal(session.game.battle.maxStamina, BASE_STAMINA);
     }
 });
-test('unaffordable and unknown tiers cannot partially charge or start', () => {
+test('unknown legacy tiers cannot partially charge or start', () => {
     const session = new GameSession(17),
         before = session.game.exportState();
-    assert.equal(session.execute({ type: 'start', tier: 'high' }).ok, false);
-    assert.deepEqual(session.game.exportState(), before);
     assert.equal(session.execute({ type: 'start', tier: '__proto__' }).ok, false);
     assert.deepEqual(session.game.exportState(), before);
 });
-test('zero supplies can use the emergency tier and do not cause in-map supply failure', () => {
+test('zero supplies can depart normally and do not cause in-map supply failure', () => {
     const session = new GameSession(17);
     session.game.supplies = 0;
-    ok(session.execute({ type: 'start', tier: 'emergency' }));
+    ok(session.execute({ type: 'start' }));
     assert.equal(session.game.phase, 'map');
     assert.equal(session.game.supplies, 3);
     enterOfferedBattle(session);
-    assert.equal(session.game.battle.maxStamina, 1);
+    assert.equal(session.game.battle.maxStamina, BASE_STAMINA);
 });
 test('paid cards consume stamina without spending supplies or freeing carry space', () => {
     const session = encounter(),
@@ -99,8 +96,8 @@ test('unused stamina never carries into the next turn', () => {
     session.game.battle.stamina = 1;
     const supplies = session.game.supplies;
     ok(session.execute({ type: 'end-turn' }));
-    assert.equal(session.game.battle.stamina, 2);
-    assert.equal(session.game.battle.maxStamina, 2);
+    assert.equal(session.game.battle.stamina, BASE_STAMINA);
+    assert.equal(session.game.battle.maxStamina, BASE_STAMINA);
     assert.equal(session.game.supplies, supplies);
 });
 test('supply points have no exploration weight and are collected directly on scavenge', () => {

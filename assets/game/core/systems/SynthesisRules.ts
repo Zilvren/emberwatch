@@ -8,6 +8,8 @@ const say = phrases('SynthesisRules');
 
 export class SynthesisRules {
     private previous?: {
+        health: number;
+        weaponHealth: number;
         cards: OwnedCard[];
         revision: number;
         spentMaterials?: NonNullable<SynthesisState['battle']>['spentMaterials'];
@@ -77,6 +79,7 @@ export class SynthesisRules {
 
         const needed = new Map(recipe.materials.map(({ card, count }) => [card, count]));
         const previousCards = this.state.cards;
+        const { health, weaponHealth } = this.state;
         const previousBoosts = { ...(this.state.synthesisRewardBoosts ?? {}) };
         const previousBoostedRecipes = [...(this.state.synthesisBoostedRecipes ?? [])];
         const previousMaterialBoostedRecipes = [...(this.state.synthesisMaterialBoostedRecipes ?? [])];
@@ -117,6 +120,7 @@ export class SynthesisRules {
         const message = say('success', products.join('、'));
         const result = this.feedback.result(true, message);
         this.previous = {
+            health, weaponHealth,
             cards: previousCards,
             spentMaterials,
             revision: this.state.revision,
@@ -133,6 +137,8 @@ export class SynthesisRules {
         if (!this.previous || !this.canUndo)
             return this.feedback.result(false, say('noUndo'));
         this.state.cards = this.previous.cards;
+        this.state.health = this.previous.health;
+        this.state.weaponHealth = this.previous.weaponHealth;
         if (this.state.battle) {
             if (this.previous.spentMaterials) this.state.battle.spentMaterials = this.previous.spentMaterials;
             else delete this.state.battle.spentMaterials;

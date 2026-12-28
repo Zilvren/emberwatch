@@ -303,7 +303,7 @@ test('a transferred neutral card keeps its own draw, area, status and retention 
         ok(g.startPreviewEncounter('s04', 's05'));
         const b = g.battle;
         assert.equal(b.suit, undefined);
-        assert.deepEqual(g.startingRelics, []);
+        assert.deepEqual(g.startingRelics.map(r => r.id), ['arsenal_heart']);
         const card = pick(g, kind);
         const hp = b.hp,
             other = b.companions[0].hp,

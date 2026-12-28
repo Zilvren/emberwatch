@@ -60,7 +60,7 @@ test('all workshop resources support a coherent dry run, backup, save and clean 
     draft.cards.catalog.cards.find((c) => c.id === 'lab_blood_erosion').effect.labyrinth.amount = 7;
     draft.cards.catalog.cards.find((c) => c.role === 'supply').weight = 38;
     draft.limits.catalog.inventory.bagCapacity = 40;
-    draft.camp.catalog.entryTiers.high.stamina = 6;
+    draft.camp.catalog.departure.stamina = 6;
     draft.rewards.catalog.spareParts.supplyValue = 9;
     draft.extraction.catalog.config.totalNodes = 54;
     draft.chapter.catalog.initialSupplies = 12;

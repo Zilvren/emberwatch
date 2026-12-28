@@ -70,9 +70,10 @@ const fields = {
     relicSheet: '宝箱图集',
     skills: '技能',
     tasks: '任务',
-    entryTiers: '入场',
+    departure: '出发整备',
     price: '单价',
-    initialStock: '初始库存',
+    secondSlotCost: '第二栏解锁费用',
+    thirdSlotCost: '第三栏解锁费用',
     bonusSupplies: '额外物资',
     openingBlock: '开场格挡',
     openingDraw: '起手多抽',
@@ -140,7 +141,6 @@ function names() {
                 chapter.nodes,
                 camp.relics,
                 extraction.relicChest.items,
-                camp.entryTiers,
                 camp.tasks,
             ].flatMap((obj) => Object.entries(obj).map(([id, c]) => [id, c.title ?? c.name])),
             ...cards.recipes.map((r) => [
@@ -169,7 +169,7 @@ function label(path, lookup) {
                 'plans',
                 'enemies',
                 'nodes',
-                'entryTiers',
+                'departure',
                 'skills',
                 'tasks',
                 'recipes',
@@ -268,6 +268,15 @@ export async function inspectDraft(input, title) {
         throw new Error('请使用本工坊导出的数据表。');
     const previousEncounters=upgradeEncounters(input,work.data);
     upgradeWording(input, work.data);
+    if (input.camp?.entryTiers) {
+        delete input.camp.entryTiers;
+        delete input.camp.autoEntry;
+        for (const row of Object.values(input.camp.relics ?? {})) delete row.initialStock;
+    }
+    for (const [id, row] of Object.entries(input.extraction?.relicChest?.items ?? {})) {
+        if (work.data.extraction.relicChest.items[id])
+            row.price ??= work.data.extraction.relicChest.items[id].price;
+    }
     // A pre-chest draft cannot express temporary relics or their artwork bindings.
     if ([2, 3].includes(input.extraction?.version) && input.extraction.config) {
         if (input.extraction.version === 2 && !input.extraction.relicChest)
@@ -315,9 +324,10 @@ export async function inspectDraft(input, title) {
         'motion.cards.stockLift',
         'chapter.undergroundTitle',
         'camp-presentation.warrior',
+        'starting-relics.warrior',
         'theme.warriorLayout',
         'cards.labyrinth.warriorExtras',
-        'camp.autoEntry',
+        'camp.departure',
         'camp.dialogue',
         'camp.shelfSize',
         'camp.relics.salvage_magnet.bonusSupplies',

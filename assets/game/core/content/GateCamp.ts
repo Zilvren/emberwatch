@@ -1,4 +1,6 @@
-import { skillValues,relicDescription } from './WorldText';
+import { skillValues, relicActive, relicDescription } from './WorldText';
+import extraction from '../../../config/gameplay/extraction.json';
+import { Random } from '../Random';
 import { renderText } from './RuleText';
 import type { Phase } from '../state/GamePhase';
 import camp from '../../../config/gameplay/camp.json';
@@ -35,9 +37,11 @@ export function trainingBlocked(
     return supplies < skill.cost ? say('missing', skill.cost - supplies) : '';
 }
 
-// The saved loadout holds one optional relic, independent of warehouse capacity.
-export const RELIC_SLOT_COUNT = 1;
-export type CampRelicId = keyof typeof camp.relics;
+export const RELIC_SLOT_COSTS = Object.freeze([0, camp.departure.secondSlotCost, camp.departure.thirdSlotCost]);
+export const RELIC_SLOT_COUNT = RELIC_SLOT_COSTS.length;
+const chest = extraction.relicChest;
+const definitions = { ...camp.relics, ...chest.items };
+export type CampRelicId = keyof typeof definitions;
 export const SALVAGE_BONUS = camp.relics.salvage_magnet.bonusSupplies;
 export const OPENING_FREE_SKILL = camp.relics.keeper_watch.freeSkill;
 export const SURVEY_SUPPLIES = camp.relics.survey_map.revealSupplies;
@@ -45,11 +49,14 @@ export type CampRelic = Readonly<{
     id: CampRelicId;
     name: string;
     price: number;
-    initialStock: number;
     effect: string;
 }>;
 export const CAMP_RELICS: readonly CampRelic[] = freezeData(
-    (Object.keys(camp.relics) as CampRelicId[]).map((id) => ({ id, ...camp.relics[id],effect:relicDescription(camp.relics[id]) }))
+    (Object.keys(definitions) as CampRelicId[]).map((id) => {
+        const item = definitions[id];
+        const effect = 'amount' in item ? renderText(item.effect, { amount: item.amount }) : relicDescription(item);
+        return { id, ...item, effect };
+    })
 );
 export type CampRelicStock = Partial<Record<CampRelicId, number>>;
 
@@ -61,11 +68,23 @@ export function stockedCampRelics(stock: Readonly<CampRelicStock> | undefined): 
     return CAMP_RELICS.filter((relic) => (stock?.[relic.id] ?? 0) > 0);
 }
 
-export function relicShopRemaining(
-    relic: CampRelic,
-    sales: Readonly<CampRelicStock> | undefined
-): number {
-    return Math.max(0, relic.initialStock - (sales?.[relic.id] ?? 0));
+export const RELIC_POOL = Object.freeze(chest.pool.filter((id): id is CampRelicId => {
+    const item = campRelic(id);
+    return !!item && relicActive(item);
+}));
+export const SHOP_SIZE = 3;
+export interface RelicShop {
+    items: CampRelicId[];
+    sold: CampRelicId[];
+    locked: boolean;
+}
+
+/** Keep sold ids until rotation so even an empty shelf gets different goods. */
+export function rollShop(seed: number, day: number, previous: readonly CampRelicId[] = []): RelicShop {
+    const pool = new Random(seed ^ Math.imul(day, 0x9e3779b9) ^ 0x73686f70).shuffle(RELIC_POOL);
+    const fresh = pool.filter(id => previous.indexOf(id) < 0);
+    const items = fresh.concat(pool.filter(id => previous.indexOf(id) >= 0)).slice(0, SHOP_SIZE);
+    return { items, sold: [], locked: false };
 }
 
 export function relicPurchaseBlocked(

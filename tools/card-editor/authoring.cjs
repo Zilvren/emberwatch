@@ -565,7 +565,7 @@ function validateAuthored(tables, assets, check) {
     const names = new Set(Object.values(camp.relics).map(row => row.name.trim()));
     for (const [id, item] of Object.entries(chest.items)) {
         const key = 'extraction.relicChest.items.' + id;
-        fields(item, 'name amount effect', key);
+        fields(item, 'name amount effect price', key);
         check(nonempty(item.name) && item.name.length <= 9 && !names.has(item.name.trim()), key + '.name · 请填写不重复的 1～9 字名称');
         names.add(item.name.trim());
         check(Number.isSafeInteger(item.amount) && item.amount > 0 && item.amount <= 99, key + '.amount · 数值应为 1～99');
@@ -654,16 +654,6 @@ function validateAuthored(tables, assets, check) {
     flag(rewards.stockFallback, 'rewards.stockFallback');
     flag(camp.relics.survey_map.revealSupplies, 'camp.relics.survey_map.revealSupplies');
     flag(camp.relics.keeper_watch.freeSkill, 'camp.relics.keeper_watch.freeSkill');
-    check(
-        only(
-            camp.autoEntry,
-            (id) => typeof id === 'string' && Object.hasOwn(camp.entryTiers, id),
-            4
-        ) &&
-            unique(camp.autoEntry) &&
-            camp.autoEntry.at(-1) === 'emergency',
-        'camp.autoEntry · 推荐顺序不可重复，紧急档需放在末尾'
-    );
     check(
         only(
             camp.dialogue,

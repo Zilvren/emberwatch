@@ -21,10 +21,8 @@ function start(change) {
         t.encounters.early = [['ash-moth']];
         t.encounters.weights.early = {};
         t.enemies.plans['ash-moth'].hp = 55;
-        t.camp.entryTiers.standard.stamina = 12;
+        t.camp.departure.stamina = 12;
         t.chapter.initialSupplies = 10;
-        t.camp.autoEntry = ['standard', 'emergency'];
-        t.camp.entryTiers.standard.cost = 8;
         change?.(t);
     });
     const { GameSession } = get('application/GameSession');
@@ -172,17 +170,15 @@ test('encounter weights apply in the right pool without mutating the replay seed
         assert.deepEqual(pickEncounter(late, a), late[b.int(0, late.length - 1)]);
     assert.equal(a.state, b.state);
 });
-test('automatic entry, HUD breakpoints and warnings read independent authored data', () => {
+test('loadout prices, HUD breakpoints and warnings read independent authored data', () => {
     const { get } = runtime((t) => {
-        t.camp.autoEntry = ['high', 'emergency'];
-        t.camp.entryTiers.high.cost = 15;
+        t.camp.departure.thirdSlotCost = 15;
         t.limits.warnings = { health: 9, supplies: 5 };
         t.theme.hud.wideMin = 1360;
         t.texts.groups.SaveRepository.failed = '未写入';
     });
-    const { affordableEntryTier } = get('core/content/EntryTiers');
-    assert.equal(affordableEntryTier(14), 'emergency');
-    assert.equal(affordableEntryTier(15), 'high');
+    const { RELIC_SLOT_COSTS } = get('core/content/GateCamp');
+    assert.equal(RELIC_SLOT_COSTS[2], 15);
     const { statusBarView, defaultStatus } = get('presentation/ui/StatusBarModel');
     const { statusBarLayout } = get('presentation/ui/StatusBarLayout');
     const { SaveRepository } = get('infrastructure/SaveRepository');

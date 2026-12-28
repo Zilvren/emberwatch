@@ -111,9 +111,9 @@ test('skills, parent, relic conditions, spare parts, route steps, tasks and game
         t.camp.skills[2].openingDraw = 3;
         t.camp.relics.salvage_magnet.bonusSupplies = 9;
         t.camp.relics.keeper_watch.freeSkill = false;
-        t.camp.dialogue[0].line = '每页 {shelfSize} 件，标准档 {standardCost} 点。';
+        t.camp.dialogue[0].line = '每页 {shelfSize} 件，体力 {baseStamina} 点。';
         t.camp.shelfSize = 4;
-        t.camp.entryTiers.standard.cost = 7;
+        t.camp.departure.stamina = 7;
         Object.assign(t.camp.tasks['enter-labyrinth'], {
             instruction: '进门拿 {rewardSupplies} 点',
             rewardSupplies: 5,
@@ -135,7 +135,7 @@ test('skills, parent, relic conditions, spare parts, route steps, tasks and game
     assert.match(get('core/content/CampTasks').ENTER_LABYRINTH.instruction, /5 点/);
     assert.equal(
         get('presentation/ui/CampViewModel').keeperDialogue(0).line,
-        '每页 4 件，标准档 7 点。'
+        '每页 4 件，体力 7 点。'
     );
     const scenario = get('core/content/GameScenario').ASHEN_LABYRINTH_SCENARIO;
     const fights = scenario.routes.A.filter((id) => scenario.nodes[id].type === 'battle').length;
@@ -234,7 +234,7 @@ test('previous thirteen-table wording exports keep custom sentences when gaining
     upgradeWording(before, current);
     assert.deepEqual(validateTables(before), []);
     assert.equal(g.FistCombat.missingHook, '没找到{0}');
-    assert.equal(g.EntrySelection.relicSlot, '携带 {0} / {1}');
+    assert.equal(g.EntrySelection.carry, '携带 {0} / {1}');
     assert.equal(g.CardViewModel.eachMany, '从下回合起，每回合共 {0} 张。');
 });
 

@@ -28,6 +28,7 @@ export function ruleValues(data: TextSources = sources): Values {
         initialSupplies: balance.initialSupplies,
         recovery: balance.recovery,
         shelfSize: camp.shelfSize,
+        baseStamina: camp.departure.stamina,
         entryReward: camp.tasks['enter-labyrinth'].rewardSupplies,
         salvageBonus: camp.relics.salvage_magnet.bonusSupplies,
         synthesisBoost: rewards.synthesisBoost,
@@ -42,10 +43,6 @@ export function ruleValues(data: TextSources = sources): Values {
         earlyEliteBattles: enemies.earlyEliteBattles,
         ...extraction.config,
     };
-    for (const id of Object.keys(camp.entryTiers) as (keyof typeof camp.entryTiers)[]) {
-        result[id + 'Cost'] = camp.entryTiers[id].cost;
-        result[id + 'Stamina'] = id === 'emergency' ? balance.emergencyStamina : camp.entryTiers[id].stamina;
-    }
     return result;
 }
 export const gameValues = ruleValues();

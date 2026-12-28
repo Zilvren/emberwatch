@@ -55,7 +55,7 @@ test('both professions share a campaign and map but choose separate decks, rewar
     );
     assert.deepEqual(w.discoveryPool, labyrinth.discoveryPool);
     assert.deepEqual(m.discoveryPool, SUIT_POOL);
-    assert.deepEqual(w.startingRelics, []);
+    assert.deepEqual(w.startingRelics.map(r => r.id), ['arsenal_heart']);
     assert.deepEqual(
         m.startingRelics.map((r) => r.id),
         ['four_suit_die']
@@ -201,11 +201,11 @@ test('no cross-profession card, combat state or reward can be imported, older v5
     assert.throws(() => SurvivalGame.fromState(state));
 });
 
-test('an invalid or unaffordable selection leaves the active profile alone, and a later expedition may change it', () => {
+test('an invalid loadout leaves the active profile alone, and a later expedition may change it', () => {
     const g = new SurvivalGame(17);
     assert.equal(g.start('standard', undefined, '__proto__').ok, false);
     g.supplies = 0;
-    assert.equal(g.start('standard', undefined, 'warrior').ok, false);
+    assert.equal(g.start('standard', 'survey_map', 'warrior').ok, false);
     assert.equal(g.profession, 'magician');
     assert.deepEqual(g.content.rewardPool, SUIT_POOL);
     ok(g.start('emergency', undefined, 'warrior'));
@@ -404,6 +404,25 @@ test('the 75 warrior designs partition into starters, drops, unlocked finishers 
     assert.ok(!m.synthesis.craft('forge_bastion', false).ok);
 });
 
+test('arsenal heart grants health on each weapon acquisition, not equip, and expires with the trip', () => {
+    const g = start();
+    const base = g.maxHealth;
+    assert.equal(g.weaponHealth, 0);
+    g.health -= 9;
+    for (const kind of ['knife', 'knife', 'regroup']) g.inventoryRules.addDiscovery(kind);
+    assert.deepEqual([g.maxHealth, g.health], [base + 4, base - 5]);
+    const restored = reopen(g);
+    assert.deepEqual([restored.maxHealth, restored.health], [base + 4, base - 5]);
+    ok(restored.startPreviewEncounter('s02'));
+    restored.battle.hand.push(...restored.battle.draw.splice(0));
+    playKind(restored, 'knife');
+    assert.equal(restored.weaponHealth, 4);
+    restored.fail('归营');
+    ok(restored.retry());
+    assert.equal(restored.maxHealth, base);
+    assert.equal(restored.weaponHealth, 0);
+});
+
 test('crafting during a fight consumes the expedition materials, preserves the dealt cards and can be undone', () => {
     const { payableRecipes } = game('core/content/RecipeCatalog');
     const g = warriorEncounter(
@@ -424,16 +443,20 @@ test('crafting during a fight consumes the expedition materials, preserves the d
             r.id.includes('urgent_guard')
     );
     assert.ok(recipe && variants().every((r) => !r.id.includes('suit_b2')));
+    const base = g.maxHealth;
     ok(g.synthesis.craft(recipe.id, false));
+    assert.deepEqual([g.health, g.maxHealth], [base + 2, base + 2]);
     assert.deepEqual(reopen(g).battle.hand, hand);
     assert.equal(g.cards.at(-1).kind, 'garrison_shield');
     ok(g.synthesis.undo(false));
+    assert.deepEqual([g.health, g.maxHealth], [base, base]);
     assert.deepEqual(g.cards, before);
     ok(g.synthesis.craft(recipe.id, false));
     const second = variants().find(
         (r) => r.id.startsWith('forge_bastion/') && r.id.includes('layered_guard')
     );
     ok(g.synthesis.craft(second.id, false));
+    assert.deepEqual([g.health, g.maxHealth], [base + 4, base + 4]);
     assert.equal(reopen(g).cards.at(-1).kind, 'bastion');
 });
 

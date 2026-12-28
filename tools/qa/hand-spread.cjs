@@ -22,7 +22,7 @@ function fixture(n) {
     const save=new FourSuitSaves({getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)});
     const run=new SurvivalGame(17,FOUR_SUIT_SCENARIO);
     run.supplies = 30;
-    assert.ok(run.buyCampRelic('keeper_watch').ok);
+    run.storedRelics = { keeper_watch: 1 };
     assert.ok(run.start('standard', 'keeper_watch').ok);
     kinds.forEach((code,i)=>run.cards[i].kind='suit_'+code);
     assert.ok(run.startPreviewEncounter('s04','s05').ok);
@@ -168,7 +168,7 @@ async function run(page, url) {
                 };
             });
             assert.equal(uiChecks.relicBarVisible, true, 'carried relic should render in BattleRelicBar');
-            assert.equal(uiChecks.relicSlots, 1, 'carried relic slot count');
+            assert.equal(uiChecks.relicSlots, 2, 'intrinsic plus carried relic slot count');
             assert.equal(uiChecks.toastVisible, false, 'battle top toast should stay hidden');
             assert.equal(uiChecks.activePlates, 0, 'no floating badges over card illustrations');
             assert.equal(uiChecks.intents.length, 2, 'two active enemy intents');

@@ -4,14 +4,15 @@ import type { CardKind } from '../../core/RulesTypes';
 import { SAFE_BOX_ZONE } from '../../core/RulesTypes';
 import type { ButtonActionEvent } from './UIEvents';
 import type { UiState } from './UiState';
-import { entryTier, affordableEntryTier } from '../../core/content/EntryTiers';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
-import { DEFAULT_PROFESSION, isProfession, usesDie } from '../../core/content/Professions';
+import { DEFAULT_PROFESSION, isProfession } from '../../core/content/Professions';
 import { initialRecipeBrowse, recipeBrowse } from './RecipePanelModel';
 import { atGateCamp, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
-import { CAMP_RELICS, CAMP_SKILLS, campRelic } from '../../core/content/GateCamp';
+import { CAMP_SKILLS, RELIC_SLOT_COSTS, campRelic } from '../../core/content/GateCamp';
+import { phrases } from '../InterfaceText';
 import { battlePileEntries, isCardPile, PILE_PAGE_SIZE } from '../cards/BattlePileModel';
 import { isResolution, type ResolutionId } from '../platform/DisplayResolution';
+const say = phrases('EntrySelection');
 export type UiSound = 'tap' | 'loot' | 'heal';
 export interface UiActions {
     act(command: GameCommand, sound?: UiSound): void;
@@ -208,20 +209,30 @@ export class UiActionRouter {
                 'loot'
             );
             return;
-        } else if (id.startsWith('entry-tier-') && this.ui.overlay === 'entry') {
-            const tier = entryTier(id.slice(11));
-            if (!tier || g.supplies < tier.cost) return;
-            this.ui.entryTier = tier.id;
+        } else if (id === 'entry-unlock' && this.ui.overlay === 'entry' && atGateCamp(g)) {
+            const slot = Number(event.payload);
+            if (slot !== g.relicSlots + 1 || !(RELIC_SLOT_COSTS[slot - 1] <= g.supplies)) return;
+            if (this.ui.confirmSlot === slot) {
+                this.ui.confirmSlot = undefined;
+                this.actions.act({ type: 'unlock-relic-slot', slot }, 'loot');
+                return;
+            }
+            this.ui.confirmSlot = slot;
         } else if (id === 'entry-relic' && this.ui.overlay === 'entry' && atGateCamp(g)) {
+            this.ui.confirmSlot = undefined;
             const relic = campRelic(event.payload);
-            if (event.payload && (!relic || !g.storedRelics?.[relic.id])) return;
-            this.ui.entryRelic = relic?.id;
+            if (!relic || !g.storedRelics?.[relic.id]) return;
+            const selected = this.ui.entryRelics;
+            const index = selected.indexOf(relic.id);
+            if (index >= 0) selected.splice(index, 1);
+            else if (selected.length < g.relicSlots) selected.push(relic.id);
+            else this.actions.message(say('full'));
         } else if (id === 'entry-confirm' && this.ui.overlay === 'entry') {
-            const result = this.session.execute({ type: 'start', tier: this.ui.entryTier, relic: this.ui.entryRelic,
+            const result = this.session.execute({ type: 'start', relics: this.ui.entryRelics,
                 ...(isSuitScenario(g.scenario) ? {profession:this.ui.selectedProfession} : {}) });
             if (result.ok) {
                 this.ui.overlay = null;
-                this.ui.entryRelic = undefined;
+                this.ui.entryRelics = [];
                 this.ui.campPage = null;
             }
             this.actions.message(result.message, result.ok);
@@ -384,7 +395,8 @@ export class UiActionRouter {
         if (!isCampPage(id) || id === 'camp-class') return;
         this.ui.campPage = id;
         this.ui.campSkill = null;
-        this.ui.shopRelic = CAMP_RELICS[0].id;
+        const shop = this.session.view.relicShop;
+        this.ui.shopRelic = shop.items.find(key => shop.sold.indexOf(key) < 0) ?? shop.items[0];
         this.ui.stockPage = 0;
         this.ui.warehouseTab = 'supplies';
         this.ui.warehouseKind = '';
@@ -396,7 +408,7 @@ export class UiActionRouter {
             if (id !== 'camp-back' && id !== 'camp-class-dismiss') return;
             this.ui.classRelicOpen = false;
         } else if (id === 'camp-back') this.ui.campPage = null;
-        else if (id === 'camp-class-relic' && usesDie(this.ui.selectedProfession)) this.ui.classRelicOpen = true;
+        else if (id === 'camp-class-relic') this.ui.classRelicOpen = true;
         else if (id === 'camp-class-confirm') return this.openEntry();
         else {
             const choice = id.slice('camp-class-'.length);
@@ -409,16 +421,20 @@ export class UiActionRouter {
     private keeperAction(id: string, kind: string): void {
         const g = this.session.view, active = this.ui.overlay;
         if (!atGateCamp(g)) return;
-        if (!active && id === 'camp-relic-' + kind) {
-            const relic = CAMP_RELICS.find(item => item.id === kind);
-            if (!relic) return;
+        const shop = g.relicShop;
+        if (!active && id === 'camp-lock-shop') {
+            this.actions.act({ type: 'lock-relic-shop', locked: !shop.locked }, 'tap');
+            return;
+        } else if (!active && id === 'camp-relic-' + kind) {
+            const relic = campRelic(kind);
+            if (!relic || shop.items.indexOf(relic.id) < 0 || shop.sold.indexOf(relic.id) >= 0) return;
             this.ui.shopRelic = relic.id;
         } else if (!active && (id === 'camp-relic-prev' || id === 'camp-relic-next')) {
-            const index = CAMP_RELICS.findIndex(item => item.id === this.ui.shopRelic);
+            const index = shop.items.indexOf(this.ui.shopRelic);
             const page = Math.floor(index / pageSizes.shop);
-            const next = campShelfPage(CAMP_RELICS, page + (id === 'camp-relic-next' ? 1 : -1), pageSizes.shop);
+            const next = campShelfPage(shop.items, page + (id === 'camp-relic-next' ? 1 : -1), pageSizes.shop);
             if (page === next.current) return;
-            this.ui.shopRelic = next.items[0].id;
+            this.ui.shopRelic = next.items[0];
         } else if (!active && id === 'camp-buy-relic' && kind === this.ui.shopRelic) {
             this.actions.act({ type: 'buy-camp-relic', id: kind }, 'loot');
             return;
@@ -540,8 +556,8 @@ export class UiActionRouter {
         }
     }
     private openEntry(): void {
-        this.ui.entryTier = affordableEntryTier(this.session.view.supplies);
-        this.ui.entryRelic = undefined;
+        this.ui.entryRelics = [];
+        this.ui.confirmSlot = undefined;
         this.ui.overlay = 'entry';
         this.actions.refresh();
     }

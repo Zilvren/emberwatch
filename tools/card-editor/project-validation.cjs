@@ -65,10 +65,13 @@ function validateCards(t, before, check) {
         t['suit-expedition'].initialSupplies <= t.limits.inventory.supplies,
         'suit-expedition.initialSupplies · 初始物资不能超过库存上限'
     );
-    check(
-        t['suit-expedition'].emergencyStamina <= t.limits.combat.maxStamina,
-        'suit-expedition.emergencyStamina · 体力不能超过战斗上限'
-    );
+    for (const key of ['emergencyStamina', 'lowEntryBonus', 'lowBonusInterval'])
+        check(t['suit-expedition'][key] === before['suit-expedition'][key], 'suit-expedition.' + key + ' · 旧存档兼容字段只读');
+    const heart = t['starting-relics'].warrior.arsenal_heart;
+    check(heart.name.length <= 9 && Number.isSafeInteger(heart.amount) && heart.amount > 0 && heart.amount <= 99,
+        'starting-relics.warrior.arsenal_heart · 名称最多 9 字，生命增量为 1～99');
+    check(heart.effect.includes('{amount}') && !/[{}]/.test(heart.effect.replaceAll('{amount}', '')),
+        'starting-relics.warrior.arsenal_heart.effect · 效果说明需引用 {amount}');
     const old = before['four-suit-cards'];
     const mutable = new Set(['rank', 'all', 'exhaust', 'target', 'upText', 'suit', 'profession']);
     for (const [i, row] of rows.entries()) {

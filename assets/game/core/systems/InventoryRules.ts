@@ -2,6 +2,7 @@ import { CardKind, carriedWeight, generatedCards, isBattleCard } from '../conten
 import rewards from '../../../config/gameplay/rewards.json';
 import { CardSet } from '../content/ContentRegistry';
 import { isSuitScenario } from '../content/SuitExpedition';
+import { WEAPON_HEALTH } from '../content/StartingRelics';
 import { ActionResult, BAG_CAPACITY, OwnedCard, SAFE_BOX_CAPACITY, SAFE_BOX_ZONE } from '../RulesTypes';
 import type { Feedback, InventoryState } from './RuleContext';
 import { BAG_ZONES, SLOT_COUNT, supplySlots, type BagZone, type SupplySort } from '../queries/SupplySlots';
@@ -16,6 +17,12 @@ export class InventoryRules {
     ) {}
     owned(kind: CardKind, found = false, zone: OwnedCard['zone'] = 'base'): OwnedCard {
         const definition = this.content.cards[kind];
+        // Only permanent reward and synthesis instances enter here with found=true.
+        if (found && this.state.profession === 'warrior' && definition.effect.type === 'equip' &&
+            definition.role !== 'temporary') {
+            this.state.weaponHealth += WEAPON_HEALTH;
+            this.state.health += WEAPON_HEALTH;
+        }
         return {
             id: this.newId('card'),
             kind,

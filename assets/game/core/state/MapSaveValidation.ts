@@ -363,7 +363,7 @@ function validateFieldRelics(
             if (!isRelicId(id)) throw Error('存档中有未知的探索遗物。');
             const count = ext.foundRelics[id]!;
             integer(count, 1, isFieldRelic(id) ? maxTotal : 1, 'expedition relic count');
-            requireValue(id !== state.carriedRelic, 'duplicate carried relic');
+            requireValue(isFieldRelic(id) || state.carriedRelics.indexOf(id) < 0, 'duplicate carried relic');
             total += count;
         }
     }
@@ -383,8 +383,7 @@ function validateFieldRelics(
                 offer.every(
                     (id) =>
                         isRelicId(id) &&
-                        id !== state.carriedRelic &&
-                        (isFieldRelic(id) || !ext.foundRelics?.[id])
+                        (isFieldRelic(id) || (state.carriedRelics.indexOf(id) < 0 && !ext.foundRelics?.[id]))
                 ),
             'relic offer contents'
         );

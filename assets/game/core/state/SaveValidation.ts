@@ -20,6 +20,9 @@ import { entryTier } from '../content/EntryTiers';
 import {
     CAMP_RELICS,
     CAMP_SKILLS,
+    RELIC_SLOT_COUNT,
+    SHOP_SIZE,
+    rollShop,
     campRelic,
     type CampRelicId,
     type CampRelicStock,
@@ -45,7 +48,11 @@ export function validateGameState(
     definitions: Readonly<Record<string, CardDefinition>> = CARD
 ): GameState {
     object(raw, 'state');
-    const saved = raw as GameState & { permanentRelics?: CampRelicId[] };
+    const saved = raw as GameState & {
+        permanentRelics?: CampRelicId[];
+        relicShopSales?: CampRelicStock;
+        carriedRelic?: CampRelicId;
+    };
     const { schemaVersion } = raw as { schemaVersion?: unknown };
     integer(schemaVersion, 5, GAME_STATE_VERSION, 'schemaVersion');
     text(saved.scenarioId, 'scenarioId', 80);
@@ -74,8 +81,6 @@ export function validateGameState(
             ...saved,
             schemaVersion: GAME_STATE_VERSION,
             storedRelics,
-            relicShopSales: undefined,
-            carriedRelic: undefined,
         };
     }
     if (s.campSkills !== undefined) {
@@ -93,25 +98,34 @@ export function validateGameState(
         );
     }
     validateRelicCounts(s.storedRelics, 'stored relic');
-    validateRelicCounts(s.relicShopSales, 'relic shop sales');
-    if (s.carriedRelic !== undefined) {
-        const relic = campRelic(s.carriedRelic);
-        requireValue(
-            !!relic &&
-                !!s.storedRelics?.[relic.id] &&
-                (s.phase === 'map' ||
-                    s.phase === 'battle' ||
-                    s.phase === 'rewards' ||
-                    s.phase === 'rest'),
-            'carried relic'
-        );
-    }
     integer(s.seed, 0, 0xffffffff, 'seed');
     integer(s.randomState, 1, 0xffffffff, 'randomState');
     integer(s.nextId, 0, 1000000000, 'nextId');
     integer(s.revision, 0, 1000000000, 'revision');
     integer(s.run, 1, 1000000000, 'run');
     integer(s.day, 1, 100000, 'day');
+    const active = ['map', 'battle', 'rewards', 'rest'].indexOf(s.phase) >= 0;
+    if (s.relicShop === undefined) {
+        // Pre-rotation v6 saves reserve a single copy in the warehouse until settlement.
+        validateRelicCounts(saved.relicShopSales, 'relic shop sales');
+        const old = schemaVersion === 5 ? undefined : saved.carriedRelic;
+        requireValue(s.relicSlots === undefined && s.carriedRelics === undefined && s.weaponHealth === undefined, 'partial loadout');
+        s = { ...s, relicSlots: 1, carriedRelics: old === undefined ? [] : [old],
+            weaponHealth: 0, relicShop: rollShop(s.seed, s.day) };
+    } else requireValue(saved.carriedRelic === undefined && saved.relicShopSales === undefined, 'mixed loadout');
+    const shop = s.relicShop;
+    object(shop, 'relic shop');
+    flag(shop.locked, 'shop lock');
+    list(shop.items, SHOP_SIZE, 'shop offers');
+    list(shop.sold, SHOP_SIZE, 'shop sales');
+    requireValue(shop.items.length === SHOP_SIZE && new Set(shop.items).size === SHOP_SIZE &&
+        shop.items.every(id => !!campRelic(id)) && new Set(shop.sold).size === shop.sold.length &&
+        shop.sold.every(id => shop.items.indexOf(id) >= 0), 'relic shop stock');
+    integer(s.relicSlots, 1, RELIC_SLOT_COUNT, 'relic slots');
+    list(s.carriedRelics, active ? s.relicSlots : 0, 'carried relics');
+    requireValue(new Set(s.carriedRelics).size === s.carriedRelics.length &&
+        s.carriedRelics.every(id => !!campRelic(id) && !!s.storedRelics?.[id]), 'carried relic');
+    integer(s.weaponHealth, 0, active && profession === 'warrior' ? s.nextId * 99 : 0, 'weapon health');
     object(s.mapClears, 'map clears');
     for (const id of Object.keys(s.mapClears)) {
         requireValue(
@@ -133,7 +147,7 @@ export function validateGameState(
     requireValue(savedTier === null || !!entryTier(savedTier), 'entry tier');
     if (['map', 'battle', 'rewards', 'rest'].indexOf(s.phase) >= 0)
         requireValue(!!entryTier(savedTier), 'entry tier for active expedition');
-    integer(s.health, 0, playerMaxHealth(scenario), 'health');
+    integer(s.health, 0, playerMaxHealth(scenario) + s.weaponHealth, 'health');
     flag(s.fixedDone, 'fixedDone');
     requireValue(isPhase(s.phase), 'phase');
     requireValue(s.route === null || hasId(scenario.routes, s.route), 'route');
@@ -444,9 +458,11 @@ export function validateGameState(
         taskRewards: { ...s.taskRewards },
         supplies: s.supplies,
         ...(s.campSkills === undefined ? {} : { campSkills: [...s.campSkills] }),
-        ...(s.relicShopSales === undefined ? {} : { relicShopSales: { ...s.relicShopSales } }),
+        relicShop: { items: [...shop.items], sold: [...shop.sold], locked: shop.locked },
+        relicSlots: s.relicSlots,
         ...(s.storedRelics === undefined ? {} : { storedRelics: { ...s.storedRelics } }),
-        ...(s.carriedRelic === undefined ? {} : { carriedRelic: s.carriedRelic }),
+        carriedRelics: [...s.carriedRelics],
+        weaponHealth: s.weaponHealth,
         entryTier: savedTier,
         health: s.health,
         cards: s.cards,

@@ -373,11 +373,12 @@ function navigate(page, target = '', push = true) {
     }
     if (
         target.startsWith('camp-presentation.warrior.') ||
+        target.startsWith('starting-relics.warrior.') ||
         target.startsWith('rewards.grades.battle.scarce')
     )
         ui.profession = 'warrior';
     if (
-        /^(camp-presentation\.magician|starting-relics|suit-expedition\.(rareOffer|bossRareChance))\./.test(
+        /^(camp-presentation\.magician|starting-relics\.fourSuit|suit-expedition\.(rareOffer|bossRareChance))\./.test(
             target
         )
     )
@@ -423,7 +424,7 @@ function navigate(page, target = '', push = true) {
         ui.rewardSearch = '';
     } else if (
         page === 'camp' &&
-        ['entryTiers', 'relics', 'skills', 'tasks', 'dialogue'].includes(target)
+        ['departure', 'relics', 'skills', 'tasks', 'dialogue'].includes(target)
     )
         ui.campTab = target;
     if (page === 'rewards' && !['rules', 'supply'].includes(ui.pool)) ui.pool = 'rules';
@@ -701,7 +702,7 @@ function find() {
             tags: chapter.surfaceTitles[key],
         })),
         ...Object.entries(camp)
-            .filter(([k]) => ['entryTiers', 'relics', 'skills', 'tasks'].includes(k))
+            .filter(([k]) => ['relics', 'skills', 'tasks'].includes(k))
             .flatMap(([key, rows]) =>
                 Object.values(rows).map((c) => ({
                     title: c.name ?? c.title,

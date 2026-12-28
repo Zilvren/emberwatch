@@ -29,7 +29,9 @@ export type GameCommand =
     | { type: 'close-recipes' }
     | { type: 'undo-synthesis' }
     | { type: 'new-game' }
-    | { type: 'start'; tier?: EntryTierId; relic?: CampRelicId; profession?: Profession }
+    | { type: 'start'; tier?: EntryTierId; relic?: CampRelicId; relics?: readonly CampRelicId[]; profession?: Profession }
+    | { type: 'lock-relic-shop'; locked: boolean }
+    | { type: 'unlock-relic-slot'; slot: number }
     | { type: 'preview-enemy'; enemy: PlayableEnemyId; partner?: string }
     | { type: 'enter-node'; id?: string }
     | { type: 'breach-gate'; edgeId: string }
@@ -123,7 +125,13 @@ export class GameSession {
                 result = g.synthesis.undo(this.mapSynthesisUnlocked);
                 break;
             case 'start':
-                result = g.start(command.tier, command.relic, command.profession);
+                result = g.start(command.tier, command.relics ?? command.relic, command.profession);
+                break;
+            case 'lock-relic-shop':
+                result = g.setShopLock(command.locked);
+                break;
+            case 'unlock-relic-slot':
+                result = g.unlockRelicSlot(command.slot);
                 break;
             case 'preview-enemy':
                 if (this.saves) return { ok: false, message: '遭遇预览不能写入正式存档。' };

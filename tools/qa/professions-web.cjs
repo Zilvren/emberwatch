@@ -148,7 +148,7 @@ async function run() {
             await click('camp-class-warrior');
             assert.equal((await ui()).selectedProfession, 'warrior');
             assert.deepEqual(await state(), before);
-            assert.ok(!(await ui()).hits.some((h) => h.enabled && h.id === 'camp-class-relic'));
+            assert.ok((await ui()).hits.some((h) => h.enabled && h.id === 'camp-class-relic'));
             if (job === 'magician') await click('camp-class-magician');
             await page.mouse.move(1, 1);
             await shot(job + '-pick');
@@ -249,7 +249,7 @@ async function run() {
                     })),
                 };
             });
-            assert.deepEqual(faces.relics, warrior ? [] : ['four_suit_die']);
+            assert.deepEqual(faces.relics, warrior ? ['arsenal_heart'] : ['four_suit_die']);
             assert.equal(faces.hand.length, battle.battle.hand.length);
             assert.ok(
                 faces.hand.every(

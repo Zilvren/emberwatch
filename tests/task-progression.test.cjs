@@ -31,13 +31,13 @@ test('the camp journal shows the goal before departure and pays only on the succ
     const page = campJournalPage(session.view);
     assert.equal(page['camp-journal/title'], '进入迷宫');
     assert.match(page['camp-journal/reward'], /3 物资点/);
-    assert.equal(session.execute({ type: 'start', tier: 'high' }).ok, false);
+    assert.equal(session.execute({ type: 'start', relics: ['keeper_watch'] }).ok, false);
     assert.deepEqual(session.game.exportState(), initial);
     const result = session.execute({ type: 'start', tier: 'low' });
     ok(result);
     assert.match(result.message, /进入迷宫.*3 物资点/);
     assert.equal(session.view.phase, 'map');
-    assert.equal(session.view.supplies, initial.supplies - 4 + 3);
+    assert.equal(session.view.supplies, initial.supplies + 3);
     assert.equal(session.view.day, 1);
     assert.deepEqual(session.view.taskRewards, receipt);
     assert.deepEqual(open().game.exportState(), session.game.exportState());

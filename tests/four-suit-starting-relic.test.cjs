@@ -40,6 +40,7 @@ test('the HUD loads one static atlas and can display any resolved face immediate
             },
         };
         if (id.endsWith('/SuitCards')) return { SUITS };
+        if (id.endsWith('/Palette')) return {};
         if (id.endsWith('/starting-relic-art.json')) return relicArt;
         throw Error(id);
     };
@@ -99,10 +100,10 @@ test('the four-suit profession owns its die from creation and after loading or r
 test('a carried camp relic can be consumed at return while the intrinsic die remains owned', () => {
     const game = new SurvivalGame(17, FOUR_SUIT_SCENARIO);
     game.supplies = 30;
-    ok(game.buyCampRelic('keeper_watch'));
+    game.storedRelics = { keeper_watch: 1 };
     ok(game.start('standard', 'keeper_watch'));
     assert.deepEqual(ids(game), ['four_suit_die']);
-    assert.equal(game.carriedRelic, 'keeper_watch');
+    assert.deepEqual(game.carriedRelics, ['keeper_watch']);
 
     // A validated post-boss checkpoint exercises the normal return boundary.
     const save = game.exportState();
@@ -118,7 +119,7 @@ test('a carried camp relic can be consumed at return while the intrinsic die rem
     const loaded = SurvivalGame.fromState(save);
     ok(loaded.chooseMapExit('camp'));
     assert.equal(loaded.phase, 'shelter');
-    assert.equal(loaded.carriedRelic, undefined);
+    assert.deepEqual(loaded.carriedRelics, []);
     assert.equal(loaded.storedRelics?.keeper_watch, undefined);
     assert.deepEqual(ids(loaded), ['four_suit_die']);
     assert.deepEqual(ids(SurvivalGame.fromState(loaded.exportState())), ['four_suit_die']);

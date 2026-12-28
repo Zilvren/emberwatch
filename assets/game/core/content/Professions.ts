@@ -1,7 +1,7 @@
 /** Stable profession keys belong to the current expedition, never to a second campaign. */
 export const PROFESSIONS = Object.freeze({
     magician: Object.freeze({ template: 'die', relic: 'four_suit_die' }),
-    warrior: Object.freeze({ template: 'standard', relic: null }),
+    warrior: Object.freeze({ template: 'standard', relic: 'arsenal_heart' }),
 } as const);
 export type Profession = keyof typeof PROFESSIONS;
 export const DEFAULT_PROFESSION: Profession = 'magician';

@@ -3,8 +3,7 @@ import { pigment, inkColor } from '../Palette';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { phrases } from '../InterfaceText';
 import { Graphics, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
-import { isSuitScenario, expeditionStamina } from '../../core/content/SuitExpedition';
-import { entryTier } from '../../core/content/EntryTiers';
+import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
 
@@ -37,10 +36,9 @@ interface ControlVisual {
     shadow?: UITransform;
     number: Label;
     surface: Node;
-    energy?: { icon: Sprite; number: Label };
 }
 /** The native Button still owns its hit area, keyboard focus and semantic caption.
- * Names of cards, map locations, tier choices and recipes remain content. */
+ * Names of cards, map locations and recipes remain content. */
 export class PlayerControls {
     private readonly visuals = new WeakMap<ButtonAction, ControlVisual>();
     private readonly tip: Node;
@@ -88,11 +86,10 @@ export class PlayerControls {
         for (const action of this.root.getComponentsInChildren(ButtonAction)) {
             if (!action.node.activeInHierarchy || !action.caption?.node.active) continue;
             const caption = action.caption.string;
-            const tier = action.actionId.startsWith('entry-tier-') ? entryTier(action.actionId.slice(11)) : undefined;
-            const textOnly = isSuitScenario(game.scenario) && (!!tier || [
+            const textOnly = isSuitScenario(game.scenario) && [
                 'entry-confirm','reward-confirm','discover-confirm','rewards-done','modal-confirm'
-            ].indexOf(action.actionId) >= 0);
-            const key = textOnly ? undefined : tier ? symbols['tier-cost'] : symbolFor(action, caption, game, muted);
+            ].indexOf(action.actionId) >= 0;
+            const key = textOnly ? undefined : symbolFor(action, caption, game, muted);
             let visual = this.visuals.get(action);
             if (!key) {
                 if (visual) {
@@ -130,28 +127,6 @@ export class PlayerControls {
                 const frame = this.atlas.getSpriteFrame('ic-' + frameName);
                 if (icon.spriteFrame !== frame) icon.spriteFrame = frame;
                 if (!visual.painted) icon.color = action.caption.color;
-            }
-            if (tier) {
-                if (!visual.energy) {
-                    const glyph = this.child(surface, 'EnergyGlyph').addComponent(Sprite);
-                    glyph.sizeMode = Sprite.SizeMode.CUSTOM;
-                    glyph.spriteFrame = this.atlas.getSpriteFrame('ic-' + symbols['tier-energy']);
-                    visual.energy = { icon: glyph, number: this.number(surface, 'EnergyQuantity') };
-                }
-                const energy = visual.energy;
-                const place = (symbol: Sprite, amount: Label, y: number, value: number) => {
-                    symbol.node.setPosition(-17, y);
-                    symbol.node.getComponent(UITransform)!.setContentSize(25, 25);
-                    symbol.color = action.caption!.color;
-                    amount.node.active = true;
-                    amount.node.setPosition(15, y);
-                    amount.node.getComponent(UITransform)!.setContentSize(32, 29);
-                    amount.string = String(value);
-                    amount.color = action.caption!.color;
-                };
-                place(icon, number, 16, tier.cost);
-                place(energy.icon, energy.number, -16, expeditionStamina(tier.id, isSuitScenario(game.scenario)));
-                continue;
             }
             const quantity = action.quantity === undefined ? '' : String(action.quantity);
             const size = surface.getComponent(UITransform)!;

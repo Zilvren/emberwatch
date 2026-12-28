@@ -1,6 +1,5 @@
 import extraction from '../../../config/gameplay/extraction.json';
-import { campRelic, type CampRelicId } from './GateCamp';
-import { relicActive } from './WorldText';
+import { campRelic, RELIC_POOL, type CampRelicId } from './GateCamp';
 import { renderText } from './RuleText';
 import { Random } from '../Random';
 import { extractionNodeSeed } from './ExtractionMap';
@@ -11,7 +10,7 @@ export type FieldRelicId = keyof typeof RELIC_CHEST.items;
 export type RelicId = CampRelicId | FieldRelicId;
 export type FoundRelics = Partial<Record<RelicId, number>>;
 type Loadout = {
-    readonly carriedRelic?: CampRelicId;
+    readonly carriedRelics?: readonly CampRelicId[];
     readonly extractionMap?: { readonly foundRelics?: Readonly<FoundRelics> } | null;
 };
 
@@ -33,30 +32,32 @@ export function relicInfo(id: RelicId, count = 1) {
 }
 
 export function hasRelic(state: Loadout, id: CampRelicId): boolean {
-    return state.carriedRelic === id || !!state.extractionMap?.foundRelics?.[id];
+    return (state.carriedRelics?.indexOf(id) ?? -1) >= 0 || !!state.extractionMap?.foundRelics?.[id];
 }
 
 export function relicBonus(state: Loadout, id: FieldRelicId): number {
-    return (state.extractionMap?.foundRelics?.[id] ?? 0) * RELIC_CHEST.items[id].amount;
+    const carried = (state.carriedRelics?.indexOf(id) ?? -1) >= 0 ? 1 : 0;
+    return (carried + (state.extractionMap?.foundRelics?.[id] ?? 0)) * RELIC_CHEST.items[id].amount;
 }
 
 /** The chest has its own deterministic draw. Opening it cannot reroll encounters or cards.
  * If fewer than three new items remain, only numeric field effects may repeat across floors. */
 export function offerRelics(
     mapSeed: number,
-    carried: CampRelicId | undefined,
+    carried: readonly CampRelicId[] | CampRelicId = [],
     found: FoundRelics = {},
     nodeId?: string
 ): RelicId[] {
     // Legacy floors had one chest and used the map seed alone.
     const seed = nodeId ? Math.imul(extractionNodeSeed(mapSeed, nodeId), 0x9e3779b9) : mapSeed;
     const rng = new Random((seed ^ 0x72656c69) >>> 0 || 1);
-    const pool = RELIC_CHEST.pool
-        .filter(isRelicId)
-        .filter((id) => isFieldRelic(id) || relicActive(campRelic(id)!));
-    const fresh = pool.filter((id) => id !== carried && !found[id]);
+    const equipped = typeof carried === 'string' ? [carried] : carried;
+    const pool = RELIC_POOL.filter(id => equipped.indexOf(id) < 0);
+    const fresh = pool.filter((id) => !found[id]);
     const repeats = pool.filter((id) => isFieldRelic(id) && !!found[id]);
-    const offer = rng.shuffle(fresh).concat(rng.shuffle(repeats)).slice(0, RELIC_CHEST_CHOICES);
+    // A workshop pool can have only three stackable types, all brought from camp.
+    const fallback = RELIC_POOL.filter(id => equipped.indexOf(id) >= 0 && isFieldRelic(id));
+    const offer = rng.shuffle(fresh).concat(rng.shuffle(repeats), rng.shuffle(fallback)).slice(0, RELIC_CHEST_CHOICES);
     if (new Set(offer).size !== RELIC_CHEST_CHOICES) throw Error('Invalid relic chest pool');
     return offer;
 }

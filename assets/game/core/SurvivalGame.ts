@@ -29,9 +29,9 @@ import { validateGameState } from './state/SaveValidation';
 import type { ExpeditionMap } from './content/ExpeditionMap';
 import type { ExtractionMapProgress } from './state/GameState';
 import { ENTER_LABYRINTH, type TaskRewards } from './content/CampTasks';
-import { EntryTierId } from './content/EntryTiers';
+import { entryTier, type EntryTierId } from './content/EntryTiers';
 import type { PlayableEnemyId } from './content/LabyrinthEnemies';
-import type { CampRelicId, CampRelicStock } from './content/GateCamp';
+import { rollShop, type RelicShop, type CampRelicId, type CampRelicStock } from './content/GateCamp';
 import { startingRelicsForScenario, type StartingRelic } from './content/StartingRelics';
 import { CombatRules } from './systems/CombatRules';
 import type { CombatEvent } from './state/CombatEvents';
@@ -64,12 +64,14 @@ export class SurvivalGame {
     taskRewards: TaskRewards = {};
     supplies!: number;
     campSkills?: string[];
-    relicShopSales?: CampRelicStock;
+    relicShop!: RelicShop;
+    relicSlots = 1;
     storedRelics?: CampRelicStock;
-    carriedRelic?: CampRelicId;
+    carriedRelics: CampRelicId[] = [];
+    weaponHealth = 0;
     entryTier: EntryTierId | null = null;
     health!: number; // Initialized by reset() when selecting the chapter.
-    get maxHealth(): number { return playerMaxHealth(this.scenario); }
+    get maxHealth(): number { return playerMaxHealth(this.scenario) + this.weaponHealth; }
     get lowHealth(): boolean { return this.health <= limits.warnings.health; }
     cards: OwnedCard[] = [];
     edgeBonus?: number;
@@ -159,9 +161,11 @@ export class SurvivalGame {
                 taskRewards: this.taskRewards,
                 supplies: this.supplies,
                 campSkills: this.campSkills,
-                relicShopSales: this.relicShopSales,
+                relicShop: this.relicShop,
+                relicSlots: this.relicSlots,
                 storedRelics: this.storedRelics,
-                carriedRelic: this.carriedRelic,
+                carriedRelics: this.carriedRelics,
+                weaponHealth: this.weaponHealth,
                 entryTier: this.entryTier,
                 health: this.health,
                 cards: this.cards,
@@ -211,9 +215,11 @@ export class SurvivalGame {
         this.taskRewards = {};
         this.supplies = this.scenario.initialSupplies;
         this.campSkills = undefined;
-        this.relicShopSales = undefined;
+        this.relicShop = rollShop(this.seed, this.day);
+        this.relicSlots = 1;
         this.storedRelics = undefined;
-        this.carriedRelic = undefined;
+        this.carriedRelics = [];
+        this.weaponHealth = 0;
         this.storedSupplies = undefined;
         this.entryTier = null;
         this.health = this.scenario.initialHealth;
@@ -258,14 +264,17 @@ export class SurvivalGame {
     get incomingDamage(): number {
         return this.combatRules.incomingDamage;
     }
-    start(tier?: EntryTierId, relic?: CampRelicId, profession: Profession = this.profession): ActionResult {
+    start(tier?: EntryTierId, relic?: CampRelicId | readonly CampRelicId[], profession: Profession = this.profession): ActionResult {
+        // Legacy callers may still send a tier; it cannot affect cost or stamina.
+        if (tier !== undefined && !entryTier(tier)) return this.feedback.result(false, '无效的出发参数。');
+        const relics = relic === undefined ? [] : typeof relic === 'string' ? [relic] : relic;
         if (!isProfession(profession) || (profession !== DEFAULT_PROFESSION && !isSuitScenario(this.scenario)))
             return this.feedback.result(false, '请选择有效的职业。');
-        if (this.phase !== 'shelter') return this.explorationRules.start(tier, relic);
+        if (this.phase !== 'shelter') return this.explorationRules.start(relics);
         const previous = this.profession;
         this.profession = profession;
         const completedRun = this.settlement !== null;
-        const result = this.explorationRules.start(tier, relic);
+        const result = this.explorationRules.start(relics);
         if (!result.ok) this.profession = previous;
         if (result.ok) {
             this.inventoryRules.restoreStarter();
@@ -411,6 +420,12 @@ export class SurvivalGame {
     buyCampRelic(id: string): ActionResult {
         return this.shelterRules.buyCampRelic(id);
     }
+    setShopLock(locked: boolean): ActionResult {
+        return this.shelterRules.setShopLock(locked);
+    }
+    unlockRelicSlot(slot: number): ActionResult {
+        return this.shelterRules.unlockRelicSlot(slot);
+    }
     redeemAllSupplies(): ActionResult {
         return this.shelterRules.redeemSupplies();
     }
@@ -423,14 +438,15 @@ export class SurvivalGame {
         const secured = this.cards.filter(card =>
             card.zone === SAFE_BOX_ZONE && this.content.cards[card.kind].role === 'supply');
         this.shelterRules.storeSupplyCards(secured);
-        this.shelterRules.consumeCarriedRelic();
+        this.shelterRules.settleRelics();
         const day = this.day,
             profession = this.profession,
             mapClears = this.mapClears,
             taskRewards = this.taskRewards,
             storedSupplies = this.storedSupplies,
             campSkills = this.campSkills,
-            relicShopSales = this.relicShopSales,
+            relicShop = this.relicShop,
+            relicSlots = this.relicSlots,
             storedRelics = this.storedRelics;
         this.reset();
         this.profession = profession;
@@ -439,7 +455,8 @@ export class SurvivalGame {
         this.taskRewards = taskRewards;
         this.storedSupplies = storedSupplies;
         this.campSkills = campSkills;
-        this.relicShopSales = relicShopSales;
+        this.relicShop = relicShop;
+        this.relicSlots = relicSlots;
         this.storedRelics = storedRelics;
         this.phase = 'failure';
         if (defeated) this.health = 0;

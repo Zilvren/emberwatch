@@ -62,9 +62,6 @@ const names = {
     startingHealth: '生命上限与初始生命',
     initialSupplies: '初始物资',
     recovery: '营火恢复',
-    emergencyStamina: '紧急档体力',
-    lowEntryBonus: '低投入档额外体力',
-    lowBonusInterval: '额外体力间隔',
     vulnerablePercent: '易伤伤害百分比',
     bossRareChance: '首领罕见牌概率',
     rareOffer: '罕见牌概率',
@@ -104,13 +101,13 @@ export function worldSearch() {
             symbol: 'star',
             group: '职业',
         })),
-        {
-            key: 'magician',
-            title: work.data['starting-relics'].fourSuit.four_suit_die.name,
+        ...['magician', 'warrior'].map(key => ({
+            key,
+            title: key === 'warrior' ? work.data['starting-relics'].warrior.arsenal_heart.name : work.data['starting-relics'].fourSuit.four_suit_die.name,
             page: 'journey',
             symbol: 'star',
             group: '固有遗物',
-        },
+        })),
     ];
 }
 
@@ -204,7 +201,7 @@ export function journeyPage() {
     const role = work.data['camp-presentation'][ui.profession];
     const warrior = ui.profession === 'warrior';
     const p = 'camp-presentation.' + ui.profession + '.',
-        r = 'starting-relics.fourSuit.four_suit_die.',
+        r = warrior ? 'starting-relics.warrior.arsenal_heart.' : 'starting-relics.fourSuit.four_suit_die.',
         e = 'suit-expedition.';
     const portrait = warrior
         ? enemyArt(role.actorId, '战士临时形象')
@@ -218,7 +215,7 @@ export function journeyPage() {
         : '';
     const rare = warrior ? 'rewards.grades.battle.scarce.' : e + 'rareOffer.';
     return `<section class="scroll-page" data-scroll="journey"><div class="page-limit stack current-page">
-        ${heading('star', '角色与探索', '选择职业，调整选角资料、牌组和奖励。', link('营地档位', 'camp', 'entryTiers') + link('星辉高台', 'config', 'terrace'))}
+        ${heading('star', '角色与探索', '选择职业，调整选角资料、牌组和奖励。', link('出发整备', 'camp', 'departure') + link('星辉高台', 'config', 'terrace'))}
         <div class="section-head">${professionTabs()}</div>
         <div class="sides"><div class="stack">
         <div class="sheet">${sect(
@@ -230,7 +227,8 @@ export function journeyPage() {
         )}
             ${
                 warrior
-                    ? ''
+                    ? sect('固有遗物', grid(textField('遗物名', r + 'name', {max:9}), num('生命增量', r + 'amount', 1, 99)) +
+                          textField('完整效果', r + 'effect', {rows:3}))
                     : sect(
                           '固有遗物',
                           `<div class="stack">${textField('遗物名', r + 'name')}${textField('选人页摘要', p + 'relicSummary', { rows: 2 })}${textField('完整效果', r + 'effect', { rows: 3 })}</div>`,
@@ -246,9 +244,6 @@ export function journeyPage() {
                     'startingHealth',
                     'initialSupplies',
                     'recovery',
-                    'emergencyStamina',
-                    'lowEntryBonus',
-                    'lowBonusInterval',
                     'vulnerablePercent',
                 ].map((k) => num(names[k], e + k, 1, 10000))
             ),

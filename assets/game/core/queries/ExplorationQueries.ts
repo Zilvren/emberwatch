@@ -15,7 +15,7 @@ import { phrases } from '../content/GameText';
 const say = phrases('ExplorationQueries');
 
 type ProgressView = ReadonlyValue<ExtractionMapProgress>;
-type Expedition = ReadonlyValue<Pick<GameState, 'carriedRelic' | 'extractionMap' | 'supplies' | 'health'>>;
+type Expedition = ReadonlyValue<Pick<GameState, 'carriedRelics' | 'extractionMap' | 'supplies' | 'health'>>;
 
 /** Previews use the same modifiers and capacity limits as actual collection. */
 export function fieldPayout(state: Expedition, base: number): number {

@@ -427,7 +427,6 @@ function migrateSettledCamp(state: GameState): GameState {
         rewards: null,
         discoveryPool: undefined,
         entryTier: null,
-        carriedRelic: undefined,
         fixedDone: false,
         visited: [],
         route: null,

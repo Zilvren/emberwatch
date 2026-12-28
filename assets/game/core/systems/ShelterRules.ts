@@ -1,7 +1,7 @@
-import { atGateCamp, campRelic, CAMP_SKILLS, relicPurchaseBlocked, relicShopRemaining, trainingBlocked } from '../content/GateCamp';
+import { atGateCamp, campRelic, CAMP_SKILLS, RELIC_SLOT_COSTS, relicPurchaseBlocked, rollShop, trainingBlocked } from '../content/GateCamp';
 import { CardSet } from '../content/ContentRegistry';
 import { isSuitScenario } from '../content/SuitExpedition';
-import { currentNodeId, hasId } from '../content/GameScenario';
+import { currentNodeId, hasId, playerMaxHealth } from '../content/GameScenario';
 import { ActionResult, MAX_SUPPLY_POINTS, OwnedCard } from '../RulesTypes';
 import type { Feedback, ShelterState } from './RuleContext';
 import { phrases } from '../content/GameText';
@@ -27,15 +27,30 @@ export class ShelterRules {
         if (!atGateCamp(this.state)) return this.feedback.result(false, say('location'));
         const relic = campRelic(id);
         if (!relic) return this.feedback.result(false, say('missingRelic'));
-        const remaining = relicShopRemaining(relic, this.state.relicShopSales);
+        const shop = this.state.relicShop;
+        const remaining = shop.items.indexOf(relic.id) >= 0 && shop.sold.indexOf(relic.id) < 0 ? 1 : 0;
         const blocked = relicPurchaseBlocked(relic, remaining, this.state.storedRelics, this.state.supplies);
         if (blocked) return this.feedback.result(false, blocked);
         this.state.supplies -= relic.price;
-        const sales = this.state.relicShopSales ?? (this.state.relicShopSales = {});
-        sales[relic.id] = (sales[relic.id] ?? 0) + 1;
+        shop.sold.push(relic.id);
         const stock = this.state.storedRelics ?? (this.state.storedRelics = {});
         stock[relic.id] = (stock[relic.id] ?? 0) + 1;
         return this.feedback.result(true, say('bought', relic.name, stock[relic.id]));
+    }
+    setShopLock(locked: boolean): ActionResult {
+        if (!atGateCamp(this.state) || typeof locked !== 'boolean' || this.state.relicShop.locked === locked)
+            return this.feedback.result(false, say('location'));
+        this.state.relicShop.locked = locked;
+        return this.feedback.result(true, locked ? say('locked') : say('unlocked'));
+    }
+    unlockRelicSlot(slot: number): ActionResult {
+        const price = RELIC_SLOT_COSTS[slot - 1];
+        if (!atGateCamp(this.state) || slot !== this.state.relicSlots + 1 || price === undefined)
+            return this.feedback.result(false, say('invalidSlot'));
+        if (price > this.state.supplies) return this.feedback.result(false, say('shortSlot', price - this.state.supplies));
+        this.state.supplies -= price;
+        this.state.relicSlots = slot;
+        return this.feedback.result(true, say('openedSlot', slot));
     }
     returnToShelter(): void {
         const extractionClear =
@@ -68,14 +83,18 @@ export class ShelterRules {
         }
         return count;
     }
-    consumeCarriedRelic(): void {
-        const id = this.state.carriedRelic;
+    settleRelics(): void {
         const stock = this.state.storedRelics;
-        if (id === undefined || stock === undefined) return;
-        const count = stock[id] ?? 0;
-        if (count <= 1) delete stock[id];
-        else stock[id] = count - 1;
-        this.state.carriedRelic = undefined;
+        if (stock) for (const id of this.state.carriedRelics) {
+            const count = stock[id] ?? 0;
+            if (count <= 1) delete stock[id];
+            else stock[id] = count - 1;
+        }
+        this.state.carriedRelics = [];
+        this.state.weaponHealth = 0;
+        this.state.health = Math.min(this.state.health, playerMaxHealth(this.state.scenario));
+        const shop = this.state.relicShop;
+        if (!shop.locked) this.state.relicShop = rollShop(this.state.seed, this.state.day + 1, shop.items);
     }
     private finishReturn(reason: 'clear' | 'extract'): ActionResult {
         const extracting = reason === 'extract';
@@ -97,7 +116,7 @@ export class ShelterRules {
         this.state.synthesisRewardBoosts = {};
         this.state.synthesisBoostedRecipes = [];
         this.state.synthesisMaterialBoostedRecipes = [];
-        this.consumeCarriedRelic();
+        this.settleRelics();
         this.state.phase = 'shelter';
         this.state.day++;
         if (extracting) {

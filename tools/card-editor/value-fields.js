@@ -119,7 +119,7 @@ const fields = {
     requires: '前置技能',
     prerequisite: '前置说明',
     price: '购买价格',
-    initialStock: '初始库存',
+    baseStamina: '基础体力',
     amount: '每件数值',
     bonusSupplies: '搜刮加成',
     rewardSupplies: '任务奖励',
@@ -130,17 +130,15 @@ const fields = {
     discoveries: '搜刮发现次数',
 };
 
-export function textLabel(key, data = work.data) {
-    for (const [id, tier] of Object.entries(data.camp.entryTiers)) {
-        if (key === id + 'Cost' || key === id + 'Stamina')
-            return tier.name + (key.endsWith('Cost') ? '费用' : '体力');
-    }
+export function textLabel(key) {
     return fields[key] ?? key;
 }
 
 export function fieldValues(path, data = work.data) {
     const [table, part, index] = path.split('.'),
         shared = sourceFor(data);
+    if (path === 'starting-relics.warrior.arsenal_heart.effect')
+        return { amount: data['starting-relics'].warrior.arsenal_heart.amount };
     if (path.startsWith('extraction.relicChest.items.'))
         return { amount: data.extraction.relicChest.items[path.split('.')[3]].amount };
     if (table === 'cards')
@@ -166,6 +164,7 @@ export function renderedLine(path, data = work.data, values = fieldValues(path, 
     return renderText(at(path, data) ?? '', values);
 }
 export function isCopy(path) {
+    if (path === 'starting-relics.warrior.arsenal_heart.effect') return true;
     if (path.startsWith('extraction.relicChest.items.') && path.endsWith('.effect')) return true;
     return /^(?:cards\.cards\.\d+\.(?:tag|text|summary)|camp\.(?:skills\.\d+\.effect|relics\.[^.]+\.effect|tasks\.[^.]+\.instruction|dialogue\.\d+\.(?:line|next))|chapter\.routeDescriptions\.[^.]+|rewards\.spareParts\.(?:text|tag)|texts\.(?:groups|labels)\.)/.test(
         path
@@ -364,7 +363,7 @@ const globalPaths = {
     initialHealth: 'suit-expedition.startingHealth',
     maxHealth: 'suit-expedition.startingHealth',
     initialSupplies: 'suit-expedition.initialSupplies',
-    emergencyStamina: 'suit-expedition.emergencyStamina',
+    baseStamina: 'camp.departure.stamina',
     recovery: 'suit-expedition.recovery',
     tooltipDelay: 'motion.cards.tooltipDelay',
     tooltipCount: 'motion.cards.tooltipCount',
@@ -379,10 +378,6 @@ function globalPath(key) {
         ['extraction.config', data.extraction.config],
     ]) {
         if (Object.hasOwn(obj, key)) return prefix + '.' + key;
-    }
-    for (const id of Object.keys(data.camp.entryTiers)) {
-        if (key === id + 'Cost') return 'camp.entryTiers.' + id + '.cost';
-        if (key === id + 'Stamina') return 'camp.entryTiers.' + id + '.stamina';
     }
     return '';
 }

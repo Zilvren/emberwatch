@@ -306,7 +306,10 @@ async function run() {
         );
         check('Search, edit and preview hand drag settings from one draft');
         await go('camp');
-        await fill('camp.entryTiers.standard.name', '标准档测试');
+        await fill('camp.departure.secondSlotCost', 24);
+        await tab('campTab', 'relics');
+        await fill('extraction.relicChest.items.scale_shield.price', 17);
+        await tab('campTab', 'departure');
         await go('rewards');
         await fill('suit-expedition.rareOffer.0', 0.12);
         await go('journey');
@@ -365,7 +368,7 @@ async function run() {
                 same: source === g.content.catalog.cards.find((c) => c.id === 'suit_b1'),
                 damage: g.content.cards.suit_b1.effect.amount,
                 name: g.content.cards.suit_b1.name,
-                hasDie: g.startingRelics.length > 0,
+                relics: g.startingRelics.map(r => r.id),
                 basics: g.cards.filter((c) => c.kind === 'suit_b1').length,
                 guards: g.cards.filter((c) => c.kind === 'suit_b2').length,
                 erosion: g.cards.filter((c) => c.kind === 'lab_blood_erosion').length,
@@ -376,7 +379,7 @@ async function run() {
             same: true,
             damage: 27,
             name: '纸牌练习',
-            hasDie: false,
+            relics: ['arsenal_heart'],
             basics: 5,
             guards: 4,
             erosion: 1,
@@ -390,6 +393,8 @@ async function run() {
         await page.keyboard.press('Escape');
         await save();
         assert.equal(read('four-suit-cards')[0].damage[0], 27);
+        assert.equal(read('camp').departure.secondSlotCost, 24);
+        assert.equal(read('extraction').relicChest.items.scale_shield.price, 17);
         assert.equal(read('terrace').title, '临时高台');
         assert.equal(read('motion').cards.dragTilt, 8.5);
         assert.equal(read('motion').cards.dragInertia, 6);
@@ -408,7 +413,8 @@ async function run() {
             JSON.parse(before['suit-enemies.json']).pairs.length + 1
         );
         const keys = (await (await api('backups')).json())[0].names;
-        assert.equal(keys.length, 9);
+        assert.equal(keys.length, 10);
+        assert.ok(keys.includes('camp') && keys.includes('extraction'));
         await click('#save-state');
         await action('backups');
         await action('backup');

@@ -85,6 +85,8 @@ function bindings(data) {
     data.camp.skills.forEach((s, i) =>
         add(s, 'effect', 'camp.skills.' + i, s.name, '技能', 'camp', 'skills')
     );
+    const heart = data['starting-relics']?.warrior.arsenal_heart;
+    if (heart) add(heart, 'effect', 'starting-relics.warrior.arsenal_heart', heart.name, '固有遗物', 'journey', 'warrior');
     for (const [id, r] of Object.entries(data.camp.relics))
         add(r, 'effect', 'camp.relics.' + id, r.name, '遗物', 'camp', 'relics');
     for (const [id, r] of Object.entries(data.extraction.relicChest.items)) {

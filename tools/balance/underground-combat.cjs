@@ -4,7 +4,7 @@ const load = require('../load-ts.cjs').createLoader();
 const root = path.resolve(__dirname, '../..');
 const core = (file) => load(path.join(root, 'assets/game/core', file + '.ts'));
 const { Random } = core('Random');
-const { ENTRY_TIERS } = core('content/EntryTiers');
+const { BASE_STAMINA } = core('content/EntryTiers');
 const { LABYRINTH_ENEMIES, labyrinthEncounterPool } =
     core('content/LabyrinthEnemies');
 const { initialCalm, applyLabyrinthEffect, advanceCalmRound } = core('systems/LabyrinthCombat');
@@ -150,7 +150,7 @@ function begin(state, fresh) {
     }
 }
 function start(formation, seed, opts = {}) {
-    const { tier = 'standard', profile = 'starter', mode = 'draft' } = opts;
+    const { profile = 'starter', mode = 'draft' } = opts;
     const rng = new Random(Math.imul(seed, 0x9e3779b1));
     const deck = (profile === 'field' ? fieldDeck : starter).map((kind, id) => ({ kind, id }));
     const group = (mode === 'live' ? formationHealth[formation] : tuning.groupHp[formation]) ?? [];
@@ -158,7 +158,7 @@ function start(formation, seed, opts = {}) {
     const state = {
         foes,
         health: opts.health ?? tuning.benchmark.health,
-        cap: ENTRY_TIERS[tier].stamina,
+        cap: BASE_STAMINA,
         turn: 1,
         hand: [],
         draw: rng.shuffle(deck),

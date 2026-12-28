@@ -159,6 +159,20 @@ export function upgradeWording(input, current) {
         }
     }
     const g = input.texts?.groups;
+    if (g?.EntrySelection?.investment || g?.CampRelicShop?.soldOut || g?.ExplorationRules?.wrongTier) {
+        const defaults = current.texts.groups;
+        for (const group of ['EntrySelection', 'CampRelicShop', 'ExplorationRules', 'ShelterRules']) {
+            if (!g[group]) continue;
+            for (const id of Object.keys(g[group]))
+                if (!Object.hasOwn(defaults[group], id)) delete g[group][id];
+            g[group] = { ...defaults[group], ...g[group] };
+        }
+        if (g.EntrySelection) for (const id of ['start', 'short', 'budget'])
+            g.EntrySelection[id] = defaults.EntrySelection[id];
+        if (g.CampRelicShop) g.CampRelicShop.price = defaults.CampRelicShop.price;
+        if (input.texts.labels?.entry?.EntryTitle === '选择进入档位')
+            input.texts.labels.entry.EntryTitle = current.texts.labels.entry.EntryTitle;
+    }
     if(g?.EnemyIntent&&current.texts?.groups?.EnemyIntent){
         for(const [k,v] of Object.entries(current.texts.groups.EnemyIntent))
             if(!Object.hasOwn(g.EnemyIntent,k))g.EnemyIntent[k]=v;
@@ -226,7 +240,11 @@ export function upgradeWording(input, current) {
     replace('CardViewModel', 'switchStance', /直拳和招架/, '{0}');
     replace('CardViewModel', 'eachOne', /\d+(?=\s*张)/, '{0}');
     replace('CardViewModel', 'eachMany', /各?\s*\d+(?=\s*张)/, '共 {0}');
-    replace('EntrySelection', 'relicSlot', /\/\s*\d+/, '/ {1}');
+    if (g.EntrySelection.relicSlot) {
+        g.EntrySelection.carry = g.EntrySelection.relicSlot;
+        delete g.EntrySelection.relicSlot;
+    }
+    replace('EntrySelection', 'carry', /\/\s*\d+/, '/ {1}');
     replace('PopupPresenter', 'choice', /\d+(?=\s*次选牌)/, '{0}');
     replace('RouteMap', 'descend', /地下迷宫/, '{undergroundTitle}');
     if (g.GameRenderer && !Object.hasOwn(g.GameRenderer, 'staminaHint'))

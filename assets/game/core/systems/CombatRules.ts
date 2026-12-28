@@ -9,7 +9,6 @@ import { suitIncomingDamage, suitHitDamage, snapshot, copies } from '../queries/
 import { strikeModifiers, type CardDisposalDestination, type CombatEvent, type ReceivedHit } from '../state/CombatEvents';
 import limits from '../../../config/gameplay/limits.json';
 import { GameContent } from '../content/ContentRegistry';
-import { playerMaxHealth } from '../content/GameScenario';
 import { fistFinisherFor, fistTargetMatches } from '../content/FistCards';
 import { battleEnemies, bloodErosionDamage, hasLivingEnemy, intentDamage, intentPerHitDamage } from '../queries/BattleQueries';
 import type { BattleEnemy } from '../state/EnemyState';
@@ -513,7 +512,7 @@ export class CombatRules {
                 return say('equipped');
             if (slots > limits.combat.weaponCapacity || used > limits.combat.weaponCapacity) return say('noSlots');
         }
-        if (effect.type === 'heal' && this.state.health >= playerMaxHealth(this.state.scenario)) return say('fullHealth');
+        if (effect.type === 'heal' && this.state.health >= this.state.maxHealth) return say('fullHealth');
         if (definition.fist) {
             if (!this.fistEnabled || !battle) return say('fistMissing');
             return this.fist.blocked(battle, definition);
@@ -1002,7 +1001,7 @@ export class CombatRules {
             }
             case 'heal-player': {
                 const before = this.state.health;
-                this.state.health = Math.min(playerMaxHealth(this.state.scenario), before + action.amount);
+                this.state.health = Math.min(this.state.maxHealth, before + action.amount);
                 ctx.emit({
                     type: 'heal-player',
                     amount: this.state.health - before,
@@ -1423,7 +1422,7 @@ export class CombatRules {
         const bounty = role==='elite' || role==='boss' ? relicBonus(this.state,'hunter_badge') : 0;
         const reward = Math.min(MAX_SUPPLY_POINTS - this.state.supplies, (group?.supplies ?? definition.rewardSupplies) + bounty);
         const heal = relicBonus(this.state,'victory_bell');
-        if (heal) this.state.health = Math.min(playerMaxHealth(this.state.scenario),this.state.health+heal);
+        if (heal) this.state.health = Math.min(this.state.maxHealth,this.state.health+heal);
         this.state.battle = null;
         this.ports.win(reward, group?.rewardChoices ?? definition.rewardChoices,
             battle.fist?.unlockedHere ?? []);
