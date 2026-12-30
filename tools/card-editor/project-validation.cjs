@@ -6,10 +6,16 @@ const { compileTables } = require('../check-content.cjs');
 const { validateSuitData } = require('../check-suit-content.cjs');
 const { files, appearanceFiles } = require('../config-paths.cjs');
 const { splitAppearance } = require('./appearance.cjs');
-const { upgradeCopy } = require('./auto-links.mjs');
-const { vitalFields } = require('./vitals-fields.mjs');
+// The development server replaces this validator on a source change. Node's ESM
+// cache outlives require.cache, so load the shared browser rules in this generation too.
+const loadShared = require('../load-ts.cjs').createLoader();
+const { upgradeCopy } = loadShared(path.join(__dirname, 'auto-links.mjs'));
+const { vitalFields, magicianFields, pickerFields } = loadShared(path.join(__dirname, 'vitals-fields.mjs'));
 const { problem } = require('./catalog-store.cjs');
 const { root } = require('./registry.cjs');
+const { tiles: dieTiles } = loadShared(
+    path.join(root, 'assets/game/presentation/ui/MagicianReadoutModel.ts')
+);
 
 function physicalTables(tables) {
     const out = { ...tables };
@@ -70,7 +76,8 @@ function validateCards(t, before, check) {
         'suit-expedition.emergencyStamina · 体力不能超过战斗上限'
     );
     const old = before['four-suit-cards'];
-    const mutable = new Set(['rank', 'all', 'exhaust', 'target', 'upText', 'suit', 'profession']);
+    const mutable = new Set(['rank', 'all', 'exhaust', 'target', 'upText', 'suit', 'profession',
+        'ruleFontSize', 'upRuleFontSize']);
     for (const [i, row] of rows.entries()) {
         const prev = old[i],
             label = 'four-suit-cards.' + row.code;
@@ -249,6 +256,23 @@ function validatePresentation(t, assets, check) {
         );
     }
     const hud = t['battle-hud'];
+    const marks = hud.magician;
+    for (const [key,title,min,max,step] of [...magicianFields, ...pickerFields]) {
+        const n = marks?.[key];
+        check(Number.isFinite(n) && n >= min && n <= max && Math.abs(n/step - Math.round(n/step)) < 1e-6,
+            'battle-hud.magician.'+key+' · '+title+' 超出范围或步长不符');
+    }
+    const native = require('../../assets/config/presentation/battle-hud.json').magician;
+    check(equal(marks?.picker, native.picker), 'battle-hud.magician.picker · 花色选牌图集规格只读');
+    for (const [key, box] of Object.entries(native.picker.frames))
+        rect(native.picker.resource, box, 'battle-hud.magician.picker.frames.' + key);
+    for (const key of ['resource','columns','cellSize','density','fullGlowResource','fullGlowCell'])
+        check(marks?.[key] === native[key], 'battle-hud.magician.' + key + ' · 花色图集规格只读');
+    const side = native.cellSize * native.density;
+    check(equal(marks?.badges, native.badges), 'battle-hud.magician.badges · 状态图标顺序只读');
+    rect(native.resource, [0, 0, native.columns * side, Math.ceil(dieTiles.total / native.columns) * side], 'battle-hud.magician');
+    const glowSide = native.fullGlowCell * native.density;
+    rect(native.fullGlowResource,[0,0,4*glowSide,4*glowSide],'battle-hud.magician.fullGlowResource');
     for (const [key, title, min, max, step] of vitalFields) {
         const value = hud.vitals?.[key];
         check(Number.isFinite(value) && value >= min && value <= max && (step || Number.isInteger(value)),

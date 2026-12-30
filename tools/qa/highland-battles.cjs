@@ -1,10 +1,12 @@
 // Exercise the real M3 map and combat stage in an isolated browser profile.
+const openRewardOffer = require('./reward-offer.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { chromium, devices } = require('playwright');
 const { servePreview } = require('../serve-preview.cjs');
+const { useHandCard } = require('./hand-gesture.cjs');
 const root = path.resolve(__dirname, '../..');
 const output = path.resolve(root, process.env.PLAYWRIGHT_EVIDENCE_DIR ?? 'output/playwright', 'highland');
 assert.ok(output.startsWith(path.join(root, 'output/playwright') + path.sep));
@@ -131,7 +133,7 @@ async function finishFight(page, key, shot) {
                 { timeout: 3500 }
             );
             const [x, y] = await point();
-            await page.mouse.click(x, y - 18);
+            await useHandCard(page, id, x, y - 18);
             await ready(page);
             if (await page.evaluate(() => !!__emberUI.snapshot().selectedCard))
                 await click(page, slot === 1 ? 'enemy-target-1' : 'enemy-target');
@@ -139,10 +141,7 @@ async function finishFight(page, key, shot) {
         } else {
             assert.equal(command, 'resolveCombatChoice');
             if (id === 'skip' || id === 'cancel') await page.keyboard.press('Escape');
-            else if (id.startsWith('amount:')) {
-                for (const digit of id.slice(7)) await page.keyboard.press(digit);
-                await page.keyboard.press('Enter');
-            } else {
+            else {
                 const idx = s.battle.suit.choice.options.findIndex((o) => o.id === id);
                 assert.ok(idx >= 0 && idx < 10);
                 await page.keyboard.press(String((idx + 1) % 10));
@@ -177,6 +176,7 @@ async function finishFight(page, key, shot) {
     await shot('-rewards');
     await reload(page, 'rewards', key);
     for (let pick = 0; pick < 2 && (await state(page)).phase === 'rewards'; pick++) {
+        await openRewardOffer(page, (id) => click(page, id));
         await click(page, 'reward-select-0');
         await ready(page);
         await click(page, 'discover-confirm');

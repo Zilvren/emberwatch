@@ -48,7 +48,7 @@ export class SupplyCardFace extends Component {
         this.heading.setPosition(0, 0);
         applySerifFont(this.valueLabel);
         this.valueLabel.string = model.effect;
-        setCardTextFont(this.valueLabel, cardStyle.bodySize, 19);
+        setCardTextFont(this.valueLabel, model.ruleFontSize ?? cardStyle.bodySize, 19);
         this.valueLabel.isBold = false;
         this.valueLabel.color = new Color().fromHEX(pigment.SupplyCardFace.showValueLabelColor);
         placeCardText(this.valueLabel, 0, (model.description ? -109 : -120) - layout.effectOffset, 188, 24);
@@ -107,7 +107,8 @@ export class SupplyCardFace extends Component {
         this.description.node.active = !!model.description;
         if (model.description) {
             placeCardText(this.description, 0, (blocked ? -133 : -136) - layout.detailOffset, 192, blocked ? 34 : 42);
-            setCardTextFont(this.description, longCopy ? 10.5 : 11.5, longCopy ? 14 : 15);
+            setCardTextFont(this.description, model.ruleFontSize ?? (longCopy ? 10.5 : 11.5),
+                model.ruleFontSize !== undefined ? model.ruleFontSize + 3 : longCopy ? 14 : 15);
             this.description.color = new Color().fromHEX(pigment.SupplyCardFace.showDescriptionColor);
             this.description.string = model.description;
         }

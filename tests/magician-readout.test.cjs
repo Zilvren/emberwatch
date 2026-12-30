@@ -1,0 +1,135 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const load=require('../tools/load-ts.cjs').createLoader();
+const {magicianReadout,wagerBadges,lampOpacity,fullSetOpacity,tiles,openFaceOffset,fullGlowIndex}=load(path.resolve(__dirname,'../assets/game/presentation/ui/MagicianReadoutModel.ts'));
+const {battleVitals,statusPositions,lostWagerTile}=load(path.resolve(__dirname,'../assets/game/presentation/ui/BattleVitalModel.ts'));
+const {magician}=require('../assets/config/presentation/battle-hud.json');
+function read(overrides={},profession='magician'){
+    const suit={face:'♠',lit:['♠'],turn:{extra:[]},pot:0,gamble:false,...overrides};
+    return magicianReadout({profession,battle:{suit}});
+}
+test('the magician needs all four distinct lamps, irrespective of extra suits or previous rounds',()=>{
+    assert.equal(read({},'warrior'),null);
+    assert.deepEqual(wagerBadges({profession:'magician',battle:{suit:{pot:0}}}),[]);
+    const partial=read({lit:['♠','♦','♥'],rounds:2,turn:{extra:['♣']}});
+    assert.equal(partial.full,false);
+    assert.equal(partial.lights[2].tile,tiles.off+2);
+    assert.equal(partial.lights[2].active,true);
+    assert.equal(partial.lights[2].on,false);
+    assert.equal(read({lit:['♠','♦','♥','♥']}).full,false);
+    const lit=['♠','♦','♣','♥'];
+    assert(read({lit}).full);
+    assert.equal(read({lit,gamble:true}).full,true);
+    assert.deepEqual(read({lit,gamble:true}).lights,read({lit}).lights);
+    assert.equal(wagerBadges({profession:'magician',battle:{suit:{pot:0,gamble:true}}})[0].amount,0);
+});
+test('expanded faces use the approved midtone only after unfolding, preserving the original frames at rest',()=>{
+    assert.equal(openFaceOffset(0),0);
+    assert.equal(openFaceOffset(.16,2),0);
+    assert.equal(openFaceOffset(.5,2),tiles.expanded);
+    assert.equal(openFaceOffset(1,0),0);
+    assert.equal(openFaceOffset(1,1),tiles.expanded);
+    assert.equal(openFaceOffset(1,2)+tiles.glow+3,tiles.singleChip-1);
+    assert.equal(tiles.singleChip+1,tiles.total);
+    assert.equal(openFaceOffset(1),openFaceOffset(1,magician.openLight));
+});
+test('whole-die light follows the four faces and the current open-step exposure',()=>{
+    for(let i=0;i<4;i++){
+        assert.equal(fullGlowIndex(i,true,0,2),i);
+        assert.equal(fullGlowIndex(i,false,0,2),i+4);
+        assert.equal(fullGlowIndex(i,false,.5,2),i+8);
+        assert.equal(fullGlowIndex(i,false,1,2),i+12);
+        assert.equal(fullGlowIndex(i,false,1,1),i+8);
+        assert.equal(fullGlowIndex(i,false,1,0),i+4);
+    }
+});
+test('pot and shared multi-entry stake remain separate, including when the remaining pot is empty',()=>{
+    for(const key of magician.badges.filter(k=>k!=='chips')){
+        const suit={pot:0,turn:{},ticket:{colors:[...key].reverse(),entries:[{amount:2},{amount:3}]}};
+        const game={profession:'magician',battle:{suit}};
+        const [pot,stake]=battleVitals(game).effects;
+        assert.deepEqual(pot,{icon:'chips',amount:0,tile:tiles.badges+magician.badges.indexOf('chips')});
+        assert.deepEqual(stake,{icon:'stake',amount:5,tile:tiles.badges+magician.badges.indexOf(key)});
+        assert.deepEqual(wagerBadges({...game,profession:'warrior'}),[]);
+    }
+});
+test('53 shows its pending hit on chips or stake and leaves the return unchanged',()=>{
+    const {vitalExplanation}=load(path.resolve(__dirname,'../assets/game/presentation/ui/BattleVitalModel.ts'));
+    const effects={riders:[],rescues:0,profitHits:['suit_53','suit_53_plus']};
+    const suit={pot:0,turn:{},powers:[],preparedWager:effects};
+    const game={profession:'magician',battle:{suit}};
+    const hint=()=>vitalExplanation(battleVitals(game).effects.at(-1),true).body;
+    assert.match(hint(),/下次开奖若押中.*\n每个敌人受到2次伤害/);
+    assert.doesNotMatch(hint(),/返还增加/);
+    delete suit.preparedWager;
+    suit.ticket={...effects,id:1,colors:['♠','♦'],entries:[{kind:'manual',amount:3}]};
+    assert.match(hint(),/押中返还6枚筹码/);
+    assert.match(hint(),/净赚的筹码数/);
+    assert.doesNotMatch(hint(),/返还增加/);
+});
+
+test('chip and ticket explanations show prepared effects and the exact enhanced return',()=>{
+    const {vitalExplanation}=load(path.resolve(__dirname,'../assets/game/presentation/ui/BattleVitalModel.ts'));
+    const effects={returnBonusPercent:75,rescues:1,riders:[{kind:'suit_10',damage:8}]};
+    const suit={pot:0,turn:{},powers:[],preparedWager:effects};
+    const game={profession:'magician',battle:{suit}};
+    const [chips]=battleVitals(game).effects;
+    assert.equal(chips.amount,0);
+    assert.match(vitalExplanation(chips,true).body,/获得筹码.*\n.*75%\n.*补掷1次\n.*全体1次/);
+    delete suit.preparedWager;
+    suit.ticket={...effects,id:1,colors:['♣','♥'],entries:[{kind:'manual',amount:3}]};
+    const stake=()=>vitalExplanation(battleVitals(game).effects[1],true).body;
+    assert.match(stake(),/押中返还10枚筹码/);
+    suit.powers.push('suit_69');
+    assert.match(stake(),/押中返还17枚筹码/);
+});
+
+test('a wager stays together across row breaks, large values and payout',()=>{
+    const effects=['weak','prevent','strength','vulnerable'].map(icon=>({icon,amount:1}));
+    const chips={icon:'chips',amount:12}, stake={icon:'stake',amount:6};
+    for(const count of [2,3,4]){
+        const cells=statusPositions([...effects.slice(0,count),chips,stake]);
+        assert.equal(cells[count].y,cells[count+1].y);
+        assert.equal(cells[count].y===cells[0].y,count===2);
+        if(count>2)assert.equal(cells[count].x,cells[0].x);
+    }
+    const large=statusPositions([...effects,{...chips,amount:120},{...stake,amount:325}]);
+    assert.equal(large[4].width,2);
+    assert(large[5].x-large[4].x>=76);
+    assert.equal(statusPositions([effects[0],chips])[1].y,large[0].y);
+});
+test('full lights reach the configured peak and return to rest at the wrap',()=>{
+    const {breathSeconds,risePercent,glowOpacity}=magician;
+    assert.equal(lampOpacity(0),0);
+    assert.equal(lampOpacity(breathSeconds*risePercent/100),glowOpacity);
+    assert.equal(lampOpacity(breathSeconds),0);
+});
+test('a fourth suit gradually illuminates all marks and meets the breath at its peak',()=>{
+    const {glowRiseSeconds:duration,glowOpacity:peak,breathSeconds:period,risePercent}=magician;
+    const steps=Array.from({length:33},(_,i)=>fullSetOpacity(i*duration/32));
+    assert.equal(steps[0],0);
+    assert(Math.abs(steps[16]-peak/2)<=.5);
+    assert.equal(steps[32],peak);
+    assert(steps.every((level,i)=>i===0||level>=steps[i-1]));
+    assert.equal(fullSetOpacity(duration+.0001),peak);
+    assert.equal(fullSetOpacity(duration+period*(1-risePercent/100)),Math.round(.76*peak));
+    assert.equal(fullSetOpacity(duration+period),peak);
+});
+test('only the outgoing ticket can trigger a tear, not a rescue, refund or restored result',()=>{
+    const suit={pot:8,turn:{},ticket:{id:7,colors:['♠','♥'],entries:[{amount:5}]}};
+    const snapshot=()=>battleVitals({profession:'magician',battle:{suit}});
+    const before=snapshot();
+    suit.lastWager={id:6,outcome:'loss'};
+    assert.equal(lostWagerTile(before,snapshot()),undefined);
+    delete suit.ticket;
+    assert.equal(lostWagerTile(before,snapshot()),undefined);
+    for (const outcome of ['win','refund','loss']) {
+        suit.lastWager={id:7,outcome};
+        const next=snapshot();
+        const expected=outcome==='loss'?tiles.badges+magician.badges.indexOf('♠♥'):undefined;
+        assert.equal(lostWagerTile(before,next),expected);
+        assert.equal(lostWagerTile(next,next),undefined);
+        assert.equal(lostWagerTile(undefined,next),undefined);
+    }
+});

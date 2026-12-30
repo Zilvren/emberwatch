@@ -459,6 +459,27 @@
     padding: 0;
     overflow: hidden;
 }
+.motion-tools h1 {
+    white-space: nowrap;
+}
+.motion-tools .page-heading > .inline {
+    min-width: 0;
+    flex: 1;
+}
+.motion-tools .segmented {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+.motion-tools .segmented button {
+    padding-inline: 4px;
+}
+@media (min-width: 1610px) {
+    .motion-tools .segmented { grid-template-columns: repeat(17, minmax(0, 1fr)); }
+}
+@media (max-width: 990px) {
+    .motion-tools .segmented { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+}
 .motion-preview > .section-head {
     padding: 20px;
     margin: 0;
@@ -490,6 +511,85 @@
     align-items: center;
     justify-content: center;
     container-type: inline-size;
+}
+.motion-bed:has(.card-note-stack), #demo-tone:has(.card-note-stack) {
+    max-height: clamp(260px, calc(100dvh - 456px), 640px);
+    overflow-y: auto;
+}
+.motion-bed:has(.card-note-stack) {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: safe center;
+}
+.card-note-stack {
+    width: min(var(--note-widthPx), 94%);
+    min-width: 0;
+    margin: 20px auto;
+    display: grid;
+    gap: var(--note-gapPx);
+    overflow-wrap: anywhere;
+    text-align: left;
+    filter: drop-shadow(0 3px 2px var(--note-shadow));
+    font-family: "Noto Sans SC Medium","Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+.card-note {
+    color: var(--note-body);
+    padding: var(--note-verticalPx) var(--note-paddingPx);
+    clip-path: polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),
+        calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
+    background: linear-gradient(var(--note-shade),var(--note-shade)),
+        url('/art/card-vellum.png') 94% 92% / 231% 333%, var(--note-paper);
+    box-shadow: inset 0 0 0 1px var(--note-edge), inset 10px 1px 0 -9px var(--note-corner);
+}
+.card-note strong, .card-note .note-meta, .card-note .note-active, .card-note .note-copy {
+    white-space: pre-line;
+}
+.card-note .inline-meta, .card-note strong {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.card-note .inline-meta {
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+.card-note strong {
+    font: bold var(--note-titlePx)/1.65 'Noto Serif SC','STSong','SimSun',serif;
+    color: var(--note-title);
+}
+.card-note strong:only-child::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg,var(--note-hairline),transparent);
+}
+.card-note .note-meta {
+    color: var(--note-meta);
+    font-size: var(--note-metaPx);
+    line-height: 1.8;
+}
+.card-note .note-active {
+    color: var(--note-status);
+    font-size: var(--note-statusPx);
+    line-height: 1.85;
+}
+.card-note .note-active.unmet {
+    color: var(--note-muted);
+}
+.card-note .note-copy {
+    font-size: var(--note-bodyPx);
+    line-height: calc(var(--note-bodyPx) + var(--note-leadingPx));
+    padding-block: 2px 5px;
+}
+.dye-card {
+    position: relative;
+    width: clamp(166px, 30%, 250px);
+}
+.dye-card canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
 }
 .fan-card {
     position: absolute;
@@ -535,7 +635,7 @@
 .battle-hand .fan-card:not(:hover) .face-type {
     top: calc(var(--type-top, 72.94118%) - var(--dock-offset, 0%));
 }
-.battle-hand .fan-card:not(:hover) .face-text {
+.battle-hand .fan-card:not(:hover) .face-text:not(.printed-rule) {
     top: calc(79.706% + var(--effect-offset, 0%) - var(--dock-offset, 0%));
     left: var(--dock-text-inset, 8%);
     right: var(--dock-text-inset, 8%);
@@ -577,6 +677,9 @@
 }
 .tone-card > div {
     width: min(70%, 230px);
+}
+.tone-card > div:has(.hand-preview) {
+    width: min(100%, 174px);
 }
 .tone-buttons {
     display: grid;

@@ -18,6 +18,7 @@ const volume = (label) => [label, 0, 1, 0.001];
 group('motion.cards', {
     dragThreshold: ['手牌起拖距离', 1, 48, 1, 'px'],
     dragLift: ['非指向牌拖动上移', 0, 120, 1, 'px'],
+    dragPlayRise: ['非指向牌出牌最小上拖距离', 12, 160, 1, 'px'],
     dragTilt: ['非指向牌最大倾角', 0, 18, 0.5, '°'],
     dragInertia: ['非指向牌惯性偏移', 0, 16, 1, 'px'],
     dragRebound: ['非指向牌急停回摆', 0, 30, 1, '%'],
@@ -28,6 +29,12 @@ group('motion.cards', {
     tooltipDelay: seconds('说明框延时', 6),
     tooltipCount: ['最多说明框', 1, 6],
     tooltipWidth: ['说明框宽度', 180, 440, 1, 'px'],
+    tooltipTitleSize: ['说明标题字号', 16, 28, 1, 'px'],
+    tooltipBodySize: ['说明正文字号', 14, 22, 1, 'px'],
+    tooltipStatusSize: ['说明状态字号', 13, 22, 1, 'px'],
+    tooltipMetaSize: ['说明分类字号', 12, 20, 1, 'px'],
+    tooltipLineGap: ['说明正文行距', 4, 14, 1, 'px'],
+    tooltipPadding: ['说明框左右留边', 10, 28, 1, 'px'],
     anchorGap: ['卡面间距', 0, 48, 1, 'px'],
     boxGap: ['说明框间距', 0, 36, 1, 'px'],
     spacing: ['手牌间距', -40, 48, 1, 'px'],
@@ -43,6 +50,16 @@ group('motion.cards', {
     hoverLift: ['展开后底部留白', 0, 110, 1, 'px'],
     hoverScale: ['悬停缩放', 1, 1.6, 0.01, '倍'],
     hoverTime: seconds('悬停过渡', 1),
+});
+group('motion.dye', {
+    duration: seconds('流染总时长', 1.6, 0.3),
+    reach: ['墨迹扩散距离', 60, 190, 1, 'px'],
+    travel: ['墨锋推进时间占比', .25, .65, .01],
+    pull: ['回墨起点', .25, .65, .01],
+    pulse: ['落印换色时刻', .42, .82, .01],
+    pigment: ['墨迹浓度', 0, 1, .01],
+    rim: ['纸纹边缘强调', 0, 1, .01],
+    drops: ['飞墨颗数', 0, 9, 1],
 });
 group('motion.flight', {
     drawSpacing: ['抽牌间隔', 0, 0.5, 0.001, '秒'],
@@ -107,6 +124,115 @@ group('motion.status', {
     triggerRise: ['生效时位移', 0, 9, 0.5, 'px'],
     split: ['易伤裂盾张开距离', 0, 5, 0.1, 'px'],
     angle: ['虚弱断剑摆角', 0, 28, 1, '°'],
+    tearDuration: ['赌单撕开时长', 0.25, 0.9, 0.01, '秒'],
+    tearDrift: ['赌单单侧分离距离', 2, 8, 0.1, 'px'],
+    tearDrop: ['赌单下落距离', 8, 28, 1, 'px'],
+    chipHeight: ['筹码直落高度', 24, 84, 1, 'px'],
+    chipFall: ['筹码下落时长', .18, .65, .001, '秒'],
+    chipGap: ['两枚筹码间隔', .06, .25, .001, '秒'],
+    chipTilt: ['筹码最大倾角', 0, 18, .5, '°'],
+    chipSettle: ['筹码落稳时长', .10, .38, .005, '秒'],
+    chipPress: ['筹码叠按压距离', 0, 4, .1, 'px'],
+    chipBounce: ['筹码读数回弹比例', 0, .35, .01],
+    chipCountEase: ['筹码数字减速强度', 0, 1, .01],
+});
+group('motion.healing', {
+    duration: ['回复总时长', 0.24, 1, 0.001, '秒'],
+    arrival: ['血条填充时间', 0.08, 0.56, 0.001, '秒'],
+    numberPop: ['生命数字放大比例', 0, 0.22, 0.005],
+    pulse: ['血条脉动幅度', 0, 0.6, 0.005],
+    edgeWidth: ['象牙白亮边宽度', 0.5, 3.5, 0.05, 'px'],
+});
+group('motion.guard', {
+    duration: ['格挡成形总时长', 0.2, 0.7, 0.001, '秒'],
+    arrival: ['盾面合拢时间', 0.07, 0.28, 0.001, '秒'],
+    reach: ['三片盾面起始间距', 3, 15, 0.1, 'px'],
+    tilt: ['盾片起始倾角', 0, 16, 0.5, '°'],
+    clasp: ['叠加时侧翼行程', 1, 9, 0.1, 'px'],
+    press: ['挡伤回弹时长', 0.08, 0.32, 0.001, '秒'],
+    compression: ['挡伤压缩比例', 0.04, 0.25, 0.001],
+    digitTime: ['数字强调时长', 0.08, 0.36, 0.001, '秒'],
+    digitPop: ['数字放大比例', 0, 0.18, 0.001],
+});
+group('motion.defeat', {
+    veil: ['背景压暗比例', 0, 1, 0.01],
+    blur: ['战场背景模糊', 0, 10, 0.1, 'px'],
+    focusTime: ['背景过渡时间', 0.05, 0.8, 0.01, '秒'],
+    enter: ['标题与幕布入场', 0.2, 1, 0.01, '秒'],
+    stagger: ['牌面入场间隔', 0, 0.15, 0.01, '秒'],
+    sink: ['遗失物资下沉', 0, 26, 1, 'px'],
+    lostOpacity: ['遗失物资不透明度', 0.35, 1, 0.01],
+    stackOffset: ['叠牌间距', 8, 18, 1, 'px'],
+});
+group('motion.victory', {
+    listGap: ['领取栏行距', 60, 76, 1, 'px'],
+    listIntro: ['领取栏入场时间', 0.1, 0.6, 0.01, '秒'],
+    listResponse: ['领取栏悬停响应速度', 10, 45, 1],
+    listIconZoom: ['领取栏图标悬停比例', 1, 1.15, 0.005],
+    veil: ['战场压暗比例', 0, 1, 0.01],
+    blur: ['战场背景模糊', 0, 10, 0.1, 'px'],
+    focusTime: ['背景过渡时间', 0.05, 0.8, 0.01, '秒'],
+    spacing: ['奖励牌中心间距', 295, 365, 1, 'px'],
+    scale: ['奖励牌比例', 0.8, 1, 0.01],
+    center: ['奖励牌中心高度', -15, 16, 1, 'px'],
+    titleY: ['选牌标题高度', 302, 344, 1, 'px'],
+    titleSize: ['选牌标题字号', 35, 56, 1, 'px'],
+    titleTime: ['标题展开时间', 0.1, 0.85, 0.01, '秒'],
+    delay: ['奖励牌入场延迟', 0, 0.4, 0.01, '秒'],
+    intro: ['奖励牌入场时间', 0.12, 0.9, 0.01, '秒'],
+    stagger: ['奖励牌依次入场间隔', 0, 0.18, 0.01, '秒'],
+    rise: ['奖励牌入场上移', 0, 100, 1, 'px'],
+    next: ['下一份奖励入场时间', 0.08, 0.6, 0.01, '秒'],
+    zoom: ['悬停放大比例', 1, 1.18, 0.01],
+    lift: ['悬停抬升', 0, 26, 1, 'px'],
+    others: ['悬停时邻牌不透明度', 0.45, 1, 0.01],
+    response: ['悬停响应速度', 10, 45, 1],
+    selectedZoom: ['选中放大比例', 1, 1.1, 0.001],
+    selectedLift: ['选中抬升', 0, 22, 1, 'px'],
+    unselected: ['选中时邻牌不透明度', 0.45, 1, 0.01],
+});
+group('motion.turnBanner', {
+    top: ['题签距顶', 115, 165, 1, 'px'],
+    fontSize: ['题签字号', 30, 48, 1, 'px'],
+    numberSize: ['回合数字号', 16, 26, 1, 'px'],
+    tracking: ['题签字距', 3, 14, 1, 'px'],
+    reach: ['两侧细线长度', 36, 140, 1, 'px'],
+    gap: ['文字与细线间距', 10, 32, 1, 'px'],
+    enemyIn: ['敌方提示淡入', 0.05, 0.25, 0.001, '秒'],
+    enemyHold: ['敌方提示停留', 0.1, 0.6, 0.001, '秒'],
+    enemyOut: ['敌方提示淡出', 0.05, 0.3, 0.001, '秒'],
+    playerIn: ['玩家提示淡入', 0.05, 0.25, 0.001, '秒'],
+    playerHold: ['玩家提示停留', 0.1, 0.7, 0.001, '秒'],
+    playerOut: ['玩家提示淡出', 0.05, 0.3, 0.001, '秒'],
+});
+group('motion.intent', {
+    opening: ['分剑时间', 0.025, 0.09, 0.001, '秒'],
+    swing: ['合剑时间', 0.025, 0.15, 0.001, '秒'],
+    openAngle: ['分开时单剑角度', -12, 8, 0.5, '°'],
+    reach: ['握柄外展距离', 10, 14, 0.1, 'px'],
+    lift: ['起手上提', 0, 6, 0.1, 'px'],
+    impact: ['交锋时单剑角度', 39, 52, 0.5, '°'],
+    bind: ['交锋停留', 0.01, 0.07, 0.001, '秒'],
+    rebound: ['回弹时间', 0.04, 0.12, 0.001, '秒'],
+    kick: ['回弹角度', 0, 15, 0.5, '°'],
+    flash: ['刃口亮点长度', 0, 14, 0.1, 'px'],
+    flashTime: ['亮点消退时间', 0.03, 0.14, 0.001, '秒'],
+    exit: ['命中后收起时间', 0.09, 0.22, 0.001, '秒'],
+    returnTime: ['新意图显现时间', 0.04, 0.28, 0.001, '秒'],
+});
+group('motion.breakthrough', {
+    gap: ['破局两击间隔', 0.08, 0.36, 0.005, '秒'],
+    seriesGap: ['三段及以上每刀间隔', 0.045, 0.16, 0.001, '秒'],
+    seriesTime: ['连斩每刀用时倍率', 0.35, 1, 0.01],
+    crossing: ['首刀交叉留锋时间', 0.015, 0.085, 0.005, '秒'],
+    lightWidth: ['首刀宽度倍率', 0.4, 1.3, 0.01],
+    heavyWidth: ['次刀宽度倍率', 0.8, 2, 0.01],
+    lightLength: ['首刀长度倍率', 0.65, 1.2, 0.005],
+    heavyLength: ['次刀长度倍率', 0.8, 1.25, 0.005],
+    lightTime: ['首刀用时倍率', 0.55, 1.2, 0.01],
+    heavyTime: ['次刀用时倍率', 0.85, 1.65, 0.01],
+    heavyCore: ['次刀亮芯宽度倍率', 0.7, 1.2, 0.01],
+    heavyHold: ['次刀额外停锋', 0, 0.045, 0.001, '秒'],
 });
 group('motion.strike', {
     width: ['刀光中段宽度', 2, 24, 0.5, 'px'],
@@ -231,12 +357,15 @@ group('rewards.supplyChoices', {
     field: ['搜刮物资候选数', 0, 3],
     battle: ['战后物资候选数', 0, 3],
 });
-group('rewards', { battleMinimum: ['战斗卡候选保底', 0, 3] });
+group('rewards', {
+    battleMinimum: ['战斗卡候选保底', 0, 3],
+    fieldBattlePercent: ['搜刮战斗牌概率', 0, 100, 1, '%'],
+});
 group('camp', { shelfSize: ['仓库每页件数', 1, 6] });
 
 group('theme.pages', {
-    pile: ['牌堆每页卡数', 1, 3],
-    choices: ['战斗选牌每页张数', 1, 3],
+    pile: ['牌堆每行最多张数', 1, 5],
+    choices: ['战斗选牌平铺上限', 1, 3],
     recipes: ['配方每页条数', 1, 6],
     inventory: ['旧行囊每页条数', 1, 6],
     columns: ['牌组每行张数', 1, 5],
@@ -269,6 +398,8 @@ const themeNumbers = {
         compactBody: [8, 22, 0.1],
         compactType: [7, 18, 0.1],
         compactDescription: [7, 20, 0.1],
+        suitHandSize: [8, 13, 0.5],
+        suitHandStep: [0, 1.5, 0.5],
         compactStatus: [7, 18, 0.1],
         hoverLift: [0, 60],
         hoverScale: [1, 1.4, 0.01],
@@ -305,6 +436,8 @@ const themeLabels = {
     compactBody: '小卡效果',
     compactType: '小卡类型',
     compactDescription: '小卡说明',
+    suitHandSize: '魔术师手牌四行字号',
+    suitHandStep: '手牌每少一行增大字号',
     compactStatus: '小卡状态',
     descriptionSize: '说明字号',
     statusSize: '状态字号',
@@ -471,7 +604,23 @@ function validateAuthored(tables, assets, check) {
         check(theme[key].titleY < theme[key].typeY, 'theme.' + key + '.titleY · 卡名需要位于类型上方');
     check(theme.hud.compactMin < theme.hud.wideMin, 'theme.hud · 紧凑断点应小于宽屏断点');
     check(theme.panel.bodySize <= theme.panel.lineHeight, 'theme.panel · 行高不能小于正文字号');
-    fields(motion, 'version cards flight resolve camera feedback vitals numbers status strike', 'motion');
+    const motionGroups = ['cards', 'dye', 'flight', 'resolve', 'camera', 'feedback', 'vitals', 'numbers', 'status', 'guard', 'strike', 'healing', 'breakthrough', 'intent', 'turnBanner', 'victory', 'defeat'];
+    fields(motion, 'version ' + motionGroups.join(' '), 'motion');
+    const victory = motion.victory;
+    check(victory && victory.spacing >= 140 * victory.scale * (victory.zoom + victory.selectedZoom),
+        'motion.victory.spacing · 悬停与选中两张不同的牌时，牌面不能重叠');
+    const intent = motion.intent;
+    check(intent && intent.exit >= intent.bind + intent.rebound && intent.exit >= intent.flashTime,
+        'motion.intent.exit · 收起时间需覆盖交锋停留、回弹和亮点消退');
+    const healing = motion.healing;
+    check(healing && healing.arrival <= healing.duration * 0.75,
+        'motion.healing.arrival / motion.healing.duration · 填充结束后需留出至少四分之一时长供亮边收束');
+    const guard = motion.guard;
+    check(guard && guard.duration >= guard.arrival * 2.2,
+        'motion.guard.arrival / motion.guard.duration · 需留出回弹时间，总时长至少为合拢时间的 2.2 倍');
+    check(guard && guard.digitTime > guard.arrival * 0.46 &&
+        guard.arrival * 0.54 + guard.digitTime <= guard.duration,
+        'motion.guard.digitTime · 数字应在合拢时达到最大，并在动效结束前回落');
     const strike = motion.strike;
     check(strike && strike.reach <= strike.tailStart,
         'motion.strike.tailStart · 尾锋应在刀尖到达后收起');
@@ -479,6 +628,21 @@ function validateAuthored(tables, assets, check) {
         'motion.strike.life · 总时长应覆盖刀尖、尾锋和亮芯');
     check(strike && strike.maxSize >= strike.minSize,
         'motion.strike.maxSize · 目标尺寸上限不能小于下限');
+    const pair = motion.breakthrough;
+    check(pair && pair.heavyWidth > pair.lightWidth,
+        'motion.breakthrough.heavyWidth / motion.breakthrough.lightWidth · 次刀应比首刀更宽');
+    check(pair && pair.heavyTime > pair.lightTime,
+        'motion.breakthrough.heavyTime / motion.breakthrough.lightTime · 次刀用时应长于首刀');
+    check(pair && strike && pair.gap > strike.tailStart * pair.lightTime,
+        'motion.breakthrough.gap · 次刀应在首刀展开后进入');
+    check(pair && strike && pair.heavyHold < (strike.life - strike.tailStart) * pair.heavyTime,
+        'motion.breakthrough.heavyHold · 次刀需留出收锋时间');
+    const dye = motion.dye;
+    check(motion.status.chipGap < motion.status.chipFall,
+        'motion.status.chipGap · 两枚筹码的间隔应短于单枚下落时长');
+    check(dye && dye.pulse >= Math.max(dye.pull, dye.travel) + .08 - 1e-8,
+        'motion.dye.pulse · 落印需在墨锋推进和开始回墨之后，至少留出总时长的 8%');
+    check(dye && Number.isInteger(dye.drops), 'motion.dye.drops · 飞墨颗数应为整数');
     check(motion.vitals.comboLimit >= motion.vitals.hitGap,
         'motion.vitals.comboLimit · 展开时长上限不能短于逐击间隔');
     const numbers = motion.numbers;
@@ -488,7 +652,7 @@ function validateAuthored(tables, assets, check) {
         'motion.numbers.still · 数字恢复原大后才能开始淡出');
     check(numbers && numbers.still < numbers.life,
         'motion.numbers.life · 显示总时长须大于开始淡出的时间');
-    for (const name of ['cards', 'flight', 'resolve', 'camera', 'feedback', 'vitals', 'numbers', 'status', 'strike']) {
+    for (const name of motionGroups) {
         const base = 'motion.' + name + '.';
         exact(
             motion[name],
@@ -781,52 +945,75 @@ function validateAuthored(tables, assets, check) {
     );
 }
 
-// Read the consuming code once per server process. A manually edited texts.json must also
-// be checked on a cold start, even if no known-good copy of that file is available.
+// The editor can stay open while a card rule or picker gains a new text binding.
+// Reuse the parsed calls only while their source files are unchanged.
 let callSites;
 function gameTextCalls() {
-    if (callSites) return callSites;
     const { ts } = require('../load-ts.cjs');
     const dir = path.join(project, 'assets/game');
+    const files = fs.readdirSync(dir, { recursive: true }).filter(name => name.endsWith('.ts'));
+    const stamp = files.map(name => {
+        const stat = fs.statSync(path.join(dir, name));
+        return name + ':' + stat.size + ':' + stat.mtimeMs;
+    }).join('\n');
+    if (callSites?.stamp === stamp) return callSites.rows;
     const rows = new Map();
-    for (const name of fs.readdirSync(dir, { recursive: true })) {
-        if (!name.endsWith('.ts')) continue;
+    for (const name of files) {
         const code = fs.readFileSync(path.join(dir, name), 'utf8');
-        if (!code.includes('phrases(')) continue;
+        if (!code.includes('phrases(') && !code.includes('keyof typeof texts.groups.')) continue;
         const source = ts.createSourceFile(name, code, ts.ScriptTarget.Latest, true);
-        let group;
-        function visit(node) {
-            if (
-                ts.isVariableDeclaration(node) &&
-                node.initializer &&
-                ts.isCallExpression(node.initializer) &&
-                node.initializer.expression.getText(source) === 'phrases' &&
-                ts.isStringLiteral(node.initializer.arguments[0])
-            )
-                group = node.initializer.arguments[0].text;
-            if (
-                group &&
-                ts.isCallExpression(node) &&
-                ts.isIdentifier(node.expression) &&
-                node.expression.text === 'say'
-            ) {
-                const [id, ...parameters] = node.arguments;
-                if (ts.isStringLiteral(id)) {
-                    const signature = parameters
-                        .map((_, i) => String(i))
-                        .sort()
-                        .join(',');
-                    const key = group + '.' + id.text;
-                    if (rows.has(key) && rows.get(key) !== signature)
-                        throw new Error('文案参数数量不一致 ' + key);
-                    rows.set(key, signature);
+        // Helpers can accept a typed formatter instead of importing the runtime text catalog.
+        const formatters = new Map(), typed = new Map();
+        for (const statement of source.statements) {
+            if (ts.isTypeAliasDeclaration(statement) && ts.isFunctionTypeNode(statement.type)) {
+                const key = statement.type.parameters[0]?.type;
+                if (key && ts.isTypeOperatorNode(key) && key.operator === ts.SyntaxKind.KeyOfKeyword &&
+                    ts.isTypeQueryNode(key.type)) {
+                    const ref = key.type.exprName;
+                    if (ts.isQualifiedName(ref) && ref.left.getText(source) === 'texts.groups')
+                        typed.set(statement.name.text, ref.right.text);
                 }
             }
-            ts.forEachChild(node, visit);
+            if (!ts.isVariableStatement(statement)) continue;
+            for (const variable of statement.declarationList.declarations) {
+                const init = variable.initializer;
+                if (init && ts.isCallExpression(init) && init.expression.getText(source) === 'phrases' &&
+                    ts.isStringLiteral(init.arguments[0]) && ts.isIdentifier(variable.name))
+                    formatters.set(variable.name.text, init.arguments[0].text);
+            }
         }
-        visit(source);
+        function register(group, id, signature) {
+            if (ts.isConditionalExpression(id)) {
+                register(group, id.whenTrue, signature);
+                register(group, id.whenFalse, signature);
+            } else if (ts.isStringLiteral(id)) {
+                const key = group + '.' + id.text;
+                if (rows.has(key) && rows.get(key) !== signature)
+                    throw new Error('文案参数数量不一致 ' + key);
+                rows.set(key, signature);
+            }
+        }
+        function visit(node, scope) {
+            if (ts.isFunctionLike(node) && node.parameters.length) {
+                scope = new Map(scope);
+                for (const param of node.parameters) {
+                    if (!ts.isIdentifier(param.name)) continue;
+                    const group = param.type && ts.isTypeReferenceNode(param.type)
+                        ? typed.get(param.type.typeName.getText(source)) : undefined;
+                    if (group) scope.set(param.name.text, group);
+                    else scope.delete(param.name.text);
+                }
+            }
+            if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+                const group = scope.get(node.expression.text);
+                const [id, ...args] = node.arguments;
+                if (group && id) register(group, id, args.map((_, i) => String(i)).sort().join(','));
+            }
+            ts.forEachChild(node, child => visit(child, scope));
+        }
+        visit(source, formatters);
     }
-    callSites = rows;
+    callSites = { stamp, rows };
     return rows;
 }
 

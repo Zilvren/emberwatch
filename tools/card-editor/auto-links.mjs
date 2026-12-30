@@ -146,12 +146,234 @@ export function upgradeCopy(data) {
     return data;
 }
 
+const formerMonsterRules = {
+    s03: "第三招绷断丝线，主击后追加 {snap} 点伤害。",
+    s04: "第一招之后获得 {cover} 点临时护甲。双怪战中改为同伴存活时获得 {pairCover} 点，失去同伴后不再补甲。",
+    s05: "第二招引爆砂眼，主击后再打 {sand} 点。",
+    s06: "第二招后补咬 {tusk} 点，下一轮易伤。双怪战中改为同伴存活时补咬 {pairTusk} 点，失去同伴后不再补咬。",
+    s07: "第一招之后获得 {cover} 点临时护甲。第二招跃起扑击。",
+    s08: "第一招之后获得 {cover} 点临时护甲。第二招之后脱甲，下一轮易伤。",
+    s09: "第二招追加一声回音，第三招追加两声。每声打 {echo} 点。",
+    s10: "入场带 {shell} 点砂甲。每次出手后可补的砂甲减少 {leak} 点，漏光后不再补充。",
+    s13: "第二招之后用自己的砂堆起 {cover} 点临时护甲。",
+    s14: "第三招冲撞后，自己损失 {recoil} 点生命。",
+    s15: "第一招点灯后自己损失 {burn} 点生命，第三招主击后追加 {ember} 点余焰。",
+    e02: "前两招各刻一印。第三招后两印各打 {rune} 点，自己损失 {backlash} 点生命。",
+    e03: "第一招后获得 {shell} 点锁甲。若在第二招前击穿，挥链后它会损失 {backlash} 点生命。剩甲自然脱落。",
+    e06: "第一招后获得 {cover} 点临时护甲，第二招后撤盾，第三招后获得一半护甲，向上取整。",
+    e07: "每组三轮先得 {cover} 甲，第三招泄火时自损 {backlash} 血。每过一组，甲薄 {melt} 点，火重 {heat} 点，最多升温 {heatCap} 次。",
+    e08: "第二招追加一次吟声，第三招追加 {voices} 次。每声打 {chant} 点，第四招失声。",
+    e11: "每第三招齐射剩余骨刺，每根打 {boneDamage} 点。初始有 {bones} 根，每掉一段等分生命便脱落一根。",
+    e14: "盾签、平签、烈签每组三轮各出一次，六种顺序轮换。盾签后获得 {cover} 点临时护甲，烈签后下一轮易伤。",
+    e15: "首招投出双钺，下一轮空手并易伤，随后收回双钺。",
+    b05: "首招后获得 {plate1}／{plate2}／{plate3} 甲，下一招后减半向下取整。第三招加 {weight1}／{weight2}／{weight3} 伤，随后自损 {backlash} 血。",
+    b07: "每组第三招依阶段响一至三口钟，每口打 {bell} 点。随后一轮易伤。",
+    b01: '升闸后获得 {gate1}／{gate2}／{gate3} 甲。落闸时余甲会带出 {rock} 点碎石伤害，随后门甲脱落，下一轮易伤。',
+};
+
+// Match only the former defaults. Names, rules and upgrade overrides are edited independently.
+const formerSuitCopy = [
+    ["04", "同频刺击", "造成{damage}点伤害。\n其余手牌中，每有1张牌\n与骰面同花色，伤害增加{boost}点。"],
+    ["12", "纯色齐射", "对所有敌人造成{damage}点伤害。\n本回合每主动打出过1张\n已染色的当令牌，\n伤害增加{boost}点。"],
+    ["16", "同花绝杀", "造成{damage}点伤害{hits}次。\n本场战斗中，你每主动打出过\n1张已染色的当令牌，\n就额外攻击1次。"],
+    ["26", "纯色壁垒", "获得{block}点格挡。\n剩余手牌中每有1张与骰面\n同花色的牌，下回合开始时\n获得{next}点格挡。"],
+    ["31", "同色固守", "每当你主动打出1张\n已染色的当令牌，\n获得{block}点格挡。"],
+    ["45", "顺水推舟", "抽{draw}张牌。\n若抽牌后至少有3张手牌\n和骰面同花色，回复{energy}点体力。"],
+    ["50", "顺风惯性", "每当你主动打出1张\n已染色的当令牌时，对生命值\n最低的敌人造成{damage}点伤害。\n若打出的是技能牌，抽{draw}张牌。"],
+    ["54", null, "本回合，每打出1张当令牌，\n骰子随机前进1次。\n消耗"],
+    ["12", "染色齐射", "对所有敌人造成{damage}点伤害。\n本回合你主动打出的牌中，\n每有1张已染色且当令，\n伤害增加{boost}点。"],
+    ["16", "染色绝杀", "造成{damage}点伤害{hits}次。\n本场战斗你主动打出的牌中，\n每有1张已染色且当令，\n额外攻击1次。"],
+    ["21", null, "获得{block}点格挡。\n若这张牌已染色，\n额外获得{boost}点格挡。"],
+    ["31", "染色固守", "每主动打出1张\n已染色且当令的牌，\n获得{block}点格挡。"],
+    ["50", "染色追击", "每主动打出1张\n已染色且当令的牌，\n生命最低的敌人受到{damage}点伤害。\n若打出的是技能牌，抽{draw}张牌。"],
+];
+
+function upgradeSuitCopy(prints, current) {
+    for (const [code, name, text] of formerSuitCopy) {
+        const row = prints.find(card => card?.code === code);
+        const active = current?.find(card => card.code === code);
+        if (!row || !active) continue;
+        if (name && row.name === name) row.name = active.name;
+        if (row.text === text) row.text = active.text;
+        if (row.upText === text) row.upText = active.upText ?? active.text;
+    }
+}
+
+// Old exports predate the block on 40/46 and the chip income on 48. Do not
+// treat an edited cost on a current print as evidence of an old draft.
+function upgradeBuildCards(prints, current) {
+    let previousBuild = false;
+    for (const [code, added, removed] of [
+        ['40', 'block', ['dye']],
+        ['46', 'block', ['draw', 'boost']],
+        ['48', 'chips', []],
+    ]) {
+        const row = prints.find(c => c?.code === code);
+        const active = current?.find(c => c?.code === code);
+        if (!row || !active || !Object.hasOwn(active, added) || Object.hasOwn(row, added)) continue;
+        previousBuild = true;
+        row[added] = structuredClone(active[added]);
+        for (const key of removed) delete row[key];
+        if (code === '40' && row.draw === 2) row.draw = structuredClone(active.draw);
+        for (const key of ['text', 'upText']) {
+            if (key === 'upText' && !row[key]) continue;
+            if (row[key]?.includes('{' + added + '}') && !removed.some(k => row[key].includes('{' + k + '}'))) continue;
+            if (active[key]) row[key] = active[key];
+            else delete row[key];
+        }
+    }
+    if (!previousBuild) return;
+    const beat = prints.find(c => c?.code === '49');
+    const active = current?.find(c => c?.code === '49');
+    if (active && Array.isArray(beat?.cost) && beat.cost.length === 2 && beat.cost[0] === 2 && beat.cost[1] === 1)
+        beat.cost = structuredClone(active.cost);
+}
+
 // Older full exports keep their authored prose. Migrate only the phrases that now
 // receive positional values from the engine and fill the previously absent groups.
 export function upgradeWording(input, current) {
+    const role = input['camp-presentation']?.magician;
+    const die = input['starting-relics']?.fourSuit?.four_suit_die;
+    if (role?.relicSummary === "每回合掷骰定花色。\n同花色的牌可触发当令效果。")
+        role.relicSummary = current['camp-presentation']?.magician?.relicSummary ?? role.relicSummary;
+    if (die?.effect === '每回合开始正式掷骰，决定当前骰面花色。与骰面同花色的牌可触发自身的当令效果。四灯齐亮后，再正式掷骰或向前结算满轮。')
+        die.effect = current['starting-relics']?.fourSuit?.four_suit_die?.effect ?? die.effect;
+    const marks = input['battle-hud']?.magician;
+    const defaultsHud = current['battle-hud']?.magician;
+    if (marks && defaultsHud?.picker) {
+        if (marks.picker?.frames?.paper) marks.picker = structuredClone(defaultsHud.picker);
+        for (const key of ['pickerSpacing','pickerRise','pickerTilt']) delete marks[key];
+        for (const key of Object.keys(defaultsHud))
+            if ((key.startsWith('picker') || key === 'choiceMuted' || key === 'choiceGap') && !Object.hasOwn(marks,key))
+                marks[key] = structuredClone(defaultsHud[key]);
+    }
+    // The ordinary single and dual payouts now belong to the chip control.
+    const balance = input['suit-expedition'], defaults = current['suit-expedition'];
+    if (balance && defaults) {
+        for (const key of ['wagerSingleOdds', 'wagerDualOdds']) balance[key] ??= defaults[key];
+    }
+    // Retire the old 11 cash-out and 54 draw, without changing edited costs, damage or names.
+    const prints = input['four-suit-cards'];
+    if (Array.isArray(prints)) {
+        upgradeBuildCards(prints, current['four-suit-cards']);
+        upgradeSuitCopy(prints, current['four-suit-cards']);
+        // Keep edited amounts and upgrade pairs when opening old choice prompts.
+        for (const row of prints) {
+            if (!['01', '03', '10', '23', '39', '53', '59', '60', '67', '69'].includes(row?.code)) continue;
+            const active = current['four-suit-cards']?.find(c => c.code === row.code);
+            if (!active || Object.hasOwn(active, 'stake')) continue;
+            const fixed = Object.hasOwn(row, 'stake');
+            delete row.stake;
+            const income = (row.code === '01' || row.code === '59') && !Object.hasOwn(active, 'odds');
+            if (income) {
+                delete row.odds;
+                delete row.dualOdds;
+                if (row.code === '01') delete row.draw;
+            }
+            // Only replace the retired wager fields. Costs, draw counts, names and sizes stay authored.
+            const enhances = Object.hasOwn(active, 'returnBonusPercent');
+            const profitHit = row.code === '53' && !enhances;
+            const retiredBonus = profitHit && ['odds', 'dualOdds', 'returnBonusPercent'].some(k => Object.hasOwn(row, k));
+            if (profitHit) {
+                delete row.odds;
+                delete row.dualOdds;
+                delete row.returnBonusPercent;
+            }
+            if (enhances) {
+                delete row.odds;
+                row.returnBonusPercent ??= structuredClone(active.returnBonusPercent);
+            }
+            for (const key of ['text', 'upText']) {
+                const oldPayout = (enhances || profitHit) && /\{odds\}|(?:^|[。\n])押注。?(?:\n|$)/.test(row[key] ?? '');
+                const oldProfit = profitHit && /\{returnBonusPercent\}|返还(?:的筹码)?(?:增加|翻倍)/.test(row[key] ?? '');
+                const requiredTicket = (row.code === '10' || row.code === '39') &&
+                    /已押注|已下注|已有.{0,5}赌单|当前赌单|可(?:以)?补掷/.test(row[key] ?? '');
+                const enter = (row.code === '67' || row.code === '69') && /进入赌局/.test(row[key] ?? '');
+                const oldBet = income && /押注|押上|押中|下注|可将全部筹码|\{(?:odds|dualOdds|draw)\}/.test(row[key] ?? '');
+                if (!row[key] || !(fixed || retiredBonus || oldProfit || oldPayout || oldBet || requiredTicket || enter ||
+                    /任意数量|选择金额|任选数量|\{stake\}/.test(row[key]))) continue;
+                if (active[key]) row[key] = active[key];
+                else delete row[key];
+            }
+        }
+        const mixed = prints.find(c => c?.code === '05');
+        const activeMixed = current['four-suit-cards']?.find(c => c.code === '05');
+        if (mixed && activeMixed) {
+            for (const key of ['text', 'upText']) {
+                if (!/【当令】|这张牌当令[，,]/.test(mixed[key] ?? '')) continue;
+                mixed[key] = activeMixed[key] ?? activeMixed.text;
+            }
+        }
+        for (const [code, field, outdated] of [
+            ['11', 'boost', /\{boost\}|\{name\}|上次开奖|兑现|清池|本回合.*亏损/],
+            ['54', 'draw', /\{draw\}|满轮|抽牌/],
+        ]) {
+            const row = prints.find(c => c?.code === code);
+            const active = current['four-suit-cards']?.find(c => c.code === code);
+            if (!row || !active || Object.hasOwn(active, field)) continue;
+            const legacy = Object.hasOwn(row, field) || (code === '11' && /\{name\}|上次开奖/.test(row.text));
+            if (!legacy) continue;
+            delete row[field];
+            for (const key of ['text', 'upText']) {
+                if (!outdated.test(row[key] ?? '')) continue;
+                if (active[key]) row[key] = active[key];
+                else delete row[key];
+            }
+        }
+    }
+    // Only replace the former stock description. Keep custom wording and balance values.
+    const traits = input['suit-traits']?.traits;
+    for (const [id, rule] of Object.entries(formerMonsterRules)) {
+        if (traits?.[id]?.rule === rule) traits[id].rule = current['suit-traits'].traits[id].rule;
+    }
+    if (input.motion && !Object.hasOwn(input.motion, 'dye') && current.motion?.dye)
+        input.motion.dye = structuredClone(current.motion.dye);
+    const status = input.motion?.status;
+    if (status && typeof status === 'object') {
+        for (const [key, value] of Object.entries(current.motion?.status ?? {}))
+            if (key.startsWith('chip') && !Object.hasOwn(status, key)) status[key] = value;
+    }
     // Preserve all authored colors when opening an export made before these components had palettes.
+    if (input.theme?.card) {
+        for (const key of ['suitHandSize', 'suitHandStep']) {
+            if (current.theme?.card?.[key] !== undefined) input.theme.card[key] ??= current.theme.card[key];
+        }
+    }
+    const reading = input.motion?.cards;
+    if (reading && typeof reading === 'object') {
+        if (!Object.hasOwn(reading, 'tooltipBodySize') && current.motion?.cards?.tooltipBodySize) {
+            if (reading.tooltipWidth === 264) reading.tooltipWidth = current.motion.cards.tooltipWidth;
+            if (reading.boxGap === 7) reading.boxGap = current.motion.cards.boxGap;
+        }
+        for (const [key, value] of Object.entries(current.motion?.cards ?? {}))
+            if (key.startsWith('tooltip') && !Object.hasOwn(reading, key)) reading[key] = value;
+    }
     const layers = input.theme?.layers;
     if (layers && typeof layers === 'object') {
+        const tip = layers.CardHoverTooltip;
+        if (tip && typeof tip === 'object' && current.theme?.layers?.CardHoverTooltip?.body) {
+            // Use the new palette for untouched defaults and preserve authored overrides.
+            for (const [old, key, previous] of [
+                ['layoutBoxesTitleColor2', 'title', '#eadec8'],
+                ['layoutBoxesTitleColor', 'title', '#f2eadc'],
+                ['layoutBoxesBodyColor', 'body', '#d2ccc4'],
+                ['layoutBoxesMetaColor', 'meta', '#a8a29c'],
+                ['layoutBoxesStatusColor', 'status', '#e3c07c'],
+                ['createBoxStatus', 'muted', '#a39e99'],
+                ['drawQuietBoxGFillColor', 'shadow', '#00000094'],
+                ['drawQuietBoxGFillColor2', 'paper', '#1c1b22f8'],
+                ['drawQuietBoxGStrokeColor', 'edge', '#a898829e'],
+                ['createBoxTitle', 'title', '#f1e9dc'],
+                ['createBoxBody', 'body', '#e2dbd0'],
+                ['createBoxMeta', 'meta', '#b5aea6'],
+            ]) {
+                const tint = tip[old];
+                if (typeof tint === 'string' && tint.toLowerCase() !== previous && !Object.hasOwn(tip, key))
+                    tip[key] = key === 'edge' || key === 'paper' ? tint.slice(0, 7) : tint;
+                delete tip[old];
+            }
+            delete tip.createBoxLabelShadowColor;
+        }
         for (const [key, defaults] of Object.entries(current.theme?.layers ?? {})) {
             if (!Object.hasOwn(layers, key)) layers[key] = structuredClone(defaults);
             else if (layers[key] && typeof layers[key] === 'object')
@@ -159,6 +381,43 @@ export function upgradeWording(input, current) {
         }
     }
     const g = input.texts?.groups;
+    if (g?.SaveRepository && current.texts?.groups?.SaveRepository?.cleanup)
+        g.SaveRepository.cleanup ??= current.texts.groups.SaveRepository.cleanup;
+    if (g && current.texts?.groups?.SuitCombat) {
+        g.SuitCombat = { ...current.texts.groups.SuitCombat, ...g.SuitCombat };
+        if (g.SuitCombat.onSuit === '牌的花色和骰面相同，就算当令。有些牌也能让其他花色当令。')
+            g.SuitCombat.onSuit = current.texts.groups.SuitCombat.onSuit;
+        if (g.SuitCombat.dye === '染色会临时改变牌的花色。染回原来的花色，或本回合结束时，染色就消失。' ||
+            g.SuitCombat.dye === '把牌染成与原来不同的花色，才算已染色。染回原色或回合结束时，染色消失。')
+            g.SuitCombat.dye = current.texts.groups.SuitCombat.dye;
+        for (const key of ['singleWager','dualWager']) {
+            if (/^选[一两]种花色 · \{0\} 倍$/.test(g.SuitCombat[key]))
+                g.SuitCombat[key] = current.texts.groups.SuitCombat[key];
+        }
+        for (const key of ['betAll', 'skipBet', 'betPrinted', 'betFromCard', 'betDual',
+            'gamble', 'bet', 'betSingle', 'narrowWager', 'wholeTicket', 'betColor', 'betNarrow']) {
+            if (!Object.hasOwn(current.texts.groups.SuitCombat, key)) delete g.SuitCombat[key];
+        }
+        if (g.SuitCombat.ticket?.startsWith('有未开奖的赌单就算已押注。'))
+            g.SuitCombat.ticket = current.texts.groups.SuitCombat.ticket;
+        if (g.SuitCombat.rescue?.startsWith('没押中时可以再掷'))
+            g.SuitCombat.rescue = current.texts.groups.SuitCombat.rescue;
+        if (/^筹码可以留到下回合。(?:已下注|已押注|兑现或下注)/.test(g.SuitCombat.chips))
+            g.SuitCombat.chips = current.texts.groups.SuitCombat.chips;
+    }
+    if (g?.PopupPresenter?.fourSuitHelp && current.texts?.groups?.PopupPresenter?.fourSuitHelp) {
+        const oldHelp = '点牌选敌或拖向目标。与骰面同花色即当令。四灯齐亮后再前进一次，回复 1 体力、抽 1 张。进入赌局后仍可当令、点灯、染色和转骰。染色只持续一回合，升级前后的同名牌能配对。';
+        const previousHelp = '点牌选敌或拖向目标。与骰面同色的牌会当令。其他花色也能靠牌效当令。只有花色变了才算已染色，持续到回合结束。四灯齐亮后再掷骰或前进，回复 1 体力、抽 1 张。升级前后的同名牌能配对。';
+        const replacement = current.texts.groups.PopupPresenter.fourSuitHelp.split('\n').find(line => line.startsWith('点牌选敌'));
+        if (replacement) {
+            for (const prior of [oldHelp, previousHelp])
+                g.PopupPresenter.fourSuitHelp = g.PopupPresenter.fourSuitHelp.replace(prior, () => replacement);
+        }
+    }
+    if (g && current.texts?.groups?.BattleVitals)
+        g.BattleVitals = { ...current.texts.groups.BattleVitals, ...g.BattleVitals };
+    if (g?.BattleVitals?.nextRescues?.startsWith('下次开奖可补掷') && current.texts?.groups?.BattleVitals?.nextRescues)
+        g.BattleVitals.nextRescues = current.texts.groups.BattleVitals.nextRescues;
     if(g?.EnemyIntent&&current.texts?.groups?.EnemyIntent){
         for(const [k,v] of Object.entries(current.texts.groups.EnemyIntent))
             if(!Object.hasOwn(g.EnemyIntent,k))g.EnemyIntent[k]=v;
@@ -227,7 +486,9 @@ export function upgradeWording(input, current) {
     replace('CardViewModel', 'eachOne', /\d+(?=\s*张)/, '{0}');
     replace('CardViewModel', 'eachMany', /各?\s*\d+(?=\s*张)/, '共 {0}');
     replace('EntrySelection', 'relicSlot', /\/\s*\d+/, '/ {1}');
-    replace('PopupPresenter', 'choice', /\d+(?=\s*次选牌)/, '{0}');
+    if (current.texts.groups.PopupPresenter?.choice !== undefined)
+        replace('PopupPresenter', 'choice', /\d+(?=\s*次选牌)/, '{0}');
+    else if (g.PopupPresenter) delete g.PopupPresenter.choice;
     replace('RouteMap', 'descend', /地下迷宫/, '{undergroundTitle}');
     if (g.GameRenderer && !Object.hasOwn(g.GameRenderer, 'staminaHint'))
         g.GameRenderer.staminaHint = current.texts.groups.GameRenderer.staminaHint;

@@ -95,6 +95,7 @@ function tablet(g, panel, settings = false) {
 }
 function inventoryTablets(g) {
     const grid = component(g, g.root, N.script('InventoryGrid'));
+    if (!grid?.scroll) return; // Fullscreen collections build their content at runtime.
     const reader = grid.reader.__id__;
     const list = node(g, g.root, 'InventoryList');
     const width = 1320, height = 840, offsetY = 28;

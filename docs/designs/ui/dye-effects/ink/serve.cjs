@@ -1,0 +1,12 @@
+const fs=require('node:fs'),path=require('node:path');
+const base=path.resolve(__dirname,'../../../../..');
+require(path.join(base,'tools/stage-art-review.cjs')).runReview(__filename);
+const {serve}=require(path.join(base,'tools/qa/magician-choices-fixture.cjs'));
+const dir=__dirname;
+const files=new Map(['review.html','ink.js','compare.mp4','compare.png','A.mp4','B.mp4','C.mp4'].map(n=>['/'+n,path.join(dir,n)]));
+for(const name of ['motion.js','trial.js'])files.set('/'+name,path.join(dir,'../',name));
+const config={...require('../study.json'),styles:require('./profiles.json'),hold:.41};
+fs.writeFileSync(path.join(dir,'study.json'),JSON.stringify(config));
+const extra='<script>window.dyeReview={config:'+JSON.stringify(config).replace(/</g,'\\u003c')+'}</script><script src="/motion.js"></script><script src="/ink.js"></script><script src="/trial.js"></script>';
+const server=serve({out:dir,files,extra});
+server.on('listening',()=>console.log('http://127.0.0.1:'+server.address().port+'/review.html'));

@@ -1,6 +1,6 @@
 # The end 素材生产与原生接入规格
 
-2026-12-26 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
+2026-12-30 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
 
 ## 资源目录与评审输出
 
@@ -19,7 +19,7 @@
 | 工作 | 改动入口 | 核对位置 |
 | --- | --- | --- |
 | 营地与入口 | [营地 Prefab](../../assets/prefabs/screens/GateCampScreen.prefab)、[日间](../../assets/ashen-labyrinth/interface/camp-arches-day.png)与[夜间](../../assets/ashen-labyrinth/interface/camp-arches-night.png)图 | [展示数据](../../assets/config/presentation/camp-presentation.json)记录默认光照、画幅安全区、物件和字标坐标。GateCampLayout 与 CampFraming 共同适配画幅，campLight=night 可核对夜景。窄窗仍用原方图与竖图 |
-| 职业画册与出发准备 | [画册 Prefab](../../assets/prefabs/screens/CampClassScreen.prefab) 与 [入场弹层](../../assets/prefabs/ui/EntryTierPopup.prefab) | CampClassSelection 读取角色展示和规则数据。EntrySelection 复用原生按钮，四面骰场景使用 DepartureFolio，旧版入口仍单独显示。角色立绘或背景文件变更时使用 node tools/author-gate-camp.cjs camp camp-class 更新原生引用，常规构建不执行该工具 |
+| 职业画册与出发准备 | [画册 Prefab](../../assets/prefabs/screens/CampClassScreen.prefab) 与 [入场弹层](../../assets/prefabs/ui/EntryTierPopup.prefab) | `camp-presentation.json` 的 `magician.figure` 和 `background` 指向 `assets/ashen-labyrinth/interface/` 下的 `魔术师-藏筹.png`（1024 × 1536，透明）和 `散局后的牌室.png`（1774 × 887）。保留完整画布，`trimType = none`。`CampClassSelection.ts` 从原立绘 (266, 20) 截取 492 × 492 头像，以 y = 1496 对齐前脚和阴影，按画幅裁切背景。`EntrySelection.ts` 向 `DepartureFolio.ts` 传递预选职业，复用原生按钮，魔术师局部压暗桌面。换引用时执行 `node tools/author-gate-camp.cjs camp-class`，常规构建不执行该工具 |
 | 地表光照与白模 | [受光设置](../../assets/config/presentation/shoulder-lighting.json)、[受光材质](../../assets/resources/art/shoulder/surface-light.effect) | [ShoulderLighting](../../assets/game/presentation/actors/ShoulderLighting.ts) 负责白模受光和接触投影。三处地表战场均沿用原画光影，墙纹和火盆材质仅用于 EF3 对照 |
 | 站位与触点 | [站位数据](../../assets/config/presentation/shoulder-composition.json)、[窗口适配](../../assets/game/presentation/ui/BattleWindowLayout.ts) | [ShoulderComposition](../../assets/game/presentation/actors/ShoulderComposition.ts) 计算身体、意图、血条、目标框，[TideBattleLayout](../../assets/game/presentation/ui/TideBattleLayout.ts) 使用锚点。贴图缩小时独立核对选敌范围 |
 | 战斗 UI | [04A 切片表](../../assets/config/presentation/battle-hud.json)、[图集](../../assets/resources/art/battle-hud.png) | [BattleHudArt](../../assets/game/presentation/ui/BattleHudArt.ts) 按密度切片，[UIProgress](../../assets/game/presentation/ui/UIProgress.ts) 处理动态填充。底板、血量与数字分离 |
@@ -73,7 +73,11 @@
 
 1. **模板**。以 [定稿手牌](ui/hand-template-final.png) 检查轮廓及信息分区。标准母版 224 × 340 设计单位，位置、大小与材质以主题的 `layout`、`curtains` 及原生绑定为准。牌名、费用、类型、正文、物资重量与提示保持可编辑，按高清文字方案检查小字号和缩放。[CardFaceAssets](../../assets/game/presentation/cards/CardFaceAssets.ts) 对独立的卡面 Label 保留两倍文字密度，在支持非二次幂多级纹理的渲染设备上启用线性 Mipmap 过滤。纤细的类型和正文使用同色亚像素笔画补偿，保持原字号和挂点。WebGL 1 保留线性采样，手牌运动不触发额外文字重绘。
 2. **帘布**。保留[稀有度图集](../../assets/ashen-labyrinth/interface/card-rarity.png)的透明边距和挂点，使用 [CurtainVisual](../../assets/game/presentation/cards/CurtainVisual.ts) 与现有主题配置校准。四种帘形各验三档品级。定稿后收短的比例已经体现在布局中，出图不再缩一次。
-3. **职业分隔**。保留 R3、P5、03 深刻实心、无花色问号、独立的物资贯通线。四面骰走 `suitDivider`，区分无花色和无职业标记。触发光与铜面分开，受限时不能误报。检查普通、就绪、受限和减少动态状态。旧 M1 资料只供兼容追溯。
+3. **职业分隔**。2026-12-29 选用浅金与展开 02 中亮。手动运行 `node tools/author-magician-readout.cjs`。遗物与有花色手牌从 `StartingRelicArt.ts` 获取同一 SpriteFrame，来源为 `art/starting-die-relic`。手牌分隔层仅叠加铜线、阴影和就绪刻印，保留独立问号与物资贯通线。战斗图集前 24 格依次为空心、实心、发光、合拢侧面未亮、侧面已亮、四花齐亮。筹码和赌单沿用原序，其后八格用于单独点亮正面。展开补光的两组平面帧各 12 格，按空心、实心、发光排列，花色顺序为黑桃、方片、梅花、红桃。索引和补光过渡使用 `MagicianReadoutModel.ts`。玩法通过 `suit-rolled` 事件提供实际结果，`MagicianReadout.ts` 控制交互、发光与时序，`BattleDiePose.ts` 负责折叠链和原地抛骰。
+
+**四花齐亮 01 柔亮。** `node tools/author-magician-readout.cjs --full-glow-only` 可单独生成 `art/four-suit-glow.png`。首行是合拢时的四个正面，后三行依次配合原色、微亮和 02 中亮的平面。刻印由 `studio.js` 原有暖白发光通道生成，骰身使用 `die-alloy.js` 的整骰光照。发光图层预留透明边，不能扩大控制的点击区。
+
+**魔术师临时花色牌 · 2026-12-29。** B「翻卷纸片」的透明原画为 `art-source/ashen-labyrinth/interface/suit-choice-paper.png`。四个象限依次为黑桃、方片、梅花、红桃。用 `node tools/author-suit-picker.cjs` 单独生成 `assets/resources/art/suit-selection.png`。`docs/designs/ui/suit-picker/print-sprite.js` 按纸片实际轮廓对齐，`hand-ink.js` 保留绸纹底，`ink.js` 提供选牌控件。每种花色只存一幅插画，选中状态由抬牌、层级和筹码表现。图集保留完整尺寸，关闭自动裁边和二次打包。切片在 `battle-hud.json` 的 `magician.picker` 中登记，由 `MagicianArt.ts` 载入。卡框、牌纸、中央骰和字形复用手牌预制体。普通构建不生成美术资源。
 4. **插画**。按[制作表](card-illustration-plan.md)基础编号交付无框正方形 PNG。源文件在 `art-source/ashen-labyrinth/suit-paintings/<正式卡名>.png`，通过 `approved.json` 关联卡牌编号，候选稿留在评审目录。插画内不烘焙费用、帘布、骰面与牌面文字。基础牌与升级、花色变体复用同一帧。核对战斗、奖励、背包与营火。详见[验收记录](art-validation.md#cards)。
 
 ## 高原遗物与宝箱 · 2026-12-27

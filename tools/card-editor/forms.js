@@ -1,4 +1,5 @@
 import { at, ui, work } from './workshop.js';
+import { CARD_RULE_SIZES } from '/shared/card-types.js';
 import { icon } from './icons.js';
 export { icon };
 
@@ -101,6 +102,12 @@ export function select(label, path, choices, opt = {}) {
         opt
     );
 }
+export function ruleSizeField(label, path, opt = {}) {
+    const empty = path.endsWith('.upRuleFontSize') ? '跟随普通版' : '自动';
+    return select(label, path,
+        [['', empty], ...CARD_RULE_SIZES.map(size => [size, size + ' 号'])],
+        { ...opt, optional: '', attrs: 'data-number-choice' });
+}
 export function toggle(label, path, opt = {}) {
     return `<label class="toggle"><span>${esc(label)}${opt.hint ? small(opt.hint) : ''}</span><input type="checkbox" ${attrs(label, path, opt)} ${valueOf(path, opt) ? 'checked' : ''}><i aria-hidden="true"></i></label>`;
 }
@@ -113,7 +120,8 @@ export function controlValue(input) {
                   ? input.valueAsNumber
                   : null
               : input.value;
-    return String(value) === input.dataset.omit ? undefined : value;
+    if (String(value) === input.dataset.omit) return undefined;
+    return input.hasAttribute('data-number-choice') ? Number(value) : value;
 }
 export function reorder(list, index, move) {
     if (move === 'remove') list.splice(index, 1);

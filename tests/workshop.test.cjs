@@ -119,6 +119,8 @@ test('invalid cross-table edits, missing native references and stale batches do 
         (d) => (d.extraction.catalog.placement.startSide = ['boss']),
         (d) => (d.extraction.catalog.legacy.restRoom = 'missing'),
         (d) => (d.rewards.catalog.supplyChoices.battle = 4),
+        (d) => (d.rewards.catalog.fieldBattlePercent = -1),
+        (d) => (d.rewards.catalog.fieldBattlePercent = 101),
         (d) => (d.texts.catalog.groups.CardViewModel.erosionTip = 'missing token'),
         (d) => (d.texts.catalog.groups.CardViewModel.erosionTip = '{0}{1}'),
         (d) => (d.theme.catalog.layers.CardPresentation.title = '#eeeeeeFF'),

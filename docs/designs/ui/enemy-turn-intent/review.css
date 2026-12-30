@@ -1,0 +1,326 @@
+* {
+    box-sizing: border-box;
+}
+:root {
+    color-scheme: dark;
+    --gold: #e7c38e;
+    --line: rgba(181, 173, 143, 0.24);
+    --dim: #9aafc1;
+    --serif: Cambria, 'Songti SC', SimSun, serif;
+}
+body {
+    margin: 0;
+    color: #eee7da;
+    background: radial-gradient(ellipse at 26% 21%, #192e43, #0a1320 64%, #09101a);
+    min-height: 100dvh;
+    font:
+        16px 'Microsoft YaHei',
+        sans-serif;
+}
+main {
+    margin: auto;
+    width: min(94vw, 1480px);
+    padding-bottom: 12px;
+}
+header {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    min-height: 64px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 19px;
+}
+strong {
+    color: var(--gold);
+    letter-spacing: 0.18em;
+    font: 600 21px Cambria;
+    letter-spacing: 0.17em;
+}
+header span {
+    border-left: 1px solid var(--line);
+    padding-left: 24px;
+    letter-spacing: 0.12em;
+    font: 18px var(--serif);
+}
+small {
+    color: var(--dim);
+    font-size: 13px;
+}
+header small {
+    margin-left: auto;
+    letter-spacing: 0.13em;
+}
+.desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(252px, 23vw, 322px);
+    gap: clamp(20px, 3vw, 56px);
+    align-items: center;
+}
+section {
+    min-width: 0;
+}
+.stage {
+    height: min(calc(100dvh - 160px), calc(55vw - 40px), 935px);
+    position: relative;
+    display: grid;
+    place-items: center;
+}
+video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    cursor: pointer;
+    display: block;
+    position: absolute;
+    inset: 0;
+}
+#error {
+    z-index: 1;
+    color: #ffb99d;
+    background: #09101a;
+}
+h1 {
+    font: 600 clamp(26px, 2.5vw, 40px) var(--serif);
+    letter-spacing: 0.12em;
+    margin: 0;
+}
+p {
+    color: var(--dim);
+    margin: 12px 0 22px;
+    font: 17px var(--serif);
+}
+button,
+a {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+}
+button:hover,
+a:hover,
+button[aria-pressed='true'] {
+    color: var(--gold);
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 2px solid #edd4a0;
+    outline-offset: 2px;
+}
+#modes {
+    border-top: 1px solid var(--line);
+}
+#modes button {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    align-items: center;
+    width: 100%;
+    padding: 13px 6px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    gap: 5px 6px;
+}
+#modes button[aria-pressed='true'] {
+    background: linear-gradient(90deg, #d7b3741d, transparent);
+    box-shadow: inset 2px 0 var(--gold);
+}
+#modes b {
+    grid-row: span 2;
+    justify-self: center;
+    font: 22px Cambria;
+    color: var(--gold);
+}
+#modes em {
+    font: 600 19px var(--serif);
+    letter-spacing: 0.06em;
+}
+#modes small {
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.015em;
+}
+#moments {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    margin: 15px 0 19px;
+}
+#moments button {
+    padding: 6px 0;
+    color: #cad9e3;
+    font-size: 13px;
+    border-bottom: 1px dashed #b8c8d668;
+}
+#moments button:hover {
+    color: var(--gold);
+    border-color: var(--gold);
+}
+a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #f6d497;
+    font: 600 17px var(--serif);
+    letter-spacing: 0.06em;
+    background: #dca4530b;
+    border: 1px solid #ba9d64b3;
+    padding: 12px 18px;
+}
+a:hover {
+    background: #dca45319;
+}
+.hint {
+    display: block;
+    margin-top: 12px;
+    line-height: 1.6;
+    font-size: 12px;
+}
+.controls,
+.speed {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.controls {
+    border-top: 1px solid var(--line);
+    min-height: 52px;
+    margin-top: 12px;
+}
+.controls button {
+    font: 16px var(--serif);
+    padding: 6px 8px;
+    white-space: nowrap;
+}
+#toggle {
+    color: var(--gold);
+}
+#next,
+#prev {
+    font: 24px Cambria;
+    padding: 0 5px;
+}
+input {
+    flex: 1;
+    min-width: 35px;
+    accent-color: var(--gold);
+    cursor: pointer;
+}
+output {
+    font:
+        15px Consolas,
+        monospace;
+    color: var(--dim);
+    min-width: 33px;
+}
+.speed {
+    gap: 0;
+    border-left: 1px solid var(--line);
+    padding-left: 8px;
+}
+.speed button[aria-pressed='true'] {
+    background: #eac68b19;
+}
+@media (max-width: 930px), (max-height: 745px) {
+    header {
+        min-height: 47px;
+        margin-bottom: 12px;
+    }
+    .stage {
+        height: min(calc(100dvh - 124px), 55vw);
+    }
+    #modes button {
+        padding: 10px 4px;
+        grid-template-columns: 34px 1fr;
+    }
+    #modes em {
+        font-size: 17px;
+    }
+    p {
+        margin: 8px 0 14px;
+    }
+    #moments {
+        margin: 9px 0 11px;
+    }
+    .controls {
+        gap: 3px;
+        margin-top: 7px;
+        min-height: 44px;
+    }
+    a {
+        padding: 10px;
+    }
+    .hint {
+        display: none;
+    }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+    main {
+        padding: 9px 0;
+        width: 96vw;
+    }
+    .desk {
+        grid-template-columns: minmax(0, 1fr) 224px;
+        gap: 16px;
+    }
+    header,
+    #modes small,
+    p {
+        display: none;
+    }
+    h1 {
+        font-size: 21px;
+        margin-bottom: 9px;
+    }
+    #modes button {
+        padding: 7px 0;
+    }
+    #modes b {
+        font-size: 18px;
+        grid-row: auto;
+    }
+    #moments button {
+        font-size: 12px;
+    }
+    .stage {
+        height: calc(100dvh - 72px);
+    }
+    .controls button {
+        padding: 6px;
+    }
+}
+@media (max-width: 745px) and (orientation: portrait) {
+    .desk {
+        display: block;
+    }
+    .stage {
+        height: 82vw;
+    }
+    .controls {
+        gap: 2px;
+    }
+    .controls button {
+        padding: 5px 3px;
+        font-size: 14px;
+    }
+    aside {
+        padding: 12px 0 30px;
+    }
+    header small {
+        display: none;
+    }
+    p {
+        font-size: 15px;
+    }
+    #modes button {
+        grid-template-columns: 32px 1fr;
+        padding: 8px 5px;
+    }
+    #moments {
+        justify-content: space-around;
+    }
+    .hint {
+        display: block;
+    }
+}

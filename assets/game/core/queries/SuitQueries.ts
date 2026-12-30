@@ -1,9 +1,13 @@
-import { activeEffects } from '../state/SuitState';
-import { suitCard, type CardSuit, type Suit, type SuitCard, type SuitPlayType } from '../content/SuitCards';
+import { activeEffects, MANUAL_WAGER, wagerColors } from '../state/SuitState';
+import { SUITS, suitCard, type CardSuit, type Suit, type SuitCard, type SuitPlayType } from '../content/SuitCards';
+import { phrases } from '../content/GameText';
 import type { Battle, CombatCard } from '../RulesTypes';
 import type { BattleEnemy, EnemyView } from '../state/EnemyState';
+import type { ReadonlyValue } from '../state/GameState';
 import type {
     SuitBattleState,
+    SuitChoice,
+    SuitOption,
     SuitEntity,
     SuitPreview,
     SuitSnapshot,
@@ -28,18 +32,31 @@ export function effectiveSuit(state: SuitBattleState, card: SuitEntity, modifier
     return state.turn.dye[card.id] ?? (suitCard(card.kind) ?? modifiers?.cardInfo?.(card.kind))?.suit ?? null;
 }
 
-export function powerCount(state: SuitBattleState, code: string): number {
+/** Compare the actual suit only. An effect can grant 当令 without changing the card. */
+export function matchesDie(s: SuitBattleState, card: SuitEntity, modifiers?: SuitModifiers): boolean {
+    return effectiveSuit(s, card, modifiers) === s.face;
+}
+
+/** Prefer any matching card. Fallbacks take the first real copy in the shuffled pile. */
+export function openingCompassChoices<T extends SuitEntity>(
+    s: SuitBattleState, pile: readonly T[], modifiers?: SuitModifiers
+): T[] {
+    const matches = pile.filter(card => matchesDie(s, card, modifiers));
+    if (matches.length || !pile.length) return matches;
+    return [pile.find(card => suitCard(card.kind)?.code === 'B4') ?? pile[0]];
+}
+
+export function powerCount(state: { readonly powers: readonly string[] }, code: string): number {
     return state.powers.filter((kind) => suitCard(kind)!.code === code).length;
 }
 
 function naturalMatch(s: SuitBattleState, color: CardSuit): boolean {
-    return color !== null && !s.gamble && (s.face === color || s.turn.extra.indexOf(color) >= 0);
+    return color !== null && (s.face === color || s.turn.extra.indexOf(color) >= 0);
 }
 
 export function usesGambit(s: SuitBattleState, color: CardSuit, type: SuitPlayType): boolean {
     return (
         color !== null &&
-        !s.gamble &&
         type !== 'power' &&
         !naturalMatch(s, color) &&
         powerCount(s, '68') > s.turn.usedGambit
@@ -54,32 +71,30 @@ export function snapshot(
     modifiers: SuitModifiers = {}
 ): SuitSnapshot {
     const s = activeEffects(b)!,
-        t = s.turn,
-        def = suitCard(card.kind) ?? modifiers.cardInfo?.(card.kind);
+        t = s.turn;
     const suit = effectiveSuit(s, card,modifiers);
     const rest = b.hand.filter((c) => c.id !== card.id);
     return {
         kind: card.kind,
         type,
         suit,
-        dyed: suit !== (def?.suit ?? null),
-        onSuit: suit !== null && !s.gamble && (auto || naturalMatch(s, suit) || usesGambit(s, suit, type)),
+        onSuit: suit !== null && (auto || naturalMatch(s, suit) || usesGambit(s, suit, type)),
         lastAttack: !rest.some((c) => (suitCard(c.kind) ?? modifiers.cardInfo?.(c.kind))?.type === 'attack'),
         hand: rest.length,
-        matches: s.gamble ? 0 : rest.filter((c) => effectiveSuit(s, c,modifiers) === s.face).length,
+        matches: rest.filter(c => matchesDie(s, c, modifiers)).length,
         different: suit !== null && t.colors.some((c) => c !== suit),
         colors: t.colors.length,
         played: t.played,
         paid: t.paid,
-        dyedTurn: t.dyed,
-        dyedBattle: s.dyed,
+        turnOnSuitPlays: t.onSuitPlays,
+        battleOnSuitPlays: s.onSuitPlays,
         rounds: s.rounds,
         turnRounds: t.rounds,
     };
 }
 
 export function copies(s: SuitBattleState, shot: SuitSnapshot): number {
-    if (s.gamble || !shot.onSuit) return 0;
+    if (!shot.onSuit) return 0;
     return (
         Math.max(0, powerCount(s, '70') - s.turn.usedMirror) +
         (shot.type === 'attack' ? s.turn.attackCopies : 0)
@@ -96,7 +111,7 @@ export function payment(b: Battle, card: CombatCard, shot: SuitSnapshot, modifie
     base = Math.max(0, base - (t.discounts[card.id] ?? 0));
     base = Math.max(0, modifiers.adjustCost?.(base, card) ?? base);
     if (t.freeSkill && shot.type === 'skill') base = 0;
-    const credit = !s.gamble && shot.onSuit ? Math.min(t.credit, base) : 0;
+    const credit = shot.onSuit ? Math.min(t.credit, base) : 0;
     return { cost: base - credit, credit };
 }
 
@@ -130,7 +145,7 @@ export function allTargets(s: SuitBattleState, shot: SuitSnapshot): boolean {
     const d = suitCard(shot.kind)!;
     return (
         d.all ||
-        (d.code === '08' && !s.gamble && s.lit.length >= 3) ||
+        (d.code === '08' && s.lit.length >= 3) ||
         (d.code === '62' && shot.colors >= 2)
     );
 }
@@ -142,21 +157,65 @@ export function cashGuard(s: SuitBattleState, amount: number): number {
     }, 0);
 }
 
-export function wagerOdds(kind: string, colors: readonly Suit[]): number {
-    const d = suitCard(kind)!;
-    return d.code === '59' && colors.length === 2 ? d.dualOdds : d.odds;
-}
-
+/** Combine all contributions first. A fractional chip is rounded down only once. */
 export function wagerQuote(ticket: {
     colors: readonly Suit[];
     entries: readonly Readonly<WagerEntry>[];
+    returnBonusPercent?: number;
 }) {
     const principal = ticket.entries.reduce((sum, entry) => sum + entry.amount, 0);
-    const gross = ticket.entries.reduce(
-        (sum, entry) => sum + entry.amount * wagerOdds(entry.kind, ticket.colors),
-        0
-    );
-    return { principal, gross, profit: gross - principal };
+    const base = ticket.colors.length === 2 ? SUIT_BALANCE.wagerDualOdds : SUIT_BALANCE.wagerSingleOdds;
+    const rate = base * (100 + (ticket.returnBonusPercent ?? 0));
+    const gross = Math.floor(principal * rate / 100);
+    return { principal, gross, profit: gross - principal, odds: rate / 100 };
+}
+
+type WagerView = ReadonlyValue<Pick<SuitBattleState, 'pot' | 'ticket' | 'powers' | 'preparedWager'>>;
+
+/** 鸿运连庄 adds a share of the enhanced profit, excluding the original principal. */
+export function winningWagerReturn(state: Pick<WagerView, 'powers'>, quote: ReturnType<typeof wagerQuote>) {
+    return quote.gross + Math.max(0, quote.profit) * powerCount(state, '69');
+}
+
+/** The option text and interactive preview share the exact settlement calculation. */
+export function pendingWagerQuote(state: WagerView, colors: readonly Suit[]) {
+    const entries = [...(state.ticket?.entries ?? []), { kind: MANUAL_WAGER, amount: state.pot } as const];
+    const effects = state.ticket ?? state.preparedWager;
+    const quote = wagerQuote({ colors, entries, returnBonusPercent: effects?.returnBonusPercent });
+    return {
+        principal: quote.principal,
+        returned: winningWagerReturn(state, quote),
+        odds: quote.odds,
+        count: colors.length,
+    };
+}
+
+const say = phrases('SuitCombat');
+const faceNames: Record<Suit, string> = { '♠': '黑桃', '♦': '方片', '♣': '梅花', '♥': '红桃' };
+
+export function redeemChoice(card: SuitCard, pot: number): SuitChoice {
+    return {
+        title: say('chipsAvailable', card.name, pot),
+        options: [
+            { id: 'all', label: say('redeemAll') },
+            { id: 'skip', label: say('keepChips') },
+        ],
+    };
+}
+
+/** Opening a new ticket always offers all four singles and the six unique pairs. */
+export function wagerColorChoice(s: SuitBattleState) {
+    const choices = wagerColors();
+    const options: SuitOption[] = choices.map(colors => {
+        const quote = pendingWagerQuote(s, colors);
+        return {
+            id: 'colors:' + colors.join(''),
+            label: colors.map(color => color + ' ' + faceNames[color]).join(' / '),
+            detail: say('betResult', quote.returned, quote.principal),
+        };
+    });
+    options.push({ id: 'cancel', label: say('cancelWager') });
+    return { choices, title: say('manualWager', s.pot), options };
 }
 
 type SuitDefense = {
@@ -193,11 +252,8 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
         cash = 0,
         follow = 0;
     switch (d.code) {
-        case '01':
-            draw = 0;
-            break;
         case '03':
-            cash = Math.min(s.pot, shot.cashAmount ?? s.pot);
+            cash = shot.redeem === false ? 0 : s.pot;
             damage += cash * d.boost;
             break;
         case 'B3':
@@ -208,7 +264,7 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
             damage += d.boost * shot.matches;
             break;
         case '05':
-            if (on && shot.different) damage = d.boost;
+            if (shot.different) damage = d.boost;
             break;
         case '06':
             follow = d.boost;
@@ -221,33 +277,29 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
             }
             break;
         case '08':
-            if (!s.gamble && s.lit.length >= 3) damage = d.boost;
+            if (s.lit.length >= 3) damage = d.boost;
             break;
         case '11':
-            cash = shot.cashAll ? s.pot : 0;
-            damage += s.turn.loss + cash * d.boost;
+            damage += s.turn.loss;
             break;
         case '12':
-            damage += d.boost * shot.dyedTurn;
+            damage += d.boost * shot.turnOnSuitPlays;
             break;
         case '15':
             cash = s.pot;
             damage += cash * d.boost;
             break;
         case '16':
-            hits += shot.dyedBattle;
+            hits += shot.battleOnSuitPlays;
             break;
         case '17':
             hits += shot.rounds;
             break;
-        case '21':
-            if (shot.dyed) block += d.boost;
-            break;
         case '22':
-            if (on && shot.different) block += d.boost;
+            if (shot.different) block += d.boost;
             break;
         case '23':
-            cash = Math.min(s.pot, shot.cashAmount ?? s.pot);
+            cash = shot.redeem === false ? 0 : s.pot;
             block += cash * d.boost;
             break;
         case '24':
@@ -259,6 +311,7 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
         case '26':
             nextBlock = d.next * shot.matches;
             break;
+        case '21':
         case '28':
             if (on) block += d.boost;
             break;
@@ -277,21 +330,12 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
         case '38':
             if (on) draw = d.upgraded ? d.bonus : d.draw + d.boost;
             break;
-        case '39':
-            if (!s.ticket) block = 0;
-            break;
         case '43':
         case '58':
             if (!on) draw = 0;
             break;
-        case '46':
-            if (!s.turn.locked && s.ticket) draw += d.boost;
-            break;
         case '51':
-            draw = s.gamble ? 0 : Math.max(0, s.lit.length - 1) * d.draw;
-            break;
-        case '54':
-            draw = 0;
+            draw = Math.max(0, s.lit.length - 1) * d.draw;
             break;
     }
     if (!follow) follow = damage;
@@ -302,17 +346,23 @@ export function actionType(d: Pick<SuitCard,'type'>): SuitPlayType {
     return d.type === 'joker' ? 'attack' : d.type;
 }
 
+/** The four distinct lit faces, independent of the current trump and this turn's plays. */
+export function fourSuitsLit(s: Pick<SuitBattleState, 'lit'>): boolean {
+    return SUITS.every(suit => s.lit.indexOf(suit) >= 0);
+}
+
 function onSuitEffect(s: SuitBattleState, d: SuitCard, shot: SuitSnapshot): boolean | undefined {
     switch (d.code) {
         case '05':
         case '22':
-            return shot.onSuit && shot.different;
-        case '40':
-            return shot.onSuit && shot.hand > 0;
+            return shot.different;
+        case '36':
+            return fourSuitsLit(s);
         case '42':
         case '43':
             return shot.onSuit && !s.turn.locked;
         case 'B3':
+        case '21':
         case '28':
         case '37':
         case '38':
@@ -344,7 +394,7 @@ export function suitPreview(
     // A follow-up benefits from vulnerability the card itself applies even without an aimed victim.
     let nextDamage = attackValue(b, enemy, card.kind, values.follow, undefined, def.code === '06' && def.vulnerable > 0);
     let { draw, hits } = values;
-    if (def.code === '09' && !s.gamble && s.lit.length === 4 && !s.turn.locked) hits++;
+    if (def.code === '09' && s.lit.length === 4 && !s.turn.locked) hits++;
     if (def.code === '61' && enemy?.weak) {
         hits += enemy.weak;
         nextDamage = attackValue(b, enemy, card.kind, def.boost);
@@ -353,31 +403,12 @@ export function suitPreview(
     let { cost } = payment(b, card, shot, modifiers);
     let block = blockValue(values.block, card.kind, modifiers, card) + cashGuard(s, values.cash);
     let text = def.text;
-    let counterDamage: number | undefined;
-    if (def.code === '11') {
-        counterDamage = attackValue(
-            b,
-            enemy,
-            card.kind,
-            amounts(b, { ...shot, cashAll: true }).damage,
-            modifiers
-        );
-        text =
-            def.text +
-            ' 只反扑 ' +
-            damage +
-            '；反扑并清池 ' +
-            counterDamage +
-            '（可用筹码 ' +
-            s.pot +
-            '）。';
-    }
     if (def.code === '35') {
         const guard = snapshot(b, card, 'skill', false, modifiers);
         const guardCost = payment(b, card, guard, modifiers).cost;
         block = blockValue(amounts(b, guard).block, card.kind, modifiers, card);
         text =
-            '消耗。压轴（' +
+            '压轴（' +
             cost +
             '费）造成' +
             damage +
@@ -385,7 +416,7 @@ export function suitPreview(
             guardCost +
             '费）获得' +
             block +
-            '点格挡。';
+            '点格挡。' + (def.exhaust ? '\n消耗' : '');
         cost = Math.min(cost, guardCost);
     }
     return {
@@ -393,7 +424,6 @@ export function suitPreview(
         original: def.suit,
         onSuit: shot.onSuit,
         onSuitEffect: onSuitEffect(s, def, shot),
-        dyed: shot.dyed,
         cost,
         damage,
         nextDamage,
@@ -407,7 +437,6 @@ export function suitPreview(
         target: def.target && !all,
         text,
         ...(values.cash ? { chipCost: values.cash } : {}),
-        ...(counterDamage !== undefined ? { counterDamage } : {}),
         ...(def.code === '61' ? { weakDamage: nextDamage * Math.max(0, hits - 1) } : {}),
     };
 }

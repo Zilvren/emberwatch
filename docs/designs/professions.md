@@ -43,6 +43,6 @@
 
 「卡牌库 → 共用」列出所有共用战斗牌。物资另列。切换预览职业后，普通版与升级版继续读同一份草稿。默认共 155 条不同记录。魔术师筛选包含 74 种专属和 2 种共用，战士筛选包含 75 条旧卡和 2 种共用。两组的共用项不重复计入总数。详见[工坊说明](../card-editor-usage.md)。
 
-`CampClassSelection.ts` 读取 `camp-presentation.json` 的选角信息，战士暂用 `e07` 重甲持剑白模。`UiActionRouter.ts` 将待选职业交给 `GameSession.ts`。当前仍用 `ashen-labyrinth@5` 和同一个 `FourSuitSaves` 存档槽。`SaveValidation.ts` 在现行旧档没有职业标识时按魔术师恢复，拒绝跨职业专属牌和不匹配的战斗状态。`RunSaveCodec.ts` 按本趟职业核对规则。战士战斗的额外回合单独记录被推迟的敌方行动次数。
+2026-12-29 · 两职业继续使用 `ashen-labyrinth@5` 和同一份 `the-end.run.four-suit.v5` 存档。用户确认旧进度直接清除。`FourSuitSaves.ts` 在加载正式存档时删除旧槽及其备份，工坊草稿不受影响。`SaveValidation.ts` 核对牌的职业，`RunSaveCodec.ts` 按本趟职业核对规则。选角入口仍为 `CampClassSelection.ts`、`UiActionRouter.ts` 和 `GameSession.ts`。战士的额外回合单独记录被推迟的敌方行动次数。
 
 验证入口为 `tests/card-ownership.test.cjs`、`tools/qa/card-ownership-web.cjs`、`tests/professions.test.cjs`、`tests/ui-actions.test.cjs`、`tools/qa/professions-web.cjs`、`tools/test-workshop-web.cjs` 和 `tools/qa/workshop-world.cjs`。结果查[验证记录](../card-editor-verification.md)。

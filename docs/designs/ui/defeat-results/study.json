@@ -1,0 +1,77 @@
+{
+    "title": "战败与返营",
+    "initialView": "B",
+    "initialSpeed": 1,
+    "defaultMode": "B",
+    "driver": "defeatRun",
+    "width": 1440,
+    "height": 900,
+    "fps": 60,
+    "frames": 440,
+    "trigger": 16,
+    "hover": 298,
+    "leave": 347,
+    "seed": 2,
+    "node": "b0-n7",
+    "cargo": {
+        "safe": [
+            "sealed_battery"
+        ],
+        "bag": [
+            "salvage_rope",
+            "ration_voucher"
+        ]
+    },
+    "comparison": {
+        "name": "三版同屏",
+        "note": "同一场战斗，同步播放"
+    },
+    "options": {
+        "base": {
+            "name": "原版",
+            "note": "黑屏后自动返营"
+        },
+        "A": {
+            "name": "余晖收束",
+            "note": "战场渐暗，清单居中",
+            "blur": 1.7,
+            "shade": 0.69,
+            "enter": 0.45,
+            "rows": 0.13
+        },
+        "B": {
+            "name": "留牌与散牌",
+            "note": "实物分列，遗失的牌下沉",
+            "blur": 2.5,
+            "shade": 0.74,
+            "enter": 0.54,
+            "rows": 0.12
+        },
+        "C": {
+            "name": "空场侧记",
+            "note": "地景留在右侧，左侧列明细",
+            "blur": 0,
+            "shade": 0.24,
+            "enter": 0.65,
+            "rows": 0.16
+        }
+    },
+    "palette": {
+        "title": "#f6e4d3",
+        "ivory": "#f3e7d2",
+        "paper": "#d1ced0",
+        "saved": "#e6c58e",
+        "lost": "#d28f83",
+        "line": "#ba9e80",
+        "shadow": "#080e1a"
+    },
+    "labels": {
+        "title": "战斗失败",
+        "kept": "安全箱带回",
+        "lost": "背包遗失",
+        "back": "返回营地",
+        "unit": "张",
+        "none": "无",
+        "absent": "未携带物资卡"
+    }
+}

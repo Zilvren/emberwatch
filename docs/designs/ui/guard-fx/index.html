@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>防御 · 格挡试演 | THE END</title>
+        <link rel="stylesheet" href="/review.css" />
+        <script defer src="/review.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <h1><span>THE END</span>防御 · 格挡试演</h1>
+                <div>
+                    <a href="/compare.mp4" download="防御-实机对照.mp4">原速对照 ↓</a
+                    ><a href="/details.mp4" download="防御-逐段慢放.mp4">逐段慢放 ↓</a>
+                </div>
+            </header>
+            <nav id="views" aria-label="查看范围">
+                <button data-mode="grid">三版同屏</button><button data-mode="base">现行版</button
+                ><button data-mode="A">A　聚合</button><button data-mode="B">B　锻成</button
+                ><button data-mode="C">C　掠光</button>
+            </nav>
+            <section id="viewer" data-view="grid">
+                <div class="movie">
+                    <video
+                        id="movie"
+                        playsinline
+                        muted
+                        loop
+                        preload="auto"
+                        aria-label="格挡实机录像"
+                    ></video>
+                    <div role="status" id="wait">载入实机…</div>
+                </div>
+                <div class="controls">
+                    <button id="play">播放</button><button id="replay">重播</button>
+                    <input
+                        id="scrub"
+                        aria-label="逐帧定位"
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="1"
+                        value="0"
+                    />
+                    <output id="clock"></output>
+                    <div id="rates">
+                        <button data-rate="1">1×</button><button data-rate=".5">0.5×</button
+                        ><button data-rate=".25">0.25×</button>
+                    </div>
+                </div>
+                <div class="landmarks">
+                    <div id="beats"></div>
+                    <span id="state"></span>
+                </div>
+            </section>
+            <section id="variants" aria-label="单独查看和试打"></section>
+            <footer>
+                <span>巨钟铸师　·　两回合原生战斗　·　试打关闭存档</span
+                ><span>空格暂停　　← → 逐帧　　1 / 2 / 3 切换</span>
+            </footer>
+        </main>
+    </body>
+</html>

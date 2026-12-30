@@ -12,6 +12,7 @@ import {
     tabs,
     search,
     num,
+    ruleSizeField,
     select,
     textField,
     toggle,
@@ -54,9 +55,7 @@ export const labels = {
     dye: '染牌张数',
     energy: '回复体力',
     chips: '获得筹码',
-    stake: '定额下注',
-    odds: '单色倍率',
-    dualOdds: '双色倍率',
+    returnBonusPercent: '返还加成（%）',
     reduction: '减伤',
     debt: '预支还款',
     type: '类别',
@@ -85,6 +84,14 @@ const path = () => 'four-suit-cards.' + index() + '.';
 const changed = (row, i) => JSON.stringify(work.base['four-suit-cards'][i]) !== JSON.stringify(row);
 export const countOf = (row) =>
     Array.isArray(row.starter) ? row.starter.reduce((n, v) => n + (v || 0), 0) : row.starter;
+function printedSearch(row) {
+    try {
+        return [false, true].map(plus => printSuitCard(row, plus).text.replace(/\s+/g, '')).join(' ');
+    } catch {
+        // The raw templates are still searchable while a draft reference is incomplete.
+        return '';
+    }
+}
 export function professionSearch() {
     return catalog().map((r) => ({
         page: 'profession',
@@ -95,6 +102,7 @@ export function professionSearch() {
         tags: [
             r.text,
             r.upText,
+            printedSearch(r),
             types[r.type],
             ranks[r.rarity],
             suits[color(r)],
@@ -142,6 +150,7 @@ function visible() {
                 r.summary,
                 r.text,
                 r.upText,
+                q && r.code ? printedSearch(r) : '',
                 ownerName(r),
                 suits[color(r)],
                 isSharedCard(r)
@@ -272,28 +281,35 @@ function meta() {
     return `<span class="grade ${r.rarity}">${ranks[r.rarity]}</span><span>${types[r.type]}</span><span>${isSharedCard(r) ? '全职业共用' : suits[color(r)]}</span>`;
 }
 function mainFace() {
-    return `<button data-action="suit-compare" aria-label="对照普通与升级版">${illustration(card(), ui.suitPrint === 'plus')}</button>`;
+    return `<button data-action="suit-compare" aria-label="对照普通与升级版">${face(card(), { plus: ui.suitPrint === 'plus', hand: true, reportSize: true })}</button>`;
+}
+function ruleSizes(p) {
+    return grid(
+        ruleSizeField('普通版描述字号', p + 'ruleFontSize'),
+        ruleSizeField('升级版描述字号', p + 'upRuleFontSize')
+    );
 }
 function numbers(c, p) {
     const controls = SUIT_STATS.filter((k) => Object.hasOwn(c, k)).map((k) => {
         const v = c[k],
+            label = labels[k] || k,
             pair = Array.isArray(v),
             min = k === 'hits' ? 1 : 0;
-        return `<div class="suit-stat"><div><b>${esc(labels[k] || k)}</b><code>{${k}}</code></div>
+        return `<div class="suit-stat"><div><b>${esc(label)}</b><code>{${k}}</code></div>
         <div class="suit-values ${pair ? '' : 'joined'}">${
             pair
                 ? [0, 1]
                       .map((i) =>
-                          num((i ? '升级' : '普通') + labels[k], p + k + '.' + i, min, 999, {
+                          num((i ? '升级' : '普通') + label, p + k + '.' + i, min, 999, {
                               plain: true,
                           })
                       )
                       .join('')
-                : num('共用' + labels[k], p + k, min, 999, { plain: true })
+                : num('共用' + label, p + k, min, 999, { plain: true })
         }</div>
         ${item(pair ? 'link' : 'layers', pair ? '共用普通值' : '分别设置普通与升级值', `data-action="suit-pair" data-key="${k}"`)}</div>`;
     });
-    return `<div class="suit-key"><span>牌效参数</span><span>普通</span><span>升级</span></div>${controls.join('')}
+    return `${ruleSizes(p)}<div class="suit-key"><span>牌效参数</span><span>普通</span><span>升级</span></div>${controls.join('')}
         ${note('单栏数值由两个版本共用。点右侧图标可拆开调整，合并时沿用普通值。')}
         ${sect('完整牌效', `<div class="rule-pair" id="rule-pair">${rulePair()}</div>`, btn('编辑说明', 'suit-copy', 'ink'))}`;
 }
@@ -307,7 +323,7 @@ function rulePair() {
 }
 function copyForm(c, p) {
     return (
-        ['text', 'upText']
+        ruleSizes(p) + ['text', 'upText']
             .map((key, i) =>
                 sect(
                     i ? '升级说明' : '普通说明',
@@ -325,7 +341,7 @@ function copyForm(c, p) {
         <p class="live-rule" id="copy-${i}">${description(c, !!i)}</p>`
                 )
             )
-            .join('') + note('引用随数值变化。手牌短句由游戏按实际机制生成，完整说明用于详情。')
+            .join('') + note('每行同字号、左右居中。金色「消耗」单独占最后一行，和正文一起上下居中。战斗时更新实际数值，悬停只解释相关机制。')
     );
 }
 function attributes(c, p) {
@@ -414,6 +430,8 @@ function setStarter(c, suit, count) {
 }
 export function professionEdit(key, value) {
     const c = card();
+    if (key === path() + 'ruleFontSize') ui.suitPrint = 'base';
+    if (key === path() + 'upRuleFontSize') ui.suitPrint = 'plus';
     if (key === '@suit.count') setStarter(c, color(c), value);
     else if (key === '@suit.color') {
         if (c.starter !== undefined) setStarter(c, value, countOf(c));

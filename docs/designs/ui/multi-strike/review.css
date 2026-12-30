@@ -1,0 +1,336 @@
+* {
+    box-sizing: border-box;
+}
+body,
+h1 {
+    margin: 0;
+}
+:root {
+    color-scheme: dark;
+    --bg: #0b1521;
+    --gold: #edc68a;
+    --dim: #acbfd2;
+    --line: #39485a;
+    color: #f6ebdc;
+    background: var(--bg);
+    font:
+        15px/1.5 'Microsoft YaHei',
+        sans-serif;
+}
+main {
+    width: min(95vw, 1284px, max(900px, calc((100svh - 295px) * 2.154)));
+    margin: 0 auto;
+    padding: 8px 0 18px;
+}
+a,
+button,
+input {
+    cursor: pointer;
+    touch-action: manipulation;
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    padding: 0;
+    text-decoration: none;
+    white-space: nowrap;
+}
+a,
+button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 31px;
+}
+button:hover,
+a:hover,
+[aria-pressed='true'] {
+    color: var(--gold);
+}
+:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+header,
+header div,
+nav,
+#rates,
+footer,
+footer div,
+.select,
+#player,
+.foot,
+#beats,
+.try {
+    display: flex;
+    align-items: center;
+    gap: 19px;
+}
+header,
+footer,
+.foot,
+.try {
+    justify-content: space-between;
+}
+header {
+    min-height: 51px;
+    border-bottom: 1px solid #7d6445;
+}
+h1 {
+    font:
+        600 23px Cambria,
+        SimSun,
+        serif;
+}
+h1 b {
+    color: var(--gold);
+    font: 21px Georgia;
+    letter-spacing: 0.16em;
+    border-right: 1px solid var(--line);
+    padding-right: 22px;
+    margin-right: 22px;
+}
+header div,
+footer,
+.try span {
+    color: var(--dim);
+    font-size: 14px;
+}
+nav {
+    min-height: 45px;
+    justify-content: space-between;
+    overflow: auto;
+    color: var(--dim);
+}
+nav button {
+    min-height: 39px;
+    border-bottom: 2px solid transparent;
+}
+nav [aria-pressed='true'] {
+    border-color: var(--gold);
+}
+#stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: #09121d;
+}
+video {
+    width: 100%;
+    aspect-ratio: 1.6;
+    max-height: max(330px, min(818px, calc(100svh - 276px)));
+    object-fit: contain;
+    cursor: pointer;
+}
+#stage[data-view='grid'] video {
+    aspect-ratio: 1284/596;
+    max-height: none;
+}
+#wait {
+    position: absolute;
+    color: var(--gold);
+    top: 42%;
+}
+#player {
+    padding: 5px 17px;
+    background: #192a3c;
+}
+input[type='range'] {
+    accent-color: var(--gold);
+    min-width: 50px;
+    flex: 1;
+}
+#clock,
+#rates {
+    color: var(--dim);
+    font:
+        16px Cambria,
+        Georgia,
+        serif;
+}
+.foot {
+    padding: 6px 17px;
+    gap: 9px;
+    background: #111f2f;
+    border-bottom: 1px solid var(--line);
+}
+#stat {
+    font-size: 14px;
+    color: #d0deee;
+    white-space: nowrap;
+}
+#beats {
+    gap: clamp(7px, 1vw, 15px);
+    overflow-x: auto;
+}
+#beats button {
+    font:
+        16px Cambria,
+        serif;
+    font-variant-numeric: tabular-nums;
+    justify-content: center;
+    min-width: 24px;
+    border-bottom: 1px solid transparent;
+}
+#beats button[aria-pressed='true'] {
+    border-color: var(--gold);
+}
+.try {
+    padding: 15px 0;
+    border-bottom: 1px solid var(--line);
+}
+.select {
+    min-width: 51%;
+}
+.select label {
+    font:
+        600 18px SimSun,
+        serif;
+    white-space: nowrap;
+}
+.select a {
+    padding: 4px 14px;
+    border: 1px solid #95784d;
+    color: var(--gold);
+}
+.select a:hover {
+    background: #332c24;
+}
+#n {
+    min-width: 52px;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+}
+footer {
+    padding-top: 7px;
+    font-size: 13px;
+}
+@media (max-width: 1000px), (max-height: 740px) {
+    main {
+        width: 96vw;
+        padding-top: 0;
+    }
+    header {
+        min-height: 42px;
+    }
+    h1 {
+        font-size: 20px;
+    }
+    h1 b {
+        font-size: 18px;
+    }
+    nav {
+        gap: 13px;
+        min-height: 36px;
+        font-size: 14px;
+    }
+    nav button {
+        min-height: 33px;
+    }
+    #player,
+    .foot {
+        padding: 3px 10px;
+        gap: 12px;
+    }
+    #stat,
+    .try span,
+    footer {
+        font-size: 12px;
+    }
+    .try {
+        padding: 9px 0;
+    }
+    .select {
+        min-width: 48%;
+        gap: 12px;
+    }
+    .select label {
+        font-size: 16px;
+    }
+    #beats {
+        gap: 4px;
+    }
+    #rates {
+        gap: 12px;
+    }
+}
+@media (max-width: 885px) {
+    .try span {
+        display: none;
+    }
+    .select {
+        width: 100%;
+    }
+    #beats button {
+        min-width: 21px;
+    }
+    footer div {
+        gap: 11px;
+    }
+}
+@media (max-height: 560px) and (min-width: 610px) {
+    header,
+    footer {
+        display: none;
+    }
+    video,
+    #stage[data-view='grid'] video {
+        max-height: calc(100svh - 168px);
+    }
+    nav {
+        font-size: 13px;
+        min-height: 32px;
+    }
+    #player,
+    .foot {
+        padding-block: 1px;
+        font-size: 14px;
+    }
+    .try {
+        padding: 6px 0;
+    }
+    .select a {
+        font-size: 13px;
+    }
+    #stat {
+        font-size: 12px;
+    }
+}
+@media (max-width: 680px) {
+    .foot {
+        display: block;
+    }
+    #beats {
+        margin-top: 3px;
+    }
+    h1 b,
+    footer > div:first-child {
+        display: none;
+    }
+    header div {
+        font-size: 12px;
+    }
+    #player {
+        flex-wrap: wrap;
+        gap: 5px 14px;
+    }
+    #seek {
+        flex-basis: 100%;
+        order: -1;
+    }
+    #rates {
+        margin-left: auto;
+    }
+    .select {
+        gap: 6px;
+        font-size: 13px;
+    }
+    .select a {
+        padding: 3px 6px;
+    }
+    #n {
+        min-width: 39px;
+    }
+    #stat {
+        white-space: normal;
+    }
+}

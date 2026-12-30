@@ -1,5 +1,5 @@
 import table from '../../../config/gameplay/four-suit-cards.json';
-import { SUITS, type Suit, type CardSuit, type CardDefinition, type CardRarity } from './CardTypes';
+import { CARD_RULE_SIZES, SUITS, type Suit, type CardSuit, type CardDefinition, type CardRarity } from './CardTypes';
 import { freezeData } from './ImmutableData';
 import { renderText } from './RuleText';
 import { cardProfession, isCardOwner, canChooseCardSuit, type CardOwner } from './Professions';
@@ -23,9 +23,7 @@ export const SUIT_STATS = [
     'dye',
     'energy',
     'chips',
-    'stake',
-    'odds',
-    'dualOdds',
+    'returnBonusPercent',
     'reduction',
     'debt',
 ] as const;
@@ -39,6 +37,8 @@ type Entry = Partial<Record<Stat, number | number[]>> & {
     rarity: CardRarity | 'basic';
     text: string;
     upText?: string;
+    ruleFontSize?: number;
+    upRuleFontSize?: number;
     suit?: CardSuit;
     starter?: number | number[];
     all?: boolean;
@@ -62,10 +62,13 @@ export interface SuitCard extends Readonly<Values> {
     readonly target: boolean;
     readonly exhaust: boolean;
     readonly text: string;
+    readonly ruleFontSize?: number;
 }
 
 const labels = { attack: '攻击', skill: '技能', power: '能力', joker: '双面' };
 const index: Record<string, SuitCard> = Object.create(null);
+// Keep print templates out of the save identity. Each workshop draft owns its own bindings.
+const templates = new WeakMap<SuitCard, { template: string; values: Values }>();
 const start: Record<string, number> = {};
 const pool: string[] = [];
 const definitions: CardDefinition[] = [];
@@ -101,6 +104,7 @@ function definition(card: SuitCard): CardDefinition {
         cost,
         text,
         summary: text,
+        ...(card.ruleFontSize !== undefined ? { ruleFontSize: card.ruleFontSize } : {}),
         effect,
         weight: 0,
         role: 'normal',
@@ -136,9 +140,17 @@ export function printSuitCard(entry: Entry, upgraded: boolean): SuitCard {
     const id = 'suit_' + code.toLowerCase() + (upgraded ? '_plus' : '');
     const values = {} as Values;
     for (const key of SUIT_STATS) values[key] = value(entry, key, upgraded);
-    const text = renderText(upgraded && entry.upText ? entry.upText : entry.text, values);
+    // Old drafts placed the keyword at the start or inside a sentence. The actual flag
+    // controls the final line, including after an author toggles it in the workshop.
+    const source = upgraded && entry.upText ? entry.upText : entry.text;
+    const ruleFontSize = upgraded && entry.upRuleFontSize !== undefined ? entry.upRuleFontSize : entry.ruleFontSize;
+    if (ruleFontSize !== undefined && CARD_RULE_SIZES.indexOf(ruleFontSize) < 0)
+        throw new Error(code + ' · 描述字号需为 8～15.5 号，按半号调整。');
+    const body = source.replace(/(^|[。\n])消耗(?:。|$)/g, '$1').trim();
+    const template = entry.exhaust ? body + '\n消耗' : body;
+    const text = renderText(template, values);
     if (/[{}]/.test(text)) throw new Error('无法解析的四面骰牌面 ' + code);
-    return freezeData({
+    const card = freezeData({
         ...values,
         id,
         code,
@@ -150,10 +162,19 @@ export function printSuitCard(entry: Entry, upgraded: boolean): SuitCard {
         suit,
         name: name + (upgraded ? '+' : ''),
         text,
+        ...(ruleFontSize !== undefined ? { ruleFontSize } : {}),
         exhaust: !!entry.exhaust,
         all: !!entry.all,
         target: !!entry.target || (type === 'attack' && !entry.all),
     });
+    templates.set(card, { template, values });
+    return card;
+}
+
+/** Live numbers use exactly the same wording and line breaks as the printed card. */
+export function suitRuleText(card: SuitCard, overrides: Partial<Values>): string {
+    const source = templates.get(card);
+    return source ? renderText(source.template, { ...source.values, ...overrides }) : card.text;
 }
 
 function register(entry: Entry, upgraded: boolean, starterCount?: number): void {

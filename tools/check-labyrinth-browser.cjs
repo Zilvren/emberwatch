@@ -249,30 +249,29 @@ async function visitPile(page, native, id) {
     assert.equal((await native.state()).overlay, id);
     const panel = () => page.evaluate(() => {
         const view = cc.director.getScene().getComponentInChildren('BattlePilePanel');
+        const detail = view.node.getChildByName('Detail');
+        const list = detail.getChildByName('CardScroll');
         return {
-            title: view.title.string,
-            hint: view.hint.string,
-            cards: view.holders.filter(holder => holder.active).map(holder => {
-                const card = holder.getComponentInChildren('SelectableCard');
-                return { kind: card.card.kind, expanded: card.card.expanded, badge: card.badge?.string };
-            }),
+            quantity: detail.getChildByName('Quantity').getComponent('cc.Label').string,
+            hint: detail.getChildByName('Empty')?.getComponent('cc.Label').string,
+            reading: !!view.node.getChildByName('Reader')?.activeInHierarchy,
+            cards: list?.getComponentsInChildren('SelectableCard')
+                .filter(card=>card.node.active).map(card => card.card.kind) ?? [],
         };
     });
     const expected = id === 'draw-pile' ? before.battle.draw : before.battle.discard;
     const current = await panel();
-    assert.ok(current.title.endsWith(String(expected.length)));
+    assert.equal(parseInt(current.quantity,10),expected.length);
+    assert.equal(current.cards.length,expected.length);
     if (expected.length) {
         if (id === 'discard-pile')
-            assert.deepEqual(current.cards.map(card => card.kind), expected.slice(-3).reverse().map(card => card.kind));
-        else assert.ok(current.cards.every(card => /×\d/.test(card.badge)));
+            assert.deepEqual(current.cards,expected.slice().reverse().map(card=>card.kind));
+        else assert.deepEqual(current.cards.slice().sort(),expected.map(card=>card.kind).sort());
         await image(page, 'controls-' + id);
         await native.click('pile-inspect-0');
-        assert.ok((await panel()).cards[0].expanded);
-        if ((await native.state()).hits.some(hit => hit.id === 'pile-next' && hit.enabled)) {
-            await native.click('pile-next');
-            assert.ok((await panel()).cards.every(card => !card.expanded));
-            await native.click('pile-prev');
-        }
+        assert.ok((await panel()).reading);
+        await native.click('modal-close');
+        assert.equal((await panel()).reading,false);
     } else {
         assert.equal(current.hint, '牌堆为空');
         assert.deepEqual(current.cards, []);

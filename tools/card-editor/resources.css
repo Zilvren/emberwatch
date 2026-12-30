@@ -349,6 +349,28 @@
     max-width: 25%;
     flex: 1;
 }
+.suit-picker-sample {
+    position: relative;
+    width: min(100%, 680px);
+    aspect-ratio: 740/340;
+    margin: 0 auto;
+}
+.suit-picker-sample > div {
+    position: absolute;
+    width: 23.514%;
+}
+.suit-picker-sample .marked { z-index: 2; }
+.suit-picker-sample .face { transition: transform var(--time) ease-out; }
+.suit-picker-sample .available:hover .face { transform: translateY(var(--hover)); }
+.suit-picker-sample .picker-token {
+    width: 34%;
+    position: absolute;
+    left: 33%;
+    bottom: 4.5%;
+}
+@media (prefers-reduced-motion: reduce) {
+    .suit-picker-sample .face { transition: none; }
+}
 .die-icon {
     width: 100%;
     max-width: 115px;
@@ -391,10 +413,30 @@
     box-shadow: 0 0 12px #ffbc6754;
 }
 .role-art {
-    max-height: 210px;
-    max-width: 100%;
-    display: block;
+    position: relative;
+    width: 100%;
+    max-width: 336px;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: 6px;
     margin: auto;
+}
+.role-intro .role-art {
+    aspect-ratio: 2 / 3;
+    max-width: 200px;
+}
+.role-art img.role-room,
+.role-art img.role-figure {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.role-art img.role-figure {
+    inset: 7% 0 auto;
+    height: 86%;
+    object-fit: contain;
 }
 .art-loupe {
     max-width: 100%;

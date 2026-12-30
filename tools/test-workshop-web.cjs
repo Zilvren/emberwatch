@@ -106,6 +106,8 @@ async function run() {
                 row.click();
                 await Promise.resolve();
                 const normal = opened()?.dataset.dieFrame;
+                const dieSource = () => opened()?.querySelector('[data-die-suit] image')?.getAttribute('href');
+                const sharedFace = dieSource();
                 const viewing = document.querySelector(
                     '[data-ui="profession"][aria-pressed="true"]'
                 )?.dataset.key;
@@ -113,9 +115,9 @@ async function run() {
                     document.querySelector('[data-ui="suitPrint"][data-key="plus"]').click();
                     const plus = opened()?.dataset.dieFrame;
                     const art = !!document.querySelector('#main-face .suit-art i');
-                    rows.push({ code: entry, normal, plus, art, viewing });
+                    rows.push({ code: entry, normal, plus, art, viewing, sharedFace, upgradedFace:dieSource() });
                     document.querySelector('[data-ui="suitPrint"][data-key="base"]').click();
-                } else rows.push({ code: entry, normal, viewing });
+                } else rows.push({ code: entry, normal, viewing, sharedFace });
             }
             return rows;
         });
@@ -127,10 +129,13 @@ async function run() {
         const { suitDividerIndex } = load(
             path.join(root, 'assets/game/presentation/cards/SuitFace.ts')
         );
+        const dieAtlas = '/studio-art/' + encodeURIComponent(read('starting-relic-art').four_suit_die.resource);
         for (const c of cards) {
             const row = prints.find((p) => p.code === c.code);
             assert.ok(row.art, c.code);
             const die = cardTemplate(c, row.viewing) === 'die';
+            assert.equal(row.sharedFace, die && printedSuit(c) ? dieAtlas : undefined, c.code);
+            assert.equal(row.upgradedFace, row.sharedFace, c.code);
             assert.equal(
                 row.normal,
                 die ? String(suitDividerIndex(printedSuit(c), false)) : undefined,
@@ -143,6 +148,7 @@ async function run() {
         for (const c of other.filter((c) => c.role !== 'supply')) {
             const row = prints.find((p) => p.code === c.id);
             const die = cardTemplate(c, row.viewing) === 'die';
+            assert.equal(row.sharedFace, die && c.suit ? dieAtlas : undefined, c.id);
             assert.equal(
                 row.normal,
                 die ? String(suitDividerIndex(c.suit ?? null, false)) : undefined,
@@ -238,16 +244,18 @@ async function run() {
         await shot('journey');
         await go('bestiary');
         await fill('suit-enemies.enemies.s01.hp', 33);
-        await fill('suit-traits.traits.s01.reduction', 4);
+        await fill('suit-traits.traits.s01.shell', 4);
+        await fill('suit-traits.traits.s01.rule', '入场时获得 {shell} 点护甲。');
+        assert.equal(await loc('#trait-readout').innerText(), '入场时获得 4 点护甲。');
         await fill('@cycle.0.1', 2);
         await fill('@cycle.0.0', 5);
         assert.match(await loc('#cycle-readout').innerText(), /5 × 2/);
         await shot('monster');
         await action('current-monster', 's02');
         await fill('suit-traits.traits.s02.ability', '追咬');
-        await fill('suit-traits.traits.s02.rule', '若没有格挡，补咬 {bite} 点。');
+        await fill('suit-traits.traits.s02.rule', '追咬后，下一轮喘息并易伤。');
         assert.equal(await loc('#trait-title').innerText(), '追咬');
-        assert.equal(await loc('#trait-readout').innerText(), '若没有格挡，补咬 1 点。');
+        assert.equal(await loc('#trait-readout').innerText(), '追咬后，下一轮喘息并易伤。');
         assert.ok(await loc('[data-bind="suit-enemies.enemies.s02.soloOnly"]').isChecked());
         await action('current-monster', 's01');
         await loc('[data-bind="suit-enemies.enemies.s01.soloOnly"]').evaluate(el => el.click());
@@ -264,10 +272,14 @@ async function run() {
         await action('inspect-table', 'motion');
         await page.fill('[data-search="configQuery"]', '非指向牌最大倾角');
         await fill('motion.cards.dragTilt', 8.5);
+        await page.fill('[data-search="configQuery"]', '非指向牌出牌最小上拖距离');
+        await fill('motion.cards.dragPlayRise', 62);
         await page.fill('[data-search="configQuery"]', '非指向牌急停回摆');
         await fill('motion.cards.dragRebound', 15);
         await go('motion');
         assert.equal(await field('motion.cards.dragTilt').inputValue(), '8.5');
+        assert.equal(await field('motion.cards.dragPlayRise').inputValue(), '62');
+        await fill('motion.cards.dragPlayRise', 54);
         assert.equal(await field('motion.cards.dragRebound').inputValue(), '15');
         await fill('motion.cards.dragInertia', 6);
         await fill('motion.cards.dragLift', 42);
@@ -300,6 +312,7 @@ async function run() {
         assert.equal(await field('suit-expedition.startingHealth').inputValue(), '69');
         await go('motion');
         assert.equal(await field('motion.cards.dragLift').inputValue(), '42');
+        assert.equal(await field('motion.cards.dragPlayRise').inputValue(), '54');
         assert.equal(await field('motion.cards.dragInertia').inputValue(), '6');
         assert.equal(await field('motion.cards.dragRebound').inputValue(), '15');
         await go('journey');
@@ -324,13 +337,13 @@ async function run() {
                 starter: g.content.cards.suit_b1.name,
                 enemy: g.scenario.enemies.s01.hp,
                 relic: g.startingRelics[0].name,
-                save: localStorage.getItem('the-end.run.four-suit.v4'),
+                save: localStorage.getItem('the-end.run.four-suit.v5'),
             };
         });
         assert.deepEqual(runState, {
             version: 5,
             hp: 69,
-            rule: '造成27点伤害。',
+            rule: read('four-suit-cards')[0].text.replace('{damage}', '27'),
             starter: '纸牌练习',
             enemy: 33,
             relic: '手中骰',
@@ -369,6 +382,7 @@ async function run() {
         assert.equal(read('four-suit-cards')[0].damage[0], 27);
         assert.equal(read('terrace').title, '临时高台');
         assert.equal(read('motion').cards.dragTilt, 8.5);
+        assert.equal(read('motion').cards.dragPlayRise, 54);
         assert.equal(read('motion').cards.dragInertia, 6);
         assert.equal(read('motion').cards.dragRebound, 15);
         assert.equal(read('motion').cards.dragLift, 42);
@@ -377,9 +391,10 @@ async function run() {
         assert.deepEqual(read('suit-enemies').enemies.s01.cycle[0], [5, 2]);
         assert.equal(read('suit-enemies').enemies.s01.soloOnly, true);
         assert.ok(read('suit-enemies').pairs.every(row => !row.includes('s02') && !row.includes('s01')));
-        assert.equal(read('suit-traits').traits.s01.reduction, 4);
+        assert.equal(read('suit-traits').traits.s01.shell, 4);
+        assert.equal(read('suit-traits').traits.s01.rule, '入场时获得 {shell} 点护甲。');
         assert.equal(read('suit-traits').traits.s02.ability, '追咬');
-        assert.equal(read('suit-traits').traits.s02.rule, '若没有格挡，补咬 {bite} 点。');
+        assert.equal(read('suit-traits').traits.s02.rule, '追咬后，下一轮喘息并易伤。');
         assert.equal(
             read('suit-enemies').pairs.length,
             JSON.parse(before['suit-enemies.json']).pairs.length + 1

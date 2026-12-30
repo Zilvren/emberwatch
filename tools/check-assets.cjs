@@ -79,6 +79,7 @@ function inspect(root = path.resolve(__dirname, '..')) {
     const load = createLoader();
     const dynamic = require('./check-dynamic-assets.cjs').checkDynamicAssets({
         read, indexed, fail,
+        magicianTiles: load(absolute('assets/game/presentation/ui/MagicianReadoutModel.ts')).tiles,
         illustrations: load(absolute('assets/game/presentation/IllustrationCatalog.ts')),
     });
     const build = read('build-config.json');

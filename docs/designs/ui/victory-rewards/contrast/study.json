@@ -1,0 +1,25 @@
+{
+    "title": "战后选牌",
+    "defaultMode": "A5",
+    "initialView": "A5",
+    "focus": true,
+    "comparison": { "name": "三版同屏", "note": "A4　／　A5　／　A6" },
+    "frames": 388,
+    "select": 281,
+    "confirm": 337,
+    "hover": { "zoom": 1.11, "rise": 16, "others": 0.73, "response": 22 },
+    "passes": [
+        [132, 0],
+        [167, 1],
+        [202, 2],
+        [241, -1],
+        [268, 1],
+        [294, -1]
+    ],
+    "options": {
+        "base": { "name": "原 A 版", "note": "压暗 48% · 无模糊" },
+        "A4": { "name": "暗幕", "note": "压暗 75% · 无模糊", "veil": 0.75 },
+        "A5": { "name": "暗幕柔焦", "note": "压暗 70% · 轻度模糊", "veil": 0.7, "blur": 1.7 },
+        "A6": { "name": "深度聚焦", "note": "压暗 80% · 中度模糊", "veil": 0.8, "blur": 4.2 }
+    }
+}

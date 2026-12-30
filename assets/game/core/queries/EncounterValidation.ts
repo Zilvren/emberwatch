@@ -1,11 +1,10 @@
-import { isSuitEnemy, MONSTER_BOOK, SUIT_TRAITS, pairBudget } from '../content/SuitEnemies';
+import { isSuitEnemy, SUIT_TRAITS, attackCycle, pairBudget } from '../content/SuitEnemies';
 import { PREVIOUS_ENEMIES, PREVIOUS_TRAITS as traits } from '../content/PreviousEncounters';
-import { reliefFor } from '../content/EncounterPatterns';
 import config from '../../../config/gameplay/limits.json';
 import { createPreviousState, type CurrentEncounterState } from '../state/EncounterState';
 import type { BattleEnemy } from '../state/EnemyState';
 import { flag, integer, list, object, requireValue, text } from '../state/SaveFields';
-import { encounterAttack } from './EncounterPlan';
+import { encounterAttack, monsterTurn } from './EncounterPlan';
 
 const limits: Readonly<Record<string, number>> = {
     ash: traits.s04.armorCap,
@@ -52,13 +51,29 @@ function validateCurrent(s: CurrentEncounterState, enemy: BattleEnemy): void {
         'encounter.spent'
     );
     requireValue(s.spent < s.round, 'encounter.pawns');
+    const plan = s.plan;
+    if (plan !== undefined) {
+        const length = attackCycle(s.kind, s.group, s.slot).length;
+        object(plan, 'encounter.plan');
+        requireValue(Object.keys(plan).length === 6, 'encounter.plan fields');
+        list(plan.order, length, 'encounter.plan.order');
+        requireValue(plan.order.length === length && new Set(plan.order).size === length,
+            'encounter.plan permutation');
+        for (const action of plan.order) integer(action, 0, length - 1, 'encounter.plan.action');
+        integer(plan.randomState, 1, 0xffffffff, 'encounter.plan.randomState');
+        integer(plan.previousAction, s.round === 1 ? -1 : 0, s.round === 1 ? -1 : length - 1,
+            'encounter.plan.previousAction');
+        integer(plan.openingHp, enemy.hp, enemy.maxHp, 'encounter.plan.openingHp');
+        integer(plan.openingArmor, 0, 100000, 'encounter.plan.openingArmor');
+        flag(plan.alternate, 'encounter.plan.alternate');
+    }
     const cue = s.cue;
-    requireValue(Object.keys(s).length === (cue ? 9 : 8), 'encounter.fields');
+    requireValue(Object.keys(s).length === 8 + Number(!!cue) + Number(!!plan), 'encounter.fields');
     if (cue !== undefined) {
         object(cue, 'encounter.cue');
         requireValue(
             !s.acted &&
-                reliefFor(s.kind, s.round, MONSTER_BOOK) > 0 &&
+                monsterTurn(enemy, s).relief > 0 &&
                 Object.keys(cue).length === 6,
             'encounter.cue window'
         );

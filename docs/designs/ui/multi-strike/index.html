@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>THE END · X 段连斩</title>
+        <link rel="stylesheet" href="/review.css" />
+        <script defer src="/review.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <h1><b>THE END</b>连斩试演</h1>
+                <div>
+                    <a href="/compare.mp4" download="连斩-完整战场.mp4">完整录像 ↓</a
+                    ><a href="/moments.jpg" target="_blank" rel="noopener">八刀定格 ↗</a>
+                </div>
+            </header>
+            <nav id="clips" aria-label="切换录像"></nav>
+            <section id="stage" data-view="grid">
+                <video id="movie" playsinline muted loop aria-label="连斩实机录像"></video
+                ><span id="wait" role="status">载入录像…</span>
+            </section>
+            <section id="player">
+                <button id="play">暂停</button><button id="replay">重播</button>
+                <input
+                    type="range"
+                    id="seek"
+                    min="0"
+                    max="120"
+                    step="1"
+                    value="0"
+                    aria-label="逐帧定位"
+                /><output id="clock"></output>
+                <div id="rates">
+                    <button data-rate="1">1×</button><button data-rate=".5">0.5×</button
+                    ><button data-rate=".25">0.25×</button>
+                </div>
+            </section>
+            <div class="foot">
+                <span id="stat"></span>
+                <div id="beats" aria-label="按刀定位"></div>
+            </div>
+            <section class="try">
+                <div class="select">
+                    <label for="x">自选段数</label
+                    ><input id="x" min="1" max="26" type="range" value="8" /><output id="n"
+                        >8 段</output
+                    ><a id="trial" href="/play.html?x=8" target="_blank" rel="noopener"
+                        >进入实机试打 ↗</a
+                    >
+                </div>
+                <span id="explain"></span>
+            </section>
+            <footer>
+                <div>试打关闭存档　·　空格暂停　·　← → 逐帧</div>
+                <div>
+                    <a href="/play.html?mode=fist" target="_blank" rel="noopener">战士 · 三连拳 ↗</a
+                    ><a href="/play.html?mode=dyed&x=5" target="_blank" rel="noopener">同花绝杀 ↗</a
+                    ><a href="/play.html?mode=all" target="_blank" rel="noopener">散牌飞掷 ↗</a>
+                </div>
+            </footer>
+        </main>
+    </body>
+</html>

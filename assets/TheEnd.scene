@@ -2280,10 +2280,6 @@
       "__uuid__": "acf86f4c-1e6c-4f39-b905-32cd3aa4bd36",
       "__expectedType__": "cc.Prefab"
     },
-    "healTemplate": {
-      "__uuid__": "bc5775cb-1f25-4324-bd0e-79bb24e7117e",
-      "__expectedType__": "cc.Prefab"
-    },
     "_id": "a8gGGDj5VEdqNnmJSm9Wb3",
     "screenRoots": [
       {

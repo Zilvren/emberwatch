@@ -1,0 +1,32 @@
+{
+    "poses": {
+        "A": {
+            "name": "平印",
+            "depth": 0
+        },
+        "B": {
+            "name": "哑光浅刻",
+            "depth": 1
+        },
+        "C": {
+            "name": "加深边缘",
+            "depth": 1.85
+        }
+    },
+    "fold": {
+        "seconds": 0.245,
+        "deal": 0.26,
+        "stagger": 0.032,
+        "return": 0.35
+    },
+    "hand": {
+        "stackScale": 0.64,
+        "stackSpread": 5,
+        "hover": 14,
+        "selected": 29,
+        "raise": 5
+    },
+    "shadeOpacity": 99,
+    "printScale": 1.16,
+    "backgroundInk": 0.26
+}

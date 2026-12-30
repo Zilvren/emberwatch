@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 赌单落空</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f19;color:#f1e2c9;min-height:100dvh;display:grid;place-items:center;font:16px Georgia,"SimSun",serif}
+main{width:min(96vw,1512px);margin:14px 0}
+header,footer,nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:20px}h1{font:normal 21px Georgia,"SimSun",serif;letter-spacing:.15em;margin:0}footer{margin-top:14px}
+button{background:none;border:0;border-bottom:1px solid transparent;color:#adbecd;cursor:pointer;font:inherit;padding:6px 3px}
+button[aria-pressed="true"],button:hover{color:#ffdfa9;border-color:#dcba83}
+canvas{display:block;width:100%;height:auto}main.solo{width:min(96vw,129vh,1440px)}
+input{flex:1;min-width:60px;accent-color:#dfbc86}output{font:14px ui-monospace,monospace;color:#c8d2df;width:61px}
+@media(max-width:740px){header,nav,footer{gap:9px}body{font-size:14px}}
+</style></head>
+<body><main><header><h1>赌单落空</h1><nav>
+<button data-view="-1" aria-pressed="true">并排</button><button data-view="0">01 失色</button><button data-view="1">02 错落</button><button data-view="2">03 撕开</button>
+</nav></header>
+<canvas aria-label="押注落空的三种退场表现" width="1532" height="284"></canvas>
+<footer><button id="replay">重播</button><button id="pause">暂停</button>
+<input type="range" min="0" max="24" value="0" aria-label="退场进度"><output>0 ms</output>
+<button data-rate="0.5">0.5×</button><button data-rate="1" aria-pressed="true">1×</button></footer></main>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d');
+const pictures={{IMAGES}}.map(url=>{const img=new Image();img.src='data:image/png;base64,'+url;return img});
+let view=-1,clock=-370,rate=1,playing=false,prior=0,done=-1;
+function display(frame){
+ if(done===frame)return;
+ done=frame;
+ if(view<0){
+    ctx.fillStyle='#0e1725';ctx.fillRect(0,0,1532,284);
+    ctx.font='24px Georgia, "SimSun", serif';ctx.textAlign='center';ctx.fillStyle='#ffe0ac';
+    for(let i=0;i<3;i++){
+      const x=8+i*508;
+      ctx.fillText(['01　失色','02　错落','03　撕开'][i],x+250,31);
+      ctx.drawImage(pictures[25*i+frame],x,44);
+    }
+ }else{
+    ctx.drawImage(pictures[75],0,0);
+    ctx.drawImage(pictures[25*view+frame],14,115,250,116);
+ }
+ $('input').value=String(frame);$('output').value=frame*25+' ms';
+}
+function play(v){playing=v;$('#pause').textContent=v?'暂停':'播放'}
+function redraw(){display(Math.max(0,Math.min(24,Math.floor(clock/25))))}
+function select(n){
+ view=n;canvas.width=view<0?1532:1440;canvas.height=view<0?284:900;
+ $('main').classList.toggle('solo',view!==-1);
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.view===view));
+ done=-1;redraw();
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>select(+b.dataset.view));
+document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{
+ rate=+b.dataset.rate;
+ document.querySelectorAll('[data-rate]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+});
+$('input').oninput=e=>{play(false);clock=+e.target.value*25;redraw()};
+$('#pause').onclick=canvas.onclick=()=>play(!playing);
+$('#replay').onclick=()=>{clock=0;play(true);redraw()};
+document.onkeydown=e=>{
+ if(e.key===' '){e.preventDefault();play(!playing)}
+ if(e.key==='Escape')select(-1);
+ if(['1','2','3'].includes(e.key))select(+e.key-1);
+};
+function tick(now){
+ if(playing&&prior){
+   clock+=Math.min(now-prior,100)*rate;
+   if(clock>1230)clock=-510;
+   redraw();
+ }
+ prior=now;requestAnimationFrame(tick)
+}
+Promise.all(pictures.map(i=>i.decode())).then(()=>{
+ play(location.hash!=='#capture'&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
+ redraw();window.ready=true;requestAnimationFrame(tick);
+});
+</script></body></html>

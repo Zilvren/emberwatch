@@ -207,6 +207,17 @@ test('automatic entry, HUD breakpoints and warnings read independent authored da
     assert.equal(view.saveSymbol, 'warning');
     assert.equal(statusBarLayout(1280).mode, 'compact');
 });
+test('typed intent formatters and conditional keys still validate the correct number of parameters', () => {
+    const draft = readTables();
+    const group = draft.texts.groups.EnemyIntent;
+    for (const key of ['bellOrder', 'pawnOrder', 'actionOrder', 'whitePawn', 'pawnIncoming']) {
+        group[key] += ' {9}';
+    }
+    const errors = validateTables(draft).join('\n');
+    for (const key of ['bellOrder', 'pawnOrder', 'actionOrder', 'whitePawn', 'pawnIncoming']) {
+        assert.ok(errors.includes('texts.groups.EnemyIntent.' + key), key);
+    }
+});
 test('text substitutions stay literal, and incomplete native bindings are rejected', () => {
     const { get, data } = runtime((t) => (t.texts.groups.StatusBarModel.day = '生存日 {0}'));
     const { phrases, fixedLabels } = get('presentation/InterfaceText');
@@ -318,7 +329,7 @@ test('page size is a display setting, independent across deck, piles, crafting, 
     const { GameSession } = get('application/GameSession');
     const game = new GameSession(17).view;
     const entries = ['one', 'two', 'three', 'four', 'five', 'six'];
-    assert.equal(get('presentation/cards/BattlePileModel').PILE_PAGE_SIZE, 2);
+    assert.equal(get('presentation/cards/BattlePileModel').PILE_COLUMNS, 2);
     assert.equal(campShelfPage(entries, 0).items.length, 5);
     assert.deepEqual(campShelfPage(entries, 1, pageSizes.shop).items, ['two']);
     assert.deepEqual(pageOf(entries, 15, pageSizes.pile).items, ['five', 'six']);
@@ -337,6 +348,8 @@ test('non-painted controls require a real atlas frame and UI pagination stays wi
         ['theme.pages.choices', 4],
         ['theme.pages.inventory', 7],
         ['motion.cards.dragThreshold', -1],
+        ['motion.cards.dragPlayRise', 0],
+        ['motion.cards.dragPlayRise', 161],
         ['motion.cards.dragTilt', 19],
         ['motion.cards.dragInertia', -1],
         ['motion.cards.dragRebound', 31],
@@ -353,6 +366,36 @@ test('non-painted controls require a real atlas frame and UI pagination stays wi
         ['motion.status.split', 6],
         ['motion.status.angle', 29],
         ['motion.strike.width', 0],
+        ['motion.breakthrough.gap', 0.01],
+        ['motion.breakthrough.seriesGap', 0.001],
+        ['motion.breakthrough.seriesTime', 0],
+        ['motion.breakthrough.crossing', 0],
+        ['motion.breakthrough.heavyWidth', 0.7],
+        ['motion.breakthrough.lightWidth', 1.6],
+        ['motion.breakthrough.lightTime', 1.3],
+        ['motion.breakthrough.heavyTime', 0.7],
+        ['motion.guard.reach', -1],
+        ['motion.guard.arrival', 0.26],
+        ['motion.guard.digitTime', 0.35],
+        ['motion.guard.press', 0],
+        ['motion.intent.openAngle', 40],
+        ['motion.turnBanner.top', 0],
+        ['motion.victory.veil', 1.5],
+        ['motion.defeat.stackOffset',1],
+        ['motion.defeat.lostOpacity',1.5],
+        ['motion.victory.listGap', 48],
+        ['motion.victory.listIntro', 0],
+        ['motion.victory.listResponse', 0],
+        ['motion.victory.listIconZoom', 2],
+        ['motion.victory.zoom', 0.8],
+        ['motion.turnBanner.playerIn', 0],
+        ['motion.turnBanner.enemyOut', -1],
+        ['motion.intent.exit', 0.1],
+        ['motion.intent.flashTime', 0],
+        ['motion.healing.arrival', 0.53],
+        ['motion.healing.pulse', -0.01],
+        ['motion.healing.edgeWidth', 5],
+        ['motion.healing.numberPop', 0.3],
         ['motion.strike.tailStart', 0.014],
         ['motion.strike.life', 0.075],
         ['motion.strike.maxSize', 120],

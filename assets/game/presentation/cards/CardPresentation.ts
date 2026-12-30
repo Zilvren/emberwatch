@@ -13,7 +13,10 @@ import {
 import { curtainModel } from './CurtainModel';
 import { curtainMaterial, curtainSprite } from './CurtainVisual';
 import { suitDivider, suitIllustration } from './SuitArt';
-import { dividerLayout, type SuitMark } from './SuitFace';
+import { dividerDieBox, dividerLayout, suitRuleLayout, type SuitMark } from './SuitFace';
+import { dieFaceFrame } from '../ui/StartingRelicArt';
+import { CardDyeEffect, type DyeCue } from '../effects/CardDyeEffect';
+import type { Suit } from '../../core/content/CardTypes';
 import {
     _decorator,
     Animation,
@@ -52,6 +55,7 @@ import {
     CARD_RULES_START,
     cardReferenceViewModel,
     cardViewModel,
+    suitSelectionFace,
     type CardDisplayModel,
     type CardTooltipEntry,
     type CardViewOptions,
@@ -133,6 +137,7 @@ export class CardPresentation extends Component {
     private sideTabLabel: Label | null = null;
     private titleDividerNode: Node | null = null;
     private titleDividerSprite: Sprite | null = null;
+    private dieSprite: Sprite | null = null;
     private hasDieDivider = false;
     private conditionGemNode: Node | null = null;
     private conditionGemSprite: Sprite | null = null;
@@ -149,6 +154,7 @@ export class CardPresentation extends Component {
     private rulePaperMaterial: Material | null = null;
     private rulesStart = CARD_RULES_START;
     private illustrationMaterial: Material | null = null;
+    private dyeEffect?: CardDyeEffect;
     private finishedArtFrame: SpriteFrame | null = null;
     private finishedArtSprite: Sprite | null = null;
     @property(Node) detailsViewport: Node | null = null;
@@ -177,6 +183,7 @@ export class CardPresentation extends Component {
     private caption = '';
     private tooltipEntries: readonly CardTooltipEntry[] = [];
     private tooltipShown = false;
+    private exhaustLabel: Label | null = null;
     private suitMark?: SuitMark;
     private layout: ReturnType<typeof layoutForTemplate> = cardLayout;
     private docked = false;
@@ -221,6 +228,7 @@ export class CardPresentation extends Component {
     }
 
     onDisable(): void {
+        this.finishDye();
         this.emitTooltip(false);
         this.stopConditionGemTweens();
     }
@@ -229,13 +237,15 @@ export class CardPresentation extends Component {
         this.textSamplingPending = true;
     }
 
-    lateUpdate(): void {
+    lateUpdate(dt: number): void {
+        if (this.dyeEffect?.tick(dt)) this.finishDye();
         if (!this.textSamplingPending || !this.labyrinthTheme) return;
         const results = [
             prepareCardTextSampling(this.titleLabel),
             prepareCardTextSampling(this.typeLabel, true),
             prepareCardTextSampling(this.effectLabel, true),
             prepareCardTextSampling(this.descriptionLabel, true),
+            prepareCardTextSampling(this.exhaustLabel, true),
             prepareCardTextSampling(this.costLabel),
             prepareCardTextSampling(this.statusLabel),
         ];
@@ -253,6 +263,7 @@ export class CardPresentation extends Component {
     }
 
     onDestroy(): void {
+        this.finishDye();
         this.emitTooltip(false);
         this.stopConditionGemTweens();
         this.getComponent(Animation)?.off(Animation.EventType.FINISHED, this.finished, this);
@@ -268,18 +279,55 @@ export class CardPresentation extends Component {
         id = '',
         definitions: Readonly<Record<string, CardDefinition>> = CARD,
         costUnit = say('supply'),
-        options: CardViewOptions & { expandedHint?: string; reduced?: boolean } = {}
+        options: CardViewOptions & { expandedHint?: string; reduced?: boolean; dye?: DyeCue } = {}
     ): void {
         this.fieldFace = !!options.field;
         this.rageReady = !!options.rageReady;
         this.conditionReduced = !!options.reduced;
-        this.showModel(
-            cardViewModel(definitions[kind], definitions, costUnit, options),
-            blocked,
-            caption,
-            id,
-            options.expandedHint
-        );
+        const model = cardViewModel(definitions[kind], definitions, costUnit, options);
+        const cue = options.dye;
+        if (this.dyeEffect && (cue || options.reduced || id !== this.cardId ||
+            model.suitMark?.current !== this.dyeEffect.cue.event.suit)) this.finishDye();
+        const oldReady = cue && !cue.dealing && this.conditionState === 'ready' && !this.blocked;
+        this.showModel(model, blocked, caption, id, options.expandedHint);
+        this.dyeEffect?.refreshStamp();
+        if (cue && this.suitMark?.current === cue.event.suit && this.visualRoot &&
+            this.artwork && this.illustrationMaterial && this.dieSprite?.spriteFrame && this.titleDividerSprite) {
+            const { previous } = cue.event;
+            this.dyeEffect = new CardDyeEffect(cue, this.visualRoot, this.artwork,
+                this.illustrationMaterial, this.titleDividerSprite, this.dieSprite,
+                suitDivider(previous, !!oldReady), previous ? dieFaceFrame(previous) : null);
+        }
+    }
+
+    onDealt(): void {
+        if (this.dyeEffect) this.dyeEffect.waiting = false;
+    }
+
+    finishDye(): void {
+        this.dyeEffect?.finish();
+        this.dyeEffect = undefined;
+    }
+
+    /** A choice is a display-only face. It never receives CardInteraction or a combat id. */
+    configureSuitChoice(suit: Suit, painting: SpriteFrame): void {
+        const model = suitSelectionFace(suit);
+        this.fieldFace = true;
+        this.conditionReduced = true;
+        this.showModel(model, '', '', '', undefined, painting);
+        this.setDocked(true);
+    }
+
+    setSuitChoiceState(marked: boolean, hovered: boolean, enabled: boolean): void {
+        this.setSelected(marked);
+        this.setHovered(hovered);
+        const artwork = this.artwork!;
+        const ink = pigment.SuitPicker;
+        artwork.color = enabled ? Color.WHITE : inkColor(ink.inactiveArt);
+        if (this.faceSurface)
+            this.faceSurface.trim.color = inkColor(marked ? ink.selectedFrame : enabled ? ink.frame : ink.inactiveFrame);
+        if (this.titleLabel)
+            this.titleLabel.color = inkColor(marked ? ink.selectedName : enabled ? ink.cardName : ink.inactiveName);
     }
 
     configureReference(
@@ -297,12 +345,53 @@ export class CardPresentation extends Component {
     /** Changing the aimed enemy must not restart hand motion or the ready-gem animation. */
     previewTarget(definitions: Readonly<Record<string, CardDefinition>>, options: CardViewOptions): void {
         const model = cardViewModel(definitions[this.kind], definitions, undefined, options);
-        if (this.effectLabel) this.effectLabel.string = model.effect;
-        if (this.descriptionLabel) this.descriptionLabel.string = model.description;
+        if (!this.showSuitRules(model)) {
+            if (this.effectLabel) this.effectLabel.string = model.effect;
+            if (this.descriptionLabel) this.descriptionLabel.string = model.description;
+        }
         if (this.detailsLabel) this.detailsLabel.string = model.fullDescription;
         this.textSamplingPending = true;
         this.tooltipEntries = model.tooltips;
         if (this.tooltipShown) this.emitTooltip(true, this.conditionReduced);
+    }
+
+    private showSuitRules(model: CardDisplayModel): boolean {
+        if (this.exhaustLabel) this.exhaustLabel.node.active = false;
+        if (!model.suitMark || !this.labyrinthArt || !this.labyrinthTheme ||
+            !this.effectLabel || !this.descriptionLabel) return false;
+        const face = this.panel?.getComponent(UITransform);
+        if (!face) return false;
+        const fit = suitRuleLayout(model.effect, model.description, face.width, face.height, cardStyle,
+            this.compact, model.ruleFontSize);
+        const place = (label: Label, box: typeof fit.effect, offset: number) => {
+            label.horizontalAlign = Label.HorizontalAlign.CENTER;
+            label.enableWrapText = false;
+            label.overflow = Label.Overflow.SHRINK;
+            setCardTextFont(label, box.font, box.line);
+            placeCardText(label, 0, face.height * (0.5 - offset / 340) - box.center, fit.width, box.height);
+            label.string = box.text;
+        };
+        place(this.effectLabel, fit.effect, this.layout.effectOffset);
+        place(this.descriptionLabel, fit.detail, this.layout.detailOffset);
+        this.descriptionLabel.color = this.effectLabel.color;
+        if (fit.exhaust) {
+            if (!this.exhaustLabel) {
+                const node = new Node('ExhaustKeyword');
+                node.layer = this.descriptionLabel.node.layer;
+                node.parent = this.descriptionLabel.node.parent;
+                node.addComponent(UITransform);
+                const label = node.addComponent(Label);
+                applySerifFont(label);
+                label.horizontalAlign = Label.HorizontalAlign.CENTER;
+                label.verticalAlign = Label.VerticalAlign.CENTER;
+                label.color = new Color().fromHEX(cardStyle.rules.accent);
+                this.inkShadow(label, 195);
+                this.exhaustLabel = label;
+            }
+            this.exhaustLabel.node.active = true;
+            place(this.exhaustLabel, fit.exhaust, this.layout.detailOffset);
+        }
+        return true;
     }
 
     private showModel(
@@ -310,7 +399,8 @@ export class CardPresentation extends Component {
         blocked: string,
         caption: string,
         id: string,
-        expandedHint?: string
+        expandedHint?: string,
+        choiceArt?: SpriteFrame
     ): void {
         const material = this.labyrinthTheme?.json ?? this.theme?.json;
         const painted = !!(this.labyrinthArt && this.labyrinthTheme);
@@ -388,15 +478,16 @@ export class CardPresentation extends Component {
                 painted ? RARITY_LABEL_INK[effectiveRarity] : (material?.card.typeText ?? titleColor(model.accent))
             );
         }
-        if (this.effectLabel) {
+        const suitRules = this.showSuitRules(model);
+        if (!suitRules && this.effectLabel) {
             this.effectLabel.string = model.effect;
             const faceSize = this.panel?.getComponent(UITransform);
             if (painted && faceSize) {
-                if (model.suitMark || this.suitMark) {
-                    this.effectLabel.enableWrapText = !model.suitMark;
-                    this.effectLabel.fontSize = CARD_FACE_TEXT_DENSITY *
-                        (this.compact && !model.suitMark ? cardStyle.compactBody : cardStyle.bodySize);
-                }
+                this.effectLabel.enableWrapText = !model.suitMark;
+                const compact = this.compact && !model.suitMark;
+                setCardTextFont(this.effectLabel,
+                    model.ruleFontSize ?? (compact ? cardStyle.compactBody : cardStyle.bodySize),
+                    model.ruleFontSize !== undefined ? model.ruleFontSize + 3 : compact ? 17 : 19);
                 const w = faceSize.width, h = faceSize.height;
                 placeCardText(
                     this.effectLabel, 0, -h * ((model.description ? 0.322 : 0.354) + layout.effectOffset / 340),
@@ -407,17 +498,17 @@ export class CardPresentation extends Component {
                 this.effectLabel.node.setPosition(0, -faceSize.height * (model.description ? 0.183 : 0.242));
             }
         }
-        if (this.descriptionLabel) {
+        if (!suitRules && this.descriptionLabel) {
             this.descriptionLabel.string = this.effectLabel
                 ? model.description
                 : model.effect + (model.description ? '\n' + model.description : '');
             this.descriptionLabel.overflow = Label.Overflow.SHRINK;
             if (painted) {
-                if (model.suitMark || this.suitMark) {
-                    this.descriptionLabel.enableWrapText = !model.suitMark;
-                    this.descriptionLabel.fontSize = CARD_FACE_TEXT_DENSITY *
-                        (this.compact && !model.suitMark ? cardStyle.compactDescription : cardStyle.descriptionSize);
-                }
+                this.descriptionLabel.enableWrapText = !model.suitMark;
+                const compact = this.compact && !model.suitMark;
+                setCardTextFont(this.descriptionLabel,
+                    model.ruleFontSize ?? (compact ? cardStyle.compactDescription : cardStyle.descriptionSize),
+                    model.ruleFontSize !== undefined ? model.ruleFontSize + 3 : compact ? 15.5 : 17);
                 // Combat secondary rules lines ("施加 2 蚀血", "下回合少抽 1 张") share readable warm-ivory ink with primary effect!
                 this.descriptionLabel.color = new Color().fromHEX(supply ? pigment.CardPresentation.supplyDescription : pigment.CardPresentation.description);
             }
@@ -425,7 +516,9 @@ export class CardPresentation extends Component {
         if (this.statusLabel) this.statusLabel.color = blocked ? this.blockedText : this.normalText;
         if (this.weightLabel) this.weightLabel.string = model.weight;
 
-        const { frame, painting, cutout } = cardIllustration(
+        const { frame, painting, cutout } = choiceArt
+            ? { frame: choiceArt, painting: choiceArt, cutout: null }
+            : cardIllustration(
             this.labyrinthArt,
             this.illustrations,
             model.artKey ?? model.id,
@@ -473,9 +566,10 @@ export class CardPresentation extends Component {
         const sprites = painted ? getAtlasSprites(this.rarityAtlas) : null;
         const faceSize = this.panel?.getComponent(UITransform);
         if (this.sideTabNode && this.sideTabSprite && this.sideTabShadow) {
-            const showTab = !!(painted && this.curtainTexture && this.curtainEffect && !this.expanded);
+            const showTab = !!(painted && this.curtainTexture && this.curtainEffect && !this.expanded && !choiceArt);
             this.sideTabNode.active = showTab;
-            if (this.curtainTexture && this.curtainEffect && faceSize) {
+            if (!showTab) this.sideTabShadow.node.active = false;
+            if (showTab && this.curtainTexture && this.curtainEffect && faceSize) {
                 const w = faceSize.width, h = faceSize.height;
                 const tabW = w * (layout.curtainWidth / 224);
                 const tabH = h * (layout.curtainHeight / 340);
@@ -505,14 +599,24 @@ export class CardPresentation extends Component {
                 : null;
             this.hasDieDivider = !!divider;
             if (sprites) this.titleDividerSprite.spriteFrame = divider ?? sprites.titleDivider;
+            const die = divider && this.suitMark?.current ? dieFaceFrame(this.suitMark.current) : null;
+            if (this.dieSprite) {
+                this.dieSprite.node.active = !!die;
+                this.dieSprite.spriteFrame = die;
+            }
             if (faceSize) {
                 const { width, height } = faceSize;
                 const band = divider ? dividerLayout(layout.dividerY) : {centerY:layout.dividerY,height:155};
                 const centerY = band.centerY;
                 this.titleDividerNode.setPosition(0, height * (170 - centerY) / 340);
-                this.titleDividerNode.getComponent(UITransform)!.setContentSize(
-                    width * layout.dividerWidth / 224, height * band.height / 340
-                );
+                const w = width * layout.dividerWidth / 224, h = height * band.height / 340;
+                this.titleDividerNode.getComponent(UITransform)!.setContentSize(w, h);
+                this.titleDividerSprite.node.getComponent(UITransform)!.setContentSize(w, h);
+                if (die && this.dieSprite) {
+                    const box = dividerDieBox(w, h);
+                    this.dieSprite.node.setPosition(0, -box.y / 2, 0);
+                    this.dieSprite.node.getComponent(UITransform)!.setContentSize(box.width, box.height);
+                }
             }
         }
         const cardKey = id || model.id;
@@ -939,10 +1043,20 @@ export class CardPresentation extends Component {
             div.layer = this.visualRoot.layer;
             this.visualRoot.addChild(div);
             div.addComponent(UITransform);
-            const sp = div.addComponent(Sprite);
-            sp.sizeMode = Sprite.SizeMode.CUSTOM;
+            const layer = (name: string) => {
+                const child = new Node(name);
+                child.layer = div.layer;
+                div.addChild(child);
+                child.addComponent(UITransform);
+                const sprite = child.addComponent(Sprite);
+                sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+                sprite.trim = false;
+                return sprite;
+            };
             this.titleDividerNode = div;
-            this.titleDividerSprite = sp;
+            this.dieSprite = layer('SharedDie');
+            this.dieSprite.node.active = false;
+            this.titleDividerSprite = layer('DividerInk');
         }
         if (this.titleDividerNode) {
             const divW = w * (layout.dividerWidth / 224), divH = h * (155 / 340);
@@ -1247,7 +1361,9 @@ export class CardPresentation extends Component {
             expanded: this.expanded,
             title: this.titleLabel?.string,
             suitMark: this.suitMark,
+            dyeMotion: this.dyeEffect?.inspect(),
             description: this.descriptionLabel?.string,
+            exhaust: this.exhaustLabel?.node.active ? this.exhaustLabel.string : '',
             cost: this.costLabel?.string,
             costUnit: this.costUnitLabel?.string,
             costVisible: this.costBadge?.active,
@@ -1362,6 +1478,7 @@ export class CardPresentation extends Component {
 
     /** Stops any active Card_Play / Card_Enter clip and restores Motion/Visual opacity & transform for safe pool reuse. */
     resetMotion(): void {
+        this.finishDye();
         this.impact = null;
         this.complete = null;
         this.getComponent(Animation)?.stop();

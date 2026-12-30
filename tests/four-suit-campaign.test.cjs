@@ -18,6 +18,7 @@ function store() {
     return {
         getItem: (key) => data.get(key) ?? null,
         setItem: (key, value) => data.set(key, value),
+        removeItem: (key) => data.delete(key),
     };
 }
 const ok = (result) => assert.equal(result.ok, true, result.message);
@@ -238,34 +239,30 @@ test('the fire action is durable, cannot be doubled, and supplies survive a succ
     reopen(resumed);
 });
 
-test('v5 reads settled persistent progress from the classic slot, leaving live and previous bytes intact', () => {
-    const archived = require('./fixtures/archived-cards.cjs').createGameLoader();
-    const oldGame = name => archived(path.resolve(__dirname,'../assets/game',name+'.ts'));
-    const { GameSession: SavedSession } = oldGame('application/GameSession');
-    const { SaveRepository: SavedRepository } = oldGame('infrastructure/SaveRepository');
+test('the live slot deletes earlier progress and backups without importing an old camp or touching workshop data', () => {
     const storage = store();
-    const old = new SavedRepository(storage);
-    const v1 = new SavedSession(88, old);
-    ok(v1.execute({ type: 'learn-camp-skill', id: 'footing' }));
-    const prior = storage.getItem(old.key);
-    const slot = new FourSuitSaves(storage);
-    const session = new GameSession(29, slot, campaign);
-    assert.ok(session.restored);
-    assert.equal(session.view.scenario.version, 5);
-    assert.deepEqual(session.view.campSkills, ['footing']);
-    assert.equal(session.view.supplies, v1.view.supplies);
-    assert.equal(session.view.health, campaign.maxHealth);
-    ok(session.execute({ type: 'start', tier: 'emergency' }));
-    assert.equal(session.execute({ type: 'preview-enemy', enemy: 'b01' }).ok, false);
+    const old = ['the-end.run.v1', ...[1, 2, 3, 4].map(n => 'the-end.run.four-suit.v' + n)];
+    for (const key of old) {
+        const repo = new SaveRepository(storage, key);
+        const earlier = new GameSession(88, repo, campaign);
+        ok(earlier.execute({ type: 'learn-camp-skill', id: 'footing' }));
+        ok(earlier.execute({ type: 'start', tier: 'emergency' }));
+        assert.ok(storage.getItem(key) && storage.getItem(key + '.backup'));
+    }
+    for (const key of ['workshop-draft', 'the-end.run.four-suit.v6', 'audio']) storage.setItem(key, 'untouched');
+    const repo = new FourSuitSaves(storage);
+    const fresh = new GameSession(29, repo, campaign);
+    assert.equal(fresh.restored, false);
+    assert.equal(fresh.view.phase, 'shelter');
+    assert.equal(fresh.view.campSkills?.length ?? 0, 0);
+    for (const key of old) {
+        assert.equal(storage.getItem(key), null);
+        assert.equal(storage.getItem(key + '.backup'), null);
+    }
+    for (const key of ['workshop-draft', 'the-end.run.four-suit.v6', 'audio'])
+        assert.equal(storage.getItem(key), 'untouched');
+    ok(fresh.execute({ type: 'start', tier: 'emergency' }));
     assert.equal(new GameSession(4, new FourSuitSaves(storage), campaign).view.phase, 'map');
-    assert.equal(storage.getItem(old.key), prior);
-    const mid = store();
-    const v1run = new SavedSession(88, new SavedRepository(mid));
-    ok(v1run.execute({ type: 'start', tier: 'standard' }));
-    const v2 = new GameSession(5, new FourSuitSaves(mid), campaign);
-    assert.equal(v2.restored, false);
-    assert.equal(v2.view.phase, 'shelter');
-    assert.equal(new SavedSession(42, new SavedRepository(mid)).view.phase, 'map');
 });
 
 test('real commands on generated maps cover success, failure, supply loss, retry, descent and deterministic continuation', () => {
@@ -410,44 +407,69 @@ test('the trial loadout is a separate content snapshot and never replaces the tw
     assert.throws(() => previewSuitCard('missing-kind'));
 });
 
-test('Version 5 migrates the latest previous camp while preserving older active trip bytes', () => {
-    const hash = (value, seed = 2166136261) => {
-        let n = seed;
-        for (let i = 0; i < value.length; i++) n = Math.imul(n ^ value.charCodeAt(i), 16777619);
-        return (n >>> 0).toString(16);
-    };
-    for (const version of [2, 3, 4]) {
-        const key = 'the-end.run.four-suit.v' + (version - 1);
-        const storage = store(), codec = new SaveRepository(storage, key);
-        const g = new GameSession(88, codec, campaign);
-        ok(g.execute({ type: 'learn-camp-skill', id: 'footing' }));
-        const { checksum, ...body } = JSON.parse(storage.getItem(key));
-        body.state.scenarioVersion = version;
-        body.rulesHash = body.catalogHash = hash('[]', version);
-        const old = JSON.stringify({ ...body, checksum: hash(JSON.stringify(body)) });
-        storage.setItem(key, old);
-        const restored = new GameSession(19, new FourSuitSaves(storage), campaign);
-        assert.ok(restored.restored);
-        assert.equal(restored.view.scenario.version, 5);
-        assert.deepEqual(restored.view.campSkills, ['footing']);
-        assert.equal(storage.getItem(key), old);
-
-        const live = store(), oldRepo = new SaveRepository(live, key);
-        const run = new GameSession(88, oldRepo, campaign);
-        ok(run.execute({ type: 'start', tier: 'standard' }));
-        const { checksum: ignored, ...trip } = JSON.parse(live.getItem(key));
-        trip.state.scenarioVersion = version;
-        trip.state.cards[0].kind = 'suit_b1_s';
-        const preserved = JSON.stringify({ ...trip, checksum: hash(JSON.stringify(trip)) });
-        live.setItem(key, preserved);
-        if (version === 3) live.setItem('the-end.run.four-suit.v1', old);
-        const fresh = new GameSession(19, new FourSuitSaves(live), campaign);
-        assert.equal(fresh.restored, false);
-        assert.equal(live.getItem(key), preserved);
-    }
+test('cleanup leaves the new primary and its backup available for normal recovery', () => {
+    const storage = store();
+    const repo = new FourSuitSaves(storage);
+    const run = new GameSession(22, repo, campaign);
+    ok(run.execute({ type: 'learn-camp-skill', id: 'footing' }));
+    ok(run.execute({ type: 'start', tier: 'emergency' }));
+    const primary = storage.getItem(repo.key);
+    const backup = storage.getItem(repo.key + '.backup');
+    assert.ok(primary && backup);
+    storage.setItem('the-end.run.four-suit.v4', 'broken old data');
+    assert.equal(new FourSuitSaves(storage).load().state.phase, 'map');
+    assert.equal(storage.getItem('the-end.run.four-suit.v4'), null);
+    assert.equal(storage.getItem(repo.key), primary);
+    assert.equal(storage.getItem(repo.key + '.backup'), backup);
+    storage.setItem(repo.key, 'broken current data');
+    const restored = new FourSuitSaves(storage).load();
+    assert.ok(restored.recovered);
+    assert.deepEqual(restored.state.campSkills, ['footing']);
 });
 
-test('A saved 59 amount prompt and a natural-round 39 rescue resume with one receipt, payment and reveal',()=>{
+test('unfunded wager effects survive reload, a cancelled picker and the first stake without changing the die',()=>{
+    const g=start(47);
+    const ids=['suit_10','suit_39','suit_60_plus','suit_53_plus','suit_59_plus'];
+    ids.forEach((id,i)=>g.cards[i].kind=id);
+    ok(g.startPreviewEncounter('s01'));
+    const b=g.battle, pool=[...b.hand,...b.draw,...b.discard];
+    b.hand=ids.map(kind=>pool.splice(pool.findIndex(c=>c.kind===kind),1)[0]);
+    b.draw=pool;b.discard=[];b.stamina=8;
+    const play=(game,kind)=>ok(game.play(game.battle.hand.find(c=>c.kind===kind).id,0));
+    for(const id of ids.slice(0,4)) play(g,id);
+    assert.equal(b.suit.choice, undefined);
+    const before=structuredClone(b.suit.preparedWager);
+    assert.equal(before.returnBonusPercent,75);
+    assert.deepEqual(before.profitHits,['suit_53_plus']);
+    assert.equal(before.rescues,1);
+    assert.equal(before.riders.length,1);
+    const corrupt=structuredClone(g.exportState());
+    corrupt.battle.suit.preparedWager.returnBonusPercent=-1;
+    assert.throws(()=>SurvivalGame.fromState(corrupt));
+    const wrongSource=structuredClone(g.exportState());
+    wrongSource.battle.suit.preparedWager.profitHits=['suit_60'];
+    assert.throws(()=>SurvivalGame.fromState(wrongSource));
+    const next=reopen(g);
+    play(next,ids[4]);
+    assert.equal(next.battle.suit.pot,2);
+    ok(next.wager());
+    const offering=reopen(next);
+    ok(offering.resolveCombatChoice('cancel'));
+    assert.deepEqual(offering.battle.suit.preparedWager,before);
+    ok(offering.wager());
+    ok(offering.resolveCombatChoice('colors:♠♥'));
+    const active=reopen(offering).battle.suit;
+    assert.equal(active.pot,0);
+    assert.equal(active.preparedWager,undefined);
+    assert.equal(active.ticket.returnBonusPercent,75);
+    assert.deepEqual(active.ticket.profitHits,['suit_53_plus']);
+    assert.equal(active.ticket.rescues,1);
+    assert.equal(active.ticket.riders.length,1);
+    assert.equal(active.face,b.suit.face);
+    assert.deepEqual(active.lit,b.suit.lit);
+});
+
+test('a saved manual bet and a natural-round 39 rescue resume without duplicate payment or refund',()=>{
     const g=start(47);
     ['59_plus','39_plus','10_plus','03'].forEach((code,i)=>g.cards[i].kind='suit_'+code);
     ok(g.startPreviewEncounter('s01'));
@@ -455,24 +477,41 @@ test('A saved 59 amount prompt and a natural-round 39 rescue resume with one rec
     const wanted=['suit_59_plus','suit_39_plus','suit_10_plus','suit_03'];
     const pile=[...b.hand,...b.draw,...b.discard];
     b.hand=wanted.map(kind=>pile.find(c=>c.kind===kind));b.draw=pile.filter(c=>!b.hand.includes(c));b.discard=[];
-    ok(g.play(b.hand[0].id));assert.equal(b.suit.pot,2);assert.equal(b.suit.choice.amount.max,2);
+    b.suit.pot=5;
+    ok(g.play(b.hand[0].id));assert.equal(b.suit.pot,7);
+    assert.equal(b.suit.choice,undefined);
+    const energy=b.stamina;
+    ok(g.wager());
+    assert.equal(b.suit.choice.options.length,11);
+    assert.equal(b.suit.choice.options.at(-1).id,'cancel');
     const first=reopen(g);
-    ok(first.resolveCombatChoice('amount:2'));ok(first.resolveCombatChoice('colors:♠♦'));
+    assert.equal(first.resolveCombatChoice('amount:1').ok,false);
+    assert.equal(first.resolveCombatChoice('skip').ok,false);
+    ok(first.resolveCombatChoice('colors:♠♦'));
     const firstBattle=first.battle;
-    assert.equal(firstBattle.suit.pot,0);assert.equal(firstBattle.suit.ticket.entries[0].amount,2);
+    assert.equal(firstBattle.stamina,energy);
+    assert.equal(firstBattle.suit.pot,0);assert.equal(firstBattle.suit.ticket.entries[0].amount,7);
     ok(first.play(firstBattle.hand.find(c=>c.kind==='suit_39_plus').id));
     ok(first.play(firstBattle.hand.find(c=>c.kind==='suit_10_plus').id));
     assert.equal(firstBattle.suit.ticket.rescues,1);assert.equal(firstBattle.suit.ticket.riders.length,1);
     const {Random}=game('core/Random');
     const seedFor=face=>{for(let seed=1;seed<0xffffffff;seed+=9973)if(new Random(seed).int(0,3)===face)return seed;throw Error('roll seed');};
     firstBattle.suit.rng.roll=seedFor(2);firstBattle.suit.rng.rescue=seedFor(0);
-    ok(first.endTurn());assert.equal(first.battle.turn,2);
-    assert.match(first.battle.suit.choice.title,/落空/);assert.equal(first.battle.suit.face,'♣');
-    assert.ok(first.battle.suit.stack.some(t=>t.step==='dawn'));
     const again=reopen(first);
-    ok(first.resolveCombatChoice('rescue'));ok(again.resolveCombatChoice('rescue'));
+    ok(first.endTurn());
+    ok(again.endTurn());
+    assert.equal(first.battle.turn,2);
+    assert.equal(first.battle.suit.choice,undefined);
+    assert.equal(first.battle.suit.face,'♣');
+    assert.deepEqual(first.lastCombatEvents.filter(e=>e.type==='suit-rolled').map(e=>e.source),['natural','rescue']);
+    assert.ok(!first.lastCombatEvents.some(e=>e.type==='card-choice-opened'));
+    assert.equal(first.battle.suit.stack.length,0);
     assert.deepEqual(first.exportState(),again.exportState());
-    assert.equal(again.battle.suit.pot,2);assert.equal(again.battle.suit.lastWager.outcome,'refund');
+    assert.equal(again.battle.suit.pot,7);assert.equal(again.battle.suit.lastWager.outcome,'refund');
+    assert.equal(again.battle.suit.preparedWager.riders.length,1);
+    assert.equal(again.battle.suit.preparedWager.rescues,0);
     assert.equal(again.battle.suit.ticket,undefined);assert.equal(again.battle.hand.length,5);
     assert.equal(again.resolveCombatChoice('rescue').ok,false);
+    assert.equal(again.resolveCombatChoice('lose').ok,false);
+    assert.deepEqual(reopen(again).exportState(), again.exportState());
 });

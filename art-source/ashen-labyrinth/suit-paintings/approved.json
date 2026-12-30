@@ -8,7 +8,7 @@
     "sha256": "0abce024e0d9830d8e79ad05287a7bba1f3aa674084c647de1d34ea74c2a03cc"
   },
   "12": {
-    "file": "纯色齐射.png",
+    "file": "当令齐射.png",
     "sha256": "e0fc5e0639d4cba0b8a663b4835f1b05ced0c225a2df68660d204bf2f6925463"
   },
   "13": {
@@ -24,7 +24,7 @@
     "sha256": "82d8229fa0e4e0882eed7a646e623fba420f4105d88b970705dd647493c65f01"
   },
   "16": {
-    "file": "同花绝杀.png",
+    "file": "当令绝杀.png",
     "sha256": "e1fdc44024b903dbf6b1c9086ce1b2b05635604fc74b2b2c6f6327bd80d2dac1"
   },
   "17": {
@@ -64,7 +64,7 @@
     "sha256": "ebcacc0f8613665d6d8c8e7ccb9a460b7ca67c68afeb0f6091de8aba9f202a9b"
   },
   "26": {
-    "file": "纯色壁垒.png",
+    "file": "同色壁垒.png",
     "sha256": "728435a82b23f1b6f917ad9dba3ae39a0562b967c51e5a5bd9fbaece28a7a373"
   },
   "27": {
@@ -84,7 +84,7 @@
     "sha256": "ca07c0e3567c7ff6538aa580df5d9335367ec3737d072f1fead147f9d1079e8a"
   },
   "31": {
-    "file": "同色固守.png",
+    "file": "当令固守.png",
     "sha256": "91fdac38fb55d113c691947734fedb8220ffee7aa6d9b2b13fb34134353ee09e"
   },
   "32": {
@@ -140,7 +140,7 @@
     "sha256": "fa4865f5b05eabd3e54db164486e769575ce84d239013a3bc475481cf8e528cb"
   },
   "45": {
-    "file": "顺水推舟.png",
+    "file": "同色借势.png",
     "sha256": "a50b28b1c09b83df5cfe3d85ecd43fc22d1ca017bb63698ee128bc159daad443"
   },
   "46": {
@@ -160,7 +160,7 @@
     "sha256": "56aa7ae3db7dbf874dff6fa3643a1cba1afec41e87d932d9fa4f6a235acd8446"
   },
   "50": {
-    "file": "顺风惯性.png",
+    "file": "当令追击.png",
     "sha256": "bb9fab9ce71dae3685aa4c560c0353583369ec2a34be3ef8d4dcdead403faca3"
   },
   "51": {
@@ -280,7 +280,7 @@
     "sha256": "e49288868353c8c4d23bbb09f42c96e56306c1bdeb095775bc7e692ec1a0fef3"
   },
   "04": {
-    "file": "同频刺击.png",
+    "file": "同色刺击.png",
     "sha256": "fb418583c9a4ccc67e75a85ee7403b2ddc47a4cbaa5f02e644ecf3b33a1af3f3"
   },
   "05": {

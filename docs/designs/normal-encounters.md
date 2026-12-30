@@ -1,8 +1,10 @@
 # The end · 普通遭遇 · 不检查出牌顺序
 
-2026-12-27 · 魔术师标准档 · 已接入主游戏与内容工坊。归档位置：`viking://~/resources/projects/the-end/designs/normal-encounters.md`（当前环境未连接 OpenViking，本次数值重标定暂存本地仓库，恢复连接后需补同步）。
+2026-12-28 · 魔术师标准档 · 用户确认在 `4b9b166` 基础上微调，已接入游戏与内容工坊。归档于 `viking://~/resources/projects/the-end/designs/normal-encounters.md`。
 
-2026-12-27 数值重标定：用户反馈上一版血量偏高（71–98）而单轮伤害偏低（普遍 5–6，难击穿 1 费 5 格挡），要求参考《杀戮尖塔》设计。现参照《杀戮尖塔》Act 1 / Act 2 血量与轻重节奏，回调普通怪生命至 42–66（第二层起 `+25%`，单场约 4–6 回合），拉开轻击/铺垫轮（2–6 点）与主力重击轮（9–14 点），并同步放大附加机制数值。以下机制与数值以当前 `assets/config/gameplay/suit-enemies.json` 与 `suit-traits.json` 为准。
+**行动更新已接入。** 下面保留现行基础数值和上版行动记录。新遭遇在这些基础数值上按固定、有限随机与战况分支出招，两组双怪按各自编组错峰。完整现行招序见[怪物出招与意图](monster-action-patterns.md)。
+
+12 月 27 日调整后，普通单怪首层为 42–66 生命，第二层起增加 25%。数值复核时把薄壳螺的基础招式定为 4、6、9。魔术师标准档的普通战目标为 6–7 回合。
 
 ## 修订范围
 
@@ -12,9 +14,9 @@
 
 基础攻击循环只列主击，5×2 表示每段 5 点，共两段。额外小段、反噬、护甲和易伤另列。临时护甲在敌人出手时自然脱落，易伤沿用游戏规则。两列生命依次为首层 / 第二层，双怪加号前后为前排和后排。第二层起普通和精英生命增加一次 25%，成员分别取整，后续不叠加。首领各有独立生命。
 
-| 怪物 | 生命（首层 / 二层） | 基础攻击循环 | 机制亮点 | 物资 |
+| 怪物 | 生命（首层 / 二层） | 原基础攻击顺序 | 机制亮点 | 物资 |
 | --- | --- | --- | --- | --- |
-| 薄壳螺 | 42 | 4 → 9 → 6 | 入场 8 甲 | 1 |
+| 薄壳螺 | 42 | 4 → 6 → 9 | 入场 8 甲，首次出手后脱壳 | 1 |
 | 探路犬 | 54 | 6 → 12 → 2 | 第三轮喘息并易伤 | 1 |
 | 咬线虫 | 46 | 6 → 4 → 8 | 第三轮绷断追加 3（共 11） | 1 |
 | 偷灰鸦 | 42 | 4 → 9 → 6 | 第一轮后得 5 甲 | 1 |
@@ -34,9 +36,9 @@
 
 ### 薄壳螺 · 薄壳
 
-入场带 8 甲，第一次出手后未用完的壳也会脱落。
+入场带 8 甲，第一次出手后余甲脱落。攻击按 4、6、9 循环。9 点重击从第二轮后移到第三轮，三轮总伤害仍为 19 点。
 
-可以先展开能力，也可以直接打穿。
+首轮可以先展开能力，第二轮趁脱壳进攻，第三轮再接重击。偷灰鸦仍在第二轮打 9 点，两个首战的防守时机不同。
 
 ### 探路犬 · 猛扑
 
@@ -138,8 +140,8 @@
 
 正式运行数据在 `assets/config/gameplay/suit-enemies.json` 和 `suit-traits.json`。工坊与主游戏共用 `assets/game/core/content/EncounterPatterns.ts`。数值与能力规则在 `SuitEnemies.ts` 加载，阵容和成长在 `systems/EnemyTurn.ts` 应用，意图与执行分别由 `queries/EncounterPlan.ts`、`queries/EncounterQueries.ts`、`systems/EncounterEngine.ts` 处理。自损、胜负和奖励沿用 `CombatRules.ts` 与 `SuitBattleFlow.ts` 的正式结算入口。
 
-双怪组合由 `formations` 按有序成员编号关联。旧战斗的兼容记录 `previous-encounters.json` 只读。可识别的旧存档在本场结束后切换新规则。存档适配在 `RunSaveCodec.ts`、`EncounterValidation.ts` 和 `BattleSaveValidation.ts`。旧版工坊草稿不能用退役机制覆盖新版专属字段。使用说明见 `docs/card-editor-usage.md`。
+双怪组合由 `formations` 按有序成员编号关联。旧版进行中的 V2 战斗沿用开战时的行动。当旅程开始下一场，使用新版顺序。旧机制兼容数据见只读的 `previous-encounters.json`。工坊说明见 `docs/card-editor-usage.md`。
 
-本轮已写入工程并导出 Web Desktop，按用户要求未做装入后的测试。本文中的场次、时长、战损与过关记录均来自实装前的魔术师标准档试算。历史证据位于 `output/verification/open-combat/`。
+2026-12-28 这轮按用户要求未做测试或数值模拟。`output/verification/open-combat/` 只记录改版前的魔术师标准档，不能用来判断当前的实际时长与战损。
 
-对应验证见 `viking://~/resources/projects/the-end/docs/monster-balance-review-20261227.md`。
+历史记录见 `viking://~/resources/projects/the-end/docs/monster-balance-review-20261227.md`。

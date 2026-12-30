@@ -134,7 +134,7 @@ export class GamepadNavigation {
               ? 'campfire'
               : (ui.overlay ?? ui.campPage ?? h.game.phase);
         if (ui.overlay === 'bag' && ui.bagReader) {
-            root = root.getComponentInChildren(InventoryGrid)?.reader ?? root;
+            root = root.getComponent(InventoryGrid)?.reader ?? root;
             this.scope = 'reader';
         }
         if (this.scope === 'map' && h.game.extractionMap?.relicOffer) {
@@ -148,8 +148,6 @@ export class GamepadNavigation {
         else if (root === h.scene.screens.rewards) this.scope = 'rewards';
         else if (root === h.scene.screens.battle && ui.selectedCard) this.scope = 'target';
         else if (this.scope === 'camp-class' && ui.classRelicOpen) this.scope = 'relic';
-        if (this.scope === 'bag')
-            this.hideHint(root.getComponentInChildren(InventoryGrid)?.hint?.node);
         if (this.scope === 'rewards' && ui.rewardSelection < 0 && !h.game.battle?.cardChoice) {
             const reward = root.getComponentInChildren(RewardSelection);
             if (reward?.showingPointerHint) this.hideHint(reward.hint?.node);
@@ -175,7 +173,7 @@ export class GamepadNavigation {
         this.scroll = root
             .getComponentsInChildren(ScrollView)
             .find((s) => s.enabledInHierarchy && s.vertical && s.content);
-        const buttons = root.getComponentsInChildren(Button);
+        const buttons = h.compass.pickerButtons() ?? root.getComponentsInChildren(Button);
         if (this.scope === 'battle') {
             for (const card of h.game.battle?.hand ?? []) {
                 const node = h.hand?.getCard(card.id)?.node;
@@ -207,6 +205,7 @@ export class GamepadNavigation {
             for (const slot of root.getChildByName('BattleRelicBar')?.children ?? []) info(slot);
             for (const meter of ['PlayerVitals', 'EnemyVitals', 'EnemyVitals-1']) {
                 for (const item of root.getChildByName(meter)?.children ?? []) {
+                    if (item.getChildByName('ChipBalance')?.activeInHierarchy) continue;
                     if (item.name === 'ArmorShield' || item.name.startsWith('EffectSlot'))
                         info(item, meter + '/' + item.name);
                 }
@@ -230,7 +229,6 @@ export class GamepadNavigation {
             [
                 'restart',
                 'discard',
-                'reward-leave',
                 'suit',
                 'gate',
                 'rewards',
@@ -267,7 +265,10 @@ export class GamepadNavigation {
             case 'relic-chest':
                 return byId('relic-select');
             case 'rewards':
-                return list.find((t) => t.id.startsWith('reward-select-'));
+                return byId('victory-resume') ?? byId('victory-battle') ?? byId('victory-supply')
+                    ?? list.find((t) => t.id.startsWith('reward-select-'));
+            case 'failure':
+                return byId('defeat-kept') ?? byId('defeat-lost') ?? byId('defeat-inspect-0') ?? byId('defeat-back') ?? byId('defeat-camp');
             case 'battle': {
                 const hand = list.filter((t) => t.id === 'card-select');
                 return hand[Math.min(this.handIndex, hand.length - 1)] ?? byId('end-turn');
@@ -285,7 +286,6 @@ export class GamepadNavigation {
                         t.cell && h.game.supplySlots[t.cell.zone][t.cell.slot]?.id === this.moving
                 );
             case 'restart':
-            case 'reward-leave':
             case 'discard':
                 return byId('modal-cancel') ?? byId('modal-close');
             default:
@@ -394,7 +394,7 @@ export class GamepadNavigation {
                 drop: { zone: t.cell.zone, slot: t.cell.slot },
             });
         } else if (t.id === 'card-select') {
-            dispatchAction(t.node, { id: t.id, payload: t.payload! });
+            dispatchAction(t.node, { id: 'card-confirm', payload: t.payload! });
         } else {
             if (isRoute(t) && this.map?.revealDestination(t.node)) return;
             const button = t.node.getComponent(Button);
@@ -427,9 +427,12 @@ export class GamepadNavigation {
         else if (h.campfire.blocked) h.campfire.cancel();
         else if (this.map?.showingLegend) this.map.toggleLegend();
         else if (h.ui.overlay) send('modal-close');
+        else if (this.scope === 'failure') send('defeat-back');
         else if (h.ui.campPage) send('camp-back');
         else if (h.ui.selectedGateEdgeId) send('gate-cancel');
         else if (h.ui.selectedCard) send('card-cancel');
+        else if (this.scope === 'rewards' && this.targets.some(t => t.id.startsWith('victory-')))
+            send(h.ui.rewardCollapsed ? 'victory-resume' : h.ui.rewardPicker ? 'victory-back' : 'victory-hide');
         else if (this.scope === 'battle' || this.scope === 'map' || this.scope === 'rewards')
             this.setFocus(this.initial());
     }

@@ -1,0 +1,19 @@
+{
+    "title": "回合交替",
+    "driver": "turnBannerReview",
+    "defaultMode": "B",
+    "seed": 17, "enemy": "s04", "partner": "s05",
+    "fps": 60, "width": 1440, "height": 900, "trigger": 20, "frames": 188,
+    "crop": [392, 53, 656, 178],
+    "position": 145, "fontSize": 42, "tracking": 8, "numberSize": 22,
+    "sides": {
+        "enemy": { "title":"敌方回合","ink":"#e2edfb","line":"#b0bdcc","core":"#eff7ff","in":0.115,"hold":0.32,"out":0.18 },
+        "player": { "title":"玩家回合","ink":"#fff0ce","line":"#c29965","core":"#ffeecc","in":0.14,"hold":0.43,"out":0.21 }
+    },
+    "options": {
+        "base": {"name":"原版","note":"保留当前画面，无回合提示"},
+        "A": {"name":"纯文字","note":"字距舒展，淡入淡出"},
+        "B": {"name":"细线题签","note":"两侧细线从字旁铺开","reach":103,"gap":21},
+        "C": {"name":"帷幕暗影","note":"横向墨色衬底，边缘渐隐","tint":"#080f1a","strength":0.78,"width":528}
+    }
+}

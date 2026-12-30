@@ -48,7 +48,7 @@ export class PanelDesignReview extends Component {
                 this.selected === 1
                     ? '这是组件操作示例。\n\n确认会增加演示计数；取消或关闭不会执行确认。'
                     : paragraphs.join('\n\n'),
-                this.selected === 1 ? '请确认后再继续' : 'THE END  /  FIELD NOTES'
+                this.selected === 1 ? '请确认后再继续' : 'Loop Maze  /  FIELD NOTES'
             );
             this.refresh();
         } else if (id === 'toggle-width') {

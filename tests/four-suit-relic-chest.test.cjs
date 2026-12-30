@@ -257,6 +257,51 @@ test('warrior and magician both apply opening relics once, keeping the carried w
         assert.ok(watch(found));
     }
 });
+test('salvage grants supplies without a combat choice for both professions at zero percent', () => {
+    for (const profession of ['warrior', 'magician']) {
+        for (const role of ['unknown', 'chest']) {
+            const g = start(profession);
+            const { id } = beside(g, role);
+            const before = g.supplies;
+            ok(g.enterNode(id));
+            assert.ok(g.supplies > before);
+            assert.equal(g.phase, 'rewards');
+            assert.ok(g.rewards.cards.length);
+            assert.ok(g.rewards.cards.every(kind => g.content.cards[kind].role === 'supply'));
+            assert.equal(g.rewards.nextCards, undefined);
+            ok(g.discover(g.rewards.cards[0]));
+            assert.equal(g.phase, 'map');
+        }
+    }
+});
+test('salvage chance rolls once per node and keeps the configured combat choice count', () => {
+    const file = require.resolve('../assets/config/gameplay/rewards.json');
+    const rewards = structuredClone(require(file));
+    const loadTable = require('../tools/load-ts.cjs').createLoader(new Map([[file, rewards]]));
+    const moduleAt = name => loadTable(path.join(__dirname, '../assets/game/core', name + '.ts'));
+    moduleAt('content/ContentRegistry').installGameContent(
+        require('../assets/resources/data/cards.json'), require('../assets/resources/data/enemies.json')
+    );
+    const { SurvivalGame: Game } = moduleAt('SurvivalGame');
+    const scenario = moduleAt('content/GameScenario').FOUR_SUIT_SCENARIO;
+    for (const [chance, roll, expected] of [[0, 1, 0], [37, 37, 3], [37, 38, 0], [100, 100, 3]]) {
+        rewards.fieldBattlePercent = chance;
+        const g = new Game(35, scenario);
+        ok(g.start('standard', undefined, 'magician'));
+        const { id } = beside(g, 'unknown');
+        let rolls = 0;
+        const int = g.random.int.bind(g.random);
+        g.random.int = (min, max) => {
+            if (min !== 1 || max !== 100) return int(min, max);
+            rolls++;
+            return roll;
+        };
+        ok(g.enterNode(id));
+        assert.equal(rolls, chance === 37 ? 1 : 0);
+        assert.equal(g.rewards.nextCards?.length ?? 0, expected);
+        assert.ok(g.rewards.nextCards?.every(kind => g.content.cards[kind].role !== 'supply') ?? true);
+    }
+});
 test('survey previews match salvage bonus and never reveal sealed or collected loot', () => {
     for (const role of ['unknown', 'chest']) {
         const g = held(start('warrior', 'survey_map'), { salvage_magnet: 1 });

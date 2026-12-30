@@ -1,4 +1,5 @@
-import { isSuitEnemy, SUIT_ENEMIES, SUIT_TRAITS, type SuitAttack } from '../content/SuitEnemies';
+import { isSuitEnemy, MONSTER_BOOK, SUIT_ENEMIES, SUIT_TRAITS, type SuitAttack } from '../content/SuitEnemies';
+import { monsterMoveName, monsterOrderNotes } from '../content/EncounterReadout';
 import { PREVIOUS_ENEMIES, PREVIOUS_TRAITS as traits } from '../content/PreviousEncounters';
 import type { EnemyView } from '../state/EnemyState';
 import type { Battle, CombatCard } from '../RulesTypes';
@@ -10,6 +11,7 @@ import { phrases } from '../content/GameText';
 import {
     actionIndex,
     monsterTurn,
+    monsterView,
     blockedSquares,
     encounterStrikes,
     guardLoss,
@@ -109,7 +111,9 @@ export function encounterOpportunity(enemy: EnemyView): string {
             : s.kind === 'e04'
               ? say('cueEdge', n)
               : turn.offered && s.cue?.index === 1
-                ? say(s.cue.firstAttack ? 'cueOther' : 'cueAttack', n)
+                ? s.cue.firstAttack
+                    ? say('cueOther', n)
+                    : say('cueAttack', n)
                 : say('cueWhite', n);
     return turn.warning ? say('cueNext', text) : text;
 }
@@ -121,12 +125,21 @@ export function encounterActionNotes(enemy: EnemyView): string[] {
     if (state.version === 2) {
         const turn = monsterTurn(enemy, state),
             definition = SUIT_ENEMIES[state.kind];
-        const move = definition.moves[turn.action];
+        const move = monsterMoveName(state.kind, definition.moves, turn.action, turn.step, state.plan, say);
         parts.push(definition.tier === 'boss' ? say('bossMove', turn.phase, move) : move);
         if (turn.nextArmor) parts.push(say('chargeArmor', turn.nextArmor));
         else if (enemy.armor) parts.push(say('looseArmor'));
         if (turn.recoil) parts.push(say('selfWound', Math.min(turn.recoil, enemy.hp)));
         if (turn.exposed) parts.push(say('openNext'));
+        if (state.plan) {
+            if (turn.pawn && !turn.knockdown) parts.push(say(turn.relief ? 'whitePawn' : 'pawnIncoming'));
+            parts.push(...monsterOrderNotes(monsterView(enemy, state), turn, definition.moves,
+                MONSTER_BOOK, say));
+            const length = definition.moves.length;
+            const next = monsterMoveName(state.kind, definition.moves, turn.nextAction,
+                (turn.step + 1) % length, turn.nextPlan, say);
+            parts.push(say('nextMove', next));
+        }
         return parts;
     }
     const shave = guardLoss(state),
@@ -174,17 +187,21 @@ export function encounterProgress(enemy: EnemyView): string {
         if (s.group && !s.companionAlive) return say('allyFallen');
         switch (s.kind) {
             case 'e03':
-                if (turn.step === 1 && enemy.armor) return say('chainReady', enemy.armor);
+                if (turn.action === 1 && enemy.armor) return say('chainReady', enemy.armor);
                 break;
             case 'e07':
                 return say('heatLevel', turn.counter);
             case 'e11':
                 return say('boneLeft', turn.counter);
             case 'e14':
-                return say('nextMove', moves[turn.counter]);
+                if (!s.plan) return say('nextMove', moves[turn.nextAction]);
+                break;
             case 'b01':
-                if (turn.step === 2)
-                    return enemy.armor ? say('gateLeft', enemy.armor) : say('gateOpen');
+                if (turn.gate) {
+                    if (!enemy.armor) return say('gateOpen');
+                    const left = say('gateLeft', enemy.armor + '/' + turn.gate.capacity);
+                    return left + ' · ' + say('gateRock', turn.gate.damage);
+                }
                 break;
             case 'b12':
                 if (turn.knockdown) return say('pawnCleared');
@@ -194,7 +211,8 @@ export function encounterProgress(enemy: EnemyView): string {
                     SUIT_TRAITS.b12.step - ((enemy.maxHp - enemy.hp) % SUIT_TRAITS.b12.step)
                 );
         }
-        return say('nextMove', moves[(turn.action + 1) % moves.length]);
+        if (s.plan) return '';
+        return say('nextMove', moves[turn.nextAction]);
     }
     const step = actionIndex(s);
     switch (s.kind) {

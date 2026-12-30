@@ -19,6 +19,7 @@ import {
 } from './forms.js';
 
 const titles = {
+    SuitCombat: '魔术师卡牌机制',
     CardText: '卡牌数值说明',
     WorldText: '营地效果条件',
     GameSession: '新局与继续',
@@ -47,7 +48,7 @@ const titles = {
     CardReader: '卡牌详情',
     CardViewModel: '卡面与词条',
     HandPresentation: '手牌提示',
-    InventoryGrid: '行囊筛选',
+    InventoryGrid: '牌组筛选与排序',
     InventoryRowPresentation: '出战牌组',
     InventoryViewModel: '安全箱提示',
     RewardChoice: '领取按钮',
@@ -66,6 +67,10 @@ const titles = {
     CampViewModel: '任务状态',
     CampWarehouse: '营地仓库',
     EnemyIntent: '敌人意图',
+    TurnBanner: '回合交替',
+    Victory: '战后奖励',
+    Defeat: '战败结算',
+    CardBrowserPage: '全屏看牌',
     BattleVitals: '生命、护盾与状态',
     EntrySelection: '出发选项',
     PopupPresenter: '帮助与确认',

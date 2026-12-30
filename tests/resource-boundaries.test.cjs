@@ -34,18 +34,20 @@ test('configuration is read only by its owning layers', () => {
     }
 });
 
-test('repainting a card preserves shipped saves, camp inheritance and new expeditions', () => {
+test('repainting preserves current saves while the live slot removes old campaign progress', () => {
     const a = gameWith();
     const b = gameWith(c => Object.assign(c, { color: '#123456', art: 'attack', artKey: 'attack' }));
     const changed = gameWith(c => c.cost++);
     assert.deepEqual(b.codec.decode(original), a.codec.decode(original));
     assert.throws(() => changed.codec.decode(original), /配置已改变/);
     const memory = new Map([['the-end.run.v1', original]]);
-    const inherited = new b.FourSuitSaves({
+    const fresh = new b.FourSuitSaves({
         getItem: k => memory.get(k) ?? null, setItem: (k,v) => memory.set(k,v),
+        removeItem: k => memory.delete(k),
     }).load();
-    assert.equal(inherited.state.scenarioVersion, b.FOUR_SUIT_SCENARIO.version);
-    assert.equal(memory.get('the-end.run.v1'), original);
+    assert.equal(fresh.state, null);
+    assert.equal(fresh.warning, '');
+    assert.equal(memory.has('the-end.run.v1'), false);
     for (const archived of [true,false]) {
         const a = gameWith(null,archived);
         const b = gameWith(c => Object.assign(c, { color: '#123456', art: 'attack', artKey: 'attack' }),archived);
@@ -80,7 +82,8 @@ test('dynamic audit catches a missing startup dependency even when its meta is a
     ].map(name => 'assets/resources/' + name));
     const failures = [];
     const indexed = { has: f => !hidden.has(f.replace(/\.meta$/, '')) && fs.existsSync(path.join(root, f)) };
-    checkDynamicAssets({ read, indexed, illustrations, fail: message => failures.push(message) });
+    const magicianTiles = createGameLoader()(path.resolve(root,'assets/game/presentation/ui/MagicianReadoutModel.ts')).tiles;
+    checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail: message => failures.push(message) });
     assert.deepEqual(new Set(failures.map(m => m.split(':')[0])), hidden);
 });
 

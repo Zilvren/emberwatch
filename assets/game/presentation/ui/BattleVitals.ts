@@ -1,21 +1,28 @@
-import { Graphics, Label, Node, Sprite, UITransform, Vec2 } from 'cc';
+import { Button, Graphics, Label, Node, Sprite, UITransform, Vec2 } from 'cc';
 import hud from '../../../config/presentation/battle-hud.json';
 import { applySerifFont } from '../cards/CardFaceAssets';
 import { ShapeGraphic } from '../primitives/ShapeGraphic';
 import { inkColor, pigment } from '../Palette';
 import { applyBattleFrame, battleLayer } from './BattleHudArt';
+import { applyWagerBadge } from './MagicianArt';
 import {
     vitalExplanation,
     vitalSlots,
+    statusPositions,
+    earnedChips,
+    lostWagerTile,
     type BattleVitalsView,
     type VitalEffect,
     type VitalIcon,
 } from './BattleVitalModel';
 import { UIProgress } from './UIProgress';
 import { VitalImpact } from '../effects/VitalImpact';
+import { GuardAssembly } from '../effects/GuardAssembly';
+import { HealingFeedback } from '../effects/HealingFeedback';
 import { StatusStrip, type StatusSlot } from '../effects/StatusStrip';
 import type { VitalHit } from '../effects/VitalTimeline';
 import { UIValue } from './UIValue';
+import { ButtonAction } from './ButtonAction';
 
 const style = pigment.BattleControls;
 const layout = hud.vitals;
@@ -95,13 +102,15 @@ export class BattleStatusHint {
         this.panel.active = false;
     }
 
+    get interactive(): boolean { return this.enabled; }
+
     bind(node: Node, player: boolean, read: () => VitalEffect | undefined): void {
         const hide = () => {
             if (this.owner === node) this.refresh(this.enabled);
         };
         const show = () => {
             const effect = read();
-            if (!effect?.amount || !this.enabled || !node.activeInHierarchy) return;
+            if ((!effect?.amount && !effect?.wagerHint) || !this.enabled || !node.activeInHierarchy) return;
             this.owner = node;
             this.show(node, player, effect);
         };
@@ -114,10 +123,14 @@ export class BattleStatusHint {
     }
 
     private show(anchor: Node, player: boolean, effect: VitalEffect): void {
-        const { title, body } = vitalExplanation(effect, player);
+        const details = vitalExplanation(effect, player);
+        if (!details) return;
+        const { title, body } = details;
         this.title.string = title;
         this.body.string = body;
-        const half = body.length > 15 ? 53 : 41;
+        const extra = Math.max(0, body.split('\n').length - 2) * this.body.lineHeight;
+        this.body.node.getComponent(UITransform)!.height = 51 + extra;
+        const half = (body.length > 15 ? 53 : 41) + extra / 2;
         const transform = this.screen.getComponent(UITransform)!;
         const at = transform.convertToNodeSpaceAR(anchor.worldPosition);
         const zoom = this.screen.getChildByName('EnemyVitals')!.scale.x;
@@ -162,9 +175,12 @@ export class BattleVitals {
     private readonly defense: StatusSlot;
     private readonly warning?: Label;
     private readonly badges: StatusSlot[] = [];
+    private wagerHit?: Node;
     private state?: BattleVitalsView;
     private deferred?: BattleVitalsView;
     private readonly motion: VitalImpact;
+    private readonly guard?: GuardAssembly;
+    private readonly healing?: HealingFeedback;
     private readonly statuses: StatusStrip;
 
     constructor(
@@ -222,6 +238,10 @@ export class BattleVitals {
         );
         amount.node.setPosition(0, player ? -0.5 : -1);
         this.defense = { root: shield, sprite: crest, amount };
+        if (player) {
+            this.guard = new GuardAssembly(crest, amount);
+            this.healing = new HealingFeedback(fill, this.current);
+        }
         this.motion = new VitalImpact(root);
         this.statuses = new StatusStrip(root);
         hint.bind(shield, player, () => this.state?.defense);
@@ -243,11 +263,39 @@ export class BattleVitals {
         return slot;
     }
 
+    /** Status slots are reused. Move a single invisible hit area with the chip icon
+     * and its digits, never with the adjacent ticket or another buff. */
+    private bindWager(slot: StatusSlot, cells: number): void {
+        if (!this.wagerHit) {
+            const hit = this.wagerHit = part(slot.root, 'ChipBalance', 48, 36);
+            hit.addComponent(Button).transition = Button.Transition.NONE;
+            const action = hit.addComponent(ButtonAction);
+            action.actionId = 'wager';
+            hit.on(Button.EventType.CLICK, () => {
+                if (this.hint.interactive && hit.activeInHierarchy) action.activate();
+            });
+            this.hint.bind(hit, true, () => this.state?.effects.find(e => e.icon === 'chips'));
+        }
+        const hit = this.wagerHit;
+        if (hit.parent !== slot.root) hit.parent = slot.root;
+        const gap = layout.statusGap;
+        hit.getComponent(UITransform)!.setContentSize(gap * cells, layout.statusRowGap);
+        hit.setPosition((cells - 1) * gap / 2, 0);
+        hit.active = true;
+    }
+
+    overChipBalance(point: Vec2): boolean {
+        return !!this.wagerHit?.activeInHierarchy &&
+            this.wagerHit.getComponent(UITransform)!.getBoundingBoxToWorld().contains(point);
+    }
+
     get awaitingContact(): boolean { return !!this.deferred; }
     hold(): void { this.deferred = this.state; }
     resetOffset(): void { this.motion.resetOffset(); }
     tick(dt: number): void {
         this.motion.update(dt);
+        this.guard?.tick(dt);
+        this.healing?.tick(dt);
         this.statuses.tick(dt);
     }
     triggerStatus(icon: VitalIcon): void { this.statuses.trigger(icon); }
@@ -255,6 +303,8 @@ export class BattleVitals {
         const final = this.deferred;
         this.deferred = undefined;
         this.motion.clear();
+        this.guard?.clear();
+        this.healing?.reset();
         if (final) this.paint(final, true);
         this.statuses.clear();
     }
@@ -262,7 +312,7 @@ export class BattleVitals {
         const before = this.state, after = this.deferred ?? before;
         if (!before || !after) return;
         if (hit.index === hit.count - 1) this.deferred = undefined;
-        this.paint({ ...after, hp: hit.hp, defense: { ...after.defense, amount: hit.guard } }, reduced);
+        this.paint({ ...after, hp: hit.hp, defense: { ...after.defense, amount: hit.guard } }, reduced, hit.absorbed);
         if (!reduced) this.motion.hit(before.hp, before.max, hit);
     }
     dismissDefeated(): void {
@@ -279,7 +329,10 @@ export class BattleVitals {
         }
         this.paint(state, instant);
     }
-    private paint(state: BattleVitalsView, instant = false): void {
+    private paint(state: BattleVitalsView, instant = false, absorbed = 0): void {
+        const previousGuard = this.state?.defense.amount;
+        const lostTile = lostWagerTile(this.state, state);
+        const income = this.player ? earnedChips(this.state, state) : 0;
         this.state = state;
         const { hp, max, effects, defense } = state;
         this.progress.setRatio(hp / max);
@@ -289,6 +342,7 @@ export class BattleVitals {
             : layout.barWidth / 2 - 2 - maxWidth;
         this.current.node.setPosition(start - 36, 16);
         this.current.string = String(hp);
+        this.healing?.render(hp, max, instant);
         this.maximum.node.setPosition(start + 32.8, 15.1);
         this.maximum.string = '/\u2009' + max;
         if (this.name) {
@@ -296,24 +350,35 @@ export class BattleVitals {
         }
         this.defense.root.active = defense.amount > 0;
         this.defense.amount.string = String(defense.amount);
-        const { first, step, scale } = vitalSlots(effects.length);
-        this.statuses.arrange(effects, first, step, instant || hp === 0);
+        this.guard?.change(previousGuard, defense.amount, absorbed, instant || hp === 0);
+        const positions = this.player ? statusPositions(effects) : undefined;
+        const { first, step, scale } = vitalSlots(positions ? 1 : effects.length);
+        while (this.badges.length < effects.length) this.createSlot(this.badges.length);
+        this.statuses.arrange(effects, first, step, instant || hp === 0, positions, { lostTile, income });
+        if (this.wagerHit && !effects.some(effect => effect.icon === 'chips' && effect.amount > 0))
+            this.wagerHit.active = false;
         effects.forEach((effect, index) => {
-            const slot = this.badges[index] ?? this.createSlot(index);
+            const slot = this.badges[index];
+            const pos = positions?.[index];
             slot.root.active = true;
             slot.root.setScale(scale, scale, 1);
             slot.root
                 .getComponent(UITransform)!
                 .setContentSize(Math.min(44, step) / scale, 36 / scale);
-            slot.root.setPosition(first + index * step, -layout.statusOffset);
-            applyBattleFrame(slot.sprite, effect.icon);
+            slot.root.setPosition(pos?.x ?? first + index * step, pos?.y ?? -layout.statusOffset);
+            if (effect.icon === 'chips' || effect.icon === 'stake') applyWagerBadge(slot.sprite, effect.tile!);
+            else applyBattleFrame(slot.sprite, effect.icon);
             slot.sprite.node.setScale(1.01, 1.01, 1);
+            slot.amount.node.getComponent(UITransform)!.width = pos?.width === 2 ? 56 : 28;
             slot.amount.fontSize = effect.amount > 9 ? 16 : 18;
             slot.amount.string = String(effect.amount);
+            if (this.player && effect.icon === 'chips' && effect.amount > 0)
+                this.bindWager(slot, pos?.width ?? 1);
         });
         for (let i = effects.length; i < this.badges.length; i++)
             this.badges[i].root.active = false;
         this.statuses.draw();
-        this.warning?.node.setPosition(0, -layout.statusOffset - (effects.length ? 33 : 0));
+        const bottom = positions?.[effects.length - 1]?.y ?? -layout.statusOffset;
+        this.warning?.node.setPosition(0, bottom - (effects.length ? 33 : 0));
     }
 }

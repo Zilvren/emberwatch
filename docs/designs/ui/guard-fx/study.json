@@ -1,0 +1,45 @@
+{
+    "seed": 17,
+    "enemy": "b07",
+    "card": "suit_b2",
+    "fps": 60,
+    "width": 2880,
+    "height": 1800,
+    "first": 24,
+    "spacing": 52,
+    "waitTurn": 26,
+    "frames": 424,
+    "modes": {
+        "base": { "name": "现行版", "hint": "保留原有盾标和数字，作为对照。" },
+        "A": {
+            "name": "聚合",
+            "hint": "四道短光从盾角向内收拢，汇合时盾沿亮起。",
+            "duration": 0.375,
+            "arrival": 0.173,
+            "reach": 41
+        },
+        "B": {
+            "name": "锻成",
+            "hint": "三片盾面首次合拢，继续叠加时两侧向内扣紧。",
+            "duration": 0.38,
+            "arrival": 0.153,
+            "reach": 10.5,
+            "clasp": 5.8
+        },
+        "C": {
+            "name": "掠光",
+            "hint": "盾形保持稳定，一道斜向银光掠过盾面，在上沿收尖。",
+            "duration": 0.37,
+            "arrival": 0.19,
+            "reach": 23
+        }
+    },
+    "shared": {
+        "press": 0.17,
+        "number": 0.21,
+        "silver": "#e1f4ff",
+        "ivory": "#fff4d7",
+        "light": "#fffcee",
+        "cool": "#91c3df"
+    }
+}

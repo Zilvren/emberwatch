@@ -200,6 +200,7 @@ module.exports = async function checkAudio(page, url, controls) {
         'Music stopped or restarted at the loop boundary'
     );
     for (let i = 0; i < 24 && (await state()).phase === 'battle'; i++) await click('end-turn');
+    if((await state()).phase==='failure')await click('defeat-camp');
     assert(
         (await state()).phase === 'shelter' && !(await snapshotAudio()).playing.length,
         'Battle music leaked into the camp after defeat'

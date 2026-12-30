@@ -75,6 +75,47 @@ async function run() {
                 .evaluateAll((rows) => rows.map((r) => r.value)),
             ['magician', 'warrior', 'shared']
         );
+        await open('59');
+        await tab('suitTab', 'numbers');
+        const ruleSize = page.locator('#inspector-content [data-bind$=".ruleFontSize"]');
+        const plusSize = page.locator('#inspector-content [data-bind$=".upRuleFontSize"]');
+        const actualSize = () => page.locator('#main-face .printed-rule').getAttribute('data-rule-size');
+        await ruleSize.selectOption('10.5');
+        await plusSize.selectOption('');
+        await tab('suitPrint', 'plus');
+        assert.equal(await actualSize(), '10.5');
+        await tab('suitTab', 'copy');
+        await plusSize.selectOption('12');
+        assert.equal(await actualSize(), '12');
+        await tab('suitPrint', 'base');
+        assert.equal(await actualSize(), '10.5');
+        await tab('suitTab', 'numbers');
+        assert.equal(await page.locator('[data-bind$=".dualOdds"],[data-bind$=".odds"]').count(), 0);
+        const stake = page.locator('[data-bind$=".chips.1"]');
+        assert.match(await stake.locator('xpath=ancestor::div[contains(@class,"suit-stat")]').innerText(), /获得筹码/);
+        await stake.fill('3');
+        await stake.blur();
+        for (const side of ['plus', 'base']) {
+            await tab('suitPrint', side);
+            const face = page.locator('#main-face .face');
+            assert.match(await face.getAttribute('title'), /点击状态栏的筹码/);
+            const ink = await face.locator('.printed-rule').innerText();
+            const amount = side === 'plus' ? 3 : read('four-suit-cards').find(c => c.code === '59').chips[0];
+            assert.ok(ink.includes('获得' + amount + '枚筹码'));
+            assert.doesNotMatch(ink, /押注|倍本金|押[12]种/);
+        }
+        await open('60');
+        await tab('suitTab', 'numbers');
+        const wagerBonus = page.locator('[data-bind$=".returnBonusPercent.1"]');
+        assert.equal(await page.locator('[data-bind$=".odds"]').count(), 0);
+        await wagerBonus.fill('85');
+        await wagerBonus.blur();
+        await tab('suitPrint', 'plus');
+        assert.match(await page.locator('#main-face .printed-rule').innerText(), /返还的筹码增加85%/);
+        assert.match(await page.locator('#main-face .face').getAttribute('title'), /单押和双押/);
+        await shot('wager-bonus-draft');
+        await tab('suitPrint', 'base');
+        assert.match(await page.locator('#main-face .printed-rule').innerText(), /返还的筹码增加50%/);
         await open('19');
         await update('warrior');
         assert.equal(await template(), 'standard');
@@ -84,6 +125,8 @@ async function run() {
         await group('warrior');
         assert.ok((await members()).includes('19'));
         await open('heavy');
+        await tab('tab', 'basic');
+        await ruleSize.selectOption('11');
         await update('shared');
         await tab('profession', 'magician');
         assert.equal(await template(), 'die');
@@ -197,6 +240,14 @@ async function run() {
         for (const id of [shared, warrior])
             assert.equal(raw.cards.find((c) => c.id === id).suit, undefined);
         report.customSuits = samples;
+        assert.equal(read('four-suit-cards').find((c) => c.code === '59').dualOdds, undefined);
+        assert.equal(read('four-suit-cards').find((c) => c.code === '59').chips[1], 3);
+        const edited = read('four-suit-cards').find((c) => c.code === '59');
+        assert.equal(edited.ruleFontSize, 10.5);
+        assert.equal(edited.upRuleFontSize, 12);
+        assert.deepEqual(read('four-suit-cards').find(c => c.code === '60').returnBonusPercent, [50, 85]);
+        assert.equal(raw.cards.find((c) => c.id === 'heavy').ruleFontSize, undefined);
+        assert.equal(JSON.parse(disk()['classic-card-art.json']).heavy.ruleFontSize, 11);
         assert.equal(read('four-suit-cards').find((c) => c.code === '19').profession, 'warrior');
         for (const [id, p] of [
             [magician, 'magician'],
@@ -213,6 +264,10 @@ async function run() {
         await group('all');
         assert.equal((await members()).length, originalSize + 7);
         await group('magician');
+        await open('59');
+        await tab('suitTab', 'numbers');
+        assert.equal(await ruleSize.inputValue(), '10.5');
+        assert.equal(await plusSize.inputValue(), '12');
         for (const { id, suit } of samples) {
             await page.selectOption('[data-search="suitFilter"]', suit ?? 'neutral');
             const visible = await members();

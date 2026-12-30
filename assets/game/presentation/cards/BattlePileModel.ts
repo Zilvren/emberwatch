@@ -20,7 +20,7 @@ export function isCombatPile(value: string | null): value is CombatPile {
 }
 export interface PileEntry { kind: string; count: number; temporary: boolean; suit?: SuitFaceContext }
 export interface SupplyStack { kind: string; count: number; packedWeight: number }
-export const PILE_PAGE_SIZE = pageSizes.pile;
+export const PILE_COLUMNS = pageSizes.pile;
 
 export function combatPileCards(game: GameReadModel, pile: CombatPile): Readonly<CombatCard>[] {
     const battle = game.battle;

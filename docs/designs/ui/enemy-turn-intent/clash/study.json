@@ -1,0 +1,16 @@
+{
+    "title": "双剑交锋",
+    "defaultMode": "D1",
+    "clash": true,
+    "seed": 17, "enemy": "s04", "partner": "s05",
+    "fps": 60, "width": 1440, "height": 900, "trigger": 16, "frames": 157,
+    "crop": [796, 142, 604, 482], "returnTime": 0.135,
+    "detail": { "x": 1750, "y": 390, "width": 284, "height": 212, "first": 49, "frames": 30 },
+    "opening": 0.058, "swing": 0.074, "bind": 0.033, "rebound": 0.081,
+    "options": {
+        "base": { "name": "原版", "note": "原有的双剑与伤害数字", "caption": "静态意图" },
+        "D1": { "name": "轻碰", "caption": "小幅分剑", "note": "两把剑短促交锋，刃口闪一下", "openAngle": 1, "reach": 11.5, "lift": 1, "impact": 43, "kick": 5, "flash": 7, "sparks": [], "exit": 0.15 },
+        "D2": { "name": "交锋", "caption": "扬剑、交击、回弹", "note": "双剑拉开，命中时交锋，轻微回弹", "openAngle": -10, "reach": 13, "lift": 4, "impact": 47, "kick": 11, "flash": 13, "sparks": [113, 171, 63], "exit": 0.15 },
+        "D3": { "name": "重撞", "caption": "大幅回弹", "note": "更大的开合角度，碰撞后弹开再收回", "openAngle": -16, "reach": 13.5, "lift": 5, "impact": 52, "kick": 21, "flash": 17, "sparks": [113, 171, 63, 203, 18], "exit": 0.15 }
+    }
+}

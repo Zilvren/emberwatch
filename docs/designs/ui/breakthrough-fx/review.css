@@ -1,0 +1,368 @@
+* {
+    box-sizing: border-box;
+}
+:root {
+    color-scheme: dark;
+    --paper: #f4ead8;
+    --gold: #efca91;
+    --dim: #a6bbd0;
+    --line: #394959;
+    --serif: Cambria, 'Source Han Serif SC', SimSun, serif;
+    background: #0b1521;
+    color: var(--paper);
+    font:
+        15px/1.5 'Microsoft YaHei',
+        sans-serif;
+}
+body,
+h1,
+p {
+    margin: 0;
+}
+main {
+    width: min(95vw, 1284px, max(925px, calc((100svh - 296px) * 2.154)));
+    margin: 0 auto;
+    padding: 9px 0 18px;
+}
+button,
+a,
+input {
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+    border: 0;
+    text-decoration: none;
+    background: none;
+    touch-action: manipulation;
+    padding: 0;
+}
+button,
+a {
+    min-height: 30px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+}
+a:hover,
+button:hover,
+[aria-pressed='true'] {
+    color: var(--gold);
+}
+:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+header,
+header div,
+nav,
+.choices,
+.controls,
+.steps,
+article div,
+footer {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+header,
+.choices,
+.steps,
+article div,
+footer {
+    justify-content: space-between;
+}
+header {
+    min-height: 52px;
+    border-bottom: 1px solid #776345;
+}
+h1 {
+    font: 600 23px var(--serif);
+    white-space: nowrap;
+}
+h1 span {
+    font: 20px Georgia;
+    color: var(--gold);
+    letter-spacing: 0.17em;
+    display: inline-block;
+    border-right: 1px solid var(--line);
+    padding-right: 22px;
+    margin-right: 22px;
+}
+header div {
+    font-size: 14px;
+    color: var(--dim);
+}
+.choices {
+    padding: 5px 0 4px;
+}
+nav button {
+    color: var(--dim);
+    border-bottom: 2px solid transparent;
+}
+#views,
+#targets {
+    gap: clamp(12px, 2.2vw, 32px);
+}
+#views button,
+#targets button {
+    min-height: 36px;
+}
+#views button[aria-pressed='true'],
+#targets button[aria-pressed='true'] {
+    border-color: var(--gold);
+}
+#stage {
+    position: relative;
+    background: #09111c;
+    display: grid;
+    place-items: center;
+}
+#movie {
+    width: 100%;
+    aspect-ratio: 1.6;
+    max-height: max(330px, min(850px, calc(100svh - 295px)));
+    display: block;
+    object-fit: contain;
+    cursor: pointer;
+}
+#stage[data-view='grid'] #movie {
+    aspect-ratio: 1284 / 596;
+    max-height: none;
+}
+#wait {
+    position: absolute;
+    top: 44%;
+    color: var(--gold);
+}
+.controls {
+    background: #172737;
+    padding: 5px 17px;
+}
+#scrub {
+    flex: 1;
+    min-width: 40px;
+    accent-color: var(--gold);
+}
+#clock {
+    font:
+        16px Cambria,
+        serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
+}
+#rates {
+    gap: 17px;
+}
+.steps {
+    background: #101d2c;
+    padding: 3px 17px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+#note {
+    color: #d1deeb;
+    font-size: 13px;
+}
+#beats {
+    gap: clamp(8px, 2vw, 26px);
+}
+#beats button[aria-pressed='true'] {
+    border-color: var(--gold);
+}
+#variants {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 3vw, 42px);
+    padding: 16px 0 14px;
+}
+article {
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+}
+article.active {
+    border-top-color: var(--gold);
+}
+article button {
+    font: 600 18px var(--serif);
+}
+article button b {
+    font: normal 19px Cambria;
+    color: var(--gold);
+    margin-right: 11px;
+}
+article a {
+    color: var(--gold);
+    font-size: 14px;
+}
+article p {
+    font-size: 14px;
+    line-height: 1.64;
+    margin-top: 3px;
+    color: var(--dim);
+}
+footer {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+    color: #96aac2;
+    font-size: 13px;
+}
+@media (max-width: 1020px), (max-height: 750px) {
+    main {
+        width: 96vw;
+        padding-top: 1px;
+    }
+    header {
+        min-height: 42px;
+    }
+    h1 {
+        font-size: 20px;
+    }
+    h1 span {
+        font-size: 17px;
+    }
+    #views button,
+    #targets button {
+        min-height: 31px;
+    }
+    .choices {
+        padding: 1px 0 3px;
+        font-size: 14px;
+    }
+    .controls,
+    .steps {
+        padding: 2px 12px;
+        gap: 13px;
+        font-size: 14px;
+    }
+    #beats {
+        gap: 14px;
+    }
+    #note {
+        font-size: 12px;
+    }
+    #variants {
+        gap: 20px;
+        padding: 10px 0;
+    }
+    article div {
+        gap: 6px;
+    }
+    article button {
+        font-size: 16px;
+    }
+    article p,
+    article a {
+        font-size: 13px;
+    }
+}
+@media (max-height: 550px) and (min-width: 610px) {
+    header,
+    footer {
+        display: none;
+    }
+    main {
+        width: 96vw;
+    }
+    .steps,
+    .controls {
+        padding-block: 0;
+    }
+    #movie,
+    #stage[data-view='grid'] #movie {
+        max-height: calc(100svh - 104px);
+    }
+    #variants {
+        margin-top: 4px;
+    }
+}
+@media (max-width: 880px) {
+    .choices {
+        gap: 12px;
+    }
+    #views,
+    #targets {
+        gap: 13px;
+    }
+    #note {
+        font-size: 12px;
+    }
+    #beats {
+        gap: 11px;
+        font-size: 13px;
+    }
+    #variants {
+        gap: 18px;
+    }
+    article button b {
+        margin-right: 6px;
+    }
+    article div {
+        gap: 6px;
+    }
+}
+@media (max-width: 740px) {
+    h1 span,
+    header a:last-child,
+    footer span:last-child,
+    #note {
+        display: none;
+    }
+    .choices {
+        font-size: 13px;
+    }
+    .steps {
+        justify-content: center;
+    }
+    #views,
+    #targets {
+        gap: 10px;
+    }
+    #beats {
+        width: 100%;
+        justify-content: space-around;
+    }
+    #variants {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    article p {
+        margin-top: 0;
+    }
+    .controls {
+        font-size: 13px;
+        gap: 12px;
+    }
+}
+@media (max-width: 595px) {
+    .choices {
+        display: block;
+    }
+    #views,
+    #targets {
+        justify-content: space-around;
+    }
+    .controls {
+        flex-wrap: wrap;
+        gap: 4px 13px;
+    }
+    #scrub {
+        order: -1;
+        flex-basis: 100%;
+        margin-top: 7px;
+    }
+    #rates {
+        margin-left: auto;
+    }
+    header div {
+        font-size: 12px;
+        gap: 8px;
+    }
+    #beats {
+        gap: 7px;
+        overflow-x: auto;
+        justify-content: space-between;
+    }
+    #beats button {
+        font-size: 12px;
+    }
+}

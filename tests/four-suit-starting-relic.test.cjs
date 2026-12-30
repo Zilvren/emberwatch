@@ -80,6 +80,70 @@ test('turn results and save restoration do not depend on a presentation clock', 
     }
 });
 
+test('a legacy empty wager wheel resumes on its saved face without replaying the roll or bet', () => {
+    const game = new SurvivalGame(17, FOUR_SUIT_SCENARIO);
+    ok(game.start('standard'));
+    ok(game.startPreviewEncounter('s01'));
+    const save = game.exportState();
+    const s = save.battle.suit;
+    Object.assign(s, { gamble: true, lit: [], powers: ['suit_67'], pot: 9, wagerSerial: 1,
+        ticket: { id: 1, colors: ['♠'], entries: [{kind: 'manual', amount: 3}], riders: [], rescues: 0 } });
+    const restored = SurvivalGame.fromState(save).exportState();
+    assert.deepEqual(s.lit, []);
+    const expected = structuredClone(save);
+    expected.battle.suit.lit = [s.face];
+    assert.deepEqual(restored,expected);
+    assert.deepEqual(SurvivalGame.fromState(restored).exportState(),restored);
+    s.gamble = false;
+    assert.throws(()=>SurvivalGame.fromState(save));
+});
+
+test('an old 封盘 choice survives save and restore, then expires without another grant', () => {
+    const g = new SurvivalGame(17, FOUR_SUIT_SCENARIO);
+    ok(g.start('standard'));
+    ok(g.startPreviewEncounter('s01'));
+    const before = g.exportState();
+    before.battle.suit.nextExtra = 1;
+    const restored = SurvivalGame.fromState(before);
+    ok(restored.endTurn());
+    const offered = restored.battle.suit.choice;
+    assert.equal(offered.options.length, 3);
+    assert.equal(restored.battle.suit.nextExtra, 0);
+    const resumed = SurvivalGame.fromState(restored.exportState());
+    const selected = offered.options[0].id;
+    ok(resumed.resolveCombatChoice(selected));
+    assert.deepEqual(resumed.battle.suit.turn.extra, [selected]);
+    ok(resumed.endTurn());
+    assert.deepEqual(resumed.battle.suit.turn.extra, []);
+    assert.ok(!resumed.battle.suit.choice);
+});
+
+test('wager powers apply immediately, serialize once and keep all active suit state', () => {
+    const game = new SurvivalGame(17, FOUR_SUIT_SCENARIO);
+    ok(game.start('standard'));
+    game.cards[0].kind='suit_67';
+    ok(game.startPreviewEncounter('s01'));
+    const {hand,draw,suit:s}=game.battle;
+    const i=draw.findIndex(c=>c.kind==='suit_67');
+    if(i>=0)[hand[0],draw[i]]=[draw[i],hand[0]];
+    s.lit=[...SUITS];
+    s.turn.credit=2;
+    s.turn.wheels=['suit_54'];
+    s.turn.extra=[SUITS.find(suit=>suit!==s.face)];
+    ok(game.play(hand.find(c=>c.kind==='suit_67').id));
+    assert.equal(s.choice,undefined);
+    assert.deepEqual(s.powers,['suit_67']);
+    const restored=SurvivalGame.fromState(game.exportState());
+    assert.equal(restored.resolveCombatChoice('enter').ok,false);
+    const resumed=SurvivalGame.fromState(restored.exportState()).battle.suit;
+    assert.equal(resumed.gamble,true);
+    assert.deepEqual(resumed.powers,['suit_67']);
+    assert.deepEqual(resumed.lit,SUITS);
+    assert.equal(resumed.turn.credit,2);
+    assert.deepEqual(resumed.turn.extra,s.turn.extra);
+    assert.deepEqual(resumed.turn.wheels,s.turn.wheels);
+});
+
 test('the four-suit profession owns its die from creation and after loading or restarting a save', () => {
     const game = new SurvivalGame(17, FOUR_SUIT_SCENARIO);
     assert.deepEqual(ids(game), ['four_suit_die']);

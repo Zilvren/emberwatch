@@ -6,6 +6,7 @@ const { once } = require('node:events');
 const { chromium, devices } = require('playwright');
 const { createEditorServer } = require('../card-editor-server.cjs');
 const { servePreview } = require('../serve-preview.cjs');
+const { useHandCard } = require('./hand-gesture.cjs');
 const root = path.resolve(__dirname, '../..');
 const dir = path.resolve(
     root,
@@ -194,13 +195,14 @@ async function inspect(browser, base, mobile) {
                     const b = __survivalGame.exportState().battle;
                     const item = b.hand.find((c) => c.kind === 'suit_b1') || b.hand[0];
                     const pt = d.hand.getCard(item.id).titleLabel.node.worldPosition;
-                    return [pt.x, 900 - pt.y];
+                    return [pt.x, 900 - pt.y, item.id];
                 });
             for (let n = 1; n <= 3; n++) {
-                await p.mouse.move(...(await point()));
+                const [startX, startY] = await point();
+                await p.mouse.move(startX, startY);
                 await p.waitForTimeout(450);
-                const [x, y] = await point();
-                await p.mouse.click(x, y - 18);
+                const [x, y, id] = await point();
+                await useHandCard(p, id, x, y - 18);
                 await idle();
                 if (await p.evaluate(() => !!__emberUI.snapshot().selectedCard))
                     await click('enemy-target');

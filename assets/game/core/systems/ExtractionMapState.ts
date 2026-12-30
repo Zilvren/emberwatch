@@ -138,6 +138,8 @@ export function moveToNode(progress: ExtractionMapProgress, targetNodeId: string
 
     const wasCleared = isNodeCleared(progress, targetNodeId);
 
+    // A rejected move, inspecting the map or opening a gate must not discard the offer.
+    delete progress.deferredRewards;
     progress.currentNodeId = targetNodeId;
     if (!isNodeExplored(progress, targetNodeId)) progress.exploredNodeIds.push(targetNodeId);
 

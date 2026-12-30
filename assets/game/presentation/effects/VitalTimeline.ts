@@ -1,6 +1,8 @@
 import type motion from '../../../config/presentation/motion.json';
 import type { CombatEvent, StrikeModifier } from '../../core/state/CombatEvents';
 import type { CardKind } from '../../core/content/CardTypes';
+import type { DoubleCut } from './BreakthroughMotion';
+import { seriesSpacing, type StrikeSeries } from './StrikeSeries';
 
 export type VitalTiming = typeof motion.vitals;
 export const HERO = -1;
@@ -19,10 +21,53 @@ export interface VitalHit {
     at: number;
     uses?: StatusUse[];
     sourceCardKind?: CardKind;
+    doubleCut?: DoubleCut;
+    series?: StrikeSeries;
+}
+
+interface StrikeTiming {
+    matches: (kind: CardKind) => boolean;
+    gap: number;
+    seriesGap?: number;
+    strokes?: (kind: CardKind) => number;
+}
+
+// Build a visual series from contiguous contacts of the same attack on this target only.
+// A warrior attack with a single aggregate event keeps one number and one meter transition.
+function planSeries(group: VitalHit[], timing: VitalTiming, style: StrikeTiming): void {
+    if (!style.strokes) return;
+    for (let i = 0; i < group.length;) {
+        const first = group[i], kind = first.sourceCardKind;
+        const strokes = kind && !first.doubleCut ? style.strokes(kind) : 0;
+        if (!strokes) {
+            i++;
+            continue;
+        }
+        const grouped = strokes > 1;
+        let end = i + 1;
+        if (!grouped) {
+            while (end < group.length && group[end].sourceCardKind === kind) end++;
+        }
+        const count = grouped ? strokes : end - i;
+        const gap = seriesSpacing(count, style, timing.comboLimit);
+        // Avoid overtaking a different queued action resolved by the same play.
+        const step = group.length === count ? gap : Math.min(gap, hitSpacing(group.length, timing));
+        for (let j = i; j < end; j++) {
+            const hit = group[j];
+            hit.at = first.at + (j - i) * step;
+            if (hit.loss > 0)
+                hit.series = { index: j - i, count, gap: grouped ? gap : step, grouped };
+        }
+        i = end;
+    }
 }
 
 /** Keep hit histories separate by recipient. Area attacks play in parallel. */
-export function planVitalHits(events: readonly CombatEvent[], timing: VitalTiming): VitalHit[] {
+export function planVitalHits(
+    events: readonly CombatEvent[],
+    timing: VitalTiming,
+    pair?: StrikeTiming
+): VitalHit[] {
     const groups = new Map<number, VitalHit[]>();
     function add(
         slot: number,
@@ -69,7 +114,7 @@ export function planVitalHits(events: readonly CombatEvent[], timing: VitalTimin
                 counter,
                 counter ? (e.fromFist ? [{slot:HERO, icon:'counter'}] : undefined)
                         : applied(e.modifiers, HERO, e.enemySlot),
-                counter ? undefined : e.sourceCardKind
+                counter || e.passive ? undefined : e.sourceCardKind
             );
         } else if (e.type === 'enemy-attack') {
             for (const h of e.strikes) {
@@ -85,8 +130,18 @@ export function planVitalHits(events: readonly CombatEvent[], timing: VitalTimin
         for (const hit of group) {
             hit.count = group.length;
             hit.at = gap * hit.index;
+            if (hit.sourceCardKind && pair?.matches(hit.sourceCardKind)) {
+                const prior = group[hit.index - 1];
+                // Pair consecutive real contacts per target. A lethal opener has no invented follow-up.
+                if (prior?.doubleCut === 'light' && prior.sourceCardKind === hit.sourceCardKind) {
+                    if (prior.loss > 0 && hit.loss > 0) prior.doubleCut = 'opening';
+                    hit.doubleCut = 'heavy';
+                    hit.at = prior.at + Math.min(pair.gap, group.length > 2 ? gap : timing.comboLimit);
+                } else hit.doubleCut = 'light';
+            }
             hits.push(hit);
         }
+        if (pair) planSeries(group, timing, pair);
     }
     return hits.sort((a, b) => a.at - b.at);
 }

@@ -5,7 +5,7 @@ import { campRelic, type CampRelic } from '../../core/content/GateCamp';
 import { isRelicId, relicInfo, type RelicId } from '../../core/content/ExpeditionRelics';
 import { phrases } from '../InterfaceText';
 import type { StartingRelic } from '../../core/content/StartingRelics';
-import type { Suit } from '../../core/content/SuitCards';
+import { suitCard, type Suit } from '../../core/content/SuitCards';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { Graphics, Node, Sprite, SpriteAtlas, SpriteFrame, UITransform } from 'cc';
 import { battleRelicBarLayout, type ShoulderWindow } from '../actors/ShoulderComposition';
@@ -13,6 +13,7 @@ import { dispatchCardTooltip } from './UIEvents';
 import { startingRelicFrame } from './StartingRelicArt';
 
 const say = phrases('RelicChestPanel');
+const suitText = phrases('SuitCombat');
 type BattleRelic =
     | (StartingRelic & { readonly source: 'starting' })
     | (CampRelic & { readonly source: 'expedition' })
@@ -176,6 +177,11 @@ export class BattleRelicBar {
                     statusTone: slot.primed ? 'ready' : undefined,
                     body: slot.relic.effect,
                 },
+                ...(slot.relic.id === 'four_suit_die' ? [{
+                    kind: 'keyword' as const,
+                    title: '开局罗盘',
+                    body: suitText('openingCompass', suitCard('suit_b4')!.name),
+                }] : []),
             ],
             reduced: this.reduced,
             immediate: true,

@@ -14,11 +14,9 @@ const root=path.resolve(__dirname,'../../../../../..');
             await page.addScriptTag({path:path.resolve(__dirname,source)});
         const {divider}=require(path.join(root,'assets/config/catalogs/card-atlases.json'));
         await page.evaluate(spec => { window.dividerLayout = spec; }, divider);
-        const dest=path.join(root,'assets/resources',divider.resource+'.png');
-        for(const scale of [2,8]){
-            const data=await page.evaluate(async s=>(await d4Divider.sheet(s)).toDataURL().split(',')[1],scale);
-            fs.writeFileSync(scale===2?dest:path.resolve(__dirname,'../../layers/R3.png'),Buffer.from(data,'base64'));
-        }
+        // The legacy study stays in output/. Both production sheets come from the shared baker.
+        const data=await page.evaluate(async ()=>(await d4Divider.sheet(8)).toDataURL().split(',')[1]);
+        fs.writeFileSync(path.resolve(__dirname,'../../layers/R3.png'),Buffer.from(data,'base64'));
         await page.close();
         await bakeStartingRelic(browser);
     }finally{await browser.close()}

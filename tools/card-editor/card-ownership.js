@@ -7,7 +7,7 @@ import {
     PROFESSIONS,
 } from '/shared/professions.js';
 import { SUITS, printedSuit } from '/shared/suit-cards.js';
-import { dividerFrame, suitDividerIndex, suitNames } from '/shared/suit-face.js';
+import { dividerDieBox, dividerFrame, suitDividerIndex, suitNames } from '/shared/suit-face.js';
 import { esc, select, optionList } from './forms.js';
 import { work, ui } from './workshop.js';
 
@@ -48,6 +48,21 @@ export function suitKey(row) {
     }
 }
 export const suitValue = (key) => (key === 'neutral' ? null : key);
+// The same atlas and crop are used for the relic, the printed card and the suit picker.
+export function dieLayers(data, suit, rect) {
+    const die = data['starting-relic-art'].four_suit_die;
+    const band = data['card-atlases'].divider;
+    const [x,y,w,h] = rect;
+    const slot = die.faces.indexOf(suit);
+    const box = dividerDieBox(w,h);
+    const side = die.tileSize - 2*die.inset;
+    const frame = [(slot%die.columns)*die.tileSize+die.inset,
+        Math.floor(slot/die.columns)*die.tileSize+die.inset,side,side];
+    const body = slot < 0 ? '' : `<svg x="${x+box.x}" y="${y+box.y}" width="${box.width}" height="${box.height}"
+        viewBox="${frame.join(' ')}" preserveAspectRatio="none" data-die-suit="${suit}">
+        <image href="/studio-art/${encodeURIComponent(die.resource)}"/></svg>`;
+    return body + `<image href="/studio-art/${encodeURIComponent(band.resource)}"/>`;
+}
 export function newCardSuit() {
     const spec = work.data['card-atlases'].divider;
     const icons = Object.keys(suitOptions)
@@ -60,7 +75,7 @@ export function newCardSuit() {
             return `<label class="suit-choice">
             <input name="new-card-suit" type="radio" value="${key}" aria-label="${name}" ${suit ? '' : 'checked'}>
             <svg viewBox="${box}" data-die-frame="${index}" aria-hidden="true">
-                <image href="/studio-art/${encodeURIComponent(spec.resource)}" />
+                ${dieLayers(work.data,suit,[x,y,w,h])}
             </svg><span>${name}</span></label>`;
         })
         .join('');

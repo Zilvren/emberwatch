@@ -53,18 +53,22 @@ export class StrikeSequence {
     private nextIndex = 0;
     private previous?: CutPath;
     private readonly targets = new Map<number, CutPath>();
-    next(slot: number, c: CutSettings): CutPath {
+    next(slot: number, c: CutSettings, transform?: (p: CutPath) => CutPath): CutPath {
+        const sample = () => {
+            const path = cutPath(this.nextIndex++, c);
+            return transform ? transform(path) : path;
+        };
         const prior = this.targets.get(slot);
         const score = (p: CutPath) =>
             Math.min(
                 separation(p, this.previous, c.centerRadius),
                 separation(p, prior, c.centerRadius)
             );
-        let path = cutPath(this.nextIndex++, c),
+        let path = sample(),
             best = score(path);
         // Tight custom angle ranges can prevent full separation. Keep the best valid point.
         for (let n = 1; n < 24 && best < 1; n++) {
-            const candidate = cutPath(this.nextIndex++, c);
+            const candidate = sample();
             const distance = score(candidate);
             if (distance > best) {
                 path = candidate;

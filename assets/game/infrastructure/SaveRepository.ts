@@ -8,6 +8,7 @@ export type { SaveLoad } from '../application/RunPersistence';
 export interface SaveStorage {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
+    removeItem?(key: string): void;
 }
 
 /** Platform adapter. Storage writes are atomic per key; the previous valid save is retained. */

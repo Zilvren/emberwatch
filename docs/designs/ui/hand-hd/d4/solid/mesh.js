@@ -118,8 +118,8 @@
     }
     const presets=[{id:'R1',cut:18},{id:'R2',cut:32},{id:'R3',cut:48}];
     const steps=240;
-    function geometry(which=1,suit='♠',questionStroke=defaultQuestionStroke,suitFinish=defaultSuitFinish) {
-        const q=presets[which].cut,n=steps,t=q/n;
+    function geometry(which=1,suit='♠',questionStroke=defaultQuestionStroke,suitFinish=defaultSuitFinish,live=false,relief=null) {
+        const n=relief?.steps??(live?steps/2:steps),q=presets[which].cut*n/steps,t=q/n;
         const vertices=[],indices=[];
         const marks=faceMarks(suit).map(mark=>({...mark,imprint:contour(mark.symbol)}));
         // A planar triangle grid, excluding the three clipped corner regions.
@@ -146,20 +146,23 @@
                 }
                 const pos=[0,1,2].map(axis=>corner[0][axis]*bary[0]+corner[1][axis]*bary[1]+corner[2][axis]*bary[2]);
                 const x=dot(pos,right),y=dot(pos,up);
-                const distance=imprint(x,y,finish.filled);
+                const size=relief?.markScale??1;
+                const distance=imprint(x/size,y/size,finish.filled);
                 const depth=finish.filled
                     ?finish.depth*smooth(.028,-.026,distance)
                     :.033*smooth(radius,.013*floorScale,distance);
                 const oxide=finish.filled
                     ?finish.oxide*smooth(.025,-.030,distance)
                     :.9*smooth(radius,.021*floorScale,distance);
-                for(let m=0;m<3;m++)pos[m]-=normal[m]*depth;
                 const border=Math.min(...bary)*root(3);
-                const edge=1-smooth(.001,.019,border);
+                const bevel=relief?.profile(bary,largest,t,border);
+                const displacement=depth*size+(bevel?.depth??0);
+                for(let m=0;m<3;m++)pos[m]-=normal[m]*displacement;
+                const edge=bevel?.distance??(1-smooth(.001,.019,border));
                 ids[i*(n+1)+j]=vertices.length;
-                // The current suit's engraving is the only emissive channel.
+                // Baked single-face icons use only the front channel. A live die can turn to any face.
                 const emissive=finish.filled?distance+.034:distance;
-                vertices.push([pos,fi===0&&suit?emissive:1,oxide,edge,0]);
+                vertices.push([pos,(live||fi===0)&&suit?emissive:1,oxide,edge,0]);
             }
             for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){
                 const p=i*(n+1)+j;
@@ -168,6 +171,7 @@
                 if(d>=0&&b>=0&&c>=0)indices.push(c,b,d);
             }
         }
+        const faceSize=vertices.length/4,faceIndices=indices.length/4;
         for(const [k,o] of points.entries()){
             const rays=points.filter((_,i)=>i!==k).map(v=>sub(v,o));
             const ids=new Int32Array((q+1)**2);
@@ -213,7 +217,7 @@
                 bounds[1][k]=Math.max(bounds[1][k],packed[9*i+k]);
             }
         });
-        return {packed,engraving,indices:new Uint32Array(indices),bounds,faceSymbols:marks.map(mark=>mark.symbol)};
+        return {packed,engraving,indices:new Uint32Array(indices),bounds,faceSize,faceIndices,faceSymbols:marks.map(mark=>mark.symbol)};
     }
     // Orient the selected face back into the common tetrahedron's coordinates.
     function faceBasis(suit){

@@ -34,6 +34,7 @@ type VisibleState = Pick<
     | 'rewards'
     | 'settlement'
     | 'failureReason'
+    | 'defeatLoot'
     | 'revision'
     | 'run'
 >;
@@ -52,6 +53,7 @@ export type GameReadModel = ReadonlyValue<
         canChooseMapExit: boolean;
         canDescendDeeper: boolean;
         canChallengeBoss: boolean;
+        canCancelSuitPlay: boolean;
         incomingDamage: number;
         strength: number;
         lastCombatEvents: readonly CombatEvent[];

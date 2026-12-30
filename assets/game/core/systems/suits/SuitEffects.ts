@@ -1,8 +1,8 @@
-import { SUITS, suitCard, type SuitCard } from '../../content/SuitCards';
-import { allTargets, amounts, effectiveSuit } from '../../queries/SuitQueries';
-import type { EffectMode, SuitEffect, SuitPlay, SuitSnapshot } from '../../state/SuitState';
+import { SUITS, suitCard } from '../../content/SuitCards';
+import { allTargets, amounts, effectiveSuit, fourSuitsLit, matchesDie } from '../../queries/SuitQueries';
+import type { EffectMode, SuitEffect, SuitPlay } from '../../state/SuitState';
 import type { SuitRuntime } from './SuitRuntime';
-import { executeWager, rollAndSettle } from './SuitWagers';
+import { nextWagerEffects, rollAndSettle } from './SuitWagers';
 
 /** Reserve all real entities before any earlier candidate can draw or reshuffle. */
 function reserveFour(r: SuitRuntime): void {
@@ -26,11 +26,6 @@ export function spendWeak(r: SuitRuntime, slot: number, kind: string, mode: Effe
     for (let i = 0; i < count && enemy.hp > 0; i++) r.damage(slot, damage, kind, mode);
 }
 
-function wager(r: SuitRuntime, task: SuitEffect, shot: SuitSnapshot, d: SuitCard): void {
-    if (task.mode === 'copy' || task.mode === 'history') executeWager(r, d, shot.wager, task.mode);
-    else if (task.owner) r.s.stack.push({ step: 'wager', owner: task.owner, kind: d.id });
-}
-
 /** Copies and histories enter directly. Only their actual resource operations are repeated. */
 export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
     const finish = r.finish(task.owner),
@@ -47,14 +42,13 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
         return;
     }
     if (shot.type === 'power') {
-        if (d.code === '67' || d.code === '69') r.enterGamble();
+        if (d.code === '67' || d.code === '69') s.gamble = true;
         s.powers.push(shot.kind);
         return;
     }
     const slot = r.enemies[task.target]?.hp ? task.target : r.living[0];
     const { damage, hits, block, nextBlock, cash, follow } = amounts(b, shot);
-    if (d.code === '11') s.turn.loss = 0;
-    r.cash(cash);
+    if (cash) r.cashAll();
     if (shot.type === 'attack') {
         const slots = allTargets(s, shot) ? r.living : [slot];
         for (const index of slots) {
@@ -89,15 +83,15 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             move('forward');
             break;
         case '01':
+        case '59':
             r.deposit(d.chips);
-            wager(r, task, shot, d);
             break;
         case '09':
             if (s.lit.length === SUITS.length && r.advance().full)
                 r.damage(slot, damage, d.id, mode);
             break;
         case '10':
-            if (s.ticket) s.ticket.riders.push({ kind: d.id, damage: d.boost });
+            nextWagerEffects(s).riders.push({ kind: d.id, damage: d.boost });
             break;
         case '18':
             s.stack.push({ step: 'replay', index: 0, focus: slot });
@@ -116,8 +110,7 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             s.encoreDraw += d.draw;
             break;
         case '36':
-            if (shot.colors >= 2) s.preventHits++;
-            if (shot.colors >= 3) s.nextExtra++;
+            if (fourSuitsLit(s)) s.preventHits++;
             break;
         case '38':
             if (d.upgraded && on) {
@@ -131,18 +124,12 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             break;
         case '39':
             r.draw(d.draw);
-            if (s.ticket) {
-                r.block(d.block, d.id, activeCard);
-                s.ticket.rescues++;
-            }
+            r.block(block, d.id, activeCard);
+            nextWagerEffects(s).rescues++;
             break;
-        case '40': {
-            const old = ids();
+        case '40':
             for (const card of r.draw(d.draw)) r.dye(card, s.face);
-            if (on && !s.gamble)
-                s.stack.push({ step: 'dye', ids: old, count: d.dye, color: s.face, draw: 0 });
             break;
-        }
         case '41':
             r.draw(d.draw);
             break;
@@ -153,7 +140,7 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             }
             break;
         case '43':
-            if (!s.gamble && !s.turn.locked) {
+            if (!s.turn.locked) {
                 r.advance();
                 if (r.active) r.advance();
                 if (on) r.draw(d.draw);
@@ -164,19 +151,17 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             break;
         case '45':
             r.draw(d.draw);
-            if (!s.gamble && b.hand.filter((c) => effectiveSuit(s, c,r.ports) === s.face).length >= 3)
+            if (b.hand.filter(c => matchesDie(s, c, r.ports)).length >= 3)
                 r.energy(d.energy);
             break;
         case '46':
-            r.draw(d.draw);
-            rollAndSettle(r, false, d.boost);
+            rollAndSettle(r, false);
             break;
         case '47':
             r.energy(d.energy);
             s.debt += d.debt;
             break;
         case '51': {
-            if (s.gamble) break;
             const extinguished = Math.max(0, s.lit.length - 1);
             s.lit = [s.face];
             r.energy(extinguished * d.energy);
@@ -184,37 +169,31 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             break;
         }
         case '53':
-            executeWager(r, d, shot.wager, mode);
+            (nextWagerEffects(s).profitHits ??= []).push(d.id);
             break;
+        case '60': {
+            if (d.draw) r.draw(d.draw);
+            const next = nextWagerEffects(s);
+            next.returnBonusPercent = (next.returnBonusPercent ?? 0) + d.returnBonusPercent;
+            break;
+        }
         case '54':
-            if (!s.gamble) s.turn.wheels.push(d.id);
+            s.turn.wheels.push(d.id);
             break;
         case '55':
             r.status(slot, 'weak', d.weak);
             break;
         case '56':
             r.status(slot, 'weak', d.weak);
-            if (!s.gamble) {
-                if (on) for (const card of b.hand) r.dye(card, s.face);
-                else
-                    s.stack.push({ step: 'dye', ids: ids(), count: d.dye, color: s.face, draw: 0 });
-            }
+            if (on) for (const card of b.hand) r.dye(card, s.face);
+            else s.stack.push({ step: 'dye', ids: ids(), count: d.dye, color: s.face, draw: 0 });
             break;
         case '57':
             r.advance();
             if (on) for (const index of r.living) r.status(index, 'weak', d.weak);
             break;
         case '58':
-            if (!s.gamble)
-                s.stack.push({ step: 'dye', ids: ids(), count: d.dye, draw: on ? d.draw : 0 });
-            break;
-        case '59':
-            r.deposit(d.chips);
-            wager(r, task, shot, d);
-            break;
-        case '60':
-            r.draw(d.draw);
-            wager(r, task, shot, d);
+            s.stack.push({ step: 'dye', ids: ids(), count: d.dye, draw: on ? d.draw : 0 });
             break;
         case '61':
             if (mode === 'copy' || mode === 'history') {
@@ -237,14 +216,12 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
         case '64':
             r.draw(d.draw);
             if (on) r.energy(d.energy);
-            if (!s.gamble) s.turn.attackCopies++;
+            s.turn.attackCopies++;
             break;
         case '65':
             for (const index of r.living) r.status(index, 'weak', d.weak);
             break;
         case '71':
-            if (s.gamble) break;
-            s.turn.locked = true;
             for (const card of b.hand) {
                 r.dye(card, s.face);
                 s.turn.discounts[card.id] = (s.turn.discounts[card.id] ?? 0) + d.boost;

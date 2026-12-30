@@ -1,4 +1,4 @@
-import { Label, Node } from 'cc';
+import { Label, Node, Prefab } from 'cc';
 import type { GameCommand } from '../../application/GameSession';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { phrases } from '../InterfaceText';
@@ -21,12 +21,12 @@ export class CampfireMenu {
     private readonly editHint: string;
     private panel?: CampfirePanel;
     private game?: GameReadModel;
-    private page = 0;
     private selected = '';
     private mode?: CampfirePage;
 
     constructor(
         rest: Node,
+        private readonly cardPrefab: Prefab,
         private readonly run: (command: GameCommand) => void
     ) {
         const controls = (this.controls = rest.getChildByName('RestControls')!);
@@ -93,8 +93,7 @@ export class CampfireMenu {
             !(action === 'heal' ? options.canHeal : options.canEdit)
         )
             return;
-        this.panel ??= new CampfirePanel(this.controls, (id, payload) => this.act(id, payload));
-        this.page = 0;
+        this.panel ??= new CampfirePanel(this.controls, this.cardPrefab, (id, payload) => this.act(id, payload));
         this.selected = '';
         this.mode = action ?? 'deck';
         this.paint();
@@ -110,7 +109,7 @@ export class CampfireMenu {
         if (!this.mode || !this.panel || !this.game) return;
         const options = campfireOptions(this.game);
         if (!options || options.used) return this.close();
-        this.page = this.panel.show(this.game, options, this.mode, this.selected, this.page);
+        this.panel.show(this.game, options, this.mode, this.selected);
     }
 
     private act(id: string, payload: string): void {
@@ -119,12 +118,6 @@ export class CampfireMenu {
         const options = campfireOptions(g);
         if (!options || options.used || id === 'cancel') return this.close();
         switch (id) {
-            case 'previous':
-                this.page--;
-                break;
-            case 'next':
-                this.page++;
-                break;
             case 'card':
                 if (!options.deck.some((c) => c.id === payload)) return;
                 this.selected = payload;

@@ -1,4 +1,4 @@
-import { cardAccent, fallbackArt, illustrationKey } from './CardAppearance';
+import { cardAccent, cardRuleFontSize, fallbackArt, illustrationKey } from './CardAppearance';
 import limits from '../../../config/gameplay/limits.json';
 import { displayCard, fetchNames, moveNames,cardValues } from '../../core/content/CardText';
 import artwork from '../../../config/presentation/artwork.json';
@@ -6,8 +6,9 @@ import motion from '../../../config/presentation/motion.json';
 import { ART_IDS, BLOOD_EROSION_PERCENT, CARD, CardDefinition, effectSummary, generatedCards, hasCardCondition, labyrinthCardRarity, playableCard, type CardConditionState, type CardRarity, type LabyrinthCatalog } from '../../core/content/CardCatalog';
 import type { CardDesignReference } from './CardDesignReference';
 import { suitCard } from '../../core/content/SuitCards';
+import type { Suit } from '../../core/content/CardTypes';
 import { cardTemplate, type Profession } from '../../core/content/Professions';
-import { suitFace, suitNames, type SuitFaceContext, type SuitMark } from './SuitFace';
+import { suitFace, suitNames, suitRuleLines, suitTerms, type SuitFaceContext, type SuitMark } from './SuitFace';
 import { phrases } from '../InterfaceText';
 const say = phrases('CardViewModel');
 
@@ -60,6 +61,7 @@ interface DisplayInput {
     showCost: boolean;
     effect: string;
     description: string;
+    ruleFontSize?: number;
     fullDescription: string;
     weight: string;
     supplyWeight?: number;
@@ -103,6 +105,20 @@ function displayModel(input: DisplayInput, erosionPercent?: number, template = c
     };
 }
 export type CardDisplayModel = ReturnType<typeof displayModel>;
+
+/** Selection faces share the magician template without creating playable cards. */
+export function suitSelectionFace(suit: Suit): CardDisplayModel {
+    return displayModel({
+        id: 'selection-' + suit,
+        title: suitNames[suit],
+        tag: '', frameType: 'skill', plaqueLabel: '',
+        cost: null, costUnit: '', showCost: false,
+        effect: '', description: '', fullDescription: '', weight: '',
+        art: '', accent: '', temporary: false, conditionState: 'none',
+        keywords: [], tooltips: [],
+        suitMark: { original: suit, current: suit, hint: '', temporary: false },
+    }, undefined, 'die');
+}
 
 export const CARD_RULES_START = .60;
 export const CARD_READING_START = .19;
@@ -160,6 +176,7 @@ export function cardViewModel(
             showCost: true,
             effect: face.effect,
             description: face.description,
+            ruleFontSize: printed.ruleFontSize,
             fullDescription: face.fullDescription,
             weight: '',
             art: fallbackArt(data),
@@ -175,7 +192,9 @@ export function cardViewModel(
     const textRules=options.textRules ?? limits;
     data = playableCard(displayCard(data,definitions,undefined,textRules));
     const { labyrinth = true } = options;
-    const damage = options.damage ?? (data.effect.type === 'damage' ? options.suit?.preview?.totalDamage : undefined);
+    // Custom and shared magician cards use the same base text in hand and in the workshop.
+    const damage = template === 'die' ? undefined :
+        options.damage ?? (data.effect.type === 'damage' ? options.suit?.preview?.totalDamage : undefined);
     const cost = options.cost ?? options.suit?.preview?.cost;
     const mark = options.suit?.preview?.suit ?? options.suit?.current ?? data.suit ?? null;
     const colorLabel = template === 'die' ? (mark ? mark + suitNames[mark] : '无花色') : '';
@@ -266,8 +285,7 @@ export function cardViewModel(
             ? say('dispose')
             : weaponDescription + context);
 
-    // Scheme 2 split tooltip stack: ALWAYS starts with the card's full-text main plaque,
-    // followed by separate uniform plaques for generated derivative cards and meaningful keywords.
+    // Standard cards keep the detail plaque. A magician reads this text on the card itself.
     const tooltips: CardTooltipEntry[] = [];
     const compact = (text: string) => text.replace(/[\s。，、,.「」]/g, '');
     const mainMeta =
@@ -353,6 +371,25 @@ export function cardViewModel(
         });
     }
 
+    const suitMark = template === 'die' ? {
+        original: data.suit ?? null, current: mark,
+        onSuit: options.suit?.preview?.onSuit,
+        temporary: data.role === 'temporary', hint: options.suit?.hint ?? '',
+        retained: options.suit?.retained,
+    } : undefined;
+    const rules = suitMark ? suitRuleLines(tooltips[0].body) : [];
+    if (suitMark) {
+        const exhaust = !!data.oncePerBattle || data.effect.labyrinth?.rule === 'gain-stamina';
+        if (exhaust) {
+            const old = rules.indexOf(once);
+            if (old >= 0) rules.splice(old, 1);
+            if (rules[rules.length - 1] !== '消耗') rules.push('消耗');
+        }
+        const terms = suitTerms(tooltips[0].body, suitMark, data.effect.type === 'power',
+            exhaust, options.suit?.preview?.copies);
+        const other = tooltips.filter(t => t.kind === 'keyword' && !terms.some(m => m.title === t.title));
+        tooltips.splice(0, tooltips.length, ...terms, ...other);
+    }
     return displayModel({
         id: data.id,
         title: data.name,
@@ -362,8 +399,9 @@ export function cardViewModel(
         cost: cost ?? data.cost,
         costUnit,
         showCost: data.role !== 'cash' && data.role !== 'supply',
-        effect: primaryEffect,
-        description: shortDescription,
+        effect: rules[0] ?? primaryEffect,
+        description: rules.length ? rules.slice(1).join('\n') : shortDescription,
+        ruleFontSize: cardRuleFontSize(data),
         fullDescription:
             effect +
             (temporaryWeaponCard
@@ -377,12 +415,7 @@ export function cardViewModel(
         accent: cardAccent(data),
         temporary: data.role === 'temporary',
         conditionState,
-        suitMark: template === 'die' ? {
-            original: data.suit ?? null, current: mark,
-            onSuit: options.suit?.preview?.onSuit,
-            temporary: data.role === 'temporary', hint: options.suit?.hint ?? '',
-            retained: options.suit?.retained,
-        } : undefined,
+        suitMark,
         keywords,
         tooltips: tooltips.slice(0, motion.cards.tooltipCount),
     }, options.bloodErosionPercent, template);

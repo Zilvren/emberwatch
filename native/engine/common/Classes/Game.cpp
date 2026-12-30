@@ -25,6 +25,10 @@
  ****************************************************************************/
 #include "Game.h"
 
+#ifdef _WIN32
+void registerWindowsDisplay();
+#endif
+
 #ifndef GAME_NAME
 #define GAME_NAME "CocosGame";
 #endif
@@ -36,7 +40,7 @@
 Game::Game() = default;
 
 int Game::init() {
-  _windowInfo.title = GAME_NAME;
+  _windowInfo.title = "Loop Maze";
   // configurate window size
   // _windowInfo.height = 600;
   // _windowInfo.width  = 800;
@@ -52,6 +56,9 @@ int Game::init() {
 
   _xxteaKey = SCRIPT_XXTEAKEY;
 
+#ifdef _WIN32
+  registerWindowsDisplay();
+#endif
   BaseGame::init();
 #ifdef _WIN32
   gamepad.start();

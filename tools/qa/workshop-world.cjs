@@ -51,6 +51,17 @@ async function main() {
         );
     };
     const select = (key, value) => page.selectOption('[data-bind="' + key + '"]', value);
+    const checkMagicianArt = async () => {
+        const role = read('camp-presentation').magician;
+        for (const [selector, file] of [['.role-figure', role.figure], ['.role-room', role.background]]) {
+            const image = page.locator('.role-art ' + selector);
+            assert.equal(await image.count(), file ? 1 : 0);
+            if (!file) continue;
+            assert.equal(await image.getAttribute('src'), '/studio-interface/' + encodeURIComponent(file));
+            await image.evaluate((img) => img.decode());
+            assert.ok(await image.isVisible());
+        }
+    };
     const shot = async (name) => {
         await page.waitForTimeout(150);
         await page.screenshot({ path: path.join(output, name + '.png') });
@@ -255,6 +266,7 @@ async function main() {
         await select('@actorSlot', partner);
         await shot('actors');
         await tab('artworkTab', 'camp');
+        await checkMagicianArt();
         await select('camp-presentation.lighting', 'night');
         assert.match(await page.locator('#camp-illustration img').getAttribute('src'), /night/);
         await shot('camp');
@@ -263,12 +275,40 @@ async function main() {
             await page.locator('.hud-clip').count(),
             Object.keys(read('battle-hud').frames).length
         );
+        assert.equal(await page.locator('[data-target="battle-hud.frames.sword.0"] .hud-clip').count(), 1);
         for (const key of ['weak', 'vulnerable', 'reduction', 'guard', 'armor']) {
             const button = page.locator('[data-target="battle-hud.frames.' + key + '.0"]');
             assert.equal((await button.innerText()).trim(), read('texts').groups.BattleVitals[key]);
             assert.equal(await button.locator('.hud-clip').count(), 1);
         }
         const gap = read('battle-hud').vitals.statusGap === 48 ? 49 : 48;
+        const period = read('battle-hud').magician.breathSeconds === 3.2 ? 3.6 : 3.2;
+        const dieOffset = read('battle-hud').magician.buttonOffset === 74 ? 76 : 74;
+        const openLight = read('battle-hud').magician.openLight === 2 ? 1 : 2;
+        await page.fill('[data-bind="battle-hud.magician.openLight"]', String(openLight));
+        const glowRise = read('battle-hud').magician.glowRiseSeconds === .64 ? .76 : .64;
+        await page.fill('[data-bind="battle-hud.magician.glowRiseSeconds"]', String(glowRise));
+        const rollHeight = read('battle-hud').magician.rollHeight === 26 ? 24 : 26;
+        await page.fill('[data-bind="battle-hud.magician.rollHeight"]', String(rollHeight));
+        const rowGap = read('battle-hud').vitals.statusRowGap === 36 ? 38 : 36;
+        await page.fill('[data-bind="battle-hud.magician.buttonOffset"]', String(dieOffset));
+        await page.fill('[data-bind="battle-hud.vitals.statusRowGap"]', String(rowGap));
+        assert.equal(await page.locator('.suit-mark').count(), 10);
+        assert.equal(await page.locator('.full-suit-glow').count(), 5);
+        assert.equal(await page.locator('.suit-picker-sample .picker-print').count(), 4);
+        assert.equal(await page.locator('.suit-picker-sample .picker-token').count(), 1);
+        assert.equal(await page.locator('.suit-picker-sample .hand-preview').count(),4);
+        assert.equal(await page.locator('.suit-picker-sample .badge, .suit-picker-sample .cloth').count(),0);
+        const pickerLift = read('battle-hud').magician.pickerLift === 29 ? 24 : 29;
+        const choiceGap = read('battle-hud').magician.choiceGap === 39 ? 42 : 39;
+        const choiceMuted = read('battle-hud').magician.choiceMuted === 112 ? 117 : 112;
+        await page.fill('[data-bind="battle-hud.magician.choiceGap"]',String(choiceGap));
+        await page.fill('[data-bind="battle-hud.magician.choiceMuted"]',String(choiceMuted));
+        const pickerPose = () => page.locator('.suit-picker-sample .marked').first().getAttribute('style');
+        const startPose = await pickerPose();
+        await page.fill('[data-bind="battle-hud.magician.pickerLift"]',String(pickerLift));
+        await page.fill('[data-bind="battle-hud.magician.breathSeconds"]', String(period));
+        assert.notEqual(await pickerPose(),startPose);
         await page.fill('[data-bind="battle-hud.vitals.statusGap"]', String(gap));
         await shot('battle-vitals');
         await tab('artworkTab', 'relics');
@@ -287,6 +327,15 @@ async function main() {
         await save();
         assert.equal(read('camp-presentation').lighting, 'night');
         assert.equal(read('battle-hud').vitals.statusGap, gap);
+        assert.equal(read('battle-hud').magician.breathSeconds, period);
+        assert.equal(read('battle-hud').magician.buttonOffset, dieOffset);
+        assert.equal(read('battle-hud').magician.openLight, openLight);
+        assert.equal(read('battle-hud').magician.pickerLift, pickerLift);
+        assert.equal(read('battle-hud').magician.choiceGap,choiceGap);
+        assert.equal(read('battle-hud').magician.choiceMuted,choiceMuted);
+        assert.equal(read('battle-hud').magician.glowRiseSeconds, glowRise);
+        assert.equal(read('battle-hud').magician.rollHeight, rollHeight);
+        assert.equal(read('battle-hud').vitals.statusRowGap, rowGap);
         assert.equal(read('card-atlases').paintings.sheets[0].codes[0], 'B2');
         assert.equal(read('terrace').glyphs[1], 'hero');
         assert.equal(read('extraction').relicChest.items.scale_shield.amount,7);
@@ -311,6 +360,25 @@ async function main() {
         await go('motion');
         await tab('motionTab', 'camera');
         assert.ok(await page.locator('#zoom-mini .terrace-graph').count());
+        await tab('motionTab', 'dye');
+        const dyeTiming = read('motion').dye;
+        const inkTime = dyeTiming.duration === .75 ? .76 : .75;
+        assert.equal(await page.locator('[data-bind^="motion.dye."]').count(), Object.keys(dyeTiming).length);
+        await page.fill('[data-bind="motion.dye.duration"]',String(inkTime));
+        await click('[data-action="auth-motion"][data-key="inspect"]');
+        await page.waitForFunction(() => {
+            const canvas = document.querySelector('.dye-card canvas');
+            return canvas && canvas.getContext('2d').getImageData(140,145,70,75).data
+                .some((v,i) => i%4===3 && v>40);
+        });
+        await shot('card-dye');
+        assert.equal(await page.locator('.dye-card .face > canvas[data-ink] ~ .badge').count(), 1);
+        assert.equal(await page.locator('.dye-card > canvas[data-drop]').count(), 1);
+        await page.waitForSelector('.dye-card [data-die-suit="♥"]');
+        for (const suit of ['♠', '♦', '♣']) {
+            await click('[data-action="auth-motion"][data-key="'+suit+'"]');
+            await page.waitForSelector('.dye-card [data-die-suit="'+suit+'"]');
+        }
         await tab('motionTab', 'vitals');
         assert.equal(await page.locator('[data-bind^="motion.vitals."]').count(), Object.keys(read('motion').vitals).length);
         const interval = read('motion').vitals.hitGap === .18 ? .19 : .18;
@@ -338,6 +406,8 @@ async function main() {
         const status = read('motion').status;
         assert.equal(await page.locator('[data-bind^="motion.status."]').count(), Object.keys(status).length);
         const split = status.split === 4 ? 3.6 : 4;
+        const tearDuration = status.tearDuration === .46 ? .48 : .46;
+        await page.fill('[data-bind="motion.status.tearDuration"]', String(tearDuration));
         await page.fill('[data-bind="motion.status.split"]', String(split));
         await page.waitForSelector('#status-study');
         assert.deepEqual(await page.locator('#status-effects text').allTextContents(), ['1', '4', '2']);
@@ -350,6 +420,158 @@ async function main() {
         await click('[data-action="auth-motion"][data-key="expire"]');
         await page.waitForFunction(() => document.querySelector('#status-effects [data-effect="vulnerable"] text')?.textContent === '3');
         assert.equal(await page.locator('#status-effects [data-effect="weak"]').count(),0);
+        await click('[data-action="auth-motion"][data-key="tear"]');
+        await page.waitForFunction(() => document.querySelectorAll('#status-effects [data-effect="stake"] image').length === 2);
+        const chipHeight = status.chipHeight === 62 ? 64 : 62;
+        await page.fill('[data-bind="motion.status.chipHeight"]', String(chipHeight));
+        await click('[data-action="auth-motion"][data-key="chip-slow"]');
+        await page.waitForFunction(() => document.querySelectorAll('#status-effects [data-chip-drop]').length === 2);
+        await shot('chip-fall');
+        await page.waitForFunction(() => !document.querySelector('#status-effects [data-chip-drop]') &&
+            document.querySelector('#status-effects [data-effect="chips"] text')?.textContent==='8');
+        await click('[data-action="auth-motion"][data-key="chip-one"]');
+        await page.waitForFunction(() => document.querySelector('#status-effects [data-chip-drop]'));
+        await page.waitForFunction(() => document.querySelector('#status-effects [data-effect="chips"] text')?.textContent==='7');
+        const chipEase = status.chipCountEase === .68 ? .67 : .68;
+        await page.fill('[data-bind="motion.status.chipCountEase"]',String(chipEase));
+        await click('[data-action="auth-motion"][data-key="chip-many"]');
+        await page.waitForFunction(() => document.querySelector('#status-effects [data-effect="chips"] text')?.textContent==='10');
+        await page.waitForFunction(() => document.querySelector('#status-effects [data-effect="chips"] text')?.textContent==='14');
+        await tab('motionTab','healing');
+        const recovery = read('motion').healing;
+        assert.equal(await page.locator('[data-bind^="motion.healing."]').count(), Object.keys(recovery).length);
+        const heightBefore = await page.locator('#recovery-bar').getAttribute('transform');
+        const pulse = recovery.pulse === 0.1 ? 0.2 : 0.1;
+        await page.fill('[data-bind="motion.healing.pulse"]', String(pulse));
+        await page.waitForFunction(before => {
+            const bar = document.querySelector('#recovery-bar');
+            return bar && bar.getAttribute('transform') !== before;
+        }, heightBefore);
+        assert((await page.locator('#recovery-edge polygon').count()) > 0);
+        await shot('healing-feedback');
+        await click('[data-action="auth-motion"][data-key="limit"]');
+        await page.waitForFunction(({max, width}) => {
+            const value = document.querySelector('#recovery-value');
+            // The real HP counter updates before the first visible sliver and pulse.
+            return Number(value?.textContent) === max &&
+                Number(document.querySelector('#recovery-clip')?.getAttribute('width')) === width &&
+                document.querySelector('#recovery-bar')?.getAttribute('transform') === 'scale(1 1)' &&
+                !document.querySelector('#recovery-edge polygon');
+        }, {max:read('suit-expedition').startingHealth, width:read('battle-hud').vitals.barWidth});
+        assert.equal(await page.locator('#recovery-bar').getAttribute('transform'), 'scale(1 1)');
+        await tab('motionTab','guard');
+        const guardTiming = read('motion').guard;
+        assert.equal(await page.locator('[data-bind^="motion.guard."]').count(), Object.keys(guardTiming).length);
+        const firstPlate = page.locator('#guard-demo [data-piece="0"]');
+        const previousTransform = await firstPlate.getAttribute('transform');
+        const plateReach = guardTiming.reach === 9 ? 10 : 9;
+        await page.fill('[data-bind="motion.guard.reach"]',String(plateReach));
+        await page.waitForFunction((before)=>{
+            const plate=document.querySelector('#guard-demo [data-piece="0"]');
+            return plate && plate.getAttribute('transform')!==before;
+        },previousTransform);
+        assert.equal(await page.locator('#guard-demo [data-piece]').count(),3);
+        await shot('guard-assembly');
+        await click('[data-action="auth-motion"][data-key="inspect"]');
+        await page.waitForFunction(()=>document.querySelector('#guard-demo')?.dataset.phase==='stack');
+        assert.equal(await page.locator('#guard-demo [data-piece]').count(),0);
+        assert.equal(await page.locator('#guard-value').textContent(),'10');
+        await page.waitForFunction(()=>document.querySelector('#guard-demo')?.dataset.phase==='absorb');
+        assert.equal(await page.locator('#guard-value').textContent(),'5');
+        await page.waitForFunction(()=>document.querySelector('#guard-demo')?.dataset.phase==='break');
+        assert.equal(await page.locator('#guard-value').count(),0);
+        await tab('motionTab','turnBanner');
+        const banner=read('motion').turnBanner;
+        assert.equal(await page.locator('[data-bind^="motion.turnBanner."]').count(),Object.keys(banner).length);
+        const title=page.locator('#turn-banner-demo');
+        const lastFacet=title.locator('polygon').last();
+        const originalLine=await lastFacet.getAttribute('points');
+        const bannerReach=banner.reach===91?103:91;
+        await page.fill('[data-bind="motion.turnBanner.reach"]', String(bannerReach));
+        await page.waitForFunction(prev=>Array.from(document.querySelectorAll('#turn-banner-demo polygon')).at(-1)?.getAttribute('points')!==prev,originalLine);
+        await click('[data-action="auth-motion"][data-key="inspect"]');
+        await page.waitForFunction(()=>document.querySelector('#turn-banner-demo')?.dataset.side==='enemy');
+        await page.waitForFunction(()=>document.querySelector('#turn-banner-demo[data-side="player"] g')?.getAttribute('opacity')==='1');
+        assert.match(await title.textContent(),/2/);
+        await shot('turn-banner');
+        await tab('motionTab','victory');
+        const victory=read('motion').victory;
+        assert.equal(await page.locator('[data-bind^="motion.victory."]').count(),Object.keys(victory).length);
+        const veil=victory.veil===0.74?0.69:0.74;
+        await page.fill('[data-bind="motion.victory.veil"]',String(veil));
+        await page.waitForFunction(v=>Number(document.querySelector('#victory-demo [data-shade]')?.style.opacity)===v,veil);
+        const listGap= victory.listGap===68 ? 64 : 68;
+        await page.fill('[data-bind="motion.victory.listGap"]',String(listGap));
+        await click('[data-action="auth-motion"][data-key="list"]');
+        await page.waitForFunction(()=>document.querySelector('#victory-demo[data-mode="list"] [data-tint]')?.style.opacity>0.8);
+        const rows=page.locator('#victory-demo [data-list-row]');
+        assert.equal(await rows.count(),2);
+        assert.equal(await rows.first().getAttribute('transform'),'translate(0 '+(-listGap/2)+')');
+        await shot('victory-list');
+        await click('[data-action="auth-motion"][data-key="single"]');
+        await page.waitForFunction(()=>document.querySelector('#victory-demo')?.dataset.mode==='single');
+        assert.equal(await rows.count(),1);
+        assert.equal(await rows.first().getAttribute('transform'),'translate(0 0)');
+        await click('[data-action="auth-motion"][data-key="hover"]');
+        await page.waitForFunction(()=>document.querySelectorAll('#victory-demo[data-mode="hover"] [data-offer] .face').length===3);
+        await page.waitForFunction(()=>document.querySelectorAll('#victory-demo [data-offer]')[0]?.style.opacity>0 && Number(document.querySelectorAll('#victory-demo [data-offer]')[1]?.style.opacity)===1 && Number(document.querySelectorAll('#victory-demo [data-offer]')[0]?.style.opacity)<0.95);
+        await shot('victory-hover');
+        await tab('motionTab','defeat');
+        const loss=read('motion').defeat;
+        assert.equal(await page.locator('[data-bind^="motion.defeat."]').count(),Object.keys(loss).length);
+        const stack=loss.stackOffset===14?12:14;
+        await page.fill('[data-bind="motion.defeat.stackOffset"]',String(stack));
+        await page.waitForFunction(()=>document.querySelectorAll('#defeat-demo [data-print]').length===8);
+        await shot('defeat-stack');
+        await click('[data-action="auth-motion"][data-key="small"]');
+        await page.waitForFunction(()=>document.querySelectorAll('#defeat-demo[data-mode="small"] [data-print]').length===3);
+        await tab('motionTab','intent');
+        const intent=read('motion').intent;
+        assert.equal(await page.locator('[data-bind^="motion.intent."]').count(), Object.keys(intent).length);
+        const swordReach=intent.reach===12?11.5:12;
+        const blade=page.locator('#intent-demo [data-blade="1"]');
+        const swordPose=await blade.getAttribute('transform');
+        await page.fill('[data-bind="motion.intent.reach"]',String(swordReach));
+        await page.waitForFunction(previous=>document.querySelector('#intent-demo [data-blade="1"]')?.getAttribute('transform')!==previous,swordPose);
+        await click('[data-action="auth-motion"][data-key="inspect"]');
+        await page.waitForFunction(()=>document.querySelector('#intent-demo polygon'));
+        await shot('intent-contact');
+        await page.waitForFunction(()=>document.querySelector('#intent-demo use[href="#intent-rest"]'));
+        await tab('motionTab','breakthrough');
+        const breakthrough=read('motion').breakthrough;
+        assert.equal(await page.locator('[data-bind^="motion.breakthrough."]').count(), Object.keys(breakthrough).length);
+        const finishShape=page.locator('#strike-strokes [data-cut="2"] polygon').nth(2);
+        const previousEdge=await finishShape.getAttribute('points');
+        const heavyWidth=breakthrough.heavyWidth===1.5?1.55:1.5;
+        await page.fill('[data-bind="motion.breakthrough.heavyWidth"]',String(heavyWidth));
+        await page.waitForFunction(before=>{
+            const part=document.querySelector('#strike-strokes [data-cut="2"] polygon:nth-of-type(3)');
+            return part && part.getAttribute('points')!==before;
+        },previousEdge);
+        assert.equal(await page.locator('#strike-strokes [data-cut]').count(),2);
+        await shot('breakthrough');
+        await click('[data-action="auth-motion"][data-key="inspect"]');
+        await page.waitForFunction(()=>document.querySelectorAll('#strike-strokes [data-cut]').length===1);
+        await page.waitForFunction(()=>document.querySelectorAll('#strike-strokes [data-cut]').length===2);
+        await page.waitForFunction(()=>document.querySelectorAll('#strike-strokes [data-cut]').length===0);
+        // The multi-hit preview must render every beat, including the closing pair.
+        await page.evaluate(()=>{
+            const seen=new Set();
+            const observer=new MutationObserver(()=>{
+                for(const el of document.querySelectorAll('#strike-strokes [data-cut]'))
+                    if(el.querySelector('polygon'))seen.add(Number(el.dataset.cut));
+            });
+            observer.observe(document.querySelector('#motion-preview'),{childList:true,subtree:true});
+            window.multiStrokeSample={seen,observer};
+        });
+        await click('[data-action="auth-motion"][data-key="8"]');
+        await page.waitForFunction(()=>window.multiStrokeSample.seen.has(8)&&!document.querySelector('#strike-strokes [data-cut]'));
+        assert.deepEqual(await page.evaluate(()=>{
+            const {seen,observer}=window.multiStrokeSample;
+            observer.disconnect();
+            delete window.multiStrokeSample;
+            return [...seen].sort((a,b)=>a-b);
+        }),[1,2,3,4,5,6,7,8]);
         await tab('motionTab','strike');
         const strike=read('motion').strike;
         assert.equal(await page.locator('[data-bind^="motion.strike."]').count(), Object.keys(strike).length);
@@ -387,11 +609,51 @@ async function main() {
             return new Set(seen.values()).size;
         }),6);
         await go('theme');
+        await tab('themeTab', 'layers');
+        await select('@tint-group', 'CardDye');
+        assert.equal(await page.locator('[data-swatch^="theme.layers.CardDye."]').count(),
+            Object.keys(read('theme').layers.CardDye).length);
+        const inkColor = read('theme').layers.CardDye.heartInk === '#ab2441' ? '#ab2442' : '#ab2441';
+        await page.fill('[data-field="theme.layers.CardDye.heartInk"]', inkColor);
+        await select('@tint-group', 'CardHoverTooltip');
+        const notesPalette = read('theme').layers.CardHoverTooltip;
+        assert.equal(await page.locator('[data-swatch^="theme.layers.CardHoverTooltip."]').count(),
+            Object.keys(notesPalette).length);
+        const notesTitle = notesPalette.title === '#edcf9e' ? '#edcf9f' : '#edcf9e';
+        await page.fill('[data-field="theme.layers.CardHoverTooltip.title"]', notesTitle);
+        assert.equal(await page.locator('.card-note-stack').evaluate(node =>
+            getComputedStyle(node).getPropertyValue('--note-title').trim()), notesTitle);
+        if (read('motion').cards.tooltipCount >= 2) assert.equal(await page.locator('.card-note .note-active').count(), 1);
+        assert.ok(await page.locator('.card-note .note-head').first().evaluate(head =>
+            head.offsetHeight <= head.querySelector('strong').offsetHeight + 1));
+        await shot('magician-hover-notes');
         await tab('themeTab', 'card');
         assert.equal(
             await page.locator('.tone-card .die-divider').getAttribute('data-die-frame'),
             String(suitDividerIndex('♠', true))
         );
+        const handSize = read('theme').card.suitHandSize;
+        const handInput = '[data-bind="theme.card.suitHandSize"]';
+        const stepInput = '[data-bind="theme.card.suitHandStep"]';
+        const stepSize = read('theme').card.suitHandStep;
+        const selectPreview = code => page.selectOption('[data-bind="@tone-card"]',code);
+        const shownSize = () => page.locator('.tone-card .hand-preview').evaluate(face => {
+            const ink = face.querySelector('.printed-rule > span');
+            return Math.round(parseFloat(getComputedStyle(ink).fontSize) * 174 / face.clientWidth * 10) / 10;
+        });
+        await selectPreview('34');
+        assert.equal(await shownSize(), handSize);
+        await selectPreview('B1');
+        assert.equal(await shownSize(), handSize+3*stepSize);
+        const editedStep=stepSize===.5?1:.5;
+        await page.fill(stepInput,String(editedStep));
+        await page.locator(stepInput).blur();
+        assert.equal(await shownSize(),handSize+3*editedStep);
+        await selectPreview('34');
+        const editedSize = handSize === 10.5 ? 11 : 10.5;
+        await page.fill(handInput, String(editedSize));
+        await page.locator(handInput).blur();
+        assert.equal(await shownSize(), editedSize);
         await go('templates');
         assert.equal(await page.locator('#template-matrix .die-divider').count(), 9);
         assert.equal(
@@ -406,6 +668,7 @@ async function main() {
         assert.equal(await page.locator('#main-face [data-template="standard"]').count(), 1);
         await go('journey');
         assert.equal(await page.locator('[data-bind="camp-presentation.warrior.name"]').count(), 1);
+        assert.equal(await page.locator('.role-art').count(), 0);
         assert.equal(await page.locator('[data-bind*="four_suit_die"]').count(), 0);
         await select('camp-presentation.warrior.actorId', 's02');
         await go('artwork');
@@ -414,8 +677,29 @@ async function main() {
         await go('motion');
         await tab('motionTab', 'cards');
         assert.equal(await page.locator('.fan-card [data-template="standard"]').count(), 4);
+        await click('[data-action="auth-motion"][data-key="notes"]');
+        const notes = page.locator('#motion-preview .card-note');
+        const settings = read('motion').cards;
+        assert.ok(await notes.count() >= 1 && await notes.count() <= settings.tooltipCount);
+        assert.ok(await notes.locator('.note-meta').count() > 0);
+        assert.ok(!(await notes.allTextContents()).join('').includes('当令'));
+        assert.ok(await notes.first().evaluate(node =>
+            node.getBoundingClientRect().top >= node.closest('.motion-bed').getBoundingClientRect().top));
+        const bodyField = page.locator('[data-bind="motion.cards.tooltipBodySize"]');
+        const notesSize = settings.tooltipBodySize === 18 ? 17 : 18;
+        assert.equal(await bodyField.inputValue(), String(settings.tooltipBodySize));
+        await bodyField.fill(String(notesSize));
+        await bodyField.blur();
+        assert.equal(await notes.first().locator('.note-copy').evaluate(node =>
+            getComputedStyle(node).fontSize), notesSize + 'px');
+        await shot('card-hover-notes');
         await go('rewards');
         await tab('pool', 'rules');
+        const salvageChance = '[data-bind="rewards.fieldBattlePercent"]';
+        const changedChance = read('rewards').fieldBattlePercent === 37 ? 0 : 37;
+        assert.equal(await page.inputValue(salvageChance), String(read('rewards').fieldBattlePercent));
+        await page.fill(salvageChance, String(changedChance));
+        await page.locator(salvageChance).blur();
         assert.equal(await page.locator('[data-bind="rewards.grades.battle.scarce.0"]').count(), 1);
         assert.equal(await page.locator('[data-bind="suit-expedition.bossRareChance"]').count(), 0);
         await go('theme');
@@ -424,15 +708,54 @@ async function main() {
         await page.fill('[data-bind="theme.warriorLayout.titleY"]', '230');
         await tab('profession', 'magician');
         assert.equal(await page.inputValue('[data-bind="theme.layout.titleY"]'), String(original));
+        await go('journey');
+        await checkMagicianArt();
+        await shot('magician-portrait');
+        await click('[data-target="camp-presentation.magician"]');
+        for (const field of ['figure', 'background']) {
+            assert.equal(
+                await page.inputValue('[data-bind="camp-presentation.magician.' + field + '"]'),
+                read('camp-presentation').magician[field] ?? ''
+            );
+        }
+        await go('journey');
+        check('Both magician previews use the configured figure and room, separate from warrior art');
+        for (const [key, value] of [['wagerSingleOdds', 5], ['wagerDualOdds', 3]]) {
+            const odds = page.locator('[data-bind="suit-expedition.' + key + '"]');
+            assert.equal(await odds.inputValue(), String(read('suit-expedition')[key]));
+            await odds.fill(String(value));
+            await odds.blur();
+        }
         await save();
+        assert.equal(read('suit-expedition').wagerSingleOdds, 5);
+        assert.equal(read('suit-expedition').wagerDualOdds, 3);
+        assert.equal(read('rewards').fieldBattlePercent, changedChance);
         assert.equal(read('theme').layout.titleY, original);
+        assert.equal(read('theme').layers.CardDye.heartInk, inkColor);
+        assert.equal(read('theme').layers.CardHoverTooltip.title, notesTitle);
+        assert.equal(read('motion').cards.tooltipBodySize, notesSize);
+        check('Independent card notes use the shared text, editable font size and palette after save');
+        assert.equal(read('motion').dye.duration, inkTime);
+        assert.equal(read('theme').card.suitHandSize, editedSize);
+        assert.equal(read('theme').card.suitHandStep, editedStep);
         assert.equal(read('theme').warriorLayout.titleY, 230);
         assert.equal(read('camp-presentation').warrior.actorId, 's02');
         assert.equal(read('motion').vitals.hitGap, interval);
         assert.equal(read('motion').numbers.finisher, lastSize);
         assert.equal(read('motion').status.split, split);
+        assert.equal(read('motion').status.tearDuration, tearDuration);
+        assert.equal(read('motion').status.chipHeight, chipHeight);
+        assert.equal(read('motion').status.chipCountEase, chipEase);
         assert.equal(read('motion').strike.width,cutWidth);
+        assert.equal(read('motion').breakthrough.heavyWidth,heavyWidth);
         assert.equal(read('motion').strike.centerRadius,cutRadius);
+        assert.equal(read('motion').guard.reach,plateReach);
+        assert.equal(read('motion').intent.reach,swordReach);
+        assert.equal(read('motion').turnBanner.reach,bannerReach);
+        assert.equal(read('motion').victory.veil,veil);
+        assert.equal(read('motion').victory.listGap,listGap);
+        assert.equal(read('motion').defeat.stackOffset,stack);
+        assert.equal(read('motion').healing.pulse,pulse);
         check(
             'Profession changes reach layout, template, actor, motion and rewards without editing the other layout'
         );

@@ -282,6 +282,15 @@ export async function inspectDraft(input, title) {
     }
     // Older drafts could move the card while aiming. Targeted faces now stay in their slots.
     if (input.motion?.cards) delete input.motion.cards.aimFollow;
+    if (input['battle-hud']?.magician) {
+        delete input['battle-hud'].magician.barGap;
+        delete input['battle-hud'].magician.rowGap;
+        delete input['battle-hud'].magician.handGap;
+        delete input['battle-hud'].magician.suitGap;
+        const marks = input['battle-hud'].magician;
+        if (!Object.hasOwn(marks, 'openLight') && marks.columns === 8)
+            marks.columns = work.data['battle-hud'].magician.columns;
+    }
     // Old exports have no weapon cadence/charging controls. Preserve these for matching weapons.
     if (
         input.limits?.combat &&
@@ -305,7 +314,42 @@ export async function inspectDraft(input, title) {
         'artwork.controls',
         'artwork.relicFrames',
         'motion.cards.dragThreshold',
+        'motion.dye',
+        'motion.intent',
+        'motion.status.tearDuration',
+        'motion.status.tearDrift',
+        'motion.status.tearDrop',
+        'motion.turnBanner',
+        'motion.victory',
+        'motion.defeat',
+        'theme.layers.Defeat',
+        'theme.layers.CardDye',
+        'texts.groups.Defeat',
+        'texts.groups.CardBrowserPage',
+        'theme.layers.Victory',
+        'texts.groups.Victory',
+        'theme.layers.TurnBanner',
+        'texts.groups.TurnBanner',
+        'battle-hud.frames.sword',
+        'battle-hud.magician',
+        'battle-hud.magician.badges',
+        'battle-hud.magician.fullGlowResource',
+        'battle-hud.magician.fullGlowCell',
+        'battle-hud.magician.buttonOffset',
+        'battle-hud.magician.dieSize',
+        'battle-hud.magician.openSize',
+        'battle-hud.magician.openLight',
+        'battle-hud.magician.dragThreshold',
+        'battle-hud.magician.dragRadius',
+        'battle-hud.magician.returnDelay',
+        'battle-hud.magician.foldSeconds',
+        'battle-hud.magician.settleSeconds',
+        'battle-hud.magician.rollSeconds',
+        'battle-hud.magician.rollHeight',
+        'battle-hud.magician.glowRiseSeconds',
+        'battle-hud.vitals.statusRowGap',
         'motion.cards.dragLift',
+        'motion.cards.dragPlayRise',
         'motion.cards.dragTilt',
         'motion.cards.dragInertia',
         'motion.cards.dragRebound',
@@ -332,6 +376,7 @@ export async function inspectDraft(input, title) {
         'rewards.guaranteeFinisher',
         'rewards.stockFallback',
         'rewards.battleMinimum',
+        'rewards.fieldBattlePercent',
         'encounters.initialSteps',
         'encounters.weights',
         'extraction.placement',

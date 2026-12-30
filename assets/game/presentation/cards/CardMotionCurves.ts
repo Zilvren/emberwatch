@@ -261,6 +261,22 @@ export function handFocusScale(rest: number, zoom: number, reduced: boolean): nu
     return Math.max(rest, reduced ? 1 : zoom);
 }
 
+/** Only the final displacement counts, so bringing the card back always cancels. */
+export function freeCardInPlayArea(
+    start: Point2D,
+    point: Point2D,
+    top: number,
+    area: { xMin: number; xMax: number; yMin: number; yMax: number },
+    scale: number
+): boolean {
+    const rise = point.y - start.y;
+    if (rise < motion.cards.dragPlayRise * scale) return false;
+    if (point.x < area.xMin || point.x > area.xMax || point.y > area.yMax) return false;
+    if (point.y >= area.yMin) return true;
+    // Below the normal boundary, allow the card to lead the pointer on an upward drag.
+    return top >= area.yMin && Math.abs(point.x - start.x) <= 2 * rise;
+}
+
 const DRAG_FREQUENCY = 25; // radians per second
 
 /** Exact damped spring step for one axis of the card face, including a still pointer. */

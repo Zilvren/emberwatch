@@ -1,13 +1,70 @@
 import { esc } from './forms.js';
 import { crop } from './terrace.js';
-import { arrangeStatuses, statusPose, statusShift, statusExit } from '/shared/status-motion.js';
+import { arrangeStatuses, statusPose, statusShift, statusExit, tornTicketFrames, wagerTearPose,
+    chipDuration, chipGainPose, chipReadout, queueChips } from '/shared/status-motion.js';
+import { tiles } from '/shared/magician-readout.js';
 
 // Real C2 artwork and runtime curves, isolated demonstration amounts.
 const weak = { icon: 'weak', amount: 1 },
     shield = { icon: 'vulnerable', amount: 4 },
     power = { icon: 'strength', amount: 2 };
 const group = [weak, shield, power];
+function lostTicket(tables, age) {
+    const { magician, vitals } = tables['battle-hud'];
+    const timing = tables.motion.status;
+    const pose = wagerTearPose(Math.max(0, age - .32), timing);
+    const rest = { x:0, y:0, scale:1, angle:0, shade:0, alpha:1 };
+    const position = p => `translate(${p.x} ${-p.y}) rotate(${-p.angle}) scale(${p.scale})`;
+    const cell = magician.cellSize, side = cell * magician.density;
+    const tile = (index,p) => {
+        if (!p || p.alpha <= 0) return '';
+        const bounds = [index % magician.columns * side, Math.floor(index / magician.columns) * side, side, side];
+        return `<g transform="${position(p)}" opacity="${p.alpha}" style="filter:grayscale(${p.shade > .54 ? 1 : 0}) brightness(${1-.32*p.shade})">${crop(
+            magician.resource, bounds, '', `x="${-cell/2}" y="${-cell/2}" width="${cell}" height="${cell}"`
+        )}</g>`;
+    };
+    const digit = (value,p) => `<text transform="translate(20 0) ${position(p)}" font-size="18" font-family="Cambria,Georgia,serif" text-anchor="middle" dominant-baseline="central" stroke-width="2" paint-order="stroke" font-weight="bold" opacity="${p.alpha}">${value}</text>`;
+    const i = magician.badges.indexOf('♠♥');
+    const [a,b] = tornTicketFrames(i,magician.badges);
+    const pot = tile(tiles.badges + magician.badges.indexOf('chips'),rest) + digit(8,rest);
+    const stake = tile(tiles.badges+i,pose.whole) + tile(a,pose.top) + tile(b,pose.bottom) + digit(5,pose.digit);
+    return {
+        body: `<g transform="translate(14 0)">${pot}</g><g data-effect="stake" transform="translate(${14+vitals.statusGap} 0)">${stake}</g>`,
+        end: .32 + timing.tearDuration + .22,
+    };
+}
+function chipReceipt(tables, mode, age) {
+    const {magician} = tables['battle-hud'];
+    const t = tables.motion.status;
+    const count = mode === 'chip-one' ? 1 : mode === 'chip-many' ? 8 : 2;
+    const rate = mode === 'chip-slow' ? .35 : 1;
+    const time = (age - .27) * rate;
+    const income = queueChips(undefined, 0, count, 6 + count, false, t);
+    const pose = chipGainPose(time, income, t);
+    const value = chipReadout(income, time, t);
+    const side = magician.cellSize, pixels = side * magician.density;
+    const frame = index => crop(magician.resource,
+        [index % magician.columns * pixels, Math.floor(index / magician.columns) * pixels, pixels, pixels],
+        '', `x="${-side/2}" y="${-side/2}" width="${side}" height="${side}"`);
+    const drops = (pose?.drops ?? []).map(d => `<g data-chip-drop opacity="${d.opacity/255}"
+        transform="translate(${d.x} ${-d.y}) rotate(${-d.angle}) scale(${d.scale})">${frame(tiles.singleChip)}</g>`).join('');
+    const base = pose ?? {scale:1,scaleY:1,lift:0,angle:0,nudge:0,bump:0,digit:1};
+    return {
+        body: `<g data-effect="chips" transform="translate(14 0)">
+            <g transform="translate(0 ${-base.lift}) rotate(${-base.angle}) scale(${base.scale*1.01} ${base.scaleY*1.01})">
+                ${frame(tiles.badges+magician.badges.indexOf('chips'))}
+            </g>
+            <text transform="translate(${(income.to>=10?22:18)+base.nudge} ${-base.bump}) scale(${base.digit})"
+                font-family="Cambria,Georgia,serif" font-size="${income.to>=10?16:18}" text-anchor="middle"
+                dominant-baseline="central" stroke-width="2" paint-order="stroke" font-weight="bold">${value}</text>
+            ${drops}
+        </g>`,
+        end: .27 + chipDuration(count,t) / rate + .16,
+    };
+}
 function scene(tables, mode, age) {
+    if (mode.startsWith('chip-')) return chipReceipt(tables,mode,age);
+    if (mode === 'tear') return lostTicket(tables, age);
     const t = tables.motion.status,
         hud = tables['battle-hud'].vitals;
     const slot = (previous, effects, at, instant = false) =>
@@ -74,6 +131,10 @@ export function statusStage(tables) {
 export function statusPreviewFrame(host, tables, mode, time) {
     const target = host.querySelector('#status-effects');
     if (!target) return 0;
+    if (mode.startsWith('chip-')) {
+        const width = tables['battle-hud'].vitals.barWidth + 70;
+        target.ownerSVGElement.setAttribute('viewBox',`-35 -90 ${width} 160`);
+    }
     const { body, end } = scene(tables, mode, time);
     target.innerHTML = body;
     target.dataset.playing = mode;

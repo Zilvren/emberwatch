@@ -1,0 +1,41 @@
+{
+    "title": "战利品领取栏",
+    "claim": true,
+    "defaultMode": "A",
+    "initialView": "A",
+    "initialSpeed": 1,
+    "driver": "claimRun",
+    "seed": 2,
+    "node": "b0-n7",
+    "width": 1440,
+    "height": 900,
+    "fps": 60,
+    "trigger": 16,
+    "rowHover": 108,
+    "open": 154,
+    "highlight": 216,
+    "choose": 251,
+    "take": 295,
+    "frames": 377,
+    "comparison": { "name": "三版同屏", "note": "同步查看领取栏" },
+    "options": {
+        "base": { "name": "基础结构", "note": "共用流程，无候选装饰" },
+        "A": { "name": "细线清单", "note": "已采用，直接使用正式领取栏" },
+        "B": {
+            "name": "窄幅双签",
+            "note": "两条薄底色强调点击区域",
+            "rowWidth": 396,
+            "gap": 62,
+            "icon": 32,
+            "intro": 0.27
+        },
+        "C": {
+            "name": "左右并列",
+            "note": "两种掉落同级并排",
+            "rowWidth": 174,
+            "gap": 199,
+            "icon": 49,
+            "intro": 0.31
+        }
+    }
+}

@@ -18,6 +18,7 @@ async function bake() {
             const shapes = {
                 ...window.vitalsKit.productionFrames(),
                 swords: kit.swords(),
+                sword: kit.swords(true),
                 turn: { w: frames.turn[2], h: frames.turn[3], png: turn },
                 intent: kit.intent(), cards: kit.utility('bag'), bag: kit.utility('supply-bag'),
                 map: kit.utility('map'), settings: kit.utility('settings'),
@@ -45,14 +46,15 @@ async function bake() {
         }, { ...spec, turn });
         const target = path.join(root, 'assets/resources', spec.resource + '.png');
         const baked = Buffer.from(png, 'base64');
-        if (process.argv.includes('--turn-only') || process.argv.includes('--vitals-only')) {
+        const swordOnly = process.argv.includes('--sword-only');
+        if (swordOnly || process.argv.includes('--turn-only') || process.argv.includes('--vitals-only')) {
             // Copy complete cells including their transparent gutters. Other art remains pixel-identical.
             const { PNG } = require('playwright-core/lib/utilsBundle');
             const current = PNG.sync.read(fs.readFileSync(target));
             const fresh = PNG.sync.read(baked);
             const turnOnly = process.argv.includes('--turn-only');
-            const keys = turnOnly ? ['turn'] : ['swords','turn','intent','cards','bag','map','settings'];
-            const [src, dst] = turnOnly ? [fresh, current] : [current, fresh];
+            const keys = swordOnly ? ['sword'] : turnOnly ? ['turn'] : ['swords','sword','turn','intent','cards','bag','map','settings'];
+            const [src, dst] = swordOnly || turnOnly ? [fresh, current] : [current, fresh];
             for (const key of keys) {
                 const [x, y, w, h] = spec.frames[key].map(value => value * spec.density);
                 PNG.bitblt(src, dst, x, y, w, h, x, y);

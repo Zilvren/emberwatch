@@ -1,4 +1,5 @@
 'use strict';
+const openRewardOffer = require('./reward-offer.cjs');
 const assert = require('node:assert/strict');
 const { route } = require('../balance/four-suit.cjs');
 const { findOpening } = require('./plateau-opening.cjs');
@@ -47,7 +48,10 @@ async function leaveViaRift({ page, ui, state, click, winFight, shot }) {
             await winFight();
             fights++;
         }
-        for (let i = 0; i < 2 && (await state()).rewards; i++) await click('rewards-done');
+        for (let i = 0; i < 2 && (await state()).rewards; i++) {
+            await openRewardOffer(page, click);
+            await click('rewards-done');
+        }
         if ((await state()).extractionMap.relicOffer) {
             await click('relic-select');
             await click('relic-claim');

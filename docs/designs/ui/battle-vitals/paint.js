@@ -434,18 +434,24 @@
             });
         }
     }
+    // Keep the same shadow and drawing scale for status studies and the C2 atlas.
+    function statusBase(p, fill) {
+        group(() => {
+            c.shadowColor = '#080e1ce0';
+            c.shadowBlur = D * 2.05;
+            c.shadowOffsetY = D * 1.35;
+            path(p, fill);
+        });
+    }
+    kit.statusStudy = (draw) => {
+        bake('study', 44, 44, () => draw({ c, path, line, oval, group, v, base: statusBase }));
+        return catalog.study.source;
+    };
     // Cut-paper silhouette. The only marks are the blade break and the missing plate.
     function quietGlyph(kind, key) {
         const muted = key === 'C3';
         c.lineJoin = 'round';
-        function base(p, fill) {
-            group(() => {
-                c.shadowColor = '#080e1ce0';
-                c.shadowBlur = D * 2.05;
-                c.shadowOffsetY = D * 1.35;
-                path(p, fill);
-            });
-        }
+        const base = statusBase;
         if (kind === 'guard' || kind === 'armor') {
             const armor = kind === 'armor';
             const p = armor

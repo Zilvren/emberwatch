@@ -1,18 +1,18 @@
 # The end Windows 原生试玩包
 
-适用项目为 The end。2026-12-21（北京时间）更新。PinK 0.0.2.1 / Cocos 4.0.0-beta.1，Windows x64 Release。
+适用项目为 The end。2026-12-28（北京时间）更新。PinK / Cocos 4.0.0-beta.1，Windows x64 Release。
 
-**状态**　修复版原生启动、营地及地图渲染、真实遭遇内出牌、依赖检查、ZIP 解压回读均通过。首轮 Windows 包因启动黑屏已废弃，朋友电脑的兼容性和用户的鼠标实玩、视觉与听感验收仍待确认。
+**当前状态**　2026-12-28 17:55 版通过素材一致性、Windows 攻击牌瞄准回归、原生启动、分辨率切换、依赖检查与 ZIP 解压验证。朋友电脑的实际体验仍待确认。
 
-来源为 `codex/four-suit-rebuild`，HEAD `aeaed73320db2ad9792d8137410dc6f6dd7c2cd1`。修复包的游戏资源来自 00:20:55 左右的工作区构建，包含当时已保存的改动。
+2026-12-21 修复版来源为 `codex/four-suit-rebuild`，HEAD `aeaed73320db2ad9792d8137410dc6f6dd7c2cd1`。该版游戏资源来自当日 00:20:55 左右的工作区构建。
 
 OpenViking 文档位于 `viking://~/resources/projects/the-end/docs/windows-game-export.md`。
 
 ## 当前可分享的试玩包
 
-- `output/releases/The-end-Windows-x64-20261221-002730.zip`，170,821,581 字节（162.9 MiB）。
-- `output/releases/The-end-Windows-x64-20261221-002730/the-end.exe` 为同版本独立运行文件。
-- ZIP SHA-256 为 `B53FB306DFD5B70BA0669647E8CF634FD5262C948FB363D6CC7A85422FF60900`。
+- `output/releases/The-end-Windows-x64-20261228-175553.zip`，198,365,472 字节（189.2 MiB）。
+- 完整解压后打开 `the-end.exe`，随包保留 `Resources` 和 DLL。
+- ZIP SHA-256 为 `0FB93AC46A26CA3DA9D1A41927024B5815CB282BB2FC4DDDCCFC17D75C2471ED`。
 
 朋友在 64 位 Windows 10 / 11 上完整解压后双击 `the-end.exe`。随包提供 Cocos 运行库、Visual C++ x64 Release 可再分发 DLL 和引擎第三方许可文本。存档由原生 FileUtils 保存在 `%LOCALAPPDATA%\the-end`。
 
@@ -31,6 +31,54 @@ npm run release:windows
 需要在 PinK 查看过程时，打开 Build & Publish → Native Platform → Windows，设定主游戏启动场景 `TheEnd.scene`、输出名 `windows-release`、Windows x64、关闭 Debug 和 Source Map。点击 Build 和 Make 完成两个原生阶段。使用 `npm run build:windows` 可单独执行项目已配置的构建，使用 `npm run package:windows` 对已有的完整 Windows 构建运行启动检查和打包。
 
 相关实现为 `package.json`、`build-windows.json`、`tools/build-windows.ps1`、`tools/package-windows.ps1`、`tools/verify-windows-native.ps1`、`tools/windows-native-smoke.js`。脚本使用工程设置发现 Cocos SDK、通过 VS Installer 查找 MSVC 工具及运行库。测试修改的是独立副本的主脚本，压缩包保持正常游戏入口。
+
+## 2026-12-28 · Windows 攻击牌选中瞄准
+
+适用项目为 The end Windows x64 Release。17:55 版修复了单击攻击牌后，鼠标移入怪物区域时瞄准线停止跟踪的问题，已完成本机验证。
+
+Cocos 在命中怪物交互节点时会消费鼠标移动事件，全局 `Input.EventType.MOUSE_MOVE` 收不到这一段移动。网页使用 DOM 捕获阶段跟踪指针。原生端现在通过 `assets/game/presentation/GameDirector.ts` 在游戏根节点捕获子节点的鼠标移动，同时用全局监听接收空白区域的移动。
+
+- 在隔离的同一份战斗存档中回放单击《打击》、移动到怪物、单击确认。旧版瞄准线停在怪物边缘，目标保持未锁定。修复版按指针移动锁定目标，确认后攻击结算一次，敌人生命由 42 降至 33，体力由 3 降至 2。此方法在 Windows JSB 鼠标输入链路复测。
+- 本次 Windows 构建与同期正式 Web Desktop 的主游戏和资源包中，513 个原始素材及序列化导入文件逐字节一致。对照记录位于 `output/verification/web-windows-parity-20261228/drag-fix-resource-parity.json`。
+- 17:55 ZIP 中 611 个文件通过解压校验，隔离的原生启动烟测无 JavaScript 错误。打包和输入回归的证据分别位于 `output/verification/The-end-Windows-x64-20261228-175553/` 和 `output/verification/web-windows-parity-20261228/`。
+
+## 2026-12-28 · Windows 和网页素材一致性
+
+适用项目为 The end。16:46 版解决了 Windows 素材缓存问题并完成本机验证。16:36 版保留旧素材。
+
+Cocos 在 Windows 增量构建中发现目标目录已有同 UUID 图片时会跳过复制。16:36 版使用新版 SpriteFrame 数据和旧版图片，导致插画图集、卡背、遗物、体力槽和敌方意图的部分切片越界。例如体力槽元数据为 537 × 554，16:36 版带的是 256 × 256 的旧图片。此前打包只核对构建结果与解压内容一致，原生烟测记录了这些错误但仍通过。
+
+`build-windows.json` 显式使用 PinK 的 `buildMode: normal`，每次构建先重新生成 Windows 的 `data` 目录，复用 CMake 原生工程。`tools/windows-native-smoke.js` 现在将原生启动和渲染期间的 JavaScript 错误视为打包失败。
+
+- 与同期 Web Desktop 构建相比，187 个同路径的图像、音频等原始资源逐字节相同。更新了旧包的 18 个同路径资源，清除了 38 个旧原始资源文件。资源对照见 `output/verification/windows-assets-20261228/asset-parity.json`。
+- 解压版通过营地、地图和分辨率切换检查，经正常探索命令进入首区实际战斗。原生渲染中体力底座使用 537 × 554 的正确贴图，六张手牌均绑定了有效插画切片。此轮原生读回没有 JavaScript 错误。战斗证据见 `output/verification/windows-assets-20261228/zip-readback-battle/`。
+- 611 个 ZIP 文件完成解压和逐文件校验，43 个 PE 文件通过 x64 与依赖检查。正式打包报告见 `output/verification/The-end-Windows-x64-20261228-164648/report.json`。
+
+## 2026-12-28 · Windows 分辨率和高 DPI
+
+已接入 The end Windows x64 Release，使用 GLES3。16:36 版完成了当时的本机原生和解压回读验证。
+
+旧 EXE 缺少 DPI 感知声明。125% 显示缩放下，Windows 会把进程画面放大，字体和其他图形一起变软。上一次裁切修复停用了原生端的网页固定渲染档位。新版 EXE 在 `native/engine/win64/the-end.manifest` 声明 Per-Monitor V2，`native/engine/win64/WindowsDisplay.cpp` 通过 Cocos 原生窗口设置当前游戏客户区，窗口和渲染表面使用同一组物理像素。
+
+Windows 设置仍使用现有 16∶9 和 16∶10 档位。档位按显示器工作区和窗口边框尺寸启用。切换即时生效并保存，选择自动可随窗口手动调整。地图顶栏按显示尺寸提高数字的字形绘制密度，保留原有字号和布局。相关界面代码位于 `assets/game/presentation/platform/WebViewport.ts`、`assets/game/presentation/ui/ResolutionPicker.ts` 和 `assets/game/presentation/ui/ExpeditionBar.ts`。
+
+- 原生烟测与解压包复测均从营地进入地图，切换了 1280 × 720 和 1920 × 1200，验证实际窗口和渲染表面一致、档位选中并保存，以及恢复自动档。Win32 实测 DPI 120，进程窗口处于 Per-Monitor V2。
+- 1920 × 1200 下地图生命数字以 44 像素字号绘制，再以 0.5 倍挂载。网页 30 项分辨率检查通过。原生启动日志仍记录精灵帧尺寸相关的 Cocos 3300 与 3301 消息。
+- 768 个文件逐个通过 ZIP 解压校验。43 个 PE 文件均为 x64，静态依赖均能在包内或当前 Windows 中解析。真实外部设备和不同 DPI 显示器之间拖动的表现待验证。
+- 构建与复测证据分别位于 `output/verification/The-end-Windows-x64-20261228-163638/` 和 `output/verification/windows-display-20261228/`。
+
+## 2026-12-28 · Windows 窗口裁切
+
+适用项目为 The end。Pink/Cocos 4.0.0-beta.1 Windows x64 Release 的窗口尺寸、地图控件位置与命中已通过下列技术检查。
+
+Windows JSB 提供模拟 DOM，`getElementById('GameDiv')` 可以返回占位元素。此前 `assets/game/presentation/platform/WebViewport.ts` 将 Windows 判为网页，调用网页端的双倍渲染策略，将 1920 × 1080 的窗口渲染表面设为 3840 × 2160。可见区域因此只显示放大画面的局部，地图楼层数字偏向右缘，背包、设置和底部操作可能超出窗口。
+
+原生端现在由引擎按客户端尺寸管理渲染表面。原生设置面板显示实际窗口尺寸，固定渲染档位仅在网页端可选。相关实现为 `assets/game/presentation/platform/WebViewport.ts`、`assets/game/presentation/ui/ResolutionPicker.ts` 和 `tools/windows-native-smoke.js`。
+
+- `npm run build:windows` 的 Build、Make 成功。项目 Release 配置关闭 Vulkan，本机使用 GLES3，在 800 × 600 窗口通过营地与地图渲染检查。启动日志仍记录了精灵帧尺寸相关的 Cocos 3300、3301 报错。
+- 隐藏 Release 窗口按实际客户区测量值向 JSB 补发缩放事件，覆盖 1280 × 800、1920 × 1080、2048 × 1081 和 1024 × 768。渲染表面等于窗口尺寸，地图楼层居中，牌组、背包与设置按钮通过引擎命中检查，底部地图控件在窗口范围内。未验证实体屏幕上手动最大化和还原时的窗口事件交付。
+- Vulkan Debug 隔离副本仅应用平台判断修复后，1280 × 800 的窗口和渲染表面已一致，后续强制缩放仍触发 `VKDevice.cpp` 第 649 行断言。该断言的原生根因未确认。
+- Web Desktop 构建、30 项浏览器分辨率检查、19 项分辨率和布局测试、工坊校验与浏览器回归通过。完整测试 543 项中 517 项通过，26 项涉及遭遇规则或遗物流程的测试失败。证据目录为 `output/verification/windows-viewport-20261228/`。
 
 ## 黑屏定位与修复
 

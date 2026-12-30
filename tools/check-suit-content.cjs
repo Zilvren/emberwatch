@@ -21,6 +21,8 @@ function validateSuitData(input, bindings = []) {
         'lowEntryBonus',
         'lowBonusInterval',
         'vulnerablePercent',
+        'wagerSingleOdds',
+        'wagerDualOdds',
     ]) {
         requireValue(positive(config[field]), 'suit-expedition.' + field);
     }
@@ -61,6 +63,8 @@ function validateSuitData(input, bindings = []) {
         'rarity',
         'text',
         'upText',
+        'ruleFontSize',
+        'upRuleFontSize',
         'suit',
         'starter',
         'all',

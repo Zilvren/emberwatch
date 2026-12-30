@@ -1,5 +1,4 @@
 import { inkColor, pigment } from '../Palette';
-import { pageSizes } from '../ui/PageSettings';
 import { Node, Sprite, UITransform, Label } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { expeditionBackdrop } from '../ExpeditionArt';
@@ -15,9 +14,18 @@ import { SceneAtmosphere } from '../effects/SceneAtmosphere';
 import type { UiState } from '../ui/UiState';
 import type { NativeViewWriter } from '../ui/NativeViewWriter';
 import { RewardSelection } from './RewardSelection';
+import { VictoryScreen } from './VictoryScreen';
 import { phrases } from '../InterfaceText';
 const say = phrases('RewardScreenPresenter');
 export class RewardScreenPresenter {
+    private victory?: VictoryScreen;
+    tick(dt: number): void { this.victory?.tick(dt); }
+    release(): void {
+        if (!this.victory) return;
+        this.victory.dispose();
+        this.victory = undefined;
+        this.ui.rewardCollapsed = this.ui.rewardPicker = false;
+    }
     private plate?: Sprite;
     get backdrop(): Sprite | undefined { return this.plate; }
     private width = 1440;
@@ -32,6 +40,8 @@ export class RewardScreenPresenter {
             this.game.rewards?.cards.length === 1
         );
         this.fitPlate(viewport.width);
+        this.victory?.fit();
+        screen.getComponent(RewardSelection)?.fitBrowser();
     }
 
     private fitPlate(width: number): void {
@@ -73,8 +83,10 @@ export class RewardScreenPresenter {
             screen.getChildByName(name)!.getComponent(UITransform)!.setContentSize(width, height);
         this.arrange(screen);
     }
-    render(screen: Node): void {
+    render(screen: Node, mode: 'victory' | 'choice', restoring = false): void {
         const g = this.game;
+        const won = mode === 'victory';
+        if (!won) this.release();
         const nodeDiscovery = !!g.rewards?.discovery;
         const choice = g.battle?.cardChoice;
         const canReadDetails = !this.ui.overlay && !this.ui.busy;
@@ -106,7 +118,6 @@ export class RewardScreenPresenter {
             : reward!.source + ':' + reward!.cards.join(',');
         if (this.ui.rewardContext !== context) {
             this.ui.rewardContext = context;
-            this.ui.rewardPage = 0;
             this.ui.rewardSelection = -1;
         }
         this.view.text(screen, {
@@ -128,17 +139,11 @@ export class RewardScreenPresenter {
                       reward!.supplies
                   ),
         });
-        if (choice && choice.ids.length > pageSizes.choices) {
-            const previous = screen.getChildByName('claim-supplies')!;
-            const next = screen.getChildByName('reward-bag')!;
-            previous.active = next.active = true;
-            this.view.button(screen, 'claim-supplies', say('previous'), this.ui.rewardPage > 0);
-            this.view.button(
-                screen,
-                'reward-bag',
-                say('next'),
-                (this.ui.rewardPage + 1) * pageSizes.choices < choice.ids.length
-            );
+        if (won && this.plate) {
+            this.arrange(screen);
+            this.victory ??= new VictoryScreen(screen, this.plate.node, g, this.ui);
+            this.victory.render(restoring);
+            return;
         }
         if (nodeDiscovery && otherReward) {
             screen.getChildByName('claim-supplies')!.active = true;
@@ -156,21 +161,16 @@ export class RewardScreenPresenter {
         }
         screen
             .getComponent(RewardSelection)!
-            .refresh(g, this.ui.rewardSelection, choice ? this.ui.rewardPage : 0, canReadDetails);
-        const cancelsPlay = choice?.mode === 'switch-stance' || choice?.mode === 'recover-stamina';
-        const discoveryChoice =
-            choice?.mode === 'deck-discovery' || choice?.mode === 'fist-discovery';
+            .refresh(g, this.ui.rewardSelection, canReadDetails);
+        if (choice) {
+            this.arrange(screen);
+            return;
+        }
         const canResume = nodeDiscovery && !!g.expeditionMap;
         this.view.button(
             screen,
             'rewards-done',
-            cancelsPlay
-                ? say('cancel')
-                : canResume
-                  ? say('skipReturn')
-                  : !choice || discoveryChoice
-                    ? say('skipDiscovery')
-                    : say('skip'),
+            canResume ? say('skipReturn') : say('skipDiscovery'),
             true,
             'secondary'
         );

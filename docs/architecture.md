@@ -2,7 +2,9 @@
 
 ## 2026-12-26 · 当前游戏与内容工坊
 
-`GameDirector`、`GameSession` 和 `SurvivalGame` 均以 `FOUR_SUIT_SCENARIO` 开局。游戏只注册 `ashen-labyrinth@5`，存档键为 `the-end.run.four-suit.v4`。旧书签参数不会切换玩法。退役章节的样本只由 `tests/fixtures/archived-cards.cjs` 在隔离测试中注册，用于保留卡牌与存档验证。
+`GameDirector`、`GameSession` 和 `SurvivalGame` 均以 `FOUR_SUIT_SCENARIO` 开局。游戏只注册 `ashen-labyrinth@5`，存档键为 `the-end.run.four-suit.v5`。旧书签参数不会切换玩法。退役章节的样本只由 `tests/fixtures/archived-cards.cjs` 在隔离测试中注册，用于保留卡牌与存档验证。
+
+**2026-12-29 · 用户确认清除旧版进度。** 正式启动时，`assets/game/infrastructure/FourSuitSaves.ts` 只加载当前槽，删除 `the-end.run.v1`、四面骰 v1 至 v4 及对应的 `.backup`。两职业共用新槽，旧营地、进行中的探索和旧版金额选择都不迁入。保留新槽正常备份恢复。工坊试牌禁用正式存档，表格草稿与配置备份独立。测试见 `tests/four-suit-campaign.test.cjs` 和 `tests/resource-boundaries.test.cjs`。
 
 `UiState.selectedProfession` 暂存选角。确认出发时 `GameSession` 将 `profession`、档位与随行遗物交给 `SurvivalGame.start`。`ContentRegistry.professionContent` 根据本趟职业提供牌组、奖励池和拳法索引。两套内容视图共用不可变的卡牌定义，B1、B2 和升级版保持对象身份。`Professions.ts` 读取每张牌的 `profession` 字段决定可用范围和模板，`CardViewModel.ts` 接收查看者职业。同一份规则也用于工坊预览。详见[职业系统](designs/professions.md)。
 

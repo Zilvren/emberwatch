@@ -10,8 +10,9 @@ import { DEFAULT_PROFESSION, isProfession, usesDie } from '../../core/content/Pr
 import { initialRecipeBrowse, recipeBrowse } from './RecipePanelModel';
 import { atGateCamp, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
 import { CAMP_RELICS, CAMP_SKILLS, campRelic } from '../../core/content/GateCamp';
-import { battlePileEntries, isCardPile, PILE_PAGE_SIZE } from '../cards/BattlePileModel';
+import { combatPileCards, isCardPile } from '../cards/BattlePileModel';
 import { isResolution, type ResolutionId } from '../platform/DisplayResolution';
+import { isVictory, victoryOffers } from '../cards/VictoryModel';
 export type UiSound = 'tap' | 'loot' | 'heal';
 export interface UiActions {
     act(command: GameCommand, sound?: UiSound): void;
@@ -22,7 +23,6 @@ export interface UiActions {
     sound(name: UiSound): void;
     toggleAudio(): void;
     setResolution(id: ResolutionId): void;
-    healEffect(): void;
 }
 /** Routes UI intent to application commands and presentation callbacks. No engine dependency. */
 export class UiActionRouter {
@@ -35,6 +35,35 @@ export class UiActionRouter {
         if (this.ui.busy || !this.session.view) return;
         const id = event.id,
             g = this.session.view;
+        const victory = isVictory(g);
+        if (id.startsWith('victory-')) {
+            if (!victory || this.ui.overlay) return;
+            if (id === 'victory-hide' || id === 'victory-resume') {
+                this.ui.rewardCollapsed = id === 'victory-hide';
+            } else if (this.ui.rewardCollapsed) return;
+            else if (id === 'victory-back') {
+                this.ui.rewardPicker = false;
+            } else if (this.ui.rewardPicker) return;
+            else if (id === 'victory-continue') {
+                this.ui.rewardSelection = -1;
+                this.actions.act({ type: 'finish-rewards' });
+                return;
+            } else {
+                const row = victoryOffers(g).find(item => id === 'victory-' + item.kind);
+                if (!row) return;
+                this.ui.rewardPicker = true;
+                if (!row.current) {
+                    this.ui.rewardSelection = -1;
+                    this.actions.act({ type: 'switch-room-reward' });
+                    return;
+                }
+            }
+            this.actions.refresh();
+            return;
+        }
+        if (victory && (id === 'claim-supplies' ||
+            ((!this.ui.rewardPicker || this.ui.rewardCollapsed) &&
+             (id.startsWith('reward-select-') || id === 'discover-confirm' || id === 'rewards-done')))) return;
         const offer = g.extractionMap?.relicOffer;
         if (offer) {
             if (id === 'relic-select' && offer.some(key => key === event.payload)) {
@@ -69,8 +98,7 @@ export class UiActionRouter {
             this.actions.act({ type: 'move-supply', id: selected.id, to });
             return;
         }
-        if (id === 'supply-bag' || this.ui.overlay === 'supply-bag' ||
-            (id === 'bag-filter-supplies' && this.ui.overlay === 'bag')) {
+        if (id === 'supply-bag' || this.ui.overlay === 'supply-bag') {
             this.supplyBagAction(event);
             return;
         }
@@ -112,21 +140,14 @@ export class UiActionRouter {
             if (!choice) this.recipeAction(event);
             return;
         }
-        if (choice && !this.ui.overlay && (id === 'claim-supplies' || id === 'reward-bag')) {
-            this.ui.rewardPage = Math.max(0, Math.min(Math.ceil(choice.ids.length / pageSizes.choices) - 1,
-                this.ui.rewardPage + (id === 'reward-bag' ? 1 : -1)));
-            this.ui.rewardSelection = -1;
-            this.actions.refresh();
-            return;
-        }
         if (choice && !this.ui.overlay && (id === 'resolve-choice-confirm' || id === 'rewards-done')) {
             const selected = choice.ids[this.ui.rewardSelection];
             if (id === 'resolve-choice-confirm' && !selected) return;
             this.actions.act({ type: 'resolve-combat-choice', id: id === 'rewards-done' ? null : selected });
             return;
         }
-        if (id === 'card-select') {
-            if (!this.ui.overlay) this.selectCard(event.payload ?? '');
+        if (id === 'card-select' || id === 'card-confirm') {
+            if (!this.ui.overlay) this.selectCard(event.payload ?? '', id === 'card-confirm');
             return;
         }
         if (id === 'card-cancel') {
@@ -143,7 +164,7 @@ export class UiActionRouter {
                 return;
             }
             this.ui.overlay = 'bag';
-            this.ui.page = 0;
+            this.ui.bagFilter = 'all';
             this.ui.deckEdit = false;
             if (this.ui.bagSort === 'weight') this.ui.bagSort = 'original';
             this.ui.bagReader = false;
@@ -202,6 +223,10 @@ export class UiActionRouter {
         ) {
             const kind = g.rewards.cards[this.ui.rewardSelection];
             if (id === 'discover-confirm' && !kind) return;
+            if (victory) {
+                if (id === 'discover-confirm' && kind && g.rewardCardBlocked(kind)) return;
+                this.ui.rewardPicker = false;
+            }
             this.ui.rewardSelection = -1;
             this.actions.act(
                 { type: 'discover', kind: id === 'discover-confirm' ? kind : null },
@@ -241,8 +266,6 @@ export class UiActionRouter {
         else if (id === 'modal-close' || id === 'modal-cancel')
             this.ui.overlay =
                 this.ui.overlay === 'discard' ? this.ui.discardReturn : null;
-        else if (id === 'bag-prev') this.ui.page--;
-        else if (id === 'bag-next') this.ui.page++;
         else if (id === 'modal-confirm') {
             this.confirm();
             return;
@@ -285,6 +308,11 @@ export class UiActionRouter {
                 ? { type: 'enter-node', id: id.slice(6) }
                 : { type: 'enter-node' });
             return;
+        } else if (id === 'wager') {
+            if (g.phase === 'battle' && !this.ui.overlay && !this.ui.selectedCard &&
+                g.profession === 'magician' && g.battle?.suit?.pot)
+                this.actions.act({ type: 'wager' });
+            return;
         } else if (id === 'end-turn') {
             this.actions.enemyTurn();
             return;
@@ -316,7 +344,7 @@ export class UiActionRouter {
     }
     private supplyBagAction({ id, payload, drop }: ButtonActionEvent): void {
         const g = this.session.view;
-        if ((id === 'supply-bag' && !this.ui.overlay) || (id === 'bag-filter-supplies' && this.ui.overlay === 'bag')) {
+        if (id === 'supply-bag' && (!this.ui.overlay || this.ui.overlay==='bag')) {
             this.ui.overlay = 'supply-bag';
             this.ui.inspectedCard = '';
             this.ui.bagSort = 'original';
@@ -351,22 +379,16 @@ export class UiActionRouter {
             if (active) return;
             if (!g.battle || g.phase !== 'battle' || g.battle.cardChoice) return;
             this.ui.overlay = id;
-            this.ui.pilePage = 0;
             this.ui.pileSelection = -1;
         } else if (isCardPile(active)) {
-            if (id === 'modal-close' || id === 'modal-cancel') this.ui.overlay = null;
-            else {
-                const entries = battlePileEntries(g, active);
-                if (id === 'pile-prev' || id === 'pile-next') {
-                    const last = Math.max(0, Math.ceil(entries.length / PILE_PAGE_SIZE) - 1);
-                    this.ui.pilePage = Math.max(0, Math.min(last, this.ui.pilePage + (id === 'pile-prev' ? -1 : 1)));
-                    this.ui.pileSelection = -1;
-                } else if (id.startsWith('pile-inspect-')) {
-                    const index = Number(id.slice('pile-inspect-'.length));
-                    if (!Number.isInteger(index) || !entries[index] || Math.floor(index / PILE_PAGE_SIZE) !== this.ui.pilePage) return;
-                    this.ui.pileSelection = this.ui.pileSelection === index ? -1 : index;
-                } else return;
-            }
+            if (id === 'modal-close' || id === 'modal-cancel') {
+                if(this.ui.pileSelection>=0)this.ui.pileSelection=-1;
+                else this.ui.overlay=null;
+            } else if(id.startsWith('pile-inspect-')) {
+                const index=Number(id.slice('pile-inspect-'.length));
+                if(!Number.isInteger(index)||!combatPileCards(g,active)[index])return;
+                this.ui.pileSelection=this.ui.pileSelection===index?-1:index;
+            } else return;
         } else return;
         this.actions.sound('tap');
         this.actions.refresh();
@@ -436,7 +458,8 @@ export class UiActionRouter {
     private campPageAction(id: string, kind: string): void {
         const g = this.session.view, page = this.ui.campPage;
         if (!atGateCamp(g) || this.ui.overlay) return;
-        if (id === 'camp-back') this.ui.campPage = null;
+        if (page === 'camp-warehouse' && this.ui.warehouseTab === 'supplies' && (id === 'camp-stock-close' || (id === 'camp-back' && this.ui.warehouseKind))) this.ui.warehouseKind='';
+        else if (id === 'camp-back') this.ui.campPage = null;
         else if (page === 'camp-skills' && id === 'camp-select-' + kind && CAMP_SKILLS.some(skill => skill.id === kind))
             this.ui.campSkill = this.ui.campSkill === kind ? null : kind;
         else if (page === 'camp-skills' && id === 'camp-learn' && kind === this.ui.campSkill) {
@@ -534,9 +557,6 @@ export class UiActionRouter {
             this.ui.bagReader = false;
             this.ui.cardReaderOpen = false;
             this.actions.act({ type: 'discard-card', id: this.ui.discardId });
-        } else if (this.ui.overlay === 'reward-leave') {
-            this.ui.overlay = null;
-            this.actions.act({ type: 'finish-rewards' });
         }
     }
     private openEntry(): void {
@@ -545,7 +565,7 @@ export class UiActionRouter {
         this.ui.overlay = 'entry';
         this.actions.refresh();
     }
-    private selectCard(id: string): void {
+    private selectCard(id: string, confirm: boolean): void {
         const card = this.session.view.battle?.hand.find((c) => c.id === id);
         if (!card) return;
         const reason = this.session.view.cardBlocked(card);
@@ -556,7 +576,12 @@ export class UiActionRouter {
         if (this.session.view.suitPreview?.(card)?.target ?? this.attackKind(card.kind)) {
             this.ui.selectedCard = this.ui.selectedCard === id ? '' : id;
             this.actions.refresh();
-        } else this.actions.playCard(id);
+        } else if (confirm) {
+            this.actions.playCard(id);
+        } else if (this.ui.selectedCard) {
+            this.ui.selectedCard = '';
+            this.actions.refresh();
+        }
     }
     private attackKind(kind: CardKind): boolean {
         return this.session.view.content.cards[kind].effect.type === 'damage';

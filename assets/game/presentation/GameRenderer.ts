@@ -5,6 +5,7 @@ import { instantiate, Node, Rect, Vec2 } from 'cc';
 import { NativeViewWriter } from './ui/NativeViewWriter';
 import { PopupPresenter } from './ui/PopupPresenter';
 import { RewardScreenPresenter } from './cards/RewardScreenPresenter';
+import { isVictory } from './cards/VictoryModel';
 import type { GameReadModel } from '../core/GameReadModel';
 import { nodeDefinition } from '../core/content/GameScenario';
 import { resolveEnemySpec } from '../core/content/LabyrinthEnemies';
@@ -21,6 +22,7 @@ import { MapPointPresentation } from './map/MapPointPresentation';
 import { ButtonAction } from './ui/ButtonAction';
 import { UIProgress } from './ui/UIProgress';
 import type { UiState } from './ui/UiState';
+import type { CardDrop } from './ui/UIEvents';
 import { StatusBar } from './ui/StatusBar';
 import { RouteMap } from './map/RouteMap';
 import { shelterSummary } from './ui/ShelterSummaryModel';
@@ -49,6 +51,7 @@ export class GameRenderer extends NativeViewWriter {
     enemy: ActorPresentation | null = null;
     opponents: ActorPresentation[] = [];
     enemyTargetAt(point: Vec2): number { return this.battleLayout.targetAt(point); }
+    acceptsFreeCard(drop: CardDrop): boolean { return this.battleLayout.acceptsFreeCard(drop); }
     enemyTargetBox(slot: number): Rect | null { return this.battleLayout.targetWorldBox(slot); }
     activeScreen: Node | null = null;
     revision = -1;
@@ -56,11 +59,16 @@ export class GameRenderer extends NativeViewWriter {
     private hiddenCombatUi: Node[] = [];
     private readonly battleLayout: TideBattleLayout;
     combatMeter(slot: number) { return this.battleLayout.meter(slot); }
+    intentClash(slot: number) { return this.battleLayout.intentClash(slot); }
+    tickIntents(dt: number): void { this.battleLayout.tickIntents(dt); }
     tickVitals(dt: number): void { this.battleLayout.tickVitals(dt); }
     resetVitals(): void { this.battleLayout.resetVitals(); }
     setAiming(active: boolean): void { this.battleLayout.setAiming(active); }
     private shoulder: ShoulderBattle | null = null;
+    get battleBackdrop() { return this.shoulder?.backdrop.node; }
     readonly breeze = new BattleBreeze();
+    tickRewards(dt: number): void { this.rewards.tick(dt); }
+    releaseRewards(): void { this.rewards.release(); }
     fitEncounterWindow(frame: ReturnType<typeof battleWindowLayout>): void {
         this.battleLayout.fitWindow(frame);
         this.rewards.fitWindow(this.scene.screens.rewards, frame.width * frame.scale, frame.height * frame.scale);
@@ -121,8 +129,8 @@ export class GameRenderer extends NativeViewWriter {
         if (g.phase !== 'rewards' && !discovery) {
             this.ui.rewardSelection = -1;
             this.ui.rewardContext = '';
-            this.ui.rewardPage = 0;
         }
+        if (g.phase !== 'rewards') this.rewards.release();
         const previous = this.activeScreen;
         for (const phase of SCREEN_KEYS)
             this.scene.screens[phase].active =
@@ -160,7 +168,7 @@ export class GameRenderer extends NativeViewWriter {
                 this.text(screen, campJournalPage(g));
                 journal.setMuted(this.isMuted());
             }
-            this.popups.render();
+            this.popups.render(this.scene,this.battleBackdrop);
             this.hand?.setLocked(true);
             this.revision = g.revision;
             return;
@@ -212,7 +220,8 @@ export class GameRenderer extends NativeViewWriter {
                 for (const node of this.hiddenCombatUi) node.active = false;
             }
         }
-        if (g.phase === 'rewards' || discovery) this.rewards.render(screen);
+        if (g.phase === 'rewards' || discovery)
+            this.rewards.render(screen, isVictory(g) ? 'victory' : 'choice', restoring);
         // A combat card choice overlays the encounter. Keep its existing room clock.
         if (this.shoulder && (g.phase === 'battle' || g.phase === 'rewards')) {
             const plate = g.phase === 'battle' ? this.shoulder.backdrop : this.rewards.backdrop;
@@ -243,7 +252,7 @@ export class GameRenderer extends NativeViewWriter {
                     action.node.active = summary.repairVisible;
             this.button(screen, 'shelter-done', summary.doneCaption);
         }
-        this.popups.render();
+        this.popups.render(this.scene,this.battleBackdrop);
         this.hand?.setLocked(discovery || this.ui.busy || !!this.ui.overlay);
         this.revision = g.revision;
     }
@@ -283,7 +292,7 @@ export class GameRenderer extends NativeViewWriter {
             : this.showLegacyBattle(world);
         this.enemy = this.opponents[members.findIndex(member => member.hp > 0)];
         this.battleLayout.show(this.opponents[0], this.opponents[1], this.shoulder);
-        this.battleLayout.renderRelics(g, this.ui.reduced);
+        this.battleLayout.renderRelics(g, this.ui.reduced, restoring);
         if (this.scene.hud.active) this.renderStatusBar();
         const locked = this.ui.busy || !!this.ui.overlay;
         const drawCount = b.draw.length;

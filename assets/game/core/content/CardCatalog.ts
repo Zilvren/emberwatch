@@ -7,7 +7,7 @@ import { freezeData, snapshotData } from './ImmutableData';
 import { RecipeDefinition, validateRecipes } from './RecipeCatalog';
 import { isFistBattleReward, validateFistCard, validateFistSet, withFistVariants } from './FistCards';
 
-import { CARD_RARITIES, LABYRINTH_RULES, type CardDefinition, type CardKind, type CardRarity,
+import { CARD_RARITIES, CARD_RULE_SIZES, LABYRINTH_RULES, type CardDefinition, type CardKind, type CardRarity,
     type CardRole, type EffectType, type LabyrinthCatalog, type LabyrinthRule } from './CardTypes';
 import { phrases } from './GameText';
 import { cardValues, displayCard, generatedCards } from './CardText';
@@ -154,6 +154,8 @@ export function validateCatalog(raw: unknown): Catalog {
             issues.push(`${label}：详细描述需为 80 字以内的文本。`);
         if (card.summary !== undefined && typeof card.summary !== 'string')
             issues.push(`${label}：简述需为文本。`);
+        if (card.ruleFontSize !== undefined && CARD_RULE_SIZES.indexOf(card.ruleFontSize) < 0)
+            issues.push(`${label}的描述字号需为 8～15.5 号，按半号调整。`);
         if (!integer(card.cost, 0, 99)) issues.push(`${label}：费用需为 0～99 的整数。`);
         if (!integer(card.weight, 0, maxWeight)) issues.push(`${label}：重量需为 0～${maxWeight} 的整数。`);
         if (!integer(card.initialCount, 0, 8)) issues.push(`${label}：初始数量需为 0～8 的整数。`);
@@ -322,6 +324,7 @@ export function validateCatalog(raw: unknown): Catalog {
             color: card.color,
             art: card.art,
             ...(card.artKey ? { artKey: card.artKey } : {}),
+            ...(card.ruleFontSize !== undefined ? { ruleFontSize: card.ruleFontSize } : {}),
             role: card.role,
             initialCount: card.initialCount,
             reward: card.reward,

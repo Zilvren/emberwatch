@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Loop Maze · 脱离原稿 · Steam 主界面全新方向评审</title>
+<style>
+:root {
+  --bg: #090b10;
+  --ivory: #f4ebd9;
+  --ivory-soft: #d5ccc0;
+  --muted: #9e968c;
+  --gold: #d9ba82;
+  --gold-bright: #f5e1b6;
+  --bronze: #a68b65;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --sans: "Microsoft YaHei UI", "PingFang SC", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ivory); font-family: var(--sans); overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+
+.chrome {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  width: 100vw;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 18px;
+  background: linear-gradient(180deg, #14141b 0%, #0e1017 100%);
+  border-bottom: 1px solid rgba(166, 139, 101, 0.24);
+  z-index: 20;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.brand-en { font-family: var(--serif); letter-spacing: 0.16em; font-size: 13px; color: var(--gold); font-weight: 600; }
+.brand-sep { color: rgba(166, 139, 101, 0.42); font-size: 12px; }
+.brand-zh { font-size: 12.5px; color: var(--ivory-soft); }
+
+.tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.tabs button {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.16s ease;
+}
+.tabs button:hover { color: var(--ivory); background: rgba(217, 186, 130, 0.07); }
+.tabs button[aria-selected="true"] {
+  color: var(--gold-bright);
+  background: rgba(56, 44, 33, 0.64);
+  border-color: rgba(217, 186, 130, 0.56);
+}
+.tab-code { font-family: Georgia, serif; font-size: 11px; color: var(--gold); opacity: 0.88; }
+
+.tools { display: flex; align-items: center; gap: 6px; }
+.tool-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid rgba(166, 139, 101, 0.24);
+  background: rgba(20, 20, 26, 0.78);
+  transition: all 0.16s ease;
+}
+.tool-btn:hover { color: var(--ivory); border-color: rgba(217, 186, 130, 0.52); }
+.tool-btn[aria-pressed="true"] {
+  color: var(--gold-bright);
+  border-color: var(--gold);
+  background: rgba(56, 44, 33, 0.76);
+}
+.tool-btn[hidden] { display: none; }
+.tool-divider { width: 1px; height: 16px; background: rgba(166, 139, 101, 0.22); margin: 0 2px; }
+
+/* Stage */
+.stage-wrap {
+  display: grid;
+  place-items: center;
+  padding: 12px 16px;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #131824 0%, #08090e 82%);
+}
+
+.viewport {
+  position: relative;
+  width: min(calc(100vw - 32px), calc((100dvh - 108px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: #080a11;
+  overflow: hidden;
+  container-type: inline-size;
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(166, 139, 101, 0.22);
+  user-select: none;
+}
+.viewport.grayscale { filter: grayscale(1) contrast(1.04); }
+
+.scene-plane {
+  position: absolute;
+  inset: -2.4%;
+  width: 104.8%;
+  height: 104.8%;
+  will-change: transform;
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(var(--zoom, 1));
+  transition: transform 0.72s cubic-bezier(0.22, 0.82, 0.24, 1);
+}
+.viewport.tracking .scene-plane { transition: none; }
+.viewport.mode-00 .scene-plane { inset: 0; width: 100%; height: 100%; transform: none !important; }
+.viewport.phase-camp.mode-3 .scene-plane { --zoom: 1.045; }
+
+.scene-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Soft cinema scrim on the left so zero-box Steam typography reads cleanly */
+.scrim-left {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 8, 15, 0.76) 0%,
+    rgba(6, 8, 15, 0.52) 26%,
+    rgba(6, 8, 15, 0.14) 44%,
+    transparent 60%
+  );
+  transition: opacity 0.3s ease;
+}
+.viewport.mode-2 .scrim-left {
+  background: linear-gradient(
+    90deg,
+    rgba(8, 7, 11, 0.74) 0%,
+    rgba(8, 7, 11, 0.44) 24%,
+    rgba(8, 7, 11, 0.08) 40%,
+    transparent 56%
+  );
+}
+.viewport.mode-3 .scrim-left {
+  background: linear-gradient(
+    90deg,
+    rgba(5, 8, 16, 0.68) 0%,
+    rgba(5, 8, 16, 0.38) 25%,
+    rgba(5, 8, 16, 0.06) 44%,
+    transparent 58%
+  );
+}
+.viewport.mode-00 .scrim-left,
+.viewport.pure-art .scrim-left { opacity: 0; }
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 88% 82% at 58% 48%, transparent 56%, rgba(5, 7, 13, 0.46) 100%),
+    linear-gradient(180deg, rgba(5, 7, 13, 0.24) 0%, transparent 14%, transparent 86%, rgba(5, 7, 13, 0.45) 100%);
+}
+.viewport.mode-00 .vignette { opacity: 0; }
+
+/* Subtle tabletop warm spotlight for Direction 2 interactive linkage */
+.table-spot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle 16cqw at var(--tx, 60%) var(--ty, 70%), rgba(255, 224, 152, 0.26) 0%, rgba(217, 186, 130, 0.08) 48%, transparent 72%);
+  mix-blend-mode: screen;
+  transition: opacity 0.25s ease;
+}
+.viewport.mode-2.has-table-focus .table-spot { opacity: 1; }
+.viewport.pure-art .table-spot { opacity: 0 !important; }
+
+/* Steam UI Overlay */
+.steam-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.viewport.pure-art .steam-ui,
+.viewport.mode-00 .steam-ui { opacity: 0; pointer-events: none; }
+.viewport.pure-art .steam-ui * { pointer-events: none !important; }
+
+/* Direction 2 invisible clickable zones over tabletop props */
+.table-zones { position: absolute; inset: 0; pointer-events: none; }
+.table-zones[hidden] { display: none; }
+.table-zone {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+/* Left Prestige Steam Column */
+.nav-column {
+  position: absolute;
+  left: 5.2cqw;
+  top: 9.2cqw;
+  bottom: 5.2cqw;
+  width: 24.5cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  pointer-events: auto;
+}
+.viewport.phase-title .nav-column { top: 13.5cqw; }
+
+.logo-block { margin-bottom: 2.8cqw; }
+.eyebrow {
+  font-family: Georgia, serif;
+  font-size: 0.78cqw;
+  letter-spacing: 0.44em;
+  color: rgba(217, 186, 130, 0.72);
+  margin-bottom: 0.55cqw;
+}
+.wordmark {
+  margin: 0;
+  font-family: "Cinzel", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: 3.65cqw;
+  line-height: 1.04;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #fffaf0 0%, #f1e3c7 58%, #c7a976 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 20px rgba(4, 6, 14, 0.85));
+}
+.viewport.phase-title .wordmark { font-size: 3.95cqw; }
+
+/* Zero decorative diamonds: clean fading bronze hairline */
+.wordmark-rule {
+  width: 17.5cqw;
+  height: 1px;
+  margin: 1.15cqw 0 0.82cqw;
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.82) 0%, rgba(217, 186, 130, 0.2) 72%, transparent 100%);
+}
+.tagline {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.02cqw;
+  letter-spacing: 0.22em;
+  color: rgba(220, 212, 198, 0.74);
+  text-shadow: 0 2px 10px rgba(4, 6, 14, 0.88);
+}
+
+/* Menu Stack */
+.menu-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35cqw;
+}
+.menu-stack[hidden] { display: none; }
+
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18cqw;
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 0.9cqw 0 0.75cqw;
+  width: 18cqw;
+  background: linear-gradient(90deg, rgba(166, 139, 101, 0.48) 0%, transparent 100%);
+}
+.menu-divider.soft { margin: 1.1cqw 0 0.8cqw; width: 13cqw; opacity: 0.6; }
+
+.menu-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0.56cqw 1.1cqw 0.56cqw 1.15cqw;
+  text-align: left;
+  border-left: 2px solid transparent;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.menu-item::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 15%; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.38), transparent 90%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.item-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+.item-label {
+  font-family: var(--serif);
+  font-size: 1.38cqw;
+  letter-spacing: 0.16em;
+  color: rgba(244, 235, 217, 0.84);
+  text-shadow: 0 2px 10px rgba(4, 6, 14, 0.92);
+  transition: color 0.18s ease;
+}
+.item-hint {
+  font-size: 0.84cqw;
+  letter-spacing: 0.08em;
+  color: rgba(186, 178, 166, 0.56);
+  transition: color 0.18s ease;
+}
+.item-key {
+  font-family: Georgia, serif;
+  font-size: 0.76cqw;
+  padding: 0.1cqw 0.42cqw;
+  color: var(--gold);
+  border: 1px solid rgba(217, 186, 130, 0.45);
+  background: rgba(14, 15, 22, 0.65);
+}
+
+.menu-item.hero {
+  padding: 0.72cqw 1.15cqw;
+  border-left-color: rgba(217, 186, 130, 0.72);
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.13) 0%, rgba(217, 186, 130, 0.02) 85%, transparent 100%);
+}
+.menu-item.hero .item-label {
+  font-size: 1.72cqw;
+  letter-spacing: 0.18em;
+  color: var(--gold-bright);
+}
+.item-meta {
+  margin-top: 0.25cqw;
+  font-size: 0.88cqw;
+  letter-spacing: 0.08em;
+  color: rgba(212, 202, 186, 0.76);
+}
+.menu-item.quiet .item-label { font-size: 1.2cqw; color: rgba(186, 178, 166, 0.7); }
+
+.menu-item:hover, .menu-item:focus-visible, .menu-item.active {
+  transform: translateX(0.55cqw);
+  border-left-color: var(--gold-bright);
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.16) 0%, rgba(217, 186, 130, 0.02) 88%, transparent 100%);
+  outline: none;
+}
+.menu-item:hover::after, .menu-item:focus-visible::after, .menu-item.active::after { opacity: 1; }
+.menu-item:hover .item-label, .menu-item:focus-visible .item-label, .menu-item.active .item-label { color: #fffaf0; }
+.menu-item:hover .item-hint, .menu-item:focus-visible .item-hint, .menu-item.active .item-hint { color: var(--gold); }
+
+.menu-system {
+  display: flex;
+  align-items: center;
+  gap: 0.65cqw;
+  padding-left: 1.15cqw;
+}
+.sys-btn {
+  font-family: var(--serif);
+  font-size: 0.96cqw;
+  letter-spacing: 0.1em;
+  color: rgba(196, 188, 176, 0.72);
+  text-shadow: 0 1px 6px rgba(4, 6, 14, 0.9);
+  transition: color 0.16s ease;
+}
+.sys-btn:hover, .sys-btn:focus-visible { color: var(--gold-bright); outline: none; }
+.sys-dot { color: rgba(166, 139, 101, 0.45); font-size: 0.9cqw; }
+
+/* Contextual bottom-right whisper line */
+.whisper-bar {
+  position: absolute;
+  right: 2.2cqw;
+  bottom: 4.1cqw;
+  max-width: 44cqw;
+  padding: 0.55cqw 1.15cqw;
+  background: linear-gradient(90deg, rgba(16, 17, 24, 0.82) 0%, rgba(16, 17, 24, 0.9) 100%);
+  border-right: 2px solid rgba(217, 186, 130, 0.68);
+  border-top: 1px solid rgba(166, 139, 101, 0.22);
+  border-bottom: 1px solid rgba(166, 139, 101, 0.22);
+  backdrop-filter: blur(8px);
+  font-size: 0.92cqw;
+  line-height: 1.45;
+  color: rgba(232, 224, 212, 0.88);
+  text-align: right;
+}
+.whisper-bar[hidden] { display: none; }
+.whisper-title { font-family: var(--serif); color: var(--gold-bright); letter-spacing: 0.1em; }
+.whisper-sep { color: rgba(166, 139, 101, 0.55); margin: 0 0.5cqw; }
+
+/* Top-right minimal audio control */
+.audio-pill {
+  position: absolute;
+  top: 1.65cqw;
+  right: 1.85cqw;
+  width: 2.4cqw; height: 2.4cqw;
+  min-width: 28px; min-height: 28px;
+  display: grid; place-items: center;
+  color: rgba(244, 235, 217, 0.72);
+  background: rgba(14, 16, 23, 0.48);
+  border: 1px solid rgba(166, 139, 101, 0.3);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  transition: all 0.18s ease;
+}
+.audio-pill svg { width: 1.18cqw; height: 1.18cqw; min-width: 14px; min-height: 14px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.audio-pill:hover { color: var(--gold-bright); border-color: rgba(217, 186, 130, 0.7); background: rgba(34, 29, 27, 0.78); }
+.audio-pill.muted { opacity: 0.45; }
+
+.bottom-meta {
+  position: absolute;
+  left: 5.2cqw;
+  right: 2.2cqw;
+  bottom: 1.6cqw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84cqw;
+  letter-spacing: 0.08em;
+  color: rgba(188, 180, 168, 0.62);
+  text-shadow: 0 1px 6px rgba(4, 6, 14, 0.9);
+}
+.ver-stamp { font-family: Georgia, serif; letter-spacing: 0.16em; opacity: 0.7; }
+kbd {
+  font-family: Georgia, serif;
+  font-size: 0.74cqw;
+  padding: 0.06cqw 0.34cqw;
+  margin-right: 0.22cqw;
+  color: var(--gold);
+  border: 1px solid rgba(166, 139, 101, 0.38);
+  background: rgba(12, 14, 21, 0.7);
+}
+
+.toast {
+  position: absolute;
+  top: 1.65cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.52cqw 1.3cqw;
+  font-family: var(--serif);
+  font-size: 1cqw;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+  background: rgba(18, 18, 24, 0.92);
+  border: 1px solid rgba(217, 186, 130, 0.56);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+  white-space: nowrap;
+}
+.toast[hidden] { display: none; }
+
+.baseline-badge {
+  position: absolute;
+  left: 1.5cqw;
+  bottom: 1.4cqw;
+  padding: 0.45cqw 0.95cqw;
+  font-size: 0.92cqw;
+  color: var(--ivory);
+  background: rgba(14, 16, 22, 0.84);
+  border: 1px solid rgba(166, 139, 101, 0.42);
+  z-index: 12;
+  pointer-events: none;
+}
+.baseline-badge[hidden] { display: none; }
+
+.notes-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 18px;
+  background: #111218;
+  border-top: 1px solid rgba(166, 139, 101, 0.22);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ivory-soft);
+}
+.note-body strong { color: var(--gold-bright); font-weight: 600; margin-right: 8px; }
+.note-keys { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .note-keys { display: none; }
+  .topbar { padding: 6px 10px; }
+}
+
+</style>
+</head>
+<body>
+<div class="chrome">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-en">Loop Maze</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-zh">脱离原稿 · Steam 主界面全新方向</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="方向切换">
+      <button role="tab" data-mode="00" aria-selected="false"><span class="tab-code">00</span>旧稿实机对照</button>
+      <button role="tab" data-mode="1" aria-selected="true"><span class="tab-code">01</span>荒原星渊 · 史诗风景</button>
+      <button role="tab" data-mode="2" aria-selected="false"><span class="tab-code">02</span>行者桌案 · 卡牌与骰</button>
+      <button role="tab" data-mode="3" aria-selected="false"><span class="tab-code">03</span>镜湖巨环 · 极简巨构</button>
+    </nav>
+    <div class="tools">
+      <button class="tool-btn" id="btn-phase" aria-pressed="false" title="切换 Steam 标题态与营地整备菜单">切标题态</button>
+      <span class="tool-divider"></span>
+      <button class="tool-btn" id="btn-clean" aria-pressed="false" title="隐藏全部 UI 只看原画 (H)">纯画稿</button>
+      <button class="tool-btn" id="btn-gray" aria-pressed="false" title="灰度检查明暗大关系 (G)">灰度</button>
+      <button class="tool-btn" id="btn-motion" aria-pressed="true" title="开关微视差与空气光效">微视差</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <div class="viewport" id="viewport">
+      <!-- Artwork & Painterly Atmosphere Layer -->
+      <div class="scene-plane" id="scene-plane">
+        <img class="scene-img" id="scene-img" alt="主界面全新概念画稿" draggable="false">
+        <canvas class="fx-canvas" id="fx-canvas"></canvas>
+        <div class="scrim-left" id="scrim-left"></div>
+        <div class="vignette" id="vignette"></div>
+        <div class="table-spot" id="table-spot"></div>
+      </div>
+
+      <!-- Steam PC Interface Layer -->
+      <div class="steam-ui" id="steam-ui">
+        <!-- Direction 2 optional tabletop hover regions (syncs with left menu) -->
+        <div class="table-zones" id="table-zones" hidden></div>
+
+        <!-- Left-anchored Prestige Steam Navigation Column -->
+        <aside class="nav-column" id="nav-column">
+          <div class="logo-block">
+            <div class="eyebrow">ASHEN LABYRINTH</div>
+            <h1 class="wordmark">Loop Maze</h1>
+            <div class="wordmark-rule"></div>
+            <p class="tagline" id="tagline">星辉高台 · 营地整备</p>
+          </div>
+
+          <!-- Camp Mode Menu (Direct Steam Hub — Zero floating mini-game labels) -->
+          <nav class="menu-stack" id="camp-menu" aria-label="营地主导航">
+            <button class="menu-item hero" data-action="gate">
+              <span class="item-row">
+                <span class="item-label">进入迷宫</span>
+                <span class="item-key">Enter</span>
+              </span>
+              <span class="item-meta">选择职业并启程 · 星辉高台</span>
+            </button>
+
+            <div class="menu-divider"></div>
+
+            <div class="menu-group">
+              <button class="menu-item" data-action="skills">
+                <span class="item-row"><span class="item-label">技能树</span><span class="item-hint">常驻技艺</span></span>
+              </button>
+              <button class="menu-item" data-action="journal">
+                <span class="item-row"><span class="item-label">日志</span><span class="item-hint">当前目标</span></span>
+              </button>
+              <button class="menu-item" data-action="keeper">
+                <span class="item-row"><span class="item-label">遗物商店</span><span class="item-hint">守门人行商</span></span>
+              </button>
+              <button class="menu-item" data-action="warehouse">
+                <span class="item-row"><span class="item-label">仓库</span><span class="item-hint">物资与遗物</span></span>
+              </button>
+            </div>
+
+            <div class="menu-divider soft"></div>
+
+            <div class="menu-system">
+              <button class="sys-btn" data-sys="title">返回标题</button>
+              <span class="sys-dot">·</span>
+              <button class="sys-btn" data-sys="settings">选项设置</button>
+              <span class="sys-dot">·</span>
+              <button class="sys-btn" data-sys="quit">退出游戏</button>
+            </div>
+          </nav>
+
+          <!-- Title Mode Menu (Prestige Steam Launch Screen) -->
+          <nav class="menu-stack" id="title-menu" hidden aria-label="游戏启动菜单">
+            <button class="menu-item hero" data-title="continue">
+              <span class="item-row">
+                <span class="item-label">继续探索</span>
+                <span class="item-key">Enter</span>
+              </span>
+              <span class="item-meta">魔术师 · 第 4 日 · 营地整备</span>
+            </button>
+            <div class="menu-group">
+              <button class="menu-item" data-title="new"><span class="item-row"><span class="item-label">新的旅程</span></span></button>
+              <button class="menu-item" data-title="settings"><span class="item-row"><span class="item-label">选项设置</span></span></button>
+              <button class="menu-item quiet" data-title="quit"><span class="item-row"><span class="item-label">退出到桌面</span></span></button>
+            </div>
+          </nav>
+        </aside>
+
+        <!-- Contextual Whisper Strip (shows brief atmospheric guidance for hovered menu item, zero clutter) -->
+        <div class="whisper-bar" id="whisper-bar" hidden>
+          <span class="whisper-title" id="whisper-title"></span>
+          <span class="whisper-sep">—</span>
+          <span class="whisper-desc" id="whisper-desc"></span>
+        </div>
+
+        <!-- Subtle top-right audio toggle + bottom-right build mark -->
+        <button class="audio-pill" id="audio-pill" aria-label="声音开关" title="声音">
+          <svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13 5.5v13l-4.8-4H4z"/><path d="M16.5 9.2a4.2 4.2 0 0 1 0 5.6M19 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+        </button>
+
+        <div class="bottom-meta" id="bottom-meta">
+          <span class="key-guide"><kbd>↑</kbd><kbd>↓</kbd> 移动　<kbd>Enter</kbd> 确认　<kbd>Esc</kbd> 系统</span>
+          <span class="ver-stamp">Loop Maze · STEAM CONCEPT</span>
+        </div>
+
+        <div class="toast" id="toast" hidden role="status"></div>
+      </div>
+
+      <div class="baseline-badge" id="baseline-badge" hidden>00 旧稿实机对照（现役门外营地白昼版）</div>
+    </div>
+  </main>
+
+  <footer class="notes-bar">
+    <div class="note-body" id="note-body"></div>
+    <div class="note-keys">← → 切方向 · T 切标题/营地态 · H 纯画稿 · G 灰度明度</div>
+  </footer>
+</div>
+<script>
+(() => {
+  const viewport = document.getElementById('viewport');
+  const scenePlane = document.getElementById('scene-plane');
+  const sceneImg = document.getElementById('scene-img');
+  const canvas = document.getElementById('fx-canvas');
+  const ctx = canvas.getContext('2d');
+  const tableZones = document.getElementById('table-zones');
+  const campMenu = document.getElementById('camp-menu');
+  const titleMenu = document.getElementById('title-menu');
+  const taglineEl = document.getElementById('tagline');
+  const whisperBar = document.getElementById('whisper-bar');
+  const whisperTitle = document.getElementById('whisper-title');
+  const whisperDesc = document.getElementById('whisper-desc');
+  const toastEl = document.getElementById('toast');
+  const baselineBadge = document.getElementById('baseline-badge');
+  const noteBody = document.getElementById('note-body');
+
+  const btnPhase = document.getElementById('btn-phase');
+  const btnClean = document.getElementById('btn-clean');
+  const btnGray = document.getElementById('btn-gray');
+  const btnMotion = document.getElementById('btn-motion');
+  const audioPill = document.getElementById('audio-pill');
+
+  // Strictly respects art-bible.md: guides to sub-screens without leaking item prices/skills/prereqs.
+  const ACTIONS = {
+    gate:      { title: '进入迷宫', desc: '择定出战职业与入场投入，踏入星辉高台。', tx: 61, ty: 74, zone: [42, 52, 36, 38] },
+    skills:    { title: '技能树',   desc: '研习跨越此行的常驻技艺，返营后随时可调。', tx: 91, ty: 77, zone: [83, 66, 15, 25] },
+    journal:   { title: '日志',     desc: '翻阅当前探索目标与同行记录。', tx: 87, ty: 59, zone: [77, 48, 20, 22] },
+    keeper:    { title: '遗物商店', desc: '与守门人换取随行遗物，存入仓库待携。', tx: 78.5, ty: 69, zone: [73, 62, 11, 14] },
+    warehouse: { title: '仓库',     desc: '收纳带回的物资与随行遗物，整理本趟行囊。', tx: 34, ty: 64, zone: [16, 44, 28, 38] },
+  };
+
+  const ART_BASE = decodeURIComponent(location.pathname).replace(/\\/g, '/').includes('/docs/designs/ui/')
+    ? '../../../../output/designs/ui/camp-fresh-directions/'
+    : '';
+  const art = (rel) => ART_BASE + rel;
+
+  const DIRECTIONS = {
+    '00': {
+      image: art('art/baseline-day.png'),
+      tagline: '',
+      note: '<strong>00 旧稿实机对照</strong>原门外营地白昼版（1670×942 城墙 + 道具摆摊 + 浮空字标），供对比“完全脱离原稿”后的气质跨越。',
+    },
+    '1': {
+      image: art('art/dir1-vista.jpg'),
+      tagline: '松崖俯瞰 · 星辉高台',
+      note: '<strong>方向 01 · 荒原星渊（史诗风景）</strong>彻底抛弃城墙与道具摊位，100% 沿用林间战场与 M3 高原的厚涂画法，从古松悬崖俯瞰即将踏入的星辉高台；右侧 70% 留白呼吸，左侧标准 Steam 菜单。',
+    },
+    '2': {
+      image: art('art/dir2-table.jpg'),
+      tagline: '望楼整备 · 地图、纸牌与四面骰',
+      note: '<strong>方向 02 · 行者桌案（卡牌仪式感）</strong>贴合构筑游戏灵魂：暗石望楼内的胡桃木桌铺着高台勘测图、浅金四面骰、暗靛牌扇、罗盘、红绳日志与矿晶；悬停左侧菜单或桌面物件可双向柔光联动。',
+    },
+    '3': {
+      image: art('art/dir3-ring.jpg'),
+      tagline: '镜湖之畔 · 断环遗迹',
+      note: '<strong>方向 03 · 镜湖巨环（极简超现实巨构）</strong>画廊级海报构图，夜湖倒映孤寂巨环与星河，零杂物、强辨识度；点顶栏「切标题态」可体验 Steam 启动屏到营地菜单的镜头微推。',
+    },
+  };
+
+  const state = {
+    mode: '1',       // '00' | '1' | '2' | '3'
+    phase: 'camp',   // 'camp' | 'title'
+    pureArt: false,
+    grayscale: false,
+    motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    focus: null,
+    muted: false,
+  };
+
+  const modeOrder = ['00', '1', '2', '3'];
+  let toastTimer = 0;
+
+  function toast(text) {
+    clearTimeout(toastTimer);
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200);
+  }
+
+  function clearToast() {
+    clearTimeout(toastTimer);
+    toastEl.hidden = true;
+  }
+
+  function setFocus(id) {
+    state.focus = id;
+    for (const btn of campMenu.querySelectorAll('.menu-item')) {
+      btn.classList.toggle('active', btn.dataset.action === id);
+    }
+    const info = id ? ACTIONS[id] : null;
+    viewport.classList.toggle('has-table-focus', Boolean(info && state.mode === '2' && state.phase === 'camp'));
+    if (info && state.phase === 'camp' && !state.pureArt) {
+      viewport.style.setProperty('--tx', info.tx + '%');
+      viewport.style.setProperty('--ty', info.ty + '%');
+      whisperTitle.textContent = info.title;
+      whisperDesc.textContent = info.desc;
+      whisperBar.hidden = false;
+    } else {
+      whisperBar.hidden = true;
+    }
+  }
+
+  // Build Direction 2 tabletop interactive linkage zones
+  for (const [id, info] of Object.entries(ACTIONS)) {
+    const [x, y, w, h] = info.zone;
+    const z = document.createElement('button');
+    z.className = 'table-zone';
+    z.dataset.action = id;
+    z.setAttribute('aria-label', info.title);
+    z.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${h}%;`;
+    z.addEventListener('mouseenter', () => setFocus(id));
+    z.addEventListener('mouseleave', () => { if (state.focus === id) setFocus(null); });
+    z.addEventListener('click', () => triggerAction(id));
+    tableZones.append(z);
+  }
+
+  function triggerAction(id) {
+    const info = ACTIONS[id];
+    if (!info) return;
+    toast(id === 'gate'
+      ? '预览动作：进入「职业画册 · 魔术师 / 战士」'
+      : `预览动作：打开「${info.title}」整备内页`);
+  }
+
+  function applyUI() {
+    const is00 = state.mode === '00';
+    const isTitle = state.phase === 'title';
+    const dir = DIRECTIONS[state.mode];
+
+    viewport.classList.remove('mode-00', 'mode-1', 'mode-2', 'mode-3', 'phase-camp', 'phase-title');
+    viewport.classList.add('mode-' + state.mode, 'phase-' + state.phase);
+    viewport.classList.toggle('pure-art', state.pureArt);
+    viewport.classList.toggle('grayscale', state.grayscale);
+
+    for (const btn of document.querySelectorAll('.tabs button')) {
+      btn.setAttribute('aria-selected', String(btn.dataset.mode === state.mode));
+    }
+
+    sceneImg.src = dir.image;
+    taglineEl.textContent = isTitle ? '门外尚且安宁，门内自有代价' : dir.tagline;
+    campMenu.hidden = is00 || isTitle;
+    titleMenu.hidden = is00 || !isTitle;
+    tableZones.hidden = state.mode !== '2' || isTitle || state.pureArt;
+    baselineBadge.hidden = !is00;
+
+    btnPhase.hidden = is00;
+    btnPhase.setAttribute('aria-pressed', String(isTitle));
+    btnPhase.textContent = isTitle ? '切营地态' : '切标题态';
+    btnClean.setAttribute('aria-pressed', String(state.pureArt));
+    btnGray.setAttribute('aria-pressed', String(state.grayscale));
+    btnMotion.setAttribute('aria-pressed', String(state.motion));
+
+    noteBody.innerHTML = dir.note;
+    if (is00 || isTitle || state.pureArt) setFocus(null);
+  }
+
+  // Event bindings
+  for (const btn of document.querySelectorAll('.tabs button')) {
+    btn.addEventListener('click', () => {
+      clearToast();
+      state.mode = btn.dataset.mode;
+      setFocus(null);
+      applyUI();
+    });
+  }
+
+  for (const btn of campMenu.querySelectorAll('.menu-item')) {
+    const id = btn.dataset.action;
+    btn.addEventListener('mouseenter', () => setFocus(id));
+    btn.addEventListener('focus', () => setFocus(id));
+    btn.addEventListener('mouseleave', () => { if (state.focus === id) setFocus(null); });
+    btn.addEventListener('click', () => triggerAction(id));
+  }
+
+  for (const btn of campMenu.querySelectorAll('.sys-btn')) {
+    btn.addEventListener('click', () => {
+      const sys = btn.dataset.sys;
+      if (sys === 'title') { state.phase = 'title'; setFocus(null); applyUI(); }
+      else if (sys === 'settings') toast('预览动作：打开 Steam PC 系统设置（画面 / 分辨率 / 手柄 / 音频）');
+      else if (sys === 'quit') toast('预览动作：弹出退出到桌面确认');
+    });
+  }
+
+  for (const btn of titleMenu.querySelectorAll('[data-title]')) {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.title;
+      if (act === 'continue') {
+        state.phase = 'camp';
+        applyUI();
+        toast('已进入营地整备菜单');
+      } else if (act === 'new') toast('预览动作：开启新的旅程与存档槽');
+      else if (act === 'settings') toast('预览动作：打开 Steam PC 画面与声音设置');
+      else if (act === 'quit') toast('预览动作：退出游戏并返回桌面');
+    });
+  }
+
+  btnPhase.addEventListener('click', () => {
+    clearToast();
+    state.phase = state.phase === 'camp' ? 'title' : 'camp';
+    setFocus(null);
+    applyUI();
+  });
+  btnClean.addEventListener('click', () => { state.pureArt = !state.pureArt; applyUI(); });
+  btnGray.addEventListener('click', () => { state.grayscale = !state.grayscale; applyUI(); });
+  btnMotion.addEventListener('click', () => {
+    state.motion = !state.motion;
+    if (!state.motion) {
+      scenePlane.style.setProperty('--px', '0px');
+      scenePlane.style.setProperty('--py', '0px');
+    }
+    applyUI();
+  });
+  audioPill.addEventListener('click', () => {
+    state.muted = !state.muted;
+    audioPill.classList.toggle('muted', state.muted);
+    toast(state.muted ? '声音已静音' : '声音已开启');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      clearToast();
+      const idx = modeOrder.indexOf(state.mode);
+      state.mode = modeOrder[(idx + (e.key === 'ArrowRight' ? 1 : modeOrder.length - 1)) % modeOrder.length];
+      setFocus(null);
+      applyUI();
+    } else if (e.key === 't' || e.key === 'T') {
+      if (state.mode !== '00') {
+        clearToast();
+        state.phase = state.phase === 'camp' ? 'title' : 'camp';
+        setFocus(null);
+        applyUI();
+      }
+    } else if (e.key === 'h' || e.key === 'H') {
+      state.pureArt = !state.pureArt;
+      applyUI();
+    } else if (e.key === 'g' || e.key === 'G') {
+      state.grayscale = !state.grayscale;
+      applyUI();
+    }
+  });
+
+  // Gentle damped mouse parallax
+  let tx = 0, ty = 0, cx = 0, cy = 0;
+  viewport.addEventListener('pointermove', (e) => {
+    if (!state.motion || state.mode === '00') return;
+    viewport.classList.add('tracking');
+    const r = viewport.getBoundingClientRect();
+    tx = ((e.clientX - r.left) / r.width - 0.5) * -13;
+    ty = ((e.clientY - r.top) / r.height - 0.5) * -8;
+  });
+  viewport.addEventListener('pointerleave', () => {
+    viewport.classList.remove('tracking');
+    tx = 0; ty = 0;
+  });
+
+  // Subtle painterly atmospheric canvas per direction
+  const dust = Array.from({ length: 36 }, (_, i) => ({
+    seed: i * 1.618034,
+    speed: 0.055 + (i % 7) * 0.015,
+    size: 1.0 + (i % 4) * 0.55,
+    group: i < 16 ? 'focal' : 'air',
+  }));
+
+  function syncCanvas() {
+    const r = scenePlane.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(r.width * dpr));
+    const h = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  let prev = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - prev) / 1000);
+    prev = now;
+    const t = now / 1000;
+
+    if (state.motion && state.mode !== '00') {
+      const k = 1 - Math.exp(-dt * 4.8);
+      cx += (tx - cx) * k;
+      cy += (ty - cy) * k;
+      scenePlane.style.setProperty('--px', cx.toFixed(2) + 'px');
+      scenePlane.style.setProperty('--py', cy.toFixed(2) + 'px');
+    }
+
+    syncCanvas();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (state.motion && state.mode !== '00') {
+      const W = canvas.width, H = canvas.height;
+      const bloom = (x, y, rad, r, g, b, a) => {
+        const g0 = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        g0.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+        g0.addColorStop(0.5, `rgba(${r},${g},${b},${a * 0.35})`);
+        g0.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = g0;
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const pulse = 0.5 + 0.5 * Math.sin(t * 1.05);
+
+      if (state.mode === '1') {
+        // Direction 1: rising starlight veil over Starlit Terrace + lake shimmer
+        bloom(W * 0.642, H * 0.565, W * 0.095, 224, 232, 184, 0.12 + 0.06 * pulse);
+        bloom(W * 0.642, H * 0.32, W * 0.085, 165, 210, 255, 0.08 + 0.04 * pulse);
+        bloom(W * 0.445, H * 0.365, W * 0.045, 195, 226, 255, 0.07 + 0.05 * Math.sin(t * 1.6));
+        for (const d of dust) {
+          const age = (t * d.speed + d.seed) % 1;
+          const a = Math.sin(age * Math.PI);
+          if (a < 0.05) continue;
+          const x = d.group === 'focal'
+            ? (0.642 + Math.sin(d.seed * 6 + t * 0.45) * 0.045) * W
+            : ((d.seed * 0.37 + t * 0.008) % 1) * W;
+          const y = d.group === 'focal'
+            ? (0.60 - age * 0.42) * H
+            : ((d.seed * 0.61 + Math.sin(t * 0.3 + d.seed) * 0.02) % 1) * H;
+          ctx.fillStyle = d.group === 'focal'
+            ? `rgba(225,238,215,${(a * 0.46).toFixed(3)})`
+            : `rgba(186,216,245,${(a * 0.24).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, d.size * (W / 1344), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (state.mode === '2') {
+        // Direction 2: warm amber crystal glow + cool moonlight dust near stone window
+        const boost = state.focus === 'skills' ? 1.45 : 1;
+        bloom(W * 0.912, H * 0.775, W * 0.12, 255, 194, 98, (0.17 + 0.06 * pulse) * boost);
+        bloom(W * 0.73, H * 0.22, W * 0.14, 134, 184, 245, 0.065 + 0.025 * Math.sin(t * 0.7));
+        for (const d of dust) {
+          const age = (t * d.speed * 0.7 + d.seed) % 1;
+          const a = Math.sin(age * Math.PI);
+          if (a < 0.05) continue;
+          const x = d.group === 'focal'
+            ? (0.58 + Math.sin(d.seed * 5.2 + t * 0.25) * 0.22) * W
+            : (0.86 + Math.sin(d.seed * 7.1 + t * 0.35) * 0.08) * W;
+          const y = d.group === 'focal'
+            ? (0.20 + age * 0.45) * H
+            : (0.80 - age * 0.22) * H;
+          ctx.fillStyle = d.group === 'focal'
+            ? `rgba(192,222,255,${(a * 0.34).toFixed(3)})`
+            : `rgba(255,222,155,${(a * 0.42).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, d.size * 0.85 * (W / 1344), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (state.mode === '3') {
+        // Direction 3: gentle drifting lake mist + soft inner-ring starlight shimmer
+        for (let i = 0; i < 4; i++) {
+          const p = (t * 0.032 + i * 0.25) % 1;
+          const a = Math.sin(p * Math.PI) * 0.085;
+          bloom((0.36 + p * 0.42) * W, (0.64 + Math.sin(i * 2.1 + t * 0.25) * 0.015) * H, W * 0.14, 158, 198, 232, a);
+        }
+        bloom(W * 0.655, H * 0.43, W * 0.15, 226, 206, 158, 0.075 + 0.045 * pulse);
+        for (const d of dust) {
+          const age = (t * d.speed * 0.65 + d.seed) % 1;
+          const a = Math.sin(age * Math.PI);
+          if (a < 0.08) continue;
+          const x = d.group === 'focal'
+            ? (0.66 + Math.cos(d.seed * 4.3 + t * 0.2) * 0.14) * W
+            : ((d.seed * 0.43 + t * 0.005) % 1) * W;
+          const y = d.group === 'focal'
+            ? (0.58 - age * 0.38) * H
+            : (0.08 + ((d.seed * 0.73) % 0.42)) * H;
+          ctx.fillStyle = `rgba(218,232,255,${(a * 0.36).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, d.size * 0.8 * (W / 1344), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  applyUI();
+  requestAnimationFrame(tick);
+})();
+
+</script>
+</body>
+</html>

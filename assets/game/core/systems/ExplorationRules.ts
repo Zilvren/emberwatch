@@ -319,6 +319,13 @@ export class ExplorationRules {
         extraction: NonNullable<ExplorationState['extractionMap']>,
         target?: NodeKind
     ): ActionResult {
+        if (target === extraction.currentNodeId && extraction.deferredRewards) {
+            this.state.rewards = extraction.deferredRewards;
+            delete extraction.deferredRewards;
+            extraction.activeNode = target;
+            this.state.phase = 'rewards';
+            return this.feedback.result(true, '');
+        }
         let nodeId = target;
         if (!nodeId) {
             const revealedNeighbors = adjacentEdges(extraction.map, extraction.currentNodeId)
@@ -369,12 +376,20 @@ export class ExplorationRules {
             return this.feedback.result(true, say('rest'));
         }
 
-        const [low, high] = result.role === 'chest' ? rewardTable.fieldSupplies.chest : rewardTable.fieldSupplies.unknown;
+        const role = result.role === 'chest' ? 'chest' : 'unknown';
+        const [low, high] = rewardTable.fieldSupplies[role];
         const rolled = this.random.int(low, high);
         const supplies = fieldPayout(this.state, rolled);
-        this.ports.collect(nodeId, supplies, result.role === 'unknown' ? rewardTable.fieldChoices.unknown : rewardTable.fieldChoices.chest);
-        const label = result.role === 'chest' ? say('chest') : say('unknown');
+        this.ports.collect(nodeId, supplies, this.salvageBattleChoices(role));
+        const label = role === 'chest' ? say('chest') : say('unknown');
         return this.feedback.result(true, say('found', label, supplies));
+    }
+    private salvageBattleChoices(role: 'chest' | 'unknown'): number {
+        const count = rewardTable.fieldChoices[role];
+        const chance = rewardTable.fieldBattlePercent;
+        // Skip the roll for fixed outcomes so configuring 0 or 100 never advances the run's RNG.
+        if (!count || !chance) return 0;
+        return chance === 100 || this.random.int(1, 100) <= chance ? count : 0;
     }
     chooseRelic(id: string): ActionResult {
         const ext = this.state.extractionMap;
@@ -422,8 +437,21 @@ export class ExplorationRules {
         return Math.min(1, (point?.layer ?? this.state.pathIndex) / ASHEN_MAP_LAST_LAYER);
     }
     parkRewards(rewards: Rewards): boolean {
+        const extraction = this.state.extractionMap;
+        if (extraction) {
+            if (!isSuitScenario(this.state.scenario) || extraction.currentNodeId !== rewards.source ||
+                extraction.activeNode !== rewards.source)
+                return false;
+            const role = extraction.map.nodes.find((node) => node.id === rewards.source)?.role;
+            if (role !== 'monster' && role !== 'elite' && role !== 'boss') return false;
+            extraction.deferredRewards = rewards;
+            return true;
+        }
         const map = this.state.expeditionMap;
         if (!map) return false;
+        // On older linear routes, skipping the battle offer still advances to supplies.
+        if (rewards.nextCards?.length && this.content.cards[rewards.cards[0]].role !== 'supply')
+            return false;
         map.deferredRewards = rewards;
         return true;
     }

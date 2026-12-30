@@ -227,7 +227,7 @@ function status() {
     if (!warning.hidden)
         warning.innerHTML = `${icon('alert')}<span>${esc(ui.issues.length ? problemText(ui.issues[0]) : '当前无法缓存草稿，请及时保存或导出。')}</span>${btn(ui.conflict ? '核对冲突' : '查看详情', 'review', 'right')}`;
     else warning.replaceChildren();
-    document.title = `${n ? '• ' : ''}${pages[ui.page][0]} · The end 内容工坊`;
+    document.title = `${n ? '• ' : ''}${pages[ui.page][0]} · Loop Maze 内容工坊`;
     for (const el of all('.workshop-nav a')) {
         const key = el.dataset.page;
         el.classList.toggle(

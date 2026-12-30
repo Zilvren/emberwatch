@@ -1,6 +1,7 @@
 import { inkColor, pigment } from '../Palette';
 import { Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
+import type { Profession } from '../../core/content/Professions';
 import { ENTRY_TIERS, ENTRY_TIER_IDS, type EntryTierId } from '../../core/content/EntryTiers';
 import { RELIC_SLOT_COUNT, type CampRelicId } from '../../core/content/GateCamp';
 import { phrases } from '../InterfaceText';
@@ -94,6 +95,7 @@ function mark(g: Graphics, selected: boolean, w: number, h: number): void {
 
 interface Departure {
     game: GameReadModel;
+    profession: Profession;
     selection: EntryTierId;
     relic?: CampRelicId;
     icon: Sprite | null;
@@ -137,7 +139,7 @@ export class DepartureFolio {
         });
     }
 
-    private draw({ game, selection, relic, icon, startingName, budgets }: Departure): void {
+    private draw({ game, profession, selection, relic, icon, startingName, budgets }: Departure): void {
         const panel = this.panel,
             root = panel.node;
         const scale = Math.min(this.width / 1440, this.height / 710);
@@ -151,8 +153,21 @@ export class DepartureFolio {
         const show = panel.relicChoices.filter((b) => b.node.active);
         root.setScale(scale, scale, 1);
         const cover = root.getChildByName('EntryBackdrop')!;
-        cover.getComponent(Graphics)!.enabled = false;
         place(cover, 0, 0, w, h);
+        const shade = cover.getComponent(Graphics)!;
+        shade.clear();
+        shade.enabled = profession === 'magician';
+        if (shade.enabled) {
+            // Fade the card table behind the cost summary without dimming the figure.
+            const wash = inkColor(pigment.CampClassSelection.background);
+            wash.a = 14;
+            shade.fillColor = wash;
+            for (let i = 0; i < 20; i++) {
+                const t = i / 20;
+                shade.rect(-w / 2, -h / 2, w * (0.42 - 0.14 * t), h * (0.56 - 0.29 * t));
+                shade.fill();
+            }
+        }
         stock.getChildByName('RelicDivider')!.active = false;
         this.hover.clear();
         const track = (b: ButtonAction, label: Label) =>
@@ -208,7 +223,7 @@ export class DepartureFolio {
             y - 298,
             409,
             23,
-            dim
+            shade.enabled ? cream : dim
         );
 
         // Leave a full line of space above the payment action when all three relics are stocked.

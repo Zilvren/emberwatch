@@ -1,3 +1,4 @@
+import { ScrollArea } from './ScrollArea';
 import { _decorator, Component, instantiate, Node, ScrollView, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { recipeRelations, type RecipeDefinition } from '../../core/content/RecipeCatalog';
@@ -37,6 +38,8 @@ export class RecipePanel extends Component {
     @property(ButtonAction) category: ButtonAction = null!;
     @property(ButtonAction) sort: ButtonAction = null!;
     @property({ type: [ButtonAction] }) filters: ButtonAction[] = [];
+    private rackScroll?: ScrollArea;
+    private filterKey = '';
     private readonly shelf = strip();
     private readonly inputs = strip();
     private readonly outputs = strip();
@@ -60,7 +63,9 @@ export class RecipePanel extends Component {
         this.selected = selected?.recipe.id ?? '';
         this.examining = card;
         if (this.recentProduct !== this.selected || !canUndo) this.recentProduct = '';
-        this.showTiles(this.rack, this.shelf, model.rows.map(entry => ({
+        this.rackScroll??=new ScrollArea(this.rack,'RecipeScroll');
+        this.filterKey=[browse.category,browse.filter,browse.byName].join(':');
+        this.showTiles(this.rackScroll.content, this.shelf, model.allRows.map(entry => ({
             card: defs[entry.recipe.products[0].card], action: 'recipe-pick',
             payload: entry.recipe.id, description: entry.title, selected: entry === selected,
             mark: entry.status === 'missing' ? undefined : entry.status,
@@ -72,9 +77,7 @@ export class RecipePanel extends Component {
         this.markTool(this.category, !!browse.category);
         this.category.setText(browse.category || say('all'));
         this.category.setEnabled(model.categories.length > 0);
-        this.prev.node.active = this.next.node.active = model.totalPages > 1;
-        this.prev.setEnabled(model.page > 0);
-        this.next.setEnabled(model.page + 1 < model.totalPages);
+        this.prev.node.active = this.next.node.active = false;
         const canCraft = !blocked && selected?.status === 'ready';
         this.craft.node.active = !card;
         this.craft.setEnabled(!!canCraft);
@@ -188,9 +191,12 @@ export class RecipePanel extends Component {
         const pitch = Math.min((width - 38) / columns, wide ? 125 : 104);
         const cardW = Math.min(pitch - (wide ? 16 : 7), wide ? 107 : 83);
         const rows = Math.ceil(this.shelf.count / columns);
-        for (let i = 0; i < this.shelf.count; i++)
-            this.shelf.cards[i].place((i % columns - (columns - 1) / 2) * pitch,
-                wide ? (rows / 2 - Math.floor(i / columns) - .5) * (cardW * 1.53 + 12) : -13, cardW);
+        const cell=cardW*1.53+12;
+        const windowH=height-(wide?103:86);
+        const actual=Math.max(windowH,rows*cell+6);
+        this.rackScroll?.fit(this.filterKey,width-24,windowH,actual,0,wide?-33:-30);
+        for(let i=0;i<this.shelf.count;i++)
+            this.shelf.cards[i].place((i%columns-(columns-1)/2)*pitch,-(actual-rows*cell)/2-(Math.floor(i/columns)+.5)*cell,cardW);
         const top = half - (wide ? 46 : 36);
         const bookX = -width / 2 + (wide ? 49 : 41);
         place(this.rack.getChildByName('Book')!, bookX, top, wide ? 66 : 51, wide ? 56 : 44);

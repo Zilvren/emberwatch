@@ -47,6 +47,30 @@ function makeCard(source, profession, effect) {
     source.labyrinth.discoveryPool.push(id);
     return id;
 }
+
+test('an individual description size is cosmetic, print-specific and independent of other cards', () => {
+    const original = setup();
+    const edited = setup((catalog, prints) => {
+        const row = id => catalog.cards.find(card => card.id === id);
+        row('heavy').ruleFontSize = 10.5;
+        row('salvage_rope').ruleFontSize = 11;
+        Object.assign(prints.find(card => card.code === '54'), { ruleFontSize: 10.5, upRuleFontSize: 11.5 });
+        prints.find(card => card.code === '59').ruleFontSize = 12;
+    });
+    for (const profession of ['magician', 'warrior']) {
+        const game = original.start(profession);
+        const encoded = original.codec.encode(game.exportState(), '2026-12-29');
+        assert.equal(edited.codec.decode(encoded).profession, profession);
+        const current = edited.start(profession);
+        assert.equal(edited.view(current, 'heavy').ruleFontSize, 10.5);
+        assert.equal(edited.view(current, 'salvage_rope').ruleFontSize, 11);
+        if (profession === 'magician') {
+            for (const [id, size] of [['54', 10.5], ['54_plus', 11.5], ['59', 12], ['59_plus', 12]])
+                assert.equal(edited.view(current, 'suit_' + id).ruleFontSize, size);
+            assert.equal(edited.view(current, 'suit_11').ruleFontSize, original.view(game, 'suit_11').ruleFontSize);
+        }
+    }
+});
 function pick(g, kind) {
     const b = g.battle;
     if (!b.hand.some((c) => c.kind === kind)) {
@@ -123,7 +147,7 @@ test('all five magician suit choices survive storage, deck generation, matching 
             s = g.battle.suit;
         assert.equal(p.suit, suit);
         assert.equal(p.onSuit, suit !== null);
-        assert.equal(p.dyed, false);
+        assert.equal(p.original, p.suit);
         s.turn.credit = 1;
         assert.equal(g.cardCost(id, c.id), suit === null ? 1 : 0);
         const hp = g.battle.hp;
@@ -137,6 +161,26 @@ test('all five magician suit choices survive storage, deck generation, matching 
         );
         fixture.resume(g);
     }
+});
+
+test('a magician workshop card keeps its authored rule after a conditional bonus and dye', () => {
+    const id = customId(1);
+    const f = customDeck(source => {
+        Object.assign(source.cards.find(c => c.id === id).effect, { bonusWhen: 'after-attack', bonus: 5 });
+    });
+    const g = fightWith(f, [id, 'suit_b1']);
+    const c = pick(g, id);
+    const print = f.view(g, id);
+    assert.equal(g.suitPreview(c, 0).totalDamage, 3);
+    g.battle.attackedThisTurn = true;
+    g.battle.suit.turn.dye[c.id] = '♥';
+    const preview = g.suitPreview(c, 0);
+    assert.equal(preview.totalDamage, 8);
+    const hand = f.view(g, id, { preview });
+    assert.equal(hand.effect, print.effect);
+    assert.equal(hand.description, print.description);
+    assert.equal(hand.suitMark.current, '♥');
+    assert.equal(hand.suitMark.onSuit, true);
 });
 
 test('a custom suit is counted by matching cards, and dye changes only the instance until turn end', () => {
@@ -156,7 +200,7 @@ test('a custom suit is counted by matching cards, and dye changes only the insta
         assert.equal(p.suit, '♥');
         assert.equal(model.suitMark.current, '♥');
         assert.equal(model.suitMark.original, symbols[i]);
-        assert.equal(p.dyed, i !== 4);
+        assert.equal(p.onSuit, true);
         assert.equal(g.content.cards[id].suit, symbols[i]);
     }
     const h = f.resume(g);
@@ -164,7 +208,7 @@ test('a custom suit is counted by matching cards, and dye changes only the insta
     for (const i of [0, 1, 4]) {
         const p = h.suitPreview(pick(h, customId(i)));
         assert.equal(p.suit, symbols[i]);
-        assert.equal(p.dyed, false);
+        assert.equal(p.original, p.suit);
     }
 });
 

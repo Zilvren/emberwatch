@@ -35,15 +35,11 @@ export function suitHandContext(
         preview,
         temporary: entry.temporary,
         hint: encounterCardHint(b, entry),
-        locked: effects.turn.locked,
-        gamble: effects.gamble,
         retained: effects.turn.retained.indexOf(entry.id) >= 0,
-        colors: effects.turn.colors.length,
-        history: effects.history.length,
     };
 }
 
-/** Both the initial face and pointer transitions use this path. Never infer an aim from formation order. */
+/** Target-specific values stay in the combat preview, separate from the magician's printed rules. */
 export function handFaceOptions(
     game: GameReadModel, entry: Readonly<CombatCard>, slot?: number
 ): CardViewOptions {

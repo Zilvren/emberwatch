@@ -8,9 +8,8 @@ export type { Suit, SuitPlayType } from '../content/SuitCards';
 export interface SuitPreview {
     suit: CardSuit;
     original: CardSuit;
-    dyed: boolean;
     onSuit: boolean;
-    /** Whether this card's own on-suit branch is active; absent on cards without one. */
+    /** 05 and 22 can earn their bonus from an earlier play without being on suit themselves. */
     onSuitEffect?: boolean;
     cost: number;
     /** Each hit before armor. Total excludes copies and independent powers. */
@@ -26,7 +25,6 @@ export interface SuitPreview {
     nextBlock: number;
     copies: number;
     chipCost?: number;
-    counterDamage?: number;
     weakDamage?: number;
 }
 
@@ -37,16 +35,9 @@ export interface SuitOption {
     detail?: string;
 }
 
-export interface SuitAmountChoice {
-    min: number;
-    max: number;
-    initial: number;
-}
-
 export interface SuitChoice {
     title: string;
     options: SuitOption[];
-    amount?: SuitAmountChoice;
 }
 
 // Structural to avoid a dependency on RulesTypes.
@@ -57,22 +48,34 @@ export interface SuitEntity {
     temporary: boolean;
 }
 
-export interface WagerDecision {
-    amount: number;
-    colors: Suit[];
-}
-
 export interface WagerEntry {
-    kind: string;
+    kind: typeof MANUAL_WAGER;
     amount: number;
 }
+/** Manual wagers have no associated play, card cost or copy triggers. */
+export const MANUAL_WAGER = 'manual';
 
-export interface WagerTicket {
+/** Stable display and shortcut order, also used to validate a saved color picker. */
+export function wagerColors(): Suit[][] {
+    const choices: Suit[][] = SUITS.map(suit => [suit]);
+    for (let i = 0; i < SUITS.length; i++)
+        for (let j = i + 1; j < SUITS.length; j++) choices.push([SUITS[i], SUITS[j]]);
+    return choices;
+}
+
+/** Kept between turns until an actual ticket settles. Only riders survive a non-win. */
+export interface WagerEffects {
+    riders: { kind: string; damage: number }[];
+    /** One source per 53 resolution. Spent on the next ticket, even on loss or refund. */
+    profitHits?: string[];
+    rescues: number;
+    returnBonusPercent?: number;
+}
+
+export interface WagerTicket extends WagerEffects {
     id: number;
     colors: Suit[];
     entries: WagerEntry[];
-    riders: { kind: string; damage: number }[];
-    rescues: number;
 }
 
 export interface WagerResult {
@@ -97,7 +100,6 @@ export interface SuitSnapshot {
     type: SuitPlayType;
     suit: CardSuit;
     onSuit: boolean;
-    dyed: boolean;
     lastAttack: boolean;
     hand: number;
     matches: number;
@@ -105,14 +107,12 @@ export interface SuitSnapshot {
     different: boolean;
     played: number;
     paid: number;
-    dyedTurn: number;
-    dyedBattle: number;
+    turnOnSuitPlays: number;
+    battleOnSuitPlays: number;
     rounds: number;
     turnRounds: number;
-    cashAmount?: number;
-    cashAll?: boolean;
+    redeem?: boolean;
     spendWeak?: boolean;
-    wager?: WagerDecision;
 }
 
 export type EffectMode = 'active' | 'auto' | 'copy' | 'history';
@@ -123,11 +123,6 @@ export type SuitPlay = {
     auto: boolean;
     target?: number;
     branch?: 'attack' | 'skill';
-    entered?: boolean;
-    cashAmount?: number;
-    cashAll?: boolean;
-    wagerAmount?: number;
-    wager?: WagerDecision;
 };
 
 export type SuitEffect = {
@@ -150,20 +145,7 @@ export type SuitFinish = {
     previousColor?: Suit;
 };
 
-export type SuitWagerTask = {
-    step: 'wager';
-    owner: string;
-    kind: string;
-    wagerAmount?: number;
-};
-
-export type SuitSettlementTask = {
-    step: 'settle-wager';
-    ticketId: number;
-    face: Suit;
-    extraDraw: number;
-    rescueFace?: Suit;
-};
+export type SuitWagerTask = { step: 'manual-wager' };
 
 /** The top is the last item. Suspended interactions contain all their durable data. */
 export type SuitTask =
@@ -171,7 +153,6 @@ export type SuitTask =
     | SuitEffect
     | SuitFinish
     | SuitWagerTask
-    | SuitSettlementTask
     | { step: 'dawn'; openingDraw: number }
     | { step: 'replay'; index: number; focus: number }
     | { step: 'move'; direction: 'back' | 'forward' }
@@ -183,9 +164,9 @@ export type SuitTask =
 export interface SuitTurn {
     played: number;
     paid: number;
-    dyed: number;
+    /** Manually played cards that were on suit at the time of play. */
+    onSuitPlays: number;
     rounds: number;
-    activeRound: boolean;
     locked: boolean;
     freeSkill: boolean;
     colors: Suit[];
@@ -203,6 +184,7 @@ export interface SuitTurn {
     guardIncome: number;
     enemyAttacked: boolean;
     enemyLoss: number;
+    /** Total chips lost to settled wagers this turn. Playing 11 never spends it. */
     loss: number;
 }
 
@@ -211,9 +193,13 @@ export interface SuitBattleState {
     face: Suit;
     lit: Suit[];
     rounds: number;
-    dyed: number;
+    /** Manually played cards that were on suit at the time of play. */
+    onSuitPlays: number;
+    /** A wager power is active. The balance remains visible even at zero. */
     gamble: boolean;
     pot: number;
+    /** Pending effects are transferred once when the first stake is confirmed. */
+    preparedWager?: WagerEffects;
     ticket?: WagerTicket;
     wagerSerial: number;
     lastWager?: WagerResult;
@@ -237,9 +223,8 @@ export function newSuitTurn(): SuitTurn {
     return {
         played: 0,
         paid: 0,
-        dyed: 0,
+        onSuitPlays: 0,
         rounds: 0,
-        activeRound: false,
         locked: false,
         freeSkill: false,
         colors: [],
@@ -272,7 +257,7 @@ export function newSuitBattleState(random?: Random): SuitBattleState {
         face: '♠',
         lit: [],
         rounds: 0,
-        dyed: 0,
+        onSuitPlays: 0,
         gamble: false,
         pot: 0,
         wagerSerial: 0,
@@ -312,13 +297,6 @@ const dictionary = (v: unknown, check: (v: unknown) => boolean) =>
     Object.keys(v).every((key) => text(key) && !(key in Object.prototype) && check(v[key]));
 const optionalCount = (v: unknown) => v === undefined || count(v);
 const optionalFlag = (v: unknown) => v === undefined || flag(v);
-const wagerCodes = ['01', '59', '60', '53'];
-const validWager = (v: WagerDecision | undefined): boolean =>
-    v === undefined ||
-    (!!v &&
-        count(v.amount) &&
-        unique(v.colors, suit) &&
-        (v.amount === 0 ? !v.colors.length : v.colors.length === 1 || v.colors.length === 2));
 const validRng = (n: unknown) => count(n) && n > 0 && n <= 0xffffffff;
 
 type SuitLookup = (kind:string)=>ReturnType<typeof suitCard> | ReturnType<typeof customSuitPrint>;
@@ -343,30 +321,28 @@ function validSnapshot(v: SuitSnapshot,lookup:SuitLookup): boolean {
     )
         return false;
     return (
-        [v.onSuit, v.dyed, v.lastAttack, v.different].every(flag) &&
+        [v.onSuit, v.lastAttack, v.different].every(flag) &&
         (v.suit !== null || (card.suit === null && !v.onSuit && !v.different)) &&
-        v.dyed === (card.suit !== v.suit) &&
         [
             v.hand,
             v.matches,
             v.colors,
             v.played,
             v.paid,
-            v.dyedTurn,
-            v.dyedBattle,
+            v.turnOnSuitPlays,
+            v.battleOnSuitPlays,
             v.rounds,
             v.turnRounds,
         ].every(count) &&
+        v.turnOnSuitPlays <= v.played && v.turnOnSuitPlays <= v.battleOnSuitPlays &&
         v.matches <= v.hand &&
         v.colors <= SUITS.length &&
-        optionalCount(v.cashAmount) &&
-        optionalFlag(v.cashAll) &&
+        optionalFlag(v.redeem) &&
+        !('cashAmount' in v || 'cashAll' in v) &&
         optionalFlag(v.spendWeak) &&
-        validWager(v.wager) &&
-        (v.cashAmount === undefined || ['03', '23'].indexOf(card.code) >= 0) &&
-        (v.cashAll === undefined || card.code === '11') &&
-        (v.spendWeak === undefined || card.code === '61') &&
-        (v.wager === undefined || wagerCodes.indexOf(card.code) >= 0)
+        !('wager' in v) &&
+        (v.redeem === undefined || card.code === '03' || card.code === '23') &&
+        (v.spendWeak === undefined || card.code === '61')
     );
 }
 
@@ -381,11 +357,8 @@ function validTask(task: SuitTask, state: SuitBattleState,lookup:SuitLookup): bo
                 validCard(task.card,lookup) &&
                 flag(task.auto) &&
                 optionalCount(task.target) &&
-                optionalFlag(task.entered) &&
-                optionalCount(task.cashAmount) &&
-                optionalFlag(task.cashAll) &&
-                optionalCount(task.wagerAmount) &&
-                validWager(task.wager) &&
+                !('cashAmount' in task || 'cashAll' in task || 'wagerAmount' in task ||
+                    'wager' in task || 'entered' in task) &&
                 (task.branch === undefined ||
                     (['attack', 'skill'].indexOf(task.branch) >= 0 &&
                         suitCard(task.card.kind)?.type === 'joker'))
@@ -412,21 +385,8 @@ function validTask(task: SuitTask, state: SuitBattleState,lookup:SuitLookup): bo
                 task.wheels.every((kind) => suitCard(kind)?.code === '54') &&
                 (task.previousColor === undefined || suit(task.previousColor))
             );
-        case 'wager':
-            return (
-                text(task.owner) &&
-                ownsEffect(state, task.owner) &&
-                ['01', '59', '60'].indexOf(suitCard(task.kind)?.code ?? '') >= 0 &&
-                optionalCount(task.wagerAmount)
-            );
-        case 'settle-wager':
-            return (
-                count(task.ticketId) &&
-                task.ticketId === state.ticket?.id &&
-                suit(task.face) && task.face===state.face &&
-                count(task.extraDraw) &&
-                (task.rescueFace === undefined || suit(task.rescueFace))
-            );
+        case 'manual-wager':
+            return state.pot > 0 && !state.ticket && state.stack.length === 1;
         case 'replay':
             return count(task.index) && task.index <= state.history.length && count(task.focus);
         case 'move':
@@ -457,8 +417,18 @@ function validTask(task: SuitTask, state: SuitBattleState,lookup:SuitLookup): bo
     }
 }
 
+function validWagerEffects(effects: WagerEffects): boolean {
+    return !!effects && count(effects.rescues) && optionalCount(effects.returnBonusPercent) &&
+        (effects.profitHits === undefined || (Array.isArray(effects.profitHits) &&
+            effects.profitHits.every(kind => text(kind) && suitCard(kind)?.code === '53'))) &&
+        Array.isArray(effects.riders) && effects.riders.every(
+            rider => !!rider && suitCard(rider.kind)?.code === '10' && count(rider.damage)
+        );
+}
+
 function validTicket(state: SuitBattleState): boolean {
     const t = state.ticket;
+    if (state.preparedWager !== undefined && (t || !validWagerEffects(state.preparedWager))) return false;
     if (!t) return t === undefined;
     if (
         !count(t.id) ||
@@ -468,28 +438,13 @@ function validTicket(state: SuitBattleState): boolean {
         [1, 2].indexOf(t.colors.length) < 0 ||
         !Array.isArray(t.entries) ||
         !t.entries.length ||
-        !Array.isArray(t.riders) ||
-        !count(t.rescues)
+        !validWagerEffects(t)
     )
         return false;
     for (const entry of t.entries) {
-        const card = entry && suitCard(entry.kind);
-        if (
-            !card ||
-            wagerCodes.indexOf(card.code) < 0 ||
-            !count(entry.amount) ||
-            !entry.amount ||
-            (t.colors.length === 2 && card.code !== '59')
-        )
-            return false;
-        if (['01', '60'].indexOf(card.code) >= 0 && entry.amount !== card.stake) return false;
+        if (!entry || entry.kind !== MANUAL_WAGER || !count(entry.amount) || !entry.amount) return false;
     }
-    return (
-        t.riders.every(
-            (rider) => !!rider && suitCard(rider.kind)?.code === '10' && count(rider.damage)
-        ) &&
-        (!state.lastWager || state.lastWager.id < t.id)
-    );
+    return !state.lastWager || state.lastWager.id < t.id;
 }
 
 function validChoice(state: SuitBattleState, hand: readonly {id:string;kind:string}[]): boolean {
@@ -499,24 +454,15 @@ function validChoice(state: SuitBattleState, hand: readonly {id:string;kind:stri
     if (!pending || ['finish', 'replay', 'effect', 'dawn'].indexOf(pending.step) >= 0) return false;
     if (!text(choice.title) || !Array.isArray(choice.options) || !choice.options.length)
         return false;
-    if (choice.amount !== undefined) {
-        const a = choice.amount;
-        if (
-            !a ||
-            ![a.min, a.max, a.initial].every(count) ||
-            a.min > a.max ||
-            a.initial < a.min ||
-            a.initial > a.max ||
-            ['play', 'wager'].indexOf(pending.step) < 0 ||
-            a.max !== state.pot
-        )
-            return false;
-    }
+    if ('amount' in choice) return false;
     const ids = new Set<string>();
     for (const option of choice.options) {
         if (
             !option ||
             !text(option.id) ||
+            option.id === 'enter' ||
+            (option.id.startsWith('colors:') && pending.step !== 'manual-wager') ||
+            option.id.indexOf('amount:') === 0 ||
             !text(option.label) ||
             ids.has(option.id) ||
             (option.kind !== undefined && (!text(option.kind) || (!suitCard(option.kind) &&
@@ -525,6 +471,11 @@ function validChoice(state: SuitBattleState, hand: readonly {id:string;kind:stri
         )
             return false;
         ids.add(option.id);
+    }
+    if (pending.step === 'manual-wager') {
+        const colors = wagerColors();
+        return ids.size === colors.length + 1 && choice.options[colors.length].id === 'cancel' &&
+            colors.every((group, i) => choice.options[i].id === 'colors:' + group.join(''));
     }
     return true;
 }
@@ -542,7 +493,7 @@ export function validateSuitState(value: unknown, hand: readonly {id:string;kind
         !flag(state.gamble) ||
         !suit(state.face) ||
         !unique(state.lit, suit) ||
-        (!die || state.gamble ? !!state.lit.length : state.lit.indexOf(state.face) < 0)
+        (die ? state.lit.indexOf(state.face) < 0 : !!state.lit.length)
     )
         return false;
     if (
@@ -560,11 +511,11 @@ export function validateSuitState(value: unknown, hand: readonly {id:string;kind
         return false;
     if (t.lastColor === undefined ? !!t.colors.length : t.colors.indexOf(t.lastColor) < 0)
         return false;
-    if (![t.activeRound, t.locked, t.freeSkill, t.enemyAttacked].every(flag)) return false;
+    if (![t.locked, t.freeSkill, t.enemyAttacked].every(flag)) return false;
     if (
         ![
             state.rounds,
-            state.dyed,
+            state.onSuitPlays,
             state.pot,
             state.wagerSerial,
             state.nextBlock,
@@ -577,7 +528,7 @@ export function validateSuitState(value: unknown, hand: readonly {id:string;kind
             state.playerVulnerable,
             t.played,
             t.paid,
-            t.dyed,
+            t.onSuitPlays,
             t.rounds,
             t.credit,
             t.attackCopies,
@@ -591,8 +542,6 @@ export function validateSuitState(value: unknown, hand: readonly {id:string;kind
     )
         return false;
     if (!Array.isArray(t.wheels) || !t.wheels.every((kind) => suitCard(kind)?.code === '54'))
-        return false;
-    if (state.gamble && (t.credit || t.colors.length || t.extra.length || t.wheels.length))
         return false;
     if (!validTicket(state)) return false;
     const last = state.lastWager;
@@ -623,7 +572,7 @@ export function validateSuitState(value: unknown, hand: readonly {id:string;kind
         return false;
     return (
         t.rounds <= state.rounds &&
-        t.dyed <= state.dyed &&
+        t.onSuitPlays <= t.played && t.onSuitPlays <= state.onSuitPlays &&
         Array.isArray(state.stack) &&
         state.stack.every((task) => validTask(task,state,lookup)) &&
         validChoice(state, hand)

@@ -10,10 +10,10 @@ function joinAppearance(name, data, styles, strict = true) {
         if (!strict && (row.art !== undefined || row.color !== undefined)) continue;
         const id = key(row);
         const style = styles[id];
-        if (strict && (row.art !== undefined || row.color !== undefined || row.artKey !== undefined))
+        if (strict && (row.art !== undefined || row.color !== undefined || row.artKey !== undefined || row.ruleFontSize !== undefined))
             throw new Error('视觉字段应存放在独立的表现表中 ' + id);
         if (!style || !Object.hasOwn(styles, id)) throw new Error('缺少卡牌外观 ' + id);
-        if (Object.keys(style).some(k => !['art', 'color', 'artKey'].includes(k)) ||
+        if (Object.keys(style).some(k => !['art', 'color', 'artKey', 'ruleFontSize'].includes(k)) ||
             !style.art || !style.color) throw new Error('无效的外观字段 ' + id);
         Object.assign(row, style);
         unused.delete(id);
@@ -26,12 +26,14 @@ function splitAppearance(name, catalog) {
     const rules = structuredClone(catalog);
     const styles = Object.create(null);
     for (const row of rows(name, rules)) {
-        const { art, color, artKey } = row;
+        const { art, color, artKey, ruleFontSize } = row;
         if (!art || !color) throw new Error('缺少卡牌外观 ' + key(row));
-        styles[key(row)] = { art, color, ...(artKey ? { artKey } : {}) };
+        styles[key(row)] = { art, color, ...(artKey ? { artKey } : {}),
+            ...(ruleFontSize !== undefined ? { ruleFontSize } : {}) };
         delete row.art;
         delete row.color;
         delete row.artKey;
+        delete row.ruleFontSize;
     }
     return { rules, styles };
 }

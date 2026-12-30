@@ -7,18 +7,22 @@ import { forecastAttacks } from '../../core/queries/EncounterQueries';
 import { ActorPresentation } from '../actors/ActorPresentation';
 import type { ShoulderBattle } from '../actors/ShoulderBattle';
 import { HandPresentation } from '../cards/HandPresentation';
+import { freeCardInPlayArea } from '../cards/CardMotionCurves';
+import type { CardDrop } from './UIEvents';
 import { SceneAtmosphere } from '../effects/SceneAtmosphere';
 import { battleWindowLayout } from './BattleWindowLayout';
 import { BattleControls } from './BattleControls';
 import { BattleStatusHint, BattleVitals } from './BattleVitals';
 import { battleVitals } from './BattleVitalModel';
 import { BattleRelicBar } from './BattleRelicBar';
+import { MagicianReadout } from './MagicianReadout';
 import { ButtonAction } from './ButtonAction';
 import { UIProgress } from './UIProgress';
 import { UIValue } from './UIValue';
 import { EnemyIntent } from './EnemyIntent';
+import { IntentClash } from './IntentClash';
 
-interface EnemyControls { vitals: Node; intent: EnemyIntent; target: Node; meter?: BattleVitals }
+interface EnemyControls { vitals: Node; intent: EnemyIntent; target: Node; meter?: BattleVitals; clash?: IntentClash }
 
 /** Position the encounter HUD against the active actor's resting pose. */
 export class TideBattleLayout {
@@ -40,16 +44,29 @@ export class TideBattleLayout {
         for (const { intent } of this.enemyControls) intent.enabled = show;
     }
     private readonly relicBar: BattleRelicBar;
+    private readonly magician: MagicianReadout;
+    private readonly hand: HandPresentation;
     meter(slot: number): BattleVitals | undefined {
         return slot < 0 ? this.playerMeter : this.enemyControls[slot]?.meter;
     }
+    intentClash(slot: number): IntentClash | undefined {
+        return this.enemyControls[slot]?.clash;
+    }
+    tickIntents(dt: number): void {
+        for (const row of this.enemyControls) row.clash?.tick(dt);
+    }
     tickVitals(dt: number): void {
+        this.magician.tick(dt);
         this.playerMeter?.tick(dt);
         for (const row of this.enemyControls) row.meter?.tick(dt);
     }
     resetVitals(): void {
+        this.magician.reset();
         this.playerMeter?.reset();
-        for (const row of this.enemyControls) row.meter?.reset();
+        for (const row of this.enemyControls) {
+            row.meter?.reset();
+            row.clash?.reset();
+        }
         this.statusHint?.refresh(false);
     }
     constructor(private readonly screen: Node) {
@@ -57,9 +74,12 @@ export class TideBattleLayout {
             intent: screen.getChildByName('EnemyIntent')!.getComponent(EnemyIntent)!,
             target: screen.getChildByName('enemy-target')! }];
         this.relicBar = new BattleRelicBar(screen, screen.getComponent(BattleControls)?.relicAtlas ?? null);
+        this.magician = new MagicianReadout(screen);
+        this.hand = screen.getChildByName('Hand')!.getComponent(HandPresentation)!;
     }
-    renderRelics(game: GameReadModel, reduced = false): void {
+    renderRelics(game: GameReadModel, reduced = false, restoring = false): void {
         this.relicBar.render(game, reduced);
+        this.magician.render(game, reduced, restoring);
     }
     private addPartnerControls(): void {
         const copy = (original: Node) => {
@@ -77,6 +97,16 @@ export class TideBattleLayout {
     targetAt(point: Vec2): number {
         return this.enemyControls.findIndex(({ target }) => target.activeInHierarchy &&
             target.getComponent(UITransform)!.getBoundingBoxToWorld().contains(point));
+    }
+    acceptsFreeCard({ point, freeDrag }: CardDrop): boolean {
+        if (!freeDrag) return false;
+        const area = this.screen.getChildByName('PlayArea')!.getComponent(UITransform)!.getBoundingBoxToWorld();
+        if (!freeCardInPlayArea(freeDrag.start, point, freeDrag.top, area, this.screen.worldScale.y)) return false;
+        if (this.playerMeter?.overChipBalance(point)) return false;
+        return !['drawPile', 'discardPile', 'StaminaGauge', 'end-turn'].some((name) => {
+            const control = this.screen.getChildByName(name)!;
+            return control.activeInHierarchy && control.getComponent(UITransform)!.getBoundingBoxToWorld().contains(point);
+        });
     }
     targetWorldBox(slot: number): Rect | null {
         const target = this.enemyControls[slot]?.target;
@@ -98,7 +128,10 @@ export class TideBattleLayout {
                 const actor = slot === 0 ? this.enemy : this.partner;
                 if (actor) actor.node.active = true;
             }
-            if (!alive) return;
+            if (!alive) {
+                this.enemyControls[slot].clash?.reset();
+                return;
+            }
             const title = resolveEnemySpec(game.scenario.enemies, member.enemy).title;
             if (meter) meter.render(battleVitals(game, member), title, instant);
             else {
@@ -111,6 +144,10 @@ export class TideBattleLayout {
                 vitals.getComponentInChildren(UIProgress)!.setRatio(member.hp / member.maxHp);
             }
             intent.render(game, inspect, member, forecasts[slot]);
+            if (this.shoulder) {
+                const cue = this.enemyControls[slot].clash ??= new IntentClash(intent.node, intent.attackGlyph);
+                cue.sync(battle.turn, slot < (battle.pendingEnemy ?? 0), instant);
+            }
         });
     }
     fitWindow(frame: ReturnType<typeof battleWindowLayout>): void {
@@ -276,7 +313,8 @@ export class TideBattleLayout {
         const hand = child('Hand'), handScale = f.handScale;
         hand.setPosition(f.handX, f.handY);
         hand.setScale(handScale, handScale, 1);
-        hand.getComponent(HandPresentation)!.fitWidth(f.handWidth / handScale);
+        this.hand.fitWidth(f.handWidth / handScale);
+        this.magician.fit(f.endX, f.actionY, f.turnScale, f.portrait);
         const playArea = child('PlayArea'), bottom = f.playAreaBottom, top = f.height / 2 - 85;
         playArea.setPosition(0, (bottom + top) / 2);
         playArea.getComponent(UITransform)!.setContentSize(f.width - 32, top - bottom);

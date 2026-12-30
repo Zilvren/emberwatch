@@ -1,6 +1,6 @@
 // Audit the same catalog entries consumed by native loaders. Runtime fallbacks
 // tolerate a failed request, but each shipped default still needs a valid import.
-function checkDynamicAssets({ read, indexed, illustrations, fail }) {
+function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail }) {
     const { MAP_ART, EXPEDITION_PAINTINGS, roomArtPaths } = illustrations;
     const view = name => read('assets/config/presentation/' + name + '.json');
     const assets = new Map();
@@ -64,6 +64,12 @@ function checkDynamicAssets({ read, indexed, illustrations, fail }) {
     for (const name of EXPEDITION_PAINTINGS) actorSheet(name);
     const hud = view('battle-hud');
     const hudSheet = sprite(hud.resource);
+    const die = hud.magician;
+    const pickerSheet = sprite(die.picker.resource);
+    for (const [name, rect] of Object.entries(die.picker.frames))
+        region('Suit selection ' + name, pickerSheet, ...rect);
+    const side = die.cellSize * die.density;
+    region('Magician readout', sprite(die.resource), 0, 0, die.columns * side, Math.ceil(magicianTiles.total / die.columns) * side);
     for (const [name, rect] of Object.entries(hud.frames))
         region('HUD ' + name, hudSheet, ...rect.map(n => n * hud.density));
     for (const {resource} of Object.values(view('starting-relic-art'))) sprite(resource);

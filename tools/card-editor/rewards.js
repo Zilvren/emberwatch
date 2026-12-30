@@ -1,5 +1,5 @@
 import { cardSearchValues } from './value-fields.js';
-import { extraRewards } from './distribution.js';
+import { extraRewards, parameter } from './distribution.js';
 import { ART_IDS } from '/shared/catalog.js';
 import { ui, work, mutate, put } from './workshop.js';
 import {
@@ -124,7 +124,9 @@ function ruleFields() {
             }</div>
             <div class="sheet">${sect(
                 '搜刮物资点与战斗卡',
-                `<div class="stack">${[
+                `<div class="stack">${parameter('rewards.fieldBattlePercent')}
+                ${note('每次搜刮只判定一次。概率或该地点的候选张数为 0 时，只发物资奖励。战斗胜利奖励单独设置。')}
+                ${[
                     ['chest', '古石匣'],
                     ['unknown', '未知地点'],
                 ]

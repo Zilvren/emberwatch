@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Loop Maze · 营地全景对照</title>
+<style>
+  :root { color-scheme: dark; background: #0e1016; color: #eee9de; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; }
+  main {
+    --band: clamp(26px, 4.2dvh, 52px);
+    --gap: clamp(6px, .85vw, 20px);
+    width: min(calc(100vw - 2 * var(--gap)), calc((100dvh - 2 * var(--band) - 3 * var(--gap)) * 16 / 9 + var(--gap)));
+    display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--gap);
+    margin: var(--gap) auto;
+  }
+  button { appearance: none; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: zoom-in; text-align: left; }
+  button:focus-visible { outline: 2px solid #d9ba82; outline-offset: 2px; }
+  button:hover .name { color: #fff2cd; }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+  .name {
+    display: flex; align-items: center; gap: .8em; height: var(--band); padding-inline: .4em;
+    font: 500 clamp(14px, 1.1vw, 24px) "Noto Serif SC","Source Han Serif SC",SimSun,serif;
+    letter-spacing: .06em;
+  }
+  .name b { color: #d9ba82; font: 400 .94em Georgia,serif; }
+  .name small { font: 400 .77em "Microsoft YaHei UI",sans-serif; color: #b2aaa2; }
+  .name::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg,#a68b6566,transparent); }
+  .reference { position: relative; }
+  .reference > button:first-child { width: 100%; }
+  .reference .name { padding-right: 7em; }
+  #lighting {
+    position: absolute; right: 0; top: 0; padding: 0 .3em;
+    height: var(--band); font: 500 clamp(12px, .87vw, 19px) "Noto Serif SC",SimSun,serif;
+    letter-spacing: .08em; color: #dfc99f; cursor: pointer;
+  }
+  #lighting:hover { color: #fff2cd; }
+  [hidden] { display: none !important; }
+  .gray img { filter: grayscale(1); }
+  dialog { margin: 0; border: 0; outline: none; background: #06070a; padding: 0; max-width: none; max-height: none; width: 100vw; height: 100dvh; cursor: zoom-out; }
+  dialog[open] { display: grid; place-items: center; }
+  dialog::backdrop { background: #06070a; }
+  dialog img { width: 100%; height: 100dvh; object-fit: contain; touch-action: pan-y pinch-zoom; }
+  @media (max-aspect-ratio: 1/1) {
+    main { width: min(98vw, 1000px); grid-template-columns: 1fr; }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    main { --band: 21px; --gap: 4px; }
+    .name { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<main aria-label="点画面放大，再点返回。按零到三切换、N 切昼夜、G 看灰度。按住 D 看行者桌案。">
+  <div class="reference">
+    <button><span class="name"><b>00</b>月轮<small id="period">日景参照</small></span><img src="../../../../../assets/ashen-labyrinth/interface/camp-arches-day.png" data-night="../../../../../assets/ashen-labyrinth/interface/camp-arches-night.png" alt="月轮圆拱、星空回廊与方尖碑"></button>
+    <button id="lighting" aria-keyshortcuts="N" title="切换同机位昼夜对照 (N)">看夜景</button>
+  </div>
+  <button><span class="name"><b>A1</b>悬崖观星阁</span><img src="art/悬崖观星阁.png" data-night="art/悬崖观星阁-夜景.png" alt="悬崖观星阁营地全景"></button>
+  <button><span class="name"><b>A2</b>循环星盘室</span><img src="art/循环星盘室.png" data-night="art/循环星盘室-夜景.png" alt="循环星盘室营地全景"></button>
+  <button><span class="name"><b>A3</b>旅人藏书室</span><img src="art/旅人藏书室.png" data-night="art/旅人藏书室-夜景.png" alt="旅人藏书室营地全景"></button>
+</main>
+<img id="desk" hidden src="../art/desk-survey.png" alt="行者桌案 · 测绘包构图参照">
+<dialog aria-label="全景。左右切换，按 Escape 返回。"><img id="painting" alt=""></dialog>
+<script>
+  const viewer = document.querySelector('dialog');
+  const painting = document.getElementById('painting');
+  const gallery = [...document.querySelectorAll('main img')];
+  const day = gallery.map(item => item.src);
+  const lighting = document.getElementById('lighting');
+  const desk = document.getElementById('desk');
+  const heading = document.title;
+  let current = 0;
+  let night = false;
+  let deskHeld = false;
+  let resumeViewer = false;
+  function display(source) {
+    painting.src = source.src;
+    painting.alt = source.alt;
+    document.title = 'Loop Maze · ' + source.alt;
+    if (!viewer.open) viewer.showModal();
+  }
+  function show(index) {
+    current = (index + gallery.length) % gallery.length;
+    display(gallery[current]);
+  }
+  function toggleLighting() {
+    if (!lighting) return;
+    night = !night;
+    gallery.forEach((item, i) => { item.src = night ? item.dataset.night : day[i]; });
+    document.getElementById('period').textContent = night ? '夜景参照' : '日景参照';
+    lighting.textContent = night ? '看日景' : '看夜景';
+    if (viewer.open && !deskHeld) show(current);
+  }
+  lighting?.addEventListener('click', toggleLighting);
+  function releaseDesk() {
+    if (!deskHeld) return;
+    deskHeld = false;
+    if (!viewer.open) return;
+    if (resumeViewer) show(current);
+    else viewer.close();
+  }
+  window.addEventListener('blur', releaseDesk);
+  window.addEventListener('keyup', e => { if (e.key.toLowerCase() === 'd') releaseDesk(); });
+  gallery.forEach((img, index) => {
+    img.closest('button').addEventListener('click', () => show(index));
+  });
+  viewer.addEventListener('close', () => { document.title = heading; deskHeld = false; });
+  let start = null;
+  let swiped = false;
+  viewer.addEventListener('pointerdown', event => {
+    start = event.clientX;
+    swiped = false;
+  });
+  viewer.addEventListener('pointercancel', () => { start = null; });
+  viewer.addEventListener('pointerup', event => {
+    if (start === null) return;
+    const delta = event.clientX - start;
+    start = null;
+    if (Math.abs(delta) < 40) return;
+    swiped = true;
+    show(current + (delta < 0 ? 1 : -1));
+  });
+  viewer.addEventListener('click', () => { if (!swiped) viewer.close(); });
+  window.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
+    if (deskHeld) return;
+    if (event.key.toLowerCase() === 'd') {
+      deskHeld = true;
+      resumeViewer = viewer.open;
+      display(desk);
+    }
+    else if (/^[0-3]$/.test(event.key)) show(Number(event.key));
+    else if (event.key.toLowerCase() === 'n' && !event.repeat) toggleLighting();
+    else if (event.key === 'ArrowLeft') show(current - 1);
+    else if (event.key === 'ArrowRight') show(current + 1);
+    else if (event.key.toLowerCase() === 'g' && !event.repeat) document.body.classList.toggle('gray');
+    else if (viewer.open && (event.key === ' ' || event.key === 'Enter')) viewer.close();
+    else return;
+    event.preventDefault();
+  });
+</script>
+</body>
+</html>

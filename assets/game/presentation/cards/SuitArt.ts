@@ -50,8 +50,8 @@ export function suitIllustration(kind: string): SpriteFrame | null {
     return card ? (paintings.get(card.code) ?? null) : null;
 }
 
-// A / R3. Five dark faces, five illuminated faces and one uninterrupted
-// supply divider. The atlas is baked from the indented die mesh, not a label.
+// The stable 11 rail slots carry the question mark, shadow, ready engraving
+// and supply wire. Suited metal bodies come from the shared relic sheet.
 const dividers: SpriteFrame[] = [];
 let loadingDividers: Promise<void> | undefined;
 export function prepareSuitDividers(): Promise<void> {

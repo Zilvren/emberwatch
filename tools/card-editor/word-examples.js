@@ -26,7 +26,8 @@ function exampleValues() {
         initialSupplies,
         recovery,
     } = t['suit-expedition'];
-    const monster = t['suit-enemies'].enemies[ui.suitMonster];
+    const roster = t['suit-enemies'].enemies;
+    const monster = roster[ui.suitMonster];
     const rosterTraits=t['suit-traits'].traits;
     const currentTrait=rosterTraits[ui.suitMonster];
     const basicAttack = monster?.cycle.find((a) => typeof a === 'number');
@@ -122,11 +123,13 @@ function exampleValues() {
             missingHook: [fetchNames(byId, fist.fetch)],
             recover: [combat.fistRecovery],
         },
+        Victory: { choose: [Math.min(3, cards.length)] },
+        Defeat: { count: [cards.filter((card)=>card.role==='supply').length] },
         RewardSelection: {
             recoverHint: [combat.fistRecovery, combat.temporaryFistRecovery],
             hover: [time],
         },
-        BattlePilePanel: { orderDraw: [time], orderDiscard: [time] },
+        CardBrowserPage: { count: [total] },
         StatusBarModel: { day: [initialDay], deck: [total] },
         EntrySelection: {
             available: [initialSupplies],
@@ -212,9 +215,31 @@ function exampleValues() {
             chargeArmor: [currentTrait?.cover??currentTrait?.shell],
             selfWound: [currentTrait?.backlash??currentTrait?.recoil??currentTrait?.burn],
             nextMove: [monster?.moves?.[1]],
+            actionOrder: [monster?.moves?.join(' → ')],
+            followingOrder: [monster?.moves?.join(' → ')],
+            catchAxes: [roster.e15.moves[1], roster.e15.moves[3]],
+            crackedThread: [roster.s03.moves[1]],
+            biteChoice: [roster.s06.moves[2]],
+            biteDelayed: [roster.s06.moves[2]],
+            shearChoice: [roster.s08.moves[2], roster.s08.moves[1]],
+            shearDelayed: [roster.s08.moves[1]],
+            echoOrder: [1, 2],
+            sandShellChoice: [roster.s10.moves[2]],
+            sandPotChoice: [roster.s13.moves[1], roster.s13.moves[0]],
+            emberOrder: [roster.s15.moves[2]],
+            chainChoice: [roster.e03.moves[2]],
+            guardChoice: [roster.e06.moves[2], roster.e06.moves[1]],
+            chantOrder: [1, rosterTraits.e08.voices],
+            boneChoice: [roster.e11.moves[1], roster.e11.moves[2]],
+            gateChoice: [roster.b01.moves[0], roster.b01.moves[1]],
+            bellOrder: [roster.b07.moves[0], 1, roster.b07.moves[2], 2],
+            pawnOrder: [roster.b12.moves.join(' → ')],
+            strikeDetails: [basicAttack === undefined ? undefined
+                : basicAttack + ' ＋ ' + rosterTraits.s03.snap],
             bossMove: [undefined,monster?.moves?.[0]],
             chainReady: [rosterTraits.e03.shell],
-            gateLeft: [rosterTraits.b01.gate1],
+            gateLeft: [rosterTraits.b01.gate1 + '/' + rosterTraits.b01.gate1],
+            gateRock: [rosterTraits.b01.rock],
             heatLevel: [rosterTraits.e07.heatCap],
             boneLeft: [rosterTraits.e11.bones],
             pawnCharge: [rosterTraits.b12.step],
@@ -226,6 +251,9 @@ function exampleValues() {
                     : undefined,
             ],
         },
+        SuitCombat: {
+            openingCompass: [t['four-suit-cards'].find(card => card.code === 'B4')?.name],
+        },
         BattleVitals: {
             vulnerableTip: [t['suit-expedition'].vulnerablePercent - 100],
         },
@@ -234,7 +262,7 @@ function exampleValues() {
             sold: [supply.name, supply.supplyValue],
             redeemed: [stock.name, stock.supplyValue],
         },
-        PopupPresenter: { restartTitle: [initialDay], deck: [total] },
+        PopupPresenter: { restartTitle: [initialDay] },
         WorldText: { requires: [skill.name] },
         ShelterSummaryModel: { supplies: [initialSupplies] },
     };

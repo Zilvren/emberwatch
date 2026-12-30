@@ -1,0 +1,18 @@
+{
+    "seed": 17,
+    "enemy": "s04",
+    "partner": "s05",
+    "fps": 60,
+    "width": 1440,
+    "height": 900,
+    "trigger": 16,
+    "frames": 157,
+    "crop": [796, 142, 604, 482],
+    "returnTime": 0.135,
+    "options": {
+        "base": { "name": "原版", "note": "观察两个意图在行动前后如何变化" },
+        "A": { "name": "意图点亮", "note": "双剑与数字原位提亮，放大后收起", "rise": 0.086, "scale": 1.26, "light": 0.43, "exit": 0.092 },
+        "B": { "name": "意图落下", "note": "双剑先上提，再跟随攻击向下收束", "rise": 0.059, "lift": 14, "drop": 25, "fall": 0.078, "exit": 0.052 },
+        "C": { "name": "视线引导", "note": "行动者保持原亮度，另一只怪物和意图暂时压暗", "shade": 0.70, "restOpacity": 0.46, "shift": 0.076, "exit": 0.077 }
+    }
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>敌方行动 · THE END</title>
+        <link rel="stylesheet" href="review.css" />
+        <link rel="icon" href="data:," />
+    </head>
+    <body>
+        <main>
+            <header>
+                <strong>THE END</strong><span>星辉高台</span><small>战斗演出　/　试稿</small>
+            </header>
+            <div class="desk">
+                <section aria-label="回合同步回放">
+                    <div class="stage">
+                        <video
+                            id="film"
+                            playsinline
+                            muted
+                            loop
+                            preload="auto"
+                            poster="board.jpg"
+                            aria-label="敌方行动实机录像"
+                        ></video
+                        ><span id="error" role="alert"></span>
+                    </div>
+                    <div class="controls">
+                        <button id="toggle" aria-label="播放或暂停">播放</button>
+                        <button id="prev" aria-label="上一帧">‹</button>
+                        <input
+                            id="rail"
+                            type="range"
+                            min="0"
+                            max="156"
+                            step="1"
+                            value="0"
+                            aria-label="逐帧定位"
+                        />
+                        <button id="next" aria-label="下一帧">›</button>
+                        <output id="frame">000</output>
+                        <div class="speed" aria-label="播放速度">
+                            <button data-speed="0.25">¼×</button><button data-speed="0.5">½×</button
+                            ><button data-speed="1">原速</button>
+                        </div>
+                    </div>
+                </section>
+                <aside>
+                    <h1>敌方行动</h1>
+                    <p id="event">偷灰鸦　／　埋砂蜥</p>
+                    <div id="modes" aria-label="选择版本"></div>
+                    <div id="moments" aria-label="关键帧"></div>
+                    <a id="trial" href="play.html?mode=B" target="_blank" rel="noopener"
+                        >试打 B<span>↗</span></a
+                    >
+                    <small class="hint">试打不存档。点击「结束回合」查看双方行动。</small>
+                </aside>
+            </div>
+        </main>
+        <script src="review.js"></script>
+    </body>
+</html>

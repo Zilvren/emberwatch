@@ -87,7 +87,7 @@ export class EntrySelection extends Component {
         this.refreshRelics(game, starting, selectedRelic);
         if (suits) {
             this.folio.refresh({
-                game, selection, relic: selectedRelic, icon: this.startingRelicIcon,
+                game, profession, selection, relic: selectedRelic, icon: this.startingRelicIcon,
                 startingName: starting[0]?.name,
                 budgets: ENTRY_TIER_IDS.map(id => this.budget(ENTRY_TIERS[id], true)),
             });

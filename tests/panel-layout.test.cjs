@@ -36,25 +36,33 @@ test('native confirmation panels cancel by default and block backdrop activation
  }
 });
 
-test('the backpack list and card reader keep keyboard scrolling, blocking scrims, and the sliced battle-pile tablet', () => {
+test('collection pages cannot bypass the shared full-screen browser to build their own grids', () => {
+    const fs = require('node:fs');
+    const directory = path.join(root, 'assets/game/presentation');
+    const owners = fs.readdirSync(directory, {recursive:true})
+        .filter(file => file.endsWith('.ts') &&
+            /\bnew\s+CardBrowser\s*\(/.test(fs.readFileSync(path.join(directory,file),'utf8')))
+        .map(file => file.replaceAll('\\','/'));
+    assert.deepEqual(owners,['cards/CardBrowserPage.ts']);
+});
+test('the backpack and battle piles share card prints, with no legacy tablet or pager in the pile host', () => {
     const { read, script } = require('../tools/native-assets.cjs');
     const inventory = read('assets/prefabs/ui/InventoryPopup.prefab');
     const pile = read('assets/prefabs/ui/BattlePilePopup.prefab');
     const child = (graph, node, name) => node._children.map(r => graph[r.__id__]).find(n => n._name === name);
     const component = (graph, node, type) => node._components.map(r => graph[r.__id__]).find(c => c.__type__ === type);
     const grid = inventory.find(c => c.__type__ === script('InventoryGrid'));
-    const listShade = child(inventory, inventory[grid.node.__id__], 'InventoryScrim');
-    const readerShade = child(inventory, inventory[grid.reader.__id__], 'ReaderScrim');
-    assert.ok(grid.scroll && inventory[grid.scroll.__id__].__type__ === 'cc.ScrollView');
+    const root=inventory[inventory[0].data.__id__];
+    assert.ok(component(inventory,child(inventory,root,'DismissBackdrop'),'cc.BlockInputEvents'));
+    assert.ok(component(inventory,root,script('ModalPanel')).closeOnEscape);
+    assert.ok(!inventory.some(part=>['InventoryScrim','CardGridViewport','ReaderScrim','CardReader'].includes(part._name)));
     assert.equal(pile.some(c => c.__type__ === 'cc.ScrollView'), false);
     const pileRoot = pile[pile[0].data.__id__];
     const pileShade = child(pile, pileRoot, 'DismissBackdrop');
-    const pileTablet = child(pile, child(pile, pileRoot, 'Panel'), 'InsetTablet');
-    const pileArt = component(pile, pileTablet, 'cc.Sprite');
-    assert.equal(pileArt._type, 1);
-    assert.ok(component(pile, pileShade, script('ShapeGraphic')));
-    for (const shade of [listShade, readerShade]) {
-        assert.ok(component(inventory, shade, script('ShapeGraphic')));
-        assert.ok(component(inventory, shade, 'cc.BlockInputEvents'));
-    }
+    const host = child(pile, pileRoot, 'CardBrowserHost');
+    assert.deepEqual(component(pile,host,script('BattlePilePanel')).cardPrefab,grid.cardPrefab);
+    assert.ok(component(pile, pileShade, 'cc.BlockInputEvents'));
+    assert.ok(component(pile,pileRoot,script('ModalPanel')).closeOnEscape);
+    assert.ok(!pile.some((part)=>['InsetTablet','PilePage','pile-prev','pile-next'].includes(part._name)));
+
 });

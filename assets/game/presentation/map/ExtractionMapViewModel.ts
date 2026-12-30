@@ -270,8 +270,7 @@ export function buildParchmentMapView(
             !readonly && !ext.relicOffer &&
             game.phase === 'map' &&
             revealed &&
-            !current &&
-            adjacentToCurrent.has(node.id);
+            (current ? ext.deferredRewards?.source === node.id : adjacentToCurrent.has(node.id));
         let supplyHint: string | undefined;
         if (survey && revealed && !cleared && adjacentToCurrent.has(node.id) &&
             (node.role === 'chest' || node.role === 'unknown')) {

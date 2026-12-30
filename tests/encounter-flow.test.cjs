@@ -175,6 +175,33 @@ test('forecast follows each actual hit through vulnerability, reduction, prevent
     }
 });
 
+test('封盘 protects only the first hit past block and never asks for an extra suit', () => {
+    for (const count of [3,4]) {
+        const g = preview('e01');
+        const seal = temporary(g,'36');
+        const b = g.battle;
+        b.suit.lit = ['♠','♦','♣','♥'].slice(0,count);
+        b.suit.face = '♠';
+        assert.ok(g.play(seal.id).ok);
+        assert.equal(b.block,8);
+        const hp = g.health;
+        assert.ok(g.endTurn().ok);
+        const strikes = g.lastCombatEvents.filter(e=>e.type==='enemy-attack').flatMap(e=>e.strikes);
+        assert.deepEqual(strikes.map(h=>h.absorbed),[3,3,2]);
+        assert.deepEqual(strikes.map(h=>!!h.prevented),[false,false,count===4]);
+        assert.equal(hp-g.health,count===4?0:1);
+        assert.ok(!b.suit.choice);
+        assert.equal(b.suit.nextExtra,0);
+    }
+    const g = preview('e01');
+    g.battle.suit.lit = ['♠','♦','♣','♥'];
+    assert.ok(g.play(temporary(g,'36').id).ok);
+    g.battle.block = 1;
+    const hp = g.health;
+    assert.ok(g.endTurn().ok);
+    assert.equal(hp-g.health,6);
+});
+
 test('both slots share protection and a resumed inspection skips the enemy that already acted', () => {
     const g = new SurvivalGame(17, FOUR_SUIT_SCENARIO);
     assert.ok(g.start('standard').ok);
