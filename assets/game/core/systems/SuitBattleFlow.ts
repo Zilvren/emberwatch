@@ -22,7 +22,7 @@ export class SuitBattleFlow {
     constructor(
         private readonly state: CombatState,
         private readonly battle: Battle,
-        random: Random,
+        private readonly random: Random,
         nextId: (prefix: string) => string,
         modifiers: Pick<SuitPorts, 'cardInfo' | 'customEffect' | 'canAutoPlay'> & {
             strength?: number;
@@ -63,7 +63,7 @@ export class SuitBattleFlow {
     }
 
     start(): void {
-        this.enemies.init();
+        this.enemies.init(this.random.state);
         this.beginTurn();
     }
 

@@ -9,29 +9,36 @@ import { phrases } from '../InterfaceText';
 const say = phrases('SelectableCard');
 const { ccclass, property } = _decorator;
 
-/** A full native card with one explicit selection intent. Full text opens via 1.5s hover tooltip. */
+export type CardInstanceOptions = Pick<CardViewOptions, 'boundMove' | 'temporary' | 'damage' | 'cost'>;
+
+/** A full native card with one explicit selection intent and the shared hover tooltip. */
 @ccclass('SelectableCard')
 export class SelectableCard extends Component {
     @property(CardPresentation) card: CardPresentation | null = null;
     @property(ButtonAction) action: ButtonAction | null = null;
     @property(Label) badge: Label | null = null;
     hoverTooltipEnabled = true;
+    private focused = false;
+    get highlighted(): boolean { return this.focused; }
     onEnable(): void {
         this.node.on(Node.EventType.MOUSE_ENTER, this.enter, this, true);
         this.node.on(Node.EventType.MOUSE_LEAVE, this.leave, this, true);
     }
     onDisable(): void {
+        this.focused = false;
         this.card?.setHovered(false);
         this.card?.emitTooltip(false);
         this.node.targetOff(this);
     }
     private enter(): void {
+        this.focused = true;
         this.card?.setHovered(true);
         if (this.hoverTooltipEnabled && this.card) this.card.emitTooltip(true);
     }
     setFocused(active: boolean): void {
         if (active) this.enter();
         else {
+            this.focused = false;
             this.card?.setHovered(false);
             this.card?.emitTooltip(false);
         }
@@ -54,7 +61,7 @@ export class SelectableCard extends Component {
         neededForSynthesis = false,
         packedWeight?: number,
         suit?: SuitFaceContext,
-        instance?: Pick<CardViewOptions, 'boundMove' | 'temporary' | 'damage' | 'cost'>
+        instance?: CardInstanceOptions
     ): void {
         this.card?.configure(
             kind,

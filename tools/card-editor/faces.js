@@ -5,9 +5,9 @@ import motionSource from '/shared/motion.js';
 import { cardViewModel } from '/shared/card-view.js';
 import { curtainModel } from '/shared/curtain-model.js';
 import { printSuitCard } from '/shared/suit-cards.js';
-import { suitFace, dividerFrame, dividerLayout, suitDividerIndex } from '/shared/suit-face.js';
+import { suitFace, dividerFrame, dividerLayout, suitDividerIndex, suitRuleLayout } from '/shared/suit-face.js';
 import { ui, work } from './workshop.js';
-import { careerCards, careerStock } from './card-ownership.js';
+import { careerCards, careerStock, dieLayers } from './card-ownership.js';
 import { PROFESSIONS, cardProfession, cardTemplate } from '/shared/professions.js';
 import { esc, icon, modal, note, heading, link, tabs } from './forms.js';
 
@@ -109,7 +109,7 @@ export function suitPicture(code, cls = 'thumb') {
     return `<span class="${cls} suit-art" aria-hidden="true" style="--image:url('/studio-art/${file}');--ratio:1;--pos:${pos(i % n)}% ${pos(Math.floor(i / n))}%;--sheet:${n * 100}% ${n * 100}%"><i></i></span>`;
 }
 
-function dieBand(data, mark, ready) {
+export function dieBand(data, mark, ready) {
     const spec = data['card-atlases'].divider;
     const index = suitDividerIndex(mark, ready);
     const rect = dividerFrame(spec, index).map(Number);
@@ -118,7 +118,19 @@ function dieBand(data, mark, ready) {
     return `<svg class="face-divider ${dividerClass}" aria-hidden="true" data-die-frame="${index}"
         style="top:${((centerY - height / 2) * 100) / 340}%;height:${(height * 100) / 340}%"
         viewBox="${rect.join(' ')}" preserveAspectRatio="none">
-        <image href="/studio-art/${encodeURIComponent(spec.resource)}"/></svg>`;
+        ${dieLayers(data, mark, rect)}</svg>`;
+}
+
+function ruleVariables(fit, theme, width, height) {
+    const size = n => n * 100 / width + 'cqw';
+    return {
+        'rule-top': (fit.effect.center - fit.effect.line / 2) * 100 / height + '%',
+        'rule-inset': (1 - fit.width / width) * 50 + '%',
+        'rule-font': size(fit.effect.font),
+        'rule-line': size(fit.effect.line),
+        'rule-exhaust': theme.card.rules.accent,
+        'exhaust-top': size((fit.exhaust?.center ?? 0) - fit.effect.center),
+    };
 }
 
 // One face for the inspector, comparison, drop grid and template sheet.
@@ -126,6 +138,7 @@ export function face(card, options = {}) {
     const profession = options.profession ?? ui.profession;
     if (card.code) {
         try {
+            textSource.groups = (options.data ?? work.data).texts.groups;
             const printed = printSuitCard(card, !!options.plus);
             const model = suitFace(printed, {}, profession);
             const frameType =
@@ -164,19 +177,35 @@ export function face(card, options = {}) {
         ? { skill: '技能', attack: '攻击', weapon: '武器', supply: '物资' }[frame]
         : model.plaqueLabel;
     const data = options.data ?? work.data;
+    const printedRule = template === 'die';
+    const hand = !!options.hand && !supply;
+    const [width, height] = hand ? [174, 258] : [224, 340];
+    const requested = model.ruleFontSize;
+    const fit = printedRule ? suitRuleLayout(effect, detail, width, height, data.theme.card, hand, requested) : null;
+    const custom = requested === undefined ? null : requested * 100 / width + 'cqw';
+    const report = hand && (options.reportSize || options.main) && fit
+        ? `<span class="rule-size-preview">${requested > fit.effect.font
+            ? '空间有限，手牌显示 ' + fit.effect.font + ' 号' : '手牌正文 ' + fit.effect.font + ' 号'}</span>`
+        : '';
+    const body = fit?.detail.text ?? detail;
+    const glossary = printedRule ? model.tooltips.filter(t => t.kind === 'keyword')
+        .map(t => t.title + ' · ' + t.body).join('\n') : '';
     const styles = Object.entries({
         ...(data !== work.data || template === 'standard'
             ? faceVariables(data.theme, template)
             : {}),
         ...curtainVariables(data, frame, rarity),
+        ...(fit ? ruleVariables(fit, data.theme, width, height) : custom ? {
+            'effect-size': custom, 'multi-size': custom, 'tight-size': custom, 'detail-size': custom,
+        } : {}),
     })
         .map(([k, v]) => '--' + k + ':' + v)
         .join(';');
-    return `<span style="${esc(styles)}" class="face ${options.blank ? 'blank' : ''}" data-template="${template}" data-profession="${cardProfession(card)}" data-frame-type="${frame}" data-rarity="${rarity}" data-condition="${supply ? 'none' : (options.condition ?? model.conditionState)}" aria-label="${esc(title + ' · ' + effect)}" ${options.main ? 'id="preview-card"' : ''}>
+    return `<span style="${esc(styles)}" class="face ${options.hand && printedRule ? 'hand-preview' : ''} ${options.blank ? 'blank' : ''}" data-template="${template}" data-profession="${cardProfession(card)}" data-frame-type="${frame}" data-rarity="${rarity}" data-condition="${supply ? 'none' : (options.condition ?? model.conditionState)}" aria-label="${esc([title, effect, detail].filter(Boolean).join(' · '))}" ${glossary ? 'title="' + esc(glossary) + '"' : ''} ${options.main ? 'id="preview-card"' : ''}>
         <span class="face-stone"></span>${options.blank ? '' : (options.painting ?? picture(card, 'painting', options.data))}
         <span class="face-rim"></span>
-        <span class="cloth ${special ? 'drape' : ''}"></span>
-        ${card.role === 'cash' ? '' : `<span class="badge" title="${supply ? '负重' : '体力'}">${esc(cost)}</span>`}
+        ${options.suitChoice ? '' : `<span class="cloth ${special ? 'drape' : ''}"></span>`}
+        ${options.suitChoice || card.role === 'cash' ? '' : `<span class="badge" title="${supply ? '负重' : '体力'}">${esc(cost)}</span>`}
         ${
             supply || template === 'die'
                 ? dieBand(
@@ -192,11 +221,12 @@ export function face(card, options = {}) {
         }
         <strong class="face-title ${title.length > 5 ? 'long' : ''}" ${options.main ? 'id="preview-name"' : ''}>${esc(title)}</strong>
         <span class="face-type">${esc(label)}</span>
-        <span class="face-text ${tight ? 'tight' : ''}">
+        <span class="face-text ${printedRule ? 'printed-rule' : tight ? 'tight' : ''}" ${fit ? 'data-rule-size="' + fit.effect.font + '"' : ''}>
             <span ${options.main ? 'id="preview-effect"' : ''}>${headline}</span>
-            ${detail ? `<small class="detail-copy">${esc(detail)}</small>` : ''}
+            ${body ? `<small class="detail-copy">${esc(body)}</small>` : ''}
+            ${fit?.exhaust ? `<small class="exhaust-keyword">${esc(fit.exhaust.text)}</small>` : ''}
         </span>
-    </span>`;
+    </span>${report}`;
 }
 export function showDetails(card) {
     const model = modelFor(card);
@@ -224,6 +254,15 @@ export function professionTabs() {
         Object.keys(PROFESSIONS).map((id) => [id, work.data['camp-presentation'][id].name]),
         'segmented'
     );
+}
+
+export function magicianPortrait() {
+    const { figure, background } = work.data['camp-presentation'].magician;
+    const url = (file) => '/studio-interface/' + encodeURIComponent(file);
+    return `<div class="role-art">
+        ${background ? `<img class="role-room" src="${url(background)}" alt="选人背景">` : ''}
+        <img class="role-figure" src="${url(figure)}" alt="角色立绘">
+    </div>`;
 }
 
 export const professionCards = careerCards;

@@ -1,0 +1,37 @@
+{
+    "seed": 17,
+    "card": "suit_06",
+    "fps": 60,
+    "width": 2880,
+    "height": 1800,
+    "action": 25,
+    "frames": 116,
+    "scenes": {
+        "forge": { "title": "巨钟铸师", "enemy": "b07", "slot": 0 },
+        "shell": { "title": "薄壳螺 · 余甲 2", "enemy": "s01", "slot": 0, "setup": "suit_b1" },
+        "pair": { "title": "双怪 · 指向埋砂蜥", "enemy": "s04", "partner": "s05", "slot": 1 }
+    },
+    "modes": {
+        "base": { "title": "现行版", "note": "保留原有伤害、状态与受击反馈。" },
+        "A": {
+            "title": "等速双斩",
+            "note": "两刀同宽、同速，分别落在两次扣血上。",
+            "cuts": [{}, {}]
+        },
+        "B": {
+            "title": "轻重双斩",
+            "note": "先用细锋切入，易伤出现后，第二刀加重、稍晚收锋。",
+            "gap": 0.265,
+            "cuts": [
+                { "width": 0.73, "span": 0.955, "time": 0.78 },
+                { "width": 1.48, "span": 1.065, "time": 1.27, "core": 1.15, "hold": 0.014 }
+            ]
+        },
+        "C": {
+            "title": "连贯交叉斩",
+            "note": "第一刀收锋时第二刀穿过，短暂相交后迅速消失。",
+            "gap": 0.1,
+            "cuts": [{ "overlap": true }, { "time": 0.87 }]
+        }
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "seed": 17,
+    "first": 22,
+    "fps": 60,
+    "width": 2880,
+    "height": 1800,
+    "frames": 121,
+    "display": [3, 5, 8],
+    "samples": [1, 2, 3, 5, 8, 12],
+    "max": 26,
+    "enemy": "b07",
+    "options": {
+        "ramp": { "label": "魔术师 · X 段", "profession": "magician", "kind": "suit_17" },
+        "dyed": { "label": "同花绝杀", "profession": "magician", "kind": "suit_16" },
+        "fist": { "label": "战士 · 三连拳", "profession": "warrior", "kind": "fist_triple" },
+        "all": {
+            "label": "群攻 · 散牌飞掷",
+            "profession": "magician",
+            "kind": "suit_02",
+            "enemy": "s04",
+            "partner": "s05"
+        }
+    }
+}

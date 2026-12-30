@@ -1,4 +1,5 @@
 import type { MonsterId } from '../content/EncounterPatterns';
+import type { MonsterActionPlan } from '../content/EncounterOrders';
 import { PREVIOUS_TRAITS as traits } from '../content/PreviousEncounters';
 
 export interface ReliefState {
@@ -19,6 +20,7 @@ export interface CurrentEncounterState {
     slot: number;
     companionAlive: boolean;
     spent: number;
+    plan?: MonsterActionPlan;
     cue?: ReliefState;
 }
 export type EncounterState = CurrentEncounterState | PreviousEncounterState;

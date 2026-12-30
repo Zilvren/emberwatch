@@ -174,7 +174,10 @@ function classScreen() {
     const caption=(node,labelRef)=>component(g,node,N.script('ButtonAction')).caption=labelRef;
     const room=g.node('Room',g.root);
     ink(room);
-    if(role.background) paintedProp(g,room,'Backdrop',role.background,720,450,1440,900,'ffffff');
+    if (role.background) {
+        paintedProp(g,room,'Backdrop',role.background,720,450,1440,900,'ffffff');
+        ink(g.node('GroundShadow', room, 0, 0, 1440, 900));
+    }
     paintedProp(g,room,'Figure',role.figure,720,446,516,774,'ffffff');
     const page=g.node('PageContent',g.root);
     const back=click(page,'camp-back',-584,400,165,62);

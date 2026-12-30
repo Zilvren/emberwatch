@@ -4,7 +4,7 @@ import {
     PREVIOUS_TRAITS as traits,
 } from '../content/PreviousEncounters';
 import { MONSTER_BOOK, attackCycle, type SuitAttack } from '../content/SuitEnemies';
-import { projectMonsterTurn } from '../content/EncounterPatterns';
+import { projectMonsterTurn, type MonsterTurn } from '../content/EncounterPatterns';
 import type { EnemyView } from '../state/EnemyState';
 import type {
     EncounterState,
@@ -12,22 +12,24 @@ import type {
     PreviousEncounterState,
 } from '../state/EncounterState';
 
+export function monsterView(enemy: EnemyView, s: CurrentEncounterState): MonsterTurn {
+    return {
+        id: s.kind,
+        round: s.round,
+        hp: enemy.hp,
+        maxHp: enemy.maxHp,
+        armor: enemy.armor ?? 0,
+        paired: !!s.group,
+        group: s.group,
+        companionAlive: s.companionAlive,
+        spent: s.spent,
+        relieved: s.cue?.saved ?? false,
+        plan: s.plan,
+    };
+}
+
 export function monsterTurn(enemy: EnemyView, s: CurrentEncounterState) {
-    return projectMonsterTurn(
-        {
-            id: s.kind,
-            round: s.round,
-            hp: enemy.hp,
-            maxHp: enemy.maxHp,
-            armor: enemy.armor ?? 0,
-            paired: !!s.group,
-            companionAlive: s.companionAlive,
-            spent: s.spent,
-            relieved: s.cue?.saved ?? false,
-        },
-        attackCycle(s.kind, s.group, s.slot),
-        MONSTER_BOOK
-    );
+    return projectMonsterTurn(monsterView(enemy, s), attackCycle(s.kind, s.group, s.slot), MONSTER_BOOK);
 }
 
 export function actionIndex(state: EncounterState): number {

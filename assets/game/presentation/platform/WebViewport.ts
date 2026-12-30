@@ -5,6 +5,12 @@ const { ccclass, property } = _decorator;
 const DESIGN_WIDTH = 1440;
 const DESIGN_HEIGHT = 900;
 
+type WindowSize = { width: number; height: number };
+const nativeWindow = globalThis as typeof globalThis & {
+    theEndWindowResolutionLimit?: () => WindowSize | null;
+    theEndSetWindowResolution?: (width: number, height: number) => boolean;
+};
+
 @ccclass('WebViewport')
 export class WebViewport extends Component {
     @property
@@ -18,11 +24,21 @@ export class WebViewport extends Component {
     );
 
     get resolution(): ResolutionId {
+        if (sys.isNative) {
+            const size = resolutionSize(this.selected);
+            const window = screen.windowSize;
+            if (size && (size.width !== window.width || size.height !== window.height)) return 'auto';
+        }
         return this.selected;
     }
 
+    get resolutionLimit(): WindowSize | null {
+        return nativeWindow.theEndWindowResolutionLimit?.() ?? null;
+    }
+
     onEnable(): void {
-        if (typeof document === 'undefined' || !document.getElementById('GameDiv')) return;
+        // JSB also supplies a mock DOM. Its swapchain follows the native window.
+        if (sys.isNative || typeof document === 'undefined' || !document.getElementById('GameDiv')) return;
         // The packaged Web Desktop game follows browser bounds. Pink's subframe
         // previews additionally need an explicit frame size when their host changes.
         if (settings.querySettings(SettingsCategory.SCREEN, 'exactFitScreen') === false) {
@@ -38,6 +54,7 @@ export class WebViewport extends Component {
     }
 
     onDisable(): void {
+        if (sys.isNative) return;
         if (typeof window !== 'undefined') {
             window.removeEventListener('resize', this.fitSubframe);
             window.visualViewport?.removeEventListener('resize', this.fitSubframe);
@@ -57,21 +74,26 @@ export class WebViewport extends Component {
         screen.windowSize = new Size(window.innerWidth * dpr, window.innerHeight * dpr);
     };
 
-    setResolution(id: ResolutionId): void {
-        this.selected = this.frameStyle ? id : 'auto';
-        const size = resolutionSize(this.selected);
+    setResolution(id: ResolutionId): boolean {
+        const size = resolutionSize(id);
+        const applied = !size || (sys.isNative
+            ? nativeWindow.theEndSetWindowResolution?.(size.width, size.height) === true
+            : !!this.frameStyle);
+        if (applied) this.selected = id;
         // A proportional container makes Cocos read the fitted CSS bounds for
         // layout and input. Keep the game's original responsive design coordinates.
+        const framedSize = this.frameStyle && resolutionSize(this.selected);
         if (this.frameStyle) {
-            this.frameStyle.textContent = size ? `
+            this.frameStyle.textContent = framedSize ? `
                 #Cocos3dGameContainer {
-                    width: min(100vw, ${100 * size.width / size.height}vh) !important;
-                    height: min(100vh, ${100 * size.height / size.width}vw) !important;
+                    width: min(100vw, ${100 * framedSize.width / framedSize.height}vh) !important;
+                    height: min(100vh, ${100 * framedSize.height / framedSize.width}vw) !important;
                 }` : '';
         }
-        view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, size ? this.framed : ResolutionPolicy.SHOW_ALL);
+        view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, framedSize ? this.framed : ResolutionPolicy.SHOW_ALL);
         // A change between two presets need not dispatch a browser resize.
         view.emit('canvas-resize');
+        return applied;
     }
 
     private syncRenderSize(): void {

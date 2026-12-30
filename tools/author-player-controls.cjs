@@ -110,7 +110,7 @@ function modal(file,name,key,w,h) {
         innerLine:N.color('705d68',150),corner:9,lineWidth:1.2});
     g.component(panel,'cc.BlockInputEvents');
     const close=button(g,panel,'modal-close','关闭',w/2-42,h/2-40,44,40,'quiet');
-    if (key === 'settings' || key === 'battle-pile') {
+    if (key === 'settings') {
         g.graph[close]._lpos = N.vec(w/2-46,h/2-46);
         const style = comp(g,close,N.script('ButtonPresentation'));
         style.variant = 'secondary';
@@ -170,18 +170,38 @@ function settings() {
     Object.assign(comp(g,seal,'cc.UITransform')._contentSize,{width:36,height:36});
     g.save();
 }
+function inventory() {
+    const g = new N.Graph('assets/prefabs/ui/InventoryPopup.prefab', 'InventoryPopup');
+    g.root = g.node('InventoryPopup', null);
+    // The main scene targets this serialized root for its initial visibility override.
+    g.graph[g.graph[g.root]._prefab.__id__].fileId = '01poGoG+JP3r9SvVTdzCv8';
+    g.component(g.root, N.script('GameView'), { key: 'inventory' });
+    const backdrop = g.node('DismissBackdrop', g.root, 0, 0, 1440, 900);
+    g.component(backdrop, 'cc.BlockInputEvents');
+    g.component(g.root, N.script('InventoryGrid'), {
+        cardPrefab: N.asset(N.uuid('assets/prefabs/cards/SelectableCard.prefab'), 'cc.Prefab'),
+    });
+    g.component(g.root, N.script('ModalPanel'), {
+        backdrop:N.ref(backdrop),closeAction:'modal-close',closeOnBackdrop:true,closeOnEscape:true,
+    });
+    g.component(g.root, N.script('ButtonFocusGroup'), {modal:true,buttons:[],initialButton:null});
+    g.save();
+}
 function piles() {
-    const {g,panel}=modal(pilesFile,'BattlePilePopup','battle-pile',1008,650);
-    const title=label(g,panel,'PileTitle','物资背包',0,264,650,52,34,'f4e6d4',true);
-    const hint=label(g,panel,'PileHint','',0,218,800,35,18,'cdbcc9');
-    const holders=[-295,0,295].map((x,i)=>g.node('PileCard'+i,panel,x,4,224,340));
-    const page=label(g,panel,'PilePage','',0,-256,134,42,18,'e0c6a3');
-    const prev=button(g,panel,'pile-prev','上一页',-108,-256);
-    const next=button(g,panel,'pile-next','下一页',108,-256);
-    g.component(panel,N.script('BattlePilePanel'),{cardPrefab:N.asset(N.uuid('assets/prefabs/cards/SelectableCard.prefab'),'cc.Prefab'),
-        holders:holders.map(N.ref), title:N.ref(title.label),hint:N.ref(hint.label),pageLabel:N.ref(page.label),
-        previous:actionRef(g,prev),next:actionRef(g,next)});
-    hudArt.tablet(g,panel);
+    // The shared full-screen browser owns all visible elements, including navigation.
+    const g = new N.Graph(pilesFile, 'BattlePilePopup');
+    g.root = g.node('BattlePilePopup', null);
+    g.component(g.root, N.script('GameView'), { key: 'battle-pile' });
+    const backdrop = g.node('DismissBackdrop', g.root, 0, 0, 1440, 900);
+    g.component(backdrop, 'cc.BlockInputEvents');
+    const host = g.node('CardBrowserHost', g.root, 0, 0, 1440, 900);
+    g.component(host, N.script('BattlePilePanel'), {
+        cardPrefab: N.asset(N.uuid('assets/prefabs/cards/SelectableCard.prefab'), 'cc.Prefab'),
+    });
+    g.component(g.root, N.script('ModalPanel'), {
+        backdrop:N.ref(backdrop),closeAction:'modal-close',closeOnBackdrop:true,closeOnEscape:true,
+    });
+    g.component(g.root, N.script('ButtonFocusGroup'), {modal:true,buttons:[],initialButton:null});
     g.save();
 }
 function stacks() {
@@ -230,4 +250,4 @@ if (require.main === module) {
     for(const file of [settingsFile,pilesFile])N.ensureMeta(file,'prefab');
     hud(); stacks(); bind();
 }
-module.exports = { hud, settings, piles, stacks, modal, button, label, bind };
+module.exports = { hud, settings, inventory, piles, stacks, modal, button, label, bind };

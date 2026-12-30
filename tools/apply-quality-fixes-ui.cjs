@@ -75,30 +75,4 @@ function load(file) {
     g.graph[action.node.__id__]._active = false;
     g.save();
 }
-{
-    const g = load('assets/prefabs/ui/InventoryPopup.prefab'),
-        grid = g.graph.find((c) => c.__type__ === script('InventoryGrid'));
-    let node = g.graph.findIndex(
-        (n) => n.__type__ === 'cc.Node' && n._name === 'InventoryEmptyState'
-    );
-    let label;
-    if (node < 0) {
-        const created = g.label('InventoryEmptyState', '', 0, -8, 1000, 110, 23, 'ded9c9');
-        node = created.node;
-        label = created.label;
-        if (grid.listContent) move(g, node, grid.listContent.__id__);
-    } else
-        label = g.graph[node]._components.find(
-            (r) => g.graph[r.__id__].__type__ === 'cc.Label'
-        ).__id__;
-    Object.assign(g.graph[label], {
-        _fontSize: 23,
-        _lineHeight: 36,
-        _enableWrapText: true,
-        _enableOutline: false,
-    });
-    grid.emptyLabel = ref(label);
-    g.graph[node]._active = false;
-    g.save();
-}
-console.log('Connected persistent rules notice and inventory empty-state label.');
+console.log('Connected persistent rules notice.');

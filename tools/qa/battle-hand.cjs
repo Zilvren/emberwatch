@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { dragHandCard } = require('./hand-gesture.cjs');
 
 // Real pointer input in the unscaled desktop battle. Visibility is measured on
 // the native face, not the stationary hit box or its decorative child bounds.
@@ -92,6 +93,9 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
     assert.equal((await ui()).targetArrow.active, false);
     const guard = initial.cards.find((c) => c.kind === 'suit_b2');
     const liftedGuard = await hover(guard);
+    await page.mouse.click(liftedGuard.titleX, 900 - liftedGuard.titleY);
+    await ready();
+    assert.deepEqual(await state(), base, 'a single click on a guard must not spend stamina');
     await page.mouse.move(liftedGuard.titleX, 900 - liftedGuard.titleY);
     await page.mouse.down();
     await page.mouse.move(580, 500);
@@ -137,4 +141,14 @@ module.exports = async function checkBattleHand(page, url, { ready, ui, state, c
         await hover(card);
     }
     assert.deepEqual(await state(), base, 'reading and cancelling must not change the battle');
+    // Restore the real fan after the overlap review and release below the old pointer-only boundary.
+    await page.evaluate(() => cc.director.getScene().getComponentInChildren('GameDirector').refresh(true));
+    await ready();
+    const x = guard.pose[0];
+    await dragHandCard(page, null, [x, 800], [x, 710]);
+    await ready();
+    const after = await state();
+    assert.ok(after.battle.block > base.battle.block);
+    assert.equal(after.battle.stamina, base.battle.stamina - 1);
+    assert.ok(!after.battle.hand.some(c => c.id === guard.id));
 };

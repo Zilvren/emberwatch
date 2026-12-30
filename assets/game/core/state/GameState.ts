@@ -16,6 +16,21 @@ export type ReadonlyValue<T> = T extends object
 export const GAME_STATE_VERSION = 6;
 /** Older v6 readers accept this many recent steps. The codec stores an optional earlier prefix. */
 export const V6_VISIT_WINDOW = 2000;
+/** Present only between a manual play and its final forward/dye answer. Never contains a map or another checkpoint. */
+export interface PendingSuitPlay {
+    cardId: string;
+    battle: Battle;
+    health: number;
+    randomState: number;
+    nextId: number;
+}
+/** Read-only receipt. Entries are never usable cards or a second source of inventory. */
+export type DefeatItem = Pick<OwnedCard, 'kind' | 'packedWeight'>;
+export interface DefeatLoot {
+    kept: DefeatItem[];
+    lost: DefeatItem[];
+    location?: { stage: number; x: number; y: number };
+}
 export interface GameState {
     schemaVersion: typeof GAME_STATE_VERSION;
     scenarioId: string;
@@ -51,9 +66,11 @@ export interface GameState {
     synthesisBoostedRecipes?: string[];
     synthesisMaterialBoostedRecipes?: string[];
     battle: Battle | null;
+    pendingSuitPlay?: PendingSuitPlay;
     rewards: Rewards | null;
     settlement: Settlement | null;
     failureReason: string;
+    defeatLoot?: DefeatLoot;
     revision: number;
     run: number;
     returnElapsed: number;
@@ -67,6 +84,8 @@ export interface ExtractionMapProgress {
     /** Relics brought down from earlier floors, excluding the equipped camp relic. */
     relicCountAtEntry?: number;
     relicOffer?: RelicId[];
+    /** Unclaimed drops of a cleared battle, valid only while standing on its node. */
+    deferredRewards?: Rewards;
     currentNodeId: string;
     activeNode: string | null;
     revealedSectors: SectorId[];

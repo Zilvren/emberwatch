@@ -1,0 +1,44 @@
+{
+    "seed": 17,
+    "enemy": "b07",
+    "cards": ["repair", "dragon_blood"],
+    "fps": 60,
+    "width": 2880,
+    "height": 1800,
+    "first": 28,
+    "gap": 78,
+    "frames": 188,
+    "scenes": {
+        "pair": { "name": "两次回复", "missing": 21 },
+        "limit": { "name": "接近满血", "missing": 5 },
+        "rush": { "name": "连续出牌", "missing": 21, "gap": 12 }
+    },
+    "modes": {
+        "base": { "name": "现行版", "hint": "原生回复表现，保留作对照。" },
+        "A": {
+            "name": "血色回流",
+            "hint": "新增血量先呈珊瑚红，象牙白亮边向前推进，生命数字轻轻弹起。",
+            "life": 0.56,
+            "arrival": 0.242,
+            "pop": 0.12,
+            "coral": "#ff8879",
+            "light": "#fff1cf"
+        },
+        "B": {
+            "name": "暖光滋养",
+            "hint": "三缕暖光从血条下方汇入新增区段，在血条上短暂留下一抹琥珀色。",
+            "life": 0.71,
+            "arrival": 0.361,
+            "warm": "#ffbd6e",
+            "light": "#fff0be"
+        },
+        "C": {
+            "name": "生命脉动",
+            "hint": "血条短促鼓起，一道亮波推到新的生命值位置，收束后恢复平稳。",
+            "life": 0.51,
+            "arrival": 0.215,
+            "pulse": "#ff675d",
+            "light": "#ffedcf"
+        }
+    }
+}

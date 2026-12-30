@@ -1,8 +1,14 @@
 import { Label, Node, Sprite, UIOpacity, UITransform } from 'cc';
 import motion from '../../../config/presentation/motion.json';
 import type { VitalEffect, VitalIcon } from '../ui/BattleVitalModel';
+import { applyWagerBadge } from '../ui/MagicianArt';
+import { tiles } from '../ui/MagicianReadoutModel';
+import { WagerTear } from './WagerTear';
 import {
     arrangeStatuses,
+    chipGainPose,
+    chipReadout,
+    queueChips,
     statusExit,
     statusPose,
     statusShift,
@@ -65,12 +71,14 @@ export class StatusStrip {
     private tracks: StatusTrack[] = [];
     private cells: Cell[] = [];
     private exits: Exit[] = [];
+    private tear?: { art: WagerTear; at: number };
     private halves?: [Ink, Ink];
+    private readonly arrivals: Ink[] = [];
 
     constructor(private readonly root: Node) {
         // A second opponent can be cloned from an already active meter.
         for (const n of root.children)
-            if (n.name === 'StatusTrace') {
+            if (n.name === 'StatusTrace' || n.name === 'ChipArrival') {
                 n.active = false;
                 n.destroy();
             }
@@ -80,12 +88,27 @@ export class StatusStrip {
     }
 
     /** Called before native cell reuse, while an outgoing icon still owns its sprite frame. */
-    arrange(effects: readonly VitalEffect[], first: number, step: number, instant: boolean) {
+    arrange(effects: readonly VitalEffect[], first: number, step: number, instant: boolean,
+        positions?: readonly {x:number; y:number; digitX:number}[],
+        {lostTile, income = 0}: {lostTile?: number; income?: number} = {}) {
         const snap = instant || !this.initialized;
-        const next = arrangeStatuses(this.tracks, effects, first, step, this.now, timing, snap);
+        const next = arrangeStatuses(this.tracks, effects, first, step, this.now, timing, snap, positions);
+        if (!snap && income > 0) {
+            const stack = next.find(row => row.icon === 'chips');
+            const previous = this.tracks.find(row => row.icon === 'chips');
+            if (stack) stack.income = queueChips(previous?.income, stack.at, income, stack.amount,
+                stack.change === 'gain', timing);
+        }
+        if (this.tear && next.some(row => row.icon === 'stake')) this.clearTear();
         for (const old of this.tracks) {
             const cell = this.cells[old.index];
             if (!snap && !next.some((n) => n.icon === old.icon) && cell.alpha.opacity > 0) {
+                if (old.icon === 'stake' && lostTile !== undefined) {
+                    this.restore(cell);
+                    this.clearTear();
+                    this.tear = { art: new WagerTear(this.root, cell.sprite.node, cell.amount.node, lostTile), at: this.now };
+                    continue;
+                }
                 const art = cell.sprite.node,
                     scale = cell.root.scale.x;
                 this.exits.push({
@@ -99,6 +122,7 @@ export class StatusStrip {
             }
             this.restore(cell);
         }
+        positions?.forEach((position, i) => { this.cells[i].digit.x = position.digitX; });
         this.tracks = next;
         this.initialized = true;
         if (snap) this.clearExtras();
@@ -127,19 +151,26 @@ export class StatusStrip {
 
     draw() {
         let splitting = false;
+        let visibleDrops = 0;
         this.running = false;
         for (const row of this.tracks) {
             const cell = this.cells[row.index],
                 sprite = cell.sprite;
             const age = this.now - row.at,
                 used = this.now - row.usedAt;
-            const frame = statusPose(row.icon, row.change, age, used, timing);
+            const pickup = row.income ? chipGainPose(this.now, row.income, timing) : undefined;
+            if (row.income) {
+                const shown = String(chipReadout(row.income, this.now, timing));
+                if (cell.amount.string !== shown) cell.amount.string = shown;
+                if (this.now >= row.income.lastLanding + timing.chipSettle) row.income = undefined;
+            }
+            const frame = pickup ?? statusPose(row.icon, row.change, age, used, timing);
             const ratio = cell.root.scale.x;
             const dx = statusShift(row, this.now, timing) / ratio;
             const iconScale = 1.01 * frame.scale;
             sprite.node.setPosition(cell.art.x + dx, cell.art.y + frame.lift);
             sprite.node.angle = frame.angle;
-            sprite.node.setScale(iconScale, iconScale, 1);
+            sprite.node.setScale(iconScale, pickup ? 1.01 * pickup.scaleY : iconScale, 1);
             const size = cell.digitScale * frame.digit;
             cell.amount.node.setScale(size, size, 1);
             cell.amount.node.setPosition(
@@ -147,6 +178,20 @@ export class StatusStrip {
                 cell.digit.y + frame.bump
             );
             cell.alpha.opacity = frame.opacity;
+            if (pickup) {
+                this.running = true;
+                for (const drop of pickup.drops) {
+                    const piece = this.arrivals[visibleDrops++] ?? this.createArrival();
+                    piece.node.active = true;
+                    piece.node.setPosition(
+                        cell.root.position.x + (cell.art.x + dx + drop.x) * ratio,
+                        cell.root.position.y + (cell.art.y + drop.y) * ratio
+                    );
+                    piece.node.angle = drop.angle;
+                    piece.node.setScale(drop.scale * ratio, drop.scale * ratio, 1);
+                    piece.alpha.opacity = drop.opacity;
+                }
+            }
             sprite.enabled = frame.split <= 0.02;
             if (!sprite.enabled) {
                 splitting = true;
@@ -168,7 +213,16 @@ export class StatusStrip {
             )
                 this.running = true;
         }
+        for (let i = visibleDrops; i < this.arrivals.length; i++) this.arrivals[i].node.active = false;
         if (!splitting) this.clearSplit();
+        if (this.tear) {
+            const age = this.now - this.tear.at;
+            if (age >= timing.tearDuration) this.clearTear();
+            else {
+                this.tear.art.draw(age);
+                this.running = true;
+            }
+        }
         for (let i = this.exits.length - 1; i >= 0; --i) {
             const item = this.exits[i],
                 age = this.now - item.at;
@@ -184,6 +238,18 @@ export class StatusStrip {
             item.alpha.opacity = pose.opacity;
             this.running = true;
         }
+    }
+
+    /** Stay above the blood and track for the entire descent. Never move the wager hit area. */
+    private createArrival(): Ink {
+        const node = new Node('ChipArrival');
+        node.layer = this.root.layer;
+        this.root.addChild(node);
+        node.addComponent(UITransform);
+        applyWagerBadge(node.addComponent(Sprite), tiles.singleChip);
+        const piece = {node, alpha: node.addComponent(UIOpacity)};
+        this.arrivals.push(piece);
+        return piece;
     }
 
     private restore(cell: Cell) {
@@ -202,7 +268,13 @@ export class StatusStrip {
         for (const p of this.halves) discard(p);
         this.halves = undefined;
     }
+    private clearTear() {
+        this.tear?.art.dispose();
+        this.tear = undefined;
+    }
     private clearExtras() {
+        for (const piece of this.arrivals) piece.node.active = false;
+        this.clearTear();
         this.clearSplit();
         for (const e of this.exits) discard(e);
         this.exits.length = 0;
@@ -210,6 +282,10 @@ export class StatusStrip {
     private settle() {
         for (const row of this.tracks) {
             this.restore(this.cells[row.index]);
+            if (row.income) {
+                this.cells[row.index].amount.string = String(row.amount);
+                row.income = undefined;
+            }
             row.at = row.usedAt = row.moveAt = -Infinity;
             row.offset = 0;
         }
@@ -218,6 +294,8 @@ export class StatusStrip {
     }
     clear() {
         this.settle();
+        for (const piece of this.arrivals) discard(piece);
+        this.arrivals.length = 0;
         this.tracks = [];
         this.initialized = false;
         this.now = 0;

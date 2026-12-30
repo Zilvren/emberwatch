@@ -4,14 +4,13 @@ import { battleEnemies, hasLivingEnemy } from '../../queries/BattleQueries';
 import {
     attackValue,
     blockValue,
-    effectiveSuit,
+    openingCompassChoices,
     type SuitModifiers,
 } from '../../queries/SuitQueries';
 import type { Battle, CombatCard } from '../../RulesTypes';
 import { strikeModifiers, type CombatEvent } from '../../state/CombatEvents';
 import {
     newSuitBattleState,
-    type SuitAmountChoice,
     type SuitBattleState,
     type SuitFinish,
     type SuitOption,
@@ -67,9 +66,9 @@ export class SuitRuntime {
             ? values[0]
             : this.random(stream, (r) => values[r.int(0, values.length - 1)]);
     }
-    ask(task: SuitTask, title: string, options: SuitOption[], amount?: SuitAmountChoice): void {
+    ask(task: SuitTask, title: string, options: SuitOption[]): void {
         this.s.stack.push(task);
-        this.s.choice = { title, options, ...(amount ? { amount } : {}) };
+        this.s.choice = { title, options };
         this.ports.emit({ type: 'card-choice-opened', mode: 'suit-' + task.step });
     }
     finish(owner: string | undefined): SuitFinish | undefined {
@@ -96,10 +95,7 @@ export class SuitRuntime {
                 b.discard = [];
                 reshuffled = true;
             }
-            const matches = compass
-                ? b.draw.filter((c) => effectiveSuit(this.s, c,this.ports) === this.s.face)
-                : [];
-            const card = matches.length ? this.pick(matches) : b.draw[0];
+            const card = compass ? this.pick(openingCompassChoices(this.s, b.draw, this.ports)) : b.draw[0];
             b.draw.splice(b.draw.indexOf(card), 1);
             b.hand.push(card);
             cards.push(card);
@@ -114,39 +110,25 @@ export class SuitRuntime {
         return cards;
     }
     dye(card: CombatCard, suit: Suit): void {
-        if (this.s.gamble) return;
         const colors = this.s.turn.dye;
         const original = (suitCard(card.kind) ?? this.ports.cardInfo?.(card.kind))?.suit;
         if (original === undefined) return;
+        const previous = colors[card.id] ?? original;
         if (suit === original) delete colors[card.id];
         else colors[card.id] = suit;
+        if (previous !== suit) this.ports.emit({ type: 'card-dyed', cardId: card.id, previous, suit });
     }
     deposit(amount: number): void {
         this.s.pot += amount;
     }
-    cash(requested: number): number {
-        const amount = Math.min(requested, this.s.pot);
-        if (!amount) return 0;
-        this.s.pot -= amount;
+    cashAll(): void {
+        const amount = this.s.pot;
+        if (!amount) return;
+        this.s.pot = 0;
         for (const kind of this.s.powers) {
             const d = suitCard(kind)!;
             if (d.code === '33') this.block(amount * d.block, kind);
         }
-        return amount;
-    }
-    enterGamble(): void {
-        const s = this.s,
-            t = s.turn;
-        if (s.gamble) return;
-        s.gamble = true;
-        s.lit = [];
-        s.nextExtra = 0;
-        t.extra = [];
-        t.colors = [];
-        delete t.lastColor;
-        t.credit = 0;
-        t.activeRound = false;
-        t.wheels = [];
     }
     energy(amount: number, natural = false): void {
         if (!amount) return;
@@ -194,6 +176,7 @@ export class SuitRuntime {
             amount,
             remainingHp: enemy.hp,
             sourceCardKind: kind,
+            ...(mode === 'power' ? { passive: true } : {}),
             ...(armorBlocked ? { armorBlocked } : {}),
             ...(mode === 'copy' || mode === 'history' ? { copied: true } : {}),
         });
@@ -211,12 +194,12 @@ export class SuitRuntime {
     }
     forwardChoices(): Suit[] {
         const s = this.s;
-        if (s.gamble || s.turn.locked) return [];
+        if (s.turn.locked) return [];
         return SUITS.filter((color) => s.lit.length === SUITS.length || s.lit.indexOf(color) < 0);
     }
     backChoices(): Suit[] {
         const s = this.s;
-        return s.gamble || s.turn.locked ? [] : s.lit.filter((color) => color !== s.face);
+        return s.turn.locked ? [] : s.lit.filter((color) => color !== s.face);
     }
     back(color: Suit): void {
         if (this.backChoices().indexOf(color) >= 0) this.s.face = color;
@@ -235,11 +218,15 @@ export class SuitRuntime {
     formalRoll(natural: boolean): Suit | undefined {
         if (!natural && this.s.turn.locked) return undefined;
         const face = this.pick(SUITS, 'roll');
-        this.arrive(face, natural ? 'natural' : 'extra');
+        const source = natural ? 'natural' : 'extra';
+        this.ports.emit({type:'suit-rolled',face,source});
+        this.arrive(face, source);
         return face;
     }
     rescueRoll(): Suit {
-        return this.pick(SUITS, 'rescue');
+        const face = this.pick(SUITS, 'rescue');
+        this.ports.emit({type:'suit-rolled',face,source:'rescue'});
+        return face;
     }
 
     /** Only a true arrival after four lit suits starts a new wheel. */
@@ -247,7 +234,6 @@ export class SuitRuntime {
         const s = this.s,
             t = s.turn;
         s.face = face;
-        if (s.gamble) return false;
         const full = s.lit.length === SUITS.length;
         if (full) s.lit = [];
         if (s.lit.indexOf(face) < 0) s.lit.push(face);
@@ -261,7 +247,6 @@ export class SuitRuntime {
         if (full) {
             s.rounds++;
             t.rounds++;
-            if (kind !== 'natural') t.activeRound = true;
             this.energy(1, kind === 'natural');
             this.draw(1);
             for (const powerKind of s.powers) {
@@ -269,7 +254,10 @@ export class SuitRuntime {
                 if (power.code === '13')
                     for (const slot of this.living)
                         this.damage(slot, power.boost, powerKind, 'power');
-                if (power.code === '48') this.draw(power.draw);
+                if (power.code === '48') {
+                    this.draw(power.draw);
+                    this.deposit(power.chips);
+                }
                 if (power.code === '52') this.energy(power.energy, kind === 'natural');
             }
         }

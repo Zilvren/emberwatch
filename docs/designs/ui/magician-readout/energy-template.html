@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The end · 花色灯位置</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#080e18;color:#f1dfbd}
+body{min-height:100dvh;display:grid;place-content:center}
+svg{display:block;width:100%;height:auto}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid #dfbc85;outline-offset:2px}
+#grid{width:min(100vw,1320px,175vh);display:grid;grid-template-columns:repeat(3,1fr);
+ gap:0 10px;padding:0 16px 16px;background:#0e1725}
+#grid b{font:normal clamp(16px,2vw,27px)/2.15 Georgia,serif}
+#full{width:min(100vw,160vh);display:block}
+[hidden]{display:none!important}
+</style>
+<body>
+<main id="grid"></main>
+<button id="full" hidden></button>
+<script>
+const bases={5:'data:image/png;base64,{{FIVE}}',10:'data:image/png;base64,{{TEN}}'};
+const shapes={{PATHS}};
+const order=Object.keys(shapes);
+const arrangements={
+    A:[[-51,-66],[-17,-66],[17,-66],[51,-66]],
+    B:[[63,-57],[63,-19],[63,19],[63,57]],
+    C:[-144,-108,-72,-36].map(a=>[68*Math.cos(a*Math.PI/180),68*Math.sin(a*Math.PI/180)])
+};
+let hand=10, mode='C', lamps=3;
+let overlay=()=>'', lampMount=()=>'', detailView='0 546 273 354';
+/* OPTIONAL_REVIEW */
+const grid=document.getElementById('grid'),full=document.getElementById('full');
+function lights(m){
+    if (m==='0') return '';
+    const lit=lamps===1?['♦']:lamps===3?['♠','♦','♥']:order;
+    return order.map((s,i)=>{
+        const [x,y]=arrangements[m][i], on=lit.includes(s);
+        return `<g transform="translate(${78+x} ${678+y})" stroke-linejoin="round">
+         ${lampMount(m,s)}
+         <path d="${shapes[s]}" transform="translate(0 1)" stroke="#0b101a" stroke-width="3.8" fill="#0b101a" opacity=".77"/>
+         <path d="${shapes[s]}" stroke="${on?'#191623':'#acbbc8'}" stroke-width="${on?1.15:1.65}" fill="${on?'#f9e6c8':'#172336'}"/>
+         ${s==='♦'?'<path d="M-10 16 Q0 14.9 10 16 L10 17.4 Q0 19.2 -10 17.4Z" fill="#ffcf87" stroke="#1e1820" stroke-width="1.8" paint-order="stroke"/>':''}
+        </g>`;
+    }).join('');
+}
+function scene(m,detail){
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${detail?detailView:'0 0 1440 900'}">
+        <image href="${bases[hand]}" width="1440" height="900"/>
+        ${lights(m)}${overlay(m)}
+    </svg>`;
+}
+function open(m){
+    mode=m;grid.replaceChildren();grid.hidden=true;full.innerHTML=scene(m,false);full.hidden=false;
+}
+function compare(){
+    grid.replaceChildren();full.replaceChildren();full.hidden=true;grid.hidden=false;
+    for (const m of Object.keys(arrangements)){
+        const button=document.createElement('button');
+        button.innerHTML='<b>'+m+'</b>'+scene(m,true);
+        button.onclick=()=>open(m);grid.append(button);
+    }
+}
+full.onclick=compare;
+function refresh(){grid.hidden?open(mode):compare()}
+window.addEventListener('keydown',event=>{
+    const key=event.key.toUpperCase();
+    if((key==='0'||key in arrangements))open(key);
+    if(key==='ESCAPE')compare();
+    if(key==='5'||key==='T'){hand=key==='T'?10:5;refresh()}
+    if(['1','3','4'].includes(key)){lamps=Number(key);refresh()}
+});
+/* LIGHT_REVIEW */
+compare();
+</script>
+</body></html>

@@ -31,6 +31,7 @@ import {
     sect,
     grid,
     num,
+    ruleSizeField,
     select,
     textField,
     toggle,
@@ -184,10 +185,15 @@ function stage() {
         <div class="stage-footer" id="deck-summary"></div>
     </section>`;
 }
+function rulePreview(card, data) {
+    const model = modelFor(card, data);
+    return model.tooltips.find(t => t.kind === 'detail')?.body ??
+        [model.effect, model.description].filter(Boolean).join('\n');
+}
 function refreshFace(card) {
     if (!card) return;
     $('#main-face').innerHTML =
-        `<button data-action="zoom" aria-label="放大卡面">${face(card, { ...ui.preview, main: true })}</button>`;
+        `<button data-action="zoom" aria-label="放大卡面">${face(card, { ...ui.preview, main: true, hand: !inSupply() })}</button>`;
     const preview = Object.keys(ui.preview).length;
     const model = modelFor(card);
     $('#stage-meta').innerHTML =
@@ -313,10 +319,11 @@ function basic(card) {
         ${grid(textField('卡牌名称', p + 'name', { max: 18, attrs: 'required' }), textField('分类标签', p + 'tag', { max: 32, placeholder: '如 攻击 · 镇静' }))}
         ${!lockedId ? textField('卡牌 ID', p + 'id', { value: card.proposedId ?? card.id, max: 48, hint: '以小写字母开头，保存后编号固定。', attrs: 'required' }) : ''}
         ${rarity(card)}
+        ${ruleSizeField('描述字号', p + 'ruleFontSize')}
         ${main}
         ${
             !supply && type !== 'none'
-                ? `<div class="rule-call"><div>${icon('star', 15)}<span id="live-summary">${esc(modelFor(card).tooltips[0].body)}</span></div>
+                ? `<div class="rule-call"><div>${icon('star', 15)}<span id="live-summary">${esc(rulePreview(card))}</span></div>
             <button data-ui="tab" data-key="effects">调整效果${icon('right', 14)}</button></div>`
                 : ''
         }
@@ -544,7 +551,7 @@ function effectPanel(card) {
             : '',
         sect(
             '游戏内说明',
-            `<p class="readout" id="live-summary">${esc(modelFor(card).tooltips[0].body)}</p>`
+            `<p class="readout" id="live-summary">${esc(rulePreview(card))}</p>`
         ),
         note('卡面与详情会跟随已引用的参数。自定义说明可在基本属性中点「＋数值」。'),
     ]);
@@ -1006,7 +1013,7 @@ export async function cardAction(act, key, button) {
             ]
                 .map(
                     ([c, data, title]) =>
-                        `<div><h3>${title}</h3>${face(c, { data })}<p>${esc(modelFor(c, data).tooltips[0].body)}</p></div>`
+                        `<div><h3>${title}</h3>${face(c, { data })}<p>${esc(rulePreview(c, data))}</p></div>`
                 )
                 .join('')}</div>`,
             '',
@@ -1045,6 +1052,6 @@ export function refreshCards(reveal = false, onlyList = false) {
     if (!saved(card)) $('#preview-id').textContent = card.proposedId ?? card.id;
     $('#compact-name').textContent = card.name || '未命名';
     const summary = $('#live-summary');
-    if (summary) summary.textContent = modelFor(card).tooltips[0].body;
+    if (summary) summary.textContent = rulePreview(card);
     if ($('#references')) $('#references').innerHTML = references(card);
 }

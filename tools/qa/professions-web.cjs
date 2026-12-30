@@ -1,4 +1,5 @@
 'use strict';
+const openRewardOffer = require('./reward-offer.cjs');
 const plateau = require('./campfire-route.cjs');
 const path = require('node:path'),
     fs = require('node:fs'),
@@ -6,8 +7,10 @@ const path = require('node:path'),
 const { once } = require('node:events');
 const { chromium } = require('playwright');
 const { servePreview } = require('../serve-preview.cjs');
+const { useHandCard } = require('./hand-gesture.cjs');
 const { snapshotWeb } = require('./web-snapshot.cjs');
 const root = path.resolve(__dirname, '../..');
+const { magician } = require('../../assets/config/presentation/camp-presentation.json');
 const output = path.resolve(
     root,
     process.env.PLAYWRIGHT_EVIDENCE_DIR ?? 'output/playwright',
@@ -38,6 +41,27 @@ async function run() {
         );
     const ui = () => page.evaluate(() => __emberUI.snapshot());
     const state = () => page.evaluate(() => __survivalGame.exportState());
+    const checkClassArt = async (profession) => {
+        const art = await page.evaluate(() => {
+            const selection = cc.director.getScene().getComponentInChildren('CampClassSelection').node;
+            const room = selection.getChildByName('Room');
+            const frame = (node) => node.getComponent(cc.Sprite).spriteFrame;
+            const figure = frame(room.getChildByName('Figure'));
+            const avatar = frame(selection.getChildByPath('PageContent/Roster/camp-class-magician/Portrait'));
+            const backdrop = room.getChildByName('Backdrop');
+            return {
+                figure: figure.name,
+                portrait: figure.texture === avatar.texture,
+                background: backdrop?.activeInHierarchy ? frame(backdrop).name : null,
+                shadow: !!room.getChildByName('GroundShadow')?.activeInHierarchy,
+            };
+        });
+        const mage = profession === 'magician';
+        assert.equal(art.portrait, mage);
+        assert.equal(art.figure === path.parse(magician.figure).name, mage);
+        assert.equal(art.shadow, mage && !!magician.background);
+        assert.equal(art.background, mage && magician.background ? path.parse(magician.background).name : null);
+    };
     const noDeckPreview = async () => {
         const visible = await page.evaluate(() =>
             cc.director
@@ -94,7 +118,7 @@ async function run() {
             };
         }, id);
         assert.ok(face.centered);
-        await page.mouse.click(face.x, face.y - 20);
+        await useHandCard(page, id, face.x, face.y - 20);
         await page.waitForTimeout(125);
         await ready();
         if ((await ui()).selectedCard) await click(slot === 1 ? 'enemy-target-1' : 'enemy-target');
@@ -140,18 +164,33 @@ async function run() {
             page.on('response', (r) => {
                 if (r.status() >= 400) report.errors.push(r.url());
             });
+            // A clean browser context for each profession starts with the last release's two keys.
+            const retired = 'the-end.run.four-suit.v5';
+            await page.addInitScript((key) => {
+                if (sessionStorage.getItem('seeded-v5')) return;
+                sessionStorage.setItem('seeded-v5', '1');
+                localStorage.setItem(key, 'old run');
+                localStorage.setItem(key + '.backup', 'old backup');
+                localStorage.setItem('workshop-draft', 'keep draft');
+            }, retired);
             await page.goto(origin + '/?seed=' + plateau.seed + '&save=on');
             await ready();
+            assert.deepEqual(await page.evaluate((key) => [
+                localStorage.getItem(key), localStorage.getItem(key + '.backup'),
+                localStorage.getItem('workshop-draft'),
+            ], retired), [null, null, 'keep draft']);
             const before = await state();
             await click('camp-gate');
             await shot(job + '-initial');
             await click('camp-class-warrior');
             assert.equal((await ui()).selectedProfession, 'warrior');
+            await checkClassArt('warrior');
             assert.deepEqual(await state(), before);
             assert.ok(!(await ui()).hits.some((h) => h.enabled && h.id === 'camp-class-relic'));
             if (job === 'magician') await click('camp-class-magician');
             await page.mouse.move(1, 1);
             await shot(job + '-pick');
+            await checkClassArt(job);
             await noDeckPreview();
             if (job === 'warrior') {
                 for (const [width, height] of [
@@ -171,9 +210,11 @@ async function run() {
             assert.equal((await ui()).overlay, 'entry');
             assert.deepEqual(await state(), before);
             await shot(job + '-prepare');
+            await checkClassArt(job);
             await noDeckPreview();
             await click('modal-close');
             assert.equal((await ui()).selectedProfession, job);
+            await checkClassArt(job);
             assert.deepEqual(await state(), before);
             await click('camp-class-confirm');
             await click('entry-confirm');
@@ -227,7 +268,13 @@ async function run() {
                 } else await click('rewards-done');
             }
             if (warrior) {
-                assert.ok((await state()).cards.some((c) => open.discoveryPool.includes(c.kind)));
+                const found = (await state()).cards.filter(c => !open.cards.some(o => o.id === c.id));
+                const rewards = require('../../assets/config/gameplay/rewards.json');
+                const hasBattleCard = found.some(c => open.discoveryPool.includes(c.kind));
+                assert.ok(found.length, 'Expected a real discovery before checking the deck');
+                if (!rewards.fieldBattlePercent || !rewards.fieldChoices.unknown)
+                    assert.equal(hasBattleCard, false);
+                else if (rewards.fieldBattlePercent === 100) assert.equal(hasBattleCard, true);
                 await click('bag');
                 await checkCards('warrior-deck', true);
                 await click('modal-close');
@@ -297,15 +344,25 @@ async function run() {
                 const rewards = await state();
                 assert.equal(rewards.phase, 'rewards');
                 assert.ok(rewards.rewards.cards.every((id) => rewards.discoveryPool.includes(id)));
-                await shot('warrior-reward');
+                await shot('warrior-loot');
                 await click('recipe-open');
                 assert.equal((await ui()).overlay, 'recipes');
                 await click('modal-close');
                 assert.deepEqual((await state()).rewards, rewards.rewards);
-                await click('rewards-done');
-                if ((await state()).rewards) await click('rewards-done');
+                for(let i=0;i<2 && (await state()).rewards;i++) {
+                    await openRewardOffer(page, click);
+                    if (!i) {
+                        await shot('warrior-reward');
+                        await click('reward-select-0');
+                        await click('discover-confirm');
+                        const taken = (await state()).cards;
+                        assert.ok(taken.some(c => !rewards.cards.some(old => old.id === c.id) &&
+                            c.kind === rewards.rewards.cards[0] && open.discoveryPool.includes(c.kind)));
+                    } else await click('rewards-done');
+                }
                 await click('enter-' + plateau.fire);
                 await click('recipe-open');
+                assert.equal((await ui()).overlay, 'recipes');
                 await shot('warrior-fire-recipes');
                 await click('modal-close');
                 await click('rest-heal');

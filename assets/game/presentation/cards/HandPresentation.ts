@@ -21,6 +21,8 @@ import { DeckStackGraphic } from '../primitives/DeckStackGraphic';
 import { dispatchAction } from '../ui/UIEvents';
 import { CardInteraction } from './CardInteraction';
 import { CardLightBeamLayer } from './CardLightBeamLayer';
+import { gatheredPose } from './HandExchange';
+import { handChoiceModel } from './HandChoiceModel';
 import { isTargetedCardEffect } from './CardTargetArrowMath';
 import {
     cardFlightAngle,
@@ -44,6 +46,8 @@ import {
     type Point2D,
 } from './CardMotionCurves';
 import { CardPresentation } from './CardPresentation';
+import { createDyePaper } from '../effects/CardDyeEffect';
+import { dyeChanges } from '../effects/CardDyeMotion';
 import { handFaceOptions } from './SuitCardContext';
 import { phrases } from '../InterfaceText';
 const say = phrases('HandPresentation');
@@ -120,6 +124,8 @@ export class HandPresentation extends Component {
     private instantiatedCount = 0;
     private poolReuseCount = 0;
     private readonly slotsById = new Map<string, HandSlotMotion>();
+    private choiceReturn?: 'stack' | 'fan';
+    private reservedPlay?: CardPresentation;
     private dealingIds = new Set<string>();
     private readonly queuedDraws = new Set<string>();
     private flights: ActiveCardFlight[] = [];
@@ -141,10 +147,13 @@ export class HandPresentation extends Component {
     private locked = false;
     private reduced = false;
     private battle: GameReadModel['battle'] = null;
+    private dyeBatch?: GameReadModel['lastCombatEvents'];
+    private paper?: ReturnType<typeof createDyePaper>;
     private canvas: HTMLCanvasElement | null = null;
     private rightCancelActive = false;
     private lastPointerUI: Vec2 | null = null;
     private hoveredId = '';
+    private choiceFocus = '';
     private focusedCard = '';
     private reflowing = false;
     private readonly hoverScratch = new Vec3();
@@ -159,9 +168,12 @@ export class HandPresentation extends Component {
     }
 
     onDisable(): void {
+        this.choiceReturn = undefined;
+        this.releaseReservedPlay();
         this.stopAllMotions();
         this.resolvingIds.clear();
         this.hoveredId = '';
+        this.choiceFocus = '';
         this.focusedCard = '';
         this.lastPointerUI = null;
         this.canvas?.removeEventListener('mousedown', this.onRightDown, true);
@@ -180,6 +192,8 @@ export class HandPresentation extends Component {
         this.cardPool.length = 0;
         this.beamLayer?.dispose();
         this.beamLayer = null;
+        this.paper?.destroy();
+        this.paper = undefined;
     }
 
     update(dt: number): void {
@@ -337,6 +351,16 @@ export class HandPresentation extends Component {
         this.syncPointerHover();
     }
 
+    focusChoice(id: string): void {
+        this.choiceFocus=id;
+        this.syncPointerHover(true);
+    }
+
+    choiceReady(id: string): boolean {
+        return !this.discarding && !this.dealingIds.has(id) && !this.resolvingIds.has(id)
+            && !this.queuedDraws.has(id) && this.slotsById.has(id);
+    }
+
     private syncPointerHover(forceOrder = false): void {
         for (const card of this.cards.values()) {
             if (card.isValid && card.getComponent(CardInteraction)?.hasActiveGesture()) return;
@@ -350,9 +374,9 @@ export class HandPresentation extends Component {
             !!this.lastPointerUI &&
             this.lastPointerUI.y >= this.node.worldPosition.y;
 
-        let nextHoveredId = this.acceptingFocus && this.cards.has(this.focusedCard)
-            ? this.focusedCard : '';
-        if (canHover && this.lastPointerUI) {
+        let nextHoveredId = this.choiceFocus || (this.acceptingFocus && this.cards.has(this.focusedCard)
+            ? this.focusedCard : '');
+        if (!this.choiceFocus && canHover && this.lastPointerUI) {
             const hand = this.game?.battle?.hand ?? [];
             const candidates: HandHoverCandidate[] = [];
             for (const entry of hand) {
@@ -391,11 +415,35 @@ export class HandPresentation extends Component {
         activeHand.forEach((entry, index) => pushById.set(entry.id, pushes[index] ?? 0));
         for (const [id, card] of this.cards) {
             if (this.resolvingIds.has(id) || !card.isValid || !card.node?.isValid) continue;
-            card.node.getComponent(CardInteraction)?.setExternalHover(id === nextHoveredId, pushById.get(id) ?? 0);
+            card.node.getComponent(CardInteraction)?.setExternalHover(id === nextHoveredId, pushById.get(id) ?? 0, !!this.choiceFocus);
         }
         if (changed || forceOrder) {
             this.syncFanOrder();
         }
+    }
+
+    /** A cancelled play replaces the model's battle snapshot, but keeps the same hand on screen. */
+    prepareChoiceReturn(stacked: boolean): void {
+        this.choiceReturn = stacked ? 'stack' : 'fan';
+    }
+
+    /** A save can open directly on a pending choice. In that case the original card never
+     * rendered, so let Cocos prepare its text off screen while the player is choosing. */
+    private reserveSavedPlay(game: GameReadModel): void {
+        const pending = game.battle?.suit?.stack.find(step => step.step === 'finish' && !step.auto);
+        if (pending?.step !== 'finish') return;
+        const entry = pending.card;
+        const card = this.acquireCard(entry.id);
+        card.node.setPosition(0, -2 * card.node.getComponent(UITransform)!.height, 0);
+        card.configure(entry.kind, '', '', entry.id, game.content.cards, say('costUnit'), {
+            ...handFaceOptions(game, entry), reduced: true,
+        });
+        this.reservedPlay = card;
+    }
+
+    private releaseReservedPlay(): void {
+        if (this.reservedPlay) this.recycleCard(this.reservedPlay);
+        this.reservedPlay = undefined;
     }
 
     refresh(
@@ -406,6 +454,9 @@ export class HandPresentation extends Component {
         restoring = false
     ): void {
         const sameBattle = this.battle === game.battle;
+        const returning = restoring && game.phase === 'battle' ? this.choiceReturn : undefined;
+        this.choiceReturn = undefined;
+        if (!returning && (!sameBattle || !game.canCancelSuitPlay)) this.releaseReservedPlay();
         if (this.discarding && sameBattle) {
             this.game = game;
             this.selected = selected;
@@ -418,9 +469,11 @@ export class HandPresentation extends Component {
             this.aimedSlot = undefined;
             this.stopAllMotions();
             this.resolvingIds.clear();
-            for (const card of this.cards.values()) this.recycleCard(card);
-            this.cards.clear();
-            this.slotsById.clear();
+            if (!returning) {
+                for (const card of this.cards.values()) this.recycleCard(card);
+                this.cards.clear();
+                this.slotsById.clear();
+            }
             this.layoutKey = '';
             this.battle = game.battle;
             this.prevDrawCount = -1;
@@ -457,19 +510,32 @@ export class HandPresentation extends Component {
         }
 
         const newlyDrawnIds = new Set<string>();
+        const choosing = handChoiceModel(game.battle?.suit);
+        // Build one grain map with the magician's first hand, outside the first target click.
+        const canDye = !reduced && game.phase === 'battle' && game.profession === 'magician';
+        const paper = canDye ? (this.paper ??= createDyePaper()) : undefined;
+        // Only new combat commands carry pigment. UI refreshes and restored turn.dye are silent.
+        const events = game.lastCombatEvents;
+        const changes = paper && !restoring && events !== this.dyeBatch
+            ? dyeChanges(events) : undefined;
+        this.dyeBatch = events;
         const instantiatedBefore = this.instantiatedCount;
         hand.forEach((entry) => {
             if (this.resolvingIds.has(entry.id)) return;
             let card = this.cards.get(entry.id);
             if (!card) {
-                card = this.acquireCard(entry.id);
+                if (returning && this.reservedPlay?.cardId === entry.id) {
+                    card = this.reservedPlay;
+                    this.reservedPlay = undefined;
+                } else card = this.acquireCard(entry.id);
                 this.cards.set(entry.id, card);
                 newlyDrawnIds.add(entry.id);
             }
             const aim = this.aimedCard === entry.id ? this.aimedSlot : undefined;
+            const event = changes?.get(entry.id);
             card.configure(
                 entry.kind,
-                game.cardBlocked(entry),
+                choosing?.allowed(entry.id) ? '' : game.cardBlocked(entry),
                 selected === entry.id ? say('target') : '',
                 entry.id,
                 game.content.cards,
@@ -477,6 +543,11 @@ export class HandPresentation extends Component {
                 {
                     ...handFaceOptions(game, entry, aim),
                     reduced,
+                    dye: event && paper && {
+                        event,
+                        paper,
+                        dealing: this.dealingIds.has(entry.id) || (!!this.drawPileNode && newlyDrawnIds.has(entry.id)),
+                    },
                     rageReady:
                         rageWeaponEquipped &&
                         !!game.content.cards[entry.kind].effect.rage &&
@@ -490,6 +561,7 @@ export class HandPresentation extends Component {
             }
         });
         const instantiatedNow = this.instantiatedCount - instantiatedBefore;
+        if (!sameBattle && !returning && game.canCancelSuitPlay) this.reserveSavedPlay(game);
 
         const drawCount = game.battle?.draw.length ?? 0;
         const discardCount = game.battle?.discard.length ?? 0;
@@ -508,7 +580,24 @@ export class HandPresentation extends Component {
         this.prevDrawCount = drawCount;
         this.prevDiscardCount = discardCount;
 
-        if (key !== this.layoutKey || newlyDrawnIds.size > 0) {
+        if (returning && hand.length) {
+            // Keep the surviving nodes and put the played card back at its original index before
+            // the picker samples the stack. An already open fan makes room using normal hand reflow.
+            this.cards = new Map(ids.map(id => [id, this.cards.get(id)!]));
+            const spread = returning === 'fan' && !reduced;
+            if (spread) {
+                const first = this.cards.get(ids[0])!;
+                const slots = this.handSlots(hand.length, first);
+                const height = first.node.getComponent(UITransform)!.height;
+                ids.forEach((id, i) => {
+                    if (!newlyDrawnIds.has(id)) return;
+                    const slot = slots[i];
+                    this.moveSlot(id, { ...slot, y: -height * (slot.scale ?? 1) * .6 }, true);
+                });
+            }
+            this.lastDrawAnimatedCount = 0;
+            this.arrange(new Set(), !spread, 0);
+        } else if (key !== this.layoutKey || newlyDrawnIds.size > 0) {
             if (shouldReshuffle) {
                 this.animateReshuffle(reshuffleCards);
             }
@@ -669,6 +758,28 @@ export class HandPresentation extends Component {
         });
     }
 
+    /** Height in battle units. Deal and drag trajectories don't move the resting fan. */
+    topOfFan(halfWidth: number): number {
+        let top = 0;
+        for (const [id, slot] of this.slotsById) {
+            const card = this.cards.get(id);
+            if (!card?.isValid || this.resolvingIds.has(id) || this.queuedDraws.has(id)) continue;
+            const box = card.node.getComponent(UITransform)!;
+            const angle = slot.angle * Math.PI / 180;
+            const extent = (Math.cos(angle) * box.height + Math.abs(Math.sin(angle)) * box.width) / 2;
+            top = Math.max(top, slot.y + slot.scale * extent);
+        }
+        const focus = this.cards.get(this.hoveredId)?.visualRoot;
+        const scale = this.node.scale.x;
+        if (!focus?.activeInHierarchy) return top * scale;
+        const bounds = focus.getComponent(UITransform)!.getBoundingBoxToWorld();
+        const center = this.node.worldPosition;
+        const width = halfWidth * this.node.worldScale.x / scale;
+        if (bounds.xMin < center.x + width && bounds.xMax > center.x - width)
+            top = Math.max(top, (bounds.yMax - center.y) / this.node.worldScale.y);
+        return top * scale;
+    }
+
     fitWidth(width: number): void {
         if (this.availableWidth === width) return;
         this.availableWidth = width;
@@ -681,7 +792,7 @@ export class HandPresentation extends Component {
         for (const card of this.cards.values()) card.getComponent(CardInteraction)?.cancelGesture();
     }
 
-    private handSlots(count: number, card: CardPresentation): HandSlotPose[] {
+    handSlots(count: number, card: CardPresentation): HandSlotPose[] {
         return battleHandSlots(count, this.availableWidth, card.node.getComponent(UITransform)!, {
             ...motion.cards,
             fanCurve: this.fanCurve,
@@ -876,6 +987,7 @@ export class HandPresentation extends Component {
                     this.flights.splice(i, 1);
                     this.dealingIds.delete(flight.id);
                     this.placeCard(flight.card, flight.slot);
+                    flight.card.onDealt();
                     if (flight.opacity) flight.opacity.opacity = 255;
                     flight.card.node.getComponent(CardInteraction)?.sync();
                     this.syncPointerHover(true);
@@ -1088,7 +1200,10 @@ export class HandPresentation extends Component {
         this.flights.length = 0;
         this.scheduledPulses.length = 0;
         for (const card of this.cards.values()) {
-            if (card.node?.isValid) Tween.stopAllByTarget(card.node);
+            if (card.node?.isValid) {
+                card.finishDye();
+                Tween.stopAllByTarget(card.node);
+            }
         }
         this.beamLayer?.clear();
         this.dealingIds.clear();
@@ -1126,6 +1241,7 @@ export class HandPresentation extends Component {
     beginResolving(id: string): CardPresentation | null {
         const card = this.cards.get(id) ?? null;
         if (!card) return null;
+        card.finishDye();
         this.resolvingIds.add(id);
         this.cancelFlightForId(id);
         this.dealingIds.delete(id);
@@ -1175,6 +1291,20 @@ export class HandPresentation extends Component {
 
     entries(): CardPresentation[] {
         return [...this.cards.values()].filter((card) => !this.resolvingIds.has(card.cardId));
+    }
+
+    /** Temporary suit selection only borrows the fan. Keep all cards, ids and slot owners intact. */
+    gatherHand(progress: number, deckX: number, scale: number): void {
+        const cards = this.entries();
+        cards.forEach((card,index) => {
+            const node = card.node, slot = this.slotsById.get(card.cardId);
+            if (!slot || !node?.isValid || node.parent !== this.node || !node.active) return;
+            if (!progress) return this.placeCard(card,slot);
+            const pose = gatheredPose(slot,index,cards.length,progress,deckX,scale);
+            node.setPosition(pose.x,pose.y,0);
+            node.setScale(pose.scale,pose.scale,1);
+            node.angle=pose.angle;
+        });
     }
 
     setLocked(value: boolean): void {

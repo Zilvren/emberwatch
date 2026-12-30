@@ -1,41 +1,39 @@
 import { SaveRepository, type SaveStorage, type SaveLoad } from './SaveRepository';
-import { FOUR_SUIT_SCENARIO } from '../core/content/GameScenario';
+import { phrases } from '../core/content/GameText';
 
-/** New profession rules use an independent slot, preserving any trip under the old rules. */
+const say = phrases('SaveRepository');
+// Slot generations are independent of the campaign and serialized state versions.
+export const FOUR_SUIT_SAVE_KEY = 'the-end.run.four-suit.v6';
+const retiredSlots = [
+    'the-end.run.v1',
+    'the-end.run.four-suit.v1',
+    'the-end.run.four-suit.v2',
+    'the-end.run.four-suit.v3',
+    'the-end.run.four-suit.v4',
+    'the-end.run.four-suit.v5',
+];
+
+/** Only live sessions use this adapter. Workshop trials do not touch player storage. */
 export class FourSuitSaves extends SaveRepository {
     constructor(private readonly primaryStore: SaveStorage) {
-        super(primaryStore, 'the-end.run.four-suit.v4');
+        super(primaryStore, FOUR_SUIT_SAVE_KEY);
     }
+
     load(): SaveLoad {
         const current = super.load();
-        if (current.state || current.warning) return current;
-        for (const previousKey of [
-            'the-end.run.four-suit.v3',
-            'the-end.run.four-suit.v2',
-            'the-end.run.four-suit.v1',
-        ]) {
-            if (
-                this.primaryStore.getItem(previousKey) === null &&
-                this.primaryStore.getItem(previousKey + '.backup') === null
-            )
-                continue;
-            const previous = new SaveRepository(this.primaryStore, previousKey).load().state;
-            if (
-                !previous ||
-                (previous.phase !== 'shelter' && previous.phase !== 'failure') ||
-                previous.scenarioVersion !== FOUR_SUIT_SCENARIO.version
-            )
-                return current;
-            this.save(previous);
-            return { state: previous, recovered: false, warning: this.warning };
+        for (const slot of retiredSlots) {
+            for (const key of [slot, slot + '.backup']) {
+                try {
+                    this.primaryStore.removeItem?.(key);
+                } catch {
+                    // Keep cleaning the other keys and preserve any current-slot warning.
+                    if (!current.warning) {
+                        this.indicator = 'warning';
+                        this.warning = current.warning = say('cleanup');
+                    }
+                }
+            }
         }
-        const old = new SaveRepository(this.primaryStore).load().state;
-        if (!old || old.scenarioId !== FOUR_SUIT_SCENARIO.id ||
-            old.scenarioVersion !== FOUR_SUIT_SCENARIO.version)
-            return current;
-        // An unfinished expedition keeps its precise combat state in the original slot.
-        if (old.phase !== 'shelter' && old.phase !== 'failure') return current;
-        this.save(old);
-        return { state: old, recovered: false, warning: this.warning };
+        return current;
     }
 }

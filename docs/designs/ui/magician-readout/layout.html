@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The end · ♠ ♦ ♣ ♥</title>
+<style>
+* { box-sizing:border-box }
+html,body { margin:0; background:#0a101a; color:#eedabb }
+body { min-height:100dvh; display:grid; place-content:center; font-family:Georgia,serif }
+#grid { width:min(100vw,1450px,161vh); display:grid; grid-template-columns:repeat(3,1fr);
+ padding:1.4% 1.8% 1.8%; gap:10px 14px; background:#0d1522 }
+b { font-weight:normal; text-align:center; font-size:clamp(13px,1.95vw,27px); padding:4px 0 6px }
+button { border:0; background:none; padding:0; cursor:pointer; color:inherit; position:relative; }
+button:focus-visible { outline:1px solid #ffdda0; outline-offset:2px }
+svg { display:block; width:100%;height:auto }
+#frame { display:block; width:min(100vw,160vh); }
+[hidden] { display:none!important }
+</style>
+<body>
+<main id="grid"></main>
+<button id="frame" hidden></button>
+<script>
+const background = 'data:image/png;base64,{{SCENE}}';
+const {lit,face} = {{OPENING}};
+const shapes = {
+ '♠':'M0 -11.6 C-3 -7.8 -10.4 -4 -10.4 1.5 C-10.4 6.8 -4.8 9 -1 5.2 Q-1.4 8.9 -4.5 11 L4.5 11 Q1.4 8.9 1 5.2 C4.8 9 10.4 6.8 10.4 1.5 C10.4 -4 3 -7.8 0 -11.6 Z',
+ '♦':'M0 -12.5 Q3.5 -6 9 0 Q3.5 6 0 12.5 Q-3.5 6 -9 0 Q-3.5 -6 0 -12.5 Z',
+ '♣':'M-4 -2.6 A5.7 5.7 0 1 1 4 -2.6 C11.5 -5 13.5 6.4 6.1 7.1 Q3 7.6 1 4.8 Q1.2 8.5 4.5 11 L-4.5 11 Q-1.2 8.5 -1 4.8 Q-3 7.6 -6.1 7.1 C-13.5 6.4 -11.5 -5 -4 -2.6 Z',
+ '♥':'M0 -6.8 C3.1 -12.9 11 -10.7 11 -4.2 C11 1.6 4.2 6.1 0 11.1 C-4.2 6.1 -11 1.6 -11 -4.2 C-11 -10.7 -3.1 -12.9 0 -6.8 Z',
+};
+const order = Object.keys(shapes);
+// The extra rows are only display samples. Nothing here runs in the game.
+const samples = [lit,order.filter(s => s!==(face==='♣'?'♥':'♣')),order];
+function strip(mode,lamps) {
+ if (mode==='0') return '';
+ return order.map((s,i)=>{
+    const on=lamps.includes(s), active=s===face, raised=mode==='C'&&active;
+    const ink=raised?'#ffce82':on?'#f9e6c8':'#879db4';
+    const fill=on||mode==='A'?ink:'#152538';
+    const rim=on||mode==='A'?'#151625':ink;
+    const bottom=raised?'M-13 10 Q0 19 13 10 Q0 24 -13 10':'M-11 16 Q0 15 11 16 L11 17.5 Q0 19 -11 17.5 Z';
+    return `<g transform="translate(${98+40*i} 95)" stroke-linejoin="round">
+      <g transform="${raised?'translate(0 -3.8) scale(1.19)':'scale(1)'}">
+        <path d="${shapes[s]}" stroke="#091020" stroke-width="3.25" fill="#091020" opacity=".68" transform="translate(0 .7)"/>
+        <path d="${shapes[s]}" stroke="${rim}" stroke-width="${on||mode==='A'?1.05:1.65}" fill="${fill}"/>
+      </g>
+      ${active?`<path d="${bottom}" fill="#ffcf87" stroke="#1e1820" stroke-width="1.6" paint-order="stroke"/>`:''}
+    </g>`;
+ }).join('');
+}
+function scene(mode,row,crop) {
+  return `<svg viewBox="${crop?'11 47 254 136':'0 0 1440 900'}" xmlns="http://www.w3.org/2000/svg">
+   <image href="${background}" width="1440" height="900"/>
+   ${strip(mode,samples[row])}
+  </svg>`;
+}
+const grid=document.querySelector('#grid'),frame=document.querySelector('#frame');
+let selected='B',index=0;
+function show(mode,row){
+ selected=mode; index=row;
+ frame.innerHTML=scene(mode,row,false);
+ grid.hidden=true; frame.hidden=false;
+}
+function table(){frame.hidden=true;grid.hidden=false}
+const variants=['A','B','C'];
+for(const m of variants) grid.insertAdjacentHTML('beforeend','<b>'+m+'</b>');
+samples.forEach((_,row)=>variants.forEach(mode=>{
+ const button=document.createElement('button');
+ button.innerHTML=scene(mode,row,true);
+ button.onclick=()=>show(mode,row);
+ grid.append(button);
+}));
+frame.onclick=table;
+window.addEventListener('keydown',e=>{
+ const key=e.key.toUpperCase();
+ if (['0',...variants].includes(key)) show(key,index);
+ if (key==='ESCAPE') table();
+ if (key==='ARROWUP'||key==='ARROWDOWN') show(selected,(index+(key==='ARROWUP'?2:1))%3);
+});
+</script>
+</body></html>

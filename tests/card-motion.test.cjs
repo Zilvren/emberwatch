@@ -8,6 +8,42 @@ const curves = load(path.join(root, 'assets/game/presentation/cards/CardMotionCu
 
 const dragSettings = { dragInertia: 8, dragTilt: 11, dragRebound: 23 };
 
+test('a free card can lead the pointer across the play line only on a deliberate upward release', () => {
+    const area = { xMin: 16, xMax: 1424, yMin: 279, yMax: 815 };
+    const start = { x: 352, y: 100 };
+    const drop = (x, y, top) => curves.freeCardInPlayArea(start, { x, y }, top, area, 1);
+    assert.ok(drop(352, 190, 348), 'the face is already in the battlefield');
+    assert.ok(drop(550, 300, 458), 'ordinary diagonal drag into the battlefield');
+    assert.ok(!drop(352, 190, 278), 'the card has not yet reached the play line');
+    assert.ok(!drop(352, 100, 320), 'tap');
+    assert.ok(!drop(352, 116, 300), 'returned to the starting area');
+    assert.ok(!drop(810, 190, 348), 'sideways movement within the fan');
+    assert.ok(!drop(12, 315, 473), 'outside the side margin');
+    assert.ok(!drop(352, 820, 978), 'over the top bar');
+});
+
+test('the required net rise is in battle units, independent of zoom and where the card was pressed', () => {
+    const { dragPlayRise } = require('../assets/config/presentation/motion.json').cards;
+    for (const scale of [0.5, 1, 1.5]) {
+        const area = { xMin: 0, xMax: 720, yMin: 279 * scale, yMax: 815 * scale };
+        const start = { x: 352, y: 256 * scale };
+        const release = (dy) => curves.freeCardInPlayArea(
+            start, { x: start.x, y: start.y + dy * scale }, 420 * scale, area, scale
+        );
+        assert.ok(!release(dragPlayRise - 1));
+        assert.ok(release(dragPlayRise));
+    }
+});
+
+test('the live drag preset has a smaller lean and stop overshoot than the original spring', () => {
+    const cards = require('../assets/config/presentation/motion.json').cards;
+    const old = dragAndStop(60, 60, 1400);
+    const current = dragAndStop(60, 60, 1400, cards);
+    assert.ok(Math.abs(current[0]) < Math.abs(old[0]) / 2);
+    assert.ok(Math.max(...current) < Math.max(...old) / 2);
+    assert.ok(cards.dragInertia <= dragSettings.dragInertia / 2);
+});
+
 function dragAndStop(fps, inputHz, speed, settings = dragSettings) {
     const drag = new curves.CardDragMotion(settings);
     const stopped = [];

@@ -11,6 +11,53 @@
             "newRun": "已开始新的探索。",
             "unknown": "无法识别的游戏命令。"
         },
+        "SuitCombat": {
+            "sameSuit": "牌现在的花色和骰面一样。原本同色和染成同色都算。",
+            "onSuit": "牌的花色和骰面相同，就算当令。牌效也能让其他花色当令，牌的花色不变。",
+            "dye": "把牌变成指定花色，直到本回合结束。和原本就是这个花色的牌享受相同的加成。",
+            "openingCompass": "开局额外抽1张牌。优先抽与骰面同色的牌，其次抽「{0}」，都没有就抽牌堆顶。",
+            "vulnerable": "受到的攻击伤害增加50%。每回合结束少一层。层数越多，持续越久。",
+            "weak": "攻击造成的伤害减少25%。每回合结束少一层。层数越多，持续越久。",
+            "round": "四种花色都亮起后，再掷骰或前进一步就算满轮。回复1点体力，抽1张牌，然后开始新一轮。",
+            "advance": "骰子转到一种未点亮的花色，点亮它并使其当令。前进不会开奖。",
+            "advanceRound": "4种花色全亮后再前进，就会满轮，回复1点体力并抽1张牌。",
+            "advanceFirst": "任选一种花色开始新一轮。选中的花色会点亮并当令。前进不会开奖。",
+            "back": "把骰子转回另一种已点亮的花色。亮着的花色都会保留，回拨不算前进。",
+            "locked": "本回合不能转动骰子，也不能掷骰开奖。",
+            "cash": "一次花掉所有可用筹码，换取牌上写的效果。下注不算兑现。",
+            "ticket": "押注后，下次掷骰时开奖。掷出所押的花色就算押中。没有押注时掷骰，不会消耗等待开奖的效果。",
+            "returnBonus": "单押和双押都能增加返还。多张牌的加成相加，最后舍去不足1枚的部分。补掷只退本金。",
+            "netProfit": "这笔赌单最终返还的筹码减去押上的全部本金。造成伤害不扣筹码，也不算兑现。",
+            "rescue": "没押中时自动再掷。补中就退回本金，不算押中，也不改变当令花色。",
+            "chips": "筹码可以留到下回合。点击状态栏的筹码可押上全部余额，不消耗体力。已有赌单时直接跟押。",
+            "chipsAvailable": "{0} · 有{1}枚筹码",
+            "redeemAll": "全部兑现",
+            "keepChips": "不用筹码",
+            "manualWager": "押上全部{0}枚筹码",
+            "singleWager": "单押",
+            "dualWager": "双押",
+            "chooseWager": "选择押注的花色",
+            "chooseForward": "选择前进的花色",
+            "chooseNextRound": "新一轮 · 选择花色",
+            "chooseBack": "选择回拨的花色",
+            "skipBack": "不回拨",
+            "chooseDye": "选择要染成的花色",
+            "dyeTarget": "染色 ×{0}",
+            "keepTarget": "保留 1 张",
+            "winningReturn": "押中返还",
+            "placeWager": "押注",
+            "cancelWager": "取消",
+            "cancelCardPlay": "取消",
+            "wagerUnavailable": "现在不能押注。",
+            "noChips": "没有可用筹码。",
+            "betResult": "押中返还{0}枚，没押中损失{1}枚",
+            "repeat": "只重复牌的效果，不再花体力，也不多算一次出牌。需要的筹码仍要花。",
+            "block": "每1点格挡可以挡住1点攻击伤害。剩下的格挡会在下回合开始时清空。",
+            "temporary": "临时牌在本回合结束时消失。",
+            "retain": "回合结束时，这张牌留在手里，不会放进弃牌堆。",
+            "exhaust": "打出后，这张牌移出本场战斗。下一场战斗还能用。",
+            "power": "打出后，效果持续到本场战斗结束。这张牌不会进入弃牌堆。"
+        },
         "SurvivalGame": {
             "fireOnly": "只能在营火处升级卡牌。",
             "fireSpent": "这处营火已经使用过了。",
@@ -274,11 +321,9 @@
         },
         "GameDirector": {
             "loading": "正在读取卡牌配置…",
-            "resolutionUnsaved": "分辨率已生效，但浏览器未能保存设置。",
+            "resolutionUnsaved": "分辨率已生效，但未能保存设置。",
             "initialization": "游戏初始化失败：{0}",
-            "healed": "+血量",
             "camp": "已返回营地，可以兑换物资卡并整备下一局。",
-            "healAmount": "+{0} 血量",
             "weaponReady": "武器就绪",
             "draw": "抽牌",
             "blocked": "完全格挡",
@@ -305,7 +350,6 @@
             "healPolicy": "恢复后，本处营火不能再升级卡牌。",
             "healConfirm": "确认恢复",
             "deckTitle": "升级卡牌",
-            "deckHint": "选择一张牌查看升级效果。每处营火只能使用一次。",
             "compare": "升级对比",
             "upgradePolicy": "升级后，本处营火不能再恢复血量。",
             "repick": "重新选牌",
@@ -358,12 +402,12 @@
             "discard": "弃牌堆"
         },
         "BattlePilePanel": {
-            "draw": "抽牌堆",
-            "discard": "弃牌堆",
             "empty": "牌堆为空",
-            "orderDraw": "同名牌归组 · 悬停超过 {0} 秒查看完整说明",
-            "orderDiscard": "按弃置顺序排列 · 悬停超过 {0} 秒查看完整说明",
             "temporary": "临时"
+        },
+        "CardBrowserPage": {
+            "back": "返回",
+            "count": "{0} 张"
         },
         "CardPresentation": {
             "interact": "点击 / 拖动",
@@ -437,28 +481,20 @@
             "costUnit": "体力"
         },
         "InventoryGrid": {
-            "count": "{0} · {1} 张",
-            "packing": "背包 {0} 张 · 安全箱 {1} 张",
-            "deckSummary": "本局战斗牌 {0} 张 · 本次发现 {1} 张 · 物资卡 {2} 张",
-            "bagHelp": "点选物资可整理安全箱。箱内的物资卡探索失败也能带回。",
-            "deckHelp": "点击查看牌面 · 本次发现保留至返家",
-            "safeEmpty": "安全箱是空的\n点选背包里的物资卡可以放入",
             "bagEmpty": "行囊里还没有物资卡",
             "foundEmpty": "这次探索还没有拿取发现牌",
             "deckEmpty": "行囊里暂时没有卡牌",
-            "inventory": "物资行囊",
-            "organize": "整理背包",
-            "deck": "本局战斗牌",
-            "sort": "排序：",
+            "inventory": "行囊",
+            "supplies": "物资卡",
+            "deck": "牌组",
             "ordered": "获得顺序",
             "byName": "名称",
             "byCost": "费用",
             "byWeight": "重量",
-            "all": "全部卡牌",
-            "found": "本次发现",
+            "all": "全部",
+            "found": "发现",
             "safe": "安全箱",
-            "basic": "基础牌",
-            "details": "{0} · {1} 体力\n\n{2}\n{3}"
+            "basic": "基础"
         },
         "InventoryRowPresentation": {
             "bag": "背包",
@@ -501,16 +537,14 @@
             "attack": "即将攻击 ",
             "prepare": "正在蓄势",
             "received": "{0} · 已收下 {1} 物资",
-            "previous": "上一页",
-            "next": "下一页",
             "view": "查看{0}",
             "organize": "整理物资行囊",
-            "cancel": "取消出牌",
             "skipReturn": "略过 · 可回到当前地点继续选",
-            "skipDiscovery": "略过发现",
-            "skip": "略过选择"
+            "skipDiscovery": "略过发现"
         },
         "RewardSelection": {
+            "cancel": "取消",
+            "pass": "略过",
             "retain": "保留到下回合",
             "replace": "选择替换的武器",
             "top": "放回抽牌堆顶",
@@ -531,7 +565,6 @@
             "discard": "弃掉 · ",
             "take": "拿取 · ",
             "choose": "先选择一张卡",
-            "page": "第 {0} / {1} 页 · ",
             "noSpace": "背包和安全箱都放不下这张卡，可以先整理背包。",
             "safe": "领取后放入安全箱，探索失败也能带回。",
             "bag": "领取后放入背包。可点背包里的物资卡，将它放入安全箱。",
@@ -676,6 +709,8 @@
             "paid": "已获得　{0} 物资点"
         },
         "CampWarehouse": {
+            "storage": "物资仓库",
+            "relics": "遗物",
             "noRelics": "尚未存入遗物",
             "noCards": "尚未存入物资卡",
             "cards": "库存 {0} 张",
@@ -685,6 +720,17 @@
             "count": "库存 {0} 件"
         },
         "BattleVitals": {
+            "chips": "可用筹码",
+            "stake": "已押注",
+            "pieces": "{0} 枚",
+            "chipTip": "点击押上全部筹码，不消耗体力。\n已有赌单时直接跟押。",
+            "stakeTip": "下次掷骰时开奖。掷出押注的花色就算押中。",
+            "waitForChips": "获得筹码后即可押注。",
+            "nextReturnBonus": "下次开奖返还增加{0}%",
+            "nextReturn": "押中返还{0}枚筹码",
+            "nextRescues": "未押中时自动补掷{0}次",
+            "nextPursuit": "下次押中时追击全体{0}次",
+            "nextProfitHits": "下次开奖若押中，\n每个敌人受到{0}次伤害，\n每次等于净赚的筹码数。",
             "guard": "格挡",
             "guardTip": "优先抵挡即将受到的攻击伤害。",
             "armor": "护甲",
@@ -705,6 +751,34 @@
             "times": "{0} 次",
             "turns": "{0} 回合"
         },
+        "Defeat": {
+            "title": "战斗失败",
+            "kept": "安全箱带回",
+            "lost": "背包遗失",
+            "count": "{0} 张",
+            "empty": "未携带物资卡",
+            "camp": "返回营地"
+        },
+        "Victory": {
+            "title": "选择一张卡牌",
+            "loot": "战利品",
+            "cards": "战斗牌",
+            "supplies": "物资卡",
+            "choose": "{0} 选 1",
+            "continue": "继续",
+            "back": "返回",
+            "take": "领取",
+            "deck": "加入牌组",
+            "bag": "放入背包",
+            "safe": "存入安全箱",
+            "blocked": "空间不足",
+            "skip": "略过",
+            "resume": "返回奖励"
+        },
+        "TurnBanner": {
+            "enemy": "敌方回合",
+            "player": "玩家回合"
+        },
         "EnemyIntent": {
             "cueNext": "下轮 · {0}",
             "cueGuard": "前两张获盾可减 {0}",
@@ -718,9 +792,37 @@
             "selfWound": "出手后自损 {0}",
             "openNext": "下轮易伤",
             "nextMove": "下轮{0}",
+            "firstAxe": "先掷一钺",
+            "secondAxe": "再掷一钺",
+            "catchAxes": "{0}并{1}",
+            "actionOrder": "本组 {0}",
+            "followingOrder": "下组 {0}",
+            "crackedThread": "丝线已裂，断线伤害随{0}提前",
+            "biteChoice": "磨牙出手前受伤，补咬延至{0}",
+            "biteDelayed": "本组补咬延至{0}",
+            "shearChoice": "本轮破甲则先{0}，下轮再{1}",
+            "shearDelayed": "护甲已破，{0}移至下轮",
+            "echoOrder": "本组余下两招依次带 {0} 声和 {1} 声回音",
+            "sandShellChoice": "本组三轮内击穿任一砂甲，下组起先{0}",
+            "sandPotChoice": "倾泻时仍有甲，下组先{0}。破甲后下组先{1}",
+            "emberOrder": "本组余焰随{0}打出",
+            "runesTogether": "两枚火印在焚印时一起燃烧",
+            "runesApart": "第二枚印刻成时先烧一枚，焚印时再烧一枚",
+            "chainChoice": "挥链前破甲会触发反噬，下组先{0}",
+            "guardChoice": "盾列甲被打空后，下组盾列之后先{0}，再{1}",
+            "chantOrder": "本组低吟 {0} 声，长啸 {1} 声",
+            "boneChoice": "首次打掉骨刺后，下组先{0}，再{1}",
+            "gateChoice": "破甲后下组先{0}，落闸时有余甲则先{1}",
+            "bellOrder": "{0}响 {1} 口钟，{2}响 {3} 口钟",
+            "pawnOrder": "棋路 {0}",
+            "pawnChoice": "本组击落骨卒，下组进军推迟一轮",
+            "pawnIncoming": "骨卒随主攻出击",
+            "whitePawn": "白卒随主攻出击",
+            "strikeDetails": "各段 {0}",
             "bossMove": "第 {0} 段 · {1}",
             "chainReady": "锁甲剩 {0}",
             "gateLeft": "闸甲剩 {0}",
+            "gateRock": "碎石基础 {0}",
             "gateOpen": "闸甲已破",
             "heatLevel": "炉温 {0}",
             "boneLeft": "骨刺剩 {0} 根",
@@ -781,9 +883,7 @@
         "PopupPresenter": {
             "muted": "声音关",
             "sound": "声音开",
-            "deck": "本次探索 · {0} 张战斗牌",
-            "help": "物资卡带回仓库，战斗牌进入本局卡组。",
-            "fourSuitHelp": "探索与撤离\n沿墨圈前进，点石门揭开新区域。可绕过首领去裂隙撤离。击败首领后可在原地返营通关，或带着当前血量深入。\n\n战斗与构筑\n点牌选敌或拖向目标。与骰面同花色即当令。四灯齐亮后再前进一次，回复 1 体力、抽 1 张。点罗盘查看能力与怪物机制。染色只持续一回合，升级前后的同名牌能配对。\n\n营火可先绕开。踏入后须恢复血量或升级一张牌，才能继续探索。战斗牌返营后重置。安全撤离带回全部物资卡，失利只保住安全箱里的物资卡。",
+            "fourSuitHelp": "探索与撤离\n沿墨圈前进，点石门揭开新区域。可绕过首领去裂隙撤离。击败首领后可在原地返营通关，或带着当前血量深入。\n\n战斗与构筑\n点牌选敌或拖向目标。与骰面同色的牌会当令。其他花色也能靠牌效当令。染色可改变牌的花色，持续到回合结束。四灯齐亮后再掷骰或前进，回复 1 体力、抽 1 张。升级前后的同名牌能配对。\n\n营火可先绕开。踏入后须恢复血量或升级一张牌，才能继续探索。战斗牌返营后重置。安全撤离带回全部物资卡，失利只保住安全箱里的物资卡。",
             "inventoryHint": "踏入营火后须恢复血量或升级一张牌。整理背包不消耗营火。可在裂隙撤离，或击败首领后在原地返营。\n\n发现的战斗牌从下一场开始抽取，返营恢复基础牌组。点背包里的物资卡可以放入安全箱。撤离或通关时，全部物资卡入库。探索失败时，只有安全箱里的物资卡入库。\n\n普通镇静跨回合保留，临时镇静在回合结束时清除。叠至门槛会暂缓敌人动作，你先获得一个额外回合，那次动作会在额外回合结束时结算。\n\n攻击牌选敌或拖向敌人，其余牌点击使用。点牌堆可以查看其中的卡牌。体力每回合刷新，格挡清空。血量归零立即探索失败。",
             "confirm": "确认",
             "cancel": "取消",
@@ -794,13 +894,7 @@
             "discardTitle": "丢弃{0}？",
             "card": "卡牌",
             "discardBody": "确认后，这张牌会从本次探索中永久移除。",
-            "discard": "永久丢弃",
-            "supplies": "{0} 点物资",
-            "choice": "{0} 次选牌机会",
-            "forfeitTitle": "放弃余下奖励，继续前进？",
-            "forfeitBody": "尚未领取：{0}。\n\n离开后无法返回领取。你也可以先整理背包，再决定带走什么。",
-            "forfeit": "放弃并离开",
-            "returnClaim": "返回领取"
+            "discard": "永久丢弃"
         },
         "RecipePanel": {
             "all": "所有分类",
@@ -840,6 +934,7 @@
             "sound": "声音开"
         },
         "SaveRepository": {
+            "cleanup": "旧版进度清理失败，将在下次启动时重试。",
             "auto": "自动保存",
             "loaded": "已恢复进度",
             "restored": "已恢复备份",
@@ -959,11 +1054,7 @@
             "StationPanel/StationTitle": "守门人",
             "StationPanel/modal-close/ButtonSurface/modal-closeCaption": "回到柜台"
         },
-        "battle-pile": {
-            "Panel/modal-close/ButtonSurface/modal-closeCaption": "关闭",
-            "Panel/pile-prev/ButtonSurface/pile-prevCaption": "上一页",
-            "Panel/pile-next/ButtonSurface/pile-nextCaption": "下一页"
-        },
+        "battle-pile": {},
         "entry": {
             "EntryTitle": "选择进入档位",
             "modal-close/ButtonSurface/modal-closeCaption": "返回"
@@ -982,11 +1073,7 @@
             "recipe-open/ButtonSurface/recipe-openCaption": "配方表",
             "supply-bag/ButtonSurface/supply-bagCaption": "物资背包"
         },
-        "inventory": {
-            "bag-mode/ButtonSurface/bag-modeCaption": "整理出战牌",
-            "modal-close/ButtonSurface/modal-closeCaption": "返回游戏",
-            "CardReader/bag-details/ButtonSurface/bag-detailsCaption": "完整说明"
-        },
+        "inventory": {},
         "defeat": {
             "Caption": "轮回不会停止"
         }

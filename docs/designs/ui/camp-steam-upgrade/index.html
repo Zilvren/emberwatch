@@ -1,0 +1,1428 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Loop Maze · 主界面 Steam 精度三方案对照</title>
+<style>
+:root {
+  --bg: #0c0e14;
+  --obsidian: #18171c;
+  --slate: #232127;
+  --ivory: #f4ebd9;
+  --ivory-soft: #d7cec0;
+  --muted: #a69e94;
+  --gold: #d9ba82;
+  --gold-bright: #f4dfb0;
+  --bronze: #a68b65;
+  --bronze-dim: rgba(166, 139, 101, 0.36);
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --sans: "Microsoft YaHei UI", "PingFang SC", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ivory); font-family: var(--sans); overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+
+.chrome {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  width: 100vw;
+}
+
+/* Review chrome bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 18px;
+  background: linear-gradient(180deg, #15141a 0%, #101118 100%);
+  border-bottom: 1px solid rgba(166, 139, 101, 0.24);
+  z-index: 20;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.brand-en { font-family: var(--serif); letter-spacing: 0.16em; font-size: 13px; color: var(--gold); font-weight: 600; }
+.brand-sep { color: rgba(166, 139, 101, 0.45); font-size: 12px; }
+.brand-zh { font-size: 12.5px; color: var(--ivory-soft); }
+
+.tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.tabs button {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.02);
+  transition: color .18s ease, background .18s ease, border-color .18s ease;
+}
+.tabs button:hover { color: var(--ivory); background: rgba(217, 186, 130, 0.07); }
+.tabs button[aria-selected="true"] {
+  color: var(--gold-bright);
+  background: rgba(56, 44, 33, 0.62);
+  border-color: rgba(217, 186, 130, 0.55);
+}
+.tab-code {
+  font-family: Georgia, serif;
+  font-size: 11px;
+  color: var(--gold);
+  opacity: 0.85;
+  letter-spacing: 0.05em;
+}
+
+.tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tool-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid rgba(166, 139, 101, 0.24);
+  background: rgba(24, 23, 28, 0.72);
+  transition: all .16s ease;
+}
+.tool-btn:hover { color: var(--ivory); border-color: rgba(217, 186, 130, 0.5); }
+.tool-btn[aria-pressed="true"] {
+  color: var(--gold-bright);
+  border-color: var(--gold);
+  background: rgba(56, 44, 33, 0.75);
+}
+.tool-btn[hidden] { display: none; }
+.tool-divider { width: 1px; height: 16px; background: rgba(166, 139, 101, 0.22); margin: 0 2px; }
+
+/* Main 16:9 Stage */
+.stage-wrap {
+  display: grid;
+  place-items: center;
+  padding: 12px 16px;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #151926 0%, #090b10 80%);
+}
+
+.viewport {
+  position: relative;
+  width: min(calc(100vw - 32px), calc((100dvh - 108px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: #0a0d15;
+  overflow: hidden;
+  container-type: inline-size;
+  box-shadow: 0 22px 64px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(166, 139, 101, 0.22);
+  user-select: none;
+}
+.viewport.grayscale { filter: grayscale(1) contrast(1.04); }
+.viewport.zooming .scene-plane {
+  transition: transform 0.88s cubic-bezier(0.22, 0.82, 0.24, 1), filter 0.65s ease;
+  transform: scale(1.24) translate(-6%, 2%) !important;
+  filter: brightness(0.68) blur(1.5px);
+}
+
+.scene-plane {
+  position: absolute;
+  inset: -2.4%;
+  width: 104.8%;
+  height: 104.8%;
+  will-change: transform;
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.0);
+  transition: filter 0.45s ease;
+}
+.viewport.mode-00 .scene-plane { inset: 0; width: 100%; height: 100%; transform: none !important; }
+
+.scene-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.scene-img-next { opacity: 0; pointer-events: none; transition: opacity 0.55s ease; }
+
+.fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 84% 78% at 54% 48%, transparent 54%, rgba(6, 9, 16, 0.44) 100%),
+    linear-gradient(180deg, rgba(6, 9, 16, 0.34) 0%, transparent 14%, transparent 86%, rgba(6, 9, 16, 0.42) 100%);
+  transition: opacity 0.35s ease;
+}
+.viewport.mode-00 .vignette,
+.viewport.mode-00 .focus-dim,
+.viewport.mode-00 .spot-light { opacity: 0; }
+
+.focus-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 8, 15, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+.viewport.has-focus .focus-dim { opacity: 1; }
+
+.spot-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle 19cqw at var(--sx, 50%) var(--sy, 50%), rgba(255, 224, 160, 0.22) 0%, rgba(162, 206, 255, 0.08) 42%, transparent 72%);
+  mix-blend-mode: screen;
+  transition: opacity 0.28s ease;
+}
+.viewport.has-focus .spot-light { opacity: 1; }
+.viewport.focus-gate .spot-light {
+  background: radial-gradient(circle 22cqw at var(--sx, 75%) var(--sy, 38%), rgba(145, 206, 255, 0.26) 0%, rgba(235, 204, 146, 0.09) 48%, transparent 74%);
+}
+
+/* Split comparison (00 vs A) */
+.split-layer { position: absolute; inset: 0; z-index: 15; overflow: hidden; }
+.split-layer[hidden] { display: none; }
+.split-before {
+  position: absolute; inset: 0;
+  clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0);
+}
+.split-before img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.split-tag {
+  position: absolute; top: 1.4cqw;
+  padding: 0.42cqw 0.9cqw;
+  font-size: 1.05cqw;
+  letter-spacing: 0.06em;
+  color: var(--ivory);
+  background: rgba(16, 17, 24, 0.82);
+  border: 1px solid rgba(166, 139, 101, 0.45);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.split-tag-left { left: 1.5cqw; }
+.split-tag-right { right: 1.5cqw; color: var(--gold-bright); border-color: rgba(217, 186, 130, 0.65); }
+
+.split-handle {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: var(--split, 50%);
+  width: 2px;
+  background: linear-gradient(180deg, rgba(217, 186, 130, 0.35), rgba(244, 223, 176, 0.95) 50%, rgba(217, 186, 130, 0.35));
+  transform: translateX(-1px);
+  cursor: ew-resize;
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.75);
+}
+.split-handle::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0;
+  left: -14px; right: -14px;
+}
+.split-knob {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 2.6cqw; height: 2.6cqw;
+  min-width: 28px; min-height: 28px;
+  transform: translate(-50%, -50%);
+  background: #1a1920;
+  border: 1px solid var(--gold);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.split-knob span {
+  width: 0; height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+.split-knob span:first-child { border-right: 5px solid var(--gold-bright); }
+.split-knob span:last-child { border-left: 5px solid var(--gold-bright); }
+
+/* Game UI Overlay */
+.game-ui { position: absolute; inset: 0; z-index: 8; pointer-events: none; transition: opacity 0.25s ease; }
+.viewport.pure-art .game-ui,
+.viewport.mode-00 .game-ui { opacity: 0; pointer-events: none; }
+.viewport.pure-art .game-ui * { pointer-events: none !important; }
+
+/* Refined PC top-right utility controls */
+.pc-corner {
+  position: absolute;
+  top: 1.45cqw;
+  right: 1.65cqw;
+  display: flex;
+  align-items: center;
+  gap: 0.55cqw;
+  pointer-events: auto;
+  z-index: 12;
+}
+.pc-corner[hidden] { display: none; }
+.corner-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42cqw;
+  height: 2.45cqw;
+  min-height: 28px;
+  padding: 0 0.85cqw;
+  color: rgba(244, 235, 217, 0.82);
+  background: rgba(16, 17, 24, 0.56);
+  border: 1px solid rgba(166, 139, 101, 0.34);
+  backdrop-filter: blur(6px);
+  font-family: var(--serif);
+  font-size: 0.96cqw;
+  letter-spacing: 0.08em;
+  transition: all 0.2s ease;
+}
+.corner-btn.icon-only { width: 2.45cqw; min-width: 28px; padding: 0; }
+.corner-btn svg {
+  width: 1.22cqw; height: 1.22cqw; min-width: 14px; min-height: 14px;
+  fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round;
+}
+.corner-btn:hover, .corner-btn:focus-visible {
+  color: var(--gold-bright);
+  background: rgba(38, 32, 29, 0.82);
+  border-color: rgba(217, 186, 130, 0.78);
+  outline: none;
+}
+.corner-btn[hidden] { display: none; }
+.corner-btn.muted { opacity: 0.5; }
+
+/* Option B: Steam Title Screen */
+.title-screen {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  z-index: 10;
+  transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.title-screen[hidden] { display: none; }
+.title-screen.leaving { opacity: 0; transform: translateX(-2.5cqw); pointer-events: none; }
+
+.title-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8, 11, 20, 0.78) 0%, rgba(8, 11, 20, 0.52) 34%, rgba(8, 11, 20, 0.08) 62%, transparent 100%);
+  pointer-events: none;
+}
+
+.title-column {
+  position: absolute;
+  left: 6.2cqw;
+  top: 15.5cqw;
+  width: 31cqw;
+  display: flex;
+  flex-direction: column;
+}
+.title-eyebrow {
+  font-family: Georgia, serif;
+  font-size: 0.88cqw;
+  letter-spacing: 0.42em;
+  color: rgba(217, 186, 130, 0.72);
+  margin-bottom: 0.7cqw;
+}
+.title-wordmark {
+  margin: 0;
+  font-family: "Cinzel", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: 4.15cqw;
+  line-height: 1.04;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--ivory);
+  background: linear-gradient(180deg, #fff9ec 0%, #f1e3c6 55%, #c9ab78 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(4, 7, 16, 0.85));
+}
+.title-rule {
+  width: 20cqw;
+  height: 1px;
+  margin: 1.45cqw 0 1.05cqw;
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.85) 0%, rgba(217, 186, 130, 0.25) 65%, transparent 100%);
+}
+.title-sub {
+  margin: 0 0 3.2cqw;
+  font-family: var(--serif);
+  font-size: 1.18cqw;
+  letter-spacing: 0.24em;
+  color: rgba(226, 217, 202, 0.78);
+  text-shadow: 0 2px 10px rgba(4, 7, 16, 0.85);
+}
+
+.title-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.65cqw;
+}
+.title-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.62cqw 1.8cqw 0.62cqw 1.25cqw;
+  min-width: 20cqw;
+  text-align: left;
+  border-left: 2px solid transparent;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.title-item::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.42), transparent 85%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.title-item-main {
+  font-family: var(--serif);
+  font-size: 1.58cqw;
+  letter-spacing: 0.16em;
+  color: rgba(244, 235, 217, 0.86);
+  text-shadow: 0 2px 10px rgba(4, 7, 16, 0.9);
+}
+.title-item.primary {
+  border-left-color: rgba(217, 186, 130, 0.58);
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.08) 0%, transparent 100%);
+}
+.title-item.primary .title-item-main {
+  font-size: 1.82cqw;
+  color: var(--gold-bright);
+}
+.title-item-meta {
+  margin-top: 0.22cqw;
+  font-size: 0.92cqw;
+  letter-spacing: 0.08em;
+  color: rgba(188, 178, 164, 0.8);
+}
+.title-item.quiet .title-item-main {
+  font-size: 1.28cqw;
+  color: rgba(186, 177, 166, 0.72);
+}
+.title-item:hover, .title-item:focus-visible, .title-item.active {
+  transform: translateX(0.55cqw);
+  border-left-color: var(--gold);
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.13) 0%, transparent 100%);
+  outline: none;
+}
+.title-item:hover::after, .title-item:focus-visible::after, .title-item.active::after { opacity: 1; }
+.title-item:hover .title-item-main, .title-item:focus-visible .title-item-main { color: #fff8e6; }
+
+.title-footer {
+  position: absolute;
+  left: 6.2cqw; right: 2.2cqw; bottom: 1.9cqw;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.88cqw;
+  color: rgba(186, 179, 168, 0.66);
+  letter-spacing: 0.08em;
+}
+.build-tag { font-family: Georgia, serif; letter-spacing: 0.14em; opacity: 0.7; }
+
+/* Interactive Camp Hotspots */
+.hotspots { position: absolute; inset: 0; pointer-events: none; }
+.hotspots[hidden] { display: none; }
+.hotspot {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+/* Subtle breathing starlight beacon (default Steam clean look - zero floating mini-game text clutter) */
+.beacon {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 1.7cqw; height: 1.7cqw;
+  display: grid; place-items: center;
+  pointer-events: none;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.beacon-ring {
+  position: absolute;
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 198, 146, 0.45);
+  animation: pulseRing 3.4s ease-in-out infinite;
+}
+.beacon-core {
+  width: 0.36cqw; height: 0.36cqw;
+  border-radius: 50%;
+  background: #fff2ce;
+  box-shadow: 0 0 8px rgba(244, 212, 145, 0.9), 0 0 18px rgba(244, 212, 145, 0.45);
+}
+.hotspot.is-gate .beacon-ring { border-color: rgba(154, 208, 255, 0.56); }
+.hotspot.is-gate .beacon-core {
+  width: 0.46cqw; height: 0.46cqw;
+  background: #e2f3ff;
+  box-shadow: 0 0 10px rgba(154, 212, 255, 0.95), 0 0 22px rgba(130, 196, 255, 0.55);
+}
+.hotspot.active .beacon { transform: translate(-50%, -50%) scale(1.25); }
+.hotspot.active .beacon-ring { border-color: var(--gold-bright); }
+.viewport.has-focus .hotspot:not(.active) .beacon { opacity: 0.34; }
+
+/* Optional restrained persistent labels (zero decorative diamonds, tapered hairline) */
+.quiet-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.28cqw 0.72cqw 0.38cqw;
+  font-family: var(--serif);
+  font-size: 1.15cqw;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  white-space: nowrap;
+  color: rgba(244, 235, 217, 0.88);
+  text-shadow: 0 1px 4px rgba(5, 8, 16, 0.95), 0 0 14px rgba(5, 8, 16, 0.85);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.22s ease, color 0.2s ease;
+}
+.quiet-tag::after {
+  content: "";
+  position: absolute;
+  left: 12%; right: 12%; bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(217, 186, 130, 0.75) 50%, transparent);
+}
+.hotspot.is-gate .quiet-tag { font-size: 1.48cqw; letter-spacing: 0.2em; text-indent: 0.2em; }
+.viewport.show-labels .quiet-tag { opacity: 1; }
+.viewport.show-labels .beacon { opacity: 0.28; }
+.viewport.show-labels .hotspot.active .quiet-tag { color: #fff8e4; transform: translate(-50%, -56%); }
+.viewport.show-labels.has-focus .hotspot:not(.active) .quiet-tag { opacity: 0.42; }
+
+/* Option C hides beacons when unfocused to keep pure spatial vista, or very faint */
+.viewport.mode-C .beacon { opacity: 0.58; }
+.viewport.mode-C .hotspot.active .beacon { opacity: 1; }
+
+@keyframes pulseRing {
+  0%, 100% { transform: scale(0.85); opacity: 0.28; }
+  50% { transform: scale(1.25); opacity: 0.68; }
+}
+
+/* 04A Obsidian Slate & Hairline Bronze Hover Card (Strictly zero decorative diamonds) */
+.station-card {
+  position: absolute;
+  width: 20.5cqw;
+  padding: 1.15cqw 1.3cqw 1.05cqw;
+  background: linear-gradient(180deg, rgba(26, 25, 32, 0.94) 0%, rgba(18, 18, 24, 0.95) 100%);
+  border: 1px solid rgba(166, 139, 101, 0.64);
+  box-shadow:
+    inset 0 0 0 3px rgba(18, 18, 24, 0.92),
+    inset 0 0 0 4px rgba(166, 139, 101, 0.22),
+    0 14px 34px rgba(4, 6, 12, 0.78);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  z-index: 14;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.2s ease, transform 0.22s ease;
+}
+.station-card[hidden] { display: none; }
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.35cqw;
+}
+.card-kicker {
+  font-size: 0.82cqw;
+  letter-spacing: 0.16em;
+  color: var(--bronze);
+}
+.card-key {
+  font-family: Georgia, serif;
+  font-size: 0.78cqw;
+  padding: 0.12cqw 0.42cqw;
+  color: var(--gold);
+  border: 1px solid rgba(166, 139, 101, 0.45);
+  background: rgba(12, 13, 19, 0.7);
+}
+.card-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.52cqw;
+  letter-spacing: 0.1em;
+  color: var(--ivory);
+}
+.card-rule {
+  height: 1px;
+  margin: 0.62cqw 0;
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.65) 0%, rgba(166, 139, 101, 0.12) 100%);
+}
+.card-desc {
+  margin: 0 0 0.78cqw;
+  font-size: 0.96cqw;
+  line-height: 1.55;
+  color: rgba(226, 218, 206, 0.85);
+}
+.card-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.86cqw;
+  letter-spacing: 0.1em;
+  color: var(--gold-bright);
+}
+.card-arrow { font-family: Georgia, serif; font-size: 1.05cqw; }
+
+/* Option C: Restrained Bottom PC Navigation Bar */
+.c-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 0.95cqw;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5cqw;
+  padding: 0.36cqw 0.78cqw;
+  background: linear-gradient(180deg, rgba(18, 19, 26, 0.84) 0%, rgba(12, 13, 19, 0.92) 100%);
+  border: 1px solid rgba(166, 139, 101, 0.42);
+  box-shadow: 0 12px 32px rgba(3, 5, 11, 0.74);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  z-index: 12;
+}
+.c-dock[hidden] { display: none; }
+.c-dock-group { display: flex; align-items: center; gap: 0.25cqw; }
+.dock-sep { width: 1px; height: 1.55cqw; background: rgba(166, 139, 101, 0.35); margin: 0 0.35cqw; }
+
+.dock-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5cqw;
+  padding: 0.42cqw 0.95cqw;
+  font-family: var(--serif);
+  font-size: 1.06cqw;
+  letter-spacing: 0.1em;
+  color: rgba(236, 227, 212, 0.82);
+  border: 1px solid transparent;
+  transition: all 0.18s ease;
+}
+.dock-btn kbd {
+  font-family: Georgia, serif;
+  font-size: 0.76cqw;
+  padding: 0.08cqw 0.36cqw;
+  color: rgba(217, 186, 130, 0.78);
+  border: 1px solid rgba(166, 139, 101, 0.34);
+  background: rgba(10, 12, 18, 0.65);
+}
+.dock-btn:hover, .dock-btn:focus-visible, .dock-btn.active {
+  color: #fff8e6;
+  background: rgba(217, 186, 130, 0.12);
+  border-color: rgba(217, 186, 130, 0.55);
+  outline: none;
+}
+.dock-enter {
+  color: var(--gold-bright);
+  background: rgba(56, 44, 33, 0.72);
+  border-color: rgba(217, 186, 130, 0.52);
+  padding: 0.42cqw 1.25cqw;
+}
+.dock-enter:hover, .dock-enter.active {
+  background: rgba(78, 60, 42, 0.92);
+  border-color: var(--gold-bright);
+}
+
+/* Quiet PC bottom-left hint strip for A & B-Camp */
+.pc-hints {
+  position: absolute;
+  left: 1.75cqw;
+  bottom: 1.35cqw;
+  display: flex;
+  gap: 1.2cqw;
+  font-size: 0.84cqw;
+  letter-spacing: 0.06em;
+  color: rgba(212, 204, 192, 0.68);
+  text-shadow: 0 1px 4px rgba(4, 6, 14, 0.9);
+}
+.pc-hints[hidden] { display: none; }
+kbd {
+  font-family: Georgia, serif;
+  font-size: 0.76cqw;
+  padding: 0.06cqw 0.34cqw;
+  margin-right: 0.25cqw;
+  color: var(--gold);
+  border: 1px solid rgba(166, 139, 101, 0.4);
+  background: rgba(14, 16, 24, 0.72);
+}
+
+.preview-toast {
+  position: absolute;
+  top: 1.65cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.55cqw 1.35cqw;
+  font-family: var(--serif);
+  font-size: 1.02cqw;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+  background: rgba(20, 19, 25, 0.92);
+  border: 1px solid rgba(217, 186, 130, 0.58);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
+  z-index: 18;
+  white-space: nowrap;
+}
+.preview-toast[hidden] { display: none; }
+
+.baseline-badge {
+  position: absolute;
+  left: 1.5cqw;
+  bottom: 1.4cqw;
+  padding: 0.45cqw 0.95cqw;
+  font-size: 0.95cqw;
+  color: var(--ivory);
+  background: rgba(16, 17, 24, 0.82);
+  border: 1px solid rgba(166, 139, 101, 0.42);
+  z-index: 12;
+  pointer-events: none;
+}
+.baseline-badge[hidden] { display: none; }
+
+/* Bottom review rationale footer */
+.notes-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 18px;
+  background: #121218;
+  border-top: 1px solid rgba(166, 139, 101, 0.22);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ivory-soft);
+}
+.note-body strong { color: var(--gold-bright); font-weight: 600; margin-right: 8px; }
+.note-keys { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .note-keys { display: none; }
+  .topbar { padding: 6px 10px; gap: 6px; }
+}
+
+</style>
+</head>
+<body>
+<div class="chrome">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-en">Loop Maze</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-zh">主界面 Steam 精度三方案评审</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="方案切换">
+      <button role="tab" data-mode="00" aria-selected="false"><span class="tab-code">00</span>当前实机</button>
+      <button role="tab" data-mode="A" aria-selected="true"><span class="tab-code">A</span>原构图电影级重制</button>
+      <button role="tab" data-mode="B" aria-selected="false"><span class="tab-code">B</span>独立标题屏 + 营地</button>
+      <button role="tab" data-mode="C" aria-selected="false"><span class="tab-code">C</span>石廊前厅重构机位</button>
+    </nav>
+    <div class="tools">
+      <button class="tool-btn" id="btn-split" aria-pressed="false" title="拖动对比 00 当前实机与方案 A">对比 00</button>
+      <button class="tool-btn" id="btn-labelstyle" aria-pressed="false" title="切换极简常驻标与静默星点">常驻标</button>
+      <button class="tool-btn" id="btn-base-light" aria-pressed="false" hidden title="切换当前实机的昼夜对照">切星夜</button>
+      <button class="tool-btn" id="btn-b-title" hidden title="回到方案 B 独立标题屏">回标题</button>
+      <span class="tool-divider"></span>
+      <button class="tool-btn" id="btn-clean" aria-pressed="false" title="隐藏界面只看画稿 (H)">纯画稿</button>
+      <button class="tool-btn" id="btn-gray" aria-pressed="false" title="灰度检查明暗大关系 (G)">灰度</button>
+      <button class="tool-btn" id="btn-motion" aria-pressed="true" title="开关微视差与空气光尘">微视差</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <div class="viewport" id="viewport">
+      <!-- Base artwork layer with subtle 2.5D parallax -->
+      <div class="scene-plane" id="scene-plane">
+        <img class="scene-img" id="scene-img" alt="主界面方案画面" draggable="false">
+        <img class="scene-img scene-img-next" id="scene-img-next" alt="" draggable="false" aria-hidden="true">
+        <canvas class="fx-canvas" id="fx-canvas"></canvas>
+        <div class="vignette" id="vignette"></div>
+        <div class="focus-dim" id="focus-dim"></div>
+        <div class="spot-light" id="spot-light"></div>
+      </div>
+
+      <!-- 00 vs A split comparison curtain -->
+      <div class="split-layer" id="split-layer" hidden>
+        <div class="split-before" id="split-before">
+          <img id="split-img" alt="00 当前实机" draggable="false">
+          <span class="split-tag split-tag-left">00 当前实机 · 1670×942 白昼</span>
+        </div>
+        <span class="split-tag split-tag-right">方案 A · 电影级重制</span>
+        <div class="split-handle" id="split-handle" role="slider" tabindex="0" aria-label="拖动对比原版与方案 A" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50">
+          <div class="split-knob" aria-hidden="true"><span></span><span></span></div>
+        </div>
+      </div>
+
+      <!-- Game UI Layer (hidden in pure-art mode) -->
+      <div class="game-ui" id="game-ui">
+        <!-- Top-right refined PC utility bar -->
+        <div class="pc-corner" id="pc-corner">
+          <button class="corner-btn" id="ui-to-title" hidden aria-label="返回标题" title="返回标题界面">
+            <svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M4 12h11a5 5 0 0 1 0 10h-2"/></svg>
+            <span>标题</span>
+          </button>
+          <button class="corner-btn icon-only" id="ui-audio" aria-label="声音开关" title="声音">
+            <svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13 5.5v13l-4.8-4H4z"/><path d="M16.5 9.2a4.2 4.2 0 0 1 0 5.6M19 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+          </button>
+          <button class="corner-btn icon-only" id="ui-settings" aria-label="系统设置" title="设置 [Esc]">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.8 6.8l2 1.2M17.2 16l2 1.2M4.8 17.2l2-1.2M17.2 8l2-1.2M2.8 12h2.4M18.8 12h2.4"/></svg>
+          </button>
+          <button class="corner-btn icon-only" id="ui-quit" aria-label="退出到桌面" title="退出到桌面">
+            <svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l4 4-4 4M3 12h11"/></svg>
+          </button>
+        </div>
+
+        <!-- Option B: Steam Title Screen Overlay -->
+        <section class="title-screen" id="title-screen" hidden aria-label="游戏标题画面">
+          <div class="title-scrim"></div>
+          <div class="title-column">
+            <div class="title-eyebrow">ASHEN LABYRINTH</div>
+            <h1 class="title-wordmark">Loop Maze</h1>
+            <div class="title-rule"></div>
+            <p class="title-sub">门外尚且安宁，门内自有代价</p>
+            <nav class="title-menu" aria-label="主菜单">
+              <button class="title-item primary" data-title-action="continue">
+                <span class="title-item-main">继续探索</span>
+                <span class="title-item-meta">魔术师 · 第 4 日 · 营地整备</span>
+              </button>
+              <button class="title-item" data-title-action="new">
+                <span class="title-item-main">新的旅程</span>
+              </button>
+              <button class="title-item" data-title-action="settings">
+                <span class="title-item-main">选项设置</span>
+              </button>
+              <button class="title-item quiet" data-title-action="quit">
+                <span class="title-item-main">退出到桌面</span>
+              </button>
+            </nav>
+          </div>
+          <div class="title-footer">
+            <span class="key-hints"><kbd>↑</kbd><kbd>↓</kbd> 选择　<kbd>Enter</kbd> 确认</span>
+            <span class="build-tag">Loop Maze · STEAM PREVIEW</span>
+          </div>
+        </section>
+
+        <!-- Interactive Camp Hotspots Layer (Options A, B-Camp, C) -->
+        <div class="hotspots" id="hotspots"></div>
+
+        <!-- 04A Obsidian Hover Card (Zero decorative diamonds) -->
+        <aside class="station-card" id="station-card" hidden aria-live="polite">
+          <div class="card-head">
+            <span class="card-kicker" id="card-kicker">营地入口</span>
+            <kbd class="card-key" id="card-key">1</kbd>
+          </div>
+          <h2 class="card-title" id="card-title">进入迷宫</h2>
+          <div class="card-rule"></div>
+          <p class="card-desc" id="card-desc">择定职业与入场档位，踏入星辉高台。</p>
+          <div class="card-foot">
+            <span class="card-action" id="card-action">点击前往</span>
+            <span class="card-arrow" aria-hidden="true">→</span>
+          </div>
+        </aside>
+
+        <!-- Option C: Restrained Bottom PC Dock (bidirectional highlight with real scene props) -->
+        <nav class="c-dock" id="c-dock" hidden aria-label="营地快捷导航">
+          <div class="c-dock-group">
+            <button class="dock-btn" data-station="skills"><kbd>1</kbd><span>技能树</span></button>
+            <button class="dock-btn" data-station="journal"><kbd>2</kbd><span>日志</span></button>
+            <button class="dock-btn" data-station="keeper"><kbd>3</kbd><span>遗物商店</span></button>
+            <button class="dock-btn" data-station="warehouse"><kbd>4</kbd><span>仓库</span></button>
+          </div>
+          <span class="dock-sep"></span>
+          <button class="dock-btn dock-enter" data-station="gate"><kbd>Enter</kbd><span>进入迷宫</span></button>
+        </nav>
+
+        <!-- Option A / B-Camp: Quiet PC key hint strip -->
+        <div class="pc-hints" id="pc-hints" hidden>
+          <span><kbd>Tab</kbd> 切换站点</span>
+          <span><kbd>1</kbd>–<kbd>4</kbd> 整备入口</span>
+          <span><kbd>Enter</kbd> 进入迷宫</span>
+          <span><kbd>Esc</kbd> 系统</span>
+        </div>
+
+        <!-- Preview Toast / Simulated Transition Feedback -->
+        <div class="preview-toast" id="preview-toast" hidden role="status"></div>
+      </div>
+
+      <!-- Baseline 00 note badge -->
+      <div class="baseline-badge" id="baseline-badge" hidden>00 当前实机截图对照（原始 1670×942 底图与现役界面）</div>
+    </div>
+  </main>
+
+  <footer class="notes-bar">
+    <div class="note-body" id="note-body"></div>
+    <div class="note-keys">← → 切方案 · H 纯画稿 · G 灰度明度 · 仅作视觉评审，不改动项目正式资产</div>
+  </footer>
+</div>
+<script>
+(() => {
+  const viewport = document.getElementById('viewport');
+  const scenePlane = document.getElementById('scene-plane');
+  const sceneImg = document.getElementById('scene-img');
+  const sceneImgNext = document.getElementById('scene-img-next');
+  const canvas = document.getElementById('fx-canvas');
+  const ctx = canvas.getContext('2d');
+  const hotspotsEl = document.getElementById('hotspots');
+  const cardEl = document.getElementById('station-card');
+  const titleScreen = document.getElementById('title-screen');
+  const cDock = document.getElementById('c-dock');
+  const pcHints = document.getElementById('pc-hints');
+  const pcCorner = document.getElementById('pc-corner');
+  const toastEl = document.getElementById('preview-toast');
+  const baselineBadge = document.getElementById('baseline-badge');
+  const noteBody = document.getElementById('note-body');
+
+  const splitLayer = document.getElementById('split-layer');
+  const splitHandle = document.getElementById('split-handle');
+  const splitImg = document.getElementById('split-img');
+
+  const btnSplit = document.getElementById('btn-split');
+  const btnLabelStyle = document.getElementById('btn-labelstyle');
+  const btnBaseLight = document.getElementById('btn-base-light');
+  const btnBTitle = document.getElementById('btn-b-title');
+  const btnClean = document.getElementById('btn-clean');
+  const btnGray = document.getElementById('btn-gray');
+  const btnMotion = document.getElementById('btn-motion');
+  const uiToTitle = document.getElementById('ui-to-title');
+  const uiAudio = document.getElementById('ui-audio');
+
+  // Strictly respects art-bible.md: home screen guides to sub-screens without exposing item prices/skills/prereqs.
+  const STATIONS = {
+    skills: {
+      key: '1',
+      kicker: '门外石碑',
+      title: '技能树',
+      desc: '刻满光纹的方尖碑记着跨越此行的常驻技艺，返营后可随时研习。',
+      action: '打开技能碑',
+      isGate: false,
+    },
+    journal: {
+      key: '2',
+      kicker: '整备纪要',
+      title: '日志',
+      desc: '翻阅当前探索目标与同行记录，理清这一趟的去向与退路。',
+      action: '翻开日志',
+      isGate: false,
+    },
+    keeper: {
+      key: '3',
+      kicker: '守门人行商',
+      title: '遗物商店',
+      desc: '以物资换取随行遗物。购入后存入仓库，进门前可携一件同行。',
+      action: '前往交易',
+      isGate: false,
+    },
+    warehouse: {
+      key: '4',
+      kicker: '行囊整备',
+      title: '仓库',
+      desc: '收纳从迷宫带回的物资与随行遗物，也可在此将物资卡折换为物资点。',
+      action: '整理仓库',
+      isGate: false,
+    },
+    gate: {
+      key: 'Enter',
+      kicker: '星辉高台入口',
+      title: '进入迷宫',
+      desc: '择定出战职业、投入档位与随行遗物，穿过月轮圆拱踏入未知。',
+      action: '选择职业并启程',
+      isGate: true,
+    },
+  };
+
+  const ART_BASE = decodeURIComponent(location.pathname).replace(/\\/g, '/').includes('/docs/designs/ui/')
+    ? '../../../../output/designs/ui/camp-steam-upgrade/'
+    : '';
+  const art = (rel) => ART_BASE + rel;
+
+  // Measured pixel-aligned coordinates (%) on option-a-camp.jpg and option-c-alcove.jpg (1344x756)
+  const LAYOUTS = {
+    A: {
+      image: art('art/option-a-camp.jpg'),
+      arch: { x: 0.758, y: 0.425, rx: 0.055, ry: 0.14 },
+      obelisk: { x: 0.278, y: 0.455, rx: 0.036, ry: 0.17 },
+      seal: { x: 0.758, y: 0.105 },
+      spots: {
+        skills:    { x: 21.5, y: 19.0, w: 11.5, h: 52.0, bx: 27.8, by: 45.5, lx: 27.8, ly: 15.0, card: { x: 35.2, y: 24.0 } },
+        journal:   { x:  4.5, y: 56.0, w: 20.0, h: 21.0, bx: 17.8, by: 71.0, lx: 15.0, ly: 53.0, card: { x: 26.8, y: 50.0 } },
+        keeper:    { x: 17.5, y: 77.0, w: 14.0, h: 18.0, bx: 24.4, by: 84.5, lx: 24.4, ly: 73.0, card: { x: 33.5, y: 63.0 } },
+        warehouse: { x: 35.8, y: 71.5, w: 17.5, h: 20.0, bx: 41.2, by: 81.2, lx: 43.8, ly: 67.0, card: { x: 55.2, y: 61.0 } },
+        gate:      { x: 63.5, y: 14.0, w: 24.0, h: 39.0, bx: 75.8, by: 37.5, lx: 75.8, ly: 35.0, card: { x: 40.5, y: 21.0 } },
+      },
+    },
+    C: {
+      image: art('art/option-c-alcove.jpg'),
+      arch: { x: 0.735, y: 0.395, rx: 0.068, ry: 0.145 },
+      obelisk: { x: 0.296, y: 0.415, rx: 0.036, ry: 0.16 },
+      seal: { x: 0.728, y: 0.088 },
+      spots: {
+        skills:    { x: 23.5, y: 18.0, w: 11.0, h: 45.5, bx: 29.6, by: 41.5, lx: 29.6, ly: 14.5, card: { x: 36.8, y: 20.0 } },
+        journal:   { x: 13.0, y: 63.5, w: 30.0, h: 28.5, bx: 32.8, by: 79.5, lx: 29.5, ly: 62.5, card: { x: 45.8, y: 54.0 } },
+        keeper:    { x: 39.0, y: 44.5, w: 17.5, h: 31.0, bx: 47.5, by: 57.0, lx: 47.5, ly: 41.5, card: { x: 58.2, y: 45.0 } },
+        warehouse: { x: 75.0, y: 64.0, w: 22.5, h: 29.5, bx: 80.8, by: 78.5, lx: 85.5, ly: 60.5, card: { x: 52.0, y: 56.0 } },
+        gate:      { x: 60.5, y: 10.5, w: 25.5, h: 41.0, bx: 73.6, by: 36.5, lx: 73.6, ly: 34.0, card: { x: 37.5, y: 19.0 } },
+      },
+    },
+  };
+
+  const NOTES = {
+    '00': '<strong>00 当前实机基准</strong>1670×942 亮白昼底图 + 均匀黑描边石块 + 独立抠图道具叠假阴影 + 浮空系统字标与装饰菱形。',
+    'A':  '<strong>方案 A · 原构图电影级重制</strong>保留原有动线，统一重绘为对齐 M3/林间的云隙暮岚厚涂光影，消除贴纸感与装饰菱形，改为微视差 + 04A 悬停浮卡；可点「对比 00」拖动直比。',
+    'B-title': '<strong>方案 B · Steam 独立标题屏</strong>广角星夜远景，左侧留出深邃呼吸空间承托主标题与 PC 菜单。点击「继续探索」体验镜头平滑推入营地。',
+    'B-camp':  '<strong>方案 B · 营地整备态</strong>由标题屏无缝推进进入营地，右上保留「标题」快速折返，既有 Steam 首屏仪式感，又不干扰营地整备专注度。',
+    'C':  '<strong>方案 C · 石廊前厅重构机位</strong>跳出平铺摊位感：前景暗石拱框压角，日志、天平与木箱近景触手可及，远处双拱分框方尖碑与星门；实景物件与底部 PC 索引条双向联动。',
+  };
+
+  const state = {
+    mode: 'A',          // '00' | 'A' | 'B' | 'C'
+    bPhase: 'title',    // 'title' | 'camp'
+    baseNight: false,
+    split: false,
+    splitPct: 50,
+    showLabels: false,
+    pureArt: false,
+    grayscale: false,
+    motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    focus: null,        // station id
+    muted: false,
+    zooming: false,
+  };
+
+  const order = ['00', 'A', 'B', 'C'];
+  const stationOrder = ['skills', 'journal', 'keeper', 'warehouse', 'gate'];
+  let toastTimer = 0;
+
+  function toast(text) {
+    clearTimeout(toastTimer);
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200);
+  }
+
+  function activeLayoutKey() {
+    if (state.mode === 'A') return 'A';
+    if (state.mode === 'B' && state.bPhase === 'camp') return 'A';
+    if (state.mode === 'C') return 'C';
+    return null;
+  }
+
+  function rebuildHotspots() {
+    hotspotsEl.innerHTML = '';
+    const key = activeLayoutKey();
+    if (!key) return;
+    const layout = LAYOUTS[key];
+    for (const id of stationOrder) {
+      const sp = layout.spots[id];
+      const info = STATIONS[id];
+      const btn = document.createElement('button');
+      btn.className = 'hotspot' + (info.isGate ? ' is-gate' : '');
+      btn.dataset.station = id;
+      btn.setAttribute('aria-label', info.title);
+      btn.style.left = sp.x + '%';
+      btn.style.top = sp.y + '%';
+      btn.style.width = sp.w + '%';
+      btn.style.height = sp.h + '%';
+
+      const beacon = document.createElement('span');
+      beacon.className = 'beacon';
+      beacon.style.left = ((sp.bx - sp.x) / sp.w * 100) + '%';
+      beacon.style.top = ((sp.by - sp.y) / sp.h * 100) + '%';
+      beacon.innerHTML = '<span class="beacon-ring"></span><span class="beacon-core"></span>';
+      btn.append(beacon);
+
+      const tag = document.createElement('span');
+      tag.className = 'quiet-tag';
+      tag.style.left = ((sp.lx - sp.x) / sp.w * 100) + '%';
+      tag.style.top = ((sp.ly - sp.y) / sp.h * 100) + '%';
+      tag.textContent = info.title;
+      btn.append(tag);
+
+      btn.addEventListener('mouseenter', () => setFocus(id));
+      btn.addEventListener('focus', () => setFocus(id));
+      btn.addEventListener('mouseleave', () => { if (state.focus === id) setFocus(null); });
+      btn.addEventListener('blur', () => { if (state.focus === id) setFocus(null); });
+      btn.addEventListener('click', () => triggerStation(id));
+      hotspotsEl.append(btn);
+    }
+  }
+
+  function setFocus(id) {
+    state.focus = id;
+    const key = activeLayoutKey();
+    viewport.classList.toggle('has-focus', Boolean(id && key));
+    viewport.classList.toggle('focus-gate', id === 'gate');
+
+    for (const el of hotspotsEl.querySelectorAll('.hotspot')) {
+      el.classList.toggle('active', el.dataset.station === id);
+    }
+    for (const el of cDock.querySelectorAll('.dock-btn')) {
+      el.classList.toggle('active', el.dataset.station === id);
+    }
+
+    if (!id || !key || state.pureArt || state.split) {
+      cardEl.hidden = true;
+      return;
+    }
+    const sp = LAYOUTS[key].spots[id];
+    const info = STATIONS[id];
+    viewport.style.setProperty('--sx', sp.bx + '%');
+    viewport.style.setProperty('--sy', sp.by + '%');
+
+    document.getElementById('card-kicker').textContent = info.kicker;
+    document.getElementById('card-key').textContent = info.key;
+    document.getElementById('card-title').textContent = info.title;
+    document.getElementById('card-desc').textContent = info.desc;
+    document.getElementById('card-action').textContent = info.action;
+
+    cardEl.style.left = sp.card.x + '%';
+    cardEl.style.top = sp.card.y + '%';
+    cardEl.hidden = false;
+  }
+
+  function triggerStation(id) {
+    const info = STATIONS[id];
+    if (!info) return;
+    if (id === 'gate') {
+      toast('预览动作：进入「职业画册 · 选择魔术师 / 战士」');
+    } else {
+      toast(`预览动作：打开「${info.title}」内页（评审模式不改存档）`);
+    }
+  }
+
+  function enterCampFromTitle() {
+    if (state.mode !== 'B' || state.bPhase !== 'title' || state.zooming) return;
+    state.zooming = true;
+    titleScreen.classList.add('leaving');
+    viewport.classList.add('zooming');
+    sceneImgNext.src = LAYOUTS.A.image;
+
+    setTimeout(() => {
+      sceneImgNext.style.opacity = '1';
+    }, 280);
+
+    setTimeout(() => {
+      state.bPhase = 'camp';
+      state.zooming = false;
+      titleScreen.classList.remove('leaving');
+      viewport.classList.remove('zooming');
+      sceneImg.src = LAYOUTS.A.image;
+      sceneImgNext.style.opacity = '0';
+      applyUI();
+      toast('已从标题画面推进至门外营地 · 右上「标题」可随时返回');
+    }, 860);
+  }
+
+  function returnToTitle() {
+    if (state.mode !== 'B' || state.zooming) return;
+    state.bPhase = 'title';
+    setFocus(null);
+    applyUI();
+  }
+
+  function applyUI() {
+    viewport.classList.remove('mode-00', 'mode-A', 'mode-B', 'mode-C');
+    viewport.classList.add('mode-' + state.mode);
+    viewport.classList.toggle('show-labels', state.showLabels);
+    viewport.classList.toggle('pure-art', state.pureArt);
+    viewport.classList.toggle('grayscale', state.grayscale);
+
+    // Update top tabs
+    for (const btn of document.querySelectorAll('.tabs button')) {
+      btn.setAttribute('aria-selected', String(btn.dataset.mode === state.mode));
+    }
+
+    // Mode-specific controls
+    const is00 = state.mode === '00';
+    const isA = state.mode === 'A';
+    const isBTitle = state.mode === 'B' && state.bPhase === 'title';
+    const isBCamp = state.mode === 'B' && state.bPhase === 'camp';
+    const isC = state.mode === 'C';
+
+    if (!isA) state.split = false;
+
+    btnSplit.hidden = !isA;
+    btnSplit.setAttribute('aria-pressed', String(state.split));
+    btnLabelStyle.hidden = is00 || isBTitle;
+    btnLabelStyle.setAttribute('aria-pressed', String(state.showLabels));
+    btnBaseLight.hidden = !is00;
+    btnBaseLight.setAttribute('aria-pressed', String(state.baseNight));
+    btnBaseLight.textContent = state.baseNight ? '切白昼' : '切星夜';
+    btnBTitle.hidden = !isBCamp;
+    btnClean.setAttribute('aria-pressed', String(state.pureArt));
+    btnGray.setAttribute('aria-pressed', String(state.grayscale));
+    btnMotion.setAttribute('aria-pressed', String(state.motion));
+
+    splitLayer.hidden = !(isA && state.split);
+    if (!splitLayer.hidden) {
+      splitImg.src = art(state.baseNight ? 'art/baseline-night.png' : 'art/baseline-day.png');
+      splitLayer.style.setProperty('--split', state.splitPct + '%');
+      splitHandle.setAttribute('aria-valuenow', String(Math.round(state.splitPct)));
+    }
+
+    // Scene image
+    if (is00) {
+      sceneImg.src = art(state.baseNight ? 'art/baseline-night.png' : 'art/baseline-day.png');
+    } else if (isBTitle) {
+      sceneImg.src = art('art/option-b-title.jpg');
+    } else if (isC) {
+      sceneImg.src = LAYOUTS.C.image;
+    } else {
+      sceneImg.src = LAYOUTS.A.image;
+    }
+
+    titleScreen.hidden = !isBTitle;
+    cDock.hidden = !isC;
+    hotspotsEl.hidden = is00 || isBTitle || state.split;
+    pcHints.hidden = !(isA || isBCamp) || state.split;
+    pcCorner.hidden = is00 || isBTitle || state.split;
+    uiToTitle.hidden = !isBCamp;
+    baselineBadge.hidden = !is00;
+
+    if (is00) {
+      baselineBadge.textContent = state.baseNight
+        ? '00 当前实机对照（星夜版 · 现役 1672×941 底图与浮空字标）'
+        : '00 当前实机对照（默认白昼 · 现役 1670×942 底图与浮空字标）';
+    }
+
+    const noteKey = state.mode === 'B' ? (isBTitle ? 'B-title' : 'B-camp') : state.mode;
+    noteBody.innerHTML = NOTES[noteKey];
+
+    rebuildHotspots();
+    if (is00 || isBTitle || state.split) setFocus(null);
+  }
+
+  // Event wiring
+  for (const btn of document.querySelectorAll('.tabs button')) {
+    btn.addEventListener('click', () => {
+      clearTimeout(toastTimer);
+      toastEl.hidden = true;
+      state.mode = btn.dataset.mode;
+      if (state.mode === 'B') state.bPhase = 'title';
+      setFocus(null);
+      applyUI();
+    });
+  }
+
+  btnSplit.addEventListener('click', () => {
+    state.split = !state.split;
+    if (state.split) setFocus(null);
+    applyUI();
+  });
+  btnLabelStyle.addEventListener('click', () => { state.showLabels = !state.showLabels; applyUI(); });
+  btnBaseLight.addEventListener('click', () => { state.baseNight = !state.baseNight; applyUI(); });
+  btnBTitle.addEventListener('click', returnToTitle);
+  uiToTitle.addEventListener('click', returnToTitle);
+  btnClean.addEventListener('click', () => { state.pureArt = !state.pureArt; if (state.pureArt) setFocus(null); applyUI(); });
+  btnGray.addEventListener('click', () => { state.grayscale = !state.grayscale; applyUI(); });
+  btnMotion.addEventListener('click', () => {
+    state.motion = !state.motion;
+    if (!state.motion) {
+      scenePlane.style.setProperty('--px', '0px');
+      scenePlane.style.setProperty('--py', '0px');
+    }
+    applyUI();
+  });
+
+  uiAudio.addEventListener('click', () => {
+    state.muted = !state.muted;
+    uiAudio.classList.toggle('muted', state.muted);
+    toast(state.muted ? '评审提示：声音已静音' : '评审提示：声音已开启');
+  });
+  document.getElementById('ui-settings').addEventListener('click', () => toast('评审动作：打开 PC 系统设置（分辨率 / 全屏 / 手柄 / 音量）'));
+  document.getElementById('ui-quit').addEventListener('click', () => toast('评审动作：弹出退出到桌面确认'));
+
+  // Title screen actions
+  for (const btn of titleScreen.querySelectorAll('[data-title-action]')) {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.titleAction;
+      if (act === 'continue') enterCampFromTitle();
+      else if (act === 'new') toast('预览动作：选择存档槽并开启新的旅程');
+      else if (act === 'settings') toast('预览动作：打开 Steam PC 画面与声音设置');
+      else if (act === 'quit') toast('预览动作：退出游戏并返回桌面');
+    });
+  }
+
+  // Option C dock bidirectional binding
+  for (const btn of cDock.querySelectorAll('.dock-btn')) {
+    const id = btn.dataset.station;
+    btn.addEventListener('mouseenter', () => setFocus(id));
+    btn.addEventListener('focus', () => setFocus(id));
+    btn.addEventListener('mouseleave', () => { if (state.focus === id) setFocus(null); });
+    btn.addEventListener('click', () => triggerStation(id));
+  }
+
+  // Split drag interaction
+  let dragging = false;
+  function updateSplit(clientX) {
+    const rect = viewport.getBoundingClientRect();
+    const pct = Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100));
+    state.splitPct = pct;
+    splitLayer.style.setProperty('--split', pct + '%');
+    splitHandle.setAttribute('aria-valuenow', String(Math.round(pct)));
+  }
+  splitHandle.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    splitHandle.setPointerCapture(e.pointerId);
+    updateSplit(e.clientX);
+  });
+  splitHandle.addEventListener('pointermove', (e) => { if (dragging) updateSplit(e.clientX); });
+  splitHandle.addEventListener('pointerup', () => { dragging = false; });
+  splitHandle.addEventListener('pointercancel', () => { dragging = false; });
+
+  // Keyboard controls
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (document.activeElement === splitHandle) {
+        state.splitPct = Math.max(5, Math.min(95, state.splitPct + (e.key === 'ArrowRight' ? 4 : -4)));
+        splitLayer.style.setProperty('--split', state.splitPct + '%');
+        return;
+      }
+      const idx = order.indexOf(state.mode);
+      const next = (idx + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length;
+      clearTimeout(toastTimer);
+      toastEl.hidden = true;
+      state.mode = order[next];
+      if (state.mode === 'B') state.bPhase = 'title';
+      setFocus(null);
+      applyUI();
+    } else if (e.key === 'h' || e.key === 'H') {
+      state.pureArt = !state.pureArt;
+      if (state.pureArt) setFocus(null);
+      applyUI();
+    } else if (e.key === 'g' || e.key === 'G') {
+      state.grayscale = !state.grayscale;
+      applyUI();
+    } else if (e.key === 'Escape') {
+      if (state.focus) setFocus(null);
+      else if (state.mode === 'B' && state.bPhase === 'camp') returnToTitle();
+    } else if (e.key === 'Tab' && activeLayoutKey() && !state.pureArt && !state.split) {
+      e.preventDefault();
+      const idx = state.focus ? stationOrder.indexOf(state.focus) : -1;
+      setFocus(stationOrder[(idx + 1) % stationOrder.length]);
+    } else if (['1', '2', '3', '4'].includes(e.key) && activeLayoutKey() && !state.pureArt && !state.split) {
+      setFocus(stationOrder[Number(e.key) - 1]);
+    } else if (e.key === 'Enter') {
+      if (state.mode === 'B' && state.bPhase === 'title') enterCampFromTitle();
+      else if (activeLayoutKey() && !state.pureArt && !state.split) triggerStation(state.focus || 'gate');
+    }
+  });
+
+  // Gentle mouse-driven 2.5D parallax
+  let targetX = 0, targetY = 0, curX = 0, curY = 0;
+  viewport.addEventListener('pointermove', (e) => {
+    if (!state.motion || state.mode === '00' || state.split) return;
+    const r = viewport.getBoundingClientRect();
+    targetX = ((e.clientX - r.left) / r.width - 0.5) * -14;
+    targetY = ((e.clientY - r.top) / r.height - 0.5) * -9;
+  });
+  viewport.addEventListener('pointerleave', () => { targetX = 0; targetY = 0; });
+
+  // Soft painterly atmospheric motes & mist (zero cartoon vector grass/birds)
+  const motes = Array.from({ length: 42 }, (_, i) => ({
+    seed: i * 1.6180339,
+    speed: 0.08 + (i % 7) * 0.018,
+    radius: 1.1 + (i % 4) * 0.65,
+    kind: i < 16 ? 'arch' : i < 30 ? 'obelisk' : 'air',
+  }));
+
+  function resizeCanvas() {
+    const r = scenePlane.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(r.width * dpr));
+    const h = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const t = now / 1000;
+
+    if (state.motion && state.mode !== '00' && !state.split) {
+      const k = 1 - Math.exp(-dt * 5.2);
+      curX += (targetX - curX) * k;
+      curY += (targetY - curY) * k;
+      scenePlane.style.setProperty('--px', curX.toFixed(2) + 'px');
+      scenePlane.style.setProperty('--py', curY.toFixed(2) + 'px');
+    }
+
+    resizeCanvas();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (state.motion && state.mode !== '00' && !state.split) {
+      const W = canvas.width, H = canvas.height;
+      const isTitle = state.mode === 'B' && state.bPhase === 'title';
+      const layout = isTitle
+        ? { arch: { x: 0.742, y: 0.505, rx: 0.048, ry: 0.11 }, obelisk: { x: 0.436, y: 0.60, rx: 0.022, ry: 0.09 }, seal: { x: 0.733, y: 0.205 } }
+        : LAYOUTS[activeLayoutKey() || 'A'];
+
+      // Breathing glow at moon seal & obelisk
+      const pulse = 0.5 + 0.5 * Math.sin(t * 1.15);
+      const drawBloom = (cx, cy, rad, r, g, b, a) => {
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+        grad.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+        grad.addColorStop(0.45, `rgba(${r},${g},${b},${a * 0.38})`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const gateBoost = state.focus === 'gate' ? 1.55 : 1;
+      const obeliskBoost = state.focus === 'skills' ? 1.5 : 1;
+
+      drawBloom(layout.arch.x * W, layout.arch.y * H, W * 0.085, 118, 186, 255, (0.14 + 0.06 * pulse) * gateBoost);
+      drawBloom(layout.obelisk.x * W, layout.obelisk.y * H, W * 0.075, 255, 198, 112, (0.11 + 0.05 * Math.sin(t * 0.88 + 1.2)) * obeliskBoost);
+      drawBloom(layout.seal.x * W, layout.seal.y * H, W * 0.026, 245, 214, 146, (0.12 + 0.08 * pulse) * gateBoost);
+
+      // Slow curling mist plumes near archway threshold
+      for (let i = 0; i < 3; i++) {
+        const phase = (t * 0.065 + i * 0.33) % 1;
+        const alpha = Math.sin(phase * Math.PI) * 0.095 * gateBoost;
+        const mx = (layout.arch.x - 0.02 + phase * 0.05 + Math.sin(t * 0.4 + i) * 0.01) * W;
+        const my = (layout.arch.y + 0.04 - phase * 0.035) * H;
+        drawBloom(mx, my, W * (0.06 + phase * 0.035), 146, 202, 245, alpha);
+      }
+
+      // Delicate drifting luminous motes
+      for (const m of motes) {
+        const age = (t * m.speed + m.seed) % 1;
+        const fade = Math.sin(age * Math.PI);
+        if (fade < 0.06) continue;
+        let x, y, col;
+        if (m.kind === 'arch') {
+          x = (layout.arch.x + Math.sin(m.seed * 7.3 + t * 0.55) * layout.arch.rx) * W;
+          y = (layout.arch.y + layout.arch.ry * 0.5 - age * layout.arch.ry * 1.45) * H;
+          col = `rgba(176, 222, 255, ${(fade * 0.58 * gateBoost).toFixed(3)})`;
+        } else if (m.kind === 'obelisk') {
+          x = (layout.obelisk.x + Math.sin(m.seed * 11.1 + t * 0.45) * layout.obelisk.rx) * W;
+          y = (layout.obelisk.y + layout.obelisk.ry * 0.6 - age * layout.obelisk.ry * 1.4) * H;
+          col = `rgba(255, 222, 152, ${(fade * 0.56 * obeliskBoost).toFixed(3)})`;
+        } else {
+          x = ((m.seed * 0.37 + t * 0.008) % 1) * W;
+          y = ((m.seed * 0.61 + Math.sin(t * 0.35 + m.seed) * 0.025) % 1) * H;
+          col = isTitle
+            ? `rgba(216, 232, 255, ${(fade * 0.32).toFixed(3)})`
+            : `rgba(244, 232, 202, ${(fade * 0.24).toFixed(3)})`;
+        }
+        const rad = m.radius * (W / 1344);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  applyUI();
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>

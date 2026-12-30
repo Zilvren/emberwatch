@@ -8,11 +8,11 @@ import {
     Label,
     Node,
     Prefab,
+    Sprite,
     UITransform,
 } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { suitCard } from '../../core/content/SuitCards';
-import { InventoryGrid } from '../cards/InventoryGrid';
+import { CardPageLayer } from '../cards/CardBrowserPage';
 import { SelectableCard } from '../cards/SelectableCard';
 import { applySerifFont } from '../cards/CardFaceAssets';
 import { PaperPanel } from '../primitives/PaperPanel';
@@ -53,11 +53,12 @@ export class CampfirePanel {
     private readonly labels = new Map<string, Label>();
     private readonly cards: SelectableCard[] = [];
     private readonly template: Node;
-    private cardPrefab?: Prefab;
+    private scrollDeck?: CardPageLayer;
     private covered: Node[] = [];
 
     constructor(
         private readonly controls: Node,
+        private readonly cardPrefab: Prefab,
         act: (id: string, payload: string) => void
     ) {
         this.template = controls.getChildByName('rest-done')!;
@@ -83,31 +84,49 @@ export class CampfirePanel {
     }
 
     hide(): void {
+        this.scrollDeck?.dispose();
+        this.scrollDeck = undefined;
         this.root.active = false;
         for (const node of this.covered) node.active = true;
         this.covered = [];
     }
 
-    show(
-        g: GameReadModel,
-        options: CampfireOptions,
-        mode: CampfirePage,
-        selected: string,
-        page: number
-    ): number {
+    show(g: GameReadModel, options: CampfireOptions, mode: CampfirePage, selected: string): void {
         const { width, height } = this.controls.getComponent(UITransform)!;
-        const layout = campfireLayout(width, height, options.deck.length, page);
+        const layout = campfireLayout(width, height, options.deck.length, 0);
         if (!this.root.active) {
             this.covered = this.controls.children.filter(
                 (node) => node !== this.root && node.active
             );
             for (const node of this.covered) node.active = false;
         }
+        this.root.active = true;
+        place(this.root, 0, 0, width, height);
+        if (mode === 'deck') {
+            this.shade.clear();
+            this.scrollDeck ??= new CardPageLayer(
+                this.root,
+                g,
+                this.cardPrefab,
+                this.controls.parent?.getChildByName('Painting')?.getComponent(Sprite)?.spriteFrame
+            );
+            this.scrollDeck.show({
+                key: 'campfire',
+                title: say('deckTitle'),
+                backAction: 'campfire-cancel',
+                items: options.deck.map((card) => ({
+                    kind: card.kind,
+                    action: 'campfire-card',
+                    payload: card.id,
+                })),
+            });
+            return;
+        }
+        this.scrollDeck?.hide();
         for (const node of this.sheet.children) node.active = false;
         const heal = mode === 'heal';
         const w = heal ? Math.min(600, layout.w) : layout.w;
         const h = heal ? 330 : layout.h;
-        place(this.root, 0, 0, width, height);
         place(this.sheet, 0, -22, w, h);
         this.shade.clear();
         this.shade.fillColor = inkColor(pigment.CampfirePanel.veil);
@@ -117,11 +136,9 @@ export class CampfirePanel {
             this.showHeal(g, options.heal);
         } else {
             this.button('cancel', '取消', w / 2 - 86, h / 2 - 45, 'quiet', 124);
-            if (mode === 'deck') this.showDeck(g, options, layout);
-            else this.showUpgrade(g, selected, layout);
+            this.showUpgrade(g, selected, layout);
         }
         this.root.active = true;
-        return layout.current;
     }
 
     private showHeal(g: GameReadModel, amount: number): void {
@@ -163,38 +180,6 @@ export class CampfirePanel {
             115,
             -108,
             'primary'
-        );
-    }
-
-    private showDeck(g: GameReadModel, options: CampfireOptions, l: Layout): void {
-        this.label('Title', say('deckTitle'), 0, l.h / 2 - 46, l.w - 320, 48, 33, gold);
-        this.label('Policy', say('deckHint'), 0, l.h / 2 - 93, l.w - 72, 34, 20, muted);
-        options.deck.slice(l.offset, l.offset + l.columns).forEach((card, i) => {
-            const x = l.cardX(i);
-            this.face(i, g, card.kind, x, l.cardY, l.cardScale, card.id);
-            const spec = suitCard(card.kind);
-            this.label(
-                'Badge' + i,
-                spec ? campfireCardName(spec) : g.content.cards[card.kind].name,
-                x,
-                l.cardY - 173 * l.cardScale - 27,
-                226 * l.cardScale,
-                33,
-                20,
-                spec?.upgraded ? gold : ink
-            );
-        });
-        const gap = Math.min(l.w / 3.2, 224);
-        this.button('previous', '上一页', -gap, l.footerY, 'secondary', 146, l.current > 0);
-        this.button('next', '下一页', gap, l.footerY, 'secondary', 146, l.current + 1 < l.pages);
-        this.label(
-            'Page',
-            l.current + 1 + ' / ' + l.pages + '  ·  ' + options.deck.length + ' 张',
-            0,
-            l.footerY,
-            gap * 2 - 160,
-            45,
-            21
         );
     }
 
@@ -263,9 +248,6 @@ export class CampfirePanel {
     ): void {
         let card = this.cards[index];
         if (!card) {
-            this.cardPrefab ??=
-                this.controls.scene?.getComponentInChildren(InventoryGrid)?.cardPrefab ?? undefined;
-            if (!this.cardPrefab) throw new Error('营火缺少背包卡牌模板');
             const node = instantiate(this.cardPrefab);
             node.name = 'CampfireCard' + index;
             node.parent = this.sheet;

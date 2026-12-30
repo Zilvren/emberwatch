@@ -1,23 +1,13 @@
-import type traits from '../../../config/gameplay/suit-traits.json';
+import type { CycleStep, EncounterBook, MonsterId, MonsterTurn, SuitAttack } from './EncounterTypes';
+import {
+    SIGN_ORDERS,
+    advanceMonsterActionPlan,
+    bossPhase,
+    plannedMonsterAction,
+    remainingBones,
+} from './EncounterOrders';
 
-export type EncounterBook = typeof traits;
-export type MonsterId = keyof EncounterBook['traits'];
-export type CycleStep = number | readonly number[];
-export interface SuitAttack {
-    readonly damage: number;
-    readonly hits: number;
-}
-export interface MonsterTurn {
-    id: MonsterId;
-    round: number;
-    hp: number;
-    maxHp: number;
-    armor: number;
-    paired: boolean;
-    companionAlive: boolean;
-    spent: number;
-    relieved: boolean;
-}
+export type { CycleStep, EncounterBook, MonsterId, MonsterTurn, SuitAttack } from './EncounterTypes';
 
 /** The workshop and the runtime use the same limits for all mechanism values. */
 export function traitRange(id: string, key: string): { min: number; max: number; step: number } {
@@ -48,23 +38,25 @@ export function openingArmor(id: MonsterId, book: EncounterBook): number {
     return 0;
 }
 
-export function reliefFor(id: MonsterId, round: number, book: EncounterBook): number {
-    if (id === 'e01' && round % 4 === 2) return book.traits.e01.relief;
-    if (id === 'e04' && round % 4 === 3) return book.traits.e04.relief;
+export function reliefFor(
+    id: MonsterId,
+    round: number,
+    book: EncounterBook,
+    action = (round - 1) % 4
+): number {
+    if (id === 'e01' && action === 1) return book.traits.e01.relief;
+    if (id === 'e04' && action === 2) return book.traits.e04.relief;
     if (id === 'b12' && round % book.traits.b12.cuePeriod === 0) return book.traits.b12.relief;
     return 0;
 }
 
-const draws = [
-    [0, 1, 2],
-    [0, 2, 1],
-    [1, 2, 0],
-    [1, 0, 2],
-    [2, 0, 1],
-    [2, 1, 0],
-] as const;
 const band = (phase: number, a: number, b: number, c: number) =>
     phase === 1 ? a : phase === 2 ? b : c;
+
+function gateArmor(round: number, book: EncounterBook): number {
+    const { gate1, gate2, gate3 } = book.traits.b01;
+    return band(bossPhase(round, book.phaseTurns), gate1, gate2, gate3);
+}
 
 /** Shared with the workshop. The monster sees its own state, never the player's hand or resources. */
 export function projectMonsterTurn(
@@ -72,13 +64,23 @@ export function projectMonsterTurn(
     cycle: readonly CycleStep[],
     book: EncounterBook
 ) {
-    const { id, round, hp, maxHp, armor, paired, companionAlive, spent, relieved } = view;
+    const { id, round, hp, maxHp, armor, paired, companionAlive, spent, relieved, group, plan } =
+        view;
     const t = book.traits,
         step = (round - 1) % cycle.length,
         lap = Math.floor((round - 1) / cycle.length);
-    const phase = id[0] === 'b' ? Math.min(3, 1 + Math.floor((round - 1) / book.phaseTurns)) : 1;
-    const action = id === 'e14' ? draws[lap % draws.length][step] : step;
-    const base = cycleAttack(cycle[action]);
+    const phase = id[0] === 'b' ? bossPhase(round, book.phaseTurns) : 1;
+    const action = plan
+        ? plannedMonsterAction(view, step)
+        : id === 'e14'
+          ? SIGN_ORDERS[lap % SIGN_ORDERS.length][step]
+          : step;
+    const splitAxes = id === 'e15' && plan?.order[1] === 2;
+    const axe = splitAxes ? cycleAttack(cycle[0]) : undefined;
+    const base =
+        axe && (step === 0 || step === 2)
+            ? { damage: axe.damage, hits: step === 0 ? Math.ceil(axe.hits / 2) : Math.floor(axe.hits / 2) }
+            : cycleAttack(cycle[action]);
     const strikes: SuitAttack[] = [];
     let extra = 0,
         hits = 1,
@@ -89,37 +91,39 @@ export function projectMonsterTurn(
         exposed = false,
         knockdown = false;
     let counter = 0;
+    let pawn = false;
+    let gate: { capacity: number; damage: number } | undefined;
     switch (id) {
         case 's01':
             break;
         case 's02':
-            exposed = step === 1;
+            exposed = action === 1;
             break;
         case 's03':
-            if (step === 2) extra = t.s03.snap;
+            if (action === (plan && group !== 's03+s06' && lap % 2 ? 1 : 2))
+                extra = t.s03.snap;
             break;
         case 's04':
-            if (!step) nextArmor = !paired ? t.s04.cover : companionAlive ? t.s04.pairCover : 0;
+            if (action === 0) nextArmor = !paired ? t.s04.cover : companionAlive ? t.s04.pairCover : 0;
             break;
         case 's05':
-            if (step === 1) extra = t.s05.sand;
+            if (action === 1) extra = t.s05.sand;
             break;
         case 's06':
-            if (step === 1) {
-                exposed = true;
+            exposed = action === 1;
+            if (action === (plan?.alternate ? 2 : 1))
                 extra = !paired ? t.s06.tusk : companionAlive ? t.s06.pairTusk : 0;
-            }
             break;
         case 's07':
-            if (!step) nextArmor = t.s07.cover;
+            if (action === 0) nextArmor = t.s07.cover;
             break;
         case 's08':
-            if (!step) nextArmor = t.s08.cover;
-            exposed = step === 1;
+            if (action === 0) nextArmor = t.s08.cover;
+            exposed = action === 1;
             break;
         case 's09':
             extra = t.s09.echo;
-            hits = step;
+            hits = action;
             break;
         case 's10':
             nextArmor = Math.max(0, t.s10.shell - round * t.s10.leak);
@@ -134,55 +138,60 @@ export function projectMonsterTurn(
             bonus = Math.min(t.s12.squeeze, Math.floor((round - 1) / t.s12.interval));
             break;
         case 's13':
-            if (step === 1) nextArmor = t.s13.cover;
+            if (action === 1) nextArmor = t.s13.cover;
             break;
         case 's14':
-            if (step === 2) recoil = t.s14.recoil;
+            if (action === 2) recoil = t.s14.recoil;
             break;
         case 's15':
-            if (!step) recoil = t.s15.burn;
-            if (step === 2) extra = t.s15.ember;
+            if (action === 0) recoil = t.s15.burn;
+            if (action === (plan?.alternate ? 1 : 2)) extra = t.s15.ember;
             break;
         case 'e01':
-            exposed = step === 1;
+            exposed = action === 1;
             break;
-        case 'e02':
-            if (step === 2) {
+        case 'e02': {
+            const split = !!plan && lap % 2 === 1;
+            if (split && action === 1) extra = t.e02.rune;
+            if (action === 2) {
                 extra = t.e02.rune;
-                hits = 2;
+                hits = split ? 1 : 2;
                 recoil = t.e02.backlash;
             }
             break;
+        }
         case 'e03':
-            if (!step) nextArmor = t.e03.shell;
-            if (step === 1 && !armor) recoil = t.e03.backlash;
+            if (action === 0) nextArmor = t.e03.shell;
+            if (action === 1 && !armor) recoil = t.e03.backlash;
             break;
         case 'e04':
-            exposed = step === 2;
+            exposed = action === 2;
             break;
         case 'e06':
-            if (!step) nextArmor = t.e06.cover;
-            if (step === 2) nextArmor = Math.ceil(t.e06.cover / 2);
+            if (action === 0) nextArmor = t.e06.cover;
+            if (action === 2) nextArmor = Math.ceil(t.e06.cover / 2);
             break;
         case 'e07': {
             const c = t.e07;
             counter = Math.min(c.heatCap, lap);
-            if (!step) nextArmor = Math.max(0, c.cover - counter * c.melt);
-            if (step === 2) {
+            if (action === 0) nextArmor = Math.max(0, c.cover - counter * c.melt);
+            if (action === 2) {
                 bonus = counter * c.heat;
                 recoil = c.backlash;
             }
             break;
         }
-        case 'e08':
-            if (step === 1 || step === 2) {
+        case 'e08': {
+            const split = Number(!!plan && lap % 2 === 1);
+            if (action === 1 || action === 2) {
                 extra = t.e08.chant;
-                hits = step === 1 ? 1 : t.e08.voices;
+                hits = action === 1 ? 1 + split : t.e08.voices - split;
             }
             break;
+        }
         case 'e11':
-            counter = Math.max(0, Math.ceil((hp * (t.e11.bones + 1)) / maxHp) - 1);
-            if (step === 2) {
+            counter = remainingBones(hp, maxHp, t.e11.bones);
+            if (action === 2) {
                 extra = t.e11.boneDamage;
                 hits = counter;
             }
@@ -190,42 +199,54 @@ export function projectMonsterTurn(
         case 'e14':
             if (action === 0) nextArmor = t.e14.cover;
             exposed = action === 2;
-            counter = draws[(lap + Number(step === 2)) % draws.length][(step + 1) % 3];
+            if (!plan)
+                counter = SIGN_ORDERS[(lap + Number(step === 2)) % SIGN_ORDERS.length][(step + 1) % 3];
             break;
         case 'e15':
-            exposed = step === 0;
+            exposed = step === (splitAxes ? 2 : 0);
+            if (splitAxes && step === 3) {
+                const catchAxe = cycleAttack(cycle[3]);
+                extra = catchAxe.damage;
+                hits = catchAxe.hits;
+            }
             break;
         case 'b01': {
-            const c = t.b01;
-            if (step === 1) nextArmor = band(phase, c.gate1, c.gate2, c.gate3);
-            if (step === 2) {
+            if (action === 1) nextArmor = gateArmor(round, book);
+            if (action === 2) {
+                // The gate may have been raised in the preceding phase.
+                const capacity = gateArmor(round - 1, book);
+                const remaining = Math.max(0, Math.min(armor, capacity));
+                extra = remaining ? Math.ceil((t.b01.rock * remaining) / capacity) : 0;
+                gate = { capacity, damage: extra };
                 exposed = true;
-                if (armor > 0) extra = c.rock;
             }
             break;
         }
         case 'b05': {
             const c = t.b05,
                 weight = band(phase, c.plate1, c.plate2, c.plate3);
-            if (step === 0) nextArmor = weight;
-            if (step === 1) nextArmor = Math.floor(weight / 2);
-            if (step === 2) {
+            if (action === 0) nextArmor = weight;
+            if (action === 1) nextArmor = Math.floor(weight / 2);
+            if (action === 2) {
                 bonus = band(phase, c.weight1, c.weight2, c.weight3);
                 recoil = c.backlash;
             }
             break;
         }
-        case 'b07':
-            if (step === 2) {
-                extra = t.b07.bell;
-                hits = phase;
-                exposed = true;
-            }
+        case 'b07': {
+            const groupPhase = plan ? bossPhase(round - step, book.phaseTurns) : phase;
+            hits = action === 2
+                ? (plan ? (groupPhase === 3 ? 2 : 1) : phase)
+                : Number(!!plan && groupPhase > 1 && action === 0);
+            extra = t.b07.bell;
+            exposed = action === 2;
             break;
+        }
         case 'b10': {
             const c = t.b10;
-            const previous = cycleAttack(cycle[(step + cycle.length - 1) % cycle.length]);
-            if (round > 1)
+            const previousAction = plan?.previousAction ?? (step + cycle.length - 1) % cycle.length;
+            const previous = previousAction >= 0 ? cycleAttack(cycle[previousAction]) : undefined;
+            if (round > 1 && previous)
                 extra = Math.ceil(
                     (previous.damage * previous.hits * band(phase, c.echo1, c.echo2, c.echo3)) / 100
                 );
@@ -233,13 +254,15 @@ export function projectMonsterTurn(
         }
         case 'b12':
             counter = Math.max(0, Math.floor((maxHp - hp) / t.b12.step) - spent);
-            if (step >= 3 - phase) {
+            pawn = step >= 3 - phase;
+            if (pawn) {
                 if (counter > 0) knockdown = true;
                 else extra = t.b12.piece;
             }
             break;
     }
-    const offered = knockdown ? 0 : reliefFor(id, round, book);
+    const relief = reliefFor(id, round, book, action);
+    const offered = knockdown ? 0 : relief;
     const saved = relieved ? offered : 0;
     const main = base.damage + bonus - (id === 'e01' || id === 'e04' ? saved : 0);
     if (id === 'b12') extra -= saved;
@@ -247,18 +270,34 @@ export function projectMonsterTurn(
     if (before && extra > 0) strikes.push(secondary);
     if (main > 0) strikes.push({ damage: main, hits: base.hits });
     if (!before && extra > 0 && hits > 0) strikes.push(secondary);
+    const nextPlan = plan
+        ? advanceMonsterActionPlan(view, cycle, book, { step, action, recoil, nextArmor, knockdown })
+        : undefined;
+    const nextStep = (step + 1) % cycle.length;
+    const nextAction = nextPlan?.order[nextStep] ??
+        (id === 'e14' ? counter : nextStep);
+    const nextPawn = nextStep >= 3 - bossPhase(round + 1, book.phaseTurns);
+    const warning =
+        id === 'b12' && plan && (!nextPawn || counter > Number(knockdown))
+            ? 0
+            : reliefFor(id, round + 1, book, nextAction);
     return {
         step,
         action,
         phase,
         strikes,
+        gate,
         nextArmor,
         exposed,
         recoil,
         knockdown,
+        pawn,
         counter,
+        relief,
         offered,
         saved,
-        warning: reliefFor(id, round + 1, book),
+        warning,
+        nextPlan,
+        nextAction,
     };
 }

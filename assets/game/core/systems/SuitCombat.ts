@@ -6,8 +6,9 @@ import {
     attackValue,
     blockValue,
     cashGuard,
+    redeemChoice,
     copies,
-    effectiveSuit,
+    matchesDie,
     payment,
     powerCount,
     snapshot,
@@ -26,10 +27,12 @@ import {
 } from '../state/SuitState';
 import { selectEffect } from './suits/SuitChoices';
 import { resolveEffect } from './suits/SuitEffects';
-import { amountAnswer, amountOptions, chooseWager, rollAndSettle } from './suits/SuitWagers';
+import { resolveWagerChoice, rollAndSettle } from './suits/SuitWagers';
+import { phrases } from '../content/GameText';
 import { SuitRuntime, type SuitPorts } from './suits/SuitRuntime';
 
 export type { SuitPorts } from './suits/SuitRuntime';
+const say = phrases('SuitCombat');
 
 /** All continuations live on the Battle stack, including natural-roll choices. */
 export class SuitCombat {
@@ -68,20 +71,19 @@ export class SuitCombat {
         s.encoreEnergy = s.encoreDraw = 0;
         if (b.suit && b.turn === 1) r.draw(1, true, true);
         r.draw(limits.combat.drawPerTurn + openingDraw, false, true);
-        if (!s.gamble) {
-            for (const kind of s.powers) {
-                const power = suitCard(kind)!;
-                if (power.code !== '66') continue;
-                const candidates = b.hand.filter((c) => effectiveSuit(s, c,r.ports) !== s.face);
-                for (let i = 0; i < power.dye && candidates.length; i++) {
-                    const card = r.pick(candidates);
-                    candidates.splice(candidates.indexOf(card), 1);
-                    r.dye(card, s.face);
-                }
+        for (const kind of s.powers) {
+            const power = suitCard(kind)!;
+            if (power.code !== '66') continue;
+            const candidates = b.hand.filter(c => !matchesDie(s, c, r.ports));
+            for (let i = 0; i < power.dye && candidates.length; i++) {
+                const card = r.pick(candidates);
+                candidates.splice(candidates.indexOf(card), 1);
+                r.dye(card, s.face);
             }
         }
         if (r.active) r.ports.afterDraw?.();
-        if (!s.gamble && s.nextExtra) {
+        // Honour a choice already earned by an old save. New plays of 封盘 do not grant one.
+        if (s.nextExtra) {
             s.stack.push({ step: 'extra', count: s.nextExtra });
             s.nextExtra = 0;
         }
@@ -141,8 +143,6 @@ export class SuitCombat {
         if (!d || d.suit === undefined || !b.hand.some((c) => c.id === card.id && c.kind === card.kind))
             return '这张牌不在手中。';
         if (d.code === '43' && s.turn.locked) return '本回合骰面已固定。';
-        if (d.code === '43' && s.gamble) return '赌局中无法向前转骰。';
-        if (d.code === '53' && !s.pot) return '底池没有可以下注的筹码。';
         if (this.cost(card) > b.stamina) return '体力不足。';
         return '';
     }
@@ -162,15 +162,20 @@ export class SuitCombat {
         return { ok: true, message: s.choice?.title ?? '打出' + name + '。' };
     }
 
+    /** Clicking the chip balance is independent of playing cards and spending stamina. */
+    wager(): ActionResult {
+        const { b, s } = this.r;
+        if (!b.suit || !this.r.active || b.pendingEnemy !== undefined || b.cardChoice || s.choice || s.stack.length)
+            return { ok: false, message: say('wagerUnavailable') };
+        if (!s.pot) return { ok: false, message: say('noChips') };
+        resolveWagerChoice(this.r, { step: 'manual-wager' });
+        return { ok: true, message: '' };
+    }
+
     choose(id: string): ActionResult {
         const { s } = this.r,
             choice = s.choice;
-        const custom = choice?.amount && amountAnswer(id, choice.amount.max);
-        if (
-            !choice ||
-            (!choice.options.some((option) => option.id === id) &&
-                !(typeof custom === 'number' && custom >= choice.amount!.min))
-        )
+        if (!choice?.options.some(option => option.id === id))
             return { ok: false, message: '选择已失效。' };
         delete s.choice;
         this.drain(id);
@@ -293,7 +298,7 @@ export class SuitCombat {
             const target = task.target ?? (auto && custom.target ? r.pick(r.living) : r.living[0]);
             return this.schedule(task, snapshot(b,card,actionType(custom),auto,ports),target);
         }
-        if (answer === 'cancel' || (auto && d.code === '43' && (s.gamble || s.turn.locked))) {
+        if (answer === 'cancel' || (auto && d.code === '43' && s.turn.locked)) {
             this.discardAuto(task);
             return;
         }
@@ -303,104 +308,27 @@ export class SuitCombat {
             task.target = auto && d.target ? r.pick(r.living) : r.living[0];
         const target = task.target,
             enemy = r.enemies[target];
-        // Choices below precede payment. Refusing to enter or to stake 53 keeps a manual card in hand.
-        if (['67', '69'].indexOf(d.code) >= 0 && !s.gamble && !task.entered) {
-            if (answer !== 'enter') {
-                r.ask(task, d.name + ' · 进入赌局直至本场战斗结束', [
-                    {
-                        id: 'enter',
-                        label: '进入赌局',
-                        detail: '停止当令、亮灯、满轮与未用转骰减费',
-                    },
-                    { id: 'cancel', label: auto ? '不入局 · 弃置此牌' : '取消出牌' },
-                ]);
-                return;
-            }
-            task.entered = true;
-            answer = undefined;
-        }
-        if (['03', '23'].indexOf(d.code) >= 0 && task.cashAmount === undefined) {
-            if (!s.pot) task.cashAmount = 0;
-            else {
-                const amount = amountAnswer(answer, s.pot);
-                if (amount === undefined) {
-                    const dry = snapshot(b, card, type, auto);
-                    r.ask(
-                        task,
-                        d.name + ' · 选择要兑现的筹码',
-                        amountOptions(s.pot, (n) => {
-                            const values = amounts(b, { ...dry, cashAmount: n });
-                            return (
-                                (d.code === '03'
-                                    ? '伤害 ' +
-                                      attackValue(
-                                          b,
-                                          enemy,
-                                          d.id,
-                                          values.damage,
-                                          auto ? undefined : ports
-                                      )
-                                    : '格挡 ' +
-                                      blockValue(
-                                          values.block,
-                                          d.id,
-                                          auto ? undefined : ports,
-                                          card
-                                      )) + (cashGuard(s, n) ? ' · 金库格挡 ' + cashGuard(s, n) : '')
-                            );
-                        }),
-                        { min: 0, max: s.pot, initial: 0 }
-                    );
-                    return;
-                }
-                task.cashAmount = amount;
-            }
-            answer = undefined;
-        }
-        if (d.code === '11' && task.cashAll === undefined) {
-            if (answer !== 'keep' && answer !== 'clear') {
+        let redeem: boolean | undefined;
+        if (d.code === '03' || d.code === '23') {
+            if (s.pot && answer !== 'all' && answer !== 'skip') {
                 const dry = snapshot(b, card, type, auto);
-                const options: [boolean, string, string][] = [
-                    [false, 'keep', '只反扑'],
-                    [true, 'clear', '反扑并清池'],
-                ];
-                const entries: SuitOption[] = options.map(([all, id, label]) => {
-                    const v = amounts(b, { ...dry, cashAll: all });
-                    return {
-                        id,
-                        label:
-                            label +
-                            ' · ' +
-                            attackValue(b, enemy, d.id, v.damage, auto ? undefined : ports) +
-                            ' 伤害',
-                        detail: '支付 ' + v.cash + ' 枚本金 · 金库格挡 ' + cashGuard(s, v.cash),
-                    };
-                });
-                if (!auto) entries.push({ id: 'cancel', label: '取消出牌' });
-                r.ask(
-                    task,
-                    '败局反扑 · 可转化亏损 ' + s.turn.loss + '，可用底池 ' + s.pot,
-                    entries
-                );
+                const { title, options } = redeemChoice(d, s.pot);
+                for (const option of options) {
+                    const values = amounts(b, { ...dry, redeem: option.id === 'all' });
+                    const guard = cashGuard(s, values.cash);
+                    option.detail = (d.code === '03'
+                        ? '造成' + attackValue(b, enemy, d.id, values.damage, auto ? undefined : ports) + '点伤害'
+                        : '获得' + blockValue(values.block, d.id, auto ? undefined : ports, card) + '点格挡') +
+                        (guard ? '，金库额外提供' + guard + '点格挡' : '');
+                }
+                r.ask(task, title, options);
                 return;
             }
-            task.cashAll = answer === 'clear';
-            answer = undefined;
-        }
-        if (d.code === '53' && !task.wager) {
-            const decision = chooseWager(r, task, d, answer);
-            if (decision === undefined) return;
-            if (!decision.amount) {
-                this.discardAuto(task);
-                return;
-            }
-            task.wager = decision;
+            redeem = answer === 'all';
         }
         const shot = {
             ...snapshot(b, card, type, auto, ports),
-            ...(task.cashAmount !== undefined ? { cashAmount: task.cashAmount } : {}),
-            ...(task.cashAll !== undefined ? { cashAll: task.cashAll } : {}),
-            ...(task.wager ? { wager: task.wager } : {}),
+            ...(redeem !== undefined ? { redeem } : {}),
         };
         this.schedule(task,shot,target);
     }
@@ -411,7 +339,8 @@ export class SuitCombat {
         const cost = auto ? 0 : this.pay(card, shot);
         if (cost === undefined) return;
         const extra = auto ? 0 : this.reserveCopies(shot);
-        const wheels = !auto && shot.onSuit && s.turn.activeRound ? s.turn.wheels.slice() : [];
+        // Capture before the effect, so 54 cannot trigger itself or count an automatic card.
+        const wheels = !auto && shot.onSuit ? s.turn.wheels.slice() : [];
         ports.emit({ type: 'card-play-start', cardId: card.id, kind: card.kind, cost });
         s.stack.push({
             step: 'finish',
@@ -420,7 +349,6 @@ export class SuitCombat {
             auto,
             powers: s.powers.length,
             wheels,
-            previousColor: s.turn.lastColor,
         });
         s.stack.push({
             step: 'effect',
@@ -464,35 +392,32 @@ export class SuitCombat {
             { shot, auto, card } = task,
             d = suitCard(card.kind),
             t = s.turn;
-        const previous = s.gamble ? task.previousColor : t.lastColor;
+        const previous = t.lastColor;
         const changed = shot.onSuit && previous !== undefined && previous !== shot.suit;
-        if (shot.onSuit && shot.suit !== null && !s.gamble) {
+        if (shot.onSuit && shot.suit !== null) {
             if (t.colors.indexOf(shot.suit) < 0) t.colors.push(shot.suit);
             t.lastColor = shot.suit;
         }
-        if (!auto) {
-            t.played++;
-            if (shot.dyed && shot.onSuit) {
-                s.dyed++;
-                t.dyed++;
-            }
-            if (shot.type === 'attack' && shot.onSuit) s.history.push(shot);
+        // Copies and replays have no finish of their own. An automatic play only records its color.
+        const activeOnSuit = !auto && shot.onSuit;
+        if (!auto) t.played++;
+        if (activeOnSuit) {
+            s.onSuitPlays++;
+            t.onSuitPlays++;
+            if (shot.type === 'attack') s.history.push(shot);
         }
         for (let i = 0; i < task.powers && r.active; i++) {
             const kind = s.powers[i],
                 power = suitCard(kind)!;
             if (changed && power.code === '13') r.chase(power.damage, kind);
-            if (auto || !shot.dyed || !shot.onSuit) continue;
+            if (!activeOnSuit) continue;
             if (power.code === '31') r.block(power.block, kind);
             if (power.code === '50') {
                 r.chase(power.damage, kind);
                 if (shot.type === 'skill' && r.active) r.draw(power.draw);
             }
         }
-        for (const kind of task.wheels) {
-            if (!r.active) break;
-            if (r.advance().full) r.draw(suitCard(kind)!.draw);
-        }
+        for (let i = 0; i < task.wheels.length && r.active; i++) r.advance();
         const custom = !d ? ports.cardInfo?.(card.kind) : undefined;
         const exhausted = d?.exhaust || custom?.exhaust || (!d && card.temporary) || shot.type === 'power';
         if (!exhausted) b.discard.push(card);

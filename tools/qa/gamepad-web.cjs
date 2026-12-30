@@ -1,4 +1,5 @@
 'use strict';
+const openRewardOffer = require('./reward-offer.cjs');
 const plateau = require('./plateau-opening.cjs');
 // Exercise the Pink export using only standard Gamepad samples. Read diagnostics, never trigger UI handlers.
 const fs = require('node:fs');
@@ -115,8 +116,28 @@ async function exercise(page, origin) {
         await focus(id, payload);
         return tap(0);
     };
+    const answerChoice = async (choice, id) => {
+        const order = (await ui()).gamepad.order;
+        if (id.startsWith('colors:')) {
+            for (const suit of id.slice('colors:'.length)) {
+                await click('Suit-' + suit);
+                assert.ok((await state()).battle.suit.choice);
+            }
+            return click('PlaceWager');
+        }
+        if (order.includes('Suit-' + id + '/')) return click('Suit-' + id);
+        if (id === 'skip' && order.includes('SkipBack/')) return click('SkipBack');
+        if (order.some(key=>key.startsWith('HandTarget-'))) {
+            const slot = (await state()).battle.hand.findIndex(card=>card.id===id);
+            assert.ok(slot>=0,id);
+            return click('HandTarget-'+slot);
+        }
+        if (id === 'cancel' && order.includes('Cancel/')) return click('Cancel');
+        return click('Answer-' + choice.options.findIndex((option) => option.id === id));
+    };
     const take = async () => {
         for (let n = 0; n < 2 && (await state()).rewards; n++) {
+            await openRewardOffer(page, click);
             const pad = await click('reward-select-0');
             assert.equal(pad.id, 'discover-confirm');
             await tap(0);
@@ -196,10 +217,7 @@ async function exercise(page, origin) {
         } else if (move === 'resolveCombatChoice') {
             const choice = before.battle.suit.choice;
             await shot('choice');
-            if (choice.amount && id.startsWith('amount:')) {
-                for (const digit of id.slice(7)) await click('AmountKey-' + digit);
-                await click('ConfirmAmount');
-            } else await click('Answer-' + choice.options.findIndex((option) => option.id === id));
+            await answerChoice(choice,id);
         } else {
             await click('card-select', id);
             if ((await ui()).selectedCard)
@@ -297,17 +315,24 @@ async function exercise(page, origin) {
     await restore(wager.exportState());
     await click('card-select', wb.hand[0].id);
     if ((await ui()).selectedCard) await click('enemy-target');
-    await click('AmountKey-3');
-    await shot('amount');
-    await click('ConfirmAmount');
-    assert.ok((await ui()).gamepad.order.every((key) => key.startsWith('Answer-')));
+    assert.equal((await state()).battle.suit.choice, undefined);
+    assert.equal((await state()).battle.suit.pot, 10);
+    const staminaBeforeBet = (await state()).battle.stamina;
+    await click('wager');
+    assert.equal((await state()).battle.suit.choice.options.length, 11);
+    await tap(1);
+    assert.equal((await state()).battle.suit.pot, 10);
+    assert.equal((await state()).battle.suit.choice, undefined);
+    await click('wager');
+    const available = (await ui()).gamepad.order;
+    assert.equal(available.filter(key=>key.startsWith('Suit-')).length,4);
+    assert.ok(available.includes('Cancel/') && !available.includes('PlaceWager/'));
     await shot('colors');
-    const colors = (await state()).battle.suit.choice.options.findIndex(
-        (o) => o.id === 'colors:♠♦'
-    );
-    assert.ok(colors >= 0);
-    await click('Answer-' + colors);
-    assert.equal((await state()).battle.suit.ticket.entries[0].amount, 3);
+    await answerChoice((await state()).battle.suit.choice,'colors:♠♦');
+    assert.deepEqual((await state()).battle.suit.ticket.colors,['♠','♦']);
+    assert.equal((await state()).battle.suit.ticket.entries[0].amount, 10);
+    assert.equal((await state()).battle.suit.pot, 0);
+    assert.equal((await state()).battle.stamina, staminaBeforeBet);
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await open('seed=17&save=off&preview=encounter&enemy=s04&partner=s05');

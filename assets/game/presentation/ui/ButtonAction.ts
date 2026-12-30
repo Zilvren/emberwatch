@@ -8,6 +8,8 @@ const { ccclass, property, requireComponent } = _decorator;
 export class ButtonAction extends Component {
     @property actionId = '';
     @property payload = '';
+    /** Some screen components own the typography as well as the click target. */
+    keepCaption = false;
     @property(Label) caption: Label | null = null;
     @property disabledOpacity = 150;
     private button!: Button;

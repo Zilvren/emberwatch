@@ -5,6 +5,7 @@
     "battleMinimum": 1,
     "guaranteeFinisher": true,
     "stockFallback": true,
+    "fieldBattlePercent": 0,
     "fieldChoices": { "chest": 0, "unknown": 3, "discovery": 3 },
     "spareParts": {
         "name": "零件包",

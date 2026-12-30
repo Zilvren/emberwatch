@@ -1,0 +1,6 @@
+{
+  "B":{"name":"原稿　侧入","count":2,"flight":0.24,"gap":0.112,"height":8.25,"drift":13,"turn":26,"press":2.3,"bounce":0.135,"tap":0.19,"flip":0},
+  "D":{"name":"01　低位直落","fall":true,"count":2,"flight":0.198,"gap":0.128,"height":11,"turn":6,"press":2.3,"bounce":0.135,"tap":0.19},
+  "E":{"name":"02　中位直落","fall":true,"count":2,"flight":0.274,"gap":0.128,"height":38,"turn":6,"press":2.3,"bounce":0.135,"tap":0.19},
+  "F":{"name":"03　高位直落","fall":true,"count":2,"flight":0.355,"gap":0.128,"height":68,"turn":6,"press":2.3,"bounce":0.135,"tap":0.19}
+}

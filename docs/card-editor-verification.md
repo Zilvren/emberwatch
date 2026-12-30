@@ -1,5 +1,16 @@
 # The end 内容工坊验证记录
 
+## 2026-12-30 · 双职业合并与存档隔离
+
+The end · 已按用户确认的规则接入新版清档和 Git 忽略，完成本地技术验证。对照版本为 `main` 的 `af74975f` 和 `feat/20261223/mgq` 的 `d409bab1`。本次处理 15 个冲突文件。以下结果来自隔离的 Pink/Cocos Web Desktop 导出和临时浏览器，未使用玩家的实际存档。
+
+- **工坊**　`npm run check:workshop` 通过，覆盖 31 张表和 10,435 个字段。`npm run test:workshop` 通过，逐张查看 207 条卡牌记录，检查 16 页、181 次标签访问和表格的草稿、保存及回读。共用起手开关与战士配方、魔术师开局罗盘与主动押注均保留。
+- **游戏**　`tools/qa/professions-web.cjs` 通过。战士 9 张起手、57 种常规奖励，魔术师 12 张起手、72 种常规奖励。战士在战利品页打开合成再关闭，奖励保持原样。另用临时牌组验证两副连指拳套在背包、详情、牌堆及选牌时保留各自绑定的「左勾拳」和「招架」。取消选牌后再选可取回指定副本。实际接入见 `CardPrint.ts`、`RewardSelection.ts` 和 `VictoryControls.ts`。
+- **进度**　`FourSuitSaves.ts` 只读取 v6。用两个分支各自生成并能读回的 v4、v5 进度和备份测试，正式启动后回到新营地，旧版的 12 个主档及备份键均清除。再次启动保留 v6，主档损坏可从 v6 备份恢复。`save=off` 不清理进度。工坊草稿、显示设置、音量和未来版本键保持不变。`git check-ignore` 命中本地存档、备份和原生数据库，测试样例 `tests/fixtures/classic-v1-save.json` 仍可跟踪。
+- **回归范围**　构建、类型、架构、内容和资源检查通过。相关测试 185 项通过。全量 681 项中通过 642 项。按测试文件、用例名和报错比对，39 项失败里 14 项仅在合并前的 main 复现，5 项仅在功能分支复现，20 项在两边均复现。全量测试尚未通过。
+
+本地证据见[双职业流程](../output/playwright/merge-20261230/professions/report.json)、[工坊回归](../output/merge-check-20261230/webshop3.log)、[存档清理与恢复](../output/merge-check-20261230/saves-browser.log)、[拳套与临时牌](../output/merge-check-20261230/instances.log)和[全量测试](../output/merge-check-20261230/full3.log)。
+
 ## 2026-12-26 · 魔术师自定义卡牌花色
 
 The end · 用户确认新建魔术师牌可选择四种花色或无花色。已接入正式工坊与 Pink/Cocos Web Desktop。字段与交互见[使用说明](card-editor-usage.md)和[职业系统](designs/professions.md)。

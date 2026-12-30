@@ -52,7 +52,7 @@
 
 **悬停立即展开。** `HandPresentation.ts` 以静止的牌名区域判定重叠牌，并保留抬起后的命中区域。`CardInteraction.ts` 将当前牌移到最前、扶正并完整显示，移开后收回。已选攻击牌保持展开，瞄准和拖牌时仍可读到卡牌效果，右键可取消。减少动态效果时直接切换位置。触屏按住原位也能看全牌面。`CardResolveShowcase.ts` 从玩家实际看到的牌面位置开始出牌展示。
 
-手牌参数在 `assets/config/presentation/motion.json`。当前间距 −12，弧度参数 5，角度步长 5.5°，悬停缩放 1.08 倍，过渡 0.14 秒。`hoverLift` 表示完整露出后再留的底部距离，默认 28 个手牌坐标单位。1.5 秒只控制卡侧说明框的出现。工坊「动效 → 手牌与悬停」共用这套计算。
+手牌参数在 `assets/config/presentation/motion.json`。当前间距 −12，弧度参数 5，角度步长 5.5°，悬停缩放 1.08 倍，过渡 0.14 秒。`hoverLift` 表示完整露出后再留的底部距离，默认 28 个手牌坐标单位。2026-12-30 已确认悬停延时 B 档。`cards.tooltipDelay` 默认 0.3 秒，仅控制[卡侧说明](tooltip-review/README.md)开始淡入的时机。换牌从头计时，移开即收起。下文早期方案中的 1.5 秒只作历史记录。工坊「动效 → 手牌与悬停」共用这套计算。
 
 **四个控件沿用手牌的视觉规则。** 左下抽牌堆保留明亮上行石阶，右下弃牌堆保留暮色拱洞。两叠牌的张数放在深石底，空堆插画压暗。能量使用卡牌费用的同一枚火焰，突出剩余量，右侧小字给出上限，归零时火焰转灰。「结束回合」采用深石底、细铜内弧边和宋体标题，保留键盘焦点、按压、禁用和额外回合文案。原生装配见 `tools/battle-hud-art.cjs`、`ui/BattleControls.ts`、`cards/CardFaceAssets.ts` 和 `primitives/DeckStackGraphic.ts`。在工坊「主题 → 组件色板 → 战斗手牌区控件」调色，数据保存到 `assets/config/presentation/theme.json` 的 `layers.BattleControls`。
 

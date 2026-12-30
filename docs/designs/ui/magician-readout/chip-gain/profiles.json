@@ -1,0 +1,6 @@
+{
+  "O":{"name":"00　现状","count":0},
+  "A":{"name":"A　轻叠","count":1,"flight":0.20,"gap":0,"height":6,"drift":8,"turn":13,"press":1.45,"bounce":0.09,"tap":0.14,"flip":0},
+  "B":{"name":"B　双落","count":2,"flight":0.24,"gap":0.112,"height":8.25,"drift":13,"turn":26,"press":2.3,"bounce":0.135,"tap":0.19,"flip":0},
+  "C":{"name":"C　翻叠","count":3,"flight":0.295,"gap":0.135,"height":9.25,"drift":15,"turn":45,"press":2.6,"bounce":0.17,"tap":0.20,"flip":1}
+}

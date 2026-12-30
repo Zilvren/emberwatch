@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>The end · 魔术师选花色</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                height: 100dvh;
+                background: #070e18;
+                color: #e7d7bd;
+                font-family: 'Noto Serif SC', SimSun, serif;
+                display: flex;
+                flex-direction: column;
+                margin: 0;
+            }
+            header,
+            nav {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            header {
+                padding: 8px 14px;
+                justify-content: space-between;
+                background: #101824;
+                border-bottom: 1px solid #927b5155;
+            }
+            strong {
+                font-size: 15px;
+                font-weight: 600;
+                letter-spacing: 2px;
+                padding: 0 5px;
+            }
+            button,
+            select,
+            a {
+                color: inherit;
+                text-decoration: none;
+                font: inherit;
+                font-size: 15px;
+                white-space: nowrap;
+                background: none;
+                padding: 7px 12px;
+                border: 0;
+                letter-spacing: 0.4px;
+                cursor: pointer;
+                border-radius: 3px;
+            }
+            button[aria-pressed='true'],
+            button:hover,
+            select:hover,
+            a:hover {
+                color: #ffdd9b;
+                background: #be9a5a20;
+            }
+            button:focus-visible,
+            select:focus-visible,
+            a:focus-visible {
+                outline: 1px solid #e3c190;
+            }
+            select {
+                color: #f5e9d6;
+                background: #1b2636;
+                max-width: 220px;
+            }
+            nav + nav {
+                border-left: 1px solid #65738860;
+                padding-left: 12px;
+            }
+            main {
+                min-height: 0;
+                flex: 1;
+                position: relative;
+            }
+            iframe {
+                border: 0;
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                display: block;
+            }
+            footer {
+                font-size: 13px;
+                padding: 8px 16px;
+                text-align: center;
+                background: #101824;
+                color: #b2bdc9;
+            }
+            @media (max-width: 1080px), (max-height: 620px) {
+                strong,
+                footer,
+                .sheet {
+                    display: none;
+                }
+                header {
+                    gap: 5px;
+                    padding: 4px;
+                }
+                nav {
+                    gap: 5px;
+                }
+                button,
+                select,
+                a {
+                    padding: 6px;
+                    font-size: 14px;
+                }
+            }
+            @media (max-width: 645px) {
+                header {
+                    flex-wrap: wrap;
+                }
+                nav + nav {
+                    border-left: none;
+                    padding: 0;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <strong>THE END　·　选花色</strong>
+            <nav aria-label="牌列弧度">
+                <button data-value="O">原版</button>
+                <button data-value="A">A 平排</button>
+                <button data-value="B">B 浅弧</button>
+                <button data-value="C">C 扇开</button>
+            </nav>
+            <nav aria-label="战斗场景">
+                <select id="task" aria-label="操作场景">
+                    <option value="wager">主动押注</option>
+                    <option value="advance">前进 · 剩三张</option>
+                    <option value="pair">前进 · 剩两张</option>
+                    <option value="round">前进 · 新一轮</option>
+                    <option value="card">孤注一掷</option>
+                    <option value="high">高额赌局</option>
+                    <option value="narrow">双押改为单押</option>
+                    <option value="whole">盈利加成</option>
+                    <option value="open">自由试打</option>
+                </select>
+                <button id="again">重试</button>
+                <a class="sheet" href="/board.png" target="_blank" rel="noopener">对照图</a>
+                <a id="full" target="_blank" rel="noopener">单独打开</a>
+            </nav>
+        </header>
+        <main>
+            <iframe id="screen" title="魔术师战斗实机" allow="gamepad; fullscreen"></iframe>
+        </main>
+        <footer>
+            独立试打，进度不写入正式存档。选一张单押，选两张双押，点已选牌可收回。前进时点一张即可。
+        </footer>
+        <script>
+            const screenEl = document.querySelector('#screen'),
+                task = document.querySelector('#task'),
+                full = document.querySelector('#full');
+            const buttons = [...document.querySelectorAll('[data-value]')],
+                q = new URLSearchParams(location.search);
+            let version = ['A', 'B', 'C', 'O'].includes(q.get('v')) ? q.get('v') : 'B';
+            if ([...task.options].some((e) => e.value === q.get('task')))
+                task.value = q.get('task');
+            function display() {
+                for (const b of buttons)
+                    b.setAttribute('aria-pressed', String(b.dataset.value === version));
+                full.href = '/battle.html?qa=1&save=on&task=' + task.value + '&v=' + version;
+                history.replaceState(null, '', '?task=' + task.value + '&v=' + version);
+            }
+            function reset() {
+                display();
+                screenEl.src = full.href;
+            }
+            function change(code) {
+                version = code;
+                display();
+                const study = screenEl.contentWindow.suitStudy;
+                if (study?.ready && study?.view?.()?.modal) study.setLayout(code);
+                else if (
+                    study?.ready &&
+                    screenEl.contentWindow.__survivalGame?.battle?.suit?.choice
+                )
+                    study.setLayout(code);
+                else reset();
+                screenEl.focus();
+            }
+            for (const b of buttons) b.addEventListener('click', () => change(b.dataset.value));
+            task.addEventListener('change', reset);
+            document.querySelector('#again').addEventListener('click', reset);
+            screenEl.addEventListener('load', () => screenEl.focus());
+            window.addEventListener('message', (event) => {
+                if (
+                    event.origin === location.origin &&
+                    event.source === screenEl.contentWindow &&
+                    ['A', 'B', 'C', 'O'].includes(event.data?.pose)
+                ) {
+                    version = event.data.pose;
+                    display();
+                }
+            });
+            reset();
+        </script>
+    </body>
+</html>

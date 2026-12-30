@@ -25,6 +25,45 @@ import { ButtonPresentation } from './ButtonPresentation';
 const { ccclass } = _decorator;
 const gold = inkColor(pigment.CampClassSelection.gold);
 
+// The unclipped magician cel leaves 40 transparent rows below the leading shoe.
+const magicianSole = 1496 / 1536;
+
+function fitCardRoom(backdrop: Node, width: number, height: number): void {
+    const size = backdrop.getComponent(Sprite)!.spriteFrame!.originalSize;
+    const scale = Math.max(width / size.width, height / size.height);
+    const w = size.width * scale, h = size.height * scale;
+    // Interpolate the reviewed 4:3, 16:10 and 16:9 crops. Keep the window clear
+    // of the title and the chair clear of the relic text without exposing an edge.
+    const aspect = width / height;
+    const compact = Math.max(0, Math.min(1, (1.6 - aspect) / (1.6 - 4 / 3)));
+    const wide = Math.max(0, Math.min(1, (aspect - 1.6) / (16 / 9 - 1.6)));
+    const desiredX = height * (0.024 - 0.056 * compact - 0.024 * wide);
+    const overflow = Math.max(0, (w - width) / 2);
+    place(backdrop, Math.max(-overflow, Math.min(overflow, desiredX)), (h - height) * 0.32, w, h);
+}
+
+function drawShoeShadows(node: Node, ground: number, scale: number): void {
+    // All offsets are relative to the front sole, in the source cel's pixels.
+    place(node, 0, ground);
+    node.setScale(scale, scale, 1);
+    const g = node.getComponent(Graphics)!;
+    g.clear();
+    const ink = new Color(7, 11, 21, 0);
+    const shade = (x: number, y: number, rx: number, ry: number, alpha: number) => {
+        ink.a = alpha;
+        g.fillColor = ink;
+        g.ellipse(x, y, rx, ry);
+        g.fill();
+    };
+    for (let i = 14; i >= 1; i--) {
+        const t = i / 14;
+        shade(-66 + 143 * t, 5 - 5 * t, 96 + 198 * t, 9 + 25 * t, 9);
+        shade(-50, 20, 16 + 25 * t, 3 + 11 * t, 18);
+        shade(-95, 4, 48 + 59 * t, 3 + 11 * t, 31);
+        shade(48, 44, 25 + 57 * t, 3 + 11 * t, 24);
+    }
+}
+
 function line(g: Graphics, x: number, y: number, endX: number, endY: number): void {
     g.moveTo(x, y);
     g.lineTo(endX, endY);
@@ -187,23 +226,29 @@ export class CampClassSelection extends Component {
         full(this.node);
         full(room);
         full(this.page);
-        const backdrop = room.getChildByName('Backdrop');
-        if (backdrop) {
-            const size = backdrop.getComponent(Sprite)!.spriteFrame!.originalSize;
-            const scale = Math.max(width / size.width, height / size.height);
-            place(backdrop, 0, 0, size.width * scale, size.height * scale);
-        } else {
-            this.drawNeutral(room.getComponent(Graphics)!, width, height);
-        }
         const figure = room.getChildByName('Figure')!;
         const size = figure.getComponent(Sprite)!.spriteFrame!.originalSize;
         const warrior = this.selected === 'warrior';
         const scale = warrior
             ? Math.min((0.78 * height) / size.height, (0.4 * width) / size.width)
             : Math.min((0.86 * height) / size.height, (0.4 * width) / size.width);
-        // The atlas is tightly cropped to the feet, unlike the tall magician illustration.
-        const y = warrior ? (size.height * scale) / 2 - height * 0.407 : height * 0.01;
+        const ground = -height * 0.407;
+        const sole = warrior ? 1 : magicianSole;
+        const y = ground + (sole - 0.5) * size.height * scale;
         place(figure, 0, y, size.width * scale, size.height * scale);
+        const backdrop = room.getChildByName('Backdrop');
+        const shadow = room.getChildByName('GroundShadow');
+        const neutral = room.getComponent(Graphics)!;
+        const painted = !!backdrop && !warrior;
+        if (backdrop) backdrop.active = painted;
+        if (shadow) shadow.active = painted;
+        if (backdrop && painted) {
+            neutral.clear();
+            fitCardRoom(backdrop, width, height);
+            if (shadow) drawShoeShadows(shadow, ground, scale);
+        } else {
+            this.drawNeutral(neutral, width, height);
+        }
         const wide = width / height > 1.88;
         const ink = Math.min(width / 1440, height / (wide ? 680 : 850));
         const anchor = (id: string, x: number, y: number) => {
@@ -265,7 +310,7 @@ export class CampClassSelection extends Component {
         }
     }
 
-    // Only a neutral value ramp until this profession has its own finished illustration.
+    // Fallback for professions without their own room.
     private drawNeutral(g: Graphics, w: number, h: number): void {
         g.clear();
         const steps = 180;

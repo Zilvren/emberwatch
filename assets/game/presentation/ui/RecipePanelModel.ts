@@ -62,5 +62,5 @@ export function recipeBrowse(game: GameReadModel, browse: Readonly<RecipeBrowseS
         )
             ? browse.card
             : '';
-    return { rows, categories, selected, card, page, totalPages };
+    return { rows, allRows: filtered, categories, selected, card, page, totalPages };
 }

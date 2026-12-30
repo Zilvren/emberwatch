@@ -4,7 +4,7 @@ import theme from '../../../config/presentation/theme.json';
 import type { CardDefinition } from '../../core/content/CardTypes';
 import { suitCard } from '../../core/content/SuitCards';
 
-type Appearance = { art: string; color: string; artKey?: string };
+type Appearance = { art: string; color: string; artKey?: string; ruleFontSize?: number };
 const classic: Readonly<Record<string, Appearance>> = { ...styles, ...spare };
 
 // Classic editor snapshots carry explicit draft fields. Production cards use the ID registry.
@@ -15,6 +15,10 @@ function appearance(card: CardDefinition) {
 
 export function illustrationKey(card: CardDefinition) {
     return card.artKey ?? appearance(card)?.artKey;
+}
+
+export function cardRuleFontSize(card: CardDefinition): number | undefined {
+    return card.ruleFontSize ?? appearance(card)?.ruleFontSize;
 }
 
 const tints = theme.layers.SuitCards;

@@ -1,4 +1,4 @@
-import type { CardKind } from '../content/CardTypes';
+import type { CardKind, CardSuit, Suit } from '../content/CardTypes';
 
 /** Only the modifiers used at this contact. The live status row can change before the hit is shown. */
 export type StrikeModifier = 'strength' | 'weak' | 'vulnerable' | 'reduction';
@@ -43,6 +43,7 @@ export type CombatEvent =
           readonly remainingHp: number;
           readonly sourceCardKind: CardKind;
           readonly copied?: boolean;
+          readonly passive?: boolean;
       }
     | {
           readonly type: 'gain-block';
@@ -105,4 +106,6 @@ export type CombatEvent =
           readonly fromFist: boolean;
       }
     | { readonly type: 'turn-started'; readonly turn: number; readonly stamina: number }
+    | { readonly type: 'suit-rolled'; readonly face: Suit; readonly source: 'natural' | 'extra' | 'rescue' }
+    | { readonly type: 'card-dyed'; readonly cardId: string; readonly previous: CardSuit; readonly suit: Suit }
     | { readonly type: 'card-choice-opened'; readonly mode: string };

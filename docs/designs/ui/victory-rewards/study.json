@@ -1,0 +1,53 @@
+{
+    "title": "战斗胜利与奖励",
+    "driver": "victoryStudyRun",
+    "defaultMode": "A",
+    "comparison": { "name": "三版同屏", "note": "A　／　B　／　C" },
+    "initialView": "A",
+    "initialSpeed": 1,
+    "seed": 2,
+    "node": "b0-n7",
+    "fps": 60,
+    "frames": 250,
+    "width": 1440,
+    "height": 900,
+    "trigger": 16,
+    "select": 148,
+    "confirm": 202,
+    "options": {
+        "base": { "name": "原版", "note": "保留当前战后流程" },
+        "A": {
+            "dustCount": 0,
+            "name": "金线落定",
+            "note": "题签亮起，三张牌并排升起",
+            "spacing": 331,
+            "scale": 0.96,
+            "center": 7,
+            "intro": 0.57,
+            "stagger": 0.06,
+            "veil": 0.48
+        },
+        "B": {
+            "dustCount": 23,
+            "name": "月桂展牌",
+            "note": "胜利月桂展开，手牌从中心散开",
+            "spacing": 301,
+            "scale": 0.94,
+            "center": -7,
+            "intro": 0.72,
+            "stagger": 0.035,
+            "veil": 0.31
+        },
+        "C": {
+            "dustCount": 12,
+            "name": "方碑侧栏",
+            "note": "左侧结算，右侧依次发牌",
+            "spacing": 306,
+            "scale": 0.96,
+            "center": 8,
+            "intro": 0.49,
+            "stagger": 0.085,
+            "veil": 0.26
+        }
+    }
+}

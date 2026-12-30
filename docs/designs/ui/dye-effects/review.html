@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 染色动效试打</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#e8c892}
+body{height:100dvh;background:#0c121d;color:#f4ebdb;display:flex;flex-direction:column;margin:0;font-family:"Noto Serif SC","STSong",SimSun,serif}
+header,nav,footer{display:flex;align-items:center}
+header,footer{gap:14px;justify-content:space-between;background:#101722}
+header{padding:9px 18px;border-bottom:1px solid #63533e}
+header strong{font-size:15px;letter-spacing:2px;white-space:nowrap;color:var(--gold)}
+nav{gap:3px}
+button,select{font:inherit;font-size:15px;letter-spacing:1px;padding:8px 12px;border:1px solid transparent;background:none;color:inherit;cursor:pointer;white-space:nowrap;border-radius:3px}
+button:hover,select:hover,button[aria-pressed=true]{background:#d7a6541c;border-color:#bd98635e;color:var(--gold)}
+button:disabled{opacity:.42;cursor:default}
+select{background:#192333;padding:7px}
+main{position:relative;flex:1;min-height:0;display:grid;place-items:center;background:#080e17}
+iframe,video{position:absolute;width:100%;height:100%;border:none;display:block}
+video{object-fit:contain}
+[hidden]{display:none!important}
+footer{padding:9px 24px;font-size:14px;line-height:1.45;color:#cec2ac;min-height:42px}
+#keys{color:#a4a7ac}#restart{color:var(--gold)}
+@media(max-width:1120px),(max-height:510px){header strong,#keys{display:none}button,select{font-size:14px;padding:6px 8px}header{padding:5px;gap:4px}footer{min-height:0;font-size:13px;padding:4px 10px}}
+@media(max-width:750px){header{flex-wrap:wrap}button,select{padding:5px 7px}nav{gap:1px}footer{font-size:12px}}
+</style></head>
+<body>
+<header>
+<strong>THE END　/　染色</strong>
+<nav aria-label="染色版本">
+<button data-v="all">同步对照</button><button data-v="O">原版</button>
+<button data-v="A">A 墨迹浸染</button><button data-v="B">B 翻面戏法</button><button data-v="C">C 骰面换印</button>
+</nav>
+<nav aria-label="播放控制">
+<select id="speed" aria-label="速度"><option value="1">原速</option><option value="0.5">半速</option><option value="0.25">四分之一速</option></select>
+<button id="replay">重播</button><button id="restart">重新选牌</button>
+</nav>
+</header>
+<main>
+<video id="video" src="/compare.mp4" muted playsinline controls autoplay loop></video>
+<iframe id="stage" title="独立存档实机" allow="gamepad; fullscreen" hidden></iframe>
+</main>
+<footer>
+<span id="state" role="status"></span><span id="keys">A / B / C 切换　·　空格重播</span>
+</footer>
+<script>
+const video=document.querySelector('#video'), frame=document.querySelector('#stage');
+const replay=document.querySelector('#replay'),speed=document.querySelector('#speed');
+const statusText=document.querySelector('#state'),reset=document.querySelector('#restart'),tabs=[...document.querySelectorAll('[data-v]')];
+const args=new URLSearchParams(location.search);
+let mode=tabs.some(t=>t.dataset.v===args.get('v'))?args.get('v'):'all',last='C';
+const scene=()=>frame.contentWindow?.dyeReview;
+function note(){
+    const together=mode==='all',sent=!!scene()?.sample;
+    statusText.textContent=together?'同一张《顺风一击》从黑桃变为红桃。先看原速，再看半速。点 A、B 或 C 进入战斗。':
+        !scene()?.ready?'正在载入独立试打…':sent?'已染色。点 A、B、C 可在同一张牌上重播，不会再次出牌。':'点中间的《顺风一击》将黑桃染成红桃。也可以点其他手牌。';
+    replay.disabled=!together&&!sent;reset.disabled=together;
+    for(const t of tabs)t.setAttribute('aria-pressed',String(t.dataset.v===mode));
+    history.replaceState(null,'','?v='+mode);
+}
+function open(v,restart=false){
+    mode=v;
+    const together=v==='all';video.hidden=!together;frame.hidden=together;
+    if(together){video.playbackRate=+speed.value;video.play().catch(()=>{});note();return}
+    last=v;video.pause();
+    if(!frame.getAttribute('src')||restart){
+        frame.src='/dye.html?qa=1&save=on&v='+v;
+    } else if(scene()?.ready){
+        scene().speedTo(+speed.value);
+        scene().play(v);
+    }
+    note();
+}
+for(const t of tabs)t.onclick=()=>open(t.dataset.v);
+replay.onclick=()=>{
+    if(mode==='all'){video.currentTime=0;video.play().catch(()=>{})}
+    else if(scene()?.sample)scene().play(last);
+};
+reset.onclick=()=>open(last,true);
+speed.onchange=()=>{video.playbackRate=+speed.value;if(scene()?.ready)scene().speedTo(+speed.value)};
+window.addEventListener('message',e=>{
+    if(e.origin!==location.origin||e.source!==frame.contentWindow||!e.data?.dye||mode==='all')return;
+    const m=e.data;
+    if(m.ready&&m.speed!==+speed.value)scene().speedTo(+speed.value);
+    mode=last=m.version;note();
+});
+window.addEventListener('keydown',e=>{
+    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
+    const key=e.key.toUpperCase();
+    if(['A','B','C','O'].includes(key)){e.preventDefault();open(key)}
+    if(key===' '){e.preventDefault();replay.click()}
+});
+open(mode);
+</script></body></html>

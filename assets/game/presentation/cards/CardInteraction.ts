@@ -84,9 +84,10 @@ export class CardInteraction extends Component {
         this.card.setSelected(this.context.selected());
         this.pose(this.hovering || this.context.selected());
     }
-    setExternalHover(active: boolean, neighborPush = 0): void {
+    setExternalHover(active: boolean, neighborPush = 0, choosing = false): void {
         if (!this.context || this.dragMode) return;
-        const next = active && this.context.enabled();
+        // A modal may lift a target for reading, without granting permission to play or drag it.
+        const next = active && (choosing || this.context.enabled());
         const push = next ? 0 : neighborPush;
         this.pointerInside = next;
         const hoverChanged = this.hovering !== next;
@@ -96,7 +97,7 @@ export class CardInteraction extends Component {
         this.neighborPush = push;
         if (hoverChanged) {
             this.card.setHovered(next);
-            this.card.emitTooltip(next, this.context.reduced());
+            if (!choosing) this.card.emitTooltip(next, this.context.reduced());
         }
         this.pose(next || this.context.selected());
     }
@@ -345,6 +346,7 @@ export class CardInteraction extends Component {
     }
     private onPointerUp(event?: EventTouch): void {
         if (!this.down) return;
+        const start = this.down;
         const raw = event?.getUILocation();
         const dropPoint =
             raw && (raw.x !== 0 || raw.y !== 0)
@@ -367,12 +369,20 @@ export class CardInteraction extends Component {
         dispatchCardDrop(this.node, {
             id: this.card.cardId,
             point: dropPoint,
+            freeDrag: this.dragMode === 'free' ? { start, top: this.freeCardTop(dropPoint.y) } : undefined,
             accept: () => {
                 accepted = true;
                 this.dragMode = null;
             },
         });
         if (!accepted) this.restore();
+    }
+    // Rebuild the upright face at the release point. Spring lag and tilt must not affect play.
+    private freeCardTop(pointerY: number): number {
+        const face = this.visual.getComponent(UITransform)!;
+        const lift = motion.cards.dragLift * this.node.parent!.worldScale.y;
+        return pointerY + lift + this.home.y * this.node.worldScale.y +
+            face.height * (1 - face.anchorY) * this.visual.worldScale.y;
     }
     // Cocos also reports an ordinary release outside the original slot as TOUCH_CANCEL.
     private onPointerCancel(event?: EventTouch): void {

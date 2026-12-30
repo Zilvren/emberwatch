@@ -18,6 +18,9 @@
         0 2px 3px #000a,
         0 12px 28px #05050a80;
 }
+.face.hand-preview {
+    aspect-ratio: 174/258;
+}
 .face > * {
     position: absolute;
     display: block;
@@ -258,6 +261,39 @@
 .face-text > span,
 .face-text > small {
     text-wrap: balance;
+}
+.face .face-text.printed-rule {
+    text-align: center;
+    left: var(--rule-inset);
+    right: var(--rule-inset);
+    top: calc(var(--rule-top) + var(--effect-offset, 0%) - var(--dock-offset, 0%));
+    max-height: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+}
+.face .face-text.printed-rule > span,
+.face .face-text.printed-rule > small {
+    display: block;
+    white-space: pre;
+    overflow: visible;
+    /* Allow for CJK ascenders and descenders without moving the baselines. */
+    padding-block: 0.2em;
+    margin-block: -0.2em;
+    font-size: var(--rule-font);
+    line-height: var(--rule-line);
+}
+.face .face-text.printed-rule > .detail-copy {
+    color: inherit;
+    margin-top: calc(var(--detail-offset, 0cqw) - 0.2em);
+}
+.face .face-text.printed-rule > .exhaust-keyword {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--exhaust-top) + var(--detail-offset, 0cqw));
+    color: var(--rule-exhaust);
+    text-align: center;
 }
 @media (prefers-reduced-motion: no-preference) {
     #main-face .face[data-condition='ready'] {

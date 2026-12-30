@@ -448,14 +448,16 @@ test('royal wrath applies erosion before the first strike, bypasses armor and sn
     );
     const b = g.battle;
     b.armor = 8;
+    // Cross the 7% rounding threshold between strikes, independently of the enemy's starting HP.
+    b.hp = 45;
     const hp = b.hp;
     const { handFaceOptions } = game('presentation/cards/SuitCardContext');
     const preview = handFaceOptions(g, copies[0], 0);
-    assert.deepEqual([preview.damage, preview.bloodErosionDamage], [14, 10]);
+    assert.deepEqual([preview.damage, preview.bloodErosionDamage], [11, 7]);
     ok(g.play(copies[0].id));
-    assert.deepEqual([hp - b.hp, b.armor, b.bloodErosionTurns], [10, 4, 1]);
+    assert.deepEqual([hp - b.hp, b.armor, b.bloodErosionTurns], [7, 4, 1]);
     ok(g.play(copies[1].id));
-    assert.deepEqual([hp - b.hp, b.armor, b.warrior.wrathBonus], [20, 0, 2]);
+    assert.deepEqual([hp - b.hp, b.armor, b.warrior.wrathBonus], [13, 0, 2]);
     ok(g.endTurn());
     assert.equal(g.battle.hand[0].damageBonus, 2);
 });

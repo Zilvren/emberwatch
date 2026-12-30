@@ -16,7 +16,7 @@ import {
     modal,
     empty,
 } from './forms.js';
-import { suitPicture, professionTabs } from './faces.js';
+import { face, suitPicture, professionTabs, magicianPortrait } from './faces.js';
 import {
     assetUrl,
     battleKeys,
@@ -31,7 +31,11 @@ import { battleWindowLayout } from '/shared/battle-window.js';
 import { shoulderHero, shoulderOpponent } from '/shared/shoulder-poses.js';
 import composition from '/shared/shoulder-composition.js';
 import atlas from '/shared/actor-atlases.js';
-import { vitalFields } from './vitals-fields.mjs';
+import { vitalFields, magicianFields, pickerFields } from './vitals-fields.mjs';
+import { fullGlowIndex, openFaceOffset, tiles as dieTiles } from '/shared/magician-readout.js';
+import { battleHandSlots } from '/shared/card-motion.js';
+import { suitSelectionFace } from '/shared/card-view.js';
+import { SUITS } from '/shared/suit-cards.js';
 
 const data = () => work.data;
 const actorArt = () => data()['actor-atlases'];
@@ -55,6 +59,7 @@ const hudNames = {
     blood: '血量',
     vitalShade: '生命数字衬影',
     swords: '攻击',
+    sword: '交锋单剑',
     turn: '结束回合',
     intent: '意图',
     cards: '牌组',
@@ -389,10 +394,38 @@ function campAssets() {
                 link('桌面物件', 'config', 'camp-presentation.instruments')
             )
         )}
-        ${sheet(sect('选人立绘', image(interfaceUrl(data()['camp-presentation'].magician.figure), '选人立绘', 'role-art'), link('角色资料', 'journey')))}</div></div>`;
+        ${sheet(sect('选人立绘', magicianPortrait(), link('角色资料', 'journey', 'magician')))}</div></div>`;
+}
+function suitPickerSample() {
+    const marks = data()['battle-hud'].magician;
+    const {frames,resource} = marks.picker;
+    const slots = battleHandSlots(SUITS.length,1120,{width:174,height:258},data().motion.cards);
+    const side = marks.cellSize * marks.density;
+    const index = dieTiles.badges + marks.badges.indexOf('chips');
+    const token = crop(marks.resource, [index % marks.columns * side, Math.floor(index / marks.columns) * side, side,side], 'picker-token');
+    return `<div class="suit-picker-sample" role="img" aria-label="花色选牌预览"
+        style="--hover:${-marks.pickerHover/2.58}%;--time:${marks.pickerSeconds}s">
+        ${SUITS.map((suit,i)=>{
+            const {x,y,angle,scale} = slots[i];
+            const selected = i === 0;
+            const top=167-y+(slots[1].y || 0)-(selected ? marks.pickerLift : 0);
+            const model=suitSelectionFace(suit);
+            const painting=crop(resource,frames[suit],'painting picker-print');
+            const html=face({id:model.id,profession:'magician'},{
+                model, profession:'magician', hand:true, suitChoice:true, mark:suit, painting
+            });
+            return `<div class="${selected?'marked':'available'}"
+                style="left:${50+x/7.4}%; top:${top/3.4}%; transform:translate(-50%,-50%) rotate(${-angle*(selected?.48:1)}deg) scale(${scale*(selected?1.035:1)})">
+                ${html}${selected?token:''}</div>`;
+        }).join('')}</div>`;
 }
 function hud() {
     const h = data()['battle-hud'];
+    const marks = h.magician;
+    const cell = marks.cellSize * marks.density;
+    const light = openFaceOffset(1, marks.openLight);
+    const glowCell = marks.fullGlowCell * marks.density;
+    const glow = [fullGlowIndex(1,true,0),...[0,1,2,3].map(i=>fullGlowIndex(i,false,1,marks.openLight))];
     return `<div class="resource-intro"><h2>战斗界面图集</h2>${link('战斗界面参数', 'config', 'battle-hud')}</div>
         <div class="resource-grid hud-atlas">${Object.entries(h.frames)
             .map(
@@ -406,6 +439,21 @@ function hud() {
         ${sheet(sect('生命条与状态', grid(...vitalFields.map(([key, title, min, max, step]) =>
             num(title, 'battle-hud.vitals.' + key, min, max, { step })
         )) + note('护盾偏移从血条中心量起。保持在半条宽度以外 16 至 32 个单位，避免挡住残血。虚弱和易伤直接显示图案与层数。')))}
+        ${sheet(sect('魔术师 · 战斗骰与押注',
+            `<div class="dice-art">${[13,17,dieTiles.current+1,light,light+5,light+10,light+7,28,24,31].map(i=>crop(marks.resource,
+                [i % marks.columns * cell, Math.floor(i / marks.columns) * cell, cell, cell],
+                'suit-mark', 'style="width:48px;height:48px"')).join('')}</div>` +
+            `<div class="dice-art" aria-label="四花齐亮 · 柔亮">${glow.map(i=>crop(marks.fullGlowResource,
+                [i % 4 * glowCell,Math.floor(i/4) * glowCell,glowCell,glowCell],
+                'full-suit-glow', 'style="width:64px;height:64px"')).join('')}</div>` +
+            grid(...magicianFields.map(([key,title,min,max,step,meta])=>
+                num(title,'battle-hud.magician.'+key,min,max,{step,meta}))) +
+            note('战斗骰在结束回合上方，单击展开或收拢，拖动查看各面。掷骰前先收拢，结束后保持合拢。单花当令只亮刻印，四花齐亮时整颗骰子同步渐亮和呼吸。峰值为 0 时关闭发光。')))}
+        ${sheet(sect('魔术师 · 押注与前进选牌', suitPickerSample() +
+            grid(...pickerFields.map(([key,title,min,max,step,meta])=>
+                num(title,'battle-hud.magician.'+key,min,max,{step,meta}))) +
+            note('黑桃演示选中。押注、前进、回拨及染色共用花色牌。染色和保留的目标直接在手中点选，暂时不能选的牌会压暗。'),
+            link('调整主动押注倍率','journey','magician')))}
         ${sheet(sect('顶部渐隐', grid(num('不透明度', 'battle-hud.topFade.opacity', 0, 255), num('渐变层数', 'battle-hud.topFade.steps', 1, 1024))))}`;
 }
 export function dieAssets() {
@@ -465,6 +513,7 @@ export function resourceEdit(key, value) {
     return true;
 }
 export function refreshResources() {
+    if ($('.suit-picker-sample')) $('.suit-picker-sample').outerHTML = suitPickerSample();
     for (const el of document.querySelectorAll('[data-chest-crop]'))
         el.innerHTML = mapIcon(el.dataset.chestCrop);
     if ($('#painting-list')) $('#painting-list').innerHTML = paintingList();

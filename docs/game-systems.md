@@ -16,6 +16,8 @@
 
 ## 系统所有权
 
+2026-12-28 · 正式游戏以 `assets/game/presentation/cards/CardBrowserPage.ts` 作为全屏看牌入口。只有它创建 `CardBrowser` 网格。牌组、物资卡、牌堆和战败使用同一页，营火、仓库与战斗内选牌由 `CardPageLayer` 负责挂载和恢复原场景。各界面提供有序条目、操作标识和选择状态，模块负责连续浏览、打开单牌与恢复列表位置。条目按索引定位，同名牌可带不同花色、临时状态或拾取重量。各界面按需提供筛选、排序、出售和确认操作。拖放整理仍由物资格位界面处理。战败新增可选的只读结算记录，进入营地时清除。见[接入说明](designs/ui/defeat-results/README.md)。
+
 | 领域 | 当前行为 | 主要入口与数据 |
 | --- | --- | --- |
 | 营地任务 | 玩家主动打开日志。第一次成功进入迷宫后自动实发物资点，任务收据按 ID 去重。取消不扣费 | `TaskRules.ts`、`CampTasks.ts`、`camp.json` |
@@ -24,7 +26,7 @@
 | 地图生成 | 树直径两端对应起点和主裂隙。石门显示风险，确认后开雾，不强制移动。已清房间可折返 | `ExtractionMap.ts`、`ExtractionMapState.ts`、`ExplorationQueries.ts`、`extraction.json` |
 | 敌人和编组 | 19 种普通怪、1 种精英、1 种首领。已完成的普通与精英战合计少于 3 时，普通遭遇使用前期单怪池，之后使用后期池，其中含 3 种双怪。精英和首领走独立选择 | `encounters.json`、`enemies.json`、`EnemyTurn.ts` |
 | 手牌与行动 | 起手按卡库的 `labyrinth.starter` 展开。2026-12-18 复核时是投石 4 张、护住要害 4 张。标准档每回合 3 体力，基础抽 5 张，手牌上限 10 张。攻击需要有效目标。伤害、格挡、蚀血、镇静、武器、拳法按队列结算 | `assets/resources/data/cards.json`、`CombatRules.ts`、`CombatActionQueue.ts`、`DamagePipeline.ts`、`FistCombat.ts`、`limits.json` |
-| 奖励与稀有度 | 物资点自动入账，战斗牌和物资卡分组处理。区域风险影响抽取权重，获得的战斗牌随本趟使用 | `RewardRules.ts`、`rewards.json`、`CardCatalog.ts` |
+| 奖励与稀有度 | 物资点自动入账，战斗牌和物资卡分组处理。区域风险影响抽取权重，获得的战斗牌随本趟使用。2026-12-28 已接入战后暂存。「继续」或「略过」直接回图，未领取项留在当前战斗节点。移动成功或离层后失效。回点和读档不重抽、不重发物资 | `RewardRules.ts`、`ExplorationRules.ts`、`ExtractionMapState.ts`、`rewards.json`、`CardCatalog.ts` |
 | 物资与安全箱 | 负重分别为 30 与 10。按拾取重量和格位保存，休息点可调整。成功返营两区入库，战败只保留安全箱物资 | `InventoryRules.ts`、`queries/SupplySlots.ts`、`ShelterRules.ts` |
 | 合成 | 配方校验材料、产物和引用。休息点可合成，工作台保留一次撤销。战斗只查阅，地图合成受权限控制 | `SynthesisRules.ts`、`RecipeCatalog.ts`、`cards.json` |
 | 失败与续玩 | 正式失败过一天，保留通关次数、任务收据、已学技能和既有仓库等进度。当前 v6、兼容 v5。支持主档损坏后从有效备份恢复 | `SurvivalGame.ts`、`SaveValidation.ts`、`RunSaveCodec.ts`、`SaveRepository.ts` |

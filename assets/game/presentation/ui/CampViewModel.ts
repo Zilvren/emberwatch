@@ -40,6 +40,7 @@ export function warehousePage(game: GameReadModel, page: number, tab: WarehouseT
     const kinds = tab === 'relics'
         ? stockedCampRelics(game.storedRelics).map(item => item.id)
         : Object.keys(stored).filter(kind => game.content.cards[kind]?.role === 'supply' && stored[kind] > 0);
+    if(tab==='supplies') return {current:0,pages:1,items:kinds,slots:kinds.length};
     return { ...campShelfPage(kinds, page), slots: Math.min(kinds.length, CAMP_SHELF_PAGE_SIZE) };
 }
 

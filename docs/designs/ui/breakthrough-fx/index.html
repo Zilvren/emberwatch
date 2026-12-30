@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>破局 · 双斩试演 | THE END</title>
+        <link rel="stylesheet" href="/review.css" />
+        <script defer src="/review.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <h1><span>THE END</span>破局 · 双斩试演</h1>
+                <div>
+                    <a href="/compare.mp4" download="破局-两场实机.mp4">原速对照 ↓</a
+                    ><a href="/slow.mp4" download="破局-慢放.mp4">四分之一速 ↓</a
+                    ><a href="/beats.jpg" target="_blank" rel="noopener">两刀定格 ↗</a>
+                </div>
+            </header>
+            <section class="choices">
+                <nav id="targets" aria-label="战斗样本">
+                    <button data-scene="forge">巨钟铸师</button
+                    ><button data-scene="shell">薄壳螺</button>
+                </nav>
+                <nav id="views" aria-label="画面">
+                    <button data-view="grid">三版同屏</button
+                    ><button data-view="base">00 现行版</button><button data-view="A">A 等速</button
+                    ><button data-view="B">B 轻重</button><button data-view="C">C 交叉</button>
+                </nav>
+            </section>
+            <div id="stage" data-view="grid">
+                <video
+                    id="movie"
+                    playsinline
+                    muted
+                    loop
+                    preload="auto"
+                    aria-label="破局实机演示"
+                ></video>
+                <span role="status" id="wait">载入实机…</span>
+            </div>
+            <section class="controls">
+                <button id="play">播放</button><button id="again">重播</button>
+                <input type="range" id="scrub" min="0" step="1" value="0" aria-label="逐帧定位" />
+                <output id="clock"></output>
+                <nav id="rates" aria-label="播放速度">
+                    <button data-rate="1">1×</button><button data-rate=".5">0.5×</button
+                    ><button data-rate=".25">0.25×</button>
+                </nav>
+            </section>
+            <section class="steps">
+                <nav id="beats" aria-label="定格"></nav>
+                <span id="note"></span>
+            </section>
+            <section id="variants" aria-label="方案与实机试打"></section>
+            <footer>
+                <span>实机录像　·　60 帧 / 秒　·　试打关闭存档</span
+                ><span>空格 暂停　　← → 逐帧　　0 / 1 / 2 / 3 切换</span>
+            </footer>
+        </main>
+    </body>
+</html>

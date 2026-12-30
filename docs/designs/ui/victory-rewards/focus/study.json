@@ -1,0 +1,31 @@
+{
+    "title": "奖励背景模糊",
+    "defaultMode": "A2",
+    "initialView": "A2",
+    "focus": true,
+    "comparison": {
+        "name": "三版同屏",
+        "note": "由浅至深 · 同步回放"
+    },
+    "options": {
+        "base": {
+            "name": "原 A 版",
+            "note": "清晰背景"
+        },
+        "A1": {
+            "name": "轻度",
+            "note": "保留枝叶轮廓",
+            "blur": 1.7
+        },
+        "A2": {
+            "name": "中度",
+            "note": "保留场景层次",
+            "blur": 4.2
+        },
+        "A3": {
+            "name": "深度",
+            "note": "弱化背景细节",
+            "blur": 7.6
+        }
+    }
+}

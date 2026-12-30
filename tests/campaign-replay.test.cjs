@@ -14,7 +14,7 @@ function saveDisk() {
 
 for (const [seed, destination] of [
     [17, 'boss'],
-    [1, 'rift'], // The four-chest layout still reaches a pair of enemies on this route.
+    [8, 'rift'], // This route reaches two living enemies and saves between their actions.
     [19, 'loss'],
 ]) {
     test('saved campaign matches uninterrupted commands · ' + destination, () => {
@@ -124,8 +124,11 @@ test('backup eligibility is not cached across changed bytes from another writer'
 
 test('a long backtrack keeps all visits without exceeding the previous v6 window', () => {
     const session = new engine.GameSession(17);
-    const firstRoom = recordCampaign(engine, 17, 'boss').commands.slice(0, 4);
-    for (const command of firstRoom) assert.ok(session.execute(command).ok);
+    for (const command of recordCampaign(engine, 17, 'boss').commands) {
+        assert.ok(session.execute(command).ok);
+        const map = session.view.extractionMap;
+        if (session.view.phase === 'map' && map.currentNodeId !== map.map.startNodeId) break;
+    }
     const progress = session.view.extractionMap;
     const from = progress.currentNodeId,
         to = progress.map.startNodeId;

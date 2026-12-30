@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>筹码入叠 · 战斗动效试配</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111720;color:#eee1c7;font:16px/1.65 "Microsoft YaHei","PingFang SC",sans-serif}
+main{width:min(1130px,94vw);margin:4vh auto 5vh}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:bold 29px/1.6 SimSun,serif;margin:0}p{margin:0 0 14px;color:#bcb8b1}small{color:#b99f78}
+video{width:100%;max-height:65vh;display:block;margin:0 auto;object-fit:contain;background:#111720}
+a,button{font:inherit;text-decoration:none;background:none;color:#f2dbad;border:1px solid #665740;border-radius:4px;padding:.45em .88em;cursor:pointer}
+:is(button,a):hover,button[aria-pressed=true]{background:#473927;border-color:#daba83}nav,footer{justify-content:flex-start;margin-top:18px}
+footer{border-top:1px solid #403d39;padding:18px 0 0;margin-top:20px}span{color:#bcb8b1}section{margin-bottom:15px}
+</style>
+<main>
+<header><h1>筹码入叠</h1><small>THE END　/　魔术师　/　动效试配</small></header>
+<p>打出《小注突袭》，余额从 6 变为 8。四格使用同一场战斗，切换下方速度可观察落下和回弹。</p>
+<video src="compare.mp4" autoplay playsinline muted loop preload="auto" poster="compare.png" aria-label="原版、轻叠、双落、翻叠四路对照"></video>
+<nav><button data-speed="1" aria-pressed="true">原速</button><button data-speed="0.5">半速</button><button id="pause">暂停</button><button id="again">重播</button></nav>
+<footer><span>进入试打</span><a href="stack.html?save=on&variant=O">00 现状</a><a href="stack.html?save=on&variant=A">A 轻叠</a><a href="stack.html?save=on&variant=B">B 双落</a><a href="stack.html?save=on&variant=C">C 翻叠</a><a href="first.html?save=on&variant=B">从零获得</a><a href="full.html?save=on&variant=B">两排状态</a></footer>
+<p>向怪物拖动左一《小注突袭》可获得两枚筹码。向上拖动《下注》可获得一枚。试打期间按 O、A、B、C 切换版本，刷新可重试。</p>
+</main>
+<script>
+const video=document.querySelector('video'),pause=document.getElementById('pause');
+pause.onclick=()=>video.paused?video.play():video.pause();
+video.onplay=()=>pause.textContent='暂停';video.onpause=()=>pause.textContent='播放';
+document.getElementById('again').onclick=()=>{video.currentTime=0;video.play()};
+for(const button of document.querySelectorAll('[data-speed]')) button.onclick=()=>{
+    video.playbackRate=Number(button.dataset.speed);
+    for(const b of document.querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed',String(button===b));
+};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){video.autoplay=false;video.pause();pause.textContent='播放'}
+</script>
+</html>

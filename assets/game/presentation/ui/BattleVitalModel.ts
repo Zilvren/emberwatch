@@ -2,15 +2,19 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { EnemyView } from '../../core/state/EnemyState';
 import { activeEffects } from '../../core/state/SuitState';
 import { SUIT_BALANCE } from '../../core/content/SuitExpedition';
+import { wagerQuote, winningWagerReturn } from '../../core/queries/SuitQueries';
 import { phrases } from '../InterfaceText';
 import hud from '../../../config/presentation/battle-hud.json';
+import { wagerBadges, type WagerBadge } from './MagicianReadoutModel';
 
 const say = phrases('BattleVitals');
 export type VitalIcon =
-    'guard' | 'armor' | 'reduction' | 'prevent' | 'strength' | 'counter' | 'weak' | 'vulnerable';
+    'guard' | 'armor' | 'reduction' | 'prevent' | 'strength' | 'counter' | 'weak' | 'vulnerable' | WagerBadge['icon'];
 export interface VitalEffect {
     icon: VitalIcon;
     amount: number;
+    tile?: number;
+    wagerHint?: string;
 }
 
 export interface BattleVitalsView {
@@ -18,9 +22,28 @@ export interface BattleVitalsView {
     max: number;
     defense: VitalEffect;
     effects: VitalEffect[];
+    ticketId?: number;
+    lostTicketId?: number;
+    settlement?: { id: number; returned: number };
 }
 
-/** State attached to a combatant only. Do not turn innate abilities or class resources into badges. */
+/** Only fresh income lands on the stack. A win or refund can settle in the same tick
+ * as passive income, so subtract just the ticket that was previously visible. */
+export function earnedChips(before: BattleVitalsView | undefined, now: BattleVitalsView): number {
+    if (!before) return 0;
+    const amount = (view: BattleVitalsView) => view.effects.find(effect => effect.icon === 'chips')?.amount ?? 0;
+    const payout = now.settlement && now.settlement.id === before.ticketId ? now.settlement.returned : 0;
+    return Math.max(0, amount(now) - amount(before) - payout);
+}
+
+/** An empty slot alone is not a loss. Require the exact ticket seen on the previous paint. */
+export function lostWagerTile(before: BattleVitalsView | undefined, now: BattleVitalsView) {
+    if (now.ticketId !== undefined || before?.ticketId === undefined || before.ticketId !== now.lostTicketId)
+        return undefined;
+    return before.effects.find(effect => effect.icon === 'stake')?.tile;
+}
+
+/** Combatant effects and live wager amounts share one strip. Innate abilities stay on the actor. */
 export function battleVitals(game: GameReadModel, enemy?: EnemyView): BattleVitalsView {
     const battle = game.battle!;
     const state = activeEffects(battle);
@@ -44,9 +67,27 @@ export function battleVitals(game: GameReadModel, enemy?: EnemyView): BattleVita
     add('counter', battle.fist?.counters.length);
     add('weak', state?.playerWeak);
     add('vulnerable', state?.playerVulnerable);
+    effects.push(...wagerBadges(game));
+    const wager = battle.suit;
+    const next = wager?.ticket ?? wager?.preparedWager;
+    if (wager && next && (next.returnBonusPercent || next.rescues || next.riders?.length || next.profitHits?.length)) {
+        const badge = effects.find(e => e.icon === (wager.ticket ? 'stake' : 'chips'));
+        if (badge) {
+            const lines = [];
+            if (next.returnBonusPercent) lines.push(say('nextReturnBonus', next.returnBonusPercent));
+            if (wager.ticket) lines.push(say('nextReturn', winningWagerReturn(wager, wagerQuote(wager.ticket))));
+            if (next.rescues) lines.push(say('nextRescues', next.rescues));
+            if (next.riders.length) lines.push(say('nextPursuit', next.riders.length));
+            if (next.profitHits?.length) lines.push(say('nextProfitHits', next.profitHits.length));
+            badge.wagerHint = lines.join('\n');
+        }
+    }
     return {
         hp: game.health,
         max: game.maxHealth,
+        ticketId: wager?.ticket?.id,
+        settlement: wager?.lastWager,
+        lostTicketId: wager?.lastWager?.outcome === 'loss' ? wager.lastWager.id : undefined,
         defense: { icon: 'guard', amount: battle.block },
         effects,
     };
@@ -59,6 +100,11 @@ export function vitalExplanation(effect: VitalEffect, player: boolean) {
         body,
     });
     switch (icon) {
+        case 'chips':
+            return entry(say('chips'), say('pieces', amount),
+                [amount ? say('chipTip') : say('waitForChips'), effect.wagerHint].filter(Boolean).join('\n'));
+        case 'stake':
+            return entry(say('stake'), say('pieces', amount), effect.wagerHint ?? say('stakeTip'));
         case 'guard':
             return entry(say('guard'), say('points', amount), say('guardTip'));
         case 'armor':
@@ -86,4 +132,26 @@ export function vitalSlots(count: number) {
     const { barWidth, statusGap } = hud.vitals;
     const step = Math.min(statusGap, (barWidth - 42) / Math.max(1, count - 1));
     return { first: 21 - barWidth / 2, step, scale: Math.min(1, step / 40) };
+}
+
+/** Reserve space for large readings and keep a dual-suit stake next to its pot. */
+export function statusPositions(effects: readonly VitalEffect[]) {
+    const { statusGap, statusOffset, statusRowGap, barWidth } = hud.vitals;
+    const span = (effect: VitalEffect) => effect.amount >= 100 ? 2 : 1;
+    const columns = 4;
+    let column = 0, row = 0;
+    return effects.map((effect, index) => {
+        const next = effects[index + 1];
+        const width = span(effect);
+        const group = width + (effect.icon === 'chips' && next?.icon === 'stake' ? span(next) : 0);
+        if (column + group > columns) {
+            row++;
+            column = 0;
+        }
+        const x = 21 - barWidth / 2 + column * statusGap;
+        const y = -statusOffset - row * statusRowGap;
+        column += width;
+        const digits = String(effect.amount).length;
+        return { x, y, digitX: 11 + Math.min(5, digits - 1) * 4, width };
+    });
 }

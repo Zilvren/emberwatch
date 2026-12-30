@@ -2,10 +2,10 @@
 (() => {
     const order=['','♠','♦','♣','♥'];
     const positions=BronzeStudio.poses;
-    const sheet=async(scale=3,pose=BronzeStudio.defaultPose,dieBottom=48,dieSize=44.5,questionStroke=D4Mesh.defaultQuestionStroke,glowWidth=BronzeStudio.defaultGlowWidth,suitFinish=D4Mesh.defaultSuitFinish,topLight=BronzeStudio.defaultTopLight)=>{
+    const sheet=async(scale=3,pose=BronzeStudio.defaultPose,dieBottom=48,dieSize=44.5,questionStroke=D4Mesh.defaultQuestionStroke,glowWidth=BronzeStudio.defaultGlowWidth,suitFinish=D4Mesh.defaultSuitFinish,topLight=BronzeStudio.defaultTopLight,review=null)=>{
         const viewport=document.createElement('canvas');
         viewport.width=viewport.height=620;
-        const studio=BronzeStudio.create(viewport);
+        const studio=BronzeStudio.create(viewport,false,review?.surface);
         const img=document.createElement('canvas');
         const runtime=scale===2;
         const layout=window.dividerLayout;
@@ -32,14 +32,30 @@
             g.beginPath();g.rect(0,0,212,48);g.clip();
             g.drawImage(i===10?plain:rail,0,21,212,24);
             if(i<10){
-                studio.draw(2,order[i%5],positions[pose],active,1,undefined,questionStroke,glowWidth,suitFinish,topLight);
+                const position=review?review.pose(positions[pose],active):positions[pose];
+                studio.draw(2,order[i%5],position,active,1,undefined,questionStroke,glowWidth,suitFinish,topLight);
+                if(review && i>0 && i<5)review.relic(order[i],viewport);
                 const tile=new Image();
                 tile.src=viewport.toDataURL();
                 await tile.decode();
+                g.save();
                 g.shadowBlur=1.6*scale;
                 g.shadowOffsetY=.8*scale;
                 g.shadowColor='#090708ea';
                 g.drawImage(tile,dieX,dieY,dieSize,dieSize);
+                g.restore();
+                if(review?.separateDie && order[i%5]){
+                    // The card shows the relic's actual SpriteFrame through this aperture.
+                    // Only the rail, its shadow and the optional luminous engraving stay here.
+                    g.globalCompositeOperation='destination-out';
+                    g.drawImage(tile,dieX,dieY,dieSize,dieSize);
+                    g.globalCompositeOperation='source-over';
+                    if(active){
+                        studio.draw(2,order[i%5],{...position,engravingOnly:true},true,1,undefined,
+                            questionStroke,glowWidth,suitFinish,topLight);
+                        g.drawImage(viewport,dieX,dieY,dieSize,dieSize);
+                    }
+                }
             }
             g.restore();
         }

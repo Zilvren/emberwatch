@@ -28,7 +28,7 @@ export interface PileEntry {
     cost?: number;
 }
 export interface SupplyStack { kind: string; count: number; packedWeight: number }
-export const PILE_PAGE_SIZE = pageSizes.pile;
+export const PILE_COLUMNS = pageSizes.pile;
 
 export function combatPileCards(game: GameReadModel, pile: CombatPile): Readonly<CombatCard>[] {
     const battle = game.battle;
@@ -54,17 +54,23 @@ export function supplyBagEntries(game: GameReadModel): SupplyStack[] {
         game.content.cards[a.kind].name.localeCompare(game.content.cards[b.kind].name, 'zh-CN') ||
         a.kind.localeCompare(b.kind) || a.packedWeight - b.packedWeight);
 }
+export function pileCardInstance(game: GameReadModel, card: Readonly<CombatCard>) {
+    const effect = game.content.cards[card.kind].effect;
+    return {
+        temporary: card.temporary,
+        ...(card.boundMove ? { boundMove: card.boundMove } : {}),
+        ...(card.free ? { cost: 0 } : {}),
+        ...(card.damageBonus ? { damage: (effect.amount + card.damageBonus) * (effect.hits ?? 1) } : {}),
+    };
+}
 export function battlePileEntries(game: GameReadModel, pile: BattlePile): PileEntry[] {
     const battle = game.battle;
     function entry(card: Readonly<CombatCard>): PileEntry {
         const suit = suitPileContext(game, card);
-        const effect = game.content.cards[card.kind].effect;
         return {
-            kind: card.kind, count: 1, temporary: card.temporary,
+            kind: card.kind, count: 1,
+            ...pileCardInstance(game, card),
             ...(suit ? { suit } : {}),
-            ...(card.boundMove ? { boundMove: card.boundMove } : {}),
-            ...(card.free ? { cost: 0 } : {}),
-            ...(card.damageBonus ? { damage: (effect.amount + card.damageBonus) * (effect.hits ?? 1) } : {}),
         };
     }
     if (pile === 'discard-pile') return (battle?.discard ?? []).slice().reverse().map(entry);

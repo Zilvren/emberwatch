@@ -2,10 +2,11 @@ import type { Battle, CombatCard } from '../RulesTypes';
 import type { BattleEnemy } from '../state/EnemyState';
 import type { CombatEvent } from '../state/CombatEvents';
 import { createEncounterState } from '../state/EncounterState';
-import { MONSTER_BOOK } from '../content/SuitEnemies';
-import { openingArmor } from '../content/EncounterPatterns';
+import { MONSTER_BOOK, attackCycle } from '../content/SuitEnemies';
+import { openingArmor, projectMonsterTurn } from '../content/EncounterPatterns';
+import { advanceMonsterActionPlan, createMonsterActionPlan } from '../content/EncounterOrders';
 import { battleEnemies } from '../queries/BattleQueries';
-import { encounterAttack, encounterStrikes, monsterTurn } from '../queries/EncounterPlan';
+import { encounterAttack, monsterTurn, monsterView, weakenedDamage } from '../queries/EncounterPlan';
 import { PreviousEncounterEngine, type EncounterPorts } from './PreviousEncounterEngine';
 
 type PlayType = 'attack' | 'skill' | 'power';
@@ -23,7 +24,7 @@ export class EncounterEngine {
             this.previous = new PreviousEncounterEngine(b, ports);
     }
 
-    init(): void {
+    init(seed = 1): void {
         const all = battleEnemies(this.b);
         const group = all.length > 1 ? all.map((e) => e.enemy).join('+') : '';
         all.forEach((enemy, slot) => {
@@ -31,6 +32,12 @@ export class EncounterEngine {
             enemy.intent = 'attack';
             enemy.boosted = false;
             enemy.armor = openingArmor(s.kind, MONSTER_BOOK);
+            s.plan = createMonsterActionPlan(
+                monsterView(enemy, s),
+                attackCycle(s.kind, group, slot),
+                MONSTER_BOOK,
+                (seed + slot) >>> 0 || 1
+            );
         });
         this.refresh();
     }
@@ -135,10 +142,14 @@ export class EncounterEngine {
             s = enemy?.encounter;
         if (s?.version !== 2 || s.acted || enemy.hp <= 0 || this.ports.stopped()) return;
         this.refresh();
-        const turn = monsterTurn(enemy, s),
-            hits = encounterStrikes(enemy);
-        for (const hit of hits) {
-            this.ports.hit(slot, hit.damage, hit.hits);
+        const view = monsterView(enemy, s);
+        const cycle = attackCycle(s.kind, s.group, s.slot);
+        const turn = projectMonsterTurn(view, cycle, MONSTER_BOOK);
+        const weak = enemy.weak;
+        for (const hit of turn.strikes) {
+            const damage = weakenedDamage(hit.damage, weak);
+            if (!damage) continue;
+            this.ports.hit(slot, damage, hit.hits);
             if (this.ports.stopped() || enemy.hp <= 0) return;
         }
         enemy.armor = 0;
@@ -168,6 +179,10 @@ export class EncounterEngine {
                 });
             }
         }
+        if (turn.nextPlan)
+            s.plan = enemy.hp === turn.nextPlan.openingHp
+                ? turn.nextPlan
+                : advanceMonsterActionPlan(view, cycle, MONSTER_BOOK, turn, enemy.hp);
         if (turn.knockdown) s.spent++;
         delete s.cue;
         s.round++;

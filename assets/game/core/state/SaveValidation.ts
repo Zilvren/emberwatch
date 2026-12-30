@@ -2,6 +2,7 @@ import type { CombatCard } from '../RulesTypes';
 import { requireValue, integer, object, flag, text, list } from './SaveFields';
 import { validateTemporaryStats } from './WarriorState';
 import { validateSavedBattle } from './BattleSaveValidation';
+import { pendingSuitDecision } from './SuitPlayCheckpoint';
 import { validateExpeditionMap, validateExtractionMap } from './MapSaveValidation';
 import {
     CARD,
@@ -146,6 +147,36 @@ export function validateGameState(
         'returnElapsed'
     );
     text(s.failureReason, 'failureReason');
+    let defeatLoot: GameState['defeatLoot'];
+    if (s.defeatLoot !== undefined) {
+        const receipt = s.defeatLoot;
+        object(receipt, 'defeat receipt');
+        requireValue(current && s.phase === 'failure' && s.health === 0, 'defeat phase');
+        const entries = (zone: 'kept' | 'lost', capacity: number) => {
+            const cards = receipt[zone];
+            list(cards, capacity, 'defeat ' + zone);
+            let total = 0;
+            const result = cards.map((item) => {
+                object(item, 'defeat item');
+                const { kind, packedWeight } = item;
+                text(kind, 'defeat item kind');
+                requireValue(owns(kind) && definitions[kind].role === 'supply', 'defeat supply');
+                if (packedWeight !== undefined) integer(packedWeight, 1, capacity, 'defeat weight');
+                total += carriedWeight(definitions[kind], packedWeight);
+                return packedWeight === undefined ? { kind } : { kind, packedWeight };
+            });
+            requireValue(total <= capacity, 'defeat weight limit');
+            return result;
+        };
+        defeatLoot = {kept: entries('kept', SAFE_BOX_CAPACITY), lost: entries('lost', BAG_CAPACITY)};
+        if (receipt.location !== undefined) {
+            object(receipt.location, 'defeat location');
+            const { stage, x, y } = receipt.location;
+            integer(stage, 1, 100000, 'defeat stage');
+            requireValue(Number.isFinite(x) && Number.isFinite(y), 'defeat coordinates');
+            defeatLoot.location = {stage,x,y};
+        }
+    }
     // A paid expedition may backtrack freely. Each additional step is bounded by completed commands.
     list(
         s.visited,
@@ -342,9 +373,37 @@ export function validateGameState(
             ownedKinds.set(card.id,card.kind);
         }
     }
+    // Legacy wager mode erased the lamps but retained the current die face.
+    // Restore just that face without rolling, settling a ticket or granting a wheel.
+    const die = s.battle?.suit;
+    if (s.battle && die?.gamble === true && Array.isArray(die.lit) && die.lit.length === 0) {
+        s = { ...s, battle: { ...s.battle, suit: { ...die, lit: [die.face] } } };
+    }
+    const before = s.pendingSuitPlay;
+    if (before !== undefined) {
+        object(before, 'pending suit play');
+        text(before.cardId, 'pending suit card', 80);
+        integer(before.health, 1, playerMaxHealth(scenario), 'previous health');
+        integer(before.randomState, 1, 0xffffffff, 'previous randomState');
+        integer(before.nextId, 0, s.nextId, 'previous nextId');
+        object(before.battle, 'previous battle');
+        const old = before.battle;
+        const oldIds = new Set<string>();
+        validateSavedBattle({ ...s, battle: old, health: before.health, nextId: before.nextId },
+            scenario, definitions, card => identity(card, oldIds, true));
+        const currentBattle = s.battle;
+        requireValue(!!currentBattle && old.turn === currentBattle.turn && old.enemy === currentBattle.enemy &&
+            old.companions?.length === currentBattle.companions?.length &&
+            (old.companions ?? []).every((enemy, i) => enemy.enemy === currentBattle.companions?.[i]?.enemy),
+            'pending suit play encounter');
+        requireValue(before.nextId >= highestId && !!old.suit && !old.suit.choice && !old.suit.stack.length &&
+            !old.cardChoice && old.pendingEnemy === undefined &&
+            old.hand.some(card => card.id === before.cardId), 'pending suit play origin');
+    }
     validateSavedBattle(s, scenario, definitions, (card) => identity(card, combat, true));
+    if (before) requireValue(pendingSuitDecision(s.battle, before.cardId), 'pending suit play choice');
     requireValue((s.phase === 'rewards') === (s.rewards !== null), 'rewards phase');
-    for (const r of [s.rewards, expeditionMap?.deferredRewards]) {
+    for (const r of [s.rewards, expeditionMap?.deferredRewards, extractionMap?.deferredRewards]) {
         if (r === null || r === undefined) continue;
         object(r, 'rewards');
         const room = nodeDefinition(scenario, r.source, expeditionMap, extractionMap);
@@ -485,6 +544,10 @@ export function validateGameState(
                       : {}),
               }
             : null,
+        ...(before ? { pendingSuitPlay: {
+            cardId: before.cardId, health: before.health, nextId: before.nextId,
+            randomState: before.randomState, battle: before.battle,
+        }} : {}),
         rewards: s.rewards,
         settlement: s.settlement
             ? {
@@ -500,6 +563,7 @@ export function validateGameState(
               }
             : null,
         failureReason: s.failureReason,
+        ...(defeatLoot ? { defeatLoot } : {}),
         revision: s.revision,
         run: s.run,
         returnElapsed: s.returnElapsed,

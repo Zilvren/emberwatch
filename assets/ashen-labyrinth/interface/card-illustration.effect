@@ -17,6 +17,15 @@ CCEffect %{
         atlasCropX: { value: [0, 0, 1, 0] }
         atlasBounds: { value: [0, 0, 1, 1] }
         atlasStep: { value: [0.002, 0, 0, 0.002] }
+        dyePaper: { value: black }
+        dyeRect: { value: [1, -1, 0, 1] }
+        dyeFlow: { value: [0, 0, 0, 0] }
+        dyeShadow: { value: [0, 0, 0, 1] }
+        dyeDeep: { value: [0, 0, 0, 1] }
+        dyeInk: { value: [0, 0, 0, 1] }
+        dyeWash: { value: [0, 0, 0, 1] }
+        dyeEdge: { value: [0, 0, 0, 1] }
+        dyeGlint: { value: [0, 0, 0, 1] }
 }%
 
 CCProgram card-art-vs %{
@@ -49,17 +58,56 @@ CCProgram card-art-fs %{
   in vec4 tint;
   #pragma builtin(local)
   layout(set = 2, binding = 12) uniform sampler2D cc_spriteTexture;
+  uniform sampler2D dyePaper;
   uniform CardArtwork {
     vec4 atlasToX;
     vec4 atlasToY;
     vec4 atlasCropX;   // xy = atlas frame X-axis vector, z = horizontal cover keep ratio (<= 1.0), w = gentle rightward pan
     vec4 atlasBounds;  // xy = minUV (inset), zw = maxUV (inset) to prevent atlas tile bleed during blur
     vec4 atlasStep;    // xy = frame X-axis UV unit step, zw = frame Y-axis UV unit step
+    vec4 dyeRect;      // card-local UV to the paper suspended above the die
+    vec4 dyeFlow;      // radius, wetness, pigment, edge definition
+    vec4 dyeShadow;
+    vec4 dyeDeep;
+    vec4 dyeInk;
+    vec4 dyeWash;
+    vec4 dyeEdge;
+    vec4 dyeGlint;
   };
 
   vec4 sampleClamped(vec2 uv) {
     vec2 c = clamp(uv, atlasBounds.xy, atlasBounds.zw);
     return CCSampleWithAlphaSeparated(cc_spriteTexture, c);
+  }
+
+  vec3 dyeColor(float value) {
+    float k = clamp(value, 0.0, 1.0) * 5.0;
+    vec3 c = mix(dyeShadow.rgb, dyeDeep.rgb, min(1.0, k));
+    c = mix(c, dyeInk.rgb, clamp(k - 1.0, 0.0, 1.0));
+    c = mix(c, dyeWash.rgb, clamp(k - 2.0, 0.0, 1.0));
+    c = mix(c, dyeEdge.rgb, clamp(k - 3.0, 0.0, 1.0));
+    return mix(c, dyeGlint.rgb, max(0.0, k - 4.0));
+  }
+
+  // Sample through the face's own crop and atlas transforms. The wet edge follows
+  // bright and sharply defined parts of the painting before soaking into the shadows.
+  vec3 stain(vec3 base, vec2 uv, vec2 artUV) {
+    vec2 paperUV = artUV * dyeRect.xy + dyeRect.zw;
+    vec3 grain = texture(dyePaper, clamp(paperUV, 0.0, 1.0)).rgb;
+    float fibre = grain.g - 0.5;
+    vec3 luma = vec3(0.24, 0.63, 0.13);
+    float light = dot(base, luma);
+    float dx = dot(sampleClamped(uv + atlasCropX.xy * atlasCropX.z * 0.009).rgb, luma);
+    float dy = dot(sampleClamped(uv - atlasStep.zw * 0.293).rgb, luma);
+    float edge = min(1.0, 3.2 * (abs(light - dx) + abs(light - dy)));
+    float d = dyeFlow.x - grain.r * 255.0 + light * 17.0 + 3.2 * edge;
+    float belly = max(0.0, 1.0 - abs(d - 13.0) / 23.0);
+    float pen = max(0.0, 1.0 - abs(d - 2.0) / 3.2);
+    float vein = clamp(0.27 + 0.79 * light + 0.31 * edge + fibre * 0.12, 0.0, 1.0);
+    float value = 0.095 + light * 0.68 + fibre * 0.115 + belly * 0.09 + dyeFlow.w * (pen * 0.21 + edge * 0.29);
+    float weight = dyeFlow.z * (0.28 + 0.56 * vein + pen * 0.48 + belly * 0.22 + edge * 0.1);
+    float alpha = grain.b * dyeFlow.y * min(1.0, weight) * smoothstep(-5.0, 4.0, d);
+    return mix(base, dyeColor(value), alpha);
   }
 
   vec4 frag () {
@@ -106,6 +154,10 @@ CCProgram card-art-fs %{
       paint *= tint;
     } else {
       paint = CCSampleWithAlphaSeparated(cc_spriteTexture, sampleUV) * tint;
+    }
+
+    if (dyeFlow.y > 0.0) {
+      paint.rgb = stain(paint.rgb, sampleUV, artUV);
     }
 
     // Top-left ambient curtain shadow grounding the hanging cloth & flame cradle.

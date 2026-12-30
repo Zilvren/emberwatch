@@ -33,7 +33,7 @@ import {
     orderControls,
     reorder,
 } from './forms.js';
-import { professionTabs, picture, suitPicture } from './faces.js';
+import { professionTabs, picture, suitPicture, magicianPortrait } from './faces.js';
 import { careerRewards, deckCount, extraStarts, sharedStarterEnabled, suitKey } from './card-ownership.js';
 import { availableTo, isSharedCard } from '/shared/professions.js';
 import { countOf, labels } from './four-suit.js';
@@ -66,6 +66,8 @@ const names = {
     lowEntryBonus: '低投入档额外体力',
     lowBonusInterval: '额外体力间隔',
     vulnerablePercent: '易伤伤害百分比',
+    wagerSingleOdds: '主动押注单色倍率',
+    wagerDualOdds: '主动押注双色倍率',
     bossRareChance: '首领罕见牌概率',
     rareOffer: '罕见牌概率',
     hp: '生命值',
@@ -121,6 +123,9 @@ function deckSummary() {
 }
 
 function loadout(warrior) {
+    const compass = warrior ? '' : note(renderText(work.data.texts.groups.SuitCombat.openingCompass,
+        undefined, [work.data['four-suit-cards'].find(card => card.code === 'B4')?.name])) +
+        link('编辑开局罗盘说明', 'texts', 'groups.SuitCombat.openingCompass');
     const starters = work.data['four-suit-cards']
         .map((row, i) => ({ row, i }))
         .filter(({ row }) => row.starter !== undefined && availableTo(row, ui.profession) && sharedStarterEnabled(row))
@@ -139,7 +144,7 @@ function loadout(warrior) {
     }
     return sect(
         '牌组配置',
-        `<div id="deck-readout">${deckSummary()}</div>
+        `<div id="deck-readout">${deckSummary()}</div>${compass}
         <details><summary>编辑初始牌组</summary>${warrior ? toggle('加入共用起始牌', 'cards.labyrinth.warriorSharedStarter', { value: work.data.cards.labyrinth.warriorSharedStarter !== false }) : ''}${note('共用牌的张数会同步到所有职业。')}<div class="starter-grid">${starters.join('')}</div></details>`,
         link('管理职业牌', 'profession', 'group/' + ui.profession) +
             link('卡牌模板', 'templates', ui.profession)
@@ -208,7 +213,7 @@ export function journeyPage() {
         e = 'suit-expedition.';
     const portrait = warrior
         ? enemyArt(role.actorId, '战士临时形象')
-        : `<img src="/studio-interface/${encodeURIComponent(role.figure)}" alt="角色立绘">`;
+        : magicianPortrait();
     const art = warrior
         ? select(
               '临时形象',
@@ -226,7 +231,8 @@ export function journeyPage() {
             `<div class="role-intro">${portrait}
             <div class="stack">${textField('角色名', p + 'name', { max: 20 })}${textField('副标题', p + 'subtitle', { max: 50 })}
             ${textField('角色介绍', p + 'intro', { rows: 3 })}${art}</div></div>`,
-            link('营地布置', 'config', 'camp-presentation.plate')
+            (warrior ? '' : link('选人图片', 'config', 'camp-presentation.magician')) +
+                link('营地布置', 'config', 'camp-presentation.plate')
         )}
             ${
                 warrior
@@ -239,6 +245,10 @@ export function journeyPage() {
             }</div>
         </div>
         <div class="stack"><div class="sheet">${loadout(warrior)}${warrior ? warriorRecipes() : ''}</div>
+        ${warrior ? '' : `<div class="sheet">${sect('主动押注',
+            grid(...['wagerSingleOdds', 'wagerDualOdds'].map(k => num(names[k], e + k, 1, 10000))) +
+            note('点击筹码押上全部余额，不消耗体力。已有赌单时直接跟押。「高额赌局」提高返还。「孤注一掷」按下次开奖的净赚筹码数对全体造成伤害，不扣筹码。')
+        )}</div>`}
         <div class="sheet">${sect(
             '探索与战斗 · 职业共用',
             grid(
@@ -325,12 +335,12 @@ export function bestiaryPage() {
             link('原画裁区', 'config', 'actor-atlases.tiles.' + id)
         )}
         ${sect(
-            '行动顺序',
+            '基础招式',
             cycleControls(id) +
                 note(
                     id === 'e14'
-                        ? '按盾签、平签、烈签配置，实战依次轮换六种顺序。'
-                        : '段数为 1 时按单次伤害结算，条件追击另计。'
+                        ? '按盾签、平签、烈签配置。首组顺序固定，之后每组从符合条件的排列抽取。'
+                        : '按招式编辑伤害与段数，实战顺序和附加伤害见行动试算。'
                 )
         )}</div>
         <div class="sheet">${sect(
@@ -393,7 +403,7 @@ export function lineupsPage() {
                 hint: '第二层起只增加一次，双怪分别取整，首领不增加。',
             }),
             num(names.phaseTurns, 'suit-traits.phaseTurns', 1, 1000, {
-                hint: '首领按自身行动轮次切换阶段，第三阶段持续到战斗结束。',
+                hint: '首领按自身出手轮数升档。当前组完成后启用新档的出招顺序。',
             })
         )}
         ${note('按本层已完成战斗数切换。第一层的第一场普通战斗优先使用首战池。')}</div>

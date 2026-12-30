@@ -59,7 +59,7 @@ function makeKit(level) {
         if(crest)art+=both(path('M0 -24L23 -20 15 -11 16 -16 0 -17Z','@metal','#18131a',1))+diamond(0,-21,5);
         return svg(62,68,art);
     }
-    function swords(){
+    function swords(single=false){
         const blade='M0 -27 L3.8 -19 2.9 7H-2.9L-3.8 -19Z';
         const sword=path('M-2.2 7H2.2V21H-2.2Z','#6c3f28','#100f16',1.4)+
             line('M-2 12L2 10 M-2 15L2 13 M-2 18L2 16','#ddba81',1.25)+
@@ -69,6 +69,7 @@ function makeKit(level) {
             line('M0 -19V4','#efcf93',.55)+
             path('M-10 5 L-7 4 -5 6 -1 6 0 4 1 6 5 6 7 4 10 5 7 9 3 9 0 11 -3 9 -7 9Z','@edge','#100f16',1.2)+
             line('M-9 5L-6 7H6L9 5','#ffe4a7',1.1)+diamond(0,7.6,2.8);
+        if(single)return svg(54,54,wrap('scale(.96)',sword));
         return svg(54,54,wrap(bevel?'translate(0 .5) scale(.84)':'scale(.96)',wrap('rotate(-43)',sword)+wrap('rotate(43)',sword))+
             (crest?diamond(0,0,3.8):''));
     }

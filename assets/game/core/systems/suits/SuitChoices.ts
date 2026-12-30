@@ -3,12 +3,12 @@ import { effectiveSuit } from '../../queries/SuitQueries';
 import type { CombatCard } from '../../RulesTypes';
 import type { SuitOption, SuitTask } from '../../state/SuitState';
 import type { SuitRuntime } from './SuitRuntime';
-import { resolveWagerChoice, settleWager } from './SuitWagers';
+import { resolveWagerChoice } from './SuitWagers';
 import { spendWeak } from './SuitEffects';
 
 type Selection = Extract<
     SuitTask,
-    { step: 'extra' | 'move' | 'dye' | 'retain' | 'spend-weak' | 'wager' | 'settle-wager' }
+    { step: 'extra' | 'move' | 'dye' | 'retain' | 'spend-weak' | 'manual-wager' }
 >;
 const names: Record<Suit, string> = { '♠': '黑桃', '♦': '方片', '♣': '梅花', '♥': '红桃' };
 function colorOptions(colors: readonly Suit[]): SuitOption[] {
@@ -23,7 +23,7 @@ function cardOptions(r: SuitRuntime, cards: CombatCard[]): SuitOption[] {
             id: card.id,
             label: mark ? mark + ' ' + d.name : d.name,
             kind: card.kind,
-            detail: '第' + (r.b.hand.indexOf(card) + 1) + '张 · ' + d.text,
+            detail: '第' + (r.b.hand.indexOf(card) + 1) + '张 · ' + d.text.replace(/\r?\n/g, ''),
         };
     });
 }
@@ -33,7 +33,6 @@ export function selectEffect(r: SuitRuntime, task: Selection, answer?: string): 
     const { b, s } = r;
     switch (task.step) {
         case 'extra': {
-            if (s.gamble) return;
             const colors = SUITS.filter((c) => c !== s.face && s.turn.extra.indexOf(c) < 0);
             if (task.count <= 0 || !colors.length) return;
             if (task.count >= colors.length) {
@@ -61,7 +60,7 @@ export function selectEffect(r: SuitRuntime, task: Selection, answer?: string): 
             return;
         }
         case 'dye': {
-            const cards = s.gamble ? [] : b.hand.filter((c) => task.ids.indexOf(c.id) >= 0);
+            const cards = b.hand.filter((c) => task.ids.indexOf(c.id) >= 0);
             if (!cards.length || !task.count) {
                 r.draw(task.draw);
                 return;
@@ -118,11 +117,8 @@ export function selectEffect(r: SuitRuntime, task: Selection, answer?: string): 
             if (answer === 'yes') spendWeak(r, task.target, task.kind, task.mode);
             return;
         }
-        case 'wager':
+        case 'manual-wager':
             resolveWagerChoice(r, task, answer);
-            return;
-        case 'settle-wager':
-            settleWager(r, task, answer);
             return;
     }
 }

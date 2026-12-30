@@ -79,7 +79,7 @@ function checkFields(tables, check) {
     fields(
         rewards,
         'rewards',
-        'version synthesisBoost fieldChoices spareParts depth grades fieldSupplies supplyChoices stockFallback guaranteeFinisher battleMinimum'
+        'version synthesisBoost fieldChoices fieldBattlePercent spareParts depth grades fieldSupplies supplyChoices stockFallback guaranteeFinisher battleMinimum'
     );
     fields(rewards?.fieldChoices, 'rewards.fieldChoices', 'chest unknown discovery');
     fields(rewards?.fieldSupplies, 'rewards.fieldSupplies', 'chest unknown');
@@ -516,6 +516,7 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
             int(rewards.synthesisBoost, 1) && rewards.synthesisBoost <= 100,
             'rewards.synthesisBoost · 合成材料倍率应为 1 到 100 的整数'
         );
+        check(int(rewards.fieldBattlePercent) && rewards.fieldBattlePercent <= 100, 'rewards.fieldBattlePercent');
         for (const key of ['unknown', 'chest', 'discovery'])
             check(
                 int(rewards.fieldChoices[key]) && rewards.fieldChoices[key] <= 3,

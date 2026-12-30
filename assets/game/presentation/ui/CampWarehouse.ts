@@ -1,13 +1,30 @@
+import { CardPageLayer } from '../cards/CardBrowserPage';
 import artwork from '../../../config/presentation/artwork.json';
-import { pigment } from '../Palette';
-import { _decorator, Color, Component, instantiate, Label, Node, Prefab, Sprite, SpriteAtlas, SpriteFrame, UITransform } from 'cc';
+import {
+    _decorator,
+    Component,
+    instantiate,
+    Label,
+    Node,
+    Prefab,
+    Sprite,
+    SpriteAtlas,
+    SpriteFrame,
+    UITransform,
+} from 'cc';
 import { campRelic } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
-import { SelectableCard } from '../cards/SelectableCard';
 import { ButtonAction } from './ButtonAction';
 import type { warehousePage, WarehouseTab } from './CampViewModel';
-import { place, placeDetail, placeLedges, placePager, roomLayout, shelfSlots } from './CampRoomLayout';
+import {
+    place,
+    placeDetail,
+    placeLedges,
+    placePager,
+    roomLayout,
+    shelfSlots,
+} from './CampRoomLayout';
 import { phrases } from '../InterfaceText';
 const say = phrases('CampWarehouse');
 const { ccclass, property } = _decorator;
@@ -30,13 +47,72 @@ export class CampWarehouse extends Component {
     @property(Label) folio: Label = null!;
     @property(ButtonAction) previous: ButtonAction = null!;
     @property(ButtonAction) next: ButtonAction = null!;
-    private readonly cards: SelectableCard[] = [];
+    private stockCards?: CardPageLayer;
+    onDisable() {
+        this.stockCards?.dispose();
+        this.stockCards = undefined;
+    }
     private readonly relics: ButtonAction[] = [];
 
-    render(game: GameReadModel, page: ReturnType<typeof warehousePage>, selected: string, tab: WarehouseTab): void {
+    render(
+        game: GameReadModel,
+        page: ReturnType<typeof warehousePage>,
+        selected: string,
+        tab: WarehouseTab
+    ): void {
         const stock = game.storedSupplies ?? {};
         const { current, pages, items: visible } = page;
         const showingRelics = tab === 'relics';
+        if (!showingRelics) {
+            const room = this.node.parent
+                ?.getChildByName('Room')
+                ?.getChildByName('Setting')
+                ?.getComponent(Sprite)?.spriteFrame;
+            const layer = (this.stockCards ??= new CardPageLayer(
+                this.node,
+                game,
+                this.cardPrefab,
+                room
+            ));
+            const total = visible.reduce((sum, k) => sum + stock[k], 0);
+            const entries = visible.map((kind) => ({
+                kind,
+                action: 'camp-stock-inspect',
+                payload: kind,
+                status: say('owned', stock[kind]),
+            }));
+            layer.show({
+                key: JSON.stringify(entries),
+                title: say('storage'),
+                backAction: 'camp-back',
+                readerBack: 'camp-stock-close',
+                inspectAction: 'reader-card',
+                empty: say('noCards'),
+                tools: [{ id: 'camp-stock-relics', label: say('relics') }],
+                count: total,
+                items: entries,
+            });
+            if (!selected) layer.browser.back();
+            else {
+                const price = game.content.cards[selected].supplyValue ?? 1;
+                const canSell = price <= MAX_SUPPLY_POINTS - game.supplies;
+                layer.browser.inspect(
+                    visible.indexOf(selected),
+                    [
+                        {
+                            id: 'camp-stock-sell',
+                            payload: selected,
+                            label: canSell ? say('price', price) : say('full'),
+                            disabled: !canSell,
+                        },
+                    ],
+                    say('cards', stock[selected])
+                );
+            }
+            return;
+        }
+        this.stockCards?.dispose();
+        this.stockCards = undefined;
         const tabHeight = 58;
         const frame = roomLayout(this.node, showingRelics ? 200 : 235, pages > 1, tabHeight);
         const tabs = this.suppliesTab.node.parent!;
@@ -61,15 +137,21 @@ export class CampWarehouse extends Component {
         if (!visible.length) {
             const size = this.node.getComponent(UITransform)!;
             // The top of the painted counter is 69% down the original storehouse image.
-            const counter = -.19 * Math.max(size.width / 1440, size.height / 900) * 900;
-            const scale = Math.min(1, frame.body.width / (frame.side ? 730 : 550), frame.body.height / 300);
-            const labelX = frame.side ? 65 : 0, labelY = frame.side ? 57 : -40;
+            const counter = -0.19 * Math.max(size.width / 1440, size.height / 900) * 900;
+            const scale = Math.min(
+                1,
+                frame.body.width / (frame.side ? 730 : 550),
+                frame.body.height / 300
+            );
+            const labelX = frame.side ? 65 : 0,
+                labelY = frame.side ? 57 : -40;
             const lower = frame.body.y - frame.body.height / 2;
             place(this.empty, 0, Math.max(counter, lower + (frame.side ? 10 : 125) * scale));
             this.empty.setScale(scale, scale, 1);
             const prop = this.empty.getChildByName('Satchel')!;
             prop.getComponent(Sprite)!.spriteFrame = showingRelics
-                ? this.relicArtwork.getSpriteFrame(artwork.relicFrames.emptyShelf) ?? this.supplyArtwork
+                ? (this.relicArtwork.getSpriteFrame(artwork.relicFrames.emptyShelf) ??
+                  this.supplyArtwork)
                 : this.supplyArtwork;
             place(prop, frame.side ? -170 : 0, 58, showingRelics ? 122 : 142, 122);
             place(this.empty.getChildByName('InventoryTag')!, labelX, labelY);
@@ -78,64 +160,7 @@ export class CampWarehouse extends Component {
             title.getComponent(Label)!.string = showingRelics ? say('noRelics') : say('noCards');
             return;
         }
-        if (showingRelics) {
-            this.renderRelics(game, page, selected, frame, ledges, desk);
-            return;
-        }
-        if (selected) {
-            const definition = game.content.cards[selected];
-            const price = definition.supplyValue ?? 1;
-            const canSell = price <= MAX_SUPPLY_POINTS - game.supplies;
-            this.nameLabel.string = definition.name;
-            this.description.string = definition.text;
-            this.value.string = say('cards', stock[selected]);
-            this.sell.setText(canSell ? say('price', price) : say('full'));
-            this.sell.setEnabled(canSell);
-            placeDetail(desk, frame.detail, frame.side);
-        }
-        const area = selected ? frame.shelf : frame.body;
-        const grid = shelfSlots(area, page.slots);
-        const scale = Math.min(.82, (grid.width - 16) / 262, (grid.height - 60) / 425);
-        placeLedges(ledges, area, grid, visible.length, 182 * scale);
-        while (this.cards.length < visible.length) {
-            const node = instantiate(this.cardPrefab);
-            this.shelf.addChild(node);
-            const card = node.getComponent(SelectableCard)!;
-            const plate = instantiate(this.ticketTemplate);
-            card.badge!.node.parent!.addChild(plate);
-            plate.setSiblingIndex(card.badge!.node.getSiblingIndex());
-            plate.active = true;
-            this.cards.push(card);
-        }
-        this.cards.forEach((card, slot) => {
-            const entry = visible[slot];
-            card.node.active = !!entry;
-            if (!entry) return;
-            place(card.node, grid.x(slot), grid.y(slot));
-            card.show(entry, game, 'camp-stock-inspect', entry === selected, game.content.cards[entry].name + '　×' + stock[entry]);
-            const artwork = card.card?.artwork?.spriteFrame;
-            if (entry === selected && artwork) {
-                const emblem = desk.getChildByName('Emblem')!;
-                const bounds = emblem.getComponent(UITransform)!;
-                const fit = Math.min(bounds.width / artwork.rect.width, bounds.height / artwork.rect.height);
-                emblem.getComponent(Sprite)!.spriteFrame = artwork;
-                bounds.setContentSize(artwork.rect.width * fit, artwork.rect.height * fit);
-            }
-            card.action!.payload = entry;
-            card.node.setScale(scale, scale, 1);
-            const ticket = card.badge!;
-            const ticketWidth = Math.min(grid.width - 16, 218) / scale;
-            const ticketY = -203 - 15 / scale;
-            place(ticket.node, 0, ticketY, ticketWidth - 12 / scale, 31 / scale);
-            place(ticket.node.parent!.getChildByName('ShelfTag')!, 0, ticketY, ticketWidth, 31 / scale);
-            ticket.fontFamily = 'KaiTi, "Kaiti SC", STKaiti, serif';
-            ticket.fontSize = 21 / scale;
-            ticket.lineHeight = 27 / scale;
-            ticket.isBold = false;
-            ticket.color = new Color().fromHEX(entry === selected ? pigment.CampWarehouse.renderTicketColor : pigment.CampWarehouse.renderTicketColor2);
-            ticket.enableOutline = false;
-            card.node.getComponent(UITransform)!.setContentSize(Math.max(236, ticketWidth), 406 + 60 / scale);
-        });
+        this.renderRelics(game, page, selected, frame, ledges, desk);
     }
 
     private renderRelics(
@@ -164,7 +189,9 @@ export class CampWarehouse extends Component {
             button.setText(relic.name);
             const count = game.storedRelics?.[relic.id] ?? 0;
             const surface = button.node.getChildByName('ButtonSurface')!;
-            const art = this.relicArtwork.getSpriteFrame(artwork.relicFrames[relic.id]) ?? this.supplyArtwork;
+            const art =
+                this.relicArtwork.getSpriteFrame(artwork.relicFrames[relic.id]) ??
+                this.supplyArtwork;
             surface.getChildByName('Object')!.getComponent(Sprite)!.spriteFrame = art;
             surface.getChildByName('Price')!.getComponent(Label)!.string = say('owned', count);
             surface.getChildByName('SelectionMark')!.active = selected === relic.id;

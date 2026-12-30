@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { chromium, devices } = require('playwright');
 const { servePreview } = require('../serve-preview.cjs');
+const { dragHandCard } = require('./hand-gesture.cjs');
 const root = path.resolve(__dirname, '../..');
 const out = path.join(root, 'output/playwright/battle-vitals');
 const setup = path.join(root, 'docs/designs/ui/battle-vitals/settings.js');
@@ -162,6 +163,10 @@ async function check(browser, origin, phone) {
         await p.addScriptTag({ path: setup });
         await p.evaluate((key) => {
             vitalsKit.prepare(__survivalGame, key);
+            // Set up the two HUD cases explicitly. Enemy action patterns no longer guarantee
+            // remaining armor or critical player health after the fixture's sample turns.
+            if (key === 'wounded') __survivalGame.battle.armor = 2;
+            if (key === 'boss') __survivalGame.health = 2;
             delete window.vitalsKit;
             cc.director.getScene().getComponentInChildren('GameDirector').refresh(true);
         }, mode);
@@ -200,9 +205,11 @@ async function check(browser, origin, phone) {
             await p.waitForTimeout(440);
         }
         await tap(await point(await card()));
+        await ready();
+        assert.equal((await read()).rows[0].guard, 4, 'tapping a free card must not play it');
+        const start = await point(await card());
+        await dragHandCard(p, touch, start, [start[0], p.viewportSize().height / 2]);
         if (!phone) await p.mouse.move(2, 4);
-        await p.waitForTimeout(520);
-        if (phone && (await read()).rows[0].guard === 4) await tap(await point(await card()));
         await p.waitForFunction(() => __survivalGame.battle.block > 4);
         await ready();
         const defended = await verify('block');

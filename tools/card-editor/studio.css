@@ -327,6 +327,14 @@
 #main-face > button:hover {
     transform: translateY(-3px) scale(1.012);
 }
+#main-face .rule-size-preview {
+    display: block;
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+}
 #main-face .face {
     box-shadow:
         0 1px 4px #0008,

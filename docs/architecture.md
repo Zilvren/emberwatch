@@ -2,7 +2,9 @@
 
 ## 2026-12-26 · 当前游戏与内容工坊
 
-`GameDirector`、`GameSession` 和 `SurvivalGame` 均以 `FOUR_SUIT_SCENARIO` 开局。游戏只注册 `ashen-labyrinth@5`，存档键为 `the-end.run.four-suit.v4`。旧书签参数不会切换玩法。退役章节的样本只由 `tests/fixtures/archived-cards.cjs` 在隔离测试中注册，用于保留卡牌与存档验证。
+`GameDirector`、`GameSession` 和 `SurvivalGame` 均以 `FOUR_SUIT_SCENARIO` 开局。游戏只注册 `ashen-labyrinth@5`，存档键为 `the-end.run.four-suit.v6`。旧书签参数不会切换玩法。退役章节的样本只由 `tests/fixtures/archived-cards.cjs` 在隔离测试中注册，用于保留卡牌与存档验证。
+
+**2026-12-30 · 用户确认新版从新档开始，玩家存档不进 Git。** 正式启动时，`assets/game/infrastructure/FourSuitSaves.ts` 只加载 v6 槽，并删除 `the-end.run.v1`、`the-end.run.four-suit.v1` 至 `v5` 和它们各自的 `.backup`。即使旧档可读，也不继承旧营地或进行中的探索。再次启动可继续 v6 进度。新主档损坏时仍可恢复 v6 备份。旧键删除失败会提示并在下次启动重试。工坊试牌和 `save=off` 不加载或清理玩家进度。测试见 `tests/four-suit-campaign.test.cjs` 和 `tools/qa/professions-web.cjs`。
 
 `UiState.selectedProfession` 暂存选角。确认出发时 `GameSession` 将 `profession`、档位与随行遗物交给 `SurvivalGame.start`。`ContentRegistry.professionContent` 根据本趟职业提供牌组、奖励池和拳法索引。两套内容视图共用不可变的卡牌定义，B1、B2 和升级版保持对象身份。`Professions.ts` 读取每张牌的 `profession` 字段决定可用范围和模板，`CardViewModel.ts` 接收查看者职业。同一份规则也用于工坊预览。详见[职业系统](designs/professions.md)。
 
@@ -109,8 +111,9 @@ flowchart LR
 1. `GameSession` 只在修订号改变时提交检查点。读档、取消和失败命令由回归测试检查。战斗中不同敌人的行动之间保存 `pendingEnemy`，避免前排重复结算。
 2. `SaveValidation.ts` 依次核对章节、库存、阶段、场内卡牌与奖励，地图和战斗各由独立文件校验。地图按已保存拓扑验证连通性、边、区域和访问记录，不能拿新版生成器覆盖玩家的老地图。
 3. `RunSaveCodec.ts` 负责 v5 输入、v6 输出、内容指纹和完整性校验。历史存档可通过 `gameplayHash` 验证规则，排除卡牌描述、标识色和插画。保留 `rulesHash` 与 `catalogHash` 供旧读档器使用。没有新字段时按旧格式比对，`assets/config/compatibility/classic-v1.json` 提供当时发布的卡牌编号与外观，旧营地不校验后来新增的卡牌。新的规则指纹不匹配时禁止回退。魔术师的自定义牌按存档中的本局牌组、奖励池与相关效果校验。新增一张旧旅程无法获得的牌，不影响该旅程读档。已入本局的牌改花色仍会触发规则不匹配。旧版仍可读 `catalogHash`，解码旧档兼容迁移前的卡库前缀，并继续校验携带的物资重量和拳法卡。名称、身份、实际卡牌效果改变仍受保护。校验和用于发现损坏，不能证明防篡改。旧图所需的两个空侵蚀字段只在写盘时生成。超过 2,000 步时将早期访问压成节点索引并附在存档外层。新版完整还原，旧版可继续最近 2,000 步。旧版再写盘会丢失更早的轨迹。 新存档记录 `profession`。现行版本中没有该字段的旧进度按魔术师恢复。校验允许共用牌进入两个职业的牌组，拒绝跨职业专属牌和战斗状态。
-4. `SaveRepository.ts` 使用 `the-end.run.v1` 和 `.backup`。只有有效主档才可覆盖备份。相同字节可复用上次验证，外部修改过的内容必须重验。损坏时尝试备份，遇到不支持的版本或不兼容的卡牌配置时保留原档，直到明确重开。
-5. 普通存档不含 Cocos 节点、贴图、音频实例、未完成动画或已经播放的战斗事件。旧章节只迁移校验通过的已结算营地进度。未完成的旧局保留原字节，当前版本不继续处理。
+4. 正式游戏由 `FourSuitSaves.ts` 向 `SaveRepository.ts` 指定主档键和对应的 `.backup`。存档槽代次、章节版本和序列化格式分别管理。只有有效主档才可覆盖备份。相同字节可复用上次验证，外部修改过的内容必须重验。当前槽遇到不支持的版本或不兼容的配置时保留原档，直到明确重开。
+5. 普通存档不含 Cocos 节点、贴图、音频实例、未完成动画或已经播放的战斗事件。历史存档解码用于兼容性测试，正式启动不会扫描旧槽恢复进度。
+6. `GameDirector.ts` 通过 `sys.localStorage` 持久化。浏览器按来源隔离，原生端由引擎管理 `jsb.sqlite`。`.gitignore` 排除本地存档目录、按键名导出的主档和备份、原生数据库及日志。`tests/fixtures/classic-v1-save.json` 是固定回归样例，随代码维护。
 
 ## 维护与评审
 

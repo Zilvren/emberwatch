@@ -1,0 +1,1378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Loop Maze · 行者桌案与营地评审</title>
+<style>
+:root {
+  --bg: #090b10;
+  --obsidian: #18171c;
+  --ivory: #f4ebd9;
+  --ivory-soft: #d6cdc0;
+  --muted: #9e968c;
+  --gold: #d9ba82;
+  --gold-bright: #f5e2b8;
+  --bronze: #a68b65;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --sans: "Microsoft YaHei UI", "PingFang SC", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ivory); font-family: var(--sans); overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; }
+
+.chrome {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  width: 100vw;
+}
+
+/* Review chrome */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 18px;
+  background: linear-gradient(180deg, #14141b 0%, #0e1017 100%);
+  border-bottom: 1px solid rgba(166, 139, 101, 0.24);
+  z-index: 20;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.brand-en { font-family: var(--serif); letter-spacing: 0.12em; font-size: 13.5px; color: var(--gold); font-weight: 600; }
+.brand-sep { color: rgba(166, 139, 101, 0.42); font-size: 12px; }
+.brand-zh { font-size: 12.5px; color: var(--ivory-soft); }
+
+.tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.tabs button {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.16s ease;
+}
+.tabs button:hover { color: var(--ivory); background: rgba(217, 186, 130, 0.07); }
+.tabs button[aria-selected="true"] {
+  color: var(--gold-bright);
+  background: rgba(56, 44, 33, 0.64);
+  border-color: rgba(217, 186, 130, 0.56);
+}
+.tabs button[hidden] { display: none; }
+.tab-code { font-family: Georgia, serif; font-size: 11px; color: var(--gold); opacity: 0.88; }
+.tab-sep { width: 1px; height: 18px; align-self: center; background: rgba(166, 139, 101, 0.24); margin: 0 3px; }
+
+.tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tool-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  border: 1px solid rgba(166, 139, 101, 0.24);
+  background: rgba(20, 20, 26, 0.78);
+  transition: all 0.16s ease;
+}
+.tool-btn:hover { color: var(--ivory); border-color: rgba(217, 186, 130, 0.52); }
+.tool-btn[aria-pressed="true"] {
+  color: var(--gold-bright);
+  border-color: var(--gold);
+  background: rgba(56, 44, 33, 0.76);
+}
+.tool-btn[hidden], .cuts[hidden], .review-toggle[hidden] { display: none; }
+.tool-divider { width: 1px; height: 16px; background: rgba(166, 139, 101, 0.22); margin: 0 2px; }
+
+/* The review controls never change the size of the title shot. */
+.at-desk, .chrome:not(.reviewing) { display: block; }
+:is(.at-desk, .chrome:not(.reviewing)) .stage-wrap { height: 100%; padding: 0; background: #05060a; }
+:is(.at-desk, .chrome:not(.reviewing)) .viewport { width: min(100vw, calc(100dvh * 16 / 9)); box-shadow: none; }
+.at-desk .notes-bar, .at-desk .brand, .at-desk .tab-code,
+.at-desk .tab-sep, .at-desk .tool-divider { display: none; }
+.at-desk .topbar {
+  position: fixed;
+  inset: 0 0 auto;
+  gap: 6px 20px;
+  padding: 7px 54px 7px 14px;
+  background: rgba(10, 12, 19, 0.95);
+  box-shadow: 0 6px 24px rgba(0,0,0,.25);
+  justify-content: center;
+}
+.chrome:not(.reviewing) :is(.topbar, .notes-bar) { display: none; }
+.cuts { display: flex; gap: 3px; align-items: center; }
+.cuts + .cuts { padding-left: 16px; border-left: 1px solid #a68b6544; }
+.at-desk .topbar button {
+  background: none;
+  border: none;
+  color: var(--ivory-soft);
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.at-desk .topbar button:is(:hover, :focus-visible) { color: #fff; background: #ffffff0c; }
+.at-desk .topbar button:disabled { cursor: default; opacity: .38; background: none; }
+.at-desk .topbar button:is([aria-pressed=true], [aria-selected=true]) {
+  box-shadow: inset 0 -1px var(--gold);
+  color: var(--gold-bright);
+}
+.review-toggle {
+  position: fixed;
+  z-index: 21;
+  top: 4px; right: 7px;
+  display: grid; place-items: center;
+  width: 40px; height: 40px;
+  color: var(--ivory-soft);
+  opacity: 0;
+  transition: opacity .25s;
+}
+.review-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.45; }
+.chrome:not(.at-desk) .review-toggle { left: 6px; right: auto; }
+.chrome:not(.at-desk) .topbar { padding-left: 54px; }
+.review-toggle .close, .reviewing .review-toggle .open { display: none; }
+.reviewing .review-toggle .close { display: block; }
+.review-toggle.reveal { opacity: .66; }
+.review-toggle:is(:focus-visible, :hover, [aria-expanded=true]) { opacity: 1; }
+@media (hover: none) { .review-toggle { opacity: .72; } }
+@media (max-width: 1000px) {
+  .at-desk .topbar { gap: 3px 10px; padding-left: 6px; padding-right: 46px; }
+  .at-desk .topbar button { padding: 5px 6px; font-size: 12px; }
+}
+@media (max-width: 700px) {
+  .at-desk .topbar { padding: 3px 40px 3px 4px; }
+  .at-desk .topbar button { min-height: 27px; padding: 4px 5px; }
+  .at-desk .tools { gap: 2px; }
+  .cuts + .cuts { border: none; padding: 0; }
+}
+
+/* Stage */
+.stage-wrap {
+  display: grid;
+  place-items: center;
+  padding: 12px 16px;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #131824 0%, #08090e 82%);
+}
+
+.viewport {
+  position: relative;
+  width: min(calc(100vw - 32px), calc((100dvh - 108px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: #080a11;
+  overflow: hidden;
+  container-type: inline-size;
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(166, 139, 101, 0.22);
+  user-select: none;
+}
+.viewport.grayscale { filter: grayscale(1) contrast(1.04); }
+.viewport.transitioning .current-scene {
+  transition: transform .6s ease, filter .45s ease;
+  transform: scale(.975); filter: brightness(.72) blur(1px);
+}
+.viewport.transitioning .scene-img-next {
+  transform-origin: 26% 75%;
+  animation: pull-back .8s cubic-bezier(.32,.12,.23,1) both;
+}
+@keyframes pull-back {
+  0%, 14% { opacity: 0; transform: scale(1.26); }
+  73% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.scene-plane {
+  position: absolute;
+  inset: -2.4%;
+  width: 104.8%;
+  height: 104.8%;
+  will-change: transform;
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
+}
+
+.current-scene { position: absolute; inset: 0; }
+.scene-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.scene-img-next { opacity: 0; pointer-events: none; }
+
+/* Keep the original desk around the local edit. Both layers share one camera,
+   including the comparison, parallax and departure frames. */
+.desk-surround { display: none; pointer-events: none; }
+@supports (mask-image: linear-gradient(black, transparent)) {
+  .is-title .desk-surround {
+    display: block;
+    mask-image:
+      linear-gradient(90deg, #000 49%, transparent 53.4% 78.2%, #000 82.5%),
+      linear-gradient(180deg, #000 65%, transparent 69.5% 92.4%, #000 97.5%),
+      radial-gradient(ellipse 4.13% 5.9% at 78.8% 69.9%, #000 75%, transparent 100%);
+  }
+}
+
+.fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.title-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, rgba(7, 7, 12, 0.78) 0%, rgba(7, 7, 12, 0.46) 27%, rgba(7, 7, 12, 0.08) 44%, transparent 60%);
+  transition: opacity 0.35s ease;
+}
+.viewport.is-title:not(.pure-art, .transitioning) .title-scrim { opacity: 1; }
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 88% 82% at 52% 48%, transparent 56%, rgba(5, 7, 13, 0.42) 100%),
+    linear-gradient(180deg, rgba(5, 7, 13, 0.22) 0%, transparent 14%, transparent 86%, rgba(5, 7, 13, 0.44) 100%);
+}
+
+/* Soft focus dimming & natural warm/cool spotlight when hovering a real-world prop */
+.focus-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 7, 14, 0.34);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+.viewport.has-focus:not(.pure-art) .focus-dim { opacity: 1; }
+
+.spot-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle 18cqw at var(--sx, 50%) var(--sy, 50%), rgba(255, 224, 158, 0.28) 0%, rgba(226, 186, 122, 0.09) 46%, transparent 74%);
+  mix-blend-mode: screen;
+  transition: opacity 0.26s ease;
+}
+.viewport.has-focus:not(.pure-art) .spot-light { opacity: 1; }
+.viewport.focus-gate .spot-light {
+  background: radial-gradient(circle 20cqw at var(--sx, 80%) var(--sy, 32%), rgba(154, 212, 255, 0.28) 0%, rgba(232, 206, 154, 0.1) 46%, transparent 75%);
+}
+
+/* Game UI */
+.game-ui { position: absolute; inset: 0; z-index: 8; pointer-events: none; transition: opacity 0.25s ease; }
+.viewport.pure-art .game-ui { opacity: 0; pointer-events: none; }
+.viewport.pure-art .game-ui * { pointer-events: none !important; }
+.viewport.pure-art.is-title :is(.fx-canvas, .vignette) { visibility: hidden; }
+
+/* Title Screen Overlay (02 Deepened Tabletop) */
+.title-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  transition: opacity 0.45s ease, transform 0.55s ease;
+}
+.title-ui[hidden] { display: none; }
+.title-ui.leaving { opacity: 0; transform: translateX(-2cqw); pointer-events: none; }
+
+.title-column {
+  position: absolute;
+  left: 5.5cqw;
+  top: 13.5cqw;
+  width: 27cqw;
+  display: flex;
+  flex-direction: column;
+}
+.eyebrow {
+  font-family: Georgia, serif;
+  font-size: 0.78cqw;
+  letter-spacing: 0.44em;
+  color: rgba(217, 186, 130, 0.74);
+  margin-bottom: 0.55cqw;
+}
+.wordmark {
+  margin: 0;
+  font-family: "Cinzel", Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  font-size: 4.05cqw;
+  line-height: 1.04;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #fffaf0 0%, #f1e3c7 58%, #c7a976 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(4, 6, 14, 0.88));
+}
+.wordmark-rule {
+  width: 18cqw;
+  height: 1px;
+  margin: 1.2cqw 0 0.85cqw;
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.82) 0%, rgba(217, 186, 130, 0.18) 72%, transparent 100%);
+}
+.tagline {
+  margin: 0 0 3.1cqw;
+  font-family: var(--serif);
+  font-size: 1.08cqw;
+  letter-spacing: 0.22em;
+  color: rgba(224, 216, 202, 0.78);
+  text-shadow: 0 2px 10px rgba(4, 6, 14, 0.9);
+}
+
+.title-menu { display: flex; flex-direction: column; align-items: flex-start; gap: 0.55cqw; }
+.title-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 21cqw;
+  padding: 0.62cqw 1.6cqw 0.62cqw 1.2cqw;
+  border-left: 2px solid transparent;
+  text-align: left;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.title-item::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 12%; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.4), transparent 90%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.title-item-main {
+  font-family: var(--serif);
+  font-size: 1.5cqw;
+  letter-spacing: 0.16em;
+  color: rgba(244, 235, 217, 0.86);
+  text-shadow: 0 2px 10px rgba(4, 6, 14, 0.92);
+}
+.title-item.primary {
+  border-left-color: rgba(217, 186, 130, 0.7);
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.13) 0%, transparent 92%);
+}
+.title-item.primary .title-item-main { font-size: 1.78cqw; color: var(--gold-bright); }
+.title-item-meta {
+  margin-top: 0.22cqw;
+  font-size: 0.88cqw;
+  letter-spacing: 0.08em;
+  color: rgba(206, 196, 182, 0.78);
+}
+.title-item.quiet .title-item-main { font-size: 1.22cqw; color: rgba(186, 178, 166, 0.72); }
+.title-item:hover, .title-item:focus-visible {
+  transform: translateX(0.55cqw);
+  border-left-color: var(--gold-bright);
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.17) 0%, transparent 94%);
+  outline: none;
+}
+.title-item:hover::after, .title-item:focus-visible::after { opacity: 1; }
+.title-item:hover .title-item-main { color: #fffaf0; }
+
+.title-footer {
+  position: absolute;
+  left: 5.5cqw; right: 2.2cqw; bottom: 1.7cqw;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.84cqw;
+  letter-spacing: 0.08em;
+  color: rgba(188, 180, 168, 0.64);
+}
+.ver-stamp { font-family: Georgia, serif; letter-spacing: 0.14em; opacity: 0.74; }
+
+/* 00 keeps the original plate. A/B/C share the same baseline and hit areas. */
+.title-ui:not([data-cut="0"]) :is(.eyebrow, .tagline, .title-footer),
+.title-ui[data-cut="2"] .title-item-meta, .title-ui[data-cut="3"] .title-item-meta { display: none; }
+.title-ui:not([data-cut="0"]) .title-column {
+  top: 14.65cqw;
+  width: 30cqw;
+}
+.title-ui:not([data-cut="0"]) .wordmark {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 4.68cqw;
+  font-kerning: normal;
+  letter-spacing: .047em;
+  line-height: 1.08;
+}
+.loop-mark { display: none; }
+.linked .loop-mark {
+  display: inline-block;
+  height: 1.035ex; width: 1.863ex;
+  vertical-align: -.026ex;
+  margin: 0 .075em 0 .01em;
+}
+.linked .loop-letters { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.title-ui:not([data-cut="0"]) .wordmark-rule { width: 21cqw; margin: 1.16cqw 0 2.32cqw; }
+.title-ui:not([data-cut="0"]) .title-menu { gap: .08cqw; }
+.title-ui:not([data-cut="0"]) .title-item {
+  font-family: var(--serif);
+  flex-direction: row;
+  align-items: center;
+  gap: 1.28cqw;
+  width: 22.5cqw;
+  min-height: 4.12cqw;
+  border: none;
+  padding: 0 0 0 1.33cqw;
+  transform: none;
+  background: none;
+  touch-action: manipulation;
+  white-space: nowrap;
+  outline: none;
+}
+.title-ui:not([data-cut="0"]) .title-item::before {
+  content: "";
+  position: absolute;
+  inset: 13% 0;
+  border-left: max(1px,.13cqw) solid var(--gold);
+  background: linear-gradient(90deg, rgba(205,165,99,.15), rgba(205,165,99,.05) 46%, transparent 85%);
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.title-ui:not([data-cut="0"]) .title-item::after { display: none; }
+.title-ui:not([data-cut="0"]) .title-item-main {
+  color: #e0d7c7;
+  font-size: 1.55cqw;
+  letter-spacing: .15em;
+  line-height: 1.4;
+  transition: color .15s, text-shadow .15s;
+}
+.title-ui:not([data-cut="0"]) .primary .title-item-main { font-size: 1.76cqw; }
+.title-ui:not([data-cut="0"]) .quiet .title-item-main { color: #c2b9ab; }
+.title-ui:not([data-cut="0"]) .title-item.selected::before { opacity: 1; }
+.title-ui:not([data-cut="0"]) .selected .title-item-main {
+  color: var(--gold-bright);
+  text-shadow: 0 0 1.2cqw #e6aa554d, 0 2px 8px #08060a;
+}
+.title-ui:not([data-cut="0"]) .title-item:focus-visible::before { border-color: #fff4d9; }
+.title-ui:not([data-cut="0"]) .title-item:active .title-item-main { transform: translateY(1px); }
+.title-ui[data-cut="1"] .title-item-meta {
+  font: .99cqw var(--sans);
+  color: #c7bca9;
+  letter-spacing: .04em;
+}
+@container (max-width: 970px) {
+  .title-ui:not([data-cut="0"]) .title-column {
+    top: 49%; transform: translateY(-50%); width: 34cqw;
+  }
+  .title-ui:not([data-cut="0"]) .wordmark { font-size: 5.1cqw; }
+  .title-ui:not([data-cut="0"]) .title-item {
+    width: 28cqw; min-height: max(4.6cqw, 37px);
+    padding-left: 1.8cqw;
+  }
+  .title-ui:not([data-cut="0"]) .title-item-main { font-size: max(1.85cqw, 15px); }
+  .title-ui:not([data-cut="0"]) .primary .title-item-main { font-size: max(2.08cqw, 17px); }
+  .title-ui[data-cut="1"] .title-item-meta { font-size: max(1.35cqw, 11px); }
+}
+@container (max-width: 590px) {
+  .title-ui:not([data-cut="0"]) .title-column { width: 40cqw; left: 4.4cqw; }
+  .title-ui:not([data-cut="0"]) .wordmark { font-size: 6.1cqw; }
+  .title-ui:not([data-cut="0"]) .wordmark-rule { margin: 1cqw 0 1.5cqw; width: 29cqw; }
+  .title-ui:not([data-cut="0"]) .title-item {
+    width: 31cqw; min-height: min(9.8cqw, 42px); padding-left: 2.15cqw;
+  }
+  .title-ui:not([data-cut="0"]) .title-item-main { font-size: clamp(12px, 3.56cqw, 16px); }
+  .title-ui:not([data-cut="0"]) .primary .title-item-main { font-size: clamp(13px, 3.8cqw, 17px); }
+  .title-ui[data-cut="1"] .primary { flex-direction: column; align-items: start; justify-content: center; gap: 0; }
+  .title-ui[data-cut="1"] .title-item-meta { font-size: clamp(9px, 2.6cqw, 11px); margin: 0; }
+  .title-ui[data-cut="1"] .primary::before { inset-block: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .review-toggle, .title-ui, .title-item, .title-item::before, .title-item-main { transition: none !important; }
+}
+
+/* Pure In-Scene Camp UI (ZERO permanent floating labels!) */
+.camp-ui { position: absolute; inset: 0; pointer-events: none; }
+.camp-ui[hidden] { display: none; }
+
+.pc-corner {
+  position: absolute;
+  top: 1.5cqw; right: 1.7cqw;
+  display: flex; align-items: center; gap: 0.5cqw;
+  pointer-events: auto;
+  z-index: 12;
+}
+.corner-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4cqw;
+  height: 2.4cqw; min-height: 28px;
+  padding: 0 0.85cqw;
+  color: rgba(244, 235, 217, 0.8);
+  background: rgba(14, 16, 23, 0.52);
+  border: 1px solid rgba(166, 139, 101, 0.34);
+  backdrop-filter: blur(6px);
+  font-family: var(--serif);
+  font-size: 0.94cqw;
+  letter-spacing: 0.08em;
+  transition: all 0.18s ease;
+}
+.corner-btn.icon-only { width: 2.4cqw; min-width: 28px; padding: 0; }
+.corner-btn svg { width: 1.18cqw; height: 1.18cqw; min-width: 14px; min-height: 14px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.corner-btn:hover, .corner-btn:focus-visible {
+  color: var(--gold-bright);
+  background: rgba(38, 32, 28, 0.84);
+  border-color: rgba(217, 186, 130, 0.78);
+  outline: none;
+}
+.corner-btn.muted { opacity: 0.46; }
+
+/* Invisible clickable in-scene hotspots — pure art at rest! */
+.hotspots { position: absolute; inset: 0; pointer-events: none; }
+.hotspot {
+  position: absolute;
+  pointer-events: auto;
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Peek tags ONLY appear while user holds Alt or toggles Peek button (CRPG style) */
+.peek-pill {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.28cqw 0.75cqw;
+  font-family: var(--serif);
+  font-size: 1.02cqw;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: var(--ivory);
+  background: rgba(18, 18, 24, 0.86);
+  border: 1px solid rgba(217, 186, 130, 0.56);
+  box-shadow: 0 6px 18px rgba(4, 6, 14, 0.75);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.viewport.peek-all .peek-pill { opacity: 1; }
+.hotspot.active .peek-pill { opacity: 0; }
+
+/* 04A Obsidian Slate & Hairline Bronze Hover Card (ZERO decorative diamonds!) */
+.station-card {
+  position: absolute;
+  width: 21cqw;
+  padding: 1.15cqw 1.32cqw 1.05cqw;
+  background: linear-gradient(180deg, rgba(25, 24, 31, 0.94) 0%, rgba(17, 17, 23, 0.96) 100%);
+  border: 1px solid rgba(166, 139, 101, 0.66);
+  box-shadow:
+    inset 0 0 0 3px rgba(17, 17, 23, 0.92),
+    inset 0 0 0 4px rgba(166, 139, 101, 0.22),
+    0 16px 38px rgba(3, 5, 11, 0.82);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  z-index: 15;
+  animation: cardIn 0.18s ease-out;
+}
+.station-card[hidden] { display: none; }
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card-kicker {
+  display: block;
+  font-size: 0.8cqw;
+  letter-spacing: 0.18em;
+  color: var(--bronze);
+  margin-bottom: 0.3cqw;
+}
+.card-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.54cqw;
+  letter-spacing: 0.1em;
+  color: var(--ivory);
+}
+.card-rule {
+  height: 1px;
+  margin: 0.62cqw 0;
+  background: linear-gradient(90deg, rgba(217, 186, 130, 0.68) 0%, rgba(166, 139, 101, 0.1) 100%);
+}
+.card-desc {
+  margin: 0 0 0.78cqw;
+  font-size: 0.96cqw;
+  line-height: 1.55;
+  color: rgba(226, 218, 206, 0.86);
+}
+.card-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.86cqw;
+  letter-spacing: 0.1em;
+  color: var(--gold-bright);
+}
+
+/* Ultra-quiet bottom-left PC cue */
+.camp-hint {
+  position: absolute;
+  left: 1.8cqw; bottom: 1.4cqw;
+  display: flex; align-items: center; gap: 1.25cqw;
+  font-size: 0.84cqw;
+  letter-spacing: 0.06em;
+  color: rgba(214, 206, 194, 0.66);
+  text-shadow: 0 1px 6px rgba(4, 6, 14, 0.95);
+}
+kbd {
+  font-family: Georgia, serif;
+  font-size: 0.74cqw;
+  padding: 0.06cqw 0.36cqw;
+  margin-right: 0.24cqw;
+  color: var(--gold);
+  border: 1px solid rgba(166, 139, 101, 0.42);
+  background: rgba(12, 14, 21, 0.74);
+}
+
+.toast {
+  position: absolute;
+  top: 1.6cqw; left: 50%;
+  transform: translateX(-50%);
+  padding: 0.52cqw 1.3cqw;
+  font-family: var(--serif);
+  font-size: 1cqw;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+  background: rgba(18, 18, 24, 0.94);
+  border: 1px solid rgba(217, 186, 130, 0.58);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+  z-index: 18;
+}
+.toast[hidden] { display: none; }
+
+.notes-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 18px;
+  background: #111218;
+  border-top: 1px solid rgba(166, 139, 101, 0.22);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ivory-soft);
+}
+.note-body strong { color: var(--gold-bright); font-weight: 600; margin-right: 8px; }
+.note-keys { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .note-keys { display: none; }
+  .topbar { padding: 6px 10px; }
+}
+</style>
+</head>
+<body>
+<div class="chrome at-desk" id="review">
+  <button class="review-toggle" id="review-toggle" aria-expanded="false" aria-controls="topbar" aria-label="切换评审工具" title="评审工具 (R)" aria-keyshortcuts="R">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path class="open" d="M3 5h18v14H3zM12 3v18"/>
+      <path class="close" d="m5 5 14 14M5 19 19 5"/>
+    </svg>
+  </button>
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="brand-en">Loop Maze</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-zh">营地评审</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="场景切换">
+      <button role="tab" data-scene="title" aria-selected="true">行者桌案</button>
+      <span class="tab-sep"></span>
+      <button role="tab" data-scene="camp2" aria-selected="false"><span class="tab-code">营地 A</span>高原守望石室</button>
+      <button role="tab" data-scene="camp1" aria-selected="false"><span class="tab-code">营地 B</span>古松断崖营火坪</button>
+      <button role="tab" data-scene="camp3" aria-selected="false" hidden><span class="tab-code">营地 C</span>雾湖渡口石栈</button>
+    </nav>
+    <div class="cuts" id="paintings" role="group" aria-label="行者桌案背景">
+      <button data-desk="0" aria-keyshortcuts="4" title="4 · Gemini 原背景，按住 D 临时对照">原背景</button>
+      <button data-desk="1" aria-keyshortcuts="5" title="5 · 旅行望远镜">望远镜</button>
+      <button data-desk="2" aria-keyshortcuts="6" title="6 · 旅行测绘包">测绘包</button>
+    </div>
+    <div class="cuts" id="cuts" role="group" aria-label="菜单排版">
+      <button data-cut="0" aria-keyshortcuts="0" title="0 · Gemini 原菜单">原菜单</button>
+      <button data-cut="1" aria-keyshortcuts="1" title="1 · 附一行存档信息">A 留进度</button>
+      <button data-cut="2" aria-keyshortcuts="2" title="2 · 只保留游戏名与四项菜单">B 仅菜单</button>
+      <button data-cut="3" aria-keyshortcuts="3" title="3 · 缩短菜单用词">C 短菜单</button>
+    </div>
+    <div class="tools">
+      <button class="tool-btn" id="btn-linked" aria-keyshortcuts="L" title="连写或分开两个 o (L)">回环字标</button>
+      <button class="tool-btn" id="btn-peek" aria-pressed="false" hidden title="临时透视全部 5 处实景可点区域 (按住 Alt)">透视可点区</button>
+      <span class="tool-divider"></span>
+      <button class="tool-btn" id="btn-clean" aria-pressed="false" title="隐藏全部界面只看原画 (H)">纯画稿</button>
+      <button class="tool-btn" id="btn-gray" aria-pressed="false" title="灰度检查明暗大关系 (G)">灰度</button>
+      <button class="tool-btn" id="btn-motion" aria-pressed="true" title="开关微视差与空气光效">微视差</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <div class="viewport is-title" id="viewport">
+      <div class="scene-plane" id="scene-plane">
+        <div class="current-scene">
+          <img class="scene-img" id="scene-img" alt="Loop Maze 主界面与新营地画稿" draggable="false">
+          <img class="scene-img desk-surround" id="desk-surround" alt="" draggable="false" aria-hidden="true">
+        </div>
+        <img class="scene-img scene-img-next" id="scene-img-next" alt="" draggable="false" aria-hidden="true">
+        <canvas class="fx-canvas" id="fx-canvas"></canvas>
+        <div class="title-scrim"></div>
+        <div class="vignette"></div>
+        <div class="focus-dim"></div>
+        <div class="spot-light"></div>
+      </div>
+
+      <div class="game-ui">
+        <!-- Title Screen UI -->
+        <section class="title-ui" id="title-ui" data-cut="2" aria-label="Loop Maze 初始界面">
+          <div class="title-column">
+            <div class="eyebrow">ASHEN LABYRINTH</div>
+            <h1 class="wordmark" aria-label="Loop Maze">L<span class="loop-letters">oo</span><svg class="loop-mark" aria-hidden="true" viewBox="0 0 90 50">
+              <defs>
+                <linearGradient id="ivory-loop" x1="0" x2="0" y1="0" y2="1">
+                  <stop stop-color="#f9efdb"/><stop offset="1" stop-color="#e3d0aa"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#ivory-loop)" d="M45 17C39 7 33 0 22 0C8 0 0 11 0 25C0 40 10 50 22 50C34 50 41 40 49 24C55 11 60 4 68 4C77 4 80 14 80 25C80 37 77 46 68 46C60 46 55 37 51 29L46 37C51 45 58 50 68 50C82 50 90 39 90 25C90 11 80 0 68 0C55 0 49 10 41 26C35 39 30 46 22 46C13 46 10 36 10 25C10 13 13 4 22 4C30 4 35 13 39 21Z"/>
+            </svg>p Maze</h1>
+            <div class="wordmark-rule"></div>
+            <p class="tagline">落子定势，步入星辉高台</p>
+            <nav class="title-menu" aria-label="开始菜单">
+              <button class="title-item primary" data-title="continue">
+                <span class="title-item-main">继续探索</span>
+                <span class="title-item-meta">魔术师 · 第 4 日<span id="original-instruction"> · 点击推进至新营地</span></span>
+              </button>
+              <button class="title-item" data-title="new"><span class="title-item-main">新的旅程</span></button>
+              <button class="title-item" data-title="settings"><span class="title-item-main">选项设置</span></button>
+              <button class="title-item quiet" data-title="quit"><span class="title-item-main">退出到桌面</span></button>
+            </nav>
+          </div>
+          <div class="title-footer">
+            <span><kbd>↑</kbd><kbd>↓</kbd> 选择　<kbd>Enter</kbd> 进入营地</span>
+            <span class="ver-stamp">Loop Maze · STEAM PREVIEW</span>
+          </div>
+        </section>
+
+        <!-- Pure In-Scene Camp UI (ZERO permanent floating text labels) -->
+        <section class="camp-ui" id="camp-ui" hidden aria-label="全新纯场景营地">
+          <div class="pc-corner">
+            <button class="corner-btn" id="ui-back-title" title="返回初始界面 [Esc]">
+              <svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6M4 12h11a5 5 0 0 1 0 10h-2"/></svg>
+              <span>标题</span>
+            </button>
+            <button class="corner-btn icon-only" id="ui-audio" aria-label="声音" title="声音">
+              <svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13 5.5v13l-4.8-4H4z"/><path d="M16.5 9.2a4.2 4.2 0 0 1 0 5.6M19 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+            </button>
+            <button class="corner-btn icon-only" id="ui-settings" aria-label="设置" title="系统设置">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.8 6.8l2 1.2M17.2 16l2 1.2M4.8 17.2l2-1.2M17.2 8l2-1.2M2.8 12h2.4M18.8 12h2.4"/></svg>
+            </button>
+          </div>
+
+          <div class="hotspots" id="hotspots"></div>
+
+          <aside class="station-card" id="station-card" hidden aria-live="polite">
+            <span class="card-kicker" id="card-kicker">营地地点</span>
+            <h2 class="card-title" id="card-title">进入迷宫</h2>
+            <div class="card-rule"></div>
+            <p class="card-desc" id="card-desc">择定职业与入场档位，踏入星辉高台。</p>
+            <div class="card-foot">
+              <span id="card-action">点击前往</span>
+              <span aria-hidden="true">→</span>
+            </div>
+          </aside>
+
+          <div class="camp-hint">
+            <span>移至实景物件查看入口</span>
+            <span><kbd>Alt</kbd> 透视全部地点</span>
+            <span><kbd>Tab</kbd> 巡游聚焦</span>
+            <span><kbd>Esc</kbd> 返回标题</span>
+          </div>
+        </section>
+
+        <div class="toast" id="toast" hidden role="status"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="notes-bar">
+    <div class="note-body" id="note-body"></div>
+    <div class="note-keys">← → 切场景 · 按住 Alt 透视可点区 · H 纯画稿 · G 灰度</div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const ART_BASE = decodeURIComponent(location.pathname).replace(/\\/g, '/').includes('/docs/designs/ui/')
+    ? '../../../../output/designs/ui/camp-redesign-v2/'
+    : '';
+  const embeddedArt = null; // bundle.cjs embeds only the available paintings.
+  const art = rel => embeddedArt ? embeddedArt[rel] : ART_BASE + rel;
+
+  const viewport = document.getElementById('viewport');
+  const scenePlane = document.getElementById('scene-plane');
+  const sceneImg = document.getElementById('scene-img');
+  const sceneImgNext = document.getElementById('scene-img-next');
+  const canvas = document.getElementById('fx-canvas');
+  const ctx = canvas.getContext('2d');
+  const titleUi = document.getElementById('title-ui');
+  const campUi = document.getElementById('camp-ui');
+  const hotspotsEl = document.getElementById('hotspots');
+  const cardEl = document.getElementById('station-card');
+  const toastEl = document.getElementById('toast');
+  const noteBody = document.getElementById('note-body');
+
+  const review = document.getElementById('review');
+  const reviewToggle = document.getElementById('review-toggle');
+  const cuts = document.getElementById('cuts');
+  const paintings = document.getElementById('paintings');
+  const btnLinked = document.getElementById('btn-linked');
+  const menu = [...titleUi.querySelectorAll('[data-title]')];
+  const originalLabels = menu.map(btn => btn.querySelector('.title-item-main').textContent);
+  const deskLabels = [originalLabels[0], originalLabels[1], '设置', '退出'];
+  const labels = [originalLabels, deskLabels, deskLabels, ['继续', '新游戏', '设置', '退出']];
+  const btnPeek = document.getElementById('btn-peek');
+  const btnClean = document.getElementById('btn-clean');
+  const btnGray = document.getElementById('btn-gray');
+  const btnMotion = document.getElementById('btn-motion');
+  const uiAudio = document.getElementById('ui-audio');
+
+  const STATIONS = {
+    skills: {
+      kicker: '技艺铭刻',
+      title: '技能树',
+      desc: '温润光纹记着跨越此行的常驻技艺，返营后可随时研习。',
+      action: '研习技艺',
+      isGate: false,
+    },
+    journal: {
+      kicker: '同行纪要',
+      title: '日志',
+      desc: '翻阅当前探索目标与旅途记录，确认本趟目标与退路。',
+      action: '翻开日志',
+      isGate: false,
+    },
+    keeper: {
+      kicker: '守门人行商',
+      title: '遗物商店',
+      desc: '以物资换取随行遗物。购入后存入仓库，出发前可携一件同行。',
+      action: '前往交易',
+      isGate: false,
+    },
+    warehouse: {
+      kicker: '行囊整备',
+      title: '仓库',
+      desc: '收纳带回的物资卡与随行遗物，也可在此将物资折换为物资点。',
+      action: '整理仓库',
+      isGate: false,
+    },
+    gate: {
+      kicker: '星辉高台启程',
+      title: '进入迷宫',
+      desc: '择定出战职业与入场档位，沿着古径踏入星辉高台。',
+      action: '选择职业并出发',
+      isGate: true,
+    },
+  };
+
+  const deskImages = [
+    art('art/title-02-base.jpg'),
+    art('art/desk-spyglass.png'),
+    art('art/desk-survey.png'),
+  ];
+  document.getElementById('desk-surround').src = deskImages[0];
+  const SCENES = {
+    title: {},
+    camp1: {
+      available: true,
+      image: art('art/camp-01-pine.jpg'),
+      fx: 'pine',
+      note: '<strong>营地 B · 古松断崖营火坪（纯场景点选）</strong>户外暖火安全屋，俯瞰 M3 星辉高台：左树根金纹碑（技能树）、左下石案（日志）、营火右绒毯（遗物商店）、右棚木箱（仓库）、右上石阶拱门（进入迷宫）。常态零浮空标签，按住 Alt 可透视全部入口。',
+      spots: {
+        skills:    { x: 13.5, y: 44.0, w: 11.5, h: 27.5, fx: 18.8, fy: 57.5, card: { x: 26.5, y: 36.0 } },
+        journal:   { x: 19.5, y: 67.5, w: 23.5, h: 27.5, fx: 31.5, fy: 80.5, card: { x: 44.5, y: 58.0 } },
+        keeper:    { x: 53.5, y: 72.0, w: 23.5, h: 23.5, fx: 64.5, fy: 82.0, card: { x: 30.5, y: 56.0 } },
+        warehouse: { x: 68.5, y: 46.5, w: 27.5, h: 38.5, fx: 80.5, fy: 71.0, card: { x: 45.5, y: 47.0 } },
+        gate:      { x: 75.0, y: 15.0, w: 20.5, h: 35.0, fx: 84.5, fy: 28.5, card: { x: 52.0, y: 18.0 } },
+      },
+    },
+    camp2: {
+      available: true,
+      image: art('art/camp-02-chamber.jpg'),
+      fx: 'chamber',
+      note: '<strong>营地 A · 高原守望石室（与 02 标题桌案同空间无缝衔接）</strong>由初始桌案拉阔而成的整间避风石室：左拱龛金纹碑（技能树）、左下古木书案（日志）、中景蓝绒天平台（遗物商店）、中右铁箍木箱与行囊（仓库）、右侧敞开的星夜拱门（进入迷宫）。常态零浮空标签，按住 Alt 可透视。',
+      spots: {
+        skills:    { x: 12.0, y: 24.0, w: 13.0, h: 37.0, fx: 18.2, fy: 42.0, card: { x: 26.8, y: 23.0 } },
+        journal:   { x:  2.0, y: 59.0, w: 42.5, h: 37.0, fx: 21.5, fy: 78.0, card: { x: 46.0, y: 56.0 } },
+        keeper:    { x: 33.0, y: 39.0, w: 24.0, h: 34.0, fx: 43.5, fy: 53.0, card: { x: 59.5, y: 34.0 } },
+        warehouse: { x: 52.5, y: 56.0, w: 20.0, h: 22.0, fx: 62.0, fy: 67.5, card: { x: 29.0, y: 54.0 } },
+        gate:      { x: 72.0, y: 18.0, w: 19.5, h: 56.0, fx: 82.5, fy: 47.0, card: { x: 48.5, y: 22.0 } },
+      },
+    },
+    camp3: {
+      available: false,
+      image: null,
+      fx: 'pier',
+      note: '<strong>营地 C · 雾湖渡口石栈</strong>待绘图模型额度恢复后补齐。',
+      spots: {
+        skills:    { x:  7.5, y: 26.0, w: 14.5, h: 38.0, fx: 14.8, fy: 45.0, card: { x: 23.5, y: 27.0 } },
+        journal:   { x: 14.0, y: 55.0, w: 25.0, h: 33.0, fx: 26.5, fy: 72.0, card: { x: 41.0, y: 53.0 } },
+        keeper:    { x: 41.5, y: 58.0, w: 19.0, h: 29.0, fx: 51.0, fy: 72.0, card: { x: 62.0, y: 50.0 } },
+        warehouse: { x: 65.5, y: 59.0, w: 24.0, h: 30.0, fx: 77.5, fy: 74.0, card: { x: 42.5, y: 54.0 } },
+        gate:      { x: 66.0, y: 19.0, w: 26.5, h: 37.0, fx: 79.0, fy: 37.0, card: { x: 43.0, y: 20.0 } },
+      },
+    },
+  };
+
+  const stationOrder = ['skills', 'journal', 'keeper', 'warehouse', 'gate'];
+  const state = {
+    scene: 'title',       // 'title' | 'camp2' | 'camp1' | 'camp3'
+    lastCamp: 'camp2',
+    desk: 2,
+    originalHeld: false,
+    cut: '2',
+    linked: true,
+    selection: 0,
+    reviewing: false,
+    peek: false,
+    altHeld: false,
+    pureArt: false,
+    grayscale: false,
+    motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    focus: null,
+    muted: false,
+    transitioning: false,
+  };
+
+  let toastTimer = 0;
+  function toast(msg) {
+    clearTimeout(toastTimer);
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200);
+  }
+  function clearToast() { clearTimeout(toastTimer); toastEl.hidden = true; }
+
+  function renderDesk() {
+    const index = state.originalHeld ? 0 : state.desk;
+    if (sceneImg.getAttribute('src') !== deskImages[index]) sceneImg.src = deskImages[index];
+    for (const btn of paintings.querySelectorAll('button')) {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.desk) === index));
+    }
+  }
+  function pickDesk(index) {
+    state.desk = (index + deskImages.length) % deskImages.length;
+    clearToast();
+    renderDesk();
+  }
+  function holdOriginal(held) {
+    if (held === state.originalHeld) return;
+    state.originalHeld = held;
+    if (state.scene === 'title' && !state.transitioning) renderDesk();
+  }
+  for (const btn of paintings.querySelectorAll('button')) {
+    btn.addEventListener('click', () => pickDesk(Number(btn.dataset.desk)));
+  }
+
+  function selectItem(index, focus = false) {
+    state.selection = (index + menu.length) % menu.length;
+    menu.forEach((btn, i) => btn.classList.toggle('selected', i === state.selection));
+    if (focus) menu[state.selection].focus({ preventScroll: true });
+  }
+
+  function selectCut(id) {
+    state.cut = id;
+    titleUi.dataset.cut = id;
+    updateMark();
+    document.getElementById('original-instruction').hidden = id !== '0';
+    menu.forEach((btn, i) => btn.querySelector('.title-item-main').textContent = labels[id][i]);
+    for (const btn of cuts.querySelectorAll('button')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.cut === id));
+    }
+    clearToast();
+  }
+
+  function updateMark() {
+    const original = state.cut === '0';
+    titleUi.classList.toggle('linked', !original && state.linked);
+    btnLinked.setAttribute('aria-pressed', String(!original && state.linked));
+    btnLinked.disabled = original;
+  }
+  btnLinked.addEventListener('click', () => { state.linked = !state.linked; updateMark(); });
+
+  function showTools(open) {
+    state.reviewing = open;
+    review.classList.toggle('reviewing', open);
+    reviewToggle.setAttribute('aria-expanded', String(open));
+    if (!open && !state.pureArt && state.scene === 'title' && !state.transitioning) {
+      selectItem(state.selection, true);
+    }
+  }
+  let fadeTools;
+  reviewToggle.addEventListener('click', () => showTools(!state.reviewing));
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    if (e.clientY > 72 && !reviewToggle.classList.contains('reveal')) return;
+    clearTimeout(fadeTools);
+    reviewToggle.classList.toggle('reveal', e.clientY <= 72);
+    fadeTools = setTimeout(() => reviewToggle.classList.remove('reveal'), 1800);
+  });
+  for (const btn of cuts.querySelectorAll('button')) {
+    btn.addEventListener('click', () => selectCut(btn.dataset.cut));
+  }
+
+  function availableScenes() {
+    return ['title', 'camp2', 'camp1', 'camp3'].filter((k) => k === 'title' || SCENES[k].available);
+  }
+
+  function rebuildHotspots() {
+    hotspotsEl.innerHTML = '';
+    if (state.scene === 'title') return;
+    const cfg = SCENES[state.scene];
+    for (const id of stationOrder) {
+      const sp = cfg.spots[id];
+      const info = STATIONS[id];
+      const btn = document.createElement('button');
+      btn.className = 'hotspot';
+      btn.dataset.station = id;
+      btn.setAttribute('aria-label', info.title);
+      btn.style.cssText = `left:${sp.x}%;top:${sp.y}%;width:${sp.w}%;height:${sp.h}%;`;
+
+      const pill = document.createElement('span');
+      pill.className = 'peek-pill';
+      pill.style.left = ((sp.fx - sp.x) / sp.w * 100) + '%';
+      pill.style.top = ((sp.fy - sp.y) / sp.h * 100) + '%';
+      pill.textContent = info.title;
+      btn.append(pill);
+
+      // A stationary cursor carried over from Continue is not a station choice.
+      btn.addEventListener('pointermove', () => { if (state.focus !== id) setFocus(id); });
+      btn.addEventListener('focus', () => setFocus(id));
+      btn.addEventListener('mouseleave', () => { if (state.focus === id) setFocus(null); });
+      btn.addEventListener('blur', () => { if (state.focus === id) setFocus(null); });
+      btn.addEventListener('click', () => triggerStation(id));
+      hotspotsEl.append(btn);
+    }
+  }
+
+  function setFocus(id) {
+    state.focus = id;
+    const isCamp = state.scene !== 'title';
+    viewport.classList.toggle('has-focus', Boolean(id && isCamp));
+    viewport.classList.toggle('focus-gate', id === 'gate');
+    for (const el of hotspotsEl.querySelectorAll('.hotspot')) {
+      el.classList.toggle('active', el.dataset.station === id);
+    }
+    if (!id || !isCamp || state.pureArt) {
+      cardEl.hidden = true;
+      return;
+    }
+    const sp = SCENES[state.scene].spots[id];
+    const info = STATIONS[id];
+    viewport.style.setProperty('--sx', sp.fx + '%');
+    viewport.style.setProperty('--sy', sp.fy + '%');
+    document.getElementById('card-kicker').textContent = info.kicker;
+    document.getElementById('card-title').textContent = info.title;
+    document.getElementById('card-desc').textContent = info.desc;
+    document.getElementById('card-action').textContent = info.action;
+    cardEl.style.left = sp.card.x + '%';
+    cardEl.style.top = sp.card.y + '%';
+    cardEl.hidden = false;
+  }
+
+  function triggerStation(id) {
+    const info = STATIONS[id];
+    if (!info) return;
+    toast(id === 'gate'
+      ? '预览动作：进入「职业画册 · 选择魔术师 / 战士」'
+      : `预览动作：打开「${info.title}」内页（评审模式不改存档）`);
+  }
+
+  async function enterCampFromTitle() {
+    if (state.scene !== 'title' || state.transitioning || state.pureArt) return;
+    const target = SCENES[state.lastCamp]?.available ? state.lastCamp : 'camp1';
+    state.transitioning = true;
+    clearToast();
+    showTools(false);
+    reviewToggle.hidden = true;
+    titleUi.classList.add('leaving');
+    sceneImgNext.src = SCENES[target].image;
+    try {
+      await sceneImgNext.decode();
+      if (state.motion) {
+        viewport.classList.add('transitioning');
+        await Promise.all(sceneImgNext.getAnimations().map(animation => animation.finished));
+      }
+      state.scene = target;
+    } catch {
+      toast('营地画稿未能加载');
+    } finally {
+      state.transitioning = false;
+      titleUi.classList.remove('leaving');
+      viewport.classList.remove('transitioning');
+      applyUI();
+    }
+  }
+
+  function applyUI() {
+    const isTitle = state.scene === 'title';
+    if (!isTitle) state.lastCamp = state.scene;
+    review.classList.toggle('at-desk', isTitle);
+    reviewToggle.hidden = false;
+    cuts.hidden = !isTitle;
+    paintings.hidden = !isTitle;
+    btnLinked.hidden = !isTitle;
+    viewport.classList.toggle('is-title', isTitle);
+    viewport.classList.toggle('pure-art', state.pureArt);
+    viewport.classList.toggle('grayscale', state.grayscale);
+    viewport.classList.toggle('peek-all', !isTitle && (state.peek || state.altHeld));
+
+    for (const btn of document.querySelectorAll('.tabs button')) {
+      const k = btn.dataset.scene;
+      btn.hidden = k !== 'title' && !SCENES[k].available;
+      btn.setAttribute('aria-selected', String(k === state.scene));
+    }
+
+    titleUi.hidden = !isTitle;
+    campUi.hidden = isTitle;
+    titleUi.inert = campUi.inert = state.pureArt;
+
+    btnPeek.hidden = isTitle;
+    btnPeek.setAttribute('aria-pressed', String(state.peek));
+    btnClean.setAttribute('aria-pressed', String(state.pureArt));
+    btnGray.setAttribute('aria-pressed', String(state.grayscale));
+    btnMotion.setAttribute('aria-pressed', String(state.motion));
+
+    if (isTitle) renderDesk();
+    else sceneImg.src = SCENES[state.scene].image;
+    noteBody.innerHTML = SCENES[state.scene].note || '';
+
+    rebuildHotspots();
+    if (isTitle || state.pureArt) setFocus(null);
+  }
+
+  for (const btn of document.querySelectorAll('.tabs button')) {
+    btn.addEventListener('click', () => {
+      clearToast();
+      state.scene = btn.dataset.scene;
+      setFocus(null);
+      applyUI();
+    });
+  }
+  for (const [index, btn] of menu.entries()) {
+    btn.addEventListener('pointermove', () => {
+      if (state.selection !== index) selectItem(index);
+    });
+    btn.addEventListener('focus', () => selectItem(index));
+    btn.addEventListener('click', () => {
+      if (state.transitioning) return;
+      selectItem(index);
+      const act = btn.dataset.title;
+      if (act === 'continue') enterCampFromTitle();
+      else if (act === 'new') toast('选择存档 · 预览');
+      else if (act === 'settings') toast('游戏设置 · 预览');
+      else if (act === 'quit') toast('退出游戏 · 预览');
+    });
+  }
+  document.getElementById('ui-back-title').addEventListener('click', () => {
+    clearToast(); state.scene = 'title'; setFocus(null); applyUI();
+  });
+  uiAudio.addEventListener('click', () => {
+    state.muted = !state.muted;
+    uiAudio.classList.toggle('muted', state.muted);
+    toast(state.muted ? '声音已静音' : '声音已开启');
+  });
+  document.getElementById('ui-settings').addEventListener('click', () => toast('预览动作：打开 PC 系统设置'));
+  btnPeek.addEventListener('click', () => { state.peek = !state.peek; applyUI(); });
+  btnClean.addEventListener('click', () => { state.pureArt = !state.pureArt; if (state.pureArt) setFocus(null); applyUI(); });
+  btnGray.addEventListener('click', () => { state.grayscale = !state.grayscale; applyUI(); });
+  btnMotion.addEventListener('click', () => {
+    state.motion = !state.motion;
+    if (!state.motion) { scenePlane.style.setProperty('--px', '0px'); scenePlane.style.setProperty('--py', '0px'); }
+    applyUI();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.isComposing || (e.altKey && e.key !== 'Alt')) return;
+    if (state.transitioning) { if (e.key === 'Enter') e.preventDefault(); return; }
+    if (e.key.toLowerCase() === 'r' || (state.reviewing && e.key === 'Escape' && !state.focus)) {
+      if (!e.repeat) showTools(!state.reviewing);
+      return;
+    }
+    if (state.scene === 'title') {
+      if (/^[0-3]$/.test(e.key)) { selectCut(e.key); return; }
+      if (/^[4-6]$/.test(e.key)) { pickDesk(Number(e.key) - 4); return; }
+      if (e.key === '[' || e.key === ']') {
+        if (!e.repeat) pickDesk(state.desk + (e.key === ']' ? 1 : -1));
+        return;
+      }
+      if (e.key.toLowerCase() === 'd') { holdOriginal(true); return; }
+      if (e.key.toLowerCase() === 'l' && !e.repeat) { btnLinked.click(); return; }
+      if (!state.pureArt && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        e.preventDefault();
+        selectItem(state.selection + (e.key === 'ArrowDown' ? 1 : -1), true);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        if (e.target.closest('#topbar, #review-toggle')) return;
+        e.preventDefault();
+        if (!e.repeat && !state.pureArt) menu[state.selection].click();
+        return;
+      }
+    }
+    if (e.key === 'Alt') {
+      if (!state.altHeld) { state.altHeld = true; viewport.classList.toggle('peek-all', state.scene !== 'title'); }
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      clearToast();
+      const list = availableScenes();
+      const idx = list.indexOf(state.scene);
+      state.scene = list[(idx + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
+      setFocus(null);
+      applyUI();
+    } else if (e.key === 'h' || e.key === 'H') {
+      state.pureArt = !state.pureArt; if (state.pureArt) setFocus(null); applyUI();
+    } else if (e.key === 'g' || e.key === 'G') {
+      state.grayscale = !state.grayscale; applyUI();
+    } else if (e.key === 'Escape') {
+      if (state.focus) setFocus(null);
+      else if (state.scene !== 'title') { clearToast(); state.scene = 'title'; applyUI(); }
+    } else if (e.key === 'Tab' && state.scene !== 'title' && !state.pureArt) {
+      e.preventDefault();
+      const idx = state.focus ? stationOrder.indexOf(state.focus) : -1;
+      setFocus(stationOrder[(idx + 1) % stationOrder.length]);
+    } else if (e.key === 'Enter' && state.focus && !state.pureArt) {
+      e.preventDefault();
+      if (!e.repeat) triggerStation(state.focus);
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key.toLowerCase() === 'd') holdOriginal(false);
+    if (e.key === 'Alt') { state.altHeld = false; viewport.classList.toggle('peek-all', state.scene !== 'title' && state.peek); }
+  });
+  window.addEventListener('blur', () => {
+    holdOriginal(false);
+    state.altHeld = false;
+    viewport.classList.toggle('peek-all', state.scene !== 'title' && state.peek);
+  });
+
+  // Gentle 2.5D mouse parallax & atmospheric canvas
+  let tx = 0, ty = 0, cx = 0, cy = 0;
+  viewport.addEventListener('pointermove', (e) => {
+    if (!state.motion) return;
+    const r = viewport.getBoundingClientRect();
+    tx = ((e.clientX - r.left) / r.width - 0.5) * -13;
+    ty = ((e.clientY - r.top) / r.height - 0.5) * -8;
+  });
+  viewport.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
+
+  const particles = Array.from({ length: 38 }, (_, i) => ({
+    seed: i * 1.618034,
+    speed: 0.06 + (i % 7) * 0.016,
+    size: 1.0 + (i % 4) * 0.55,
+    kind: i < 16 ? 'warm' : 'cool',
+  }));
+
+  function syncCanvas() {
+    const r = scenePlane.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(r.width * dpr));
+    const h = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+
+  let prev = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - prev) / 1000);
+    prev = now;
+    const t = now / 1000;
+
+    if (state.motion) {
+      const k = 1 - Math.exp(-dt * 4.8);
+      cx += (tx - cx) * k;
+      cy += (ty - cy) * k;
+      scenePlane.style.setProperty('--px', cx.toFixed(2) + 'px');
+      scenePlane.style.setProperty('--py', cy.toFixed(2) + 'px');
+    }
+
+    syncCanvas();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (state.motion) {
+      const W = canvas.width, H = canvas.height;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 1.2);
+      const bloom = (x, y, rad, r, g, b, a) => {
+        const g0 = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        g0.addColorStop(0, `rgba(${r},${g},${b},${a})`);
+        g0.addColorStop(0.5, `rgba(${r},${g},${b},${a * 0.35})`);
+        g0.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = g0;
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      if (state.scene === 'title') {
+        bloom(W * 0.90, H * 0.77, W * 0.13, 255, 194, 98, 0.16 + 0.06 * pulse);
+        bloom(W * 0.74, H * 0.22, W * 0.14, 134, 184, 245, 0.065 + 0.025 * Math.sin(t * 0.7));
+        for (const p of particles) {
+          const age = (t * p.speed * 0.7 + p.seed) % 1;
+          const a = Math.sin(age * Math.PI);
+          if (a < 0.05) continue;
+          const x = p.kind === 'warm' ? (0.85 + Math.sin(p.seed * 7 + t * 0.35) * 0.08) * W : (0.58 + Math.sin(p.seed * 5 + t * 0.25) * 0.22) * W;
+          const y = p.kind === 'warm' ? (0.80 - age * 0.22) * H : (0.20 + age * 0.44) * H;
+          ctx.fillStyle = p.kind === 'warm' ? `rgba(255,222,155,${(a * 0.4).toFixed(3)})` : `rgba(192,222,255,${(a * 0.32).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(x, y, p.size * 0.85 * (W / 1344), 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (state.scene === 'camp1') {
+        // Gentle warm firelight breathing + embers + cool valley mist
+        const flicker = 0.5 + 0.3 * Math.sin(t * 3.1) + 0.2 * Math.sin(t * 5.7);
+        bloom(W * 0.498, H * 0.735, W * 0.13, 255, 168, 82, 0.16 + 0.07 * flicker);
+        bloom(W * 0.188, H * 0.575, W * 0.065, 255, 212, 130, 0.09 + 0.04 * pulse);
+        bloom(W * 0.845, H * 0.29, W * 0.08, 152, 206, 255, 0.07 + 0.03 * pulse);
+        for (const p of particles) {
+          const age = (t * p.speed + p.seed) % 1;
+          const a = Math.sin(age * Math.PI);
+          if (a < 0.06) continue;
+          const x = p.kind === 'warm'
+            ? (0.498 + Math.sin(p.seed * 8 + t * 0.9) * 0.035) * W
+            : (0.28 + ((p.seed * 0.37 + t * 0.008) % 0.65)) * W;
+          const y = p.kind === 'warm'
+            ? (0.74 - age * 0.26) * H
+            : (0.34 + Math.sin(t * 0.3 + p.seed) * 0.04 + (p.seed % 0.22)) * H;
+          ctx.fillStyle = p.kind === 'warm' ? `rgba(255,204,118,${(a * 0.62).toFixed(3)})` : `rgba(186,218,248,${(a * 0.24).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(x, y, p.size * (W / 1344), 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (state.scene === 'camp2') {
+        bloom(W * 0.182, H * 0.42, W * 0.085, 255, 208, 126, 0.12 + 0.05 * pulse);
+        bloom(W * 0.378, H * 0.745, W * 0.095, 255, 194, 102, 0.16 + 0.06 * pulse);
+        bloom(W * 0.825, H * 0.46, W * 0.13, 136, 192, 255, 0.11 + 0.04 * pulse);
+        for (const p of particles) {
+          const age = (t * p.speed * 0.75 + p.seed) % 1;
+          const a = Math.sin(age * Math.PI);
+          if (a < 0.05) continue;
+          const x = p.kind === 'warm' ? (0.14 + (p.seed % 0.22)) * W : (0.74 + Math.sin(p.seed * 6 + t * 0.35) * 0.1) * W;
+          const y = p.kind === 'warm' ? (0.76 - age * 0.32) * H : (0.62 - age * 0.38) * H;
+          ctx.fillStyle = p.kind === 'warm' ? `rgba(255,220,148,${(a * 0.42).toFixed(3)})` : `rgba(178,220,255,${(a * 0.38).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(x, y, p.size * 0.9 * (W / 1344), 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (state.scene === 'camp3') {
+        for (let i = 0; i < 3; i++) {
+          const ph = (t * 0.036 + i * 0.33) % 1;
+          bloom((0.42 + ph * 0.42) * W, (0.48 + Math.sin(i + t * 0.3) * 0.02) * H, W * 0.14, 152, 198, 236, Math.sin(ph * Math.PI) * 0.085);
+        }
+        bloom(W * 0.26, H * 0.64, W * 0.11, 255, 196, 108, 0.14 + 0.05 * pulse);
+        bloom(W * 0.148, H * 0.45, W * 0.07, 255, 214, 134, 0.10 + 0.04 * pulse);
+        for (const p of particles) {
+          const age = (t * p.speed * 0.7 + p.seed) % 1;
+          const a = Math.sin(age * Math.PI);
+          if (a < 0.05) continue;
+          const x = p.kind === 'warm' ? (0.14 + (p.seed % 0.2)) * W : (0.62 + Math.sin(p.seed * 6 + t * 0.3) * 0.18) * W;
+          const y = p.kind === 'warm' ? (0.72 - age * 0.26) * H : (0.52 - age * 0.32) * H;
+          ctx.fillStyle = p.kind === 'warm' ? `rgba(255,222,152,${(a * 0.44).toFixed(3)})` : `rgba(186,222,255,${(a * 0.36).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(x, y, p.size * 0.9 * (W / 1344), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  selectCut(state.cut);
+  selectItem(0);
+  applyUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

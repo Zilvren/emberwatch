@@ -1,0 +1,18 @@
+{
+    "layouts": {
+        "A": { "name": "平排", "spacing": 151, "rise": 0, "tilt": 0 },
+        "B": { "name": "浅弧", "spacing": 150, "rise": 13, "tilt": 7.5 },
+        "C": { "name": "扇开", "spacing": 149, "rise": 29, "tilt": 15 }
+    },
+    "card": { "width": 122, "height": 181, "hover": 10, "lift": 25, "duration": 0.145 },
+    "type": { "title": 34, "readout": 21, "action": 22 },
+    "stage": {
+        "width": 740,
+        "height": 486,
+        "y": 22,
+        "title": 191,
+        "row": 28,
+        "quote": -109,
+        "button": -182
+    }
+}

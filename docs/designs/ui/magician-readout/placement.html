@@ -1,0 +1,216 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The End · 四花色试摆</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#090e17;color:#e9decb;font:15px Georgia,'Microsoft YaHei',sans-serif} main{width:min(97vw,1440px,calc(155vh - 200px));margin:auto;min-width:min(94vw,830px)}
+header,footer,#preset,footer>div{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;padding:15px 1px}h1{font:normal 19px Georgia,serif;letter-spacing:.08em;margin:0}
+button{background:transparent;border:0;cursor:pointer;color:#adbdcd;font:inherit;padding:5px 3px;border-bottom:1px solid transparent}
+button:hover,button[aria-pressed=true]{color:#ffdfac;border-color:#bd965e}
+footer{padding:10px 0;justify-content:space-between;row-gap:6px}
+footer>div{gap:10px;font-size:14px}b{font-weight:400;color:#ac9573;margin-right:4px}
+output{font:13px ui-monospace,monospace;color:#bfccda}small{font-size:13px;color:#93a5b7}
+#stage{display:block;width:100%;height:auto;cursor:crosshair;user-select:none;touch-action:none}#unit{cursor:grab}#unit:active{cursor:grabbing}
+input{width:90px;accent-color:#c6985f}.pulse{opacity:0;animation:lights 3.2s ease-in-out infinite}
+@keyframes lights{0%,100%{opacity:0}42.5%{opacity:.95}}@media(prefers-reduced-motion:reduce){.pulse{animation:none;opacity:.45}}
+body.capture main{width:1440px;max-width:none}body.capture header,body.capture footer{display:none}body.capture .pulse{animation:none;opacity:.58}
+@media(max-width:850px){main{width:100%;padding:0 6px}header{padding:7px 0;gap:4px}button{font-size:13px}footer{gap:3px}}
+</style></head>
+<body><main><header><h1>THE END　/　四花色试摆</h1><nav id="preset"></nav><button id="reset">复位</button></header>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900">
+<defs><image href="{{ATLAS}}" width="1536" height="1344" id="atlas"/></defs>
+<image id="base" width="1440" height="900"/><g id="unit"></g></svg>
+<footer>
+<div id="place"><b>位置</b></div><div id="style"><b>造型</b></div>
+<div id="scene"><b>手牌</b></div><div id="count"><b>点灯</b></div>
+<div><b>大小</b><input id="size" type="range" min="70" max="150" value="100" step="5"><output id="ratio"></output></div>
+<div><small>点画面或拖动试摆　·　坐标</small><output id="where"></output></div>
+</footer></main>
+<script>
+const anchors={{ANCHORS}},plates={{PLATES}},old={{OLD}};
+if(location.hash==='#capture')document.body.classList.add('capture');
+
+    const paths=[
+        'M0 -13C-1.6 -9.7 -11.3 -4.1 -11.3 1.6C-11.3 7.4 -5.4 8.8 -1.5 4.3Q-1.8 9.5 -5.4 11.2Q0 9.9 5.4 11.2Q1.8 9.5 1.5 4.3C5.4 8.8 11.3 7.4 11.3 1.6C11.3 -4.1 1.6 -9.7 0 -13Z',
+        'M0 -13.9Q3.8 -6 10.3 0Q3.1 6.8 0 13.9Q-3.1 6.8 -10.3 0Q-3.8 -6 0 -13.9Z',
+        'M-3.4 -2.1C-7.5 -5.9 -5.3 -12.4 0 -12.4C5.3 -12.4 7.5 -5.9 3.4 -2.1C12.6 -7.4 14.7 5.2 7.4 6.6Q3.7 7.6 1.4 4.2Q1.4 8 5.6 11.5Q0 10 -5.6 11.5Q-1.4 8 -1.4 4.2Q-3.7 7.6 -7.4 6.6C-14.7 5.2 -12.6 -7.4 -3.4 -2.1Z',
+        'M0 -5C-2.7 -12.1 -11.7 -11.2 -11.7 -4.5C-11.7 1.6 -4.8 5.1 0 12.2C4.8 5.1 11.7 1.6 11.7 -4.5C11.7 -11.2 2.7 -12.1 0 -5Z'
+    ];
+    const glints=['M-8.5 2Q-8 -3 -1.6 -7.5Q-6 -2.4 -8.5 2Z',
+        'M0 -11L-1.3 -.7L-7.5 0Q-3.8 -4.5 0 -11Z',
+        'M-3.9 -6.2Q-3.7 -10.6 1 -10.4Q-2 -9 -3.9 -6.2ZM-9.4 2Q-9.3 -2 -5.4 -1Q-8.2 .1 -9.4 2',
+        'M-9 -2Q-10.3 -9.6 -3.4 -7.2Q-7.7 -6.5 -9 -2Z'];
+    const gold='url(#gold)',vellum='url(#vellum)',ink='url(#ink)';
+    function fill(id,stops,x2=.2){
+        return `<linearGradient id="${id}" x1=".03" x2="${x2}" y2="1">${stops.map((s,i)=>`<stop offset="${i/(stops.length-1)}" stop-color="${s}"/>`).join('')}</linearGradient>`;
+    }
+    function defs(){
+        return `<defs>
+        ${fill('gold',['#fff9d0','#ffda81','#df9438','#ad5921'])}
+        ${fill('vellum',['#fff6d4','#f4dfb7','#d8b383','#9b6d48'])}
+        ${fill('ink',['#304361','#1a3048','#131e31','#0e1425'])}
+        ${fill('burnish',['#fff4bb','#b98c4e','#6f422d','#e9b769'],.78)}
+        ${fill('shadow',['#adbfd2','#8193ab','#4c647c'])}
+        ${fill('carmine',['#913932','#51202a'])}
+        <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="2.1" stdDeviation="1.8" flood-color="#081025" flood-opacity=".88"/></filter>
+        <filter id="shine" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.2"/></filter>
+        ${fill('hotFace',['#985623','#d09143','#ffdaa0','#fff0c0'])}
+        ${fill('stoneFace',['#777e87','#525d70','#363746','#242b3d'])}
+        <clipPath id="thumb"><path d="M-160 -120 H160 V28 L30 28 L12 30 L2 24 L-1 21 L-4 21 L-8 24 L-12 32 L-16 33 L-16 52 H-160Z"/></clipPath>
+        </defs>`;
+    }
+    const suit=(i,paint,stroke,width=0)=>`<path d="${paths[i]}" stroke-linejoin="round" fill="${paint}" stroke="${stroke||'none'}" stroke-width="${width}"/>`;
+    const glow=i=>`<g class="pulse">${suit(i,'#ffe092','#ffce65',4).replace('<path','<path filter="url(#shine)" opacity=".84"')}${suit(i,'none','#fffbd0',1.3)}</g>`;
+    const orderedLit=[1,0,3,2];
+    const isLit=(i,count)=>orderedLit.indexOf(i)<count;
+    const faceIndex=1;
+    function fan(count,atHand){
+        const pieces=[0,3,2,1].map(i=>{
+            const lead=i===faceIndex, on=isLit(i,count);
+            const rot=[-50,-17,15.5,48][i], lift=lead?11:0;
+            const paint=lead?gold:on?vellum:ink;
+            const glyph=lead?'#4b211b':on?(i===3?'url(#carmine)':'#162133'):'#1e2a39';
+            const edge=on?'#ffedad':'#8395a7';
+            return `<g transform="translate(-3 30) rotate(${rot}) translate(0 ${-34-lift})">
+              <path d="M-15.8 -32Q-15.8 -35 -12.8 -35L13 -35Q16 -35 16 -32V${lead?37:28}L12 ${lead?42:33}H-15.8Z" fill="${paint}" stroke="#0a1121" stroke-width="1.6"/>
+              <path d="M-14 -19V-31Q-14 -33 -12 -33H12Q14 -33 14 -30V-17" fill="none" stroke="${edge}" stroke-width="1.35"/>
+              <path d="M-15 4L15 -10L15 27L11 32H-15Z" fill="#15132e" opacity=".11"/>
+              ${lead?'<path d="M-14 -20L-14 25M15 -20V25" fill="none" stroke="#92502d" stroke-width=".8"/>':''}
+              <g transform="translate(${[-1,0,0,1][i]} ${lead?-14:-21}) scale(${lead?1.03:.79})">
+                 ${suit(i,glyph,on?'none':'#a7b8cb',on?0:1.85)}
+                 ${count===4?glow(i)+suit(i,glyph,'none').replace('<path','<path opacity=".76"'):''}
+              </g></g>`;
+        }).join('');
+        return `<g ${atHand?'clip-path="url(#thumb)"':''}><g filter="url(#soft)">${pieces}</g></g>`;
+    }
+    function rosette(count){
+        return `<g filter="url(#soft)">`+[[0,-22.5],[23,0],[0,22],[-22.7,0]].map(([x,y],i)=>{
+            const lead=i===faceIndex,on=isLit(i,count);
+            return `<g transform="translate(${x} ${y}) scale(${lead?1.43:1.03})">
+                 ${suit(i,'#0a1426','#081325',2.5)}
+                 ${suit(i,lead?gold:on?vellum:'#16283e',lead?'#ffcf71':on?'#efd7a1':'#92abc1',lead?.8:on?.35:1.6)}
+                 ${on?`<path d="${glints[i]}" fill="#fffef0"/>`:''}
+                 ${lead?'<path d="M0 -11L1.4 .2L7.6 0L.2 11L-1 1Z" fill="#fff2ad" opacity=".55"/>':''}
+                 ${count===4?glow(i):''}</g>`;
+        }).join('')+`</g>`;
+    }
+    function tabs(count){
+        return `<g filter="url(#soft)">`+[0,1,2,3].map(i=>{
+            const lead=i===faceIndex,on=isLit(i,count),height=lead?37:24;
+            const cut=`M-17 -34H17V${height-8}Q8 ${height-4} 0 ${height}Q-8 ${height-4} -17 ${height-8}Z`;
+            return `<g transform="translate(${(i-1.5)*39} 0)">
+                <path d="${cut}" fill="${lead?gold:ink}" stroke="#0a1122" stroke-width="2"/>
+                <path d="M-16 -33V${height-9}L0 ${height-1}L16 ${height-9}V-33"
+                    fill="none" stroke="${lead?'#ffe9a0':on?'url(#burnish)':'#506176'}" stroke-width="1.45"/>
+                <path d="M-12 -30V${height-12}L0 ${height-5}L12 ${height-12}V-30" fill="none" stroke="${lead?'#995327':'#ddc599'}" opacity="${lead?.66:.24}" stroke-width=".8"/>
+                <g transform="translate(0 ${lead?-1:-7}) scale(${lead?1.05:.9})">
+                    ${suit(i,lead?'#472124':on?vellum:'#10192a',lead?'#ffe29b':on?'#0b111e':'#788ea7',lead?.7:1.3)}
+                    ${count===4?glow(i)+(lead?suit(i,'#472124','none').replace('<path','<path opacity=".70"'):''):''}
+                </g></g>`;
+        }).join('')+`</g>`;
+    }
+
+    function dieNet(count){
+        const outer='M-22.6 12.2Q-25.6 16.4 -20.8 16.4H20.8Q25.6 16.4 22.6 12.2L2.9 -23.6Q0 -28.8 -2.9 -23.6Z';
+        const cells=[[0,-19,0],[0,16,180],[-27.7,28,0],[27.7,28,0]];
+        return `<g filter="url(#soft)" transform="scale(.92)">${cells.map(([x,y,r],i)=>{
+            const active=i===faceIndex,lit=isLit(i,count);
+            return `<g transform="translate(${x} ${y})">
+             <g transform="rotate(${r})">
+             <path d="${outer}" fill="${active?'url(#hotFace)':lit?'url(#stoneFace)':'url(#ink)'}" stroke="#0b1526" stroke-width="2.6"/>
+             <path d="M-22 13.5L-.5 -24.5L-1 -15L-17 9Z" fill="${active?'#fff5cb':'#e3f2f9'}" opacity="${lit?.56:.25}"/>
+             <path d="M-22 14.6L19 14.6Q23 14 21 11L3 -21L16.3 10.5Z" fill="#1c182c" opacity=".42"/>
+             <path d="M-20 15L19 15" stroke="${active?'#ffe1a0':'#f7deae'}" stroke-opacity="${lit?.5:.14}" stroke-width="1"/>
+             </g>
+             <g transform="translate(0 ${active?-1.4:2}) scale(${active?1.11:.91})">
+             ${suit(i,active?'#532c1e':lit?vellum:'#1c2b42',active?'#ffce72':lit?'#192132':'#8295af',active?.7:1.5)}
+             ${count===4?glow(i)+(active?suit(i,'#532c1e','none').replace('<path','<path opacity=".72"'):''):''}
+             </g></g>`;
+        }).join('')}</g>`;
+    }
+
+    function original(count){
+        return [0,1,2,3].map(i=>{
+            const current=i===faceIndex, tile=i+(current?8:isLit(i,count)?4:0);
+            const sprite=j=>`<svg x="-24" y="-24" width="48" height="48" viewBox="${j%8*192} ${Math.floor(j/8)*192} 192 192"><use href="#atlas"/></svg>`;
+            return `<g transform="translate(${(i-1.5)*34} 0)">${sprite(tile)}${count===4?`<g class="pulse">${sprite(i+(current?20:16))}</g>`:''}</g>`;
+        }).join('');
+    }
+
+
+    const $=q=>document.querySelector(q);
+    const centers=[[720,624],[409,486],[308,182],[720,33]],glyph=[original,fan,rosette,tabs,dieNet];
+    const state={style:1,place:1,scene:0,count:3,scale:1,x:409,y:486,dragged:false};
+    const img=$('#base'),stage=$('#stage'),item=$('#unit');
+    function choose(at,shape){
+        if(at!=null){
+            state.place=at;state.dragged=false;
+            const origin=anchors[state.scene];
+            [state.x,state.y]=at===0?[origin.x,origin.y]:centers[at];
+        }
+        if(shape!=null)state.style=shape;
+        if(state.place===3&&!state.dragged)state.y=[33,54,43,33,46][state.style]*state.scale;
+        draw();
+    }
+    function move(){
+        const {x,y,scale}=state;
+        item.setAttribute('transform',`translate(${x} ${y}) scale(${scale})`);
+        $('#where').textContent=`${Math.round(x)}, ${Math.round(y)}`;
+    }
+    function draw(){
+        const s=state;
+        const rendered=s.style===0&&s.place===0&&!s.dragged&&s.scene===0&&s.count===3&&s.scale===1;
+        const background=rendered?old:plates[s.scene];
+        if(img.getAttribute('href')!==background)img.setAttribute('href',background);
+        item.innerHTML=rendered?'<rect x="-70" y="-20" width="140" height="40" fill="transparent"/>':glyph[s.style](s.count,s.place===1&&!s.dragged&&s.scale===1);
+        move();
+        for(const btn of document.querySelectorAll('button[data-key]')){
+            const key=btn.dataset.key,n=+btn.dataset.id;
+            const yes=key==='preset'?s.style===n&&s.place===(n===4?2:n)&&!s.dragged:key==='place'?s.place===n&&!s.dragged:s[key]===n;
+            btn.setAttribute('aria-pressed',yes);
+        }
+        $('#size').value=s.scale*100;$('#ratio').textContent=Math.round(s.scale*100)+'%';
+    }
+    function preset(i){state.scale=1;choose(i===4?2:i,i)}
+    function scene(i){state.scene=i;choose(state.dragged?null:state.place,null)}
+    function count(n){state.count=n;draw()}
+    const controls={preset:['00 原版','A 指尖牌扇','B 四瓣印','C 顶栏垂签','D 展开骰面'],place:['手牌上方','指尖','血条旁','顶部中央'],style:['原版','牌扇','花印','垂签','骰面'],scene:['常规','十张','悬停'],count:['1','2','3','4']};
+    for(const [key,names] of Object.entries(controls)){
+        names.forEach((name,i)=>{
+            const btn=document.createElement('button');btn.dataset.key=key;btn.dataset.id=key==='count'?i+1:i;
+            btn.textContent=name;
+            btn.onclick=()=>({preset,scene,count,place:j=>choose(j,null),style:j=>choose(null,j)})[key](+btn.dataset.id);
+            $('#'+key).append(btn);
+        });
+    }
+    $('#size').oninput=e=>{state.scale=+e.target.value/100;choose(state.dragged?null:state.place,null)};
+    $('#reset').onclick=()=>{state.scene=0;state.count=3;preset(1)};
+    const toLocal=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(stage.getScreenCTM().inverse());
+    let delta=null;
+    stage.onpointerdown=e=>{
+        const p=toLocal(e);
+        delta=item.contains(e.target)?[p.x-state.x,p.y-state.y]:[0,0];
+        stage.setPointerCapture(e.pointerId);
+        stage.onpointermove(e);
+    };
+    stage.onpointermove=e=>{
+        if(!delta)return;
+        const p=toLocal(e);
+        const [mx,my]=[[68,18],[66,51],[42,39],[77,35],[50,44]][state.style].map(n=>n*state.scale);
+        state.x=Math.max(mx,Math.min(1440-mx,p.x-delta[0]));
+        state.y=Math.max(my,Math.min(900-my,p.y-delta[1]));
+        if(!state.dragged){state.dragged=true;draw()}else move();
+    };
+    stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=()=>{delta=null};
+    window.addEventListener('keydown',e=>{
+        if(e.ctrlKey||e.metaKey||e.altKey)return;
+        const k=e.key.toUpperCase(),id=['0','A','B','C','D'].indexOf(k);
+        if(id>=0)preset(id);
+        if(['1','2','3','4'].includes(k))count(+k);
+        if(k==='H')scene((state.scene+1)%3);
+    });
+    window.study={state,preset,scene,count,choose,draw};
+    stage.insertAdjacentHTML('afterbegin',defs());
+    draw();
+
+</script></body></html>

@@ -278,6 +278,17 @@ export function validateExtractionMap(
     );
     const { phase } = state;
     const inRoom = phase === 'battle' || phase === 'rewards' || phase === 'rest';
+    if (ext.deferredRewards !== undefined) {
+        object(ext.deferredRewards, 'deferred battle rewards');
+        const node = ext.map.nodes.find((n) => n.id === ext.currentNodeId);
+        requireValue(
+            isSuitScenario(scenario) && phase === 'map' && !ext.relicOffer && cleared.has(ext.currentNodeId) &&
+            ext.deferredRewards.source === ext.currentNodeId &&
+            state.visited[state.visited.length - 1] === ext.currentNodeId &&
+            (node?.role === 'monster' || node?.role === 'elite' || node?.role === 'boss'),
+            'deferred battle location'
+        );
+    }
     validateFieldRelics(state, ext, cleared);
     requireValue(
         inRoom ? ext.activeNode === ext.currentNodeId : ext.activeNode === null,
@@ -297,6 +308,7 @@ export function validateExtractionMap(
         ...(ext.foundRelics ? { foundRelics: {...ext.foundRelics} } : {}),
         ...(ext.relicCountAtEntry !== undefined ? { relicCountAtEntry: ext.relicCountAtEntry } : {}),
         ...(ext.relicOffer ? { relicOffer: ext.relicOffer.slice() } : {}),
+        ...(ext.deferredRewards ? { deferredRewards: ext.deferredRewards } : {}),
         ...(ext.restAction ? { restAction: ext.restAction } : {}),
         currentNodeId: ext.currentNodeId,
         activeNode: ext.activeNode,

@@ -10,7 +10,6 @@ export type Overlay =
     | 'help'
     | 'restart'
     | 'discard'
-    | 'reward-leave'
     | 'map'
     | 'entry'
     | 'recipes'
@@ -36,8 +35,9 @@ export interface UiState {
     cardReaderOpen: boolean;
     cardReaderDetails: boolean;
     rewardSelection: number;
+    rewardCollapsed: boolean;
+    rewardPicker: boolean;
     rewardContext: string;
-    rewardPage: number;
     entryTier: 'emergency' | 'low' | 'standard' | 'high';
     entryRelic: CampRelicId | undefined;
     campPage: CampPage | null;
@@ -50,7 +50,6 @@ export interface UiState {
     shopRelic: CampRelicId;
     campTopic: number;
     settingsReturn: boolean;
-    pilePage: number;
     pileSelection: number;
     recipes: RecipeBrowseState;
     busy: boolean;
@@ -74,8 +73,9 @@ export function initialUiState(): UiState {
         cardReaderOpen: false,
         cardReaderDetails: false,
         rewardSelection: -1,
+        rewardCollapsed: false,
+        rewardPicker: false,
         rewardContext: '',
-        rewardPage: 0,
         entryTier: 'standard',
         entryRelic: undefined,
         campPage: null,
@@ -88,7 +88,6 @@ export function initialUiState(): UiState {
         shopRelic: CAMP_RELICS[0].id,
         campTopic: 0,
         settingsReturn: false,
-        pilePage: 0,
         pileSelection: -1,
         recipes: initialRecipeBrowse(),
         busy: false,

@@ -1,0 +1,151 @@
+// Run explicitly when the approved dice or badge masters change. Does not use screenshots or a live save.
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const { reviewHTML } = require('../docs/designs/ui/magician-readout/wagers.cjs');
+const spec = require('../assets/config/presentation/battle-hud.json').magician;
+const source = path.resolve(__dirname, '../docs/designs/ui/magician-readout');
+const { bake: bakeMiniatures } = require('../docs/designs/ui/magician-readout/die-atlas.cjs');
+const {tiles:layout} = require('./load-ts.cjs').createLoader()(
+    path.resolve(__dirname,'../assets/game/presentation/ui/MagicianReadoutModel.ts'));
+const material = 20; // Approved satin light gold in die-alloy.js.
+const output = (_, asset) => path.resolve(__dirname,'../assets/resources',asset.resource+'.png');
+const out = output(null,spec);
+
+function bakeSharedDie(browser) {
+    return bakeMiniatures(browser, [[material]],output,{separateDie:true});
+}
+
+// Padded, separate sheet so the aura follows the folding faces without expanding hit boxes.
+async function bakeFullSet(page) {
+    const pixels = await page.evaluate(({cellSize,fullGlowCell,density,material})=>{
+        const tile=fullGlowCell*density, m=dieMath;
+        const model=document.createElement('canvas');
+        model.width=model.height=tile*3;
+        const studio=BronzeStudio.create(model,true,{...DieAlloy,shader:'#define FULL_SET\n'+DieAlloy.shader});
+        const atlas=document.createElement('canvas'),stamp=document.createElement('canvas');
+        atlas.width=atlas.height=4*tile;
+        stamp.width=stamp.height=tile;
+        const dst=atlas.getContext('2d'),ctx=stamp.getContext('2d');
+        ctx.imageSmoothingQuality=dst.imageSmoothingQuality='high';
+        for(let row=0;row<4;row++)for(let i=0;i<4;i++){
+            const flat=row>0,matrix=flat?m.transpose(m.bases[i]):m.front(i);
+            const parts=flat?m.symbols.map((_,j)=>({m:matrix,offset:[j===i?0:8,0,0]})):undefined;
+            studio.draw(2,'♠',{matrix,parts,frame:[0,0,cellSize/fullGlowCell],material,
+                inspect:true,lights:[1,1,1,1],emissions:[1,1,1,1],openFill:flat?.06*(row-1):0});
+            ctx.clearRect(0,0,tile,tile);
+            ctx.drawImage(model,0,0,tile,tile);
+            dst.save();
+            dst.translate(i*tile,row*tile);
+            dst.beginPath();dst.rect(0,0,tile,tile);dst.clip();
+            for(const [blur,power] of [[11,.54],[3,.63]]){
+                dst.shadowBlur=blur;
+                dst.shadowColor='rgba(255,187,60,'+power+')';
+                dst.drawImage(stamp,0,0);
+            }
+            dst.restore();
+        }
+        return atlas.toDataURL().split(',')[1];
+    },{...spec,material});
+    const file=output(null,{resource:spec.fullGlowResource});
+    fs.writeFileSync(file,Buffer.from(pixels,'base64'));
+    console.log(file);
+}
+
+// The last free row shares the approved sheet. Write only the new cell so the other
+// masters do not need to be rendered again when updating the chip animation.
+async function bakeChipOnly(browser) {
+    const { PNG } = require('playwright-core/lib/utilsBundle');
+    const page = await browser.newPage();
+    for (const file of ['../battle-vitals/settings.js','../battle-vitals/paint.js','status-badges.js'])
+        await page.addScriptTag({path:path.join(source,file)});
+    const encoded = await page.evaluate(({cellSize,density}) => {
+        const image = document.createElement('canvas');
+        image.width = image.height = cellSize * density;
+        const chip = statusBadgeArt(null, 1, -1, true);
+        const pad = (image.width - chip.width) / 2;
+        image.getContext('2d').drawImage(chip, pad, pad);
+        return image.toDataURL().split(',')[1];
+    },spec);
+    const current = PNG.sync.read(fs.readFileSync(out));
+    const cell = PNG.sync.read(Buffer.from(encoded,'base64'));
+    const x = layout.singleChip % spec.columns * cell.width;
+    const y = Math.floor(layout.singleChip / spec.columns) * cell.height;
+    PNG.bitblt(cell, current, 0, 0, cell.width, cell.height, x, y);
+    fs.writeFileSync(out, PNG.sync.write(current, {deflateLevel:9, deflateStrategy:0}));
+    console.log(out, 'single chip', layout.singleChip);
+}
+
+async function bake() {
+    const b = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+    try {
+        if (process.argv.includes('--chip-only')) return await bakeChipOnly(b);
+        const glowOnly=process.argv.includes('--full-glow-only');
+        if(!glowOnly)await bakeSharedDie(b);
+        const p = await b.newPage({
+            viewport:{width:spec.columns*spec.cellSize,height:Math.ceil(layout.total/spec.columns)*spec.cellSize},
+            deviceScaleFactor:spec.density,
+        });
+        await p.goto('about:blank#sample');
+        await p.setContent(reviewHTML({above:true,inks:true,mix:true,artOnly:true}));
+        for(const file of ['../battle-vitals/settings.js','../battle-vitals/paint.js','status-badges.js'])
+            await p.addScriptTag({path:path.join(source,file)});
+        for(const file of ['../hand-suit/suit-divider.js','../hand-hd/d4/solid/mesh.js',
+            '../hand-hd/d4/solid/studio.js','die-motion.js','die-alloy.js'])
+            await p.addScriptTag({path:path.join(source,file)});
+        await bakeFullSet(p);
+        if(glowOnly)return;
+        await p.evaluate(({columns,cellSize,badges,material,layout})=>{
+            const model=document.createElement('canvas');
+            model.width=model.height=576;
+            const studio=BronzeStudio.create(model,true,DieAlloy);
+            const M=dieMath,tiles=[];
+            // Flat faces, then the two visible sides of each resting pose.
+            // The first 24 cells keep the existing offset for all wager artwork.
+            function renderFace(state,i,openFill=0){
+                const flat=state<3, highlight=state===2||state===5;
+                const lights=M.symbols.map((_,j)=>+(state!==0&&(state!==3||i===j)));
+                const matrix=flat?M.transpose(M.bases[i]):M.front(i);
+                const parts=flat?M.symbols.map((_,j)=>({m:matrix,offset:[j===i?0:8,0,0]})):undefined;
+                studio.draw(2,'♠',{matrix,material,lights,inspect:true,parts,
+                    frame:[0,0,1],openFill,emissions:Array(4).fill(+highlight)});
+                tiles.push('<image href="'+model.toDataURL()+'" x="-24" y="-24" width="48" height="48"/>');
+            }
+            for(let state=0;state<6;state++)for(let i=0;i<4;i++)renderFace(state,i);
+            const badgeTile=image=>tiles.push(`<image href="${image.toDataURL()}" x="-22" y="-22" width="44" height="44"/>`);
+            for(const badge of badges)badgeTile(badge==='chips'?statusBadgeArt(null,1):statusBadgeArt([...badge],0));
+            for(const badge of badges){
+                if(badge==='chips')continue;
+                badgeTile(tornStatusArt([...badge],true));
+                badgeTile(tornStatusArt([...badge],false));
+            }
+            // Front only. Never light the neighbour during the current-suit breath.
+            for(const hasSide of [false,true])for(let i=0;i<4;i++){
+                const lights=M.symbols.map((_,j)=>+(hasSide||i===j));
+                const emissions=M.symbols.map((_,j)=>+(i===j));
+                studio.draw(2,'♠',{matrix:M.front(i),material,lights,emissions,inspect:true,frame:[0,0,1]});
+                tiles.push('<image href="'+model.toDataURL()+'" x="-24" y="-24" width="48" height="48"/>');
+            }
+            if(tiles.length!==layout.expanded)throw Error('战斗骰展开帧起点不匹配');
+            for(const strength of [.06,.12]){
+                for(let state=0;state<3;state++)for(let i=0;i<4;i++)renderFace(state,i,strength);
+            }
+            if(tiles.length!==layout.singleChip)throw Error('筹码帧位置不匹配');
+            badgeTile(statusBadgeArt(null,1,-1,true));
+            if(tiles.length!==layout.total)throw Error('战斗骰帧数不匹配');
+            const sheet=tiles.map((inner,i)=>{
+                const id='cell'+i+'-';
+                const content=inner.replaceAll('id="','id="'+id).replaceAll('url(#','url(#'+id);
+                const half=cellSize/2;
+                return `<svg width="${cellSize}" height="${cellSize}" viewBox="${-half} ${-half} ${cellSize} ${cellSize}">${content}</svg>`;
+            });
+            document.head.querySelectorAll('style').forEach(el=>el.remove());
+            document.body.style.cssText=`display:grid;grid-template-columns:repeat(${columns},${cellSize}px);margin:0`;
+            document.body.innerHTML=sheet.join('');
+        },{...spec,material,layout});
+        await p.screenshot({omitBackground:true,path:out});
+        console.log(out);
+    } finally {await b.close();}
+}
+module.exports={bakeSharedDie};
+if(require.main===module)bake().catch(e=>{console.error(e);process.exitCode=1});

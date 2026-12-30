@@ -1,5 +1,5 @@
 import { inkColor, pigment } from '../Palette';
-import { Button, Graphics, Label, Node, UITransform } from 'cc';
+import { Button, Graphics, Label, Node, sys, UITransform, view } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { placeGlyph, type Glyph } from '../map/TerraceArt';
 import { applySerifFont } from '../cards/CardFaceAssets';
@@ -19,6 +19,8 @@ export class ExpeditionBar {
     private readonly bag: Label;
     private readonly settings: Label;
     private readonly paper: Graphics;
+    private readonly labels: { text: Label; width: number; fontSize: number }[] = [];
+    private textDensity = 0;
     constructor(parent: Node) {
         const node = (parent: Node, name: string, width: number) => {
             const n = new Node(name);
@@ -29,7 +31,7 @@ export class ExpeditionBar {
         };
         this.bar = node(parent, 'ExpeditionStatus', 1440);
         this.paper = this.bar.addComponent(Graphics);
-        const label = (name: string, glyph: Glyph, w: number, action?: string) => {
+        const label = (name: string, glyph: Glyph, w: number, action?: string, fontSize = 22) => {
             const control = node(this.bar, name, w);
             const icon = placeGlyph(
                 control,
@@ -43,11 +45,12 @@ export class ExpeditionBar {
             digits.setPosition(21, 0);
             const text = digits.addComponent(Label);
             applySerifFont(text);
-            text.fontSize = 22;
+            text.fontSize = fontSize;
             text.lineHeight = 28;
             text.color = ink;
             text.overflow = Label.Overflow.SHRINK;
             text.enableWrapText = false;
+            this.labels.push({ text, width: w - 44, fontSize });
             if (action) {
                 control.addComponent(Button).transition = Button.Transition.NONE;
                 const command = control.addComponent(ButtonAction);
@@ -67,8 +70,7 @@ export class ExpeditionBar {
         };
         this.hp = label('Health', 'hp', 135);
         this.stock = label('Supplies', 'supplies', 106);
-        this.stage = label('Area', 'floor', 84);
-        this.stage.fontSize = 26;
+        this.stage = label('Area', 'floor', 84, undefined, 26);
         this.stage.color = brass;
         this.deck = label('Deck', 'deck', 88, 'bag');
         this.bag = label('Pack', 'bag', 132, 'supply-bag');
@@ -78,6 +80,17 @@ export class ExpeditionBar {
     }
     fit(width: number, height: number): void {
         const scale = Math.min(width / 880, height / 735);
+        // Rasterize native digits near their displayed pixel size on large windows.
+        const density = sys.isNative ? Math.max(1, Math.ceil(scale * view.getScaleY())) : 1;
+        if (density !== this.textDensity) {
+            for (const { text, width, fontSize } of this.labels) {
+                text.fontSize = fontSize * density;
+                text.lineHeight = 28 * density;
+                text.node.getComponent(UITransform)!.setContentSize(width * density, 46 * density);
+                text.node.setScale(1 / density, 1 / density, 1);
+            }
+            this.textDensity = density;
+        }
         const edge = width / (2 * scale);
         this.bar.setScale(scale, scale, 1);
         this.bar.setPosition(0, height / 2 - 26 * scale);

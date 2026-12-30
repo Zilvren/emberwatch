@@ -13,6 +13,7 @@ import {
     icon,
     selected,
     num,
+    ruleSizeField,
     textField,
     toggle,
     select,
@@ -23,11 +24,15 @@ import { ownerOptions, isOwnerPath, isCustomSuitPath, suitOptions } from './card
 import { editPair } from './encounter-data.mjs';
 import { fieldsForTrait } from './monster-patterns.js';
 import { worldLabels, lineupChoices, soloControl } from './current-world.js';
-import { vitalFields } from './vitals-fields.mjs';
+import { vitalFields, magicianFields, pickerFields } from './vitals-fields.mjs';
 
 const labels = {
+    returnBonusPercent: '返还加成（%）',
+    ruleFontSize: '描述字号',
+    upRuleFontSize: '升级版描述字号',
     ...worldLabels,
-    ...Object.fromEntries(vitalFields.map(([key, title]) => [key, title])),
+    ...Object.fromEntries([...vitalFields,...magicianFields,...pickerFields].map(([key, title]) => [key, title])),
+    picker: '花色选牌图集',
     vitals: '生命条与状态',
     vitalShade: '生命数字衬影',
     vitalNumber: '当前生命数字',
@@ -44,11 +49,22 @@ const labels = {
     vitalHit: '受击伤害数字',
     vitalBreak: '击穿护甲时的伤害数字',
     vitalHitInk: '伤害描边',
+    healCoral: '回复珊瑚红',
+    healWarm: '回复暖色',
+    healSheen: '回复上沿受光',
+    healShade: '回复底边',
+    healEdge: '回复象牙白亮边',
+    guardSilver: '格挡盾面受光',
+    guardIvory: '格挡合拢亮边',
+    guardLight: '格挡亮芯',
+    guardCool: '叠加格挡侧翼',
     strikeRim: '刀光暗缘',
     strikeEdge: '刀光刃边',
     strikeIvory: '象牙刀光',
     strikeCore: '刀光亮芯',
     magician: '魔术师',
+    fullGlowResource: '四花齐亮图集',
+    fullGlowCell: '四花齐亮切片尺寸',
     warrior: '战士',
     actorId: '临时形象',
     warriorExtras: '追加初始牌',
@@ -190,6 +206,7 @@ const pageSize = 90;
 const tables = () => Object.keys(ui.registry).filter(currentPath);
 const keyName = (id, parent) => labels[id] || parent?.[id]?.name || parent?.[id]?.title || id;
 const editable = (path) =>
+    !/^battle-hud\.magician\.(resource|density|cellSize|columns|badges|fullGlowResource|fullGlowCell|picker)(\.|$)/.test(path) &&
     !work.locked.includes(path.split('.')[0]) &&
     !/(^|\.)(version|id|code)$/.test(path) &&
     currentPath(path);
@@ -202,7 +219,14 @@ const valueLabel = (path) => {
 function paths(value, prefix, out = []) {
     if (!currentPath(prefix)) return out;
     if (value === null || typeof value !== 'object') out.push(prefix);
-    else for (const [key, v] of Object.entries(value)) paths(v, prefix + '.' + key, out);
+    else {
+        for (const [key, v] of Object.entries(value)) paths(v, prefix + '.' + key, out);
+        // Optional appearance fields must be searchable before the first edit.
+        if (/^(four-suit-cards|cards\.cards)\.\d+$/.test(prefix)) {
+            if (!Object.hasOwn(value, 'ruleFontSize')) out.push(prefix + '.ruleFontSize');
+            if (value.code && !Object.hasOwn(value, 'upRuleFontSize')) out.push(prefix + '.upRuleFontSize');
+        }
+    }
     return out;
 }
 function parts() {
@@ -262,6 +286,7 @@ function control(path) {
     const original = at(path, work.base);
     const label = valueLabel(path);
     const opt = { readonly: !editable(path), full: true };
+    if (/\.(ruleFontSize|upRuleFontSize)$/.test(path)) return ruleSizeField(label, path, opt);
     if(path==='suit-enemies.deepHealthBonus'||path==='suit-traits.phaseTurns')
         return num(label,path,path.endsWith('phaseTurns')?1:0,1000,{...opt,plain:true});
     const trait=/^suit-traits\.traits\.([seb]\d+)\.([a-zA-Z0-9]+)$/.exec(path);

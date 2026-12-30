@@ -72,10 +72,7 @@ function game(
     const preview = (name, slot) => api.preview(find(name), slot);
     const choose = (id) => {
         assert.ok(
-            s.choice?.options.some((o) => o.id === id) ||
-                (s.choice?.amount &&
-                    /^amount:\d+$/.test(id) &&
-                    Number(id.slice(7)) <= s.choice.amount.max),
+            s.choice?.options.some((o) => o.id === id),
             id + ' in ' + JSON.stringify(s.choice)
         );
         assert.equal(api.choose(id).ok, true);
@@ -157,7 +154,7 @@ test('uncolored starters do not consume on-suit engines or count matches until d
         assert.equal(p.suit, null);
         assert.equal(p.original, null);
         assert.equal(p.onSuit, false);
-        assert.equal(p.dyed, false);
+        assert.equal(p.onSuitEffect, undefined);
         assert.equal(p.cost, 1);
         assert.equal(p.copies, 0);
         g.play(name);
@@ -183,13 +180,12 @@ test('uncolored starters do not consume on-suit engines or count matches until d
         assert.equal(p.suit, '♥');
         assert.equal(p.original, null);
         assert.equal(p.onSuit, true);
-        assert.equal(p.dyed, true);
         assert.equal(p.cost, 0);
         h.play(name);
     }
-    assert.equal(h.s.dyed, 2);
-    assert.equal(h.b.block, 11);
-    assert.equal(h.b.hp, 4988);
+    assert.equal(h.s.onSuitPlays, 3);
+    assert.equal(h.b.block, 14);
+    assert.equal(h.b.hp, 4985);
     assert.deepEqual(h.s.turn.colors, ['♥']);
     assert.equal(h.s.history.length, 1);
     assert.ok(validateSuitState(structuredClone(h.s)));
@@ -206,7 +202,6 @@ test('suitless wagering and general cards keep their own effects without natural
         draw: ['b1', 'b1', 'b2'],
     });
     g.s.turn.wheels = [kind('54+')];
-    g.s.turn.activeRound = true;
     g.s.turn.credit = 3;
     for (const name of ['59+', '41+', '19']) {
         const p = g.preview(name);
@@ -216,10 +211,13 @@ test('suitless wagering and general cards keep their own effects without natural
         assert.equal(p.cost, 1);
     }
     g.play('59+');
-    g.choose('amount:0');
+    assert.equal(g.s.choice, undefined);
+    assertMoney(g, 2);
+    assert.equal(g.api.wager().ok, true);
+    g.choose('colors:♣');
     g.play('41+');
     g.play('19');
-    assertMoney(g, 2);
+    assertMoney(g, 0, 2);
     assert.equal(g.b.block, 16);
     assert.equal(g.s.turn.credit, 3);
     assert.equal(g.s.rounds, 0);
@@ -268,7 +266,8 @@ test('compass draws one printed match, then the standard hand and camp bonus, wi
         g.api.startTurn(1, true);
         assert.equal(g.b.hand.length, 7);
         const match = cards.some((name) => suitCard(kind(name)).suit === g.s.face);
-        assert.equal(suitCard(g.b.hand[0].kind).suit, match ? g.s.face : null);
+        if (match) assert.equal(suitCard(g.b.hand[0].kind).suit, g.s.face);
+        else assert.equal(g.b.hand[0].kind, kind(cards.includes('b4') ? 'b4' : cards[0]));
         assert.deepEqual(
             g.events.filter((e) => e.type === 'draw-cards').map((e) => [e.drawn, e.normal]),
             [
@@ -313,13 +312,76 @@ test('natural rolls may repeat; four lights remain until the next roll and never
     assert.deepEqual(g.s.lit, ['♥']);
     assert.equal(g.s.rounds, 1);
     assert.equal(g.s.turn.rounds, 1);
-    assert.equal(g.s.turn.activeRound, false);
     assert.equal(g.s.turn.credit, 0);
     assert.equal(g.b.block, 0);
     assert.equal(g.b.hp, 4995);
     assert.equal(g.b.stamina, 5);
     assert.equal(g.b.hand.length, 7);
+    assertMoney(g, suitCard(kind('48')).chips);
     assert.deepEqual(gains, []);
+});
+
+test('05 needs an earlier different on-suit card, but is allowed to be off-suit itself', () => {
+    for (const [code, base, bonus] of [['05', 14, 20], ['05+', 18, 26]]) {
+        const g = game(['19', '21', code, '22'], { face: '♦', stamina: 6 });
+        g.play('19');
+        assert.equal(g.preview(code).damage, base);
+        g.play('21');
+        const preview = g.preview(code);
+        assert.equal(preview.onSuit, false);
+        assert.equal(preview.onSuitEffect, true);
+        assert.equal(preview.damage, bonus);
+        g.play(code);
+        assert.equal(g.b.hp, 5000 - bonus);
+        assert.deepEqual(g.s.turn.colors, ['♦']);
+        assert.equal(g.s.history.length, 0);
+        const h = game(['b3', code, '22'], { face: '♠', stamina: 5 });
+        h.play('b3');
+        assert.equal(h.preview(code).damage, base);
+        assert.equal(h.preview('22').block, 13);
+        h.s.turn.dye[h.find(code).id] = '♥';
+        assert.equal(h.preview(code).damage, bonus);
+        const k = game(['21', code], { face: '♥', stamina: 4 });
+        k.play('21');
+        assert.equal(k.preview(code).damage, base);
+    }
+});
+
+test('22 checks the earlier on-suit color against its effective suit, without making itself on suit', () => {
+    for (const [name, base, total] of [['22', 5, 13], ['22+', 7, 17]]) {
+        const g = game(['b3', name], { face: '♠', powers: ['70'], stamina: 4 });
+        assert.equal(g.preview(name).block, base);
+        assert.equal(g.preview(name).onSuitEffect, false);
+        g.play('b3');
+        const p = g.preview(name);
+        assert.equal(p.onSuit, false);
+        assert.equal(p.onSuitEffect, true);
+        assert.equal(p.block, total);
+        g.s.turn.credit = 1;
+        g.s.turn.wheels = [kind('54')];
+        g.play(name);
+        assert.equal(g.b.block, total);
+        assert.equal(g.b.stamina, 2);
+        assert.equal(g.s.turn.credit, 1);
+        assert.deepEqual(g.s.turn.colors, ['♠']);
+        assert.deepEqual(g.s.lit, ['♠']);
+
+        const h = game(['21', name], { face: '♦' });
+        h.play('21');
+        assert.equal(h.preview(name).onSuit, true);
+        assert.equal(h.preview(name).onSuitEffect, false);
+        assert.equal(h.preview(name).block, base);
+        h.s.turn.dye[h.find(name).id] = '♥';
+        assert.equal(h.preview(name).onSuit, false);
+        assert.equal(h.preview(name).block, total);
+        h.s.turn.dye[h.find(name).id] = '♦';
+        assert.equal(h.preview(name).block, base);
+
+        const j = game(['b3', name], { face: '♥' });
+        j.play('b3');
+        assert.equal(j.preview(name).block, base);
+        assert.equal(j.preview(name).onSuitEffect, false);
+    }
 });
 
 test('37 chooses an unlit suit and records the old effective suit for 05; invalid answers cannot change state', () => {
@@ -342,28 +404,306 @@ test('37 chooses an unlit suit and records the old effective suit for 05; invali
     assert.deepEqual(g.s.turn.colors, ['♣', '♠']);
 });
 
-test('dye order matters: 56→04→12 deals 20/8 and the reverse finish deals 15/5', () => {
+test('56 counts itself when on suit, and 12 only counts earlier manual plays', () => {
     for (const [first, second, primary, other] of [
-        ['04', '12', 20, 8],
-        ['12', '04', 15, 5],
+        ['04', '12', 23, 11],
+        ['12', '04', 18, 8],
     ]) {
         const g = game(['56', '04', '12', 'b2', 'b1'], { face: '♥', enemies: 2 });
         g.play('56');
         assert.equal(g.preview('04').damage, 12);
-        assert.equal(g.preview('12').damage, 5);
+        assert.equal(g.preview('12').damage, 8);
         g.play(first);
-        assert.equal(g.preview(second).damage, second === '04' ? 10 : 8);
+        assert.equal(g.preview(second).damage, second === '04' ? 10 : 11);
         g.play(second);
         assert.equal(g.b.weak, 1);
         assert.equal(g.b.hp, 5000 - primary);
         assert.equal(g.b.companions[0].hp, 5000 - other);
-        assert.equal(g.s.dyed, 2);
-        assert.equal(g.s.turn.dyed, 2);
+        assert.equal(g.s.onSuitPlays, 3);
+        assert.equal(g.s.turn.onSuitPlays, 3);
         g.next();
-        assert.equal(g.s.dyed, 2);
-        assert.equal(g.s.turn.dyed, 0);
+        assert.equal(g.s.onSuitPlays, 3);
+        assert.equal(g.s.turn.onSuitPlays, 0);
         assert.deepEqual(g.s.turn.dye, {});
     }
+});
+
+test('cash-out cards take all or none, use the whole live balance for each print and respect the vault', () => {
+    for (const name of ['03', '03+', '23', '23+', '15', '15+']) {
+        const d = suitCard(kind(name));
+        const mandatory = d.code === '15';
+        for (const pot of [0, 1, 9]) {
+            for (const spend of mandatory || !pot ? [true] : [true, false]) {
+                const g = game([name], { pot, powers: ['33+'], enemies: 2 });
+                const view = g.preview(name);
+                assert.equal(view.chipCost ?? 0, pot);
+                g.play(name);
+                if (!mandatory && pot) {
+                    assert.deepEqual(g.s.choice.options.map(o => o.id), ['all', 'skip']);
+                    assert.equal(g.s.choice.amount, undefined);
+                    const state = structuredClone(g.b);
+                    assert.equal(g.api.choose('amount:1').ok, false);
+                    assert.deepEqual(g.b, state);
+                    g.choose(spend ? 'all' : 'skip');
+                }
+                const used = spend ? pot : 0;
+                assert.equal(g.s.choice, undefined);
+                assertMoney(g, pot - used);
+                assert.equal(g.b.block, 2 * used + (d.code === '23' ? d.block + d.boost * used : 0));
+                const hit = d.code === '23' ? 0 : d.damage + d.boost * used;
+                assert.equal(g.b.hp, 5000 - hit);
+                assert.equal(g.b.companions[0].hp, 5000 - (mandatory ? hit : 0));
+            }
+        }
+    }
+});
+
+test('01 and 59 grant their normal damage or block plus spendable chips, with no wager or bonus draw', () => {
+    for (const name of ['01', '01+', '59', '59+']) {
+        const d = suitCard(kind(name));
+        const g = game([name], { pot: 5, draw: ['b2', 'b1', 'b1'] });
+        g.play(name);
+        assert.equal(g.b.hp, 5000 - d.damage);
+        assert.equal(g.b.block, d.block);
+        assert.equal(g.s.choice, undefined);
+        assertMoney(g, 5 + d.chips);
+        assert.equal(g.s.ticket, undefined);
+        assert.equal(g.b.hand.length, 0);
+        assert.equal(g.events.some(e => e.type === 'card-choice-opened'), false);
+    }
+});
+
+test('clicking the balance is free, can be cancelled and commits exactly once for every single and pair', () => {
+    const groups = ['♠','♦','♣','♥','♠♦','♠♣','♠♥','♦♣','♦♥','♣♥'];
+    for (const colors of groups) {
+        for (const face of SUITS) {
+            const g = game(['b1'], { pot: 7, stamina: 0, powers: ['70'] });
+            const before = structuredClone(g.b);
+            assert.equal(g.api.wager().ok, true);
+            assert.deepEqual(g.s.choice.options.map(o => o.id), [...groups.map(k => 'colors:' + k), 'cancel']);
+            assert.ok(validateSuitState(g.s));
+            assert.equal(g.api.wager().ok, false);
+            assert.equal(g.api.choose('amount:1').ok, false);
+            assert.equal(g.api.choose('colors:♥♠').ok, false);
+            g.choose('cancel');
+            assert.deepEqual(g.b, before);
+            assert.equal(g.api.wager().ok, true);
+            const payout = 7 * (colors.length === 1 ? 4 : 2);
+            const option = g.s.choice.options.find(o => o.id === 'colors:' + colors);
+            assert.equal(option.detail, '押中返还' + payout + '枚，没押中损失7枚');
+            g.choose(option.id);
+            assertMoney(g, 0, 7);
+            assert.deepEqual(g.s.ticket.colors, Array.from(colors));
+            assert.deepEqual(g.s.turn, before.suit.turn);
+            assert.equal(g.b.stamina, 0);
+            assert.deepEqual(g.b.hand, before.hand);
+            assert.equal(g.s.history.length, 0);
+            assert.equal(g.api.wager().ok, false);
+            assert.equal(g.api.choose(option.id).ok, false);
+            forceRoll(g, face);
+            g.next();
+            assertMoney(g, colors.includes(face) ? payout : 0);
+            assert.equal(g.s.turn.loss, colors.includes(face) ? 0 : 7);
+        }
+    }
+});
+
+test('only a funded magician in a free action window can open the balance', () => {
+    const g = game(['01']);
+    assert.equal(g.api.wager().ok, false);
+    g.s.pot = 5;
+    g.b.pendingEnemy = 0;
+    assert.equal(g.api.wager().ok, false);
+    delete g.b.pendingEnemy;
+    g.b.cardChoice = { mode: 'replace-weapon', ids: ['x'] };
+    assert.equal(g.api.wager().ok, false);
+    delete g.b.cardChoice;
+    assert.equal(g.api.wager().ok, true);
+    for (const change of [
+        s => s.pot = 0,
+        s => s.choice.options.reverse(),
+        s => s.choice.options[0].id = 'skip',
+        s => s.choice.options.pop(),
+    ]) {
+        const invalid = structuredClone(g.s);
+        change(invalid);
+        assert.equal(validateSuitState(invalid), false);
+    }
+    g.choose('cancel');
+    assertMoney(g, 5);
+});
+
+test('53 hits for the final profit while only 60 increases the return, before or after staking', () => {
+    for (const [name, bonus] of [['60', 50], ['60+', 75], ['53', 0], ['53+', 0]]) {
+        for (const colors of ['♠', '♠♦']) for (const pot of [1, 4, 9]) for (const first of [true, false]) {
+            const g = game([name], { pot, stamina: 4, enemies: 2, draw: ['b2'] });
+            const play = () => {
+                const before = g.s.pot;
+                g.play(name);
+                assert.equal(g.s.choice, undefined);
+                assert.equal(g.s.pot, before);
+                assert.equal(g.b.stamina, 4 - suitCard(kind(name)).cost);
+                assert.equal(!!g.find('b2'), name.startsWith('60'));
+                assert.equal(g.b.discard.length, name.startsWith('53') ? 0 : 1);
+            };
+            const won = Math.floor(pot * (colors.length === 1 ? 4 : 2) * (100 + bonus) / 100);
+            if (first) play();
+            assert.equal(g.api.wager().ok,true);
+            const pick = g.s.choice.options.find(o => o.id === 'colors:' + colors);
+            if (first) assert.equal(pick.detail, '押中返还' + won + '枚，没押中损失' + pot + '枚');
+            g.choose(pick.id);
+            if (!first) play();
+            assertMoney(g, 0, pot);
+            assert.deepEqual(g.s.ticket.colors, Array.from(colors));
+            assert.equal(g.s.ticket.returnBonusPercent ?? 0, bonus);
+            assert.deepEqual(g.s.ticket.profitHits, name.startsWith('53') ? [kind(name)] : undefined);
+            assert.equal(g.s.preparedWager, undefined);
+            forceRoll(g, '♠');
+            g.next();
+            assertMoney(g, won);
+            assert.equal(g.s.lastWager.returned, won);
+            const expectedHp = 5000 - (name.startsWith('53') ? won - pot : 0);
+            assert.deepEqual([g.b.hp, g.b.companions[0].hp], [expectedHp, expectedHp]);
+            assert.equal(g.s.preparedWager, undefined);
+            assert.equal(g.api.wager().ok, true);
+            g.choose('colors:♠');
+            forceRoll(g, '♠');
+            g.next();
+            assertMoney(g, won * 4);
+            assert.deepEqual([g.b.hp, g.b.companions[0].hp], [expectedHp, expectedHp]);
+        }
+    }
+});
+
+test('a dry roll and cancelled stake keep 53, then copied 60 and 69 increase its damage via real profit', () => {
+    const g = game(['53', '60+', '59', '46'], {
+        powers: ['69', '70'], stamina: 8, face: '♥', draw: ['b1', 'b2', 'b2'],
+    });
+    g.s.turn.dye[g.find('60+').id] = '♥';
+    g.play('53');
+    g.play('60+');
+    assert.equal(g.s.preparedWager.returnBonusPercent, 150);
+    assert.equal(g.b.hand.length, 4);
+    assertMoney(g, 0);
+    g.play('46');
+    assert.equal(g.s.preparedWager.returnBonusPercent, 150);
+    assert.deepEqual(g.s.preparedWager.profitHits, [kind('53')]);
+    g.play('59');
+    assert.equal(g.api.wager().ok, true);
+    g.choose('cancel');
+    assertMoney(g, 1);
+    assert.equal(g.s.preparedWager.returnBonusPercent, 150);
+    assert.deepEqual(g.s.preparedWager.profitHits, [kind('53')]);
+    forceRoll(g, '♥');
+    g.next();
+    assert.equal(g.s.preparedWager.returnBonusPercent, 150);
+    assert.deepEqual(g.s.preparedWager.profitHits, [kind('53')]);
+    assert.ok(g.api.wager().ok);
+    assert.equal(g.s.choice.options.find(o=>o.id==='colors:♠♦').detail, '押中返还9枚，没押中损失1枚');
+    g.choose('colors:♠♦');
+    forceRoll(g, '♠');
+    g.next();
+    assertMoney(g, 9);
+    assert.equal(g.s.lastWager.net, 8);
+    assert.equal(g.b.hp, 4992);
+    assert.equal(g.s.preparedWager, undefined);
+});
+
+test('53 copies hit once each on the aggregate stake, without spending income or triggering 33', () => {
+    const g = game(['53+', '59', '01', '46'], {
+        face: '♥', lit: SUITS, pot: 2, stamina: 6, enemies: 2, powers: ['70', '48', '33+'],
+    });
+    g.s.turn.dye[g.find('53+').id] = '♥';
+    g.play('53+');
+    assert.ok(g.api.wager().ok);
+    g.choose('colors:♠♦');
+    g.play('59');
+    assert.ok(g.api.wager().ok);
+    assert.deepEqual(g.s.ticket.profitHits, [kind('53+'), kind('53+')]);
+    g.play('01', 0);
+    assertMoney(g, 2, 3);
+    const before = g.b.block;
+    g.b.companions[0].vulnerable = 1;
+    g.b.companions[0].armor = 1;
+    g.s.playerWeak = 1;
+    g.events.length = 0;
+    forceRoll(g, '♠');
+    g.play('46');
+    assert.equal(g.s.lastWager.net, 3);
+    assertMoney(g, 2 + 6 + suitCard(kind('48')).chips);
+    assert.equal(g.b.block, before + suitCard(kind('46')).block);
+    const hits = g.events.filter(e => e.type === 'damage-enemy' && e.sourceCardKind === kind('53+'));
+    assert.deepEqual(hits.map(e => [e.enemySlot, e.amount]), [[0,3],[1,2],[0,3],[1,3]]);
+    assert(hits.every(e => e.passive));
+    assert.equal(g.s.preparedWager, undefined);
+});
+
+test('a loss or rescue refund consumes 53 but not the pursuit from 10', () => {
+    for (const refund of [false, true]) {
+        const g = game(['53', '39', '10', '46', '46'], { pot: 3, stamina: 8, enemies: 2 });
+        g.play('53');
+        g.play('39');
+        g.play('10', 0);
+        assert.ok(g.api.wager().ok);
+        g.choose('colors:♠');
+        forceRoll(g, '♦');
+        forceRoll(g, refund ? '♠' : '♣', 'rescue');
+        g.play('46');
+        assert.equal(g.s.lastWager.outcome, refund ? 'refund' : 'loss');
+        assertMoney(g, refund ? 3 : 0);
+        assert.equal(g.s.preparedWager.profitHits, undefined);
+        assert.equal(g.s.preparedWager.riders.length, 1);
+        g.s.pot = 2;
+        assert.ok(g.api.wager().ok);
+        g.choose('colors:♠');
+        forceRoll(g, '♠');
+        g.play('46');
+        assert.equal(g.b.companions[0].hp, 5000 - suitCard(kind('10')).boost);
+        assert(!g.events.some(e => e.type === 'damage-enemy' && e.sourceCardKind === kind('53')));
+    }
+});
+
+test('new income stays available until the player chooses to redeem or follow the existing bet', () => {
+    for (const colors of ['♠', '♠♦']) {
+        const g = game(['01', '59+', '01', '03'], { pot: 5, stamina: 6 });
+        g.play('01');
+        assertMoney(g, 7);
+        assert.ok(g.api.wager().ok);
+        g.choose('colors:' + colors);
+        const id = g.s.ticket.id;
+        g.play('59+');
+        assertMoney(g, 2, 7);
+        assert.ok(g.api.wager().ok);
+        assert.equal(g.s.choice, undefined);
+        assert.equal(g.s.ticket.id, id);
+        assert.deepEqual(g.s.ticket.colors, Array.from(colors));
+        assertMoney(g, 0, 9);
+        g.play('01');
+        assertMoney(g, 2, 9);
+        g.play('03');
+        g.choose('all');
+        assertMoney(g, 0, 9);
+        forceRoll(g, '♠');
+        g.next();
+        assertMoney(g, 9 * (colors.length === 1 ? 4 : 2));
+    }
+});
+
+test('a follow-up stake gets the same bonus; round once on the whole ticket', () => {
+    const g = game(['59', '60+', '46'], { pot: 1, draw: ['b1', 'b2', 'b1'] });
+    g.play('60+');
+    assert.ok(g.api.wager().ok);
+    g.choose('colors:♠♦');
+    g.play('59');
+    assertMoney(g, 1, 1);
+    assert.ok(g.api.wager().ok);
+    assert.equal(g.s.choice, undefined);
+    assertMoney(g, 0, 2);
+    forceRoll(g, '♠');
+    g.play('46');
+    assertMoney(g, 7);
+    assert.equal(g.b.hand.length, 1);
+    assert.equal(g.b.block, suitCard(kind('59')).block + suitCard(kind('46')).block);
 });
 
 test('59 starts from zero, 39 protects the funded ticket and 10 adds direct group damage on a true win', () => {
@@ -375,8 +715,10 @@ test('59 starts from zero, 39 protects the funded ticket and 10 adds direct grou
     g.play('59+');
     assert.equal(g.s.pot, 2);
     assert.equal(g.b.block, 8);
-    assert.equal(g.s.choice.amount.max, 2);
-    g.choose('amount:2');
+    assert.ok(g.api.wager().ok);
+    assert.equal(g.s.choice.options.length, 11);
+    assert.equal(g.s.choice.amount, undefined);
+    assert.equal(g.api.choose('amount:1').ok, false);
     g.choose('colors:♠♦');
     assertMoney(g, 0, 2);
     g.play('39+');
@@ -393,34 +735,43 @@ test('59 starts from zero, 39 protects the funded ticket and 10 adds direct grou
     assert.equal(g.b.companions[0].hp, 4988);
     assert.equal(
         g.events.filter((e) => e.type === 'draw-cards').reduce((n, e) => n + e.drawn, 0),
-        4
+        suitCard(kind('39+')).draw
     );
+    assert.equal(g.b.block, 14 + suitCard(kind('46+')).block);
 });
 
-test('39 and 10 without an open ticket give their independent effects; a saved rescue refunds only本金', () => {
+test('39 draws and blocks outright, 10 prepares a hit and a restored rescue refunds only the original stake', () => {
     const blank = game(['39+', '10+'], { draw: ['b1', 'b2'] });
+    assert.equal(blank.preview('39+').block, 6);
     blank.play('39+');
+    assert.deepEqual(blank.events.filter(e => e.type === 'draw-cards' || e.type === 'gain-block')
+        .map(e => e.type), ['draw-cards', 'gain-block']);
     blank.play('10+');
     assertMoney(blank, 0);
-    assert.equal(blank.b.block, 0);
+    assert.equal(blank.b.block, 6);
+    assert.equal(blank.b.hand.length, 2);
+    assert.equal(blank.s.preparedWager.rescues, 1);
+    assert.equal(blank.s.preparedWager.riders[0].damage, 12);
     const g = game(['59+', '39+', '10+', '46+'], {
         stamina: 4,
         enemies: 2,
         draw: ['b1', 'b1', 'b1', 'b2', 'b1'],
     });
     g.play('59+');
-    g.choose('amount:2');
+    assert.ok(g.api.wager().ok);
     g.choose('colors:♠♦');
     g.play('39+');
     g.play('10+');
     forceRoll(g, '♣');
     forceRoll(g, '♠', 'rescue');
-    g.play('46+');
-    assert.ok(g.s.choice);
     const state = JSON.parse(JSON.stringify(g.b)),
         copy = g.bind(state);
-    g.choose('rescue');
-    assert.equal(copy.choose('rescue').ok, true);
+    g.events.length = 0;
+    g.play('46+');
+    assert.equal(g.s.choice, undefined);
+    assert.deepEqual(g.events.filter(e=>e.type==='suit-rolled').map(e=>e.source), ['extra','rescue']);
+    assert.ok(!g.events.some(e=>e.type==='card-choice-opened'));
+    assert.equal(copy.play(state.hand.find(c=>c.kind===kind('46+')).id).ok, true);
     assert.deepEqual(JSON.parse(JSON.stringify(g.b)), JSON.parse(JSON.stringify(state)));
     assertMoney(g, 2);
     assert.equal(g.s.lastWager.outcome, 'refund');
@@ -430,7 +781,95 @@ test('39 and 10 without an open ticket give their independent effects; a saved r
     assert.equal(copy.choose('rescue').ok, false);
 });
 
-test('same-ticket color narrowing reprices all 59 contributions and actual losses/兑现 are consumed once', () => {
+test('automatic rescue rolls use the independent stream, stop on the first hit and never reopen input', () => {
+    for (const [main, rolls, expected] of [
+        ['♠', ['♥','♦','♣'], 'win'],
+        ['♥', ['♠','♥','♦'], 'refund'],
+        ['♥', ['♣','♠','♦'], 'refund'],
+        ['♥', ['♣','♦','♥'], 'loss'],
+    ]) {
+        const g = game(['39', '39', '39', '46+'], {
+            pot: 3, stamina: 4, face: '♦', lit: ['♦'], powers: ['27'],
+            draw: Array(8).fill('b1'),
+        });
+        for (let i = 0; i < 3; i++) g.play('39');
+        assert.ok(g.api.wager().ok);
+        g.choose('colors:♠');
+        forceRoll(g, main);
+        const rng = new Random(g.s.rng.roll);
+        rng.int(0,3);
+        const actual = main === '♠' ? [] : rolls.slice(0, rolls.includes('♠') ? rolls.indexOf('♠') + 1 : 3);
+        let seed = 1;
+        for (; seed < 10000000; seed += 997) {
+            const testRng = new Random(seed);
+            if (rolls.every(face => SUITS[testRng.int(0,3)] === face)) break;
+        }
+        assert.ok(seed < 10000000);
+        g.s.rng.rescue = seed;
+        const stream = new Random(seed);
+        actual.forEach(() => stream.int(0,3));
+        g.events.length=0;
+        g.play('46+');
+        assert.equal(g.s.choice, undefined);
+        assert.equal(g.s.lastWager.outcome,expected);
+        assert.equal(g.s.lastWager.face,main);
+        assert.equal(g.s.face,main);
+        assert.deepEqual(g.s.lit,['♦',main]);
+        assert.equal(g.s.rng.roll,rng.state);
+        assert.equal(g.s.rng.rescue,stream.state);
+        assert.equal(g.s.turn.loss,expected === 'loss' ? 3 : 0);
+        assert.equal(g.b.block, suitCard(kind('46+')).block + (expected === 'loss' ? 15 : 12));
+        assert.equal(g.b.hand.length, 3);
+        assertMoney(g, expected === 'win' ? 12 : expected === 'refund' ? 3 : 0);
+        assert.deepEqual(g.events.filter(e=>e.type==='suit-rolled').map(e=>[e.source,e.face]),
+            [['extra',main],...actual.map(face=>['rescue',face])]);
+        assert.ok(!g.events.some(e => e.type === 'card-choice-opened'));
+        assert.equal(g.api.choose('lose').ok,false);
+        assert.equal(g.api.choose('rescue').ok,false);
+    }
+});
+
+test('only the next true win fires the 10 pursuit, while 39 and the bonus expire on a refund or loss', () => {
+    for (const outcome of ['refund', 'loss']) {
+        const g = game(['39','10','60','59','46','59','46','59','46'], { stamina: 12, enemies: 2 });
+        g.play('39');
+        assert.equal(g.b.block, 4);
+        g.play('10',0);
+        g.play('60');
+        assertMoney(g, 0);
+        g.play('59');
+        assert.ok(g.api.wager().ok);
+        g.choose('colors:♠');
+        assert.equal(g.s.ticket.rescues, 1);
+        assert.equal(g.s.ticket.riders.length, 1);
+        assert.equal(g.s.ticket.returnBonusPercent, 50);
+        forceRoll(g,'♥');
+        forceRoll(g,outcome === 'refund' ? '♠' : '♦','rescue');
+        g.play('46');
+        assert.equal(g.s.choice, undefined);
+        assert.equal(g.s.lastWager.outcome, outcome);
+        assertMoney(g, outcome === 'refund' ? 1 : 0);
+        assert.equal(g.s.preparedWager.riders.length, 1);
+        assert.equal(g.s.preparedWager.rescues, 0);
+        assert.equal(g.s.preparedWager.returnBonusPercent, undefined);
+        assert.equal(g.b.hp, 4993);
+        assert.equal(g.b.companions[0].hp, 5000);
+        for (let i = 0; i < 2; i++) {
+            g.play('59');
+            const amount = g.s.pot;
+            assert.ok(g.api.wager().ok);
+            g.choose('colors:♠');
+            forceRoll(g,'♠');
+            g.play('46');
+            assertMoney(g, amount * 4);
+            assert.equal(g.b.hp, 4985);
+            assert.equal(g.b.companions[0].hp, 4992);
+            assert.equal(g.s.preparedWager, undefined);
+        }
+    }
+});
+
+test('a bonus keeps both suits and 11 counts only actual losses, with no cash-out trigger', () => {
     const g = game(['59', '60+', '46', '11'], {
         stamina: 8,
         pot: undefined,
@@ -439,36 +878,106 @@ test('same-ticket color narrowing reprices all 59 contributions and actual losse
     });
     g.s.pot = 10;
     g.play('59');
-    assert.equal(g.api.choose('amount:5').ok, true);
+    assert.ok(g.api.wager().ok);
+    assert.equal(g.api.choose('amount:5').ok, false);
     g.choose('colors:♠♦');
+    assertMoney(g, 0, 11);
+    g.s.pot += 3;
     g.play('60+');
-    assert.match(g.s.choice.title, /收窄/);
-    g.choose('colors:♠');
-    assertMoney(g, 2, 9);
-    assert.deepEqual(g.s.ticket.colors, ['♠']);
+    assert.equal(g.s.choice, undefined);
+    assertMoney(g, 3, 11);
+    assert.ok(g.api.wager().ok);
+    assertMoney(g, 0, 14);
+    assert.deepEqual(g.s.ticket.entries.map(e => e.amount), [11, 3]);
+    assert.deepEqual(g.s.ticket.colors, ['♠','♦']);
     forceRoll(g, '♥');
     g.play('46');
-    assertMoney(g, 2);
-    assert.equal(g.s.lastWager.net, -9);
-    assert.equal(g.s.turn.loss, 9);
-    assert.equal(g.b.block, 23);
-    assert.equal(g.preview('11').counterDamage, 25);
-    g.play('11');
-    g.choose('clear');
     assertMoney(g, 0);
-    assert.equal(g.s.turn.loss, 0);
-    assert.equal(g.b.hp, 4975);
-    assert.equal(g.b.block, 27);
+    assert.equal(g.s.lastWager.net, -14);
+    assert.equal(g.s.turn.loss, 14);
+    const blocked = 33 + suitCard(kind('46')).block;
+    assert.equal(g.b.block, blocked);
+    g.s.pot = 2;
+    assert.equal(g.preview('11').damage, 26);
+    assert.equal(g.preview('11').chipCost, undefined);
+    g.play('11');
+    assert.equal(g.s.choice, undefined);
+    assertMoney(g, 2);
+    assert.equal(g.s.turn.loss, 14);
+    assert.equal(g.b.hp, 4974);
+    assert.equal(g.b.block, blocked);
 });
 
-test('70 repeats real income and paid stakes without storing extra本金; the mode pivot confirms once', () => {
-    const g = game(['59+'], { face: '♥', powers: ['70+'] });
+test('all copies of 11 share the current turn loss, which resets before the next natural roll', () => {
+    const g = game(['60', '46', '11', '11', '11+'], { stamina: 8, pot: 5, draw: ['b1', 'b2', '11+'] });
+    g.play('60');
+    assert.ok(g.api.wager().ok);
+    g.choose('colors:♠');
+    forceRoll(g, '♥');
+    g.play('46');
+    assert.equal(g.preview('11').damage, 17);
+    assert.equal(g.preview('11+').damage, 21);
+    g.events.length = 0;
+    g.play('11');
+    assert.equal(g.preview('11').damage, 17);
+    g.play('11');
+    assert.equal(g.preview('11+').damage, 21);
+    g.play('11+');
+    assert.equal(g.b.hp, 5000 - 17 - 17 - 21);
+    assert.equal(g.b.stamina, 0);
+    assert.equal(g.s.turn.loss, 5);
+    assert.equal(g.s.choice, undefined);
+    assert.equal(g.events.some(e => e.type === 'card-choice-opened'), false);
+    assertMoney(g, 0);
+    g.next();
+    assert.equal(g.s.turn.loss, 0);
+    assert.equal(g.preview('11+').damage, 16);
+});
+
+test('a losing wager on the natural roll counts for the new turn, never for the preceding turn', () => {
+    const g = game(['59'], { pot: 2, draw: ['11'] });
+    g.s.turn.loss = 7;
+    g.play('59');
+    assert.ok(g.api.wager().ok);
+    g.choose('colors:♠');
+    forceRoll(g, '♥');
+    g.next();
+    assertMoney(g, 0);
+    assert.equal(g.s.turn.loss, 3);
+    assert.equal(g.preview('11').damage, 15);
+});
+
+test('11 adds all losses this turn, and neither wins nor refunds change the total', () => {
+    for (const [result, damage] of [['loss', 20], ['win', 17], ['refund', 17]]) {
+        const g = game(['60', '46', '60', '46', '39', '11'], { stamina: 10 });
+        for (const amount of [5, 3]) {
+            g.s.pot = amount;
+            g.play('60');
+            assert.ok(g.api.wager().ok);
+            g.choose('colors:♠');
+            if (amount === 3 && result === 'refund') {
+                g.play('39');
+                forceRoll(g, '♠', 'rescue');
+            }
+            forceRoll(g, amount === 3 && result === 'win' ? '♠' : '♥');
+            g.play('46');
+            assert.equal(g.s.choice, undefined);
+            assert.equal(g.preview('11').damage, amount === 5 ? 17 : damage);
+        }
+        assert.equal(g.s.lastWager.outcome, result);
+        g.play('11');
+        assert.equal(g.b.hp, 5000 - damage);
+        assert.ok(validateSuitState(g.s));
+    }
+});
+
+test('70 repeats income and powers without wagering or prompting for entry', () => {
+    const g = game(['59+'], { face: '♥', powers: ['70+'], pot: 7 });
     g.s.turn.dye[g.find('59+').id] = '♥';
     g.play('59+');
-    g.choose('amount:2');
-    g.choose('colors:♠♦');
-    assertMoney(g, 0, 4);
-    assert.equal(g.s.ticket.entries.length, 2);
+    assert.equal(g.s.choice, undefined);
+    assertMoney(g, 11);
+    assert.equal(g.s.ticket, undefined);
     assert.equal(g.b.block, 16);
     const h = game(['67+', '37', '69+', '46'], {
         face: '♥',
@@ -479,39 +988,160 @@ test('70 repeats real income and paid stakes without storing extra本金; the mo
     const balance = h.b.stamina;
     h.s.turn.dye[h.find('67+').id] = '♥';
     h.play('67+');
-    h.choose('cancel');
-    assert.equal(h.b.stamina, balance);
-    assert.ok(h.find('67+'));
-    h.play('67+');
-    h.choose('enter');
+    assert.equal(h.s.choice, undefined);
+    assert.equal(h.b.stamina, balance - 1);
+    assert.equal(h.find('67+'), undefined);
     assert.equal(h.s.gamble, true);
     assert.equal(h.s.powers.filter((k) => suitCard(k).code === '67').length, 2);
-    assert.deepEqual(h.s.lit, []);
+    assert.deepEqual(h.s.lit, ['♥']);
+    assert.deepEqual(h.s.turn.colors, ['♥']);
     assert.equal(h.preview('37').onSuit, false);
     h.play('37');
-    assert.deepEqual(h.s.lit, []);
+    h.choose('♣');
+    assert.deepEqual(h.s.lit, ['♥', '♣']);
+    forceRoll(h, '♦');
     h.next();
     assert.equal(h.s.pot, 8);
-    assert.deepEqual(h.s.lit, []);
+    assert.deepEqual(h.s.lit, ['♥', '♣', '♦']);
     assert.ok(validateSuitState(h.s));
 });
 
-test('18 replays chosen amounts against the live pot rather than duplicating historical resources', () => {
+test('67 and 69 preserve the entire die turn including extra suits, credit and queued wheels', () => {
+    for (const power of ['67','69']) {
+        const g = game([power, '37','43','b1'], {face:'♣', lit:['♣','♥'], stamina:8, pot:5});
+        Object.assign(g.s.turn, {credit:2, colors:['♥'], lastColor:'♥', extra:['♦'],
+            wheels:[kind('54')], attackCopies:1});
+        g.s.nextExtra = 1;
+        g.s.turn.dye[g.find('b1').id] = '♦';
+        const before = ['37','43','b1'].map(k=>g.preview(k));
+        const original = structuredClone(g.s);
+        g.play(power);
+        assert.equal(g.s.choice, undefined);
+        assert.equal(g.s.gamble,true);
+        for(const key of ['lit','face','rounds','nextExtra','rng','pot'])
+            assert.deepEqual(g.s[key],original[key],key);
+        for(const key of ['credit','colors','lastColor','extra','wheels','attackCopies','dye'])
+            assert.deepEqual(g.s.turn[key],original.turn[key],key);
+        assert.deepEqual(['37','43','b1'].map(k=>g.preview(k)),before);
+        assert.equal(g.preview('b1').onSuit,true);
+        assert.ok(validateSuitState(g.s));
+        g.play('43');
+        // Two advances fill the last slots. The preserved 54 then advances once more.
+        assert.deepEqual(g.s.lit,[g.s.face]);
+        assert.equal(g.s.rounds,1);
+    }
+});
+
+test('an early roll can pay the existing ticket, complete a wheel and trigger 69 on the same face', () => {
+    const g=game(['59','69','46'],{lit:SUITS,stamina:10,draw:Array(8).fill('b1')});
+    g.play('59');
+    assert.ok(g.api.wager().ok);
+    g.choose('colors:♠');
+    const ticket=structuredClone(g.s.ticket);
+    g.play('69');
+    assert.deepEqual(g.s.ticket,ticket);
+    assert.deepEqual(g.s.lit,SUITS);
+    forceRoll(g,'♠');
+    const energy=g.b.stamina, cost=g.preview('46').cost;
+    const beforeRoll = g.b.block;
+    assert.equal(beforeRoll, suitCard(kind('59')).block);
+    g.play('46');
+    assertMoney(g,7);
+    assert.equal(g.s.rounds,1);
+    assert.deepEqual(g.s.lit,['♠']);
+    assert.equal(g.b.stamina,energy-cost+1);
+    assert.equal(g.b.hand.length, 1); // Only the full wheel draws a card.
+    assert.equal(g.b.block, beforeRoll + suitCard(kind('46')).block);
+});
+
+test('wager powers allow rewind, dyeing, extra trumps and advancement after 71', () => {
+    const g=game(['67','28','71','43'],{face:'♦',lit:['♠','♦'],stamina:10,
+        powers:['66'],draw:Array(8).fill('b1')});
+    g.play('67');
+    g.play('28');
+    g.choose('♠');
+    assert.equal(g.s.face,'♠');
+    assert.deepEqual(g.s.lit,['♠','♦']);
+    g.play('71');
+    assert.equal(g.s.turn.locked,false);
+    assert.equal(g.preview('43').onSuit,true);
+    assert.equal(g.api.blocked(g.find('43')), '');
+    g.s.nextExtra=1;
+    forceRoll(g,'♥');
+    g.next();
+    g.choose('♦');
+    assert.deepEqual(g.s.turn.extra,['♦']);
+    assert.equal(g.s.turn.locked,false);
+    assert.equal(Object.keys(g.s.turn.dye).length,2);
+    assert.deepEqual(g.s.lit,['♠','♦','♥']);
+    assertMoney(g,4);
+});
+
+test('18 replays the decision to cash everything against the current pot, never a historical amount', () => {
     const g = game(['03', '18+'], { stamina: 5, pot: 6, powers: ['33+'] });
     g.s.turn.dye[g.find('03').id] = '♠';
     g.play('03');
-    g.choose('amount:5');
-    assertMoney(g, 1);
-    assert.equal(g.b.hp, 4984);
-    assert.equal(g.b.block, 10);
+    g.choose('all');
+    assertMoney(g, 0);
+    assert.equal(g.b.hp, 4982);
+    assert.equal(g.b.block, 12);
+    g.s.pot = 9;
     g.play('18+');
     assertMoney(g, 0);
-    assert.equal(g.b.hp, 4976);
-    assert.equal(g.b.block, 12);
+    assert.equal(g.b.hp, 4958);
+    assert.equal(g.b.block, 30);
     assert.equal(g.s.history.length, 1);
 });
 
-test('43 settles its steps individually; 54 starts after the triggering play and 49 consumes only required credit', () => {
+test('both prints of 54 advance on the first on-suit play without a prior full wheel or a bonus draw', () => {
+    for (const name of ['54', '54+']) {
+        const g = game([name, 'b3', 'b1', 'b1', 'b1'], {
+            stamina: 7, face: '♠', draw: ['b2', 'b2', 'b2', 'b2'],
+        });
+        const before = g.b.stamina;
+        g.play(name);
+        assert.equal(g.b.stamina, before - (name === '54' ? 1 : 0));
+        assert.deepEqual(g.s.lit, ['♠']);
+        assert.equal(g.s.rounds, 0);
+        g.play('b3');
+        assert.equal(g.s.lit.length, 2);
+        assert.equal(g.s.rounds, 0);
+        g.play('b1');
+        assert.equal(g.s.lit.length, 2);
+        g.s.lit = SUITS.slice();
+        g.s.turn.dye[g.find('b1').id] = g.s.face;
+        const stamina = g.b.stamina;
+        g.play('b1');
+        assert.equal(g.s.rounds, 1);
+        assert.equal(g.b.hand.length, 2);
+        assert.equal(g.b.draw.length, 3);
+        assert.equal(g.b.stamina, stamina);
+        g.next();
+        assert.deepEqual(g.s.turn.wheels, []);
+    }
+});
+
+test('54 can spend the last stamina, its upgrade costs zero, and neither triggers itself or returns to the deck', () => {
+    for (const [name, stamina] of [['54', 1], ['54+', 0]]) {
+        const g = game([name, '42'], { face: '♣', stamina });
+        const c = g.find(name);
+        assert.equal(g.preview(name).cost, stamina);
+        assert.equal(g.api.blocked(c), '');
+        g.play(name);
+        assert.equal(g.b.stamina, 0);
+        assert.deepEqual(g.s.lit, ['♣']);
+        assert.equal(g.b.discard.some(x => x.id === c.id), false);
+        assert.ok(g.events.some(e => e.type === 'card-disposed' && e.cardId === c.id && e.destination === 'exhausted'));
+        g.play('42');
+        assert.equal(g.s.lit.length, 3);
+        assert.equal(g.b.stamina, 0);
+        g.next();
+        assert.deepEqual(g.s.turn.wheels, []);
+        assert.equal(g.find(name), undefined);
+    }
+});
+
+test('54 is active immediately for the next on-suit card and 49 consumes only required credit', () => {
     const gains = [];
     const g = game(['54+', '43', 'b1'], {
         face: '♣',
@@ -521,23 +1151,24 @@ test('43 settles its steps individually; 54 starts after the triggering play and
         ports: { onStaminaGained: (n) => gains.push(n) },
     });
     g.play('54+');
+    assert.equal(g.s.lit.length, 3);
     g.play('43');
     assert.equal(g.s.rounds, 1);
-    assert.equal(g.s.lit.length, 1);
-    assert.equal(g.s.turn.activeRound, true);
-    assert.equal(g.s.turn.credit, 2);
-    assert.equal(g.b.stamina, 3);
+    assert.equal(g.s.lit.length, 2);
+    assert.equal(g.s.turn.credit, 3);
+    assert.equal(g.b.stamina, 4);
     assert.deepEqual(gains, [1, 1]);
-    assert.equal(g.b.block, 6);
+    assert.equal(g.b.block, 9);
     assert.equal(g.b.hand.length, 4);
+    assertMoney(g, suitCard(kind('48')).chips);
     g.s.turn.extra = ['♥'];
     g.s.turn.dye[g.find('b1').id] = '♥';
     assert.equal(g.preview('b1').cost, 0);
     g.play('b1');
-    assert.equal(g.s.lit.length, 2);
-    assert.equal(g.s.turn.credit, 2);
-    assert.equal(g.b.block, 9);
-    assert.equal(g.b.stamina, 3);
+    assert.equal(g.s.lit.length, 3);
+    assert.equal(g.s.turn.credit, 3);
+    assert.equal(g.b.block, 12);
+    assert.equal(g.b.stamina, 4);
     assert.equal(g.b.hand.length, 3);
 });
 
@@ -563,58 +1194,113 @@ test('51 extinguishes lights without a forward event; a rewind preserves all the
     assert.equal(g.b.block, 8);
 });
 
-test('71 locks advancement and discounts only existing entities, even after a same-turn shuffle', () => {
-    const g = game(['71+', 'b1', '43', '38', '09'], {
-        face: '♥',
-        lit: SUITS,
-        powers: ['30', '49'],
-    });
-    g.s.turn.activeRound = true;
-    g.s.turn.wheels = [kind('54'), kind('54')];
-    g.play('71+');
-    assert.match(g.api.blocked(g.find('43')), /固定/);
-    assert.equal(g.preview('09').hits, 1);
-    assert.equal(g.preview('b1').cost, 0);
-    const id = g.find('b1').id;
-    g.play('b1');
-    g.play('38');
-    assert.equal(g.find('b1').id, id);
-    assert.equal(g.preview('b1').dyed, true);
-    assert.equal(g.preview('b1').cost, 0);
-    assert.equal(g.s.rounds, 0);
-    assert.equal(g.s.turn.credit, 0);
-    assert.equal(g.b.block, 0);
-    assert.equal(g.b.stamina, 2);
-    const newcomer = g.card('b1');
-    g.b.hand.push(newcomer);
-    assert.equal(g.api.preview(newcomer).cost, 1);
-    assert.equal(g.api.preview(newcomer).dyed, false);
-    g.next();
-    assert.equal(g.s.turn.locked, false);
-    assert.deepEqual(g.s.turn.discounts, {});
-    assert.equal(g.s.rounds, 1);
+test('both prints of 71 allow full wheels, advancement and a same-turn shuffle without discounting new cards', () => {
+    for (const [code, cost] of [['71', 2], ['71+', 1]]) {
+        const g = game([code, 'b1', '43', '38', '09'], {
+            face: '♥', lit: SUITS, powers: ['30', '49'],
+        });
+        const id = g.find('b1').id;
+        g.play(code);
+        assert.equal(g.b.stamina, 3 - cost);
+        assert.equal(g.s.turn.locked, false);
+        assert.equal(g.api.blocked(g.find('43')), '');
+        assert.equal(g.preview('43').cost, 0);
+        assert.equal(g.preview('09').hits, 2);
+        assert.equal(g.preview('b1').cost, 0);
+        assert.ok(g.events.some(e => e.type === 'card-disposed' && e.kind === kind(code) && e.destination === 'exhausted'));
+        g.play('b1');
+        g.play('38');
+        assert.equal(g.find('b1').id, id);
+        assert.equal(g.preview('b1').suit, '♥');
+        assert.equal(g.preview('b1').cost, 0);
+        assert.equal(g.s.rounds, 1);
+        assert.equal(g.s.turn.credit, 1);
+        assert.equal(g.b.block, 3);
+        assert.equal(g.b.stamina, 4 - cost);
+        g.play('43');
+        assert.equal(g.s.lit.length, 3);
+        assert.equal(g.s.turn.credit, 3);
+        assert.equal(g.b.block, 9);
+        const newcomer = g.card('b1');
+        g.b.hand.push(newcomer);
+        assert.equal(g.api.preview(newcomer).cost, 1);
+        assert.equal(g.api.preview(newcomer).suit, null);
+        g.next();
+        assert.deepEqual(g.s.turn.discounts, {});
+        assert.deepEqual(g.s.turn.dye, {});
+        assert.equal(g.s.rounds, 1);
+    }
 });
 
-test('40 excludes the newly drawn cards from its old-hand selection, and 58 can restore an original suit', () => {
-    const g = game(['40', '58', 'b1', '21'], { face: '♣', draw: ['b2', 'b1'] });
-    g.play('40');
-    assert.equal(g.s.choice.options.length, 3);
-    assert.ok(!g.s.choice.options.some((o) => o.id === g.find('b2').id));
-    g.choose(g.find('21').id);
-    assert.equal(g.preview('21').block, 11);
-    assert.equal(g.preview('b2').suit, '♣');
-    g.play('58');
-    g.choose('♦');
-    g.choose(g.find('21').id);
-    assert.equal(g.preview('21').dyed, false);
-    assert.equal(g.preview('21').block, 5);
-    assert.equal(g.s.dyed, 0);
+test('54 advances after an on-suit 71, and 28 can return to the original dyed color', () => {
+    for (const code of ['71', '71+']) {
+        const g = game(['54+', code, '28', 'b1'], { face: '♥', powers: ['30'] });
+        g.play('54+');
+        g.play(code);
+        assert.equal(g.s.lit.length, 2);
+        assert.notEqual(g.s.face, '♥');
+        assert.equal(g.b.block, 3);
+        assert.equal(g.preview('b1').suit, '♥');
+        assert.equal(g.preview('b1').onSuit, false);
+        assert.equal(g.preview('b1').cost, 0);
+        g.play('28');
+        g.choose('♥');
+        assert.equal(g.preview('b1').onSuit, true);
+        g.play('b1');
+        assert.equal(g.s.lit.length, 3);
+        assert.equal(g.s.onSuitPlays, 2);
+        assert.equal(g.b.block, 11);
+    }
+});
+
+test('40 blocks and dyes only the cards it draws, with no choice even on suit', () => {
+    for (const name of ['40', '40+']) for (const face of ['♣', '♠']) {
+        const g = game([name, '58', 'b1'], { face, draw: ['21', 'b2'] });
+        const def = suitCard(kind(name));
+        const originalHand = g.b.hand.slice(1);
+        assert.equal(g.preview(name).onSuitEffect, undefined);
+        g.play(name);
+        assert.equal(g.b.block, def.block);
+        assert.equal(g.s.choice, undefined);
+        assert.equal(g.b.draw.length, 1);
+        assert.equal(g.preview('21').suit, face);
+        assert.equal(g.preview('21').block, 11);
+        assert.ok(originalHand.every(c => g.api.preview(c).suit === suitCard(c.kind).suit));
+        assert.deepEqual(Object.keys(g.s.turn.dye), [g.find('21').id]);
+        g.play('58');
+        g.choose('♦');
+        g.choose(g.find('21').id);
+        assert.equal(g.preview('21').suit, '♦');
+        assert.equal(g.preview('21').block, 5);
+        assert.equal(g.s.onSuitPlays, face === '♣' ? 1 : 0);
+    }
+});
+
+test('native, recolored and granted on-suit cards earn the same rewards, once per manual play', () => {
+    for (const mode of ['native', 'changed', 'granted', 'off']) {
+        const powers = ['31', '50', ...(mode === 'granted' ? ['68'] : [])];
+        const g = game(['21', '12', '16'], { face: mode === 'native' ? '♦' : '♥', powers, draw: ['b1'] });
+        if (mode === 'changed' || mode === 'off')
+            g.s.turn.dye[g.find('21').id] = mode === 'changed' ? '♥' : '♣';
+        const on = mode !== 'off';
+        assert.equal(g.preview('21').onSuitEffect, on);
+        assert.equal(g.preview('21').block, on ? 11 : 5);
+        g.play('21');
+        assert.equal(g.b.block, on ? 14 : 5);
+        assert.equal(g.b.hp, on ? 4997 : 5000);
+        assert.equal(!!g.find('b1'), on);
+        assert.equal(g.preview('12').damage, on ? 8 : 5);
+        assert.equal(g.preview('16').hits, on ? 3 : 2);
+        assert.equal(g.s.turn.onSuitPlays, Number(on));
+        assert.equal(g.s.onSuitPlays, Number(on));
+        assert.ok(validateSuitState(structuredClone(g.s)));
+    }
 });
 
 test('68 grants an effective match without repainting a card; 26 locks next-turn defense before the die moves', () => {
     const g = game(['26', '04', 'b3', 'b4'], { powers: ['68'] });
     assert.equal(g.preview('26').onSuit, true);
-    assert.equal(g.preview('26').dyed, false);
+    assert.equal(g.preview('26').suit, '♦');
     assert.equal(g.preview('26').nextBlock, 4);
     g.play('26');
     assert.equal(g.preview('b4').onSuit, false);
@@ -626,11 +1312,11 @@ test('68 grants an effective match without repainting a card; 26 locks next-turn
     assert.equal(g.s.nextBlock, 0);
 });
 
-test('70 and 64 extra resolutions stack without counting the same dyed 16 more than once', () => {
+test('70 and 64 extra resolutions stack without counting the same on-suit 16 more than once', () => {
     const g = game(['16'], { face: '♥', powers: ['70', '31', '50'] });
     g.s.turn.attackCopies = 1;
     g.s.turn.dye[g.find('16').id] = '♥';
-    g.s.dyed = 2;
+    g.s.onSuitPlays = 2;
     assert.equal(g.preview('16').copies, 2);
     assert.equal(g.preview('16').totalDamage, 16);
     g.play('16');
@@ -638,7 +1324,7 @@ test('70 and 64 extra resolutions stack without counting the same dyed 16 more t
     assert.equal(g.b.block, 3);
     assert.equal(g.b.stamina, 1);
     assert.equal(g.s.history.length, 1);
-    assert.equal(g.s.dyed, 3);
+    assert.equal(g.s.onSuitPlays, 3);
     assert.equal(g.s.turn.played, 1);
     assert.equal(g.events.filter((e) => e.type === 'damage-enemy' && e.copied).length, 8);
     assert.equal(g.b.discard.length, 1);
@@ -646,17 +1332,17 @@ test('70 and 64 extra resolutions stack without counting the same dyed 16 more t
 
 test('18 keeps historical hand and hit counts, respects current armor, then redirects to a living target', () => {
     const g = game(['04', '16', '18'], { stamina: 6, enemies: 2 });
-    g.s.dyed = 2;
+    g.s.onSuitPlays = 2;
     g.play('04', 1);
     g.play('16', 1);
-    assert.equal(g.b.companions[0].hp, 4974);
-    g.s.dyed = 10;
+    assert.equal(g.b.companions[0].hp, 4970);
+    g.s.onSuitPlays = 10;
     g.b.hp = 4;
     g.b.armor = 6;
     g.play('18', 0);
     assert.equal(g.b.hp, 0);
     assert.equal(g.b.armor, 0);
-    assert.equal(g.b.companions[0].hp, 4958);
+    assert.equal(g.b.companions[0].hp, 4950);
     assert.equal(g.s.history.length, 2);
     assert.equal(g.s.turn.played, 3);
     assert.equal(g.events.filter((e) => e.type === 'enemy-defeated').length, 1);
@@ -773,7 +1459,7 @@ test('72 reserves every color, resumes an automatic Joker after JSON reload and 
     assert.equal(JSON.stringify(saved), JSON.stringify(g.b));
     assert.equal(g.s.turn.played, 3);
     assert.equal(g.s.turn.attackCopies, 1);
-    assert.equal(g.s.dyed, 0);
+    assert.equal(g.s.onSuitPlays, 0);
     assert.equal(g.s.history.length, 0);
     assert.deepEqual(g.s.turn.colors, SUITS);
     assert.equal(g.s.rounds, 0);
@@ -802,13 +1488,48 @@ test('72 skips colorless starters and rewards but reserves a temporarily dyed en
     assert.ok(validateSuitState(structuredClone(g.s)));
 });
 
-test('36 arms prevention and the next extra suit, after all turn-start 66 dyes have completed', () => {
-    const g = game(['36'], { powers: ['66'], draw: ['b1', 'b1', 'b1', 'b1', '04'] });
-    g.s.turn.colors = ['♠', '♦', '♣'];
-    g.s.turn.lastColor = '♣';
+test('36 always blocks, consumes the card and checks lit faces, not the turn play history', () => {
+    for (const [name, block] of [['36',8],['36+',12]]) {
+        for (const lit of [['♦'], ['♦','♣'], ['♦','♣','♥'], ['♦','♣','♥','♥'], [...SUITS]]) {
+            const full = new Set(lit).size === 4;
+            const g = game([name], {face: full ? '♠' : '♦', lit});
+            if (!full) g.s.turn.colors = [...SUITS];
+            const printed = suitCard(kind(name));
+            assert.equal(printed.cost,1);
+            assert.equal(printed.exhaust,true);
+            assert.equal(printed.text, '获得'+block+'点格挡。\n四花齐亮时，抵挡下一次扣血。\n消耗');
+            const preview = g.preview(name);
+            assert.equal(preview.block,block);
+            assert.equal(preview.onSuitEffect,full);
+            assert.equal(preview.onSuit,!full);
+            g.play(name);
+            assert.equal(g.b.block,block);
+            assert.equal(g.s.preventHits,full ? 1 : 0);
+            assert.equal(g.s.nextExtra,0);
+            assert.equal(g.b.stamina,2);
+            assert.equal(g.b.discard.length,0);
+            assert.deepEqual(g.s.lit,lit);
+            assert.equal(g.s.rounds,0);
+        }
+    }
+});
+test('36 no longer grants a next-turn choice or consumes a full wheel', () => {
+    const g = game(['36'], {lit:[...SUITS], draw:['b1','b2','b1','b2','b1']});
+    g.s.turn.colors = ['♠','♦','♥'];
     g.play('36');
-    assert.equal(g.s.preventHits, 1);
-    assert.equal(g.s.nextExtra, 1);
+    assert.equal(g.s.preventHits,1);
+    assert.equal(g.s.nextExtra,0);
+    g.next();
+    assert.equal(g.s.preventHits,0);
+    assert.equal(g.s.rounds,1);
+    assert.equal(g.s.lit.length,1);
+    assert.deepEqual(g.s.turn.extra,[]);
+    assert.ok(!g.s.choice);
+});
+test('an extra suit earned in an older save is honoured once, after all turn-start 66 dyes', () => {
+    const g = game(['36'], { powers: ['66'], draw: ['b1', 'b1', 'b1', 'b1', '04'] });
+    g.s.preventHits = 1;
+    g.s.nextExtra = 1;
     g.api.endTurn();
     assert.equal(g.s.preventHits, 1);
     g.b.turn++;
@@ -820,6 +1541,7 @@ test('36 arms prevention and the next extra suit, after all turn-start 66 dyes h
     const option = g.s.choice.options[0].id;
     g.choose(option);
     assert.deepEqual(g.s.turn.extra, [option]);
+    assert.equal(g.s.nextExtra,0);
 });
 
 test('turn-start draw never pulls a card past ten, and temporary copies expire in every pile', () => {
@@ -930,7 +1652,7 @@ test('08 reads real lamps, 21 rewards a real repaint, and 06 applies vulnerabili
         assert.equal(g.b.hp, 5000 - expected);
         assert.equal(g.b.companions[0].hp, all ? 5000 - expected : 5000);
     }
-    const g = game(['21+', '06'], { stamina: 4 });
+    const g = game(['21+', '06'], { face: '♣', stamina: 4 });
     g.s.turn.dye[g.find('21+').id] = '♣';
     assert.equal(g.preview('21+').block, 15);
     g.play('21+');
@@ -940,7 +1662,7 @@ test('08 reads real lamps, 21 rewards a real repaint, and 06 applies vulnerabili
     assert.equal(g.b.vulnerable, 1);
 });
 
-test('38+ draws two cards before choice; 54 extra draw comes only from its own completed wheel', () => {
+test('38+ draws before choice, and 54 grants only the standard draw on a completed wheel', () => {
     const g = game(['38+'], { face: '♣', lit: SUITS, draw: ['b1', 'b1', 'b1'] });
     g.play('38+');
     assert.equal(g.b.hand.length, 2);
@@ -950,14 +1672,13 @@ test('38+ draws two cards before choice; 54 extra draw comes only from its own c
     assert.equal(g.s.rounds, 1);
     assert.equal(g.b.hand.length, 3);
     const h = game(['b1', 'b1'], { face: '♣', lit: SUITS, draw: ['b2', 'b2', 'b1'] });
-    h.s.turn.activeRound = true;
     h.s.turn.wheels = [kind('54+'), kind('54+')];
     h.s.turn.extra = ['♥'];
     h.s.turn.dye[h.b.hand[0].id] = '♣';
     h.s.turn.dye[h.b.hand[1].id] = '♥';
     h.play('b1');
     assert.equal(h.s.rounds, 1);
-    assert.equal(h.b.hand.length, 3);
+    assert.equal(h.b.hand.length, 2);
     h.play('b1');
     assert.ok(h.s.rounds >= 1);
 });
@@ -971,7 +1692,7 @@ test('44 retains concrete entities with ordinary dye/discount expiration, and 47
     g.choose(keep.id);
     g.next();
     assert.ok(g.b.hand.some((c) => c.id === keep.id));
-    assert.equal(g.api.preview(keep).dyed, false);
+    assert.equal(g.api.preview(keep).suit, null);
     assert.equal(g.api.preview(keep).cost, 1);
     assert.equal(g.b.hand.length, 6);
     const h = game(['47'], { face: '♣', lit: SUITS, powers: ['70'], draw: Array(12).fill('b1') });
@@ -1017,7 +1738,23 @@ test('61 consumes real weak once across copies, while 20 gets income only for fu
     assertMoney(j, 0);
 });
 
-test('46 can ignite a full wheel but cannot grant the forward-only credit; 71 postpones a funded ticket', () => {
+test('a wheel grant goes to the pocket without enlarging a ticket settled on the same roll', () => {
+    for (const name of ['48', '48+']) {
+        const power = suitCard(kind(name));
+        const g = game(['46'], { lit: SUITS, powers: [name], pot: 3, draw: Array(6).fill('b2') });
+        assert.ok(g.api.wager().ok);
+        g.choose('colors:♠');
+        forceRoll(g, '♦');
+        g.play('46');
+        assert.equal(g.s.lastWager.principal, 3);
+        assert.equal(g.s.lastWager.outcome, 'loss');
+        assert.equal(g.s.turn.loss, 3);
+        assertMoney(g, power.chips);
+        assert.equal(g.b.hand.length, 1 + power.draw);
+    }
+});
+
+test('46 resolves a funded ticket after 71 and still grants no forward-only credit', () => {
     const g = game(['46+', '54+'], {
         face: '♣',
         lit: SUITS,
@@ -1028,9 +1765,8 @@ test('46 can ignite a full wheel but cannot grant the forward-only credit; 71 po
     forceRoll(g, '♣');
     g.play('46+');
     assert.equal(g.s.rounds, 1);
-    assert.equal(g.s.turn.activeRound, true);
     assert.equal(g.s.turn.credit, 0);
-    assert.equal(g.b.block, 0);
+    assert.equal(g.b.block, suitCard(kind('46+')).block);
     const h = game(['59', '39', '10', '71+', '46+'], {
         pot: 0,
         stamina: 6,
@@ -1038,72 +1774,78 @@ test('46 can ignite a full wheel but cannot grant the forward-only credit; 71 po
         draw: Array(8).fill('b1'),
     });
     h.play('59');
-    h.choose('amount:1');
+    assert.ok(h.api.wager().ok);
     h.choose('colors:♠');
     h.play('39');
     h.play('10');
     h.play('71+');
-    const roll = h.s.rng.roll;
-    h.play('46+');
-    assert.equal(h.s.rng.roll, roll);
-    assertMoney(h, 0, 1);
     assert.equal(h.s.ticket.rescues, 1);
+    assert.equal(h.preview('46+').cost, 0);
+    assert.equal(h.preview('46+').draw, 0);
     forceRoll(h, '♠');
-    h.next();
+    const before = h.b.hand.length;
+    h.play('46+');
+    assert.equal(h.b.hand.length, before - 1);
+    assert.equal(h.s.face, '♠');
+    assert.equal(h.s.ticket, undefined);
     assertMoney(h, 4);
     assert.equal(h.s.lastWager.outcome, 'win');
     assert.equal(h.b.hp, 4985);
 });
 
-test('72 may refuse an unfitting all-in or entry and never invent an active play record', () => {
-    const g = game(['72+'], { face: '♠', draw: ['01', '23', '53', '67'] });
+test('72 resolves 53 and 67 automatically without betting, an entry confirmation or paid play records', () => {
+    const g = game(['72+'], { face: '♠', pot: 2, draw: ['01', '23', '53', '67'] });
     g.b.draw.forEach((card, i) => { g.s.turn.dye[card.id] = SUITS[i]; });
     g.play('72+');
-    g.choose('amount:0');
-    g.choose('amount:0');
-    g.choose('cancel');
-    g.choose('cancel');
-    assertMoney(g, 2);
-    assert.equal(g.s.gamble, false);
+    g.choose('skip');
+    assertMoney(g, 4);
+    assert.equal(g.s.choice, undefined);
+    assert.equal(g.s.gamble, true);
+    assert.equal(g.s.preparedWager.returnBonusPercent, undefined);
+    assert.deepEqual(g.s.preparedWager.profitHits, [kind('53')]);
     assert.equal(g.s.turn.played, 1);
     assert.equal(g.s.history.length, 0);
-    assert.ok(g.b.discard.some((c) => c.kind === kind('53')));
-    assert.ok(g.b.discard.some((c) => c.kind === kind('67')));
-    assert.deepEqual(g.s.turn.colors, ['♠', '♦']);
+    assert.ok(!g.b.discard.some(c => c.kind === kind('53')));
+    assert.ok(g.s.powers.includes(kind('67')));
+    assert.deepEqual(g.s.turn.colors, SUITS);
 });
 
-test('historical 01 cannot silently narrow a different dual ticket, and copied 11 never reuses paid chips or losses', () => {
+test('historical 01 grants chips without changing an open dual ticket and 11 uses this turn’s losses', () => {
     const g = game(['01', '46', '59', '18+'], { face: '♠', stamina: 7, draw: ['b1'] });
     g.s.turn.dye[g.find('01').id] = '♠';
     g.play('01');
-    g.choose('amount:2');
+    assert.ok(g.api.wager().ok);
     g.choose('colors:♠');
     forceRoll(g, '♦');
     g.play('46');
     g.play('59');
-    g.choose('amount:1');
+    assert.ok(g.api.wager().ok);
     g.choose('colors:♠♦');
     g.play('18+');
-    assertMoney(g, 2, 1);
+    assert.equal(g.s.choice, undefined);
     assert.deepEqual(g.s.ticket.colors, ['♠', '♦']);
+    assertMoney(g, 2, 1);
     const h = game(['11', '18+'], { face: '♠', stamina: 6, powers: ['70'], pot: 5 });
     h.s.turn.dye[h.find('11').id] = '♠';
     h.s.turn.loss = 4;
     h.play('11');
-    h.choose('clear');
-    assertMoney(h, 0);
-    assert.equal(h.s.turn.loss, 0);
-    assert.equal(h.b.hp, 4962);
+    assert.equal(h.s.choice, undefined);
+    assertMoney(h, 5);
+    assert.equal(h.s.turn.loss, 4);
+    assert.equal(h.b.hp, 4968);
     h.play('18+');
-    assert.equal(h.b.hp, 4950);
-    assertMoney(h, 0);
+    assert.equal(h.b.hp, 4952);
+    assertMoney(h, 5);
 });
 
-test('72 skips the reserved 43 when 71 has fixed the die rather than recording an illegal automatic play', () => {
-    const g=game(['71+','72+'],{face:'♥',stamina:4,draw:['b3','19','43','55']});
-    g.play('71+');g.play('72+');
-    assert.equal(g.s.turn.locked,true);assert.equal(g.s.rounds,0);
-    assert.ok(g.b.discard.some(c=>c.kind===kind('43')));
-    assert.ok(!g.s.turn.colors.includes('♣'));
-    assert.ok(!g.events.some(e=>e.type==='card-play-start'&&e.kind===kind('43')));
+test('72 plays a reserved 43 after 71 and records its automatic on-suit color', () => {
+    const g = game(['71+', '72+'], { face: '♥', stamina: 4, draw: ['b3', '19', '43', '55'] });
+    g.play('71+');
+    g.play('72+');
+    assert.equal(g.s.turn.locked, false);
+    assert.equal(g.s.rounds, 0);
+    assert.equal(g.s.lit.length, 3);
+    assert.ok(g.b.discard.some(c => c.kind === kind('43')));
+    assert.ok(g.s.turn.colors.includes('♣'));
+    assert.ok(g.events.some(e => e.type === 'card-play-start' && e.kind === kind('43')));
 });

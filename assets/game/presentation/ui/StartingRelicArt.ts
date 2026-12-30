@@ -42,7 +42,12 @@ export function prepareStartingRelicArt(): Promise<void> {
     return loading;
 }
 
+/** The same cached SpriteFrame backs each suited card and the matching relic. */
+export function dieFaceFrame(face: Suit): SpriteFrame | null {
+    return faces.get(face) ?? null;
+}
+
 export function startingRelicFrame(id: StartingRelicId, face?: Suit | null): SpriteFrame | null {
-    if (id === 'four_suit_die') return faces.get(face ?? SUITS[0]) ?? null;
+    if (id === 'four_suit_die') return dieFaceFrame(face ?? SUITS[0]);
     return null;
 }

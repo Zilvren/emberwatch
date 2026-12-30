@@ -53,14 +53,15 @@ function contains(x: number, y: number, polygon: readonly number[][]): boolean {
     return inside;
 }
 
-type ExpeditionView = Pick<GameReadModel, 'extractionMap' | 'expeditionMap'>;
+type ExpeditionView = Pick<GameReadModel, 'extractionMap' | 'expeditionMap' | 'defeatLoot'>;
 
 /** Battles and rewards use the saved node's position on the full M3 painting.
  * Polygons are percentages from the top left, in priority order. */
 export function expeditionPainting(game: ExpeditionView): string {
     const progress = game.extractionMap;
-    if ((progress?.stage ?? game.expeditionMap?.stage ?? 1) !== 1) return 'depths';
-    const node = progress?.map.nodes.find((point) => point.id === progress.currentNodeId);
+    const ended = game.defeatLoot?.location;
+    if ((progress?.stage ?? game.expeditionMap?.stage ?? ended?.stage ?? 1) !== 1) return 'depths';
+    const node = progress?.map.nodes.find((point) => point.id === progress.currentNodeId) ?? ended;
     if (!node) return battlefields.default;
     const x = 100 * (0.5 + node.x * radii[0]);
     const y = 100 * (0.5 - node.y * radii[1]);

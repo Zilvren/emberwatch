@@ -256,7 +256,7 @@ export class CombatRules {
         const hits=d.effect.hits??1, damage=totalDamage/hits;
         const block=blockAmount(d.effect);
         return {
-            original:d.suit??null, suit:shot.suit, dyed:shot.dyed, onSuit:shot.onSuit,
+            original:d.suit??null, suit:shot.suit, onSuit:shot.onSuit,
             cost:this.cardCost(card.kind,card.id), copies:copies(b.suit,shot),
             damage,nextDamage:damage,totalDamage,hits,
             block:block ? this.queueEnemies()?.adjustBlock(block,card.kind,card) ?? block : 0,
@@ -318,7 +318,7 @@ export class CombatRules {
             this.lastEvents = flow.events;
             return;
         }
-        this.queueEnemies()?.init();
+        this.queueEnemies()?.init(this.random.state);
         const queue = this.actionQueue();
         queue.addToBottom({ type: 'begin-player-turn', draw: true });
         queue.addToBottom({ type: 'apply-opening-bonuses' });
@@ -386,6 +386,12 @@ export class CombatRules {
             if (effect.warrior?.rule === 'generatedFree' && b.warrior.generated >= effect.warrior.value!) return 0;
         }
         return card ? this.queueEnemies()?.adjustCost(base,card) ?? base : base;
+    }
+    wager(): ActionResult {
+        const { phase, battle } = this.state;
+        if (phase !== 'battle' || !battle?.suit) return this.feedback.result(false, say('notInBattle'));
+        const flow = this.suitFlow();
+        return this.completeSuit(flow, flow.cards.wager());
     }
     resolveChoice(id: string | null): ActionResult {
         const battle = this.state.battle, choice = battle?.cardChoice;
@@ -521,8 +527,10 @@ export class CombatRules {
         return '';
     }
     cardConditionState(card: CombatCard): CardConditionState {
-        if (this.usesPrint(card.kind)) return this.state.battle?.suit
-            ? (this.suitPreview(card)?.onSuit ? 'ready' : 'unmet') : 'none';
+        if (this.usesPrint(card.kind)) {
+            const active = this.state.battle?.suit ? this.suitPreview(card)?.onSuitEffect : undefined;
+            return active === undefined ? 'none' : active ? 'ready' : 'unmet';
+        }
         const definition = this.content.cards[card.kind];
         if (!definition || !hasCardCondition(definition)) return 'none';
         const b = this.state.battle;

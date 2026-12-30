@@ -2,11 +2,11 @@
 
 ## 当前游戏
 
-2026-12-26 · 营地可选择[魔术师或战士](docs/designs/professions.md)，两者进入同一个 Pink/Cocos 游戏，共用地图和 30 种怪物。「打击」「防御」各有一份定义，卡面随职业切换。[魔术师](docs/designs/four-suit-rebuild.md)持有四面骰，战士使用无骰模板和旧卡奖励池。
+2026-12-30 · 营地可选择[魔术师或战士](docs/designs/professions.md)，两者进入同一个 Pink/Cocos 游戏，共用地图和 30 种怪物。「打击」「防御」各有一份定义，卡面随职业切换。[魔术师](docs/designs/four-suit-rebuild.md)持有四面骰，战士使用无骰模板和战士奖励池。
 
 - `npm run build:web` 导出当前游戏，再用 `npm run preview` 进入[营地](http://127.0.0.1:7457/)。
 - `npm run cards` 启动[内容工坊](http://127.0.0.1:7460/)。`npm run check:workshop` 核对配置覆盖，`npm run test:workshop` 验证编辑和游戏加载。
-- 当前存档使用 `the-end.run.four-suit.v4`。旧版已经结算的可兼容营地进度可继承，进行中的旧规则旅程留在原槽，当前游戏不再启动旧章节。
+- 2026-12-30 已确认新版从新档开始。正式游戏使用 `the-end.run.four-suit.v6`，启动时清理旧版进度和旧备份，之后正常续玩。工坊试牌不读写玩家进度。存档、备份和本地存储数据库由 `.gitignore` 排除。详见[存档边界](docs/architecture.md#存档边界)。
 
 ## 项目基础
 

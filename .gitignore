@@ -10,6 +10,18 @@
 /profiles/
 /native/engine/android/**/*/assets
 
+# Local game saves, slot exports and Pink/Cocos storage
+/save/
+/saves/
+*.sav
+*.sav.bak
+*.sav.backup
+the-end.run.v[0-9]*
+the-end.run.four-suit.v[0-9]*
+node.localStorage/
+jsb.sqlite
+jsb.sqlite-*
+
 #//////////////////////////
 # NPM
 #//////////////////////////

@@ -38,20 +38,12 @@ function choose(g, cardInfo = suitCard) {
     return best(choice.options, (option) => {
         if (option.id === 'cancel') return -100;
         if (option.id === 'skip') return -1;
-        if (option.id==='enter'||option.id==='rescue') return 12;
-        if (option.id==='lose') return -2;
         if (option.id==='yes') return 4;
         if (option.id==='no') return 2;
-        if (option.id==='clear') return b.suit.pot>1?8:1;
-        if (option.id==='keep') return 3;
-        if (option.id.startsWith('amount:')) {
-            const amount=Number(option.id.slice(7));
-            if(pending?.step==='wager') return -Math.abs(amount-Math.max(1,Math.ceil(b.suit.pot/2)));
-            if(pending?.step==='play'&&cardInfo(pending.card.kind).code==='23') {
-                const needed=Math.ceil(Math.max(0,g.incomingDamage-b.block-cardInfo(pending.card.kind).block)/2);
-                return -Math.abs(amount-needed);
-            }
-            return amount;
+        if (option.id === 'all') {
+            if (pending?.step === 'play' && cardInfo(pending.card.kind).code === '23')
+                return g.incomingDamage > b.block + cardInfo(pending.card.kind).block ? 5 : -2;
+            return 4;
         }
         if (option.id.startsWith('colors:')) return option.id.slice(7).length*2;
         if (option.id === 'attack') return 8;

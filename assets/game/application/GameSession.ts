@@ -17,6 +17,7 @@ import { phrases } from '../core/content/GameText';
 const say = phrases('GameSession');
 export type GameCommand =
     | { type: 'end-turn' }
+    | { type: 'wager' }
     | { type: 'finish-rewards' }
     | { type: 'switch-room-reward' }
     | { type: 'finish-rest' }
@@ -37,6 +38,7 @@ export type GameCommand =
     | { type: 'choose-route'; route: Route }
     | { type: 'choose-map-exit'; destination: 'continue' | 'camp' }
     | { type: 'play-card'; id: string; target?: number }
+    | { type: 'cancel-suit-play' }
     | { type: 'enemy-action'; slot: number; turn: number }
     | { type: 'discard-card'; id: string }
     | { type: 'move-supply'; id: string; to: OwnedCard['zone'] }
@@ -150,11 +152,17 @@ export class GameSession {
             case 'play-card':
                 result = g.play(command.id, command.target);
                 break;
+            case 'cancel-suit-play':
+                result = g.cancelSuitPlay();
+                break;
             case 'enemy-action':
                 result = g.endTurn(command.slot, command.turn);
                 break;
             case 'end-turn':
                 result = g.endTurn();
+                break;
+            case 'wager':
+                result = g.wager();
                 break;
             case 'discover':
                 result = g.discover(command.kind);

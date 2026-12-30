@@ -3,6 +3,7 @@ import { inkColor, pigment } from '../Palette';
 import { _decorator, Color, Component, Graphics, Label, Node, Sprite, sys, UITransform } from 'cc';
 import { applySerifFont } from '../cards/CardFaceAssets';
 import { encounterAbility, encounterOpportunity, encounterActionNotes, encounterDescription, encounterProgress, type AttackForecast } from '../../core/queries/EncounterQueries';
+import { strikeBreakdown } from '../../core/content/EncounterReadout';
 import { PaperPanel } from '../primitives/PaperPanel';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { resolveEnemySpec } from '../../core/content/LabyrinthEnemies';
@@ -226,6 +227,7 @@ export class EnemyIntent extends Component {
         this.outcome.color = inkColor(forecast.loss ? pigment.EnemyIntent.conditions : pigment.EnemyIntent.detail);
         const action = forecast.repeated ? say('repeat', forecast.count, forecast.strikes[0].damage)
             : forecast.count > 1 ? say('mixed', forecast.count, forecast.total)
+                + ' ' + say('strikeDetails', strikeBreakdown(forecast.strikes))
             : say('single', forecast.total);
         this.action.string = delayed ? say('deferred') : [action, extras.join(' · '), conditions].filter(Boolean).join('\n');
         this.ability.string = encounterAbility(enemy);

@@ -37,6 +37,18 @@
         };
     }
 
+    function checkWindowSize(cc) {
+        const window = cc.screen.windowSize;
+        const framebuffer = cc.director.root.mainWindow;
+        if (framebuffer.width !== window.width || framebuffer.height !== window.height) {
+            throw new Error(
+                'Native framebuffer ' + framebuffer.width + 'x' + framebuffer.height +
+                ' does not match the window ' + window.width + 'x' + window.height
+            );
+        }
+        return { width: window.width, height: window.height };
+    }
+
     function waitFor(check, timeout, description) {
         const start = Date.now();
         return new Promise((resolve, reject) => {
@@ -50,6 +62,44 @@
             }
             poll();
         });
+    }
+
+    async function checkResolutionSettings(cc, game) {
+        const status = game.scene.screens.map.getChildByName('ExpeditionStatus');
+        const settings = game.scene.popups.settings;
+        status.getChildByName('Settings').getComponent('ButtonAction').activate();
+        await waitFor(() => settings.activeInHierarchy, 3000, 'opening display settings');
+        const picker = settings.getComponentInChildren('ResolutionPicker');
+        const buttons = picker.node.getComponentsInChildren('ButtonAction');
+        const limit = globalThis.theEndWindowResolutionLimit?.();
+        if (!limit) throw new Error('The native window resolution controls are unavailable.');
+        const enabled = buttons.filter(button => button.actionId === 'resolution' && button.enabled);
+        const presets = enabled.filter(button => button.payload !== 'auto');
+        const candidates = new Set(presets.length ? [presets[0], presets[presets.length - 1]] : []);
+        const resized = [];
+        for (const button of candidates) {
+            const id = button.payload;
+            const [width, height] = id.split('x').map(Number);
+            button.activate();
+            await waitFor(() => {
+                const current = cc.screen.windowSize;
+                return current.width === width && current.height === height;
+            }, 5000, 'selecting ' + id);
+            if (!button.node.getChildByPath('ButtonSurface/Selected').active ||
+                cc.sys.localStorage.getItem('the-end.display.resolution') !== id) {
+                throw new Error('The native display preset was not selected and saved: ' + id);
+            }
+            resized.push(checkWindowSize(cc));
+        }
+        picker.automatic.activate();
+        if (!picker.automatic.node.getChildByPath('ButtonSurface/Selected').active ||
+            cc.sys.localStorage.getItem('the-end.display.resolution') !== 'auto') {
+            throw new Error('Automatic native display mode was not restored.');
+        }
+        buttons.find(button => button.actionId === 'modal-close').activate();
+        await waitFor(() => !settings.activeInHierarchy, 3000, 'closing display settings');
+        const health = status.getChildByPath('Health/HealthValue');
+        return { limit, resized, healthText: { fontSize: health.getComponent(cc.Label).fontSize, scale: health.scale.x } };
     }
 
     // Render the actual Canvas camera to a native render texture in the test process.
@@ -97,6 +147,7 @@
                 return view.session && view.activeScreens.indexOf('camp') >= 0 ? candidate : null;
             }, 25000, 'game session and initial camp');
             const camp = state(director);
+            const windowSize = checkWindowSize(cc);
             trace('Camp ready: ' + JSON.stringify(camp));
             const campFrame = await capture(cc, 'camp');
             // Use the same game command and presentation refresh path as player actions.
@@ -106,8 +157,14 @@
                 return view.phase === 'map' && view.activeScreens.indexOf('map') >= 0 ? view : null;
             }, 10000, 'entering the map from camp');
             trace('Map ready: ' + JSON.stringify(map));
+            checkWindowSize(cc);
+            const display = await checkResolutionSettings(cc, director);
+            trace('Display settings: ' + JSON.stringify(display));
             const mapFrame = await capture(cc, 'map');
-            const result = { passed: true, camp, campFrame, map, mapFrame, errors };
+            if (errors.length) {
+                throw new Error('Native game reported errors during startup and rendering: ' + errors[0]);
+            }
+            const result = { passed: true, windowSize, display, camp, campFrame, map, mapFrame, errors };
             save('native-smoke.json', JSON.stringify(result, null, 2));
         }).catch(error => {
             trace('Smoke failed: ' + (error.stack || error));

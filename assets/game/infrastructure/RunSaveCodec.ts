@@ -33,7 +33,7 @@ type PriorRoster = ReturnType<typeof priorCatalog>;
 const commonSuitRules = {
     starter: SUIT_STARTER,
     cards: SUIT_CARDS.map(({ id }) => {
-        const { name, text, rank, profession, ...rules } = suitCard(id)!;
+        const { name, text, rank, profession, ruleFontSize, ...rules } = suitCard(id)!;
         return rules;
     }),
 };
@@ -97,7 +97,7 @@ export class RunSaveCodec {
         // Cache only the immutable catalog fragments. Supplies and fist participation depend on this save.
         const { version, labyrinth, cards } = sourceContent(content).catalog;
         const rendered = cards.map(
-            ({ summary, rarity, rewardWeight, artKey, profession, ...card }) => {
+            ({ summary, rarity, rewardWeight, artKey, profession, ruleFontSize, ...card }) => {
                 const displayed = content.cards[card.id];
                 // Older builds included the authored appearance in both fingerprints. Replay
                 // the shipped fields in their original property order only for legacy decoding.
@@ -367,7 +367,7 @@ export class RunSaveCodec {
                 .filter(id => availableTo(this.content.cards[id],'warrior'));
             const previous = new Set(state.discoveryPool);
             state.discoveryPool = [...SUIT_POOL.filter(id => availableTo(this.content.cards[id], 'warrior')), ...pool];
-            for (const offer of [state.rewards, state.expeditionMap?.deferredRewards]) {
+            for (const offer of [state.rewards, state.expeditionMap?.deferredRewards, state.extractionMap?.deferredRewards]) {
                 if (!offer) continue;
                 const displayed = [...offer.cards, ...(offer.nextCards ?? [])];
                 const prior = displayed.filter(id => previous.has(id) && state.discoveryPool!.indexOf(id) < 0);
@@ -379,7 +379,11 @@ export class RunSaveCodec {
             }
             compatible = true;
         }
-        if (!compatible) throw new IncompatibleSave(say('changed'));
+        // A battle saved before the on-suit counters cannot recover earlier qualifying skills.
+        // Report a rules change instead of treating that save as damaged.
+        const effects = state.battle?.suit ?? state.battle?.cardEffects;
+        if (!compatible || (effects && effects.onSuitPlays === undefined))
+            throw new IncompatibleSave(say('changed'));
         if (body.earlierVisits !== undefined) restoreEarlierVisits(state, body.earlierVisits);
         if (retiredCamp) state = migrateSettledCamp(state);
         if (migrateSuitCamp) {

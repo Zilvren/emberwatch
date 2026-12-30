@@ -1,0 +1,359 @@
+* {
+    box-sizing: border-box;
+}
+:root {
+    color-scheme: dark;
+    --ink: #f4eadd;
+    --dim: #b0c1d1;
+    --gold: #f0cb92;
+    --line: #38475a;
+    --serif: Cambria, 'Source Han Serif SC', SimSun, serif;
+    font:
+        15px/1.5 'Microsoft YaHei',
+        sans-serif;
+    color: var(--ink);
+    background: #0b1420;
+}
+body,
+h1,
+h2,
+p {
+    margin: 0;
+}
+main {
+    width: min(94vw, 1380px);
+    margin: auto;
+    padding: 15px 0 16px;
+}
+button,
+a,
+input {
+    font: inherit;
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: inherit;
+    padding: 0;
+    touch-action: manipulation;
+    text-decoration: none;
+}
+:is(button, a):hover,
+[aria-pressed='true'] {
+    color: var(--gold);
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+header,
+header div,
+nav,
+.controls,
+#rates,
+.landmarks,
+#beats,
+footer,
+article div {
+    display: flex;
+    align-items: center;
+}
+header,
+footer,
+.landmarks,
+article div {
+    justify-content: space-between;
+}
+header {
+    min-height: 57px;
+    border-bottom: 1px solid #776045;
+}
+h1 {
+    font: 600 24px/1.4 var(--serif);
+}
+h1 span {
+    color: var(--gold);
+    padding-right: 24px;
+    margin-right: 24px;
+    font: 21px Georgia;
+    letter-spacing: 0.18em;
+    border-right: 1px solid var(--line);
+}
+header div {
+    gap: 22px;
+    color: var(--dim);
+    font-size: 14px;
+}
+nav {
+    gap: clamp(12px, 3vw, 48px);
+    margin: 9px 0 13px;
+    color: var(--dim);
+}
+nav button {
+    font-size: 16px;
+    white-space: nowrap;
+    min-height: 39px;
+    border-bottom: 2px solid transparent;
+}
+nav button[aria-pressed='true'] {
+    border-color: var(--gold);
+}
+.movie {
+    display: grid;
+    position: relative;
+    place-items: center;
+    background: #080e17;
+}
+video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.6;
+    max-height: clamp(330px, calc(100svh - 345px), 754px);
+    object-fit: contain;
+    cursor: pointer;
+}
+[data-view='grid'] video {
+    aspect-ratio: 3;
+    max-height: none;
+}
+#wait {
+    position: absolute;
+    top: 42%;
+    font-size: 16px;
+    color: var(--gold);
+}
+.controls {
+    gap: 18px;
+    background: #172737;
+    padding: 7px 18px;
+}
+.controls button,
+#beats button {
+    white-space: nowrap;
+    min-height: 31px;
+}
+#scrub {
+    min-width: 44px;
+    flex: 1;
+    accent-color: var(--gold);
+}
+#clock {
+    font:
+        16px Cambria,
+        serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
+    white-space: nowrap;
+}
+#rates {
+    color: var(--dim);
+    gap: 18px;
+}
+.landmarks {
+    gap: 20px;
+    background: #111d2c;
+    border-bottom: 1px solid var(--line);
+    padding: 4px 18px;
+    color: #d3dcea;
+}
+#beats {
+    gap: clamp(12px, 2vw, 36px);
+    font-size: 14px;
+}
+#beats button {
+    border-bottom: 1px solid transparent;
+}
+#beats button[aria-pressed='true'] {
+    border-color: var(--gold);
+}
+#state {
+    font-size: 14px;
+    color: var(--gold);
+    white-space: nowrap;
+}
+#variants {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(20px, 3vw, 52px);
+    margin: 24px 0;
+}
+article {
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+}
+article.current {
+    border-top-color: var(--gold);
+}
+article button {
+    font: 600 19px/1.5 var(--serif);
+    min-height: 38px;
+}
+article b {
+    color: var(--gold);
+    font: normal 20px Georgia;
+    margin-right: 14px;
+}
+article a {
+    color: var(--gold);
+    padding: 7px 0;
+    white-space: nowrap;
+    font-size: 14px;
+}
+article p {
+    padding-top: 3px;
+    font-size: 14px;
+    color: var(--dim);
+    line-height: 1.8;
+}
+footer {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    gap: 15px;
+    font-size: 13px;
+    color: #92a7bd;
+}
+@media (max-width: 1000px), (max-height: 760px) {
+    main {
+        width: 96%;
+        padding-top: 0;
+    }
+    header {
+        min-height: 47px;
+    }
+    h1 {
+        font-size: 20px;
+    }
+    h1 span {
+        font-size: 18px;
+    }
+    nav {
+        margin: 3px 0 6px;
+    }
+    nav button {
+        font-size: 14px;
+        min-height: 33px;
+    }
+    .controls,
+    .landmarks {
+        padding: 4px 10px;
+        gap: 11px;
+    }
+    #beats {
+        gap: 13px;
+        font-size: 13px;
+    }
+    #state {
+        font-size: 13px;
+    }
+    #variants {
+        margin: 12px 0;
+        gap: 22px;
+    }
+    article {
+        padding-top: 4px;
+    }
+    article p {
+        font-size: 13px;
+    }
+    article button {
+        font-size: 17px;
+    }
+}
+@media (max-height: 540px) and (min-width: 620px) {
+    header,
+    footer {
+        display: none;
+    }
+    nav {
+        justify-content: space-around;
+        margin: 0 0 1px;
+    }
+    .controls,
+    .landmarks {
+        padding-block: 0;
+        font-size: 13px;
+    }
+    video,
+    [data-view='grid'] video {
+        max-height: calc(100svh - 104px);
+    }
+    #variants {
+        margin: 9px 0;
+    }
+    article p {
+        margin: 0;
+    }
+}
+@media (max-width: 735px) {
+    h1 span,
+    #state,
+    footer span:last-child {
+        display: none;
+    }
+    #views {
+        gap: 10px;
+        justify-content: space-between;
+    }
+    nav button {
+        font-size: 13px;
+    }
+    header div {
+        gap: 12px;
+        font-size: 12px;
+    }
+    .controls {
+        font-size: 13px;
+        gap: 10px;
+    }
+    #rates {
+        gap: 10px;
+    }
+    .landmarks {
+        padding-inline: 6px;
+    }
+    #beats {
+        justify-content: space-between;
+        width: 100%;
+        gap: 7px;
+        flex-wrap: wrap;
+    }
+    #variants {
+        gap: 12px;
+    }
+    article a {
+        font-size: 12px;
+    }
+    article b {
+        margin-right: 6px;
+    }
+}
+@media (max-width: 580px) {
+    #variants {
+        grid-template-columns: 1fr;
+    }
+    #views {
+        gap: 5px;
+    }
+    nav button {
+        font-size: 12px;
+    }
+    .controls {
+        flex-wrap: wrap;
+    }
+    #scrub {
+        flex-basis: 100%;
+        order: -1;
+    }
+    #rates {
+        margin-left: auto;
+    }
+    #beats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+    }
+    header div a:last-child {
+        display: none;
+    }
+}

@@ -24,7 +24,8 @@ import {
     scenarioSnapshot,
     playerMaxHealth,
 } from './content/GameScenario';
-import { GAME_STATE_VERSION, type GameState } from './state/GameState';
+import { GAME_STATE_VERSION, type DefeatLoot, type GameState, type PendingSuitPlay } from './state/GameState';
+import { pendingSuitDecision } from './state/SuitPlayCheckpoint';
 import { validateGameState } from './state/SaveValidation';
 import type { ExpeditionMap } from './content/ExpeditionMap';
 import type { ExtractionMapProgress } from './state/GameState';
@@ -89,10 +90,12 @@ export class SurvivalGame {
     rewards: Rewards | null = null;
     settlement: Settlement | null = null;
     failureReason = '';
+    defeatLoot?: DefeatLoot;
     revision = 0;
     run = 0;
     returnElapsed = 0;
     private nextId = 0;
+    private pendingSuitPlay?: PendingSuitPlay;
     readonly random: Random;
     readonly content: GameContent;
     private chapter: GameScenario;
@@ -179,9 +182,11 @@ export class SurvivalGame {
                 synthesisBoostedRecipes: this.synthesisBoostedRecipes,
                 synthesisMaterialBoostedRecipes: this.synthesisMaterialBoostedRecipes,
                 battle: this.battle,
+                ...(this.canCancelSuitPlay ? { pendingSuitPlay: this.pendingSuitPlay } : {}),
                 rewards: this.rewards,
                 settlement: this.settlement,
                 failureReason: this.failureReason,
+                ...(this.defeatLoot ? { defeatLoot: this.defeatLoot } : {}),
                 revision: this.revision,
                 run: this.run,
                 returnElapsed: this.returnElapsed,
@@ -229,10 +234,12 @@ export class SurvivalGame {
         this.synthesisBoostedRecipes = [];
         this.synthesisMaterialBoostedRecipes = [];
         this.battle = null;
+        this.pendingSuitPlay = undefined;
         this.combatRules.clearCombatEvents();
         this.rewards = null;
         this.settlement = null;
         this.failureReason = '';
+        this.defeatLoot = undefined;
         this.returnElapsed = 0;
         this.run++;
         this.synthesis.close();
@@ -279,6 +286,7 @@ export class SurvivalGame {
     retry(): ActionResult {
         if (this.phase !== 'failure') return this.feedback.result(false, say('missingFailure'));
         if (this.health === 0) this.health = this.scenario.initialHealth;
+        this.defeatLoot = undefined;
         this.phase = 'shelter';
         return this.feedback.result(true, say('returned'));
     }
@@ -324,8 +332,29 @@ export class SurvivalGame {
     switchRoomReward(): ActionResult {
         return this.rewardRules.switchRoomReward();
     }
+    wager(): ActionResult {
+        return this.combatRules.wager();
+    }
     resolveCombatChoice(id: string | null): ActionResult {
-        return this.combatRules.resolveChoice(id);
+        const result = this.combatRules.resolveChoice(id);
+        if (result.ok && !this.canCancelSuitPlay) this.pendingSuitPlay = undefined;
+        return result;
+    }
+    get canCancelSuitPlay(): boolean {
+        return this.phase === 'battle' && !!this.pendingSuitPlay &&
+            pendingSuitDecision(this.battle, this.pendingSuitPlay.cardId);
+    }
+    cancelSuitPlay(): ActionResult {
+        const before = this.pendingSuitPlay;
+        if (!before || !this.canCancelSuitPlay) return this.feedback.result(false, '');
+        this.pendingSuitPlay = undefined;
+        this.battle = before.battle;
+        this.health = before.health;
+        this.random.state = before.randomState;
+        this.nextId = before.nextId;
+        this.combatRules.clearCombatEvents();
+        // Publish the restored state as a new revision so rendering and autosave both observe it.
+        return this.feedback.result(true, '');
     }
     suitPreview(card: Readonly<CombatCard>, target?: number | null) {
         return this.combatRules.suitPreview(card, target);
@@ -348,7 +377,17 @@ export class SurvivalGame {
         return this.combatRules.lastCombatEvents;
     }
     play(id: string, target?: number): ActionResult {
-        return this.combatRules.play(id, target);
+        const battle = this.battle;
+        // A choice can follow payment, a hit, a reshuffle or a copied effect. Keep the original
+        // combat state until the last answer; never reconstruct it by reversing individual effects.
+        const before = this.phase === 'battle' && battle?.suit && !battle.suit.choice &&
+            !battle.cardChoice && battle.pendingEnemy === undefined
+            ? { cardId: id, battle: JSON.parse(JSON.stringify(battle)) as Battle,
+                health: this.health, randomState: this.random.state, nextId: this.nextId }
+            : undefined;
+        const result = this.combatRules.play(id, target);
+        if (result.ok) this.pendingSuitPlay = before && pendingSuitDecision(this.battle, id) ? before : undefined;
+        return result;
     }
     endTurn(slot?: number, turn?: number): ActionResult {
         return this.combatRules.endTurn(slot, turn);
@@ -417,8 +456,22 @@ export class SurvivalGame {
         if (!kind) return this.feedback.result(false, say('chooseSale'));
         return this.shelterRules.redeemSupplies(kind);
     }
+    private defeatReceipt(): DefeatLoot {
+        const slots = this.supplySlots;
+        const entries = (zone: OwnedCard['zone']) => slots[zone]
+            .filter((c): c is OwnedCard => !!c)
+            .map(({kind, packedWeight}) => ({kind, packedWeight}));
+        const map = this.extractionMap;
+        const at = map?.map.nodes.find((n) => n.id === map.currentNodeId);
+        return {
+            kept: entries(SAFE_BOX_ZONE),
+            lost: entries('base'),
+            ...(map && at ? { location: { stage: map.stage, x: at.x, y: at.y } } : {}),
+        };
+    }
     private fail(reason: string): void {
         const defeated = this.health === 0;
+        const receipt = defeated && isSuitScenario(this.scenario) ? this.defeatReceipt() : undefined;
         const secured = this.cards.filter(card =>
             card.zone === SAFE_BOX_ZONE && this.content.cards[card.kind].role === 'supply');
         this.shelterRules.storeSupplyCards(secured);
@@ -441,6 +494,7 @@ export class SurvivalGame {
         this.relicShopSales = relicShopSales;
         this.storedRelics = storedRelics;
         this.phase = 'failure';
+        this.defeatLoot = receipt;
         if (defeated) this.health = 0;
         this.failureReason = secured.length
             ? reason + say('protected', secured.length) : reason;

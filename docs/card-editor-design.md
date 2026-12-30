@@ -1,15 +1,65 @@
 # The end 内容工坊设计与接入
 
+## 卡牌悬停说明 · 2026-12-30
+
+用户已选 A，游戏与工坊已接入。「动效与交互 → 手牌与悬停 → 悬停说明」可调标题、正文、状态与分类字号、正文行距、内边距、框宽、间隔、数量和停留时间。「界面主题 → 组件色板 → 悬停说明」调整文字、底色、细边和阴影。魔术师演示当令和重复生效，战士演示武器及其衍生牌。按当前草稿取卡和文案，调参时保留说明预览。
+
+两页共用 `assets/game/presentation/cards/CardTooltipLayout.ts`，取值来自 `motion.cards` 与 `theme.layers.CardHoverTooltip`。旧草稿由 `tools/card-editor/auto-links.mjs` 补齐新字段并迁移旧色值，保留自定义字号、宽度与间隔。预览代码见 `tools/card-editor/visuals.js`。保存回读与两职业差异由 `tools/qa/workshop-world.cjs` 验证。
+
+## 筹码逐枚直落 · 2026-12-30
+
+已接入「动效与交互 → 状态变化」。预览单枚、双枚、八枚和慢放，使用原生图集和 `StatusMotion.ts` 的轨迹与数字曲线。`assets/config/presentation/motion.json` 的 `status` 组提供落差、时长、间隔、倾角、落稳时长、按压距离、数字回弹和数字减速八个参数。`chipCountEase` 只影响数字，筹码间隔由 `chipGap` 独立控制，必须短于单枚下落时长。旧草稿只补缺项。`tools/qa/workshop-world.cjs` 检查实际预览和参数保存回读。
+
 2026-12-26 · 用户已确认游戏和工坊的范围。本地 Pink/Cocos 工程已接入，具体界面交互和数值需要使用反馈。归档于 `viking://~/resources/projects/the-end/designs/card-editor.md`。
 
-## 全部怪物与双怪结算 · 2026-12-27
+## 魔术师选人图 · 2026-12-30
 
-**用户确认，已接入。** 工坊的怪物、遭遇、全部配置、文案与试玩使用同一套 v2 数据。旧战斗的规则和能力值由 `previous-encounters.json` 只读保留，不进入新遭遇池。此次同步后按用户要求不运行测试。单机试打仍依赖与当前代码配套的 Web Desktop 导出。
+**已接入，造型待审。** 「角色与探索 → 魔术师」和「资源 → 营地」通过 `tools/card-editor/faces.js` 的 `magicianPortrait` 读取同一份 `camp-presentation.magician.figure` 和 `background`。从「选人图片」进入配置，背景可留空。战士继续使用自己的 `actorId`。工坊缩略图便于核对素材搭配，画幅裁切和脚下阴影以 [Cocos 实机](designs/art-validation.md#magician-b25-live)为准。更换原生引用后执行 `node tools/author-gate-camp.cjs camp-class`，同路径替换且保留原有 .meta 时直接重新导出。回归入口为 `tools/qa/workshop-world.cjs` 和 `tools/qa/professions-web.cjs`。
 
-- 「怪物」编辑每种怪物的三轮或四轮基础行动、名称、每段伤害、段数、能力说明及机制值。可选减伤的触发招式保持单段，减伤值为 0–2。值为 0 时关闭。白卒间隔为 3 的倍数。首领按自身行动计时，阶段长度在「遭遇」设置。
-- 「行动试算」与游戏共用 `assets/game/core/content/EncounterPatterns.ts`。试算可改起始轮、假设损血、破甲与否、层级和同伴状态。它给出各段基础伤害、护甲、自损、易伤与可选减伤，不读取真实手牌，不写入草稿。
+## 魔术师牌面与机制说明 · 2026-12-29
+
+**用户确认，已接入。** 74 种专属牌与两种共用战斗牌均由 `assets/config/gameplay/four-suit-cards.json` 的 `text` 和 `upText` 驱动。数值引用通过 `SuitCards.ts` 解析，战斗手牌显示实际预览。原生端和工坊共用 `SuitFace.ts` 的断行、居中、字号和词条逻辑。末行金色「消耗」跟随 `exhaust`，与正文一起居中。悬停只解释机制，无词条时不弹窗。战士的模板独立。
+
+「文案 → 魔术师卡牌机制」可修改当令、易伤、骰子前进、筹码、押注和弹窗提示。选花色弹窗与牌面共用前进说明，四种花色已亮时提示满轮和新一轮选色。01、59 的 `chips` 只决定获得数量。普通押注移到血条下的筹码图标，53 和 60 改为强化下一次开奖。11 的兑现参数和 54 的额外抽牌参数也已移除。旧工坊草稿的失效参数及对应说明由 `tools/card-editor/auto-links.mjs` 处理，保留作者编辑过的费用、名称及仍生效的数值。
+
+**2026-12-29 · 主动押注，已确认并接入。** 「角色与探索 → 魔术师 → 主动押注」分别编辑单色和双色倍率。普通押注由 `assets/config/gameplay/suit-expedition.json` 的 `wagerSingleOdds` 和 `wagerDualOdds` 驱动，默认 4 倍和 2 倍。01「小注突袭」和 59「下注」只编辑伤害或格挡及获得筹码。01 不再有押中抽牌。53、60 的「返还加成（%）」读取 `returnBonusPercent`，普通和升级版可分别编辑。加成对单押、双押和跟押后的整单生效。旧草稿导入后去掉原来的 `odds` 及入局、改押和手动补掷提示。10、39 可先打后押。39 抽牌并立即给格挡，下一次开奖未中就自动补掷。67 和 69 打出后直接生效。实战选择、取消和跟押见 `SuitConsole.ts`、`BattleVitals.ts`、`SuitWagers.ts`。
+
+**2026-12-29 · 押注与前进选牌。** 「美术资源 → 战斗界面」用普通手牌模板展示 B「翻卷纸片」，隐藏能量与帘布，黑桃演示选中效果。原手牌收拢比例、叠放间距、收拢时间、扇开时间、间隔、恢复时间、悬停与选中抬起均使用 `battle-hud.magician` 中的 picker 参数。花色牌和普通手牌共用扇形配置。切片只读，旧草稿补齐默认参数。点一张或两张后按「押注」提交，前进只点一张。文案在「魔术师卡牌机制」中维护。
+
+**手牌染色与目标选择 · 2026-12-30。** 已接入。战斗界面通过 `battle-hud.magician.choiceMuted` 和 `choiceGap` 编辑不可选手牌的不透明度与提示间距。「动效 → 手牌染色」读写 `motion.dye` 的八个参数，预览四种墨色及红桃慢放。「主题 → 组件色板 → 手牌染色」读写 `theme.layers.CardDye`。方片已选 B 暖橙，红桃沿用绯红。前进与染色共用 `texts.groups.SuitCombat.cancelCardPlay`，存档中的临时出牌记录由引擎维护。工坊与游戏共用 `CardDyeMotion.ts` 和 `DyePaper.ts`，旧草稿保留已调的色值和时序，新组从当前项目补全。详见[染色反馈及复核](designs/ui/dye-effects/README.md)。
+
+**2026-12-29 · 逐牌描述字号，已接入。** 卡牌库的编号牌在「数值」和「规则说明」均可选普通版与升级版字号。普通版的「自动」使用现有模板，升级版默认跟随普通版，也可另选。编号牌的 `ruleFontSize`、`upRuleFontSize` 是可选外观字段，不计入牌效参数和存档指纹。普通卡和物资卡在「基本属性」里选「描述字号」，保存时由 `appearance.cjs` 分离到 `classic-card-art.json`。还原自动会移除对应覆盖，未改动的牌沿用原值。
+
+魔术师卡牌库主预览与实战手牌共用 `SuitFace.ts` 的 174 × 258 排版，卡面下显示实际采用的字号。首行、后文和金色「消耗」使用同一字号。选择范围为 8 到 15.5 号，间隔半号。放不下时优先使用空行断句，再将整段等比收小。未单独设置时，`theme.card.suitHandSize` 与 `suitHandStep` 保持之前的默认行为。放大、选中、实战数值和窗口比例会改变最终屏幕显示。编辑入口见 `tools/card-editor/four-suit.js`、`cards.js`、`forms.js`、`faces.js` 和 `inspector.js`。
+
+编辑和检查入口为 `tools/card-editor/four-suit.js`、`faces.js`、`cards.js`、`wording.js` 和 `tests/suit-card-drafts.test.cjs`。可在[卡面对照页](../output/playwright/magician-card-copy-20261229/cards/index.html)查阅普通及升级效果。
+
+## 赌单撕开 · 2026-12-29
+
+**The end · 03 已接入。** 在「动效与交互 → 状态变化 → 赌单撕开」预览象牙牌沿斜口撕开。时长、单侧分离距离与下落距离来自 `assets/config/presentation/motion.json` 的 `status.tearDuration`、`status.tearDrift`、`status.tearDrop`。工坊及原生端共用 `assets/game/presentation/effects/StatusMotion.ts` 和魔术师图集。编辑校验及旧稿兼容见 `tools/card-editor/authoring.cjs`、`review.js`，预览和回读检查见 `status-preview.js`、`tools/qa/workshop-world.cjs`。
+
+## 魔术师战斗骰 · 2026-12-29
+
+**The end · 浅金战斗骰已接入。** 资源 → 战斗界面使用实际图集。可调整与结束回合间距、骰体尺寸、横向展开尺寸、拖动与归位、折叠时长、原地抛起高度和时长、四花首次渐亮与呼吸节奏。数据见 `assets/config/presentation/battle-hud.json`。图集规格和状态顺序只读，编辑和校验共用 `tools/card-editor/vitals-fields.mjs`，旧稿兼容见 `tools/card-editor/review.js`，保存回读见 `tools/qa/workshop-world.cjs`。2026-12-29 加入展开补光档位，0 原色、1 微亮、2 中亮。旧草稿保留原有可调参数，并迁移只读图集列数。卡牌预览和新建选花使用与起始遗物相同的图块，分隔细线和前置刻印独立叠加。
+
+**2026-12-29 · 四花齐亮 01 柔亮。** 战斗界面预览增加整骰发光图集，四花齐亮时显示合拢和当前补光档位的四面帧。`fullGlowResource` 与 `fullGlowCell` 是只读导入规格。渐亮时长、呼吸和峰值沿用现有参数。卡牌库《封盘》及其升级版沿用 36 号记录，由同一 `four-suit-cards.json` 条目生成。
+
+## 搜刮战斗牌概率 · 2026-12-29
+
+**用户确认，已接入。** 正式地图的古石匣和未知地点共用 `assets/config/gameplay/rewards.json` 的 `fieldBattlePercent`，初始值为 0。工坊「牌组与奖励 → 掉落规则 → 搜刮物资点与战斗卡」可设 0 到 100 的整数百分比。`assets/game/core/systems/ExplorationRules.ts` 按节点判定一次，命中后才生成该地点配置的战斗牌候选。未知地点保留 3 张候选，古石匣沿用 0 张。若要开启古石匣的战斗牌，也需调高该地点的候选张数。概率为 0 或 100，或者候选数量为 0 时，不额外抽取概率随机数。
+
+两职业、各风险区使用同一规则。保留物资点和物资卡、已生成的奖励、遗物宝箱、战斗胜利选牌及战后保底。字段与编辑入口见 `tools/card-editor/authoring.cjs`、`rewards.js`、`review.js`。校验与回归见 `tools/check-content.cjs`、`tests/four-suit-relic-chest.test.cjs`、`tests/workshop.test.cjs` 和 `tools/qa/workshop-world.cjs`。
+
+## 全部怪物与双怪结算 · 2026-12-28
+
+**用户确认，已接入。** 游戏与工坊共用新版怪物行动、遭遇编组和数值。正式 Web Desktop 运行用项目当前配置，工坊试玩加载当次草稿。旧战斗机制由只读的 `previous-encounters.json` 保留。
+
+- 「怪物 → 基础招式」编辑基础招式名称、每段伤害、段数，「机制参数」编辑护甲、自损、成长及条件攻击数值。当前行动组和分支见「行动试算」。可选减伤招式保持单段，减伤值 0–2，选择 0 关闭。白卒间隔为 3 的倍数，首领阶段长度在「遭遇」设置。
+- 「行动试算」与游戏共享行动顺序、出招分支、意图文字及分段伤害。可指定起始轮、假设已损血、破甲和层级。随机怪可输入出招种子，缺齿兽可预览磨牙受伤后的补咬。双怪并排显示两只的出招、分段和合计，指定一侧退场可看到另一只接下来的行动。所有试算参数只作用于预览。
+- 长廊狱主的「落闸剩余甲」只影响试算。留空使用满甲，数值限制在 0 至本次升闸时获得的护甲之间。试算和游戏意图都显示本次余甲、满甲及基础碎石伤害。落闸的主击和碎石分段结算，破甲后只保留主击。「碎石伤害上限」沿用 `suit-traits.traits.b01.rock`。导入时 `auto-links.mjs` 只替换旧版默认落闸描述，保留自定义描述。
 - 「遭遇 → 双怪组合」按有序成员编号查询 `suit-enemies.formations`。每组独立持有两份生命和攻击顺序，一份整场物资及奖励候选数。加权重复行共用一份数据，重排不改变成员数值。新增编组以单怪生命、循环、合计物资和较大的候选数初始化，可继续编辑。删除最后一个同名组合时收起相应设置。第二层起的生命加成为固定一次，成员分别取整。
 - 相关代码为 `tools/card-editor/current-world.js`、`monster-patterns.js`、`encounter-data.mjs`、`inspector.js`、`project-validation.cjs`、`shared.cjs`、`registry.cjs` 和 `tools/card-editor-server.cjs`。旧版导入只合入能匹配的通用字段和行动修改，原有封格、加费和手牌限制参数不套用到新能力。恢复旧会话会另存旧内容，再按新版数据迁移。
+- 文案页共用 `texts.groups.EnemyIntent` 下的出招、条件和伤害段说明。旧导出导入时补齐缺少的意图字段，并更新可识别的旧默认怪物说明，自定义描述继续使用。现行出招见 [怪物出招与意图](designs/monster-action-patterns.md)。
 
 ## 营火文案与旧草稿 · 2026-12-27
 

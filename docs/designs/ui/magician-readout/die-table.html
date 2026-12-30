@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>THE END　/　四面骰</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#080e18;color:#e8dfce}
+body{min-height:100dvh;display:grid;place-items:center;font:16px Georgia,"Noto Serif SC","SimSun",serif}
+main{width:min(98vw,1440px,calc((100dvh - 149px)*1.6));min-width:min(750px,100vw)}
+header,footer,nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:10px 4px}
+h1{font:normal 18px Georgia,"SimSun",serif;letter-spacing:.09em;margin:0}
+header small{color:#bcaf93;font-size:14px}
+button{font:inherit;background:none;border:0;color:#a2b3c7;cursor:pointer;padding:7px 3px;border-bottom:1px solid transparent}
+button:focus-visible{outline:1px solid #e9c18c}
+button[aria-pressed=true],button:hover{color:#ffdda5;border-bottom-color:#d6af77}
+button:disabled{pointer-events:none;opacity:.55}
+#cast{color:#ffdc9d;border:1px solid #ad8c53;padding:8px 24px;border-radius:2px;background:#30251c}
+#stage{position:relative;width:100%;aspect-ratio:1.6;overflow:hidden;isolation:isolate;user-select:none;touch-action:none;background:#0e1828}
+#back,#veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#veil{background:radial-gradient(ellipse at 50% 48%,#071326dc,#061124ac 48%,#050b15ba 100%)}
+#shadow{position:absolute;width:20%;height:5%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#01040bca,#02061066 43%,transparent 71%);pointer-events:none}
+#die{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);cursor:grab;touch-action:none;filter:drop-shadow(0px 5px 6px #07081383)}
+#die:active{cursor:grabbing}
+#stage.inspect #stamp{display:none}#stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#0a0a0c;width:7.3%;filter:drop-shadow(0 0 1px #fff3c1);pointer-events:none}
+#faces{display:flex;position:absolute;top:68%;left:50%;transform:translateX(-50%);gap:clamp(9px,1.4vw,24px);align-items:center}
+#faces button{border:0;padding:0;width:clamp(24px,2.8vw,42px);filter:drop-shadow(0px 1px 2px #010712);line-height:0}
+#faces svg{width:84%;height:auto}
+#faces button:hover{filter:drop-shadow(0 0 6px #ebc4878c)}
+#stage[data-mode="hud"] #die{filter:drop-shadow(0px 2px 2px #000b);cursor:zoom-in}
+#help{display:block;color:#a4b0c2;text-align:center;font:13px "Microsoft YaHei",sans-serif;line-height:1.8;margin-bottom:5px}
+#failure{position:absolute;inset:0;display:grid;place-content:center;background:#101521c9} [hidden]{display:none!important}
+@media(max-width:920px),(max-height:620px){header,footer,nav{gap:9px;font-size:13px}h1{font-size:15px}header,footer{padding:5px}header small{display:none}#cast{padding:5px 12px}#help{font-size:11px}}
+@media(max-height:530px) and (orientation:landscape){main{min-width:0;width:min(100vw,calc((100dvh - 88px)*1.6))}header h1,#help{display:none}footer{flex-wrap:nowrap;gap:6px}footer,nav{font-size:12px;gap:6px}}
+body.record main{width:1440px;min-width:1440px}body.record header,body.record footer,body.record #help{display:none}
+body.field #hud,body.field #look,body.field #faces,body.field #veil,body.field #shadow{display:none}
+body.field #game{position:absolute;inset:0;width:100%;height:100%;border:0}
+body.field #die{pointer-events:none;filter:drop-shadow(0 3px 2px #020510ba)}
+#gesture{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;cursor:grab;touch-action:none;clip-path:inset(27.8% round 14%)}
+#gesture:active{cursor:grabbing}
+#stage[data-mode="net"] #gesture{clip-path:polygon(43% 8%,57% 8%,90% 72%,10% 72%);cursor:zoom-out}
+#stage[data-mode="throw"] #gesture{pointer-events:none}
+body.field.running #back,body.field.running #cuts,body.field.running #again,body.field.running #cast{display:none}
+body.field.running:not(.record) main{min-width:0;width:min(100vw,calc((100dvh - 64px)*1.6))}
+body.field.running footer,body.field.running #help{display:none}
+</style></head>
+<body>
+<main>
+<header><h1>THE END　 /　四面骰</h1><nav id="materials" data-initial="{{INITIAL}}">{{MATERIALS}}</nav>
+<nav><button id="hud">战斗</button><button id="look">观察</button><button id="all" hidden aria-pressed="false">试亮四面</button><button id="net">展开四面</button></nav></header>
+<div id="stage"><img id="back" draggable="false" alt=""><iframe id="game" title="战斗试配" hidden></iframe><div id="veil"></div><div id="shadow"></div>
+<canvas id="die" width="520" height="520" tabindex="0" aria-label="拖动旋转，双击展开或合拢四面骰"></canvas>
+<div id="faces"></div><div id="stamp"></div><div id="failure" hidden></div></div>
+<footer><nav id="cuts"><button data-id="0">01　轻掷</button><button data-id="1">02　弹滚</button><button data-id="2">03　长摇</button></nav>
+<nav><button id="reset">复位</button><button id="again">重播</button><button id="cast">摇骰</button></nav></footer>
+<small id="help">拖动骰子查看　·　双击展开或合拢　·　点花色看单面　·　空格摇骰　·　Esc 返回战斗</small>
+</main>
+<script>
+const battleFrames={{BATTLE}};
+const breath={{BREATH}};
+const layout={{LAYOUT}};
+if(['#record','#full'].includes(location.hash))document.body.classList.add('record');
+</script><script>{{SCRIPTS}}</script>
+</body></html>

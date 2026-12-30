@@ -74,8 +74,8 @@
         "name": "魔术师",
         "subtitle": "THE MAGICIAN",
         "intro": "纸牌掠过指尖，\n现实也跟着换了花色。",
-        "relicSummary": "每回合掷骰定花色。\n同花色的牌可触发当令效果。",
-        "figure": "magician-stand-in.png",
-        "background": null
+        "relicSummary": "每回合掷骰定花色。\n与骰面同色的牌会当令。",
+        "figure": "魔术师-藏筹.png",
+        "background": "散局后的牌室.png"
     }
 }

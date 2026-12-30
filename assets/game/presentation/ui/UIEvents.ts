@@ -12,6 +12,7 @@ export interface ButtonActionEvent {
 export interface CardDrop {
     id: string;
     point: Vec2;
+    freeDrag?: { start: Vec2; top: number };
     accept: () => void;
 }
 export interface CardAim {

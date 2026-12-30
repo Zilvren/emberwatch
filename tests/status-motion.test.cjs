@@ -11,6 +11,127 @@ const { arrangeStatuses, statusPose, statusShift, statusExit } = code(
     'presentation/effects/StatusMotion'
 );
 const { status: timing, vitals } = require('../assets/config/presentation/motion.json');
+test('chip income falls vertically across the meter and settles to the printed stack', () => {
+    const {chipGainPose,chipDuration,queueChips}=code('presentation/effects/StatusMotion');
+    const {magician,vitals:layout}=require('../assets/config/presentation/battle-hud.json');
+    const at=(age,count=2,first=false)=>chipGainPose(age,queueChips(undefined,0,count,count,first,timing),timing);
+    assert.equal(at(-1),undefined);
+    assert.equal(at(.1,0),undefined);
+    assert.equal(at(Infinity),undefined);
+    const start=at(.001,1,true);
+    assert(start.drops[0].y>layout.statusOffset);
+    assert(start.opacity<255);
+    const landing=at(timing.chipFall,1);
+    assert.equal(landing.drops[0].y,3.88);
+    const time=timing.chipGap+.05;
+    assert.equal(at(time,1).drops.length,1);
+    assert.equal(at(time,2).drops.length,2);
+    assert.equal(at(time,40).drops.length,2);
+    assert(at(time).drops[0].y < at(time).drops[1].y);
+    assert.equal(at(time).drops[0].x,at(time).drops[1].x);
+    const centers=Array.from({length:21},(_,i)=>at(timing.chipFall*(i+1)/21,1).drops[0]);
+    for(let i=1;i<centers.length;i++){
+        assert.equal(centers[i].x,centers[0].x);
+        assert(centers[i].y<centers[i-1].y);
+        assert(centers[i].opacity>0);
+    }
+    const press=at(timing.chipFall+.04,1);
+    assert(press.scaleY<1&&press.digit>1);
+    assert.equal(at(chipDuration(2,timing)),undefined);
+    assert(chipDuration(8,timing)>chipDuration(2,timing));
+    assert(magician.badges.includes('chips'));
+});
+
+test('a chip receipt follows the amount across row changes and never replays on a restored hand',()=>{
+    const {queueChips}=code('presentation/effects/StatusMotion');
+    const chips={icon:'chips',amount:8};
+    const rows=arrangeStatuses([], [chips], -50,48,1,timing);
+    const gain=queueChips(undefined,1,2,8,false,timing);
+    rows[0].income=gain;
+    const moved=arrangeStatuses(rows,[{icon:'weak',amount:1},chips],-50,48,1.1,timing,
+        false,[{x:-50,y:-20},{x:-50,y:-56}]);
+    assert.equal(moved[1].at,1);
+    assert.equal(moved[1].income,gain);
+    assert.equal(moved[0].income,undefined);
+    assert.equal(arrangeStatuses(moved,[chips],-50,48,1.2,timing,true)[0].income,undefined);
+    assert.equal(arrangeStatuses(moved,[{...chips,amount:0}],-50,48,1.2,timing)[0].income,undefined);
+});
+
+test('one fall per earned chip, with a separate decelerating value ending on the last impact',()=>{
+    const {queueChips,chipGainPose,chipReadout,chipDuration}=code('presentation/effects/StatusMotion');
+    const gain=queueChips(undefined,0,8,14,false,timing);
+    const times=[];
+    let shown=6;
+    for(let ms=0;ms<=Math.ceil(gain.lastLanding*1000);ms++){
+        const seconds=ms/1000,next=chipReadout(gain,seconds,timing);
+        if(next!==shown){assert.equal(next,shown+1);times.push(ms);shown=next;}
+        const fast=chipGainPose(seconds,gain,timing);
+        const linear=chipGainPose(seconds,gain,{...timing,chipCountEase:0});
+        assert.deepEqual(fast,linear);
+    }
+    assert.equal(times.length,8);
+    assert.equal(chipReadout(gain,gain.lastLanding,timing),14);
+    const gaps=times.map((t,i)=>t-(times[i-1]??0));
+    assert(gaps.every((n,i)=>!i||n>=gaps[i-1]-1));
+    assert(gaps[0]<gaps.at(-1));
+    for(let i=0;i<8;i++){
+        const p=chipGainPose(i*timing.chipGap+.008,gain,timing);
+        assert(p.drops.some(d=>d.y>timing.chipHeight));
+    }
+    assert.equal(chipGainPose(chipDuration(8,timing)+.001,gain,timing),undefined);
+    const large=queueChips(undefined,0,50000,50006,false,timing);
+    assert(large.batches.length===1&&large.lastLanding>gain.lastLanding);
+    assert(chipGainPose(2000,large,timing).drops.length<6);
+});
+
+test('successive receipts keep flights in progress and carry forward only the remaining count',()=>{
+    const {queueChips,chipGainPose,chipReadout}=code('presentation/effects/StatusMotion');
+    const a=queueChips(undefined,1,8,14,false,timing);
+    const b=queueChips(a,1.3,2,16,false,timing);
+    assert.equal(chipReadout(a,1.3,timing),chipReadout(b,1.3,timing));
+    assert.deepEqual(chipGainPose(1.3,a,timing),chipGainPose(1.3,b,timing));
+    assert.equal(a.batches[0].count,8);
+    assert.equal(b.batches[0].count,10);
+    assert(Math.abs(b.lastLanding-a.lastLanding-2*timing.chipGap)<1e-9);
+    const c=queueChips(b,b.lastLanding-.04,1,17,false,timing);
+    assert.equal(c.batches.length,2);
+    assert.equal(chipReadout(c,c.lastLanding,timing),17);
+});
+
+test('the status readout ignores wagers and refunds but keeps independent same-turn income',()=>{
+    const {earnedChips}=code('presentation/ui/BattleVitalModel');
+    const meter=(amount,ticketId,settlement)=>({effects:amount===undefined?[]:[{icon:'chips',amount}],ticketId,settlement});
+    assert.equal(earnedChips(undefined,meter(6)),0);
+    assert.equal(earnedChips(meter(),meter(1)),1);
+    assert.equal(earnedChips(meter(6),meter(8)),2);
+    assert.equal(earnedChips(meter(8),meter(8)),0);
+    assert.equal(earnedChips(meter(8),meter(0,9)),0);
+    assert.equal(earnedChips(meter(0,9),meter(16,undefined,{id:9,returned:16})),0);
+    assert.equal(earnedChips(meter(0,9),meter(8,undefined,{id:9,returned:8})),0);
+    assert.equal(earnedChips(meter(0,9),meter(12,undefined,{id:9,returned:8})),4);
+    assert.equal(earnedChips(meter(10),meter(12,undefined,{id:9,returned:8})),2);
+});
+test('all single and paired stakes have distinct halves, and only the number fades before the split',()=>{
+    const {tornTicketFrames,wagerTearPose}=code('presentation/effects/StatusMotion');
+    const {badges}=require('../assets/config/presentation/battle-hud.json').magician;
+    const frames=new Set();
+    for(const [index,key] of badges.entries()){
+        if(key==='chips')continue;
+        for(const id of tornTicketFrames(index,badges)){
+            assert(id>=24+badges.length && id<24+badges.length*3-2);
+            frames.add(id);
+        }
+    }
+    assert.equal(frames.size,20);
+    const start=wagerTearPose(0,timing), tear=wagerTearPose(timing.tearDuration*.5,timing);
+    assert.equal(start.whole.alpha,1);
+    assert.equal(start.digit.alpha,1);
+    assert.equal(tear.whole,undefined);
+    assert.equal(tear.digit.alpha,0);
+    assert(tear.top.x<0 && tear.bottom.x>0 && tear.top.y>tear.bottom.y);
+    const end=wagerTearPose(timing.tearDuration,timing);
+    assert.equal(end.top.alpha+end.bottom.alpha,0);
+});
 const shield = (amount) => ({ icon: 'vulnerable', amount });
 const sword = { icon: 'weak', amount: 1 };
 const place = (rows, effects, now, snap = false) =>

@@ -6,7 +6,7 @@
     "creator": {
         "version": "unknow"
     },
-    "displayName": "the end",
+    "displayName": "Loop Maze",
     "scripts": {
         "format": "prettier --write \"assets/**/*.ts\"",
         "format:check": "prettier --check \"assets/**/*.ts\"",

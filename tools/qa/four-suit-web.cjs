@@ -1,4 +1,5 @@
 'use strict';
+const openRewardOffer = require('./reward-offer.cjs');
 const plateau = require('./campfire-route.cjs');
 // Observe the native Web Desktop game. The pilot reads diagnostic snapshots but acts only through real controls.
 const assert = require('node:assert/strict');
@@ -7,10 +8,12 @@ const path = require('node:path');
 const { once } = require('node:events');
 const { chromium } = require('playwright');
 const { servePreview } = require('../serve-preview.cjs');
+const { useHandCard } = require('./hand-gesture.cjs');
 const { decide } = require('../balance/four-suit.cjs');
 const loader = require('../load-ts.cjs').createGameLoader();
 const root = path.resolve(__dirname, '../..');
 const { SurvivalGame } = loader(path.join(root, 'assets/game/core/SurvivalGame.ts'));
+const { SUITS } = loader(path.join(root, 'assets/game/core/content/CardTypes.ts'));
 const directory = path.join(root, 'build/web-desktop');
 const evidence = process.env.PLAYWRIGHT_EVIDENCE_DIR;
 const output = evidence ? path.resolve(root, evidence, 'four-suit') :
@@ -93,6 +96,7 @@ async function verify(page, url) {
     };
     const take = async (name) => {
         for (let n = 0; n < 2 && (await state()).rewards; n++) {
+            await openRewardOffer(page, click);
             const st = await state();
             await click('reward-select-0');
             const info = await ui();
@@ -134,12 +138,36 @@ async function verify(page, url) {
         }, id);
         assert.ok(face.centered);
         report.inputs.push('card:' + id);
-        await page.mouse.click(face.x, face.y - 20);
+        await useHandCard(page, id, face.x, face.y - 20);
         await ready();
         if ((await ui()).selectedCard) await click(slot === 1 ? 'enemy-target-1' : 'enemy-target');
         await page.mouse.move(4, 4);
     };
     let restoredChoice = false;
+    async function answerChoice(choice,id) {
+        const index=choice.options.findIndex(option=>option.id===id);
+        assert.ok(index>=0,id);
+        if(id==='skip'||id==='cancel')return page.keyboard.press('Escape');
+        if(id.startsWith('colors:')) {
+            const visible=SUITS.filter(suit=>choice.options.some(o=>o.id==='colors:'+suit));
+            for (const suit of id.slice('colors:'.length)) {
+                const slot=visible.indexOf(suit);
+                assert.ok(slot>=0,id);
+                await page.keyboard.press(String(slot+1));
+                assert((await state()).battle.suit.choice,'changing suits should not commit the bet');
+            }
+            return page.keyboard.press('Enter');
+        }
+        const battle=(await state()).battle;
+        const task=battle.suit.stack.at(-1);
+        let slot=index;
+        if(task?.step==='move'||(task?.step==='dye'&&!task.color))
+            slot=SUITS.filter(s=>choice.options.some(o=>o.id===s)).indexOf(id);
+        else if(task?.step==='retain'||task?.step==='dye')
+            slot=battle.hand.findIndex(card=>card.id===id);
+        assert.ok(slot>=0 && slot<10,id);
+        await page.keyboard.press(String((slot+1)%10));
+    }
     async function winFight() {
         for (let count = 0; count < 100; count++) {
             await ready();
@@ -154,15 +182,7 @@ async function verify(page, url) {
                     restoredChoice = true;
                 }
                 report.inputs.push('answer:' + id);
-                if(current.battle.suit.choice.amount&&id.startsWith('amount:')){
-                    for(const digit of id.slice(7))await page.keyboard.press(digit);
-                    await page.keyboard.press('Enter');
-                }else if(id==='skip'||id==='cancel')await page.keyboard.press('Escape');
-                else {
-                    const index=current.battle.suit.choice.options.findIndex(o=>o.id===id);
-                    assert.ok(index>=0&&index<10);
-                    await page.keyboard.press(String((index+1)%10));
-                }
+                await answerChoice(current.battle.suit.choice,id);
             } else if (name === 'endTurn') await click('end-turn');
             else await play(id, slot);
             await ready();
@@ -269,6 +289,7 @@ async function verify(page, url) {
     for (let round = 0; round < 10 && (await state()).phase === 'battle'; round++) {
         await click('end-turn');
     }
+    if((await state()).phase==='failure')await click('defeat-camp');
     await page.waitForFunction(
         () => __emberUI.snapshot().phase === 'shelter' && !__emberUI.snapshot().busy
     );
@@ -286,17 +307,19 @@ async function verify(page, url) {
         getItem: (k) => values.get(k) ?? null,
         setItem: (k, v) => values.set(k, v),
     });
-    expedition(1, 'careful', 'standard', 'boss', {
+    // Route 2 reaches a real first-floor clear with the current encounters.
+    const clearSeed = 2;
+    expedition(clearSeed, 'careful', 'standard', 'boss', {
         record: (g) => {
             if (g.canDescendDeeper) store.save(g.exportState());
         },
     });
     const body = values.get(store.key);
-    assert.ok(body);
+    assert.ok(body, 'The rule pilot must finish the first floor before testing descent');
     const seedSave = () =>
         page.evaluate(({ key, body }) => localStorage.setItem(key, body), { key: store.key, body });
     await seedSave();
-    await open('seed=1&save=on');
+    await open('seed=' + clearSeed + '&save=on');
     await shot('first-clear');
     const beforeDescent = await state();
     await click('map-descend');
@@ -307,7 +330,7 @@ async function verify(page, url) {
     await reload();
     await shot('second-layer');
     await seedSave();
-    await open('seed=1&save=on');
+    await open('seed=' + clearSeed + '&save=on');
     await click('map-extract-camp');
     assert.equal((await state()).mapClears['ashen-labyrinth'], 1);
     await shot('clear-return');
@@ -345,15 +368,18 @@ async function verify(page, url) {
                 ...card.inspect(),
                 dieFrame: card.hasDieDivider && card.titleDividerNode.activeInHierarchy && die
                     ? [die.rect.x, die.rect.y] : null,
-                tooltipStatus: card.tooltips[0]?.status,
+                tooltipStatus: card.tooltips.find(t => t.title === '染色')?.status,
+                tooltipKinds: card.tooltips.map(t => t.kind),
             };
         },
         id
     );
     const shadeFace = await inspectCard(shade.id);
+    assert.ok(shadeFace.tooltipKinds.length && shadeFace.tooltipKinds.every(kind => kind === 'keyword'));
     assert.equal(shadeFace.conditionState, 'ready');
     assert.equal(shadeFace.readyBorderGlowVisible, true);
     const neutralFrame = (await inspectCard(strike.id)).dieFrame;
+    assert.deepEqual((await inspectCard(strike.id)).tooltipKinds, []);
     assert.ok(neutralFrame);
     for (const card of [strike, defense, steady]) {
         const result = await inspectCard(card.id);
@@ -371,10 +397,10 @@ async function verify(page, url) {
         assert.equal(result.suitMark.current, '♥');
         assert.equal(result.conditionState, 'none');
         assert.equal(result.readyBorderGlowVisible, false);
-        // The docked face now uses the die divider. Dye history belongs in the tooltip.
+        // The new suit is visible on the die divider without a separate status.
         assert.ok(result.dieFrame);
         assert.notDeepEqual(result.dieFrame, neutralFrame);
-        assert.match(result.tooltipStatus, /无色 → ♥ 已染色/);
+        assert.equal(result.tooltipStatus, undefined);
         assert.deepEqual(result.keywords, []);
     }
     const wheelFace = await inspectCard(wheel.id);
@@ -409,30 +435,36 @@ async function verify(page, url) {
         const choice=(await state()).battle.suit.choice;
         assert.ok(choice,id);
         report.inputs.push('answer:'+id);
-        if(choice.amount&&id.startsWith('amount:')){
-            for(const digit of id.slice(7))await page.keyboard.press(digit);
-            await page.keyboard.press('Enter');
-        }else{
-            const index=choice.options.findIndex(o=>o.id===id);
-            assert.ok(index>=0&&index<10,id);
-            await page.keyboard.press(String((index+1)%10));
-        }
+        await answerChoice(choice,id);
         await ready();
     };
     await playKind('59_plus');
-    assert.equal((await state()).battle.suit.pot,10);
-    await shot('v213-wager-amount');await reload();
-    await answer('amount:3');await answer('colors:♠♦');
+    const funded=(await state()).battle;
+    assert.equal(funded.suit.pot,10);
+    assert.equal(funded.suit.choice,undefined);
+    await click('wager');
+    assert.equal((await state()).battle.suit.choice.options.length,11);
+    await page.keyboard.press('Escape');await ready();
+    assert.deepEqual((await state()).battle,funded);
+    await click('wager');
+    await shot('manual-wager');await reload();
+    await answer('colors:♠♦');
+    assert.equal((await state()).battle.suit.pot,0);
+    assert.equal((await state()).battle.stamina,funded.stamina);
+    assert.equal((await state()).battle.suit.turn.played,funded.suit.turn.played);
     await playKind('39_plus');await playKind('10_plus');
     let ticket=(await state()).battle.suit.ticket;
-    assert.equal(ticket.entries[0].amount,3);assert.equal(ticket.rescues,1);assert.equal(ticket.riders[0].damage,12);
+    assert.equal(ticket.entries[0].amount,10);assert.equal(ticket.rescues,1);assert.equal(ticket.riders[0].damage,12);
     await shot('v213-ticket-ready');await click('end-turn');
-    await ready();assert.match((await state()).battle.suit.choice.title,/落空/);
-    await shot('v213-rescue');await reload();await answer('rescue');
+    await ready();
+    assert.equal((await state()).battle.suit.choice,undefined);
+    assert.equal((await state()).battle.suit.face,'♣');
+    assert.equal((await state()).battle.turn,2);
+    await shot('automatic-refund');await reload();
     const settled=(await state()).battle.suit;
     assert.equal(settled.pot,10);assert.equal(settled.lastWager.outcome,'refund');assert.equal(settled.ticket,undefined);
     await shot('v213-refund');
-    await seedSave();await open('seed=1&save=on');await click('map-extract-camp');
+    await seedSave();await open('seed=' + clearSeed + '&save=on');await click('map-extract-camp');
 
     // Observe the three authored aspect treatments, including the old portrait binding.
     for (const [width, height, label] of [

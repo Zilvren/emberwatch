@@ -4,6 +4,17 @@ import { vitalStage, vitalPreviewFrame } from './vital-preview.js';
 import { numberStage, numberPreviewFrame } from './number-preview.js';
 import { statusStage, statusPreviewFrame } from './status-preview.js';
 import { strikeStage, strikePreviewFrame } from './strike-preview.js';
+import { guardStage, guardPreviewFrame } from './guard-preview.js';
+import { intentStage, intentPreviewFrame } from './intent-preview.js';
+import { bannerStage, bannerPreviewFrame } from './turn-banner-preview.js';
+import { victoryStage, victoryPreviewFrame } from './victory-preview.js';
+import { defeatStage, defeatPreviewFrame } from './defeat-preview.js';
+import { healingStage, healingPreviewFrame } from './healing-preview.js';
+import { dyeStage, dyePreviewFrame, inkLabel } from './dye-preview.js';
+import { tooltipBody, tooltipHeading, tooltipLines, tooltipMetrics, tooltipStatus } from '/shared/tooltip-layout.js';
+import { suitFace } from '/shared/suit-face.js';
+import { printSuitCard } from '/shared/suit-cards.js';
+import textSource from '/shared/texts.js';
 import { ui, work, at, put, currentPath } from './workshop.js';
 import {
     $,
@@ -33,6 +44,7 @@ import {
     types,
     grades,
     templateSample,
+    modelFor,
     professionCards,
     professionTabs,
 } from './faces.js';
@@ -113,12 +125,20 @@ export function artworkPage() {
 }
 const categories = {
     cards: '手牌与悬停',
+    dye: '手牌染色',
     flight: '抽弃牌',
     resolve: '出牌展示',
     vitals: '血条受击',
     numbers: '伤害数字',
     status: '状态变化',
     strike: '打击刀光',
+    breakthrough: '多段斩击',
+    guard: '格挡锻成',
+    intent: '双剑交锋',
+    turnBanner: '回合交替',
+    victory: '战后奖励',
+    defeat: '战败结算',
+    healing: '生命回复',
     camera: '地图操作',
     feedback: '提示与过场',
 };
@@ -131,13 +151,62 @@ function motionParams() {
     const names = Object.keys(at(key));
     return `<div class="fields">${names.map((k) => parameter(key + '.' + k)).join('')}</div>`;
 }
+function cardNotes() {
+    const data = base();
+    const list = professionCards();
+    const sample = (ui.profession === 'warrior'
+        ? templateSample('weapon')
+        : list.find(c => c.code === 'B3')) ?? list[0];
+    if (!sample) return note('当前职业没有战斗牌。');
+    let items;
+    try {
+        if (sample.code) {
+            textSource.groups = data.texts.groups;
+            const card = printSuitCard(sample, false);
+            const preview = ui.profession === 'magician' ? { suit: card.suit, onSuit: true, copies: 1 } : undefined;
+            items = suitFace(card, { preview }, ui.profession).tooltips;
+        } else items = modelFor(sample, data).tooltips;
+    } catch (error) {
+        return note(error.message);
+    }
+    if (!items.length) return note('这张牌没有悬停说明。');
+    const m = tooltipMetrics(data.motion.cards, 900);
+    const width = m.width - 2 * m.padding;
+    const vars = { ...data.theme.layers.CardHoverTooltip };
+    for (const key of ['width', 'padding', 'vertical', 'title', 'body', 'meta', 'status', 'leading', 'gap'])
+        vars[key + 'Px'] = m[key] + 'px';
+    const style = Object.entries(vars).map(([k, v]) => '--note-' + k + ':' + v).join(';');
+    const copy = (text, size) => esc(tooltipLines(text, width, size));
+    const rows = items.slice(0, data.motion.cards.tooltipCount).map(row => {
+        const { inline } = tooltipHeading(row.title, row.meta, m);
+        const body = tooltipBody(row.body, width, m.body, m.padding);
+        const status = tooltipStatus(row.status);
+        return `<div class="card-note">
+            <div class="note-head${inline ? ' inline-meta' : ''}">
+                <strong>${copy(row.title, m.title)}</strong>
+                ${row.meta ? `<span class="note-meta">${copy(row.meta, m.meta)}</span>` : ''}
+            </div>
+            ${status ? `<div class="note-active${row.statusTone === 'unmet' ? ' unmet' : ''}">${copy(status, m.status)}</div>` : ''}
+            <div class="note-copy" style="margin-right:${width - body.width}px">${esc(body.text)}</div>
+        </div>`;
+    });
+    return `<div class="card-note-stack" style="${esc(style)}">${rows.join('')}</div>`;
+}
 function fan() {
     const { cards, flight, resolve, camera, feedback } = base().motion;
     const mode = ui.motionTab;
+    if (mode === 'dye') return dyeStage(base());
     if (mode === 'vitals') return vitalStage(base());
     if (mode === 'numbers') return numberStage(base());
     if (mode === 'status') return statusStage(base());
     if (mode === 'strike') return strikeStage(base());
+    if (mode === 'breakthrough') return strikeStage(base(), true);
+    if (mode === 'guard') return guardStage(base());
+    if (mode === 'intent') return intentStage(base());
+    if (mode === 'turnBanner') return bannerStage(base());
+    if (mode === 'victory') return victoryStage(base());
+    if (mode === 'defeat') return defeatStage(base());
+    if (mode === 'healing') return healingStage(base());
     if (mode === 'camera') {
         try {
             return `<div class="camera-preview"><div id="zoom-mini" style="transform:scale(${camera.zoom})">${mapArt(mapModel('opening'), 'opening', false)}</div></div>`;
@@ -154,7 +223,7 @@ function fan() {
             ? ['attack', 'skill', 'weapon', 'skill'].map((type) => templateSample(type) ?? list[0])
             : ['B1', 'B2', 'B3', 'B4'].map((code) => list.find((c) => c.code === code) ?? list[0]);
     const docked = mode === 'cards';
-    const height = (174 * 340) / 224;
+    const height = docked && ui.profession === 'magician' ? 258 : (174 * 340) / 224;
     const poses = docked
         ? battleHandSlots(sample.length, 914, { width: 174, height }, cards)
         : handFanSlots(sample.length, 174, cards.spacing, 914, cards.fanCurve, cards.fanAngle);
@@ -171,7 +240,7 @@ function fan() {
                   : cards.hoverLift;
               const magnify = docked ? cards.hoverScale / scale : cards.hoverScale;
               return `<div class="fan-card" style="--x:${x};--y:${y};--angle:${showcase ? 0 : -slot.angle}deg;--scale:${scale};--raise:${raise};--magnify:${magnify};--speed:${cards.hoverTime}s;--dock-offset:${(cards.handReadOffset / 340) * 100}%;--dock-cloth:${1 - cards.handReadOffset / 340};--dock-text-inset:${(1 - (slot.textWidthRatio ?? 0.84)) * 50}%">
-            ${face(card)}</div>`;
+            ${face(card, { hand: docked })}</div>`;
           })
           .join('')}
     </div>`;
@@ -180,7 +249,8 @@ export function motionPreview() {
     const { cards, flight, resolve, feedback, camera } = base().motion;
     const mode = ui.motionTab;
     const actions = {
-        cards: [['drag', '非指向牌拖动']],
+        cards: [['drag', '非指向牌拖动'], ['notes', '悬停说明']],
+        dye: [['♠', '黑桃'], ['♦', '方片'], ['♣', '梅花'], ['♥', '红桃'], ['inspect', '红桃慢放']],
         flight: [
             ['draw', '抽牌'],
             ['discard', '弃牌'],
@@ -192,8 +262,16 @@ export function motionPreview() {
         ],
         camera: [['zoom', '缩放']],
         vitals: [['double', '两次命中'], ['rush', '连续攻击']],
-        status: [['row', '获得与换位'], ['use', '状态生效'], ['expire', '减层与消失']],
+        status: [['row', '获得与换位'], ['use', '状态生效'], ['expire', '减层与消失'], ['tear', '赌单撕开'],
+            ['chip-one','筹码一枚'], ['chip-pair','筹码双落'], ['chip-many','筹码八枚'], ['chip-slow','筹码慢放']],
         strike: [['single', '单次疾切'], ['streak', '连续六刀'], ['inspect', '逐刀慢放']],
+        breakthrough: [['pair', '双斩'], ['3', '3 段'], ['5', '5 段'], ['8', '8 段'], ['12', '12 段'], ['inspect', '双斩慢放']],
+        guard: [['sequence', '完整过程'], ['stack', '叠加'], ['absorb', '挡伤'], ['inspect', '慢放']],
+        intent: [['single', '交锋'], ['inspect', '慢放']],
+        turnBanner: [['sequence', '完整交替'], ['enemy', '敌方'], ['player', '玩家'], ['inspect', '慢放']],
+        victory: [['list', '领取栏'], ['single', '剩余一项'], ['picker', '展开选牌'], ['hover', '悬停'], ['chosen', '选中']],
+        defeat: [['small', '少量平铺'],['full','满载叠放'],['single','单侧叠放']],
+        healing: [['sequence', '两次回复'], ['limit', '接近满血'], ['rush', '连用'], ['inspect', '慢放']],
         numbers: [
             ['single', '单击'],
             ['double', '两次命中'],
@@ -203,8 +281,9 @@ export function motionPreview() {
         feedback: [['defeat', '过场']],
     }[mode];
     const message = {
-        cards: `悬停 ${cards.tooltipDelay} 秒后最多显示 ${cards.tooltipCount} 个说明框。指向牌留在原位瞄准。非指向牌跟手移动，急停时轻摆，取消后归位。`,
+        cards: `悬停 ${cards.tooltipDelay} 秒后最多显示 ${cards.tooltipCount} 个说明框。指向牌留在原位瞄准。非指向牌单击不出牌，向上拖至少 ${cards.dragPlayRise} px 且牌顶进入战场后松手出牌，拖回取消。`,
         flight: `连续四张 · 抽牌 ${(flight.drawTime + flight.drawSpacing * 3).toFixed(2)} 秒 · 弃牌 ${(flight.discardTime + flight.discardSpacing * 3).toFixed(2)} 秒`,
+        dye: `墨滴在第 ${Math.round(base().motion.dye.duration * base().motion.dye.pulse * 1000)} 毫秒落印。墨色可在「界面主题」的手牌染色分组调整。`,
         resolve: `入场 ${resolve.enter} 秒 · 停留 ${resolve.hold} 秒 · 快速离场 ${resolve.quick} 秒`,
         camera: `初始 ${camera.zoom} 倍 · 最大 ${camera.zoomMax} 倍。图中为缩放示例。`,
         vitals: `逐击间隔 ${base().motion.vitals.hitGap} 秒。红线在命中时更新，浅色残影停留 ${base().motion.vitals.trailHold} 秒后收回。示意仅用于查看节奏。`,
@@ -212,15 +291,22 @@ export function motionPreview() {
         status: `获得、叠层与退场用错峰回落。实际生效时，断剑轻摆、裂盾张合、力量上提，持续 ${base().motion.status.trigger} 秒。`,
         strike: `打击和打击+共用。刀尖 ${Math.round(base().motion.strike.reach*1000)} 毫秒到位。刀刃中心围绕受击点变化，范围半径为目标基准尺寸的 ${+(base().motion.strike.centerRadius * 100).toFixed(1)}%。`,
         feedback: `完整过场约 ${(feedback.defeatFadeIn + feedback.captionIn + feedback.hold + feedback.captionOut + feedback.defeatFadeOut).toFixed(2)} 秒，减少动态效果时会跳过淡化。`,
+        guard: '首次获得时三片合拢，叠加时两侧扣紧。挡伤后还有格挡才回弹。碎盾沿用「血条受击」设置。',
+        intent: '普通攻击、重击和连击共用一次轻碰。实战跟随怪物命中时刻，数字保持原位。慢放为六分之一速。',
+        turnBanner: '敌方题签伴随弃牌，玩家题签随操作解锁出现。这里以第 2 回合为例，实战间隔随敌人动作变化。',
+        victory: '选牌示意使用当前职业的样例牌。战利品按实际掉落列出，领取后移除。',
+        defeat: '按当前容量用轻物资模拟满载。游戏内点牌堆可逐张查看，返回保留滚动位置。',
+        breakthrough: `双斩间隔 ${Math.round(base().motion.breakthrough.gap*1000)} 毫秒。三段起每刀等速快切，间隔最多 ${Math.round(base().motion.breakthrough.seriesGap*1000)} 毫秒。末刀加宽，保留短暂交叉。`,
+        healing: '数字立即显示实际生命。新增区段以珊瑚红回填，亮边随轻微脉动收束。示意读取当前草稿的生命上限和回复牌。',
     }[mode];
-    return `<div class="section-head"><h2>${categories[mode]}</h2>${['cards', 'flight', 'resolve'].includes(mode) ? professionTabs() : '<small>节奏示意</small>'}</div>
+    return `<div class="section-head"><h2>${categories[mode]}</h2>${['cards', 'flight', 'resolve', 'victory'].includes(mode) ? professionTabs() : '<small>节奏示意</small>'}</div>
         <div class="motion-bed">${fan()}</div>
         <footer class="motion-footer"><div>${note(message)}</div>
         <div class="inline">${actions.map(([k, label]) => btn(label, 'auth-motion', 'play', k)).join('')}</div></footer>`;
 }
 export function motionPage() {
     return `<div class="collection-page">
-        <div class="collection-tools">${heading('motion', '动效与交互', '', tabs('motionTab', Object.entries(categories), 'segmented'))}</div>
+        <div class="collection-tools motion-tools">${heading('motion', '动效与交互', '', tabs('motionTab', Object.entries(categories), 'segmented'))}</div>
         <section class="scroll-page" data-scroll="motion-${ui.motionTab}"><div class="page-limit effects-layout">
         <div class="sheet motion-preview" id="motion-preview">${motionPreview()}</div>
         <div class="sheet stack"><div class="section-head"><h2>调节参数</h2>${btn('还原本组', 'auth-reset-value', 'undo', 'motion.' + ui.motionTab)}</div>
@@ -232,6 +318,10 @@ export function playMotion(which) {
     preview.innerHTML = motionPreview();
     const mode = ui.motionTab,
         start = performance.now();
+    if (mode === 'cards' && which === 'notes') {
+        $('.motion-bed', preview).innerHTML = cardNotes();
+        return;
+    }
     const { cards, flight: f, resolve: r, feedback: g, camera: c } = base().motion;
     const nodes = all('.fan-card', preview);
     const drag = new CardDragMotion(cards);
@@ -242,7 +332,9 @@ export function playMotion(which) {
         if (!preview.isConnected) return;
         const t = (now - start) / 1000;
         let end = 0;
-        if (mode === 'vitals') {
+        if (mode === 'dye') {
+            end = dyePreviewFrame(preview, base(), which, t);
+        } else if (mode === 'vitals') {
             end = vitalPreviewFrame(preview, base(), which === 'rush' ? 6 : 2, t);
         } else if (mode === 'numbers') {
             end = numberPreviewFrame(preview, base(), which, t);
@@ -250,6 +342,20 @@ export function playMotion(which) {
             end = statusPreviewFrame(preview, base(), which, t);
         } else if (mode === 'strike') {
             end = strikePreviewFrame(preview, base(), which, t);
+        } else if (mode === 'breakthrough') {
+            end = strikePreviewFrame(preview, base(), which, t, true);
+        } else if (mode === 'guard') {
+            end = guardPreviewFrame(preview, base(), which, t);
+        } else if (mode === 'intent') {
+            end = intentPreviewFrame(preview, base(), which, t);
+        } else if (mode === 'turnBanner') {
+            end = bannerPreviewFrame(preview, base(), which, t);
+        } else if (mode === 'victory') {
+            end = victoryPreviewFrame(preview, base(), which, t);
+        } else if (mode === 'defeat') {
+            end = defeatPreviewFrame(preview, base(), which, t);
+        } else if (mode === 'healing') {
+            end = healingPreviewFrame(preview, base(), which, t);
         } else if (mode === 'cards') {
             // B2 is the non-targeted starter. B1 stays in its slot when aiming.
             const el = nodes[1],
@@ -363,15 +469,21 @@ export function playMotion(which) {
 export function refreshVisual() {
     if (ui.page === 'artwork') refreshResources();
     if (ui.page === 'motion') {
+        const notes = ui.motionTab === 'cards' && !!$('#motion-preview .card-note-stack');
         stopMotion();
         $('#motion-preview').innerHTML = motionPreview();
+        if (notes) $('#motion-preview .motion-bed').innerHTML = cardNotes();
     }
     if (ui.page === 'artwork' && $('#art-aliases')) $('#art-aliases').innerHTML = cardBindings();
 }
 
 const layerLabels = {
     CardPresentation: '战斗卡面',
+    CardDye: '手牌染色',
     BattleControls: '战斗控件与生命条',
+    TurnBanner: '回合交替',
+    Victory: '战后奖励',
+    Defeat: '战败结算',
     EndTurn: '结束回合按钮',
     CardHoverTooltip: '悬停说明',
     SupplyCardFace: '物资卡面',
@@ -573,7 +685,22 @@ function toneLabel(key) {
         .join(' · ');
 }
 function swatch(path, value) {
-    const label = toneLabel(path.split('.').at(-1));
+    const key = path.split('.').at(-1);
+    const label = path.startsWith('theme.layers.CardHoverTooltip.') ? {
+        title:'标题',body:'正文',meta:'分类',status:'生效信息',muted:'未满足条件',paper:'纸底',edge:'细边',
+        corner:'受光切角',hairline:'标题细线',shade:'纸面暗部',shadow:'纸张投影',
+    }[key] : path.startsWith('theme.layers.CardDye.') ? inkLabel(key)
+        : path.startsWith('theme.layers.TurnBanner.') ? {
+        playerInk: '玩家文字', playerLine: '玩家细线', playerCore: '玩家亮边',
+        enemyInk: '敌方文字', enemyLine: '敌方细线', enemyCore: '敌方亮边',
+        number: '回合数', outline: '文字描边', shadow: '文字投影',
+    }[key] : path.startsWith('theme.layers.Defeat.') ? {
+        title:'标题',kept:'带回数量',lost:'遗失数量',line:'分隔线',ink:'正文',veil:'战场压暗',
+    }[key] : path.startsWith('theme.layers.Victory.') ? {
+        divider: '领取栏细线', detail: '奖励说明', detailFocus: '悬停说明', rowTint: '悬停底色',
+        veil: '背景压暗', title: '标题', line: '细线', ink: '正文', muted: '次要文字',
+        rim: '描边', button: '确认底色', pressed: '按下', base: '底边', disabled: '不可用', skip: '略过',
+    }[key] : toneLabel(key);
     const alpha = value.length === 9;
     return `<div class="swatch-row" data-swatch="${path}" title="${esc(path)}">
         <input type="color" aria-label="${esc(label)}颜色" data-bind="@rgb.${path}" data-field="${path}" value="${value.slice(0, 7)}">
@@ -601,6 +728,11 @@ function themePart(path, group) {
 }
 function demoTheme() {
     const t = base().theme;
+    if (ui.themeTab === 'layers' && ui.tintGroup === 'CardHoverTooltip') return cardNotes();
+    if (ui.themeTab === 'layers' && ui.tintGroup === 'TurnBanner') return bannerStage(base());
+    if (ui.themeTab === 'layers' && ui.tintGroup === 'Defeat') return defeatStage(base());
+    if (ui.themeTab === 'layers' && ui.tintGroup === 'Victory')
+        return victoryStage(base(), 'list', 'loot-theme') + victoryStage(base(), 'chosen');
     if (ui.themeTab === 'pages') return pageExamples(t.pages);
     if (ui.themeTab === 'curtains') {
         return `<div class="curtain-review">${Object.entries(types)
@@ -626,11 +758,12 @@ function demoTheme() {
     if (!card) return note('当前职业没有可预览的卡牌。');
     if (ui.themeTab === 'layout' || ui.themeTab === 'card') {
         const editing = ui.themeTab === 'layout';
+        const hand = !editing && ui.profession === 'magician' && card.role !== 'supply';
         return (
             '<div class="tone-card" ' +
             (editing ? 'id="layout-card"' : '') +
             '><div>' +
-            face(card, { condition: 'ready' }) +
+            face(card, { condition: 'ready', hand }) +
             '</div><output></output></div>' +
             select(
                 '预览卡牌',
@@ -641,7 +774,9 @@ function demoTheme() {
             note(
                 editing
                     ? '拖动插画、徽章、帘布或文字。坐标从左上角起算，向右、向下为正。输入数值可精调。'
-                    : '手牌使用 224 × 340 设计尺寸。小卡字号用于紧凑状态，展开尺寸只影响阅读。'
+                    : hand
+                      ? '按战斗手牌的 174 × 258 尺寸预览。从四行字号起，每少一行放大一档。长句按牌宽收小，首行、后文和「消耗」保持同字号。'
+                      : '手牌使用 224 × 340 设计尺寸。小卡字号用于紧凑状态，展开尺寸只影响阅读。'
             ) +
             link('查看所有模板', 'templates')
         );
@@ -827,8 +962,6 @@ const controlNames = {
     'reward-confirm': '领取奖励',
     'discover-confirm': '领取发现',
     'resolve-choice-confirm': '选牌确认',
-    'pile-prev': '牌堆上一页',
-    'pile-next': '牌堆下一页',
     'bag-prev': '行囊上一页',
     'bag-next': '行囊下一页',
     'bag-reader-close': '合上说明',
@@ -1005,9 +1138,9 @@ function pageExamples(pages) {
         ['遗物商店', Object.keys(base().camp.relics).length, pages.shop],
     ];
     return `<div class="page-demo">
-        <div class="section-head"><h2>战斗选牌</h2><small>单页示意</small></div>
+        <div class="section-head"><h2>战斗选牌</h2><small>平铺示意</small></div>
         <div class="mini-choice">${demo.map((c) => '<div>' + face(c) + '</div>').join('')}</div>
-        ${examples.map(([title, total, step]) => `<div class="meter-line"><b>${title}</b><span>${total} 项</span><span>${Math.max(1, Math.ceil(total / count(step)))} 页</span></div>`).join('')}
-        ${note('页数示例按手牌上限、当前战斗候选数和遗物总数估算。实际手牌会随战斗变化。')}
+        ${examples.map(([title, total, step]) => `<div class="meter-line"><b>${title}</b><span>${total} 项</span><span>${title==='抽牌堆'? '每行最多 '+step+' 张' :title==='战斗选牌' ? (total>step?'滚动':'平铺') : Math.max(1,Math.ceil(total/count(step)))+' 页'}</span></div>`).join('')}
+        ${note('牌组和牌堆可连续滚动。战斗选牌超过平铺上限时切换为滚动列表。')}
     </div>`;
 }

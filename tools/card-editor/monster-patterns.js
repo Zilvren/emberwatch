@@ -7,11 +7,14 @@ import {
     traitRange,
     isReliefHit,
 } from '/shared/encounter-patterns.js';
+import { createMonsterActionPlan, usesRandomMonsterOrder } from '/shared/encounter-orders.js';
+import { monsterMoveName, monsterOrderNotes, strikeBreakdown } from '/shared/encounter-readout.js';
+import { renderText } from '/shared/rule-text.js';
 
 export const battleLabels = {
     formations: '双怪整场数值',
     moves: '招式名称',
-    cycle: '基础攻击循环',
+    cycle: '基础招式伤害',
     deepHealthBonus: '第二层起生命增幅（%）',
     phaseTurns: '首领每阶段轮数',
     shell: '入场或铸锁护甲',
@@ -42,7 +45,7 @@ export const battleLabels = {
     gate1: '一阶段闸甲',
     gate2: '二阶段闸甲',
     gate3: '三阶段闸甲',
-    rock: '碎石伤害',
+    rock: '碎石伤害上限',
     plate1: '一阶段盘甲',
     plate2: '二阶段盘甲',
     plate3: '三阶段盘甲',
@@ -66,7 +69,9 @@ export function fieldsForTrait(id, key, options = {}) {
             ? '填 0 可关闭此机会。错过不会加伤。'
             : key === 'cuePeriod'
               ? '请填 3 的倍数，保证白卒过河。'
-              : '';
+              : key === 'rock'
+                ? '满闸甲时的伤害。按落闸前剩余比例向上取整，破甲后不追加碎石。'
+                : '';
     return num(battleLabels[key] ?? key, 'suit-traits.traits.' + id + '.' + key, min, max, {
         meta: key,
         hint: tip,
@@ -112,9 +117,9 @@ export function cycleControls(id, group = '', slot = 0) {
         })
         .join('');
 }
-const showHit = (hits) =>
-    hits.map((h) => (h.hits === 1 ? String(h.damage) : h.damage + '×' + h.hits)).join(' ＋ ') ||
-    '0';
+function intentText(key, ...args) {
+    return renderText(work.data.texts.groups.EnemyIntent[key], {}, args);
+}
 
 function projection(id, key, slot, probe) {
     const table = roster(),
@@ -124,78 +129,143 @@ function projection(id, key, slot, probe) {
     const hp = team ? team.hp[slot] : def.hp,
         cycle = team ? team.cycle[slot] : def.cycle;
     const high = scaledEnemyHealth(hp, 2, id, table.deepHealthBonus);
-    const boss = id[0] === 'b',
-        firstOnly =
-            table.first.includes(id) && ![...table.early, ...table.late].includes(id) && !team;
+    const boss = id[0] === 'b';
+    const firstOnly = table.first.includes(id) && ![...table.early, ...table.late].includes(id) && !team;
     const showHigh = !boss && !firstOnly && (id[0] === 's' || table.elites.includes(id));
     const maxHp = probe.deep && showHigh ? high : hp;
     const view = {
         id,
-        hp: Math.max(1, maxHp - Math.min(maxHp - 1, probe.loss)),
+        hp: Math.max(1, maxHp - Math.max(probe.loss, probe.hurt ? 1 : 0)),
         maxHp,
         paired: !!team,
-        companionAlive: !!team && probe.partner,
+        group: key,
+        companionAlive: !!team,
         round: 1,
         armor: openingArmor(id, book),
         spent: 0,
         relieved: false,
     };
+    view.plan = createMonsterActionPlan(view, cycle, book, (probe.seed + slot) >>> 0 || 1);
     const rows = [];
-    const from = probe.round,
-        until = from + Math.max(4, cycle.length);
+    const from = probe.round;
+    const until = from + 8;
     for (let round = 1; round < until; round++) {
         view.round = round;
-        if (probe.broken) view.armor = 0;
-        const r = projectMonsterTurn(view, cycle, book);
-        const action = def.moves[r.action],
-            extra = [];
-        if (r.nextArmor) extra.push('随后得 ' + r.nextArmor + ' 甲');
-        if (r.exposed) extra.push('下轮易伤');
-        if (r.recoil) extra.push('自损 ' + r.recoil);
-        if (r.knockdown) extra.push('骨卒已击落');
-        if (r.warning) extra.push('下轮可减 ' + r.warning);
-        if (r.offered) {
-            const solved = projectMonsterTurn({ ...view, relieved: true }, cycle, book);
-            extra.push('可减至 ' + showHit(solved.strikes));
+        const fallen = team && round >= probe.fallenAt ? probe.fallen : -1;
+        if (slot === fallen) {
+            if (round >= from) rows.push({ round, move: '已退场', total: 0, fallen: true });
+            continue;
         }
-        if (round >= from)
-            rows.push(
-                `<tr><td>${round}</td><td>${esc(action)}${boss ? ' · ' + r.phase + ' 段' : ''}</td><td>${view.armor}</td><td>${esc(showHit(r.strikes))}</td><td>${esc(extra.join('，') || '—')}</td></tr>`
-            );
-        view.armor = r.nextArmor;
-        if (r.knockdown) view.spent++;
+        view.companionAlive = !!team && fallen < 0;
+        if (probe.broken) view.armor = 0;
+        if (probe.gate !== undefined) view.armor = Math.min(view.armor, probe.gate);
+        if (probe.hurt) view.plan = { ...view.plan, openingHp: Math.min(maxHp, view.hp + 1) };
+        const turn = projectMonsterTurn(view, cycle, book);
+        const move = monsterMoveName(id, def.moves, turn.action, turn.step, view.plan, intentText);
+        const extra = [];
+        if (turn.nextArmor) extra.push(intentText('chargeArmor', turn.nextArmor));
+        if (turn.gate) {
+            extra.push(intentText('gateLeft', view.armor + '/' + turn.gate.capacity));
+            extra.push(intentText('gateRock', turn.gate.damage));
+        }
+        if (turn.exposed) extra.push(intentText('openNext'));
+        if (turn.recoil) extra.push(intentText('selfWound', turn.recoil));
+        if (turn.knockdown) extra.push(intentText('pawnCleared'));
+        if (turn.pawn && !turn.knockdown)
+            extra.push(intentText(turn.relief ? 'whitePawn' : 'pawnIncoming'));
+        if (turn.warning) extra.push('下轮可减 ' + turn.warning);
+        if (turn.offered) {
+            const solved = projectMonsterTurn({ ...view, relieved: true }, cycle, book);
+            extra.push('可减至 ' + strikeBreakdown(solved.strikes));
+        }
+        if (round >= from) {
+            rows.push({
+                round,
+                move: boss ? intentText('bossMove', turn.phase, move) : move,
+                armor: view.armor,
+                hits: strikeBreakdown(turn.strikes),
+                total: turn.strikes.reduce((sum, hit) => sum + hit.damage * hit.hits, 0),
+                effects: extra,
+                order: monsterOrderNotes(view, turn, def.moves, book, intentText),
+            });
+        }
+        view.armor = turn.nextArmor;
+        view.plan = turn.nextPlan;
+        if (turn.knockdown) view.spent++;
     }
-    return `<div class="pattern-readout"><b>${esc(def.title)}　${hp} 生命${showHigh ? '　深层 ' + high + ' 生命' : ''}</b>
-        <div class="pattern-scroll"><table><thead><tr><th>轮</th><th>行动</th><th>起始甲</th><th>原始伤害</th><th>附带效果</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></div>`;
+    const title = def.title + '　' + hp + ' 生命' + (showHigh ? '　深层 ' + high + ' 生命' : '');
+    return { rows, title };
 }
+
+const rowNotes = (row) =>
+    [...row.effects, ...row.order].map((line) => `<small>${esc(line)}</small>`).join('');
+
+function singleReadout({ rows, title }) {
+    return `<div class="pattern-readout"><b>${esc(title)}</b>
+        <div class="pattern-scroll"><table><thead><tr><th>轮</th><th>行动</th><th>起始甲</th><th>原始伤害</th><th>附带效果与顺序</th></tr></thead><tbody>
+        ${rows.map((row) => `<tr><td>${row.round}</td><td>${esc(row.move)}</td><td>${row.armor}</td><td>${esc(row.hits)}</td><td>${rowNotes(row) || '—'}</td></tr>`).join('')}
+        </tbody></table></div></div>`;
+}
+
+function pairReadout([front, rear]) {
+    const cell = (row) => row.fallen ? '已退场' : `<b>${esc(row.move)} · ${esc(row.hits)}</b>${rowNotes(row)}`;
+    return `<div class="pattern-readout pattern-pair">
+        <div class="pattern-scroll"><table><thead><tr><th>轮</th><th>${esc(front.title)}</th><th>${esc(rear.title)}</th><th>合计</th></tr></thead><tbody>
+        ${front.rows.map((row, index) => {
+            const partner = rear.rows[index];
+            return `<tr><td>${row.round}</td><td>${cell(row)}</td><td>${cell(partner)}</td><td>${row.total + partner.total}</td></tr>`;
+        }).join('')}
+        </tbody></table></div></div>`;
+}
+
 function draw(box) {
-    const key = box.dataset.formation ?? '',
-        read = (k) => box.querySelector('[data-probe="' + k + '"]');
-    const round = Math.min(3000, Math.max(1, Math.trunc(Number(read('round').value) || 1)));
-    const opt = {
-        round,
-        loss: Math.max(0, Math.trunc(Number(read('loss').value) || 0)),
-        broken: read('broken').checked,
-        partner: read('partner')?.checked ?? false,
-        deep: read('deep').checked,
+    const key = box.dataset.formation ?? '';
+    const read = (control) => box.querySelector('[data-probe="' + control + '"]');
+    const integer = (control, fallback, min, max) => {
+        const n = read(control)?.valueAsNumber;
+        return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.trunc(n))) : fallback;
     };
+    const probe = {
+        round: integer('round', 1, 1, 3000),
+        loss: integer('loss', 0, 0, 100000),
+        seed: integer('seed', 1, 1, 0xffffffff),
+        broken: read('broken')?.checked ?? false,
+        gate: integer('gate', undefined, 0, 1000),
+        deep: read('deep').checked,
+        hurt: read('hurt')?.checked ?? false,
+        fallen: read('fallen')?.value ? Number(read('fallen').value) : -1,
+        fallenAt: integer('fallenAt', 1, 1, 3000),
+    };
+    const output = box.querySelector('[data-projection]');
     try {
         const ids = key ? key.split('+') : [box.dataset.enemy];
-        box.querySelector('[data-projection]').innerHTML = ids
-            .map((id, i) => projection(id, key, i, opt))
-            .join('');
+        const plans = ids.map((id, slot) => projection(id, key, slot, probe));
+        output.innerHTML = key ? pairReadout(plans) : singleReadout(plans[0]);
     } catch {
-        box.querySelector('[data-projection]').innerHTML = note('请先补全行动与机制的配置。');
+        output.innerHTML = note('请先补全行动与机制的配置。');
     }
 }
+
 export function previewRounds(id, key = '') {
+    const ids = key ? key.split('+') : [id];
+    const armor = id === 'b01'
+        ? '<label>落闸剩余甲 <input type="number" data-probe="gate" min="0" max="1000" step="1" placeholder="满甲"></label>'
+        : '<label><input type="checkbox" data-probe="broken"> 已破甲</label>';
+    const random = ids.some((monster) => usesRandomMonsterOrder(monster, key))
+        ? '<label>出招种子 <input type="number" data-probe="seed" min="1" max="4294967295" value="1"></label>'
+        : '';
+    const hurt = ids.includes('s06') && key !== 's03+s06'
+        ? '<label><input type="checkbox" data-probe="hurt"> 磨牙出手前受伤</label>'
+        : '';
+    const pair = key ? `<label>队伍状态 <select data-probe="fallen"><option value="">两只在场</option>
+        <option value="0">前排退场</option><option value="1">后排退场</option></select></label>
+        <label>退场轮 <input type="number" data-probe="fallenAt" min="1" max="3000" value="1"></label>` : '';
     return `<div class="pattern-probe" data-enemy="${esc(id)}" data-formation="${esc(key)}">
-        <div class="inline"><label>起始轮 <input type="number" data-probe="round" min="1" max="3000" value="1"></label>
+        <div class="inline">
+        <label>起始轮 <input type="number" data-probe="round" min="1" max="3000" value="1"></label>
         <label>假设已损血 <input type="number" data-probe="loss" min="0" max="100000" value="0"></label>
-        <label><input type="checkbox" data-probe="broken"> 已破甲</label>
-        <label><input type="checkbox" data-probe="deep"> 第二层</label>
-        ${key ? '<label><input type="checkbox" data-probe="partner" checked> 同伴在场</label>' : ''}</div>
-        <div data-projection></div>${note('共用游戏的招式计算。假设血量状态不变，展示虚弱与玩家减伤前的各段伤害。试算不写入草稿。')}</div>`;
+        ${armor}${hurt}${random}<label><input type="checkbox" data-probe="deep"> 第二层</label>${pair}</div>
+        <div data-projection></div>${note('显示预告顺序与每段原始伤害。损血、破甲、退场和种子只用于预览。本页按指定血量查看各轮。')}</div>`;
 }
 export function refreshPatterns() {
     document.querySelectorAll('.pattern-probe').forEach(draw);

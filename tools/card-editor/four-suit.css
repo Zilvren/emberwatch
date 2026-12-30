@@ -121,7 +121,7 @@
     font-size: 13px;
     cursor: pointer;
 }
-.suit-choice svg {
+.suit-choice > svg {
     width: min(80%, 39px);
     aspect-ratio: 1;
     overflow: hidden;
@@ -680,5 +680,23 @@
     min-width: 106px;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+.pattern-scroll td {
+    vertical-align: top;
+}
+.pattern-scroll td small {
+    display: block;
+    margin-top: 3px;
+    color: var(--soft);
+    line-height: 1.35;
+}
+.pattern-pair td:nth-child(2),
+.pattern-pair td:nth-child(3) {
+    width: 46%;
+    min-width: 175px;
+    white-space: normal;
+}
+.pattern-pair td:last-child {
+    min-width: 0;
 }
 .cycle-step > .stack { gap: 6px; }

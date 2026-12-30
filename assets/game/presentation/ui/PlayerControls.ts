@@ -86,7 +86,7 @@ export class PlayerControls {
         if (this.tipOwner && !this.tipOwner.node.activeInHierarchy)
             this.hide(this.tipOwner);
         for (const action of this.root.getComponentsInChildren(ButtonAction)) {
-            if (!action.node.activeInHierarchy || !action.caption?.node.active) continue;
+            if (action.keepCaption || !action.node.activeInHierarchy || !action.caption?.node.active) continue;
             const caption = action.caption.string;
             const tier = action.actionId.startsWith('entry-tier-') ? entryTier(action.actionId.slice(11)) : undefined;
             const textOnly = isSuitScenario(game.scenario) && (!!tier || [

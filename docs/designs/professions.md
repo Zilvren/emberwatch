@@ -45,6 +45,10 @@
 
 「卡牌库 → 共用」列出所有共用战斗牌。物资另列。切换预览职业后，普通版与升级版继续读同一份草稿。默认共 207 条不同记录，由魔术师专属 74 条、战士专属 127 条、两边共用 2 条和物资 4 条构成。战士的记录数包含临时牌和旧存档兼容牌。详见[工坊说明](../card-editor-usage.md)。
 
-`CampClassSelection.ts` 读取 `camp-presentation.json` 的选角信息，战士暂用 `e07` 重甲持剑白模。`UiActionRouter.ts` 将待选职业交给 `GameSession.ts`。当前仍用 `ashen-labyrinth@5` 和同一个 `FourSuitSaves` 存档槽。`SaveValidation.ts` 在现行旧档没有职业标识时按魔术师恢复，拒绝跨职业专属牌和不匹配的战斗状态。`RunSaveCodec.ts` 按本趟职业核对规则。战士战斗的额外回合单独记录被推迟的敌方行动次数。上一版战士探索存档沿用原牌组和已展示的奖励，之后按新池发奖。`WarriorState.ts` 与 `BattleSaveValidation.ts` 校验战斗内的装甲、蓄势、能力和待选项，`SaveValidation.ts` 校验探索开刃、绑定拳套和战斗中已经提交的材料。
+2026-12-30 · 两职业使用同一套选角和存档流程。`CampClassSelection.ts` 从 `camp-presentation.json` 读取选角信息，战士暂用 `e07` 重甲持剑白模。`UiActionRouter.ts` 将待选职业交给 `GameSession.ts`。
+
+两职业共用 `ashen-labyrinth@5` 和 `the-end.run.four-suit.v6`。用户确认新版统一从新档开始。`FourSuitSaves.ts` 仅加载 v6，清理 `the-end.run.v1`、四面骰 v1 至 v5 及各自备份，保留新槽的自动备份。工坊草稿和显示设置不受影响。`RunSaveCodec.ts` 按职业核对当前槽内的存档。缺失当令出牌计数的花色战斗按规则不兼容处理。
+
+`SaveValidation.ts` 对缺少职业标识的现行存档按魔术师恢复，拒绝跨职业专属牌和不匹配的战斗状态，并校验未完成的花色出牌、探索开刃、绑定拳套和战斗中已提交的材料。`WarriorState.ts` 与 `BattleSaveValidation.ts` 校验战斗内的装甲、蓄势、能力和待选项。战士的额外回合单独记录被推迟的敌方行动次数。
 
 验证入口为 `tests/card-ownership.test.cjs`、`tools/qa/card-ownership-web.cjs`、`tests/professions.test.cjs`、`tests/ui-actions.test.cjs`、`tools/qa/professions-web.cjs`、`tools/test-workshop-web.cjs` 和 `tools/qa/workshop-world.cjs`。结果查[验证记录](../card-editor-verification.md)。

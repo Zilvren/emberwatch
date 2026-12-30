@@ -139,6 +139,11 @@ export class RewardRules {
         if (this.state.phase !== 'rewards' || !reward?.discovery ||
             (kind !== null && reward.cards.indexOf(kind) < 0))
             return this.feedback.result(false, say('expired'));
+        if (kind === null && this.ports.park(reward)) {
+            this.state.rewards = null;
+            this.ports.finish(reward.source);
+            return this.feedback.result(true, say('parked'));
+        }
         const currentIsBattleReward = reward.cards.some((id) => this.content.cards[id].role !== 'supply');
         if (kind === null && reward.nextCards?.length && currentIsBattleReward) {
             this.offerFieldCards(reward.source, reward.supplies, {
@@ -146,11 +151,6 @@ export class RewardRules {
                 guaranteedFinisher: reward.nextCards[0] === reward.guaranteedFinisher ? reward.guaranteedFinisher : undefined,
             });
             return this.feedback.result(true, say('skippedFight'));
-        }
-        if (kind === null && this.ports.park(reward)) {
-            this.state.rewards = null;
-            this.ports.finish(reward.source);
-            return this.feedback.result(true, say('parked'));
         }
         let message = say('skipped');
         if (kind !== null) {

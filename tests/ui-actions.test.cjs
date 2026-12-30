@@ -27,7 +27,6 @@ function setup(scenario) {
         sound() {},
         toggleAudio() {},
         setResolution(id) { resolutions.push(id); },
-        healEffect() {},
         message(text) {
             messages.push(text);
         },
@@ -213,7 +212,11 @@ test('selecting a profession stays reversible until a single paid departure', ()
     assert.deepEqual(game.exportState(), departed);
     assert.equal(game.profession, 'warrior');
     assert.equal(game.phase, 'map');
-    assert.deepEqual([...new Set(game.cards.map(c=>c.kind))], ['suit_b1', 'suit_b2']);
+    const { warriorExtras } = require('../assets/resources/data/cards.json').labyrinth;
+    assert.deepEqual(
+        game.cards.map(c => c.kind),
+        Object.entries(warriorExtras).flatMap(([kind, count]) => Array(count).fill(kind))
+    );
     assert.deepEqual(game.startingRelics, []);
 });
 test('arriving home allows the next departure via entry tier selection', () => {
@@ -285,6 +288,34 @@ test('opening help overlay never executes game commands', () => {
     assert.deepEqual(c.game.exportState(), before);
     assert.equal(c.commands.length, 0);
 });
+test('pointer selection never casts a card, while gamepad confirm and choosing a target still do', () => {
+    const ui = initialUiState(), played = [];
+    const view = {
+        phase: 'battle',
+        battle: { hand: [{ id: 'guard' }, { id: 'strike' }] },
+        suitPreview: card => ({ target: card.id === 'strike' }),
+        cardBlocked: () => '',
+    };
+    const router = new UiActionRouter({ view }, ui, {
+        refresh() {},
+        playCard: (...args) => played.push(args),
+    });
+    const select = (payload) => router.handle({ id: 'card-select', payload });
+    select('guard');
+    select('guard');
+    select('strike');
+    assert.equal(ui.selectedCard, 'strike');
+    select('guard');
+    assert.equal(ui.selectedCard, '');
+    router.handle({ id: 'enemy-target', payload: '' });
+    assert.deepEqual(played, []);
+    router.handle({ id: 'card-confirm', payload: 'guard' });
+    select('strike');
+    assert.deepEqual(played, [['guard']]);
+    router.handle({ id: 'enemy-target', payload: '' });
+    assert.deepEqual(played, [['guard'], ['strike', 0]]);
+});
+
 test('battle right-click card-cancel clears selected card without mutating game state or affecting overlays', () => {
     const c = setup();
     c.session.execute({ type: 'start', tier: 'emergency' });

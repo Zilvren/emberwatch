@@ -1,4 +1,5 @@
-import { suitCard, type CardSuit, type SuitCard } from '../../core/content/SuitCards';
+import { suitCard, suitRuleText, type CardSuit, type SuitCard } from '../../core/content/SuitCards';
+import { phrases } from '../../core/content/GameText';
 import { cardTemplate, type Profession } from '../../core/content/Professions';
 import type { SuitPreview } from '../../core/state/SuitState';
 
@@ -10,11 +11,7 @@ export interface SuitFaceContext {
     discount?: number;
     temporary?: boolean;
     hint?: string;
-    locked?: boolean;
-    gamble?: boolean;
     retained?: boolean;
-    history?: number;
-    colors?: number;
 }
 
 export interface SuitMark {
@@ -85,260 +82,144 @@ export function dividerFrame(spec: {
 export function dividerLayout(dividerY: number) {
     return { centerY: dividerY - 71.5, height: 48 };
 }
+
+/** Bottom aligned R3 master, in the same 212 x 48 wire space used by the baker. */
+export function dividerDieBox(width: number, height: number) {
+    const w = width * 44.5 / 212;
+    const h = height * 44.5 / 48;
+    return { x: (width - w) / 2, y: height - h, width: w, height: h };
+}
 const suitText = (suit: CardSuit) => suit === null ? '无花色' : suit + suitNames[suit];
 const types = { attack: '攻击', skill: '技能', power: '能力', joker: '双面' };
 const grade = { basic: '基础', common: '普通', rare: '稀有', scarce: '罕见' };
 
-function shortEffect(d: SuitCard, ctx: SuitFaceContext): [string, string] {
-    const p = ctx.preview,
-        damage = p?.damage ?? ctx.damage ?? d.damage,
-        hits = p?.hits ?? d.hits,
-        block = p?.block ?? d.block;
-    const attack =
-        hits === 1
-            ? '造成 ' + damage + ' 点伤害'
-            : p && damage !== p.nextDamage
-              ? p.totalDamage + ' 伤害 · ' + hits + ' 段'
-              : damage + ' × ' + hits + ' 伤害';
-    const area = '全体 ' + damage + ' 伤害';
-    const guard = '获得 ' + block + ' 格挡',
-        draw = '抽 ' + (p?.draw ?? d.draw) + ' 张牌';
-    const stopped = ctx.gamble ? '赌局中' : ctx.locked ? '骰面已固定' : '';
-    const forward = stopped || '指定前进一次';
-    const weak = d.weak + ' 层虚弱',
-        booster = '当令时改为 ' + d.boost + ' 点';
-    switch (d.code) {
-        case 'B1':
-            return [attack, ''];
-        case 'B2':
-            return [guard, ''];
-        case 'B3':
-            return [attack, booster];
-        case 'B4':
-            return [attack, forward];
-        case '01':
-            return [attack, '得 ' + d.chips + ' 枚，可押 ' + d.stake];
-        case '02':
-            return [area, ''];
-        case '03':
-            return [
-                p?.chipCost ? '全兑 ' + damage + ' 伤害' : attack,
-                '每兑一枚 +' + d.boost + ' 伤害',
-            ];
-        case '04':
-            return [attack, '每张同骰面手牌 +' + d.boost];
-        case '05':
-            return [attack, '异色当令连打变 ' + d.boost];
-        case '06':
-            return [attack, '两击之间施加 ' + d.vulnerable + ' 易伤'];
-        case '07':
-            return [attack, '无其他攻击牌再打 ' + d.boost];
-        case '08':
-            return [p?.all ? area : attack, '三灯起群伤 ' + d.boost];
-        case '09':
-            return [attack, stopped || '四灯前进并再攻'];
-        case '10':
-            return [attack, '赌单押中群伤 ' + d.boost];
-        case '11':
-            return [
-                p ? '反扑 ' + damage + ' 伤害' : attack,
-                p?.counterDamage !== undefined
-                    ? '清池 ' + p.counterDamage + ' 伤害'
-                    : '亏损反击，清池每枚 +' + d.boost,
-            ];
-        case '12':
-            return [area, '本回合每张当令染牌 +' + d.boost];
-        case '13':
-            return ['当令换色追击 ' + d.damage, '每次满轮群伤 ' + d.boost];
-        case '14':
-            return ['每次净赢追击 ' + d.damage, '对生命最低的敌人'];
-        case '15':
-            return [area, '全部兑现，每枚 +' + d.boost + ' 群伤'];
-        case '16':
-            return [attack, '本场每张当令染牌多一击'];
-        case '17':
-            return [attack, '满轮加段数，本回合减费'];
-        case '18':
-            return [
-                p ? '重放 ' + (ctx.history ?? 0) + ' 张攻击' : '重放当令攻击',
-                '本场主动出牌 · 消耗',
-            ];
-        case '19':
-            return [guard, ''];
-        case '20':
-            return [guard, '完整挡伤得 ' + d.chips + ' 枚'];
-        case '21':
-            return [guard, '本牌染色时 +' + d.boost + ' 格挡'];
-        case '22':
-            return [guard, '异色当令连打 +' + d.boost];
-        case '23':
-            return [
-                p?.chipCost ? '全兑 ' + block + ' 格挡' : guard,
-                '每兑一枚 +' + d.boost + ' 格挡',
-            ];
-        case '24':
-            return [attack, '下回合格挡 ' + d.next];
-        case '25':
-            return [guard, '本回合每次满轮 +' + d.boost];
-        case '26':
-            return [guard, p ? '下回合再挡 ' + p.nextBlock : '同骰面每张下回合 +' + d.next];
-        case '27':
-            return ['每净亏一枚挡 ' + d.block, '每次开奖结算'];
-        case '28':
-            return [guard, stopped || '可回拨至另一亮灯'];
-        case '29':
-            return [guard, '本回合每段攻击减 ' + d.reduction];
-        case '30':
-            return ['每次前进得 ' + d.block + ' 格挡', '牌效向前触发'];
-        case '31':
-            return ['当令染牌得 ' + d.block + ' 格挡', '每主动打出一张触发'];
-        case '32':
-            return [guard, '本回合实付2费后再挡 ' + d.boost];
-        case '33':
-            return ['每兑一枚挡 ' + d.block, '实际兑现时触发'];
-        case '34':
-            return [guard, '下回合每敌+' + d.energy + '费' + d.draw + '牌·消耗'];
-        case '35':
-            return ['压轴 ' + damage + ' 伤害', '或护场 ' + block + ' 格挡 · 消耗'];
-        case '36': {
-            const colors = ctx.colors ?? 0;
-            const benefit =
-                colors >= 3
-                    ? '免伤并添色'
-                    : colors === 2
-                      ? '免下一次扣血'
-                      : '差 ' + (2 - colors) + ' 色免伤';
-            return [guard, (p ? benefit : '两色免伤三色添色') + ' · 消耗'];
-        }
-        case '37':
-            return [attack, forward];
-        case '38':
-            return [
-                draw,
-                stopped ||
-                    (d.upgraded
-                        ? '当令抽' + d.bonus + '后指定前进'
-                        : '随机前进，当令多抽 ' + d.boost),
-            ];
-        case '39':
-            return [draw, '有赌单挡 ' + d.block + '、补掷保本'];
-        case '40':
-            return [
-                draw + ' 并染色',
-                p?.onSuit ? '再染原手牌 ' + d.dye + ' 张' : '当令多染 ' + d.dye + ' 张',
-            ];
-        case '41':
-            return [draw, ''];
-        case '42':
-            return [attack, stopped || (d.upgraded ? '当令时指定前进' : '当令时随机前进')];
-        case '43':
-            return [stopped || '随机前进两次', p?.draw ? draw : '当令时抽 ' + d.draw + ' 张'];
-        case '44':
-            return [guard, '保留一张手牌到下回合'];
-        case '45':
-            return [draw, '三张同骰面回复 ' + d.energy + ' 体力'];
-        case '46':
-            return [
-                draw + '，公平掷骰',
-                d.upgraded ? '结清赌单额外抽 ' + d.boost + ' 张' : '掷骰时开奖',
-            ];
-        case '47':
-            return ['获得 ' + d.energy + ' 体力', '下回合还 ' + d.debt + ' · 消耗'];
-        case '48':
-            return ['满轮多抽 ' + d.draw + ' 张', '每次满轮触发'];
-        case '49':
-            return ['前进积累 ' + d.boost + ' 减费', '本回合当令牌抵扣'];
-        case '50':
-            return ['当令染牌追击 ' + d.damage, '技能再抽 ' + d.draw + ' 张'];
-        case '51':
-            return [p ? '熄灯回费，抽 ' + p.draw + ' 张' : '熄灯回体力并抽牌', '仅留当前灯 · 消耗'];
-        case '52':
-            return ['满轮回复 ' + d.energy + ' 体力', '每次满轮触发'];
-        case '53':
-            return ['将底池全押一色', '押中返 ' + d.odds + ' 倍 · 消耗'];
-        case '54':
-            return ['满轮后当令再前进', '此次前进满轮抽 ' + d.draw + ' · 消耗'];
-        case '55':
-            return [attack, '给予 ' + weak];
-        case '56':
-            return [
-                '施加 ' + weak,
-                p?.onSuit ? '整手染为骰面花色' : '染 ' + d.dye + ' 张，当令染整手',
-            ];
-        case '57':
-            return [attack, (stopped || '随机前进') + '，当令群体虚弱 ' + d.weak];
-        case '58':
-            return ['指定花色染 ' + d.dye + ' 张', '当令抽 ' + d.draw + ' 张 · 消耗'];
-        case '59':
-            return [
-                guard + '、得 ' + d.chips + ' 枚',
-                '单色 ' + d.odds + ' 倍 / 双色 ' + d.dualOdds + ' 倍',
-            ];
-        case '60':
-            return [draw + '，单色押 ' + d.stake + ' 枚', '押中返 ' + d.odds + ' 倍'];
-        case '61':
-            return [attack, '可耗虚弱，每层再打 ' + d.boost];
-        case '62':
-            return [
-                (p?.all ? '全体 ' : '施加 ') + d.vulnerable + ' 层易伤',
-                '打过两种当令花色变全体',
-            ];
-        case '63':
-            return [attack, guard];
-        case '64':
-            return ['抽 ' + d.draw + '，当令回 ' + d.energy + ' 费', '下一张当令攻击再结算'];
-        case '65':
-            return ['全体 ' + weak, '消耗'];
-        case '66':
-            return ['每回合染 ' + d.dye + ' 张', '下回合起随机染异色牌'];
-        case '67':
-            return ['进入赌局', '下回合起每回合 +' + d.chips + ' 枚'];
-        case '68':
-            return ['额外当令一次', '首张有色非当令攻/技'];
-        case '69':
-            return ['进入赌局', '净赢再得等额筹码'];
-        case '70':
-            return ['额外结算一次', '每回合首张主动当令牌'];
-        case '71':
-            return ['整手染色并减 ' + d.boost + ' 费', '固定骰面 · 消耗'];
-        case '72':
-            return ['免费打出四色各一张', '每种当令色减一费 · 消耗'];
-        default:
-            return [d.text, ''];
-    }
+type RuleStyle = { padding: number; descriptionSize: number; suitHandSize: number; suitHandStep: number };
+
+function ruleWidth(row: string): number {
+    let units = 0;
+    for (const c of row) units += c === ' ' ? 0.3 : /[0-9a-zA-Z+]/.test(c) ? 0.59 : 1;
+    return units;
 }
 
-type Term = { kind: 'keyword'; title: string; body: string };
+/** Center the complete paragraph in the area below the type label. Exhaust is
+ * its last line, with the same font and baseline spacing as the rule. */
+export function suitRuleLayout(
+    effect: string, description: string, width: number, height: number, style: RuleStyle,
+    hand = width === 174 && height === 258, requested?: number
+) {
+    const rows = description ? description.split('\n') : [];
+    const exhaust = rows[rows.length - 1] === '消耗';
+    if (exhaust) rows.pop();
+    const scale = height / 258;
+    // The fan and hover transforms apply after the hand's own typography.
+    // Edited prints use hand units in both views. Unedited readers keep their original type.
+    const handStyle = hand || requested !== undefined;
+    const room = handStyle ? width - style.padding * width / 174 : width * (1 - 2 * style.padding / 224);
+    const standard = handStyle ? (requested ?? style.suitHandSize) * scale
+        : style.descriptionSize * Math.min(width / 224, height / 340);
+    const inkWidth = room - (handStyle ? 4 * scale : 1);
+    // A live total can acquire extra digits. Use a spare line at a clause break
+    // before resorting to smaller type. Reserve the last row for exhaust.
+    if (handStyle && rows.length + Number(exhaust) < 3) {
+        const i = rows.findIndex(row => ruleWidth(row) * standard > inkWidth && /[，。]./.test(row));
+        if (i >= 0) {
+            const row = rows[i];
+            const at = Math.max(row.lastIndexOf('，', row.length - 2), row.lastIndexOf('。', row.length - 2)) + 1;
+            rows.splice(i, 1, row.slice(0, at), row.slice(at));
+        }
+    }
+    const count = 1 + rows.length + Number(exhaust);
+    const widest = Math.max(1, ruleWidth(effect), ...rows.map(ruleWidth));
+    // Hand text grows by one step per spare row. The widest line limits all
+    // labels together, including the gold exhaust line. Keep reader sizing fixed.
+    const spare = Math.max(0, 4 - count);
+    const ceiling = hand && requested === undefined
+        ? Math.min(15.5, style.suitHandSize + spare * style.suitHandStep) * scale : standard;
+    // Allow the original ink measure at the base size. Keep one more pixel
+    // for the serif outline when growing a line so the engine needn't shrink it alone.
+    const widthLimit = handStyle && standard * widest <= inkWidth
+        ? Math.max(standard, (inkWidth - scale) / widest)
+        : inkWidth / widest;
+    const lineBudget = (handStyle ? 52 / count : Math.min(14, 48 / count)) * scale;
+    const font = Math.max(1, Math.floor(2 * Math.min(ceiling, lineBudget - scale, widthLimit)) / 2);
+    const line = handStyle ? Math.floor(2 * Math.min(lineBudget, font + 2.5 * scale)) / 2 : lineBudget;
+    const first = 224.5 * scale - (count - 1) * line / 2;
+    const box = (center: number, n: number, text: string) =>
+        ({ center, height: Math.max(1, n) * line + 1.5 * scale, font, line, text });
+    return {
+        // Cocos counts the outline in SHRINK. Give it transparent padding without
+        // widening the ink measure or shrinking an individual line by half a point.
+        width: requested === undefined ? room : Math.min(width, room + 2 * scale),
+        effect: box(first, 1, effect),
+        detail: box(first + line * (1 + rows.length) / 2, rows.length, rows.join('\n')),
+        exhaust: exhaust ? box(first + (count - 1) * line, 1, '消耗') : undefined,
+    };
+}
 
-function termsFor(d: SuitCard, mark: SuitMark): Term[] {
+/** Prefer the author's own line breaks in the hand, reader and workshop. */
+export function suitRuleLines(text: string): string[] {
+    const lines: string[] = [];
+    for (let line of text.split(/\r?\n/).map(s => s.trim()).filter(Boolean)) {
+        // Hand-authored breaks take precedence. Still handle pasted, unwrapped paragraphs.
+        while (line.length > 18 || (!text.includes('\n') && line.length > 16)) {
+            const prefix = line.slice(0, 15);
+            let end = Math.max(prefix.lastIndexOf('。'), prefix.lastIndexOf('，')) + 1;
+            if (end < 7) end = 14;
+            while (end > 1 && /\d/.test(line[end - 1]) && /\d/.test(line[end])) end--;
+            if (/[。，、]/.test(line[end])) end++;
+            lines.push(line.slice(0, end).trim());
+            line = line.slice(end).trim();
+        }
+        if (line) lines.push(line);
+    }
+    return lines;
+}
+
+function splitRule(text: string): [string, string] {
+    const lines = suitRuleLines(text);
+    return [(lines[0] ?? '').replace(/。$/, ''), lines.slice(1).join('\n')];
+}
+
+type Term = { kind: 'keyword'; title: string; body: string; status?: string };
+const say = phrases('SuitCombat');
+
+/** The choice dialog and the keyword popup explain the same die movement. */
+export function dieAdvanceHelp(allLit = false): string {
+    return allLit
+        ? say('advanceRound') + '\n' + say('advanceFirst')
+        : say('advance') + '\n' + say('advanceRound');
+}
+
+/** Dwell shows only explanations of mechanics used by this card. */
+export function suitTerms(
+    text: string, mark: SuitMark, power: boolean, exhaust: boolean, copies = 0, card?: SuitCard
+): Term[] {
     const terms: Term[] = [];
-    const add = (title: string, body: string) => terms.push({ kind: 'keyword', title, body });
-    if (/筹码|底池|兑现/.test(d.text))
-        add('底池', '未开奖本金留在共同赌单中，可用筹码跨回合保留，实际兑现时从底池支出。');
-    if (/押|赌单|开奖/.test(d.text)) add('赌单', '同次正式掷骰共用一组花色。所有加注同赢同输。');
-    if (/改运|补掷/.test(d.text)) add('改运', '当前赌单正式落空后可补掷，补中退回本金。');
-    if (/进入赌局/.test(d.text))
-        add('赌局', '本场停用当令、亮灯、满轮及主动转骰。正式掷骰仍可开奖。');
-    if (/染/.test(d.text) || mark.current !== mark.original)
-        add('染色', '当前花色与原花色不同时算已染色。染回原色或回合结束时恢复。');
-    if (/向前|前进/.test(d.text))
-        add('前进', '从未亮的花色中选下一面。四灯齐亮后再前进，结算满轮。');
-    if (/满轮/.test(d.text))
-        add(
-            '满轮',
-            '四灯齐亮后再正式掷骰或向前，回复 1 点体力并抽 1 张。新骰面点亮下一轮第一盏灯。'
-        );
-    if (/回拨/.test(d.text)) add('回拨', '切换到另一盏亮灯。保留当前进度，不触发前进或满轮。');
-    if (/虚弱/.test(d.text)) add('虚弱', '攻击伤害降低 25%，每回合结束减少一层。');
-    if (/易伤/.test(d.text)) add('易伤', '受到的攻击伤害提高 50%。能力直接造成的伤害不增加。');
-    if (/额外结算|重放/.test(d.text))
-        add('额外结算', '只重复牌效，不再支付体力，也不增加出牌次数。');
-    if (mark.temporary || /临时/.test(d.text))
-        add('临时牌', '保留原牌名和升级，按正常费用打出。本回合结束时消失。');
-    if (/当令/.test(d.text) || mark.onSuit)
-        add('当令', '有花色的牌在当前花色与骰面相同时当令。牌效也能授予额外当令资格。');
-    if (d.exhaust) add('消耗', '打出后移出本场战斗，下场战斗恢复。');
-    if (d.type === 'power') add('能力', '打出后持续到本场战斗结束，不进入弃牌堆。');
+    const add = (title: string, body: string, status?: string) =>
+        terms.push({ kind: 'keyword', title, body, ...(status ? { status } : {}) });
+    if (/染/.test(text)) add('染色', say('dye'));
+    if (/同色|同花色/.test(text)) add('同色', say('sameSuit'));
+    if (/当令/.test(text) || mark.onSuit) add('当令', say('onSuit'));
+    if (copies || /再生效|额外生效|重放/.test(text))
+        add('重复生效', say('repeat'), copies ? '本次额外生效' + copies + '次' : '');
+    if (/易伤/.test(text)) add('易伤', say('vulnerable'));
+    if (/虚弱/.test(text)) add('虚弱', say('weak'));
+    if (/满轮/.test(text)) add('满轮', say('round'));
+    if (/前进/.test(text)) add('骰子前进', dieAdvanceHelp());
+    if (/回拨/.test(text)) add('回拨', say('back'));
+    if (/锁定骰面/.test(text)) add('锁定骰面', say('locked'));
+    if (/兑现/.test(text)) add('兑现', say('cash'));
+    if (/押|下注|赌单|开奖/.test(text)) add('开奖', say('ticket'));
+    if (card?.code === '53') add('净赚', say('netProfit'));
+    if (card?.returnBonusPercent) add('返还加成', say('returnBonus'));
+    if (/补掷/.test(text)) add('补掷', say('rescue'));
+    if (/筹码/.test(text) && !/兑现|押注/.test(text) && !card?.returnBonusPercent && card?.code !== '53')
+        add('筹码', say('chips'));
+    if (/格挡/.test(text)) add('格挡', say('block'));
+    if (mark.temporary) add('临时牌', say('temporary'));
+    if (mark.retained || /留到下回合/.test(text)) add('保留', say('retain'));
+    if (exhaust) add('消耗', say('exhaust'));
+    if (power) add('能力', say('power'));
     return terms;
 }
 
@@ -355,10 +236,13 @@ export function suitFace(d: SuitCard, ctx: SuitFaceContext = {}, profession?: Pr
         ...(ctx.retained ? { retained: true } : {}),
     };
     const cost = p?.cost ?? Math.max(0, d.cost - (ctx.discount ?? 0));
-    const [effect, description] = shortEffect(d, ctx);
+    // The die, cost and readiness can change. The magician always reads the printed rule.
+    const rule = !die && ctx.damage !== undefined && d.type === 'attack'
+        ? suitRuleText(d, { damage: ctx.damage }) : d.text;
+    const [effect, description] = splitRule(rule);
     const status = [
         mark.original !== mark.current
-            ? (mark.original ?? '无色') + ' → ' + mark.current + ' 已染色'
+            ? (mark.original ?? '无色') + ' → ' + mark.current
             : '',
         p && mark.current !== null && (p.onSuit ? '当令' : '未当令'),
         mark.temporary && '临时',
@@ -366,22 +250,7 @@ export function suitFace(d: SuitCard, ctx: SuitFaceContext = {}, profession?: Pr
     ]
         .filter(Boolean)
         .join(' · ');
-    const live: string[] = [];
-    if (mark.hint) live.push('敌方标记 · ' + mark.hint);
-    if (p && (d.type === 'joker' || d.code === '11')) {
-        live.push(p.text);
-    } else if (p && d.type !== 'power') {
-        if (p.totalDamage || p.block || p.draw || d.code === '18')
-            live.push('当前 · ' + effect);
-        if (p.nextBlock) live.push('下回合开始获得 ' + p.nextBlock + ' 格挡。');
-        if (p.copies) live.push('本次额外结算 ' + p.copies + ' 次。');
-    }
-    if (ctx.locked && /向前|前进|回拨/.test(d.text)) live.push('骰面已固定，不能前进或回拨。');
-    if (ctx.gamble && /向前|前进|回拨|当令|染/.test(d.text))
-        live.push('赌局中，骰面构筑收益停用。');
-    if (cost !== d.cost) live.push('原费用 ' + d.cost + '，当前 ' + cost + '。');
-    const body = [...live, d.text].join('\n');
-    const terms = die ? termsFor(d, mark) : [];
+    const terms = die ? suitTerms(d.text, mark, d.type === 'power', d.exhaust, p?.copies, d) : [];
     const tip = {
         kind: 'detail' as const,
         title: d.name,
@@ -389,23 +258,25 @@ export function suitFace(d: SuitCard, ctx: SuitFaceContext = {}, profession?: Pr
         ...(status
             ? { status, statusTone: p?.onSuit ? ('ready' as const) : ('unmet' as const) }
             : {}),
-        body,
+        body: d.text,
     };
     const fullDescription = [
         [die && suitText(d.suit), types[d.type], status].filter(Boolean).join(' · '),
-        body,
+        ...(mark.hint ? [mark.hint] : []),
+        d.text,
         ...terms.map((term) => term.title + ' · ' + term.body),
     ].join('\n');
     return {
         mark,
         effect,
         description,
+        ruleFontSize: d.ruleFontSize,
         fullDescription,
         cost,
         title: d.name,
         plaqueLabel: types[d.type],
         keywords: terms.map((term) => term.title),
-        tooltips: [tip, ...terms],
+        tooltips: die ? terms : [tip],
     };
 }
 
@@ -418,11 +289,11 @@ export function suitReading(
 ): string | undefined {
     const d = suitCard(kind);
     if (!d) return undefined;
-    const { mark, cost, tooltips } = suitFace(d, ctx, profession);
+    const { mark, cost } = suitFace(d, ctx, profession);
     const color = cardTemplate(d, profession) !== 'die' ? '' :
         mark.current === d.suit ? suitText(d.suit) : suitText(d.suit) + ' → ' + mark.current;
     const heading = [location, color, grade[d.rarity] + types[d.type], cost + ' 体力'].filter(
         Boolean
     );
-    return heading.join(' · ') + '\n\n' + tooltips[0].body;
+    return heading.join(' · ') + '\n\n' + d.text;
 }

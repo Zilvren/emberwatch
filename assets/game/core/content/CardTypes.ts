@@ -102,6 +102,9 @@ export interface RageEffect {
     damagePercentMaxHp?: number;
     copyDefenseTimes?: number;
 }
+/** A print may request a size in half-point steps, matching the 2x text texture. */
+export const CARD_RULE_SIZES = Object.freeze(Array.from({ length: 16 }, (_, i) => 8 + i / 2));
+
 export interface CardDefinition {
     id: string;
     profession?: CardOwner;
@@ -113,6 +116,7 @@ export interface CardDefinition {
     weight: number;
     text: string;
     summary?: string;
+    ruleFontSize?: number;
     /** Optional fields in the classic workshop wire format. Four-suit cards omit these. */
     color?: string;
     art?: string;

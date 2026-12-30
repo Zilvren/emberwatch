@@ -150,7 +150,7 @@ async function play(browser, origin, job, phone, reduced) {
             data.hits.map((h) => [h.kind, h.slot]),
             fixture.cards.map((c) => [c.kind, c.slot])
         );
-        const attacks = data.hits.filter((h) => ['suit_b1', 'suit_b1_plus'].includes(h.kind));
+        const attacks = data.hits.filter((h) => ['suit_b1', 'suit_b1_plus', 'suit_55'].includes(h.kind));
         assert.equal(data.effects.length, reduced ? 0 : attacks.length);
         const relative = data.effects.map(({ frame, x, y, angle }, i) => {
             const hit = attacks[i],

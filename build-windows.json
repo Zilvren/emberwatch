@@ -3,6 +3,7 @@
   "platform": "windows",
   "buildPath": "project://build",
   "outputName": "windows-release",
+  "buildMode": "normal",
   "mainBundleCompressionType": "merge_dep",
   "designResolution": {
     "width": 1440,
