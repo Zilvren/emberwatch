@@ -1,7 +1,7 @@
 {
     "version": 1,
     "synthesisBoost": 2,
-    "supplyChoices": { "battle": 1, "field": 1 },
+    "supplyChoices": { "battle": 3, "field": 3 },
     "battleMinimum": 1,
     "guaranteeFinisher": true,
     "stockFallback": true,
@@ -17,7 +17,12 @@
     "depth": { "low": 0.22, "high": 0.85, "core": 1 },
     "grades": {
         "battle": { "scarce": [0.014, 0.053], "common": [74, 56], "rare": [26, 44] },
-        "supply": { "scarce": [0.016, 0.070], "common": [71, 60], "rare": [29, 40] }
+        "supply": {
+            "common": { "low": 70, "high": 55, "core": 40, "foil": 2 },
+            "rare": { "low": 27, "high": 37.5, "core": 45, "foil": 3 },
+            "scarce": { "low": 2.5, "high": 6, "core": 12, "foil": 5 },
+            "red": { "low": 0.5, "high": 1.5, "core": 3, "foil": 10 }
+        }
     },
     "fieldSupplies": { "chest": [2, 3], "unknown": [1, 2] }
 }

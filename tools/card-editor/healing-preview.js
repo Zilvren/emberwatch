@@ -4,11 +4,10 @@ import { healingFrame } from '/shared/healing-motion.js';
 
 // Use the draft card values, including the restore cap. No sampled hand is written to gameplay data.
 function samples(tables, mode) {
-    const catalog = tables.cards.cards.filter((c) => c.effect?.type === 'heal');
+    const amounts = tables.cards.cards.filter((c) => c.effect?.type === 'heal' && c.effect.amount > 0).slice(0, 2);
+    // Keep both beats of the preview when only one healing card remains in the draft.
+    if (amounts.length === 1) amounts.push(amounts[0]);
     const max = tables['suit-expedition'].startingHealth;
-    const amounts = ['repair', 'dragon_blood']
-        .map((id) => catalog.find((c) => c.id === id))
-        .filter(Boolean);
     const sum = amounts.reduce((n, c) => n + c.effect.amount, 0);
     const start = Math.max(
         1,

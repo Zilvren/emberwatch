@@ -1,39 +1,7 @@
 {
   "version": 1,
-  "fixedReward": "heavy",
+  "fixedReward": "knife",
   "cards": [
-    {
-      "id": "attack",
-      "profession": "warrior",
-      "name": "基础攻击",
-      "tag": "固有 · 攻击",
-      "cost": 0,
-      "weight": 0,
-      "text": "",
-      "role": "basic",
-      "initialCount": 2,
-      "reward": false,
-      "effect": {
-        "type": "damage",
-        "amount": 2
-      }
-    },
-    {
-      "id": "dodge",
-      "profession": "warrior",
-      "name": "基础躲避",
-      "tag": "固有 · 防御",
-      "cost": 0,
-      "weight": 0,
-      "text": "格挡在回合结束时清零",
-      "role": "basic",
-      "initialCount": 2,
-      "reward": false,
-      "effect": {
-        "type": "block",
-        "amount": 2
-      }
-    },
     {
       "id": "knife",
       "profession": "warrior",
@@ -61,145 +29,6 @@
       "rarity": "common"
     },
     {
-      "id": "evade",
-      "profession": "warrior",
-      "name": "强化躲避",
-      "tag": "技能 · 防御",
-      "cost": 1,
-      "weight": 0,
-      "text": "格挡可抵消再次受击",
-      "role": "normal",
-      "initialCount": 1,
-      "reward": true,
-      "effect": {
-        "type": "block",
-        "amount": 5
-      }
-    },
-    {
-      "id": "repair",
-      "profession": "warrior",
-      "name": "急救",
-      "tag": "技能 · 恢复",
-      "cost": 2,
-      "weight": 0,
-      "text": "血量已满时无法使用。",
-      "role": "normal",
-      "initialCount": 1,
-      "reward": true,
-      "effect": {
-        "type": "heal",
-        "amount": 3
-      }
-    },
-    {
-      "id": "heavy",
-      "profession": "warrior",
-      "name": "重击",
-      "tag": "技能 · 攻击",
-      "cost": 1,
-      "weight": 0,
-      "text": "使用后进入弃牌堆",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": true,
-      "effect": {
-        "type": "damage",
-        "amount": 5
-      }
-    },
-    {
-      "id": "follow_up",
-      "profession": "warrior",
-      "name": "追击",
-      "tag": "攻击 · 连击",
-      "cost": 1,
-      "weight": 0,
-      "text": "本回合先打过攻击牌，再用此牌多造成 {bonus} 点伤害。",
-      "summary": "本回合先出攻击牌，本牌 +{bonus} 伤害",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": true,
-      "rarity": "rare",
-      "effect": {
-        "type": "damage",
-        "amount": 2,
-        "bonusWhen": "after-attack",
-        "bonus": 4
-      }
-    },
-    {
-      "id": "shield_push",
-      "profession": "warrior",
-      "name": "借势反击",
-      "tag": "攻击 · 掩体",
-      "cost": 1,
-      "weight": 0,
-      "text": "已有至少 {coverBlock} 格挡时，多造成 {bonus} 点伤害。格挡保留。",
-      "summary": "格挡达到 {coverBlock} 时额外造成 {bonus} 点伤害",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": true,
-      "rarity": "rare",
-      "effect": {
-        "type": "damage",
-        "amount": 3,
-        "bonusWhen": "behind-cover",
-        "bonus": 3
-      }
-    },
-    {
-      "id": "scrap_shiv",
-      "profession": "warrior",
-      "name": "废铁短刃",
-      "tag": "攻击 · 过牌",
-      "cost": 1,
-      "weight": 0,
-      "text": "先打出短刃腾出手位，再从牌堆抽牌。",
-      "summary": "抽 {extraDraw} 张牌",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": true,
-      "effect": {
-        "type": "damage",
-        "amount": 3,
-        "extraDraw": 1
-      }
-    },
-    {
-      "id": "rummage",
-      "profession": "warrior",
-      "name": "翻找行囊",
-      "tag": "技能 · 过牌",
-      "cost": 1,
-      "weight": 0,
-      "text": "最多持有 {handLimit} 张手牌。放不下的牌留在牌堆。",
-      "summary": "手牌上限 {handLimit} 张",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": true,
-      "effect": {
-        "type": "draw",
-        "amount": 2
-      }
-    },
-    {
-      "id": "cash",
-      "profession": "warrior",
-      "name": "遗落旧币",
-      "tag": "遗物 · 无战斗效果",
-      "cost": 0,
-      "weight": 10,
-      "text": "沉重的迷宫旧遗物",
-      "role": "cash",
-      "initialCount": 1,
-      "reward": false,
-      "effect": {
-        "type": "none",
-        "amount": 0
-      }
-    },
-    {
       "id": "slash",
       "profession": "warrior",
       "name": "挥砍",
@@ -221,40 +50,6 @@
       "summary": "击杀开刃，本局伤害 +{edgeGain}。"
     },
     {
-      "id": "lab_throw_stone",
-      "profession": "warrior",
-      "name": "攻击",
-      "tag": "攻击",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "damage",
-        "amount": 5
-      }
-    },
-    {
-      "id": "lab_guard_vitals",
-      "profession": "warrior",
-      "name": "防御",
-      "tag": "技能 · 防御",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "block",
-        "amount": 5
-      }
-    },
-    {
       "id": "lab_blood_erosion",
       "profession": "warrior",
       "name": "蚀血",
@@ -273,555 +68,6 @@
           "rule": "blood-erosion",
           "amount": 2
         }
-      }
-    },
-    {
-      "id": "lab_press",
-      "profession": "warrior",
-      "name": "压掌",
-      "tag": "攻击",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "damage",
-        "amount": 4
-      }
-    },
-    {
-      "id": "lab_step",
-      "profession": "warrior",
-      "name": "滑步",
-      "tag": "技能 · 防御",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "block",
-        "amount": 4
-      }
-    },
-    {
-      "id": "lab_anchor",
-      "profession": "warrior",
-      "name": "沉锚",
-      "tag": "攻击 · 镇静",
-      "cost": 2,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "damage",
-        "amount": 8,
-        "labyrinth": {
-          "rule": "calm",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_screen",
-      "profession": "warrior",
-      "name": "折光屏",
-      "tag": "技能 · 镇静",
-      "cost": 2,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "block",
-        "amount": 8,
-        "labyrinth": {
-          "rule": "calm",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_cell",
-      "profession": "warrior",
-      "name": "备用电芯",
-      "tag": "技能 · 消耗",
-      "cost": 0,
-      "weight": 0,
-      "text": "消耗只持续到这场战斗结束。",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "skill",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "gain-stamina",
-          "amount": 2
-        }
-      }
-    },
-    {
-      "id": "lab_open",
-      "profession": "warrior",
-      "name": "开匣",
-      "tag": "技能 · 抽牌",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "draw",
-        "amount": 2
-      }
-    },
-    {
-      "id": "lab_bypass",
-      "profession": "warrior",
-      "name": "旁路开关",
-      "tag": "技能 · 体力",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "skill",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "next-skill-free",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_probe",
-      "profession": "warrior",
-      "name": "逆相探针",
-      "tag": "技能 · 镇静",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "skill",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "calm",
-          "amount": 2
-        }
-      }
-    },
-    {
-      "id": "lab_damper",
-      "profession": "warrior",
-      "name": "阻尼片",
-      "tag": "技能 · 镇静",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "block",
-        "amount": 3,
-        "labyrinth": {
-          "rule": "calm",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_pulse",
-      "profession": "warrior",
-      "name": "短效脉冲",
-      "tag": "技能 · 临时镇静",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "block",
-        "amount": 3,
-        "labyrinth": {
-          "rule": "temporary-calm",
-          "amount": 2
-        }
-      }
-    },
-    {
-      "id": "lab_test_hit",
-      "profession": "warrior",
-      "name": "测隙击",
-      "tag": "攻击 · 镇静",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "damage",
-        "amount": 3,
-        "labyrinth": {
-          "rule": "calm",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_crust",
-      "profession": "warrior",
-      "name": "焦壳护板",
-      "tag": "技能 · 防御",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "block",
-        "amount": 3,
-        "labyrinth": {
-          "rule": "calm-block",
-          "amount": 3,
-          "threshold": 2
-        }
-      }
-    },
-    {
-      "id": "lab_loop_box",
-      "profession": "warrior",
-      "name": "回线盒",
-      "tag": "技能 · 回收",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "block",
-        "amount": 3,
-        "labyrinth": {
-          "rule": "discard-to-top",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_reading",
-      "profession": "warrior",
-      "name": "临界读数",
-      "tag": "能力 · 抽牌",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "power",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "draw-on-defer",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_relief",
-      "profession": "warrior",
-      "name": "泄压护片",
-      "tag": "技能 · 防御",
-      "cost": 0,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "skill",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "temporary-to-block",
-          "amount": 2
-        }
-      }
-    },
-    {
-      "id": "lab_valve",
-      "profession": "warrior",
-      "name": "扩容阀",
-      "tag": "能力 · 镇静",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "power",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "raise-calm-limit",
-          "amount": 2
-        }
-      }
-    },
-    {
-      "id": "lab_calibration",
-      "profession": "warrior",
-      "name": "蓄压校准",
-      "tag": "技能 · 倍率",
-      "cost": 1,
-      "weight": 0,
-      "text": "已暂缓的层数留给那次结算。",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "skill",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "calibrate-attack",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_bracelet",
-      "profession": "warrior",
-      "name": "回压护腕",
-      "tag": "技能 · 防御",
-      "cost": 0,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "skill",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "block-per-spent-calm",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_vent",
-      "profession": "warrior",
-      "name": "急卸阀",
-      "tag": "技能 · 临时镇静",
-      "cost": 1,
-      "weight": 0,
-      "text": "临时镇静在本回合结束时清除。",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "skill",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "temporary-calm",
-          "amount": 3
-        }
-      }
-    },
-    {
-      "id": "lab_opening",
-      "profession": "warrior",
-      "name": "抢隙猛击",
-      "tag": "攻击 · 暂缓",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "damage",
-        "amount": 4,
-        "labyrinth": {
-          "rule": "deferred-damage",
-          "amount": 3
-        }
-      }
-    },
-    {
-      "id": "lab_steady",
-      "profession": "warrior",
-      "name": "回稳屏",
-      "tag": "技能 · 暂缓",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "block",
-        "amount": 4,
-        "labyrinth": {
-          "rule": "deferred-draw",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_clip",
-      "profession": "warrior",
-      "name": "预挂夹",
-      "tag": "技能 · 保留",
-      "cost": 0,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "skill",
-        "amount": 0,
-        "labyrinth": {
-          "rule": "retain-hand",
-          "amount": 1
-        }
-      }
-    },
-    {
-      "id": "lab_return_shield",
-      "profession": "warrior",
-      "name": "回流盾",
-      "tag": "技能 · 暂缓",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "block",
-        "amount": 4,
-        "labyrinth": {
-          "rule": "deferred-counter",
-          "amount": 3
-        }
-      }
-    },
-    {
-      "id": "long_wood_stick",
-      "profession": "warrior",
-      "name": "长木棍",
-      "tag": "武器 · 合成材料",
-      "cost": 1,
-      "weight": 0,
-      "text": "占用{weaponSlots}个武器槽。",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "rarity": "rare",
-      "rewardWeight": 1,
-      "weaponSlots": 1,
-      "effect": {
-        "type": "equip",
-        "amount": 0,
-        "generatedCards": [
-          "club_hit"
-        ]
-      }
-    },
-    {
-      "id": "club_hit",
-      "profession": "warrior",
-      "name": "棍击",
-      "tag": "战斗临时牌",
-      "cost": 0,
-      "weight": 0,
-      "text": "战斗结束后消失。",
-      "role": "temporary",
-      "initialCount": 0,
-      "reward": false,
-      "effect": {
-        "type": "damage",
-        "amount": 2
-      }
-    },
-    {
-      "id": "scrap_blade",
-      "profession": "warrior",
-      "name": "废钢短刃",
-      "tag": "武器 · 合成材料",
-      "cost": 1,
-      "weight": 0,
-      "text": "占用{weaponSlots}个武器槽。",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "rarity": "rare",
-      "rewardWeight": 1,
-      "weaponSlots": 1,
-      "effect": {
-        "type": "equip",
-        "amount": 0,
-        "generatedCards": [
-          "thrust"
-        ]
-      }
-    },
-    {
-      "id": "thrust",
-      "profession": "warrior",
-      "name": "刺击",
-      "tag": "战斗临时牌",
-      "cost": 1,
-      "weight": 0,
-      "text": "造成{amount}点伤害，抽{extraDraw}张牌。战斗结束后消失。",
-      "role": "temporary",
-      "initialCount": 0,
-      "reward": false,
-      "effect": {
-        "type": "damage",
-        "amount": 3,
-        "extraDraw": 1
       }
     },
     {
@@ -864,124 +110,6 @@
       }
     },
     {
-      "id": "rough_spear",
-      "profession": "warrior",
-      "name": "粗制长矛",
-      "tag": "武器 · 合成产物",
-      "cost": 2,
-      "weight": 0,
-      "text": "占用{weaponSlots}个武器槽。{generation}生成{generatedNames}。",
-      "summary": "占用 {weaponSlots} 槽，{firstGeneration}",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "rarity": "rare",
-      "weaponSlots": 1,
-      "effect": {
-        "type": "equip",
-        "amount": 0,
-        "generatedCards": [
-          "slash",
-          "club_hit"
-        ]
-      }
-    },
-    {
-      "id": "steel_spear",
-      "profession": "warrior",
-      "name": "钢头长矛",
-      "tag": "武器 · 合成产物",
-      "cost": 2,
-      "weight": 0,
-      "text": "占用{weaponSlots}个武器槽。{generation}生成{generatedNames}。",
-      "summary": "占用 {weaponSlots} 槽，{firstGeneration}",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "rarity": "rare",
-      "weaponSlots": 1,
-      "effect": {
-        "type": "equip",
-        "amount": 0,
-        "generatedCards": [
-          "slash",
-          "club_hit",
-          "thrust"
-        ]
-      }
-    },
-    {
-      "id": "shield_spear",
-      "profession": "warrior",
-      "name": "盾矛",
-      "tag": "武器 · 合成产物 · 占用{weaponSlots}格",
-      "cost": 2,
-      "weight": 0,
-      "text": "占用{weaponSlots}个武器槽。{generation}生成{generatedNames}。",
-      "summary": "占用 {weaponSlots} 槽，{firstGeneration}",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "rarity": "rare",
-      "weaponSlots": 2,
-      "effect": {
-        "type": "equip",
-        "amount": 0,
-        "generatedCards": [
-          "slash",
-          "club_hit",
-          "thrust",
-          "cover"
-        ]
-      }
-    },
-    {
-      "id": "shield_spear_charge",
-      "profession": "warrior",
-      "name": "盾矛冲阵",
-      "tag": "盾矛配套 · 攻击",
-      "cost": 1,
-      "weight": 0,
-      "text": "造成{amount}点伤害。{rageWhen}，造成{rageDamage}点伤害并额外造成敌人最大生命值{ragePercent}%的伤害。",
-      "summary": "{rageWhen}强化伤害",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "rarity": "rare",
-      "effect": {
-        "type": "damage",
-        "amount": 5,
-        "rage": {
-          "threshold": 5,
-          "damage": 10,
-          "damagePercentMaxHp": 0.05
-        }
-      }
-    },
-    {
-      "id": "shield_spear_guard",
-      "profession": "warrior",
-      "name": "盾矛护阵",
-      "tag": "盾矛配套 · 攻防",
-      "cost": 1,
-      "weight": 0,
-      "text": "造成{amount}点伤害，获得{block}点格挡。{rageWhen}，复制本回合最近一次防御牌的完整效果{copyTimes}次。",
-      "summary": "{rageWhen}复制防御效果 {copyTimes} 次",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "rarity": "rare",
-      "effect": {
-        "type": "damage",
-        "amount": 1,
-        "block": 5,
-        "rage": {
-          "threshold": 5,
-          "copyDefenseTimes": 3
-        }
-      }
-    },
-    {
       "id": "whetstone_1",
       "profession": "warrior",
       "name": "磨刀石·一阶",
@@ -1016,25 +144,6 @@
       "rewardWeight": 1.7,
       "oncePerBattle": true,
       "canSynthesize": true,
-      "effect": {
-        "type": "strength",
-        "amount": 2
-      }
-    },
-    {
-      "id": "whetstone_3",
-      "profession": "warrior",
-      "name": "磨刀石·三阶",
-      "tag": "技能 · 合成材料",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "rarity": "rare",
-      "rewardWeight": 0.75,
-      "oncePerBattle": true,
       "effect": {
         "type": "strength",
         "amount": 2
@@ -1212,17 +321,38 @@
       "summary": "压轴时力量加成翻倍。击杀开刃。"
     },
     {
-      "id": "salvage_rope",
+      "id": "supply_salt",
       "profession": "shared",
-      "name": "旧麻绳",
-      "tag": "物资 · 工具",
+      "name": "粗盐袋",
+      "tag": "物资 · 生活物资",
       "cost": 0,
-      "weight": 4,
-      "text": "磨毛的绳头打过好几次结，中间那段还能承重。",
+      "weight": 3,
+      "text": "门外那锅汤熬了三天，\n今天总算有了咸味。",
       "role": "supply",
       "initialCount": 0,
       "reward": true,
-      "rewardWeight": 6,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_hardtack",
+      "profession": "shared",
+      "name": "油纸包干饼",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 4,
+      "text": "咬不动，拿去蘸汤。\n汤没了，饼还在。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
       "supplyValue": 2,
       "chapter": "ashen-labyrinth",
       "effect": {
@@ -1231,18 +361,98 @@
       }
     },
     {
-      "id": "sealed_battery",
+      "id": "supply_wick",
       "profession": "shared",
-      "name": "封装电池",
-      "tag": "物资 · 电料",
+      "name": "棉灯芯",
+      "tag": "物资 · 生活物资",
       "cost": 0,
-      "weight": 6,
-      "text": "铜触点上的封蜡很完整，壳面还留着清晰的刻号。",
+      "weight": 2,
+      "text": "剪灯芯的老太太说，\n留长些，好认得回来的脸。",
       "role": "supply",
       "initialCount": 0,
       "reward": true,
-      "rarity": "rare",
-      "rewardWeight": 3,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_coal",
+      "profession": "shared",
+      "name": "蜂窝炭",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 8,
+      "text": "九个孔，堵了一个。\n那是孩子藏弹珠的地方。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 3,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_soap",
+      "profession": "shared",
+      "name": "皂角砖",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 2,
+      "text": "搓掉手背上那层灰，\n才看见晒出来的袖口。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_blanket",
+      "profession": "shared",
+      "name": "拼布毯",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 6,
+      "text": "每家给了一块旧衣裳。\n盖着它，半条街都在。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 3,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_grain",
+      "profession": "shared",
+      "name": "脱壳麦",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 7,
+      "text": "袋底混进几粒带壳的。\n我把它们挑出来，留到春天。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
       "supplyValue": 4,
       "chapter": "ashen-labyrinth",
       "effect": {
@@ -1251,13 +461,553 @@
       }
     },
     {
-      "id": "ration_voucher",
+      "id": "supply_clay_pot",
       "profession": "shared",
-      "name": "封章补给券",
-      "tag": "物资 · 票据",
+      "name": "带耳陶锅",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 9,
+      "text": "锅沿有道豁口。\n盛汤的人总从那儿下勺。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 3,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_boots",
+      "profession": "shared",
+      "name": "毡里靴",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 5,
+      "text": "左脚里塞着一团报纸。\n摊开一看，是去年的雨讯。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 2,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_oil",
+      "profession": "shared",
+      "name": "封蜡灯油",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 5,
+      "text": "瓶口那圈蜡也别扔。\n够封一封家书了。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 3,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_cured_meat",
+      "profession": "shared",
+      "name": "整桶腌肉",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 16,
+      "text": "开桶时，守门人抬了头。\n我头一回见他看别处。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 14,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_water",
+      "profession": "shared",
+      "name": "窖藏清水",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 12,
+      "text": "碗底那朵蓝花，\n原来隔着水也能看清。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 12,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_honey",
+      "profession": "shared",
+      "name": "岩蜜罐",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 4,
+      "text": "孩子问这是什么花的蜜。\n隔了好久，才有人说出花名。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 7,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_linen",
+      "profession": "shared",
+      "name": "细白棉布",
+      "tag": "物资 · 生活物资",
+      "cost": 0,
+      "weight": 7,
+      "text": "裁缝摸了摸这匹布，\n把补丁样子收回了抽屉。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 10,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_cliff_rope",
+      "profession": "shared",
+      "name": "攀崖绳",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 4,
+      "text": "上去时数了二十个结。\n下来时，手心替我数了一遍。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 2,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_pitons",
+      "profession": "shared",
+      "name": "登岩钉",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 3,
+      "text": "敲进岩缝，声儿越敲越清。\n最后那下，整座崖都听见了。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_awl",
+      "profession": "shared",
+      "name": "补靴锥",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 2,
+      "text": "木柄磨出五道浅窝。\n换只手握，哪儿都硌。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_shovel",
+      "profession": "shared",
+      "name": "短柄铲",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 7,
+      "text": "铲背粘着一块黑土。\n比铲子更招人围观。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 3,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_bellows",
+      "profession": "shared",
+      "name": "皮风箱",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 8,
+      "text": "侧面补了块花布。\n一拉，牡丹就开了。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 4,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_rule",
+      "profession": "shared",
+      "name": "折尺",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 2,
+      "text": "头两寸被火燎掉了。\n木匠算账也从三开始。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_sieve",
+      "profession": "shared",
+      "name": "编铜筛",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 5,
+      "text": "在月白石滩筛了一下午，\n筛出半把砂和一颗铜扣。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 3,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_hook",
+      "profession": "shared",
+      "name": "四爪锚钩",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 9,
+      "text": "三只爪子锈得发黑，\n勾住我腰带的那只还亮着。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 5,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_wind_lamp",
+      "profession": "shared",
+      "name": "铜皮风灯",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 6,
+      "text": "灯罩上扎了七个小眼。\n拎着走，北斗也跟着走。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 4,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_winch",
+      "profession": "shared",
+      "name": "手摇绞盘",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 18,
+      "text": "绞盘一响，崖上就有人喊：\n「这回是货，还是人？」",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 18,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_lens",
+      "profession": "shared",
+      "name": "黄铜望筒",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 4,
+      "text": "站在高台上往回望，\n能看清守门人碗里的汤。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 8,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_scales",
+      "profession": "shared",
+      "name": "匣装戥秤",
+      "tag": "物资 · 工具器械",
+      "cost": 0,
+      "weight": 3,
+      "text": "砝码小得要拿镊子夹。\n少的那颗，正卡在镊子上。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 5,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_goldgrass",
+      "profession": "shared",
+      "name": "花坡金线草",
+      "tag": "物资 · 自然珍材",
+      "cost": 0,
+      "weight": 2,
+      "text": "顺着叶脉撕到根，\n能抽出一根细细的金线。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_fog_cone",
+      "profession": "shared",
+      "name": "雾松塔果",
+      "tag": "物资 · 自然珍材",
+      "cost": 0,
+      "weight": 3,
+      "text": "搁在火边，噼啪响了一宿。\n天亮时，满桌都是翅膀。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_reeds",
+      "profession": "shared",
+      "name": "湖岸青芦",
+      "tag": "物资 · 自然珍材",
+      "cost": 0,
+      "weight": 4,
+      "text": "芦管一头削了个斜口。\n朝北湖吹，水面起一圈纹。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 2,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_chalk",
+      "profession": "shared",
+      "name": "月白粉石",
+      "tag": "物资 · 自然珍材",
+      "cost": 0,
+      "weight": 6,
+      "text": "拿它在石阶上画了支箭。\n下山时，箭头已被踩成一团。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 3,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_cloudcap",
+      "profession": "shared",
+      "name": "崖生云芝",
+      "tag": "物资 · 自然珍材",
+      "cost": 0,
+      "weight": 3,
+      "text": "一层叠一层，像半截石阶。\n最小的一层还托着露水。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 4,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_blue_salt",
+      "profession": "shared",
+      "name": "隘口蓝盐晶",
+      "tag": "物资 · 自然珍材",
+      "cost": 0,
+      "weight": 5,
+      "text": "岩壁裂开，露出一线蓝。\n刀尖刮下来，尝着是咸的。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 6,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_amber",
+      "profession": "shared",
+      "name": "雾松琥珀",
+      "tag": "物资 · 自然珍材",
+      "cost": 0,
+      "weight": 2,
+      "text": "里面封着一颗松籽，\n芽尖已经顶破了种皮。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 4,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_mirror_sand",
+      "profession": "shared",
+      "name": "湖底镜砂",
+      "tag": "物资 · 自然珍材",
+      "cost": 0,
+      "weight": 8,
+      "text": "铺平一盘湿砂，\n低下头，能数清自己的睫毛。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 10,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_north_pearl",
+      "profession": "shared",
+      "name": "北湖银珠",
+      "tag": "物资 · 自然珍材",
       "cost": 0,
       "weight": 1,
-      "text": "暗纸上压着迷宫封章的红印，右下角的编号还在。",
+      "text": "开了满船的蚌，才得这一颗。\n船家解下耳坠，比了比大小。",
       "role": "supply",
       "initialCount": 0,
       "reward": true,
@@ -1271,17 +1021,739 @@
       }
     },
     {
-      "id": "supply_1",
+      "id": "supply_moon_marrow",
       "profession": "shared",
-      "name": "新物资卡",
-      "tag": "物资",
+      "name": "月白石髓",
+      "tag": "物资 · 自然珍材",
       "cost": 0,
-      "weight": 1,
-      "text": "",
+      "weight": 7,
+      "text": "石匠剖开一整块白岩，\n正中躺着一弯半透明的月牙。",
       "role": "supply",
       "initialCount": 0,
       "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 35,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_shell",
+      "profession": "shared",
+      "name": "刮盾螯的蜕壳",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 5,
+      "text": "空壳的钳口还夹着铁屑。\n严丝合缝，正好补我的盾。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 2,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_ash_feather",
+      "profession": "shared",
+      "name": "偷灰鸦的尾羽",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 2,
+      "text": "拿它写字不用蘸墨。\n抖一下，半页纸都脏了。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_broken_tooth",
+      "profession": "shared",
+      "name": "缺齿兽的臼齿",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 3,
+      "text": "牙根还没长全，\n咬合面已经磨出了火星。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_thread",
+      "profession": "shared",
+      "name": "咬线虫的丝团",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 2,
+      "text": "线头在我袖子上。\n另一头，拴着同伴的裤脚。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_mouse_nail",
+      "profession": "shared",
+      "name": "叼钉鼠的藏钉",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 3,
+      "text": "巢里全是按长短排好的钉子。\n我那颗鞋钉排在最末。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 3,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_stencil",
+      "profession": "shared",
+      "name": "刻印师的印版",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 6,
+      "text": "纸上只盖了两道印。\n第三道，烧穿了桌子。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 10,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_chain",
+      "profession": "shared",
+      "name": "锻锁兵的连环",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 9,
+      "text": "三个铁环，一处焊缝都没有。\n铁匠把它传了三遍。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 12,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_visor",
+      "profession": "shared",
+      "name": "熔盔武士的面甲",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 8,
+      "text": "铁水顺着眼缝淌下来，\n在下巴上凝成两滴泪。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 15,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_pawn",
+      "profession": "shared",
+      "name": "白骨弈者的过河卒",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 2,
+      "text": "卒底刻了个小小的「家」字。\n过了河，它就回不去了。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 12,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_gate_pin",
+      "profession": "shared",
+      "name": "长廊狱主的闸销",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 14,
+      "text": "落闸那一刻，我捡到了它。\n难怪闸下还留着一掌宽。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 56,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_bell_tongue",
+      "profession": "shared",
+      "name": "巨钟铸师的钟舌",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 20,
+      "text": "我们抬着钟舌走了三里。\n身后的空钟，又响了一声。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "red",
+      "rewardWeight": 1,
+      "supplyValue": 180,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_plummet",
+      "profession": "shared",
+      "name": "悬盘圣像的金砝码",
+      "tag": "物资 · 怪物遗留",
+      "cost": 0,
+      "weight": 12,
+      "text": "圣像把它放上空盘。\n另一头，整座高台升了起来。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "red",
+      "rewardWeight": 1,
+      "supplyValue": 216,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_clay_lamp",
+      "profession": "shared",
+      "name": "陶塑执灯人",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 3,
+      "text": "泥人只有拇指高。\n灯柄上倒刻全了五根手指。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_reed_gate",
+      "profession": "shared",
+      "name": "芦编小门",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 2,
+      "text": "孩子拿湖边的芦苇编了扇门。\n门那边，还是家。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "common",
+      "rewardWeight": 1,
+      "supplyValue": 1,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_earring",
+      "profession": "shared",
+      "name": "断环耳坠",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 1,
+      "text": "两只拼在一起，\n才看得出门楣上缺了哪一段。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 2,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_lacquer",
+      "profession": "shared",
+      "name": "花坡漆盒",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 4,
+      "text": "画师漏画了一瓣花。\n掀开盖子，它落在盒里。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 6,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_cup",
+      "profession": "shared",
+      "name": "夜蓝玻璃盏",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 3,
+      "text": "杯壁吹进一串小气泡。\n倒上清水，像星星浮了起来。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
       "supplyValue": 5,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_silhouette",
+      "profession": "shared",
+      "name": "剪影灯筒",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 7,
+      "text": "烛火一跳，纸人迈一步。\n走一整夜，刚好绕回门前。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 9,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_moon_signet",
+      "profession": "shared",
+      "name": "新月印戒",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 1,
+      "text": "蜡印上那点小小的凹陷，\n是银匠留给启明星的位置。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 5,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_moon_dial",
+      "profession": "shared",
+      "name": "嵌银月相盘",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 5,
+      "text": "拨到无月的那晚，\n银盘上只剩一扇开着的门。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 22,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_golden_gate",
+      "profession": "shared",
+      "name": "鎏金石门模型",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 13,
+      "text": "门闩比针还细。\n守门人试了试，真能锁上。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 52,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_mosaic",
+      "profession": "shared",
+      "name": "北湖镶嵌画",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 10,
+      "text": "远看是一湖碎银。\n凑近了，才见万片蚌壳。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 34,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_flute",
+      "profession": "shared",
+      "name": "白玉排箫",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 4,
+      "text": "最短那管从没钻通。\n曲谱上却为它留了一拍。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 21,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_embroidery",
+      "profession": "shared",
+      "name": "双面绣长卷",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 6,
+      "text": "正面绣着进门的人。\n翻到背面，家人还在挥手。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 30,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_orrery",
+      "profession": "shared",
+      "name": "星辉浑天仪",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 24,
+      "text": "拨动最外层的金环，\n万颗星辰绕着一盏小灯转。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "red",
+      "rewardWeight": 1,
+      "supplyValue": 288,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_crown",
+      "profession": "shared",
+      "name": "晨昏冠冕",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 8,
+      "text": "冠上一半朝阳，一半暮色。\n交界处，嵌着一颗黑钻。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "red",
+      "rewardWeight": 1,
+      "supplyValue": 240,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_last_rain",
+      "profession": "shared",
+      "name": "最后一场雨",
+      "tag": "物资 · 珠宝与艺术品",
+      "cost": 0,
+      "weight": 15,
+      "text": "一整块水晶，雕了座旧城。\n每一滴雨，都悬在屋檐下。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "red",
+      "rewardWeight": 1,
+      "supplyValue": 360,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_receipt",
+      "profession": "shared",
+      "name": "明日的收据",
+      "tag": "物资 · 迷宫异物",
+      "cost": 0,
+      "weight": 1,
+      "text": "落款是明天。\n回收物一栏写着「本收据」。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 2,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_shadow_nail",
+      "profession": "shared",
+      "name": "钉影钉",
+      "tag": "物资 · 迷宫异物",
+      "cost": 0,
+      "weight": 2,
+      "text": "钉子已经拔出来了。\n我的影子还钉在墙上。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "rare",
+      "rewardWeight": 1,
+      "supplyValue": 3,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_hourglass",
+      "profession": "shared",
+      "name": "倒流的沙漏",
+      "tag": "物资 · 迷宫异物",
+      "cost": 0,
+      "weight": 4,
+      "text": "沙粒一颗颗往上落。\n最底下那颗，像是在犹豫。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 18,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_echo_key",
+      "profession": "shared",
+      "name": "回声钥匙",
+      "tag": "物资 · 迷宫异物",
+      "cost": 0,
+      "weight": 2,
+      "text": "对着锁孔说了声「开门」。\n钥匙在口袋里转了半圈。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 9,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_map",
+      "profession": "shared",
+      "name": "缺角的地图",
+      "tag": "物资 · 迷宫异物",
+      "cost": 0,
+      "weight": 2,
+      "text": "我把地图缺的角补上了。\n远处的断崖也接上了。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 7,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_unlit",
+      "profession": "shared",
+      "name": "未点燃的烛泪",
+      "tag": "物资 · 迷宫异物",
+      "cost": 0,
+      "weight": 1,
+      "text": "蜡烛还封在纸里。\n桌上已经积了一夜的蜡。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "scarce",
+      "rewardWeight": 1,
+      "supplyValue": 4,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_home",
+      "profession": "shared",
+      "name": "门外的雪",
+      "tag": "物资 · 迷宫异物",
+      "cost": 0,
+      "weight": 3,
+      "text": "小瓶里下着雪。\n倒过来，雪落在瓶外的焦土上。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "red",
+      "rewardWeight": 1,
+      "supplyValue": 144,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_seat",
+      "profession": "shared",
+      "name": "空席",
+      "tag": "物资 · 迷宫异物",
+      "cost": 0,
+      "weight": 16,
+      "text": "这把椅子搬到哪儿，\n守门人就忘掉一个人的名字。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "red",
+      "rewardWeight": 1,
+      "supplyValue": 480,
+      "chapter": "ashen-labyrinth",
+      "effect": {
+        "type": "none",
+        "amount": 0
+      }
+    },
+    {
+      "id": "supply_gate_witness",
+      "profession": "shared",
+      "name": "门中人",
+      "tag": "物资 · 迷宫异物",
+      "cost": 0,
+      "weight": 1,
+      "text": "我把水晶翻了个面，\n里面的人也刚好翻了过来。",
+      "role": "supply",
+      "initialCount": 0,
+      "reward": true,
+      "rarity": "red",
+      "rewardWeight": 1,
+      "supplyValue": 168,
       "chapter": "ashen-labyrinth",
       "effect": {
         "type": "none",
@@ -1660,23 +2132,6 @@
         "amount": 0
       },
       "rarity": "common"
-    },
-    {
-      "id": "card_1",
-      "profession": "warrior",
-      "name": "新卡牌",
-      "tag": "攻击",
-      "cost": 1,
-      "weight": 0,
-      "text": "",
-      "role": "normal",
-      "initialCount": 0,
-      "reward": false,
-      "chapter": "ashen-labyrinth",
-      "effect": {
-        "type": "damage",
-        "amount": 3
-      }
     },
     {
       "id": "fist_continue",
@@ -3018,12 +3473,10 @@
   ],
   "labyrinth": {
     "starter": {
-      "lab_throw_stone": 4,
-      "lab_guard_vitals": 4
+      "suit_b1": 5,
+      "suit_b2": 4
     },
     "warriorExtras": {
-      "lab_throw_stone": 4,
-      "lab_guard_vitals": 4,
       "lab_blood_erosion": 1
     },
     "discoveryPool": [
@@ -3085,6 +3538,6 @@
       "rousing_strike",
       "exert"
     ],
-    "warriorSharedStarter": false
+    "warriorSharedStarter": true
   }
 }

@@ -17,8 +17,11 @@ function sample(job) {
     const game = new SurvivalGame(17);
     assert(game.start('standard', undefined, job).ok);
     assert(game.startPreviewEncounter('s04', 's05').ok);
-    const last = job === 'magician' ? 'suit_55' : 'suit_b1';
-    const cards = ['suit_b1', 'suit_b1_plus', last].map((kind, index) => {
+    const list =
+        job === 'magician'
+            ? ['suit_b1', 'suit_b1_plus', 'suit_55']
+            : ['suit_b1', 'lab_blood_erosion', 'fist_left_hook'];
+    const cards = list.map((kind, index) => {
         const id = 'slash-' + ++game.nextId;
         game.battle.hand.push({ id, kind, temporary: true });
         return { id, kind, slot: index % 2 };
@@ -150,7 +153,7 @@ async function play(browser, origin, job, phone, reduced) {
             data.hits.map((h) => [h.kind, h.slot]),
             fixture.cards.map((c) => [c.kind, c.slot])
         );
-        const attacks = data.hits.filter((h) => ['suit_b1', 'suit_b1_plus', 'suit_55'].includes(h.kind));
+        const attacks = data.hits;
         assert.equal(data.effects.length, reduced ? 0 : attacks.length);
         const relative = data.effects.map(({ frame, x, y, angle }, i) => {
             const hit = attacks[i],

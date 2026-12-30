@@ -1,4 +1,5 @@
 import { sourceFor, visibleCard } from './value-fields.js';
+import './supply-foil.js';
 import { faceVariables } from './card-layout.js';
 import textSource from '/shared/texts.js';
 import motionSource from '/shared/motion.js';
@@ -12,6 +13,8 @@ import { PROFESSIONS, cardProfession, cardTemplate } from '/shared/professions.j
 import { esc, icon, modal, note, heading, link, tabs } from './forms.js';
 
 export const grades = { common: '普通', rare: '稀有', scarce: '罕见' };
+export const supplyGrades = { common: '白色', rare: '蓝色', scarce: '金色', red: '红色' };
+export const gradesFor = (role) => (role === 'supply' ? supplyGrades : grades);
 export const types = {
     attack: '攻击',
     skill: '防御 / 技能',
@@ -92,6 +95,7 @@ function curtainVariables(data, frame, rarity) {
         'curtain-padded-w': `${appearance.widthScale * 100}%`,
         'curtain-padded-h': `${appearance.heightScale * 100}%`,
         'curtain-brightness': appearance.brightness,
+        'curtain-lift': (appearance.lift * 100) / 340 + '%',
         'curtain-shadow-opacity': appearance.shadowOpacity,
         'curtain-shadow-x': `${(appearance.shadowX * 100) / 224}cqw`,
         'curtain-shadow-y': `${(appearance.shadowY * 100) / 224}cqw`,
@@ -109,16 +113,26 @@ export function suitPicture(code, cls = 'thumb') {
     return `<span class="${cls} suit-art" aria-hidden="true" style="--image:url('/studio-art/${file}');--ratio:1;--pos:${pos(i % n)}% ${pos(Math.floor(i / n))}%;--sheet:${n * 100}% ${n * 100}%"><i></i></span>`;
 }
 
+export function warriorRelic(data) {
+    const resource = data['starting-relic-art'].arsenal_heart.resource;
+    return `<img class="warrior-relic" draggable="false" alt="" src="/studio-art/${encodeURIComponent(resource)}">`;
+}
+
 export function dieBand(data, mark, ready) {
+    return dividerBand(data, 'die', mark, ready);
+}
+
+function dividerBand(data, template, mark, ready) {
     const spec = data['card-atlases'].divider;
-    const index = suitDividerIndex(mark, ready);
+    const index = suitDividerIndex(mark, ready, template);
     const rect = dividerFrame(spec, index).map(Number);
-    const { centerY, height } = dividerLayout(data.theme.layout.dividerY);
-    const dividerClass = mark === undefined ? 'supply-divider' : 'die-divider';
-    return `<svg class="face-divider ${dividerClass}" aria-hidden="true" data-die-frame="${index}"
-        style="top:${((centerY - height / 2) * 100) / 340}%;height:${(height * 100) / 340}%"
+    const warrior = template === 'standard';
+    const dividerClass = warrior ? 'warrior-divider' : template === 'supply' ? 'supply-divider' : 'die-divider';
+    return `<svg class="face-divider ${dividerClass}" aria-hidden="true" ${warrior ? 'data-rail-frame' : 'data-die-frame'}="${index}"
         viewBox="${rect.join(' ')}" preserveAspectRatio="none">
-        ${dieLayers(data, mark, rect)}</svg>`;
+        ${dieLayers(data, template === 'die' ? mark : null, rect)}</svg>${
+            warrior ? `<span class="condition">${warriorRelic(data)}</span>` : ''
+        }`;
 }
 
 function ruleVariables(fit, theme, width, height) {
@@ -162,6 +176,8 @@ export function face(card, options = {}) {
     const frame = options.type ?? model.frameType;
     const rarity = options.rarity ?? card.rarity ?? 'common';
     const supply = card.role === 'supply' || model.supplyWeight !== undefined;
+    const foil = supply && options.foil;
+    const fullBleed = foil && rarity === 'red';
     const template = supply ? 'supply' : cardTemplate(card, profession);
     const special = supply || frame === 'weapon';
     const cost = supply ? (model.supplyWeight ?? card.weight) : model.cost;
@@ -176,6 +192,9 @@ export function face(card, options = {}) {
     const label = options.type
         ? { skill: '技能', attack: '攻击', weapon: '武器', supply: '物资' }[frame]
         : model.plaqueLabel;
+    const name = `<strong class="face-title ${title.length > (supply ? 8 : 5) ? 'long' : ''}" ${options.main ? 'id="preview-name"' : ''}>${esc(title)}</strong>`;
+    const copy = detail && !fullBleed ? `<small class="detail-copy">${esc(detail)}</small>` : '';
+    const effectId = options.main ? 'id="preview-effect"' : '';
     const data = options.data ?? work.data;
     const printedRule = template === 'die';
     const hand = !!options.hand && !supply;
@@ -188,6 +207,19 @@ export function face(card, options = {}) {
             ? '空间有限，手牌显示 ' + fit.effect.font + ' 号' : '手牌正文 ' + fit.effect.font + ' 号'}</span>`
         : '';
     const body = fit?.detail.text ?? detail;
+    const footer = supply
+        ? `<span class="supply-panel">${name}
+              <span class="face-text supply-facts" ${effectId}>
+                  <span class="supply-category">${esc(model.plaqueLabel)}</span><i aria-hidden="true"></i>
+                  <span class="supply-price"><b>${esc(model.supplyPrice)}</b> ${esc(model.supplyUnit)}</span>
+              </span>${copy}
+           </span>`
+        : `${name}<span class="face-type">${esc(label)}</span>
+           <span class="face-text ${printedRule ? 'printed-rule' : tight ? 'tight' : ''}" ${fit ? 'data-rule-size="' + fit.effect.font + '"' : ''}>
+               <span ${effectId}>${headline}</span>
+               ${body ? `<small class="detail-copy">${esc(body)}</small>` : ''}
+               ${fit?.exhaust ? `<small class="exhaust-keyword">${esc(fit.exhaust.text)}</small>` : ''}
+           </span>`;
     const glossary = printedRule ? model.tooltips.filter(t => t.kind === 'keyword')
         .map(t => t.title + ' · ' + t.body).join('\n') : '';
     const styles = Object.entries({
@@ -201,31 +233,20 @@ export function face(card, options = {}) {
     })
         .map(([k, v]) => '--' + k + ':' + v)
         .join(';');
-    return `<span style="${esc(styles)}" class="face ${options.hand && printedRule ? 'hand-preview' : ''} ${options.blank ? 'blank' : ''}" data-template="${template}" data-profession="${cardProfession(card)}" data-frame-type="${frame}" data-rarity="${rarity}" data-condition="${supply ? 'none' : (options.condition ?? model.conditionState)}" aria-label="${esc([title, effect, detail].filter(Boolean).join(' · '))}" ${glossary ? 'title="' + esc(glossary) + '"' : ''} ${options.main ? 'id="preview-card"' : ''}>
+    return `<span style="${esc(styles)}" class="face ${options.hand && printedRule ? 'hand-preview' : ''} ${options.blank ? 'blank' : ''}${fullBleed ? ' full-bleed' : ''}" data-template="${template}" data-profession="${cardProfession(card)}" data-frame-type="${frame}" data-rarity="${rarity}" data-condition="${supply ? 'none' : (options.condition ?? model.conditionState)}" aria-label="${esc([title, effect, detail].filter(Boolean).join(' · '))}" ${glossary ? 'title="' + esc(glossary) + '"' : ''} ${options.main ? 'id="preview-card"' : ''}>
         <span class="face-stone"></span>${options.blank ? '' : (options.painting ?? picture(card, 'painting', options.data))}
         <span class="face-rim"></span>
         ${options.suitChoice ? '' : `<span class="cloth ${special ? 'drape' : ''}"></span>`}
         ${options.suitChoice || card.role === 'cash' ? '' : `<span class="badge" title="${supply ? '负重' : '体力'}">${esc(cost)}</span>`}
         ${
-            supply || template === 'die'
-                ? dieBand(
-                      data,
-                      supply
-                          ? undefined
-                          : Object.hasOwn(options, 'mark')
-                            ? options.mark
-                            : model.suitMark?.current,
-                      (options.condition ?? model.conditionState) === 'ready'
-                  )
-                : '<span class="face-divider"></span><span class="condition"></span>'
+            fullBleed ? '' : dividerBand(
+                data, template,
+                Object.hasOwn(options, 'mark') ? options.mark : model.suitMark?.current,
+                (options.condition ?? model.conditionState) === 'ready'
+            )
         }
-        <strong class="face-title ${title.length > 5 ? 'long' : ''}" ${options.main ? 'id="preview-name"' : ''}>${esc(title)}</strong>
-        <span class="face-type">${esc(label)}</span>
-        <span class="face-text ${printedRule ? 'printed-rule' : tight ? 'tight' : ''}" ${fit ? 'data-rule-size="' + fit.effect.font + '"' : ''}>
-            <span ${options.main ? 'id="preview-effect"' : ''}>${headline}</span>
-            ${body ? `<small class="detail-copy">${esc(body)}</small>` : ''}
-            ${fit?.exhaust ? `<small class="exhaust-keyword">${esc(fit.exhaust.text)}</small>` : ''}
-        </span>
+        ${footer}
+        ${foil ? '<supply-foil aria-hidden="true"></supply-foil>' : ''}
     </span>${report}`;
 }
 export function showDetails(card) {
@@ -280,15 +301,15 @@ export function templateSample(type) {
 
 export function templatesPage() {
     return `<section class="scroll-page" id="template-workspace">
-        ${heading('grid', '手牌模板', '四种帘形区分类型，三种帘色区分稀有度。选择一张查看示例牌。', link('调整卡面排版', 'theme', 'theme.layout'))}
-        <div class="section-head">${professionTabs()}${note(ui.profession === 'warrior' ? '战士使用原有分隔线和条件标记。物资卡使用独立模板。' : '魔术师的分隔线上显示骰面。物资卡使用独立模板。')}</div>
+        ${heading('grid', '手牌模板', '四种帘形区分类型，战斗卡三档，物资卡四档。选择一张查看示例牌。', link('调整卡面排版', 'theme', 'theme.layout'))}
+        <div class="section-head">${professionTabs()}${note(ui.profession === 'warrior' ? '战士的分隔线上显示固有遗物「百兵之心」。物资卡使用独立模板。' : '魔术师的分隔线上显示骰面。物资卡使用独立模板。')}</div>
         <div class="template-sheet" id="template-matrix">${Object.entries(types)
             .map(([type, label]) => {
                 const card = templateSample(type);
                 return `<section><h2>${label}<small>${shapes[type]}</small></h2>
                 ${
                     card
-                        ? Object.entries(grades)
+                        ? Object.entries(gradesFor(type))
                               .map(
                                   ([
                                       rarity,
@@ -301,6 +322,6 @@ export function templatesPage() {
                 }</section>`;
             })
             .join('')}</div>
-        ${note('四种帘形和三个品级使用同一原生图集。在主题的「帘布」页调整亮度与投影。')}
+        ${note('四种帘形使用同一原生图集。在主题的「帘布」页调整亮度与投影。')}
     </section>`;
 }

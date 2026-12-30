@@ -1,7 +1,7 @@
 import bindings from '../../../config/presentation/artwork.json';
 import { pageSizes } from './PageSettings';
 import { _decorator, Component, instantiate, Label, Sprite, SpriteAtlas, SpriteFrame } from 'cc';
-import { CAMP_RELICS, relicPurchaseBlocked, relicShopRemaining, type CampRelicId } from '../../core/content/GateCamp';
+import { campRelic, relicPurchaseBlocked, type CampRelicId } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { ButtonAction } from './ButtonAction';
 import { place, placeDetail, placeLedges, placePager, roomLayout, shelfSlots } from './CampRoomLayout';
@@ -22,13 +22,16 @@ export class CampRelicShop extends Component {
     @property(ButtonAction) next: ButtonAction = null!;
     @property(Label) folio: Label = null!;
     private readonly slots: ButtonAction[] = [];
+    private lock?: ButtonAction;
 
     render(game: GameReadModel, selected: CampRelicId): void {
-        const index = Math.max(0, CAMP_RELICS.findIndex(item => item.id === selected));
-        const relic = CAMP_RELICS[index];
-        const page = campShelfPage(CAMP_RELICS, Math.floor(index / pageSizes.shop), pageSizes.shop);
+        const { items, sold, locked } = game.relicShop;
+        const index = Math.max(0, items.indexOf(selected));
+        const relic = campRelic(items[index])!;
+        const purchased = sold.indexOf(relic.id) >= 0;
+        const page = campShelfPage(items, Math.floor(index / pageSizes.shop), pageSizes.shop);
         const frame = roomLayout(this.node, 218);
-        const grid = shelfSlots(frame.shelf, Math.min(CAMP_RELICS.length, pageSizes.shop));
+        const grid = shelfSlots(frame.shelf, Math.min(items.length, pageSizes.shop));
         const size = Math.min(1, (grid.width - 8) / 194, (grid.height - 8) / 184);
         this.node.getChildByName('DisplayTrays')!.children.forEach((tray, row) => {
             const first = row * grid.columns;
@@ -46,16 +49,14 @@ export class CampRelicShop extends Component {
             this.slots.push(node.getComponent(ButtonAction)!);
         }
         this.slots.forEach((slot, i) => {
-            const item = page.items[i];
-            slot.node.active = !!item;
-            if (!item) return;
+            const item = campRelic(page.items[i]);
+            slot.node.active = !!item && sold.indexOf(item.id) < 0;
+            if (!item || !slot.node.active) return;
             const surface = slot.node.getChildByName('ButtonSurface')!;
             slot.actionId = 'camp-relic-' + item.id;
             slot.payload = item.id;
             slot.setText(item.name);
-            const remaining = relicShopRemaining(item, game.relicShopSales);
-            surface.getChildByName('Price')!.getComponent(Label)!.string =
-                say('price', item.price, remaining > 0 ? `×${remaining}` : say('soldOut'));
+            surface.getChildByName('Price')!.getComponent(Label)!.string = say('price', item.price);
             const icon = surface.getChildByName('Object')!.getComponent(Sprite)!;
             icon.spriteFrame = this.artwork.getSpriteFrame(bindings.relicFrames[item.id]) ?? this.fallbackArt;
             surface.getChildByName('SelectionMark')!.active = item.id === relic.id;
@@ -65,19 +66,30 @@ export class CampRelicShop extends Component {
         const desk = this.nameLabel.node.parent!;
         placeDetail(desk, frame.detail, frame.side);
         desk.getChildByName('Emblem')!.getComponent(Sprite)!.spriteFrame = this.artwork.getSpriteFrame(bindings.relicFrames[relic.id]) ?? this.fallbackArt;
-        desk.getChildByName('DetailMeta')!.getComponent(Label)!.string = say('supplies', game.supplies);
+        desk.getChildByName('DetailMeta')!.getComponent(Label)!.string = say('stock', game.supplies, game.storedRelics?.[relic.id] ?? 0);
         this.nameLabel.string = relic.name;
-        this.effect.string = say('effect', relic.effect);
-        const remaining = relicShopRemaining(relic, game.relicShopSales);
-        const blocked = relicPurchaseBlocked(relic, remaining, game.storedRelics, game.supplies);
+        this.effect.string = purchased ? say('empty') : say('effect', relic.effect);
+        const blocked = relicPurchaseBlocked(relic, purchased ? 0 : 1, game.storedRelics, game.supplies);
         this.exchange.payload = relic.id;
         this.exchange.setText(blocked || say('buy', relic.price));
         this.exchange.setEnabled(!blocked);
         const footer = this.folio.node.parent!;
-        place(footer.getChildByName('camp-talk')!, -frame.inner / 2 + 69, 0);
+        const talk = footer.getChildByName('camp-talk')!;
+        place(talk, -frame.inner / 2 + 69, 0);
+        if (!this.lock) {
+            const node = instantiate(talk);
+            node.name = 'camp-lock-shop';
+            footer.addChild(node);
+            this.lock = node.getComponent(ButtonAction)!;
+            this.lock.actionId = 'camp-lock-shop';
+        }
+        this.lock.setText(locked ? say('unlock') : say('lock'));
+        this.lock.setVariant(locked ? 'primary' : 'secondary');
+        place(this.lock.node, -frame.inner / 2 + 228, 0);
         placePager(footer, frame.inner);
-        this.folio.node.active = page.pages > 1;
-        this.folio.string = `${page.current + 1} / ${page.pages}`;
+        this.folio.node.active = true;
+        this.folio.string = page.pages > 1 ? `${page.current + 1} / ${page.pages}` : locked ? say('held') : say('rotate');
+        if (page.pages === 1) place(this.folio.node, frame.inner / 2 - 138, 0, 270, 42);
         this.previous.node.active = this.next.node.active = page.pages > 1;
         this.previous.setEnabled(page.current > 0);
         this.next.setEnabled(page.current + 1 < page.pages);

@@ -154,7 +154,7 @@ export class VictoryScreen {
         const display = picker && !closed;
         if (this.open && !display) for (const slot of this.slots) slot.view.setFocused(false);
         if (display) {
-            this.selection.refresh(this.game, selected, !this.ui.overlay);
+            this.selection.refresh(this.game, selected, !this.ui.overlay, this.ui.reduced);
             this.selection.showingPointerHint = false;
         } else for (const slot of this.slots) slot.node.active = false;
         if (instant || this.ui.reduced || closed) this.pageAge = 10;

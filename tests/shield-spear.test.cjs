@@ -5,7 +5,6 @@ const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const root = path.resolve(__dirname, '..');
 const from = (file) => load(path.join(root, 'assets/game', file + '.ts'));
 const catalog = from('core/content/CardCatalog');
-catalog.installCatalog(require('../assets/resources/data/cards.json'));
 const { SurvivalGame } = from('core/SurvivalGame');
 const { ASHEN_LABYRINTH_SCENARIO } = from('core/content/GameScenario');
 

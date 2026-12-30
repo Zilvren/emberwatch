@@ -2,6 +2,7 @@ import { CardKind, carriedWeight, generatedCards, isBattleCard } from '../conten
 import rewards from '../../../config/gameplay/rewards.json';
 import { CardSet } from '../content/ContentRegistry';
 import { isSuitScenario } from '../content/SuitExpedition';
+import { WEAPON_HEALTH } from '../content/StartingRelics';
 import { ActionResult, BAG_CAPACITY, OwnedCard, SAFE_BOX_CAPACITY, SAFE_BOX_ZONE } from '../RulesTypes';
 import type { Feedback, InventoryState } from './RuleContext';
 import { BAG_ZONES, SLOT_COUNT, supplySlots, type BagZone, type SupplySort } from '../queries/SupplySlots';
@@ -16,6 +17,12 @@ export class InventoryRules {
     ) {}
     owned(kind: CardKind, found = false, zone: OwnedCard['zone'] = 'base'): OwnedCard {
         const definition = this.content.cards[kind];
+        // Only permanent reward and synthesis instances enter here with found=true.
+        if (found && this.state.profession === 'warrior' && definition.effect.type === 'equip' &&
+            definition.role !== 'temporary') {
+            this.state.weaponHealth += WEAPON_HEALTH;
+            this.state.health += WEAPON_HEALTH;
+        }
         return {
             id: this.newId('card'),
             kind,
@@ -85,11 +92,12 @@ export class InventoryRules {
                 generatedCards(effect).some(id => this.content.cards[id].effect.type === 'damage'));
         });
     }
-    acceptReward(kind: CardKind): { ok: false; message: string } | { ok: true; zone: OwnedCard['zone'] } {
+    acceptReward(kind: CardKind, foil = false): { ok: false; message: string } | { ok: true; zone: OwnedCard['zone'] } {
         const reason = this.rewardCardBlocked(kind);
         if (reason) return { ok: false, message: reason };
         const zone = this.rewardZone(kind);
-        this.addDiscovery(kind, zone);
+        const card = this.addDiscovery(kind, zone);
+        if (foil && this.content.cards[kind].role === 'supply') card.foil = true;
         return { ok: true, zone };
     }
     private fits(zone: OwnedCard['zone'], weight: number): boolean {

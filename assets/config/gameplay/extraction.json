@@ -6,8 +6,8 @@
         "bossDegreeMax": 4,
         "extraRiftCount": 2,
         "campfireBudget": 4,
-        "chestPercent": 10,
-        "relicChestPercent": 5
+        "chestPercent": 15,
+        "relicChestPercent": 4
     },
     "battleRooms": [
         "lightCut",
@@ -33,14 +33,54 @@
     },
     "relicChest": {
         "title": "遗物宝箱",
-        "pool": ["survey_map", "salvage_magnet", "keeper_watch", "scale_shield", "quill_book", "wind_wheel", "ember_censer", "victory_bell", "hunter_badge"],
+        "pool": [
+            "survey_map",
+            "salvage_magnet",
+            "keeper_watch",
+            "scale_shield",
+            "quill_book",
+            "wind_wheel",
+            "ember_censer",
+            "victory_bell",
+            "hunter_badge"
+        ],
         "items": {
-            "scale_shield": { "name": "叠鳞盾徽", "amount": 3, "effect": "每场战斗开始时，获得 {amount} 点格挡。" },
-            "quill_book": { "name": "银羽手记", "amount": 1, "effect": "每场战斗开始时，多抽 {amount} 张牌。" },
-            "wind_wheel": { "name": "旧帆风轮", "amount": 1, "effect": "每场战斗的首回合，额外获得 {amount} 点体力。" },
-            "ember_censer": { "name": "余烬香炉", "amount": 4, "effect": "在营火治疗时，额外回复 {amount} 点生命。" },
-            "victory_bell": { "name": "凯旋铃", "amount": 2, "effect": "每次战斗胜利后，回复 {amount} 点生命。" },
-            "hunter_badge": { "name": "猎牙胸针", "amount": 3, "effect": "击败精英或首领时，额外获得 {amount} 点物资。" }
+            "scale_shield": {
+                "name": "叠鳞盾徽",
+                "price": 10,
+                "amount": 3,
+                "effect": "每场战斗开始时，获得 {amount} 点格挡。"
+            },
+            "quill_book": {
+                "name": "银羽手记",
+                "price": 12,
+                "amount": 1,
+                "effect": "每场战斗开始时，多抽 {amount} 张牌。"
+            },
+            "wind_wheel": {
+                "name": "旧帆风轮",
+                "price": 16,
+                "amount": 1,
+                "effect": "每场战斗的首回合，额外获得 {amount} 点体力。"
+            },
+            "ember_censer": {
+                "name": "余烬香炉",
+                "price": 8,
+                "amount": 4,
+                "effect": "在营火治疗时，额外回复 {amount} 点生命。"
+            },
+            "victory_bell": {
+                "name": "凯旋铃",
+                "price": 18,
+                "amount": 2,
+                "effect": "每次战斗胜利后，回复 {amount} 点生命。"
+            },
+            "hunter_badge": {
+                "name": "猎牙胸针",
+                "price": 12,
+                "amount": 3,
+                "effect": "击败精英或首领时，额外获得 {amount} 点物资。"
+            }
         }
     },
     "placement": {

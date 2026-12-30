@@ -33,7 +33,13 @@ import { GameCommand, GameSession } from '../application/GameSession';
 import { loadGameContent } from '../infrastructure/GameContentLoader';
 import type { GameReadModel } from '../core/GameReadModel';
 import { battleEnemies } from '../core/queries/BattleQueries';
-import { HERO, planVitalHits, VitalTimeline, type VitalHit } from './effects/VitalTimeline';
+import {
+    HERO,
+    isActiveAttackStrike,
+    planVitalHits,
+    VitalTimeline,
+    type VitalHit,
+} from './effects/VitalTimeline';
 import { DamageNumbers } from './effects/DamageNumbers';
 import { StrikeFlash } from './effects/StrikeFlash';
 import { strikesPerEvent } from './effects/StrikeSeries';
@@ -622,7 +628,7 @@ export class GameDirector extends Component {
             caption.opacity = 0;
             this.drawDefeatCurtain(0);
             this.defeat = new DefeatScreen(transition, this.game, this.scene, this.browseTemplate,
-                this.renderer.battleBackdrop, id=>this.defeatAction(id));
+                this.renderer.battleBackdrop, id=>this.defeatAction(id), this.ui.reduced);
             this.defeat.tick(0,startsBlack);
             return;
         }
@@ -857,7 +863,7 @@ export class GameDirector extends Component {
             }
             meter?.impact(hit, this.ui.reduced);
             if (!actor || !actor.node.isValid) return;
-            if (!this.ui.reduced && !player && hit.loss > 0 && (hit.doubleCut || hit.series)) {
+            if (!this.ui.reduced && isActiveAttackStrike(hit, this.game.content.cards)) {
                 // Long chains use all three number lanes. Keep those readouts in front of the cuts.
                 const layer = hit.series && hit.series.count >= 3
                     ? this.effectsRoot ?? this.dragLayer

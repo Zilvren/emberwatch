@@ -25,6 +25,23 @@ B「翻卷纸片」已选定并接入正式 Web Desktop。见[同牌数手牌对
 
 2026-12-22 · 供新稿、返修和接入复核。画法以[现行美术规范](art-bible.md)为准，配置见[生产规格](production-asset-spec.md)，旧方案查[决策记录](art-decision-log.md)。
 
+<a id="arsenal-heart"></a>
+## 2026-12-30 · 百兵之心与打击
+
+The end · 已按用户选稿接入战士固有遗物与共用牌 B1 校直稿。Pink/Cocos Web Desktop 已复核，未在实体手机验证，最终观感待用户验收。
+
+- **资源。** `StartingRelicArt.ts` 与 `CardPresentation.ts` 共用同一张百兵之心。对比图集像素，`hand-dividers.png` 只新增第 12 格空拱线，`foundation.png` 只改变 B1 所在格。魔术师骰面和其他卡画未变。
+- **画面。** [出发准备](../../output/playwright/professions/warrior-prepare.png)、[战斗手牌与遗物栏](../../output/playwright/professions/warrior-battle.png)、[战士抽牌堆](../../output/playwright/professions/warrior-draw-pile.png)及[模拟横屏 896 × 414](../../output/playwright/professions/warrior-draw-pile-896.png)均可辨认斜剑铜心，分隔线下方牌名无遮挡。[营火普通与升级对照](../../output/playwright/professions/warrior-upgrade.png)使用同一幅直剑插画；[魔术师](../../output/playwright/professions/magician-draw-pile.png)保留问号骰。
+- **复核入口。** `node tools/qa/professions-web.cjs` 覆盖两职业与换职读档。`npm run test:workshop` 检查[工坊共用牌](../../output/playwright/workshop/warrior-strike.png)、普通与升级、模板与物资隔离、遗物图标和尺寸草稿的保存回读。
+
+## 2026-12-30 · 物资卡 A1、B2 与 F1
+
+The end · Pink/Cocos Web Desktop 已实机核对。版式和反光已接入，插画仍为「测试」占位图，正式原画及最终观感待用户验收。规则见[物资卡品质与闪卡](card-rarity.md)，实现见 `assets/game/presentation/cards/SupplyCardFace.ts`、`assets/ashen-labyrinth/interface/supply-foil.effect` 和 `tools/card-editor/supply-foil.js`。
+
+- 本轮默认概率，战士新局种子 `59157`，从起点进入 `b0-n17` 未知地点。[三选一](../../output/playwright/supply-foil/reward.png)依次为白闪湖岸青芦、普通油纸包干饼、红闪晨昏冠冕。对比[另一帧](../../output/playwright/supply-foil/moved.png)，两张闪版的画窗、文字区和底边都有像素变化，普通卡三个区域均未变。已查看 [896 × 414 横屏视口](../../output/playwright/supply-foil/mobile.png)，未测试实体手机性能。
+- [切换到战斗卡](../../output/playwright/supply-foil/switch.png)未残留闪效。切回并刷新续玩后仍是原候选，选择第三张[带入背包](../../output/playwright/supply-foil/bag.png)。[仓库示例](../../output/playwright/supply-foil/detail.png)用隔离存档展示普通和红闪「门中人」；选中闪版时卡外显示两行见闻，单卖闪版并重载后普通版还在。
+- [工坊预览](../../output/playwright/supply-foil/studio.png)切换闪版不修改物品。`tools/qa/card-ownership-web.cjs` 在隔离草稿将低危红卡率、红色出闪率调至 100%，由游戏运行时抽出[同组三红闪](../../output/playwright/card-ownership/draft-triple-red-foil.png)，正式表仍为首测配置。
+
 ## 2026-12-29 · 赌单落空退场
 
 **The end · 03 撕开已接入。** [实机录屏](../../output/playwright/wager-tear/ticket-loss.mp4)和[局部慢放](../../output/playwright/wager-tear/ticket-slow.gif)来自正式 Web Desktop 的独立测试存档。用 `node tools/qa/wager-tear.cjs` 检查双押直接落空、第二排单押落空、主动认亏、补掷失败、补中退本、直接押中与减少动态效果。前四项只撕开一次。未决定是否改运时保留牌面和金额，底池不重复扣除。加 `direct --detail` 采集局部画面。

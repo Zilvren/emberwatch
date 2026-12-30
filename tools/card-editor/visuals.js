@@ -42,7 +42,7 @@ import {
     definitions,
     shapes,
     types,
-    grades,
+    gradesFor,
     templateSample,
     modelFor,
     professionCards,
@@ -539,6 +539,10 @@ const styleNames = {
     common: '普通',
     rare: '稀有',
     scarce: '罕见',
+    red: '红色物资文字',
+    redFabric: '红色物资帘布',
+    unitColor: '物资点单位',
+    diamondColor: '物资题材分隔菱形',
     halo: '外晕',
     head: '光头',
     mid: '光带',
@@ -738,7 +742,7 @@ function demoTheme() {
         return `<div class="curtain-review">${Object.entries(types)
             .map(
                 ([type, label]) =>
-                    `<section><h3>${label}</h3><div class="curtain-samples">${Object.entries(grades)
+                    `<section><h3>${label}</h3><div class="curtain-samples">${Object.entries(gradesFor(type))
                         .map(
                             ([rarity, name]) =>
                                 `<div><span class="curtain-tile">${templateSample(type) ? face(templateSample(type), { type, rarity, blank: true }) : note('暂无卡牌')}</span><small>${name}</small></div>`

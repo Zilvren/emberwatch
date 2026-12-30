@@ -1,0 +1,87 @@
+[
+  {
+    "id": "salvage_rope",
+    "profession": "shared",
+    "name": "旧麻绳",
+    "tag": "物资 · 工具",
+    "cost": 0,
+    "weight": 4,
+    "text": "磨毛的绳头打过好几次结，中间那段还能承重。",
+    "role": "supply",
+    "initialCount": 0,
+    "reward": true,
+    "rewardWeight": 6,
+    "supplyValue": 2,
+    "chapter": "ashen-labyrinth",
+    "effect": {
+      "type": "none",
+      "amount": 0
+    },
+    "art": "rope",
+    "color": "#b79b72"
+  },
+  {
+    "id": "sealed_battery",
+    "profession": "shared",
+    "name": "封装电池",
+    "tag": "物资 · 电料",
+    "cost": 0,
+    "weight": 6,
+    "text": "铜触点上的封蜡很完整，壳面还留着清晰的刻号。",
+    "role": "supply",
+    "initialCount": 0,
+    "reward": true,
+    "rarity": "rare",
+    "rewardWeight": 3,
+    "supplyValue": 4,
+    "chapter": "ashen-labyrinth",
+    "effect": {
+      "type": "none",
+      "amount": 0
+    },
+    "art": "battery",
+    "color": "#87a895"
+  },
+  {
+    "id": "ration_voucher",
+    "profession": "shared",
+    "name": "封章补给券",
+    "tag": "物资 · 票据",
+    "cost": 0,
+    "weight": 1,
+    "text": "暗纸上压着迷宫封章的红印，右下角的编号还在。",
+    "role": "supply",
+    "initialCount": 0,
+    "reward": true,
+    "rarity": "scarce",
+    "rewardWeight": 1,
+    "supplyValue": 6,
+    "chapter": "ashen-labyrinth",
+    "effect": {
+      "type": "none",
+      "amount": 0
+    },
+    "art": "cash",
+    "color": "#bd927e"
+  },
+  {
+    "id": "supply_1",
+    "profession": "shared",
+    "name": "新物资卡",
+    "tag": "物资",
+    "cost": 0,
+    "weight": 1,
+    "text": "",
+    "role": "supply",
+    "initialCount": 0,
+    "reward": true,
+    "supplyValue": 5,
+    "chapter": "ashen-labyrinth",
+    "effect": {
+      "type": "none",
+      "amount": 0
+    },
+    "art": "cash",
+    "color": "#9aaf8c"
+  }
+]

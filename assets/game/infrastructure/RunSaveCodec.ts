@@ -1,6 +1,6 @@
 import releasedStyles from '../../config/compatibility/classic-v1.json';
 import { phrases } from '../core/content/GameText';
-import { sourceContent, type GameContent } from '../core/content/ContentRegistry';
+import { savedRunContent, sourceContent, type GameContent } from '../core/content/ContentRegistry';
 import { SUIT_STARTER, SUIT_CARDS, SUIT_POOL, suitCard } from '../core/content/SuitCards';
 import { availableTo } from '../core/content/Professions';
 import { generatedCards } from '../core/content/CardText';
@@ -12,6 +12,21 @@ import { GAME_STATE_VERSION, V6_VISIT_WINDOW, type GameState } from '../core/sta
 import { newWarriorBattle } from '../core/state/WarriorState';
 import { validateGameState } from '../core/state/SaveValidation';
 const say = phrases('RunSaveCodec');
+// Each replacement shipped with the same weight and sale value as its predecessor.
+const retiredSupplies = new Map([
+    ['salvage_rope', 'supply_cliff_rope'],
+    ['sealed_battery', 'supply_wind_lamp'],
+    ['ration_voucher', 'supply_north_pearl'],
+    ['supply_1', 'supply_moon_signet'],
+]);
+
+// Pair each ten-card warrior release with the nine-card catalog for the same encounters.
+// A custom catalog must still pass the normal gameplay comparison.
+const nineCardPredecessors = new Map([
+    [0xdba67f59, { rules: 0x5673e87c, gameplay: 0xace82aa3 }],
+    [0xfa0e72b3, { rules: 0x299aaebe, gameplay: 0x0ae6a071 }],
+]);
+
 function previousSuitCamp(state: GameState): boolean {
     return (
         state?.scenarioId === 'ashen-labyrinth' &&
@@ -137,7 +152,10 @@ export class RunSaveCodec {
                 ),
                 16
             );
-        this.gameplayPrefix = prefix(gameplay);
+        const gameplayKey = prefix(gameplay);
+        // The retired chapter can only transfer settled camp progress. Its last
+        // published deck also included cards now kept outside the live catalog.
+        this.gameplayPrefix = gameplayKey === 0x94c6f7e8 ? 0xc480e5a1 : gameplayKey;
         const professionCards = (profession: 'magician' | 'warrior') =>
             gameplay.filter(
                 (c, i) =>
@@ -177,7 +195,7 @@ export class RunSaveCodec {
             shared: SUIT_CARDS.filter((c) => availableTo(c, 'warrior')).map(
                 ({ id, cost, effect, oncePerBattle }) => [
                     id,
-                    SUIT_STARTER[id],
+                    labyrinth?.starter[id] ?? SUIT_STARTER[id],
                     cost,
                     effect,
                     oncePerBattle,
@@ -201,9 +219,10 @@ export class RunSaveCodec {
         );
         this.fistGameplay = JSON.stringify(gameplay.filter((card) => !!card.fist));
         const ruleKey = prefix(rules);
-        // Exact shipped classic catalog after the warrior rebalance. Only the legacy
-        // reader uses this alias, so a changed rule still invalidates the match.
-        this.rulesPrefix = useReleasedStyles && ruleKey === 0x16ad6e94 ? 0x7f11e7ec : ruleKey;
+        // Classic camp saves predate both the warrior rebalance and the retired
+        // card cleanup. Only the exact released catalogs may use the old identity.
+        this.rulesPrefix = useReleasedStyles && (ruleKey === 0x16ad6e94 || ruleKey === 0x8756d100)
+            ? 0x7f11e7ec : ruleKey;
         this.renderedPrefix = prefix(rendered);
         // v6 originally included display strings in its checksum. This mapping identifies the
         // 2026-12-18 catalog before its obsolete hand-limit wording was corrected. The payload
@@ -213,20 +232,53 @@ export class RunSaveCodec {
         this.fistRendered = JSON.stringify(rendered.filter((card) => !!card.fist));
     }
 
+    private currentKind(id: string): string {
+        if (this.content.cards[id]) return id;
+        const replacement = retiredSupplies.get(id);
+        return replacement && this.content.cards[replacement]?.role === 'supply' ? replacement : id;
+    }
+
+    private migrateSupplies(state: GameState): void {
+        for (const card of state.cards) card.kind = this.currentKind(card.kind);
+        if (state.defeatLoot) {
+            for (const side of [state.defeatLoot.kept, state.defeatLoot.lost]) {
+                for (const item of side) item.kind = this.currentKind(item.kind);
+            }
+        }
+        for (const offer of [state.rewards, state.expeditionMap?.deferredRewards, state.extractionMap?.deferredRewards]) {
+            if (!offer) continue;
+            offer.cards = offer.cards.map(id => this.currentKind(id));
+            if (offer.nextCards) offer.nextCards = offer.nextCards.map(id => this.currentKind(id));
+        }
+        for (const stored of [state.storedSupplies, state.storedFoils]) {
+            if (!stored) continue;
+            for (const id of Object.keys(stored)) {
+                const target = this.currentKind(id);
+                if (id === target) continue;
+                const minimum = stored === state.storedFoils ? 0 : 1;
+                if (!Number.isSafeInteger(stored[id]) || stored[id] < minimum) throw new Error('stored supply count');
+                stored[target] = (stored[target] ?? 0) + stored[id];
+                delete stored[id];
+            }
+        }
+    }
+
     private fingerprints(state: GameState) {
+        // Check the original IDs, including retired items, before migrating the decoded payload.
         const carried = new Map(
             state.cards.map((card) => [
                 card.kind,
-                card.packedWeight ?? this.content.cards[card.kind]?.weight,
+                card.packedWeight ?? this.content.cards[this.currentKind(card.kind)]?.weight,
             ])
         );
         const referenced = new Set([
             ...carried.keys(),
             ...Object.keys(state.storedSupplies ?? {}),
+            ...Object.keys(state.storedFoils ?? {}),
             ...(state.rewards?.cards ?? []),
         ]);
         const supplies = [...referenced]
-            .filter((id) => this.content.cards[id]?.role === 'supply')
+            .filter((id) => this.content.cards[this.currentKind(id)]?.role === 'supply')
             .sort()
             .map((id) => (carried.has(id) ? [id, carried.get(id)] : [id]));
         if (
@@ -235,6 +287,7 @@ export class RunSaveCodec {
         ) {
             // Only a live trip depends on the rules selected at departure.
             const camp = state.phase === 'shelter' || state.phase === 'failure';
+            const predecessor = nineCardPredecessors.get(this.warriorGameplay);
             const fingerprint = hash(
                 JSON.stringify(supplies),
                 camp
@@ -252,6 +305,8 @@ export class RunSaveCodec {
                     : {}),
                 ...(!camp && state.profession === 'warrior'
                     ? { gameplay: hash(JSON.stringify(supplies), this.warriorGameplay),
+                        firstTestRules: predecessor && hash(JSON.stringify(supplies), predecessor.rules),
+                        firstTestGameplay: predecessor && hash(JSON.stringify(supplies), predecessor.gameplay),
                         previousWarriorRules: hash(JSON.stringify(supplies),0x5cfd1055),
                         previousWarriorGameplay: hash(JSON.stringify(supplies),0xf9bfaaa1) }
                     : {}),
@@ -275,7 +330,7 @@ export class RunSaveCodec {
     }
 
     encode(raw: GameState, savedAt: string): string {
-        const state = validateGameState(raw, this.content.cards);
+        const state = validateGameState(raw, savedRunContent(this.content, raw).cards);
         const map = state.extractionMap;
         let earlierVisits: number[] | undefined;
         if (map && state.visited.length > V6_VISIT_WINDOW) {
@@ -343,6 +398,12 @@ export class RunSaveCodec {
             (body.gameplayHash === undefined &&
                 'gameplay' in fingerprints &&
                 matchesLegacy(new RunSaveCodec(this.content, true).fingerprints(state)));
+        // The nine-card warrior release already saved the complete battle state.
+        // Only the shipped pair of catalogs can take this path, never a modified draft.
+        if (!compatible && state.profession === 'warrior' && 'firstTestGameplay' in fingerprints &&
+            fingerprints.firstTestGameplay !== undefined && body.gameplayHash !== undefined)
+            compatible = body.rulesHash === fingerprints.firstTestRules &&
+                body.gameplayHash === fingerprints.firstTestGameplay;
         // Only previously shipped encounter definitions are eligible. Recompute
         // the complete card, supply and profession identity for each one.
         if (
@@ -384,6 +445,7 @@ export class RunSaveCodec {
         const effects = state.battle?.suit ?? state.battle?.cardEffects;
         if (!compatible || (effects && effects.onSuitPlays === undefined))
             throw new IncompatibleSave(say('changed'));
+        this.migrateSupplies(state);
         if (body.earlierVisits !== undefined) restoreEarlierVisits(state, body.earlierVisits);
         if (retiredCamp) state = migrateSettledCamp(state);
         if (migrateSuitCamp) {
@@ -398,7 +460,7 @@ export class RunSaveCodec {
                 discoveryPool: undefined,
             };
         }
-        return validateGameState(state, this.content.cards);
+        return validateGameState(state, savedRunContent(this.content, state).cards);
     }
 }
 
@@ -419,7 +481,6 @@ function migrateSettledCamp(state: GameState): GameState {
         rewards: null,
         discoveryPool: undefined,
         entryTier: null,
-        carriedRelic: undefined,
         fixedDone: false,
         visited: [],
         route: null,

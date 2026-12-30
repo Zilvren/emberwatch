@@ -1,4 +1,4 @@
-import { placement, priorities, dialogues, parameter } from './distribution.js';
+import { placement, dialogues, parameter } from './distribution.js';
 import { chestCounts } from '/shared/extraction-map.js';
 import { mapPreview, mapIcon } from './terrace.js';
 import { renderedLine } from './value-fields.js';
@@ -72,18 +72,29 @@ function resources() {
     return `<div class="metrics">
         ${stat('初始物资', work.data['suit-expedition'].initialSupplies, '点')}
         ${stat('首次进入奖励', camp().tasks['enter-labyrinth'].rewardSupplies, '点')}
-        ${stat('标准出发后', work.data['suit-expedition'].initialSupplies - camp().entryTiers.standard.cost, '点')}
+        ${stat('每回合体力', camp().departure.stamina, '点')}
     </div>`;
 }
 export function campPage() {
     const tab = ui.campTab;
     const labels = {
-        entryTiers: '出发档位',
+        departure: '出发整备',
         skills: '技能树',
         relics: '遗物商店',
         tasks: '日志任务',
         dialogue: '守门人对话',
     };
+    if (tab === 'departure')
+        return `<section class="scroll-page" data-scroll="departure"><div class="page-limit stack">
+            ${heading('camp', '门前营地', '', tabs('campTab', Object.entries(labels), 'segmented'))}
+            ${primary(grid(
+                num('每回合基础体力', 'camp.departure.stamina', 1, limits().combat.maxStamina),
+                num('第二栏解锁费用', 'camp.departure.secondSlotCost', 1, limits().inventory.supplies),
+                num('第三栏解锁费用', 'camp.departure.thirdSlotCost', 1, limits().inventory.supplies),
+                parameter('camp.shelfSize')
+            ) + note('免费出发。固有遗物不占栏，随行第一栏免费，其余依次永久解锁。'))}
+            <div id="resources">${resources()}</div>${link('修改初始物资', 'journey')}
+        </div></section>`;
     if (tab === 'dialogue')
         return (
             '<section class="scroll-page" data-scroll="talk"><div class="page-limit">' +
@@ -91,17 +102,11 @@ export function campPage() {
             dialogues() +
             '</div></section>'
         );
-    const array = Object.entries(camp()[tab]);
+    const array = Object.entries(tab === 'relics' ? { ...camp().relics, ...layout().relicChest.items } : camp()[tab]);
     const body = array
         .map(([key, row], i) => {
-            const p = 'camp.' + tab + '.' + key + '.';
-            if (tab === 'entryTiers')
-                return primary(`<div class="tier-flag tier-${i}">${icon('flame', 28)}<span>${['I', 'II', 'III', 'IV'][i]}</span></div>
-            <code>${key}</code><div class="stack">
-            ${textField('档位名称', p + 'name', { max: 24 })}
-            ${num('消耗物资点', p + 'cost', 0, 100000, { readonly: key === 'emergency' })}
-            ${num('每回合体力', key === 'emergency' ? 'suit-expedition.emergencyStamina' : p + 'stamina', 1, limits().combat.maxStamina)}
-            <div class="tier-meter" data-tier="${key}">${tierMeter(row)}</div></div>`);
+            const field = tab === 'relics' && Object.hasOwn(layout().relicChest.items, key);
+            const p = (field ? 'extraction.relicChest.items.' : 'camp.' + tab + '.') + key + '.';
             if (tab === 'tasks')
                 return primary(`<div class="section-head"><h2>${icon('chapter')}首次成功进入迷宫</h2><code>${esc(key)}</code></div>
             <div class="stack">${grid(textField('任务名称', p + 'title'), num('奖励物资点', p + 'rewardSupplies'))}
@@ -113,7 +118,7 @@ export function campPage() {
                 ? `<span class="camp-object skill" style="--x:${['footing','guard','initiative'].indexOf(id) * 50}%"></span>`
                 : sprite('relics', work.data.artwork.relicFrames[id]);
             return primary(`<div class="object-plate">${picture}<code>${esc(id)}</code></div>
-            <div class="stack">${textField('名称', p + 'name', { max: 28 })}
+            <div class="stack">${textField('名称', p + 'name', { max: field ? 9 : 28 })}
             ${
                 skill
                     ? grid(
@@ -136,9 +141,8 @@ export function campPage() {
                           num('起手多抽', p + 'openingDraw', 0, 10000, { fallback: 0, optional: 0 })
                       )
                     : grid(
-                          num('单价', p + 'price'),
-                          num('初始库存', p + 'initialStock'),
-                          key === 'salvage_magnet'
+                          num('单价', p + 'price', 1, limits().inventory.supplies),
+                          field ? num('每件数值', p + 'amount', 1, 99) : key === 'salvage_magnet'
                               ? num('搜刮额外获得', p + 'bonusSupplies', 0, 100000, { full: true })
                               : key === 'keeper_watch'
                                 ? toggle('首回合首张技能免费', p + 'freeSkill')
@@ -152,30 +156,15 @@ export function campPage() {
     return `<section class="scroll-page" data-scroll="camp-${tab}"><div class="page-limit">
         ${heading('camp', '门前营地', '', tabs('campTab', Object.entries(labels), 'segmented'))}
         <div class="camp-grid ${tab}">${body}</div>
-        ${tab === 'entryTiers' ? priorities() : ''}<div class="sheet camp-note">${
-            tab === 'entryTiers'
-                ? `<div id="resources">${resources()}</div>${note('紧急档保留免费入口。余额按初始物资减标准费用计算，暂不含首次任务奖励。')}${link('修改初始物资', 'journey')}`
-                : note(
+        <div class="sheet camp-note">${note(
                       tab === 'skills'
                           ? '前置技能可选排列在前的技能。修改格挡、起手抽牌或前置技能，关联说明会同时更新。'
                           : tab === 'relics'
-                            ? '遗物机制由游戏执行，价格、库存、磁石加成与文案在此修改。'
+                            ? '商店与宝箱共用遗物池。每次上架三种，各一件。锁定时保留空位，解锁后下次返营换货。'
                             : '日志由玩家主动打开。'
                   )
         }${tab === 'relics' ? link('宝箱投放与效果', 'extraction', 'extraction.relicChest.title') : ''}</div>
     </div></section>`;
-}
-function tierMeter(tier) {
-    if (tier === camp().entryTiers.emergency)
-        tier = { stamina: work.data['suit-expedition'].emergencyStamina };
-    const count = Math.min(
-        10,
-        Math.max(4, ...Object.values(camp().entryTiers).map((t) => t.stamina))
-    );
-    return Array.from(
-        { length: count },
-        (_, i) => `<i class="${tier.stamina > i ? 'lit' : ''}"></i>`
-    ).join('');
 }
 export function limitsPage() {
     const section = link('探索参数', 'journey');
@@ -195,7 +184,7 @@ export function limitsPage() {
                         meta: '%',
                     })
                 ),
-                link('调整出发体力', 'camp', 'entryTiers')
+                link('调整出发体力', 'camp', 'departure')
             ) +
                 sect(
                     '资源警示',
@@ -340,7 +329,7 @@ export function chapterPage() {
         ${primary(
             sect(
                 '出发设置',
-                `<div id="resources">${resources()}</div><div class="inline">${link('营地档位', 'camp', 'entryTiers')}${link('起手牌组', 'journey')}${link('地图生成', 'extraction')}</div>`
+                `<div id="resources">${resources()}</div><div class="inline">${link('出发整备', 'camp', 'departure')}${link('起手牌组', 'journey')}${link('地图生成', 'extraction')}</div>`
             ) + note('章节编号、版本与房间编号用于存档定位。正式出发在地图生成页调整。')
         )}</div>`;
     return `<section class="collection-page">
@@ -383,7 +372,7 @@ function relicChestControls() {
         ${note('每层 ' + chestCounts(layout().config).relicChest + ' 个遗物宝箱，每箱三选一。优先抽取未持有的遗物，持续至本趟结束。新遗物不足时用可叠加遗物补足，请至少启用三件可叠加遗物。')}
         ${link('调整宝箱占比','extraction','extraction.config.relicChestPercent')}
         <div class="inline">${link('遗物插画', 'artwork', 'artwork.relicFrames.survey_map')}${link('宝箱切片', 'artwork', 'chest-art')}</div>
-        <div class="section-head"><h2>宝箱遗物池</h2><small>${pool.filter(eligible).length} / ${Object.keys(entries).length} 件</small></div>
+        <div class="section-head"><h2>商店与宝箱共用遗物池</h2><small>${pool.filter(eligible).length} / ${Object.keys(entries).length} 件</small></div>
         ${Object.entries(entries).map(([id, row]) => {
             const p = 'extraction.relicChest.items.' + id + '.';
             const field = Object.hasOwn(items, id);
@@ -393,7 +382,7 @@ function relicChestControls() {
                     ${toggle(row.name,'@relic-pool.' + id,{ value:pool.includes(id),hint:field?'可叠加':active?'商店共用':'商店效果已停用，不会抽取' })}
                 </div>
                 ${field
-                    ? grid(textField('名称',p+'name',{max:9}),num('每件数值',p+'amount',1,99)) + textField('效果说明',p+'effect',{rows:2})
+                    ? grid(textField('名称',p+'name',{max:9}),num('每件数值',p+'amount',1,99),num('商店单价',p+'price',1,limits().inventory.supplies)) + textField('效果说明',p+'effect',{rows:2})
                     : note(esc(renderedLine('camp.relics.' + id + '.effect'))) + link('修改商店遗物','camp','camp.relics.'+id+'.name')}
             </div>`;
         }).join('')}
@@ -473,8 +462,6 @@ export function mapPage() {
 export function refreshWorld() {
     if ($('#room-list')) $('#room-list').innerHTML = roomList();
     if ($('#resources')) $('#resources').innerHTML = resources();
-    for (const el of document.querySelectorAll('[data-tier]'))
-        el.innerHTML = tierMeter(camp().entryTiers[el.dataset.tier]);
     if ($('#limit-readout')) $('#limit-readout').innerHTML = limitReadout();
     if ($('#map-preview')) $('#map-preview').innerHTML = mapPreview();
 }

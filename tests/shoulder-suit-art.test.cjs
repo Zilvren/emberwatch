@@ -77,6 +77,14 @@ test('the native divider uses the engraved question mark, four suits and their i
             assert.deepEqual([x,y,width,height],[8+(index%2)*440,8+Math.floor(index/2)*112,424,96]);
         }
     }
+    const rail = suitDivider(undefined, false, 'standard');
+    assert.equal(suitDivider('♠', true, 'standard'), rail);
+    assert.notEqual(rail, suitDivider(undefined, false, 'supply'));
+    assert.deepEqual([rail.rect.x, rail.rect.y], [448, 568]);
+    const { width, data } = PNG.sync.read(readFileSync(resolve(root, 'assets/resources', spec.resource + '.png')));
+    const ink = (x, y) => data[4 * ((rail.rect.y + y) * width + rail.rect.x + x) + 3];
+    assert.ok(ink(212, 55) > 0, 'the raised copper rail is present');
+    assert.equal(ink(212, 72), 0, 'no central diamond under the relic');
 });
 
 test('76 painted scenes cover every printed variant, and never leak onto other decks', async () => {

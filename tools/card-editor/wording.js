@@ -93,7 +93,7 @@ const titles = {
     'supply-bag': '物资背包',
     'camp-station': '柜台',
     'battle-pile': '牌堆',
-    entry: '档位',
+    entry: '出发',
     help: '生存手册',
     hud: '状态栏',
     inventory: '行囊',

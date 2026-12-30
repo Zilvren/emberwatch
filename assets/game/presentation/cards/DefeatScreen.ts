@@ -123,7 +123,8 @@ export class DefeatScreen {
         scene: SceneBindings,
         private readonly source: Prefab,
         room: Node | undefined,
-        private readonly route: (id: string) => void
+        private readonly route: (id: string) => void,
+        private readonly reduced = false
     ) {
         host.getComponent(BlockInputEvents) ?? host.addComponent(BlockInputEvents);
         this.root = part(host, 'DefeatResult', 1, 1);
@@ -198,7 +199,9 @@ export class DefeatScreen {
         for (let i = 0; i < layout.faces; i++) {
             const item = items[layout.stacked ? layout.faces - 1 - i : i];
             const view = printCard(this.source, group, 'Print' + i);
-            showPrint(view, this.game, { ...item, action: 'defeat-print' });
+            showPrint(view, this.game, {
+                ...item, action: 'defeat-print', instance: { foil: item.foil, reduced: this.reduced },
+            });
             setReadOnly(view);
             const n = view.node;
             const size = box(view.card?.visualRoot ?? n);
@@ -236,7 +239,9 @@ export class DefeatScreen {
         this.browser.show({
             key: side,
             title: side === 'kept' ? say('kept') : say('lost'),
-            items: items.map((c, i) => ({ ...c, action: 'defeat-inspect-' + i })),
+            items: items.map((c, i) => ({
+                ...c, action: 'defeat-inspect-' + i, instance: { foil: c.foil, reduced: this.reduced },
+            })),
             backAction: 'defeat-back',
             countColor: colors[side],
             inspectAction: 'defeat-print',

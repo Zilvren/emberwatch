@@ -1,18 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const load = require('./fixtures/archived-cards.cjs').createGameLoader();
-const { installCatalog, validateCatalog } = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
 const { CombatActionQueue } = load(path.join(root, 'assets/game/core/systems/CombatActionQueue.ts'));
 const { calculateAttackDamage } = load(path.join(root, 'assets/game/core/systems/DamagePipeline.ts'));
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
 const { ASHEN_LABYRINTH_SCENARIO } = load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
 const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');
-
-installCatalog(validateCatalog(JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'))));
 
 function createBattleGame(seed = 17) {
     const session = new GameSession(seed, undefined, ASHEN_LABYRINTH_SCENARIO);

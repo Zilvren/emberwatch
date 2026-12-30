@@ -135,7 +135,7 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
                 : 'locked';
         const title = kind === 'home' ? say('camp') : (game.scenario.nodes[kind]?.title ?? kind);
         const icon = kind === 'home' ? ('home' as const) : game.scenario.nodes[kind].icon;
-        const surveyed = available && SURVEY_SUPPLIES && game.carriedRelic === 'survey_map' ? surveyHint(game.scenario.nodes[kind]) : undefined;
+        const surveyed = available && SURVEY_SUPPLIES && (game.carriedRelics?.indexOf('survey_map') ?? -1) >= 0 ? surveyHint(game.scenario.nodes[kind]) : undefined;
         const point = {
             id,
             kind,
@@ -205,7 +205,7 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
 }
 
 function mazeChoices(game: GameReadModel, map: ExpeditionMapView, exits: readonly NodeKind[]): RouteChoice[] {
-    const surveyed = SURVEY_SUPPLIES && game.carriedRelic === 'survey_map';
+    const surveyed = SURVEY_SUPPLIES && (game.carriedRelics?.indexOf('survey_map') ?? -1) >= 0;
     return exits.map((id): RouteChoice => {
         const site = game.scenario.nodes[expeditionRoomId(map, id)];
         const icon = id === 'lampCourt' ? 'elite' : site.icon;
@@ -277,7 +277,7 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
     const available = game.phase === 'map' ? nextMapNodes(map, last) : [];
     const resumeRewards = map.deferredRewards?.source;
     const current = map.activeNode ?? (game.phase === 'map' && (available.length || resumeRewards) ? last : undefined);
-    const surveyed = SURVEY_SUPPLIES && game.carriedRelic === 'survey_map' ? nextMapNodes(map, map.activeNode ?? last) : [];
+    const surveyed = SURVEY_SUPPLIES && (game.carriedRelics?.indexOf('survey_map') ?? -1) >= 0 ? nextMapNodes(map, map.activeNode ?? last) : [];
     const visited = new Set(game.visited);
     const remaining = new Set(map.activeNode === null ? nextMapNodes(map, last) : [map.activeNode]);
     const path = map.activeNode === null ? game.visited : [...game.visited, map.activeNode];

@@ -1,13 +1,10 @@
 const { test } = require('node:test'),
     assert = require('node:assert/strict'),
-    fs = require('node:fs'),
     path = require('node:path');
 const load = require('./fixtures/archived-cards.cjs').createGameLoader(),
     root = path.resolve(__dirname, '..');
 const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
-const original = JSON.parse(
-    fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8')
-);
+const original = require('./fixtures/archived-cards.cjs').archivedCatalog();
 catalog.installCatalog(original);
 const { SurvivalGame } = load(path.join(root, 'assets/game/core/SurvivalGame.ts'));
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));

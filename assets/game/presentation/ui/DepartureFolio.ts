@@ -2,8 +2,7 @@ import { inkColor, pigment } from '../Palette';
 import { Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { Profession } from '../../core/content/Professions';
-import { ENTRY_TIERS, ENTRY_TIER_IDS, type EntryTierId } from '../../core/content/EntryTiers';
-import { RELIC_SLOT_COUNT, type CampRelicId } from '../../core/content/GateCamp';
+import { RELIC_SLOT_COSTS, type CampRelicId } from '../../core/content/GateCamp';
 import { phrases } from '../InterfaceText';
 import { place } from './CampRoomLayout';
 import { ButtonAction } from './ButtonAction';
@@ -96,11 +95,9 @@ function mark(g: Graphics, selected: boolean, w: number, h: number): void {
 interface Departure {
     game: GameReadModel;
     profession: Profession;
-    selection: EntryTierId;
-    relic?: CampRelicId;
+    selected: readonly CampRelicId[];
     icon: Sprite | null;
     startingName?: string;
-    budgets: string[];
 }
 
 /** The same class art stays visible between the two steps. Only the side columns change. */
@@ -139,16 +136,13 @@ export class DepartureFolio {
         });
     }
 
-    private draw({ game, profession, selection, relic, icon, startingName, budgets }: Departure): void {
+    private draw({ game, profession, selected, icon, startingName }: Departure): void {
         const panel = this.panel,
             root = panel.node;
         const scale = Math.min(this.width / 1440, this.height / 710);
         const w = this.width / scale,
             h = this.height / scale;
-        const x = -0.31 * w,
-            y = 0.12 * h,
-            other = 0.322 * w;
-        const tier = ENTRY_TIERS[selection];
+        const x = -0.31 * w, y = Math.min(0.1 * h, 105), other = 0.322 * w;
         const stock = panel.relicLoadout!;
         const show = panel.relicChoices.filter((b) => b.node.active);
         root.setScale(scale, scale, 1);
@@ -158,7 +152,7 @@ export class DepartureFolio {
         shade.clear();
         shade.enabled = profession === 'magician';
         if (shade.enabled) {
-            // Fade the card table behind the cost summary without dimming the figure.
+            // Fade the card table behind the relic slots without dimming the figure.
             const wash = inkColor(pigment.CampClassSelection.background);
             wash.a = 14;
             shade.fillColor = wash;
@@ -176,81 +170,50 @@ export class DepartureFolio {
         track(panel.close!, ink(panel.close!.node, 'BackText', say('backToClass'), 0, 0, 188, 23));
         ink(root, 'EntryTitle', say('preparation'), x, y + 158, 410, 52);
         ink(root, 'EntrySummary', say('available', game.supplies), x, y + 97, 404, 24, brass);
-        ink(root, 'TierHeading', say('investment'), x - 126, y + 49, 92, 20, dim);
-        ink(
-            root,
-            'CostHeading',
-            say('spend'),
-            x - 9,
-            y + 49,
-            96,
-            20,
-            dim,
-            Label.HorizontalAlign.CENTER
-        );
-        ink(root, 'StaminaHeading', say('perTurn'), x + 112, y + 49, 151, 20, dim, right);
+        ink(root, 'Budget', say('budget'), x + 108, y + 97, 186, 22, dim, right);
+        ink(root, 'Slots', say('carry', selected.length, game.relicSlots), x, y + 30, 410, 25);
 
         panel.choices.forEach((b, i) => {
-            const t = ENTRY_TIERS[ENTRY_TIER_IDS[i]],
-                active = selection === t.id;
-            const g = control(b, x, y - i * 72, 410, 72);
+            if (!b.node.active) return;
+            const active = !!selected[i] || b.getComponent(ButtonPresentation)!.variant === 'primary';
+            const g = control(b, x, y - 36 - i * 72, 410, 72);
             mark(g, active, 410, 72);
             const tone = !b.enabled ? dim : active ? brass : cream;
-            const price = b.enabled
-                ? t.cost
-                    ? String(t.cost)
-                    : say('free')
-                : say('short', t.cost, t.cost - game.supplies);
-            track(b, ink(b.node, 'Tier', t.name, -124, 0, 96, 25, tone));
-            ink(
-                b.node,
-                'Price',
-                price,
-                -9,
-                0,
-                114,
-                23,
-                b.enabled ? tone : inkColor(pigment.DepartureFolio.unavailable),
-                Label.HorizontalAlign.CENTER
-            );
-            ink(b.node, 'Budget', budgets[i], 112, 0, 150, 23, tone, right);
+            ink(b.node, 'Index', ['I','II','III'][i], -152, 0, 42, 22, dim);
+            const gap = RELIC_SLOT_COSTS[i] - game.supplies;
+            const hint = selected[i] ? say('remove') : i === game.relicSlots && gap > 0 ? say('short', gap) : '';
+            track(b, ink(b.node, 'SlotName', b.caption!.string, hint ? -20 : 30, 0, hint ? 210 : 310, 22, tone));
+            ink(b.node, 'Hint', hint, 143, 0, 112, 19, selected[i] ? dim : inkColor(pigment.DepartureFolio.unavailable), right);
         });
-        ink(
-            root,
-            'EntryDetail',
-            say('remaining', game.supplies - tier.cost),
-            x,
-            y - 298,
-            409,
-            23,
-            shade.enabled ? cream : dim
-        );
-
-        // Leave a full line of space above the payment action when all three relics are stocked.
-        const head = show.length ? y + (show.length >= 3 ? 154 : 130) : y + 55;
+        ink(root, 'EntryDetail', say('consume'), x, y - 258, 410, 21, shade.enabled ? cream : dim);
+        const columns = show.length > 4 ? 2 : 1;
+        const rows = Math.ceil(show.length / columns);
+        const head = y + (rows > 3 ? 161 : 116);
         if (icon) place(icon.node, other - 140, head, 76, 76);
         ink(stock, 'BuiltIn', say('intrinsic'), other + 44, head + 24, 240, 20, brass).node.active = !!startingName;
         ink(stock, 'BuiltInName', startingName ?? '', other + 44, head - 19, 240, 33).node.active = !!startingName;
         ink(
             stock,
             'RelicSlot',
-            say('carry', relic ? 1 : 0, RELIC_SLOT_COUNT),
+            say('warehouse'),
             other,
-            head - 100,
+            head - 87,
             374,
             25,
             brass
         );
         show.forEach((b, i) => {
-            const active = (relic ?? '') === b.payload;
-            const g = control(b, other, head - 152 - 60 * i, 374, 60);
-            mark(g, active, 374, 60);
+            const active = selected.some(id => id === b.payload);
+            const width = columns === 1 ? 374 : 196;
+            const cx = other + (columns === 1 ? 0 : i % 2 ? 105 : -105);
+            const g = control(b, cx, head - 139 - 56 * Math.floor(i / columns), width, 56);
+            mark(g, active, width, 56);
             track(
                 b,
-                ink(b.node, 'Relic', b.caption!.string, 12, 0, 332, 23, active ? brass : cream)
+                ink(b.node, 'Relic', b.caption!.string, 12, 0, width - 38, 22, active ? brass : cream)
             );
         });
-        const effectY = head - 164 - 60 * show.length;
+        const effectY = head - 154 - 56 * rows;
         ink(
             stock,
             'RelicEffect',
@@ -263,7 +226,7 @@ export class DepartureFolio {
             left,
             82
         );
-        place(stock.getChildByName('RelicCost')!, other, effectY - 54, 374, 28);
+        stock.getChildByName('RelicCost')!.active = false;
         const pay = panel.confirm!;
         const arrow = control(pay, 0.353 * w, -0.4 * h, 339, 79);
         track(pay, ink(pay.node, 'PayText', pay.caption!.string, -42, 0, 246, 28, brass, right));

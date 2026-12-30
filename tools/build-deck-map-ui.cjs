@@ -439,10 +439,10 @@ if (mode === '--entry-popup') {
     if (!fs.existsSync(path.join(root, file))) {
         const g = blank(file, 'EntryTierPopup'),
             shade = background(g, 'EntryBackdrop', '20271f', 246);
-        label(g, 'EntryTitle', '选择进入档位', 720, 218, 1050, 48, 32, 'eee7d8', true);
+        label(g, 'EntryTitle', '出发准备', 720, 218, 1050, 48, 32, 'eee7d8', true);
         const summary = label(g, 'EntrySummary', '', 720, 270, 1100, 30, 20, 'd0cdbf');
-        const choices = ['emergency', 'low', 'standard', 'high'].map((id, i) =>
-            action(g, 'entry-tier-' + id, id, 330 + i * 260, 406, 230, 130, 'secondary')
+        const choices = ['one', 'two', 'three'].map((id, i) =>
+            action(g, 'entry-slot-' + id, '', 330 + i * 260, 406, 230, 130, 'secondary')
         );
         const detail = label(g, 'EntryDetail', '', 720, 535, 1100, 74, 20, 'ded9c9');
         const confirm = action(g, 'entry-confirm', '确认出发', 720, 638, 460, 54, 'primary'),

@@ -17,6 +17,8 @@ const { fight, expedition, route, reward } = require('../tools/balance/four-suit
 const { fieldSupplies } = require('../assets/config/gameplay/rewards.json');
 const { recovery } = require('../assets/config/gameplay/suit-expedition.json');
 const { relics } = require('../assets/config/gameplay/camp.json');
+const { config } = require('../assets/config/gameplay/extraction.json');
+const chestCount = Math.round(config.totalNodes * config.relicChestPercent / 100);
 const { enemies } = require('../assets/config/gameplay/suit-enemies.json');
 const ok = (result) => assert.equal(result.ok, true, result.message);
 const reopen = (g) => SurvivalGame.fromState(structuredClone(g.exportState()));
@@ -107,7 +109,7 @@ test('inner gate, saved offer, action lock, backtracking and one claim use the r
     const chosen = offer[2];
     ok(s.execute({ type: 'choose-relic', id: chosen }));
     s = new GameSession(49, repo);
-    assert.equal(s.view.carriedRelic, 'keeper_watch');
+    assert.deepEqual(s.view.carriedRelics, ['keeper_watch']);
     assert.deepEqual(s.view.storedRelics, { keeper_watch: 2 });
     ok(s.execute({ type: 'enter-node', id: source }));
     assert.equal(chest().cleared, true);
@@ -144,7 +146,7 @@ test('the pool exhausts unseen relics before repeating any numeric bonus', () =>
     assert.equal(relicBonus(doubled, 'scale_shield'), 2 * RELIC_CHEST.items.scale_shield.amount);
     assert.match(relicInfo('scale_shield', 2).effect, /6 点格挡/);
 });
-test('four distinct chests can be claimed and reloaded on one live route, then carried downstairs', () => {
+test('all distinct chests can be claimed and reloaded on one live route, then carried downstairs', () => {
     let g = start('magician', 'keeper_watch', 1);
     const m = g.extractionMap.map;
     const remaining = new Set(m.nodes.filter((n) => n.role === 'relicChest').map((n) => n.id));
@@ -161,7 +163,7 @@ test('four distinct chests can be claimed and reloaded on one live route, then c
         const { currentNodeId: id, relicOffer: offer } = g.extractionMap;
         assert.ok(remaining.delete(id), 'a cleared chest offered another choice');
         assert.equal(new Set(offer).size, 3);
-        assert.ok(offer.every((key) => !chosen[key] && key !== g.carriedRelic));
+        assert.ok(offer.every((key) => !chosen[key] && !g.carriedRelics.includes(key)));
         g = reopen(g);
         assert.deepEqual(g.extractionMap.relicOffer, offer);
         ok(g.chooseRelic(offer[0]));
@@ -191,7 +193,7 @@ test('four distinct chests can be claimed and reloaded on one live route, then c
         assert.ok(nearest.length);
         follow(nearest);
     }
-    assert.equal(Object.keys(chosen).length, 4);
+    assert.equal(Object.keys(chosen).length, chestCount);
     follow(route(m, g.extractionMap.currentNodeId, m.bossNodeId));
     // This route crosses two elites. Rest at the saved fire before challenging
     // the boss and confirm the detour does not advance the encounter pool.
@@ -208,9 +210,9 @@ test('four distinct chests can be claimed and reloaded on one live route, then c
     ok(g.chooseMapExit('continue'));
     g = reopen(g);
     assert.deepEqual(g.extractionMap.foundRelics, chosen);
-    assert.equal(g.extractionMap.relicCountAtEntry, 4);
-    assert.equal(g.extractionMap.map.nodes.filter((n) => n.role === 'relicChest').length, 4);
-    assert.equal(g.carriedRelic, 'keeper_watch');
+    assert.equal(g.extractionMap.relicCountAtEntry, chestCount);
+    assert.equal(g.extractionMap.map.nodes.filter((n) => n.role === 'relicChest').length, chestCount);
+    assert.deepEqual(g.carriedRelics, ['keeper_watch']);
     assert.deepEqual(g.extractionMap.claimedNormalNodeIds, []);
 });
 test('different chest locations have independent deterministic draws and partial claims cannot inflate stock', () => {
@@ -219,11 +221,11 @@ test('different chest locations have independent deterministic draws and partial
     const draws = map.nodes
         .filter((n) => n.role === 'relicChest')
         .map((n) => {
-            const draw = offerRelics(map.seed, g.carriedRelic, {}, n.id);
-            assert.deepEqual(draw, offerRelics(map.seed, g.carriedRelic, {}, n.id));
+            const draw = offerRelics(map.seed, g.carriedRelics, {}, n.id);
+            assert.deepEqual(draw, offerRelics(map.seed, g.carriedRelics, {}, n.id));
             return draw.join('/');
         });
-    assert.equal(new Set(draws).size, 4);
+    assert.equal(new Set(draws).size, chestCount);
     const { id } = beside(g, 'relicChest');
     ok(g.enterNode(id));
     ok(g.chooseRelic(g.extractionMap.relicOffer[0]));
@@ -338,7 +340,11 @@ test('incense, bell and bounty apply to the correct rest or victory with the act
     assert.equal(g.health, 10 + recovery + RELIC_CHEST.items.ember_censer.amount);
     assert.equal(g.rest().ok, false);
     for (const enemy of ['s01', 'e01', 'b01']) {
-        const run = held(start(), { victory_bell: 1, hunter_badge: 1 });
+        // Compare identical encounters: faking two earlier chests also raises the floor difficulty.
+        const run = new SurvivalGame(35, FOUR_SUIT_SCENARIO);
+        run.relicSlots = 3;
+        run.storedRelics = { keeper_watch: 2, victory_bell: 1, hunter_badge: 1 };
+        ok(run.start(undefined, Object.keys(run.storedRelics)));
         const plain = start();
         for (const session of [run, plain]) {
             session.health -= 12;
@@ -356,8 +362,8 @@ test('incense, bell and bounty apply to the correct rest or victory with the act
     }
 });
 test('a full run retains the chosen item on descent, then clears it on both return and defeat', () => {
-    // Both routes pick up an early relic on the path to the boss.
-    for (const [seed, success] of [[12, true], [13, false]]) {
+    // With independent supply and foil rolls, seed 21 loses after taking the scale shield.
+    for (const [seed, success] of [[7, true], [21, false]]) {
         let descended = false,
             chosen,
             final;
@@ -374,7 +380,7 @@ test('a full run retains the chosen item on descent, then clears it on both retu
                     assert.deepEqual(next.extractionMap.foundRelics, { [chosen]: 1 });
                     assert.equal(
                         next.extractionMap.map.nodes.filter((n) => n.role === 'relicChest').length,
-                        4
+                        chestCount
                     );
                     const { id } = beside(next, 'relicChest');
                     ok(next.enterNode(id));
@@ -396,7 +402,7 @@ test('a full run retains the chosen item on descent, then clears it on both retu
         assert.ok(!final.storedRelics?.[chosen]);
         ok(final.start('emergency'));
         assert.equal(final.extractionMap.foundRelics, undefined);
-        assert.equal(reopen(final).carriedRelic, undefined);
+        assert.deepEqual(reopen(final).carriedRelics, []);
     }
 });
 test('rift return consumes only the carried copy and keeps shop inventory independent', () => {
@@ -405,7 +411,7 @@ test('rift return consumes only the carried copy and keeps shop inventory indepe
     ok(g.enterNode(id));
     ok(g.chooseMapExit('camp'));
     assert.deepEqual(g.storedRelics, { keeper_watch: 1 });
-    assert.equal(g.carriedRelic, undefined);
+    assert.deepEqual(g.carriedRelics, []);
     assert.equal(g.extractionMap, null);
     assert.equal(reopen(g).phase, 'shelter');
 });
@@ -474,7 +480,7 @@ test('a pending single-chest V3 floor resumes its own offer and transitions to V
     for (const n of map.nodes) {
         if (n.id !== id && n.role === 'relicChest') n.role = 'chest';
     }
-    floor.relicOffer = offerRelics(map.seed, save.carriedRelic);
+    floor.relicOffer = offerRelics(map.seed, save.carriedRelics);
     const resumed = SurvivalGame.fromState(save);
     assert.deepEqual(resumed.extractionMap.relicOffer, floor.relicOffer);
     ok(resumed.chooseRelic(floor.relicOffer[0]));
@@ -486,7 +492,7 @@ test('a pending single-chest V3 floor resumes its own offer and transitions to V
     ok(before.chooseMapExit('continue'));
     const next = reopen(before).extractionMap;
     assert.equal(next.map.version, 4);
-    assert.equal(next.map.nodes.filter((n) => n.role === 'relicChest').length, 4);
+    assert.equal(next.map.nodes.filter((n) => n.role === 'relicChest').length, chestCount);
     assert.deepEqual(next.foundRelics, { [floor.relicOffer[0]]: 1 });
     assert.equal(next.relicCountAtEntry, 1);
 });

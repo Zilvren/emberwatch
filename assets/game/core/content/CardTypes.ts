@@ -9,7 +9,9 @@ export type EffectType =
     'damage' | 'block' | 'heal' | 'equip' | 'draw' | 'strength' | 'skill' | 'power' | 'none';
 export type CardRole = 'basic' | 'normal' | 'temporary' | 'cash' | 'supply';
 export const CARD_RARITIES = ['common', 'rare', 'scarce'] as const;
-export type CardRarity = (typeof CARD_RARITIES)[number];
+export const SUPPLY_RARITIES = [...CARD_RARITIES, 'red'] as const;
+export type BattleCardRarity = (typeof CARD_RARITIES)[number];
+export type CardRarity = (typeof SUPPLY_RARITIES)[number];
 export const LABYRINTH_RULES = {
     'blood-erosion': ['damage'],
     calm: ['damage', 'block', 'skill'],
@@ -91,6 +93,7 @@ export interface WarriorEffect {
 }
 export interface LabyrinthCatalog {
     warriorSharedStarter?: boolean;
+    /** Warrior quantities for shared prints. Archived chapters stored their local starter IDs here. */
     starter: Readonly<Record<string, number>>;
     /** Historic wire key for extra starts. Ownership determines which decks receive each card. */
     warriorExtras?: Readonly<Record<string, number>>;

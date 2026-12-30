@@ -34,15 +34,15 @@ function checkFields(tables, check) {
         if (!list || typeof list !== 'object') return;
         for (const [key, row] of Object.entries(list)) fields(row, label + '.' + key, allowed);
     }
-    fields(camp, 'camp', 'version entryTiers skills relics tasks autoEntry dialogue shelfSize');
-    rows(camp?.entryTiers, 'camp.entryTiers', 'name cost stamina');
+    fields(camp, 'camp', 'version departure skills relics tasks dialogue shelfSize');
+    fields(camp?.departure, 'camp.departure', 'stamina secondSlotCost thirdSlotCost');
     rows(camp?.skills, 'camp.skills', 'id name cost requires effect openingBlock openingDraw');
     rows(camp?.tasks, 'camp.tasks', 'title instruction rewardSupplies');
     for (const [key, row] of Object.entries(camp?.relics ?? {}))
         fields(
             row,
             'camp.relics.' + key,
-            'name price initialStock effect' +
+            'name price effect' +
                 ({
                     salvage_magnet: ' bonusSupplies',
                     keeper_watch: ' freeSkill',
@@ -85,7 +85,10 @@ function checkFields(tables, check) {
     fields(rewards?.fieldSupplies, 'rewards.fieldSupplies', 'chest unknown');
     fields(rewards?.depth, 'rewards.depth', 'low high core');
     fields(rewards?.grades, 'rewards.grades', 'battle supply');
-    rows(rewards?.grades, 'rewards.grades', 'common rare scarce');
+    fields(rewards?.grades?.battle, 'rewards.grades.battle', 'common rare scarce');
+    fields(rewards?.grades?.supply, 'rewards.grades.supply', 'common rare scarce red');
+    for (const grade of ['common', 'rare', 'scarce', 'red'])
+        fields(rewards?.grades?.supply?.[grade], 'rewards.grades.supply.' + grade, 'low high core foil');
     fields(limits, 'limits', 'version combat inventory warnings returnSeconds finishers fist');
     fields(
         limits?.combat,
@@ -372,7 +375,7 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
             check(known(camp.relics, id), 'camp.relics.' + id);
         for (const [id, row] of Object.entries(camp.relics))
             check(
-                title(row.name) && title(row.effect) && int(row.price) && int(row.initialStock),
+                title(row.name) && title(row.effect) && int(row.price, 1) && row.price <= limits.inventory.supplies,
                 'camp.relics.' + id
             );
         check(known(camp.tasks, 'enter-labyrinth'), 'camp.tasks.enter-labyrinth');
@@ -390,18 +393,16 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
                 'camp.tasks.' + id
             );
         check(
-            Object.keys(camp.entryTiers).join('/') === 'emergency/low/standard/high',
-            'camp.entryTiers order must match native buttons'
+            int(camp.departure.stamina, 1) && camp.departure.stamina <= limits.combat.maxStamina,
+            'camp.departure.stamina · 请检查出发体力上限'
         );
-        for (const [id, row] of Object.entries(camp.entryTiers))
+        for (const key of ['secondSlotCost', 'thirdSlotCost'])
             check(
-                title(row.name) &&
-                    int(row.cost) &&
-                    int(row.stamina, 1) &&
-                    row.stamina <= limits.combat.maxStamina,
-                'camp.entryTiers.' + id + ' · 检查档位名称、费用及体力上限'
+                int(camp.departure[key], 1) && camp.departure[key] <= limits.inventory.supplies,
+                'camp.departure.' + key + ' · 请检查栏位解锁费用'
             );
-        check(camp.entryTiers.emergency.cost === 0, 'camp.entryTiers.emergency · 紧急入口应当免费');
+        for (const [id, row] of Object.entries(extraction.relicChest.items))
+            check(int(row.price, 1) && row.price <= limits.inventory.supplies, 'extraction.relicChest.items.' + id + '.price');
     });
     attempt('extraction', () => {
         check(
@@ -545,22 +546,21 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
                 fraction(rewards.depth[level]),
                 'rewards.depth.' + level + ' · 深度应在 0～1 之间'
             );
-        for (const group of ['supply', 'battle']) {
-            for (const rarity of ['common', 'rare', 'scarce']) {
-                const pair = rewards.grades[group][rarity];
-                check(
-                    Array.isArray(pair) &&
-                        pair.length === 2 &&
-                        pair.every((v) =>
-                            rarity === 'scarce' ? fraction(v) : Number.isFinite(v) && v >= 0
-                        ),
-                    'rewards.grades.' +
-                        group +
-                        '.' +
-                        rarity +
-                        (rarity === 'scarce' ? ' · 罕见概率应在 0～1 之间' : ' · 权重必须为非负数')
-                );
-            }
+        const { CARD_RARITIES, SUPPLY_RARITIES } = core('CardCatalog');
+        for (const rarity of CARD_RARITIES) {
+            const pair = rewards.grades.battle[rarity];
+            const probability = rarity === 'scarce';
+            check(
+                Array.isArray(pair) && pair.length === 2 &&
+                    pair.every((v) => probability ? fraction(v) : Number.isFinite(v) && v >= 0),
+                'rewards.grades.battle.' + rarity +
+                    (probability ? ' · 概率应在 0～1 之间' : ' · 权重必须为非负数')
+            );
+        }
+        for (const [key, label] of Object.entries({ low: '低危区', high: '高危区', core: '首领奖励' })) {
+            const total = SUPPLY_RARITIES.reduce((sum, grade) => sum + rewards.grades.supply[grade]?.[key], 0);
+            check(Math.abs(total - 100) < 1e-8,
+                `rewards.grades.supply.common.${key} · ${label}的四档物资概率之和必须为 100%`);
         }
         for (const room of ['chest', 'unknown']) {
             const [min, max] = rewards.fieldSupplies[room];

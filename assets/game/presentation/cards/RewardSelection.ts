@@ -62,7 +62,7 @@ export class RewardSelection extends Component {
         if (!this.node.activeInHierarchy) return;
         event.preventDefault();
     };
-    refresh(game: GameReadModel, selection: number, _canReadDetails = true): void {
+    refresh(game: GameReadModel, selection: number, _canReadDetails = true, reduced = false): void {
         const missing = missingSynthesisMaterials(game.content.catalog.recipes, game.usableCards);
         const battleChoice = game.battle?.cardChoice;
         const mode = battleChoice?.mode;
@@ -129,7 +129,10 @@ export class RewardSelection extends Component {
                 '',
                 !taken,
                 game.rewardCardBlocked(kind),
-                missing.has(kind)
+                missing.has(kind),
+                undefined,
+                undefined,
+                supplyOffer ? { foil: game.rewards?.supplyFoils?.[index], reduced } : undefined
             );
         });
         const kind = cards[selection],
@@ -161,8 +164,10 @@ export class RewardSelection extends Component {
             const verb = action
                 ? (action === 'adapt' || action === 'adapt-more' || action === 'trade' ? say('consume') : say('pick'))
                 : mode === 'recover-stamina' ? say('remove') : mode === 'switch-stance' ? say('discard') : say('take');
+            const selectedName = kind && (supplyOffer && game.rewards?.supplyFoils?.[selection]
+                ? say('foil', game.content.cards[kind].name) : game.content.cards[kind].name);
             this.confirm.setText(
-                taken ? say('taken') : kind ? verb + game.content.cards[kind].name : say('choose')
+                taken ? say('taken') : kind ? verb + selectedName : say('choose')
             );
             this.confirm.setEnabled(!!kind && !taken && !reason);
         }

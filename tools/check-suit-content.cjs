@@ -156,13 +156,14 @@ function validateSuitData(input, bindings = []) {
     try {
         const { SUIT_CARDS, SUIT_POOL, SUIT_STARTER, suitCard, upgradedKind } = prints;
         if (input.cards?.labyrinth) {
-            const { PROFESSIONS, availableTo } = module('Professions');
+            const { PROFESSIONS, availableTo, isSharedCard } = module('Professions');
             const { cards, labyrinth } = input.cards;
             for (const key of Object.keys(PROFESSIONS)) {
                 const name = input['camp-presentation']?.[key]?.name || key;
                 const eligible = (c) => availableTo(c, key);
                 const hasStart =
-                    rows.some((c) => c.starter !== undefined && eligible(c)) ||
+                    rows.some((c) => c.starter !== undefined && eligible(c) &&
+                        (key !== 'warrior' || labyrinth.warriorSharedStarter !== false || !isSharedCard(c))) ||
                     cards.some((c) => labyrinth.warriorExtras?.[c.id] && eligible(c));
                 const hasReward =
                     rows.some((c) => c.starter === undefined && eligible(c)) ||

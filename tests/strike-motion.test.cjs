@@ -4,7 +4,7 @@ const path = require('node:path');
 const load = require('../tools/load-ts.cjs').createGameLoader();
 const game = (file) => load(path.resolve(__dirname, '../assets/game', file + '.ts'));
 const { StrikeSequence, drawStrike, strikeSize } = game('presentation/effects/StrikeMotion');
-const { planVitalHits } = game('presentation/effects/VitalTimeline');
+const { isActiveAttackStrike, planVitalHits } = game('presentation/effects/VitalTimeline');
 const { SurvivalGame } = game('core/SurvivalGame');
 const { suitCard } = game('core/content/SuitCards');
 const { strike, vitals } = require('../assets/config/presentation/motion.json');
@@ -91,39 +91,73 @@ test('workshop radii scale with the target, including small and large limits; no
         }
     }
 });
-test('shared strike and its upgrade preserve the actual source on both roles; counter and incoming hits have none', () => {
-    for (const job of ['warrior', 'magician']) {
-        const g = new SurvivalGame(17);
-        assert(g.start('standard', undefined, job).ok);
-        assert(g.startPreviewEncounter('s04', 's05').ok);
-        for (const [slot, kind] of ['suit_b1', 'suit_b1_plus'].entries()) {
+test('active attack cards trigger strike flash on both professions while passive, blocked, counter and incoming hits do not', () => {
+    for (const [job, kinds] of [
+        ['warrior', ['double_slash', 'lab_blood_erosion', 'slash', 'fist_left_hook', 'suit_b1', 'suit_b1_plus']],
+        ['magician', ['suit_b1', 'suit_b1_plus', 'suit_b3', 'suit_55']],
+    ]) {
+        for (const [index, kind] of kinds.entries()) {
+            const g = new SurvivalGame(17);
+            assert(g.start('standard', undefined, job).ok);
+            assert(g.startPreviewEncounter('s04', 's05').ok);
+            const slot = index % 2;
             const id = 'slash-' + ++g.nextId;
             g.battle.hand.push({ id, kind, temporary: true });
-            assert(g.play(id, slot).ok);
+            g.battle.stamina = Math.max(g.battle.stamina, 5);
+            assert(g.play(id, slot).ok, job + ' failed to play ' + kind);
             const state = g.exportState();
             const hits = planVitalHits(g.lastCombatEvents, vitals);
             const hit = hits.find((h) => !h.counter && h.slot === slot);
-            assert.equal(hit.sourceCardKind, kind);
-            assert.equal(suitCard(hit.sourceCardKind).code, 'B1');
-            assert(hit.loss > 0);
+            assert.ok(hit, job + ' ' + kind + ' produced a hit');
+            assert.equal(hit.sourceCardKind, kind, job + ' ' + kind);
+            assert(hit.loss > 0, job + ' ' + kind + ' caused hp loss');
+            assert.equal(isActiveAttackStrike(hit, g.content.cards), true, job + ' ' + kind + ' should trigger strike');
             assert.deepEqual(g.exportState(), state);
         }
     }
-    const other = planVitalHits(
+    const g = new SurvivalGame(17);
+    assert(g.start('standard', undefined, 'magician').ok);
+    const cards = g.content.cards;
+    // Joker played as attack triggers; passive power damage, warrior shock, blocked, counter and incoming do not.
+    const mixed = planVitalHits(
         [
             {
                 type: 'damage-enemy',
                 enemySlot: 0,
+                remainingHp: 12,
+                amount: 6,
+                sourceCardKind: 'suit_35',
+            },
+            {
+                type: 'damage-enemy',
+                enemySlot: 0,
                 remainingHp: 9,
-                amount: 5,
-                sourceCardKind: 'suit_55',
+                amount: 3,
+                sourceCardKind: 'suit_14',
+                passive: true,
+            },
+            {
+                type: 'damage-enemy',
+                enemySlot: 0,
+                remainingHp: 6,
+                amount: 3,
+                sourceCardKind: 'shock',
+                passive: true,
+            },
+            {
+                type: 'damage-enemy',
+                enemySlot: 0,
+                remainingHp: 6,
+                amount: 0,
+                armorBlocked: 5,
+                sourceCardKind: 'suit_b1',
             },
             {
                 type: 'counter-damage',
                 enemySlot: 0,
-                remainingHp: 6,
+                remainingHp: 3,
                 amount: 3,
-                sourceCardKind: 'suit_b1',
+                fromFist: false,
             },
             {
                 type: 'enemy-attack',
@@ -133,6 +167,11 @@ test('shared strike and its upgrade preserve the actual source on both roles; co
         ],
         vitals
     );
-    assert.equal(other.filter((h) => h.sourceCardKind).length, 1);
-    assert.equal(other.find((h) => h.sourceCardKind).sourceCardKind, 'suit_55');
+    const triggers = mixed.filter((h) => isActiveAttackStrike(h, cards));
+    assert.deepEqual(
+        triggers.map((h) => h.sourceCardKind),
+        ['suit_35']
+    );
+    assert.equal(mixed.filter((h) => h.sourceCardKind === 'suit_14').length, 0);
+    assert.equal(mixed.filter((h) => h.sourceCardKind === 'shock').length, 0);
 });

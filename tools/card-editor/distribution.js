@@ -89,36 +89,6 @@ export function placement() {
         'segmented'
     )}${body}</div>`;
 }
-export function priorities() {
-    const c = work.data.camp;
-    const list = c.autoEntry;
-    const candidates = Object.entries(c.entryTiers).filter(([k]) => k !== 'emergency');
-    const next = candidates.find(([k]) => !list.includes(k));
-    return `<section class="sheet camp-settings">
-        <div>${sect(
-            '自动推荐档位',
-            note('从上到下选择第一个支付得起的档位。未加入推荐的档位仍可手动选择。') +
-                list
-                    .map(
-                        (
-                            id,
-                            i
-                        ) => `<div class="sort-row tier-sort"><b>${i + 1}</b><span>${esc(c.entryTiers[id].name)}</span>
-            <small>${esc(c.entryTiers[id].cost)} 物资点</small>
-            ${id === 'emergency' ? icon('lock') : orderControls('auth-tier', i, list.length - 1, true)}</div>`
-                    )
-                    .join('') +
-                (next
-                    ? `<div class="inline">${candidates
-                          .filter(([id]) => !list.includes(id))
-                          .map(([id, tier]) => btn('加入' + tier.name, 'auth-add-tier', 'plus', id))
-                          .join('')}</div>`
-                    : '')
-        )}</div>
-        <div class="stack">${parameter('camp.shelfSize')}${note('只影响仓库翻页，每页最多使用六个原生位置。')}
-            ${link('调整档位按钮文字', 'texts', 'groups.EntrySelection.tier')}</div>
-        </section>`;
-}
 export function dialogues() {
     const rows = work.data.camp.dialogue;
     return `<div class="sheet dialogue-table">
@@ -136,10 +106,7 @@ export function dialogues() {
 }
 export function distributionAction(act, key, el) {
     const c = work.data.camp;
-    if (act === 'auth-tier')
-        mutate('推荐顺序', () => reorder(c.autoEntry, Number(key), el.dataset.move));
-    else if (act === 'auth-add-tier') mutate('添加推荐档位', () => c.autoEntry.splice(-1, 0, key));
-    else if (act === 'auth-dialogue')
+    if (act === 'auth-dialogue')
         mutate('对话顺序', () => reorder(c.dialogue, Number(key), el.dataset.move));
     else if (act === 'auth-add-dialogue')
         mutate('新增守门人话题', () => c.dialogue.push({ line: '“……”', next: '继续交谈' }));

@@ -10,7 +10,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import { Graphics, Node, Sprite, SpriteAtlas, SpriteFrame, UITransform } from 'cc';
 import { battleRelicBarLayout, type ShoulderWindow } from '../actors/ShoulderComposition';
 import { dispatchCardTooltip } from './UIEvents';
-import { startingRelicFrame } from './StartingRelicArt';
+import { showStartingRelic } from './StartingRelicArt';
 
 const say = phrases('RelicChestPanel');
 const suitText = phrases('SuitCombat');
@@ -37,8 +37,10 @@ interface RelicSlotView {
 /** Keep the starting and carried slots stable as the player opens more chests. */
 export function carriedRelics(game: GameReadModel): BattleRelic[] {
     const relics: BattleRelic[] = game.startingRelics.map(relic => ({ ...relic, source: 'starting' as const }));
-    const relic = campRelic(game.carriedRelic);
-    if (relic) relics.push({ ...relic, source: 'expedition' });
+    for (const id of game.carriedRelics) {
+        const relic = campRelic(id);
+        if (relic) relics.push({ ...relic, source: 'expedition' });
+    }
     const found = game.extractionMap?.foundRelics;
     for (const id of Object.keys(found ?? {})) {
         if (!isRelicId(id)) continue;
@@ -108,7 +110,7 @@ export class BattleRelicBar {
             }
             slot.face = relic.source === 'starting' ? face : undefined;
             if (relic.source === 'starting') {
-                slot.icon.spriteFrame = startingRelicFrame(relic.id, face);
+                showStartingRelic(slot.icon, relic.id, face);
             } else {
                 slot.icon.spriteFrame = expeditionRelicFrame(relic.id, this.atlas);
             }

@@ -6,7 +6,7 @@
 
 **2026-12-30 · 用户确认新版从新档开始，玩家存档不进 Git。** 正式启动时，`assets/game/infrastructure/FourSuitSaves.ts` 只加载 v6 槽，并删除 `the-end.run.v1`、`the-end.run.four-suit.v1` 至 `v5` 和它们各自的 `.backup`。即使旧档可读，也不继承旧营地或进行中的探索。再次启动可继续 v6 进度。新主档损坏时仍可恢复 v6 备份。旧键删除失败会提示并在下次启动重试。工坊试牌和 `save=off` 不加载或清理玩家进度。测试见 `tests/four-suit-campaign.test.cjs` 和 `tools/qa/professions-web.cjs`。
 
-`UiState.selectedProfession` 暂存选角。确认出发时 `GameSession` 将 `profession`、档位与随行遗物交给 `SurvivalGame.start`。`ContentRegistry.professionContent` 根据本趟职业提供牌组、奖励池和拳法索引。两套内容视图共用不可变的卡牌定义，B1、B2 和升级版保持对象身份。`Professions.ts` 读取每张牌的 `profession` 字段决定可用范围和模板，`CardViewModel.ts` 接收查看者职业。同一份规则也用于工坊预览。详见[职业系统](designs/professions.md)。
+`UiState.selectedProfession` 暂存选角。确认出发时 `GameSession` 将 `profession` 和已选的随行遗物交给 `SurvivalGame.start`。出发免费，栏位解锁由独立命令确认并保存。`ContentRegistry.professionContent` 根据本趟职业提供牌组、奖励池和拳法索引。两套内容视图共用不可变的卡牌定义，B1、B2 和升级版保持对象身份。`Professions.ts` 读取每张牌的 `profession` 字段决定可用范围和模板，`CardViewModel.ts` 接收查看者职业。同一份规则也用于工坊预览。详见[职业系统](designs/professions.md)。
 
 卡牌来源格式与职业归属分开处理。`CombatRules.ts` 根据牌的实际效果执行普通结算或调用 `SuitCombat.ts`。魔术师牌组可使用新建普通牌。战士在持有带后续选择或延迟效果的无花色编号牌时，通过 `Battle.cardEffects` 保留结算进度，`Battle.suit` 仍只用于魔术师。`BattleSaveValidation.ts` 校验各自的回合与未完成选择，`SaveValidation.ts` 按本趟职业校验获得的牌和奖励。
 
@@ -76,13 +76,13 @@ flowchart LR
 
 | 数据所有者 | 内容 | 生效时间 |
 | --- | --- | --- |
-| `assets/resources/data/cards.json` | 自定义牌、旧卡与物资。`labyrinth.warriorExtras` 沿用兼容字段名，提供额外初始数量，`labyrinth.discoveryPool` 提供奖励候选。`labyrinth.starter` 保留给历史档案和回归 | 按每张牌的所属职业筛选 |
+| `assets/resources/data/cards.json` | 自定义牌、旧卡与物资。`labyrinth.warriorExtras` 沿用兼容字段名，提供额外初始数量，`labyrinth.discoveryPool` 提供奖励候选。`labyrinth.starter` 配置战士共用牌的初始张数 | 按每张牌的所属职业筛选 |
 | `assets/resources/data/enemies.json`、`assets/config/gameplay/encounters.json` | 历史校验数据，工坊不提供编组编辑入口 | 当前战斗只用职业怪物 |
 | `assets/config/gameplay/suit-enemies.json`、`suit-traits.json` | 怪物、战斗奖励数量、机制、遭遇阶段阈值、各层编组与双怪顺序 | `SuitEnemies.ts` 生成实际定义并校验 |
-| `assets/config/gameplay/camp.json` | 入场档位、技能、遗物、任务、对话和仓库分页 | 构建时导入。档位顺序与原生按钮对应 |
+| `assets/config/gameplay/camp.json` | 基础体力、随行栏位费用、技能、遗物、任务、对话和展架分页 | 出发时选带已解锁栏位内的遗物 |
 | `assets/config/gameplay/chapter.json` | 章节身份、初始资源、节点与地表名称、可续玩的旧路线 | 构建时导入。旧路线仅用于存档和回归 |
 | `assets/config/gameplay/extraction.json` | 生成参数、房间角色映射、战斗房间顺序和旧图绑定 | 构建时导入。几何和拓扑算法由 `ExtractionMap.ts` 拥有 |
-| `assets/config/gameplay/rewards.json` | 危险度深度、权重曲线、候选数、搜刮区间、材料倍率和备用物资 | 构建时导入 |
+| `assets/config/gameplay/rewards.json` | 危险度、权重曲线、候选数、搜刮区间与战斗牌概率、物资品质与出闪率、材料倍率和备用物资 | 构建时导入 |
 | `assets/config/gameplay/limits.json` | 体力与手牌、镇静、暂缓、蚀血、蓄势、掩护、武器槽、连击组合与候选、换气、警示、库存容量 | 构建时导入。涉及存档合法性的变更要有兼容测试 |
 | `assets/config/text/texts.json` | 运行时文案与原生静态标签 | 构建时导入，`GameText.ts` 处理规则文案，`InterfaceText.ts` 处理界面文案与静态标签 |
 | `assets/config/presentation/artwork.json` | 房间背景、地图图集、插画别名、技能图、遗物和动态控件图标 | 构建时导入，仅引用已接入的资源 |

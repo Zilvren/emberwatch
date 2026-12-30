@@ -48,8 +48,8 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail 
     }
     for (const code of codes) fail('Unmapped painting ' + code);
     const strip = sprite(divider.resource);
-    if (divider.frames !== 11) fail('Expected two sets of five faces and one supply divider');
-    for (let i = 0; i < 11; i++)
+    if (divider.frames !== 12) fail('Expected ten dice, one supply line and one warrior rail');
+    for (let i = 0; i < 12; i++)
         region('hand divider ' + i, strip, divider.inset + i % divider.columns * divider.strideX,
             divider.inset + Math.floor(i / divider.columns) * divider.strideY, divider.width, divider.height);
     const actors = read('assets/config/catalogs/actor-atlases.json');

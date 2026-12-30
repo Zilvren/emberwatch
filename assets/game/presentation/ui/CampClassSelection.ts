@@ -17,7 +17,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import limits from '../../../config/gameplay/limits.json';
 import camp from '../../../config/presentation/camp-presentation.json';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
-import { startingRelicFrame } from './StartingRelicArt';
+import { showStartingRelic } from './StartingRelicArt';
 import { place } from './CampRoomLayout';
 import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
@@ -203,12 +203,11 @@ export class CampClassSelection extends Component {
         this.page.getChildByPath('Profile/Stats')!.getComponent(Label)!.string =
             `生命  ${game.scenario.initialHealth}    ·    每回合抽  ${limits.combat.drawPerTurn}  张`;
         if (!relic || preparing) return;
-        relicButton.getChildByName('Die')!.getComponent(Sprite)!.spriteFrame = startingRelicFrame(
-            relic.id
-        );
+        showStartingRelic(relicButton.getChildByName('Die')!.getComponent(Sprite)!, relic.id);
         relicButton.getChildByName('RelicName')!.getComponent(Label)!.string = relic.name;
-        relicButton.getChildByName('Rule')!.getComponent(Label)!.string =
-            camp.magician.relicSummary;
+        const summary = relicButton.getChildByName('Rule')!.getComponent(Label)!;
+        summary.enableWrapText = true;
+        summary.string = selected === 'warrior' ? relic.effect : camp.magician.relicSummary;
         if (this.detail.active) {
             this.detail.getChildByName('Title')!.getComponent(Label)!.string =
                 '固有遗物 · ' + relic.name;

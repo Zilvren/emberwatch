@@ -71,10 +71,13 @@ function validateCards(t, before, check) {
         t['suit-expedition'].initialSupplies <= t.limits.inventory.supplies,
         'suit-expedition.initialSupplies · 初始物资不能超过库存上限'
     );
-    check(
-        t['suit-expedition'].emergencyStamina <= t.limits.combat.maxStamina,
-        'suit-expedition.emergencyStamina · 体力不能超过战斗上限'
-    );
+    for (const key of ['emergencyStamina', 'lowEntryBonus', 'lowBonusInterval'])
+        check(t['suit-expedition'][key] === before['suit-expedition'][key], 'suit-expedition.' + key + ' · 旧存档兼容字段只读');
+    const heart = t['starting-relics'].warrior.arsenal_heart;
+    check(heart.name.length <= 9 && Number.isSafeInteger(heart.amount) && heart.amount > 0 && heart.amount <= 99,
+        'starting-relics.warrior.arsenal_heart · 名称最多 9 字，生命增量为 1～99');
+    check(heart.effect.includes('{amount}') && !/[{}]/.test(heart.effect.replaceAll('{amount}', '')),
+        'starting-relics.warrior.arsenal_heart.effect · 效果说明需引用 {amount}');
     const old = before['four-suit-cards'];
     const mutable = new Set(['rank', 'all', 'exhaust', 'target', 'upText', 'suit', 'profession',
         'ruleFontSize', 'upRuleFontSize']);
@@ -222,12 +225,12 @@ function validatePresentation(t, assets, check) {
     }
     check(
         positive(div.columns) &&
-            div.frames === 11 &&
+            div.frames === 12 &&
             div.strideX >= div.width &&
             div.strideY >= div.height,
         'card-atlases.divider · 分隔纹行列不符'
     );
-    for (let i = 0; i < 11; i++)
+    for (let i = 0; i < 12; i++)
         rect(
             div.resource,
             [
@@ -292,6 +295,9 @@ function validatePresentation(t, assets, check) {
         'battle-hud · 密度、渐变或颜色无效'
     );
     const die = t['starting-relic-art'].four_suit_die;
+    const [heartWidth, heartHeight] = png(t['starting-relic-art'].arsenal_heart.resource);
+    check(heartWidth > 0 && heartWidth === heartHeight,
+        'starting-relic-art.arsenal_heart.resource · 百兵之心需要正方形图标');
     check(permutation(die.faces, ['♠', '♦', '♣', '♥']), 'starting-relic-art · 四个花色必须齐全');
     const [sheetWidth, sheetHeight] = png(die.resource);
     check(

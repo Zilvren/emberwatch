@@ -36,7 +36,7 @@ function lost(kept, lost, profession = 'magician') {
             k !== 'supply_1'
     );
     for (let i = 0; i < kept + lost; i++) {
-        assert.ok(g.inventoryRules.acceptReward(choices[i % choices.length]).ok);
+        assert.ok(g.inventoryRules.acceptReward(choices[i % choices.length], i % 2 === 0).ok);
         if (i < kept) assert.ok(g.moveSupply(g.cards.at(-1).id, 'overflow').ok);
     }
     const m = g.extractionMap,
@@ -58,6 +58,9 @@ function lost(kept, lost, profession = 'magician') {
         g.defeatLoot.lost.map((v) => v.kind),
         zones.base.filter(Boolean).map((v) => v.kind)
     );
+    for (const [side, slots] of [['kept', zones.overflow], ['lost', zones.base]]) {
+        assert.deepEqual(g.defeatLoot[side].map(v => v.foil), slots.filter(Boolean).map(v => v.foil));
+    }
     return g;
 }
 test('The summary stacks from three, preserves each physical card, and handles either empty side', () => {
@@ -122,6 +125,7 @@ test('Existing v6 defeats load with no receipt. Reject invalid card roles, weigh
     for (const mutate of [
         (r) => (r.lost[0].kind = 'suit_b1'),
         (r) => (r.kept[0].packedWeight = 11),
+        (r) => (r.kept[0].foil = 'yes'),
         (r) => (r.location.x = NaN),
         (r) => (r.lost = Array(31).fill(r.lost[0])),
     ]) {

@@ -71,6 +71,7 @@ import {
     refreshDirty,
     changes,
     cachedDraft,
+    upgradeSupplyRates,
     request,
     saveChanges,
     reconcile,
@@ -84,7 +85,7 @@ import {
     resetFilter,
     current,
 } from './cards.js';
-import { templatesPage, picture } from './faces.js';
+import { templatesPage, picture, warriorRelic } from './faces.js';
 import {
     valueHtml,
     diffView,
@@ -345,7 +346,7 @@ function navigate(page, target = '', push = true) {
             work.data.cards.cards.find((c) => c.id === target) ??
             work.data['four-suit-cards'].find((c) => c.code === code);
         group =
-            ['all', 'shared', 'stock'].includes(requested) || isProfession(requested)
+            ['all', 'shared', 'temporary', 'stock'].includes(requested) || isProfession(requested)
                 ? requested
                 : page === 'supplies'
                   ? 'stock'
@@ -373,11 +374,13 @@ function navigate(page, target = '', push = true) {
     }
     if (
         target.startsWith('camp-presentation.warrior.') ||
+        target.startsWith('starting-relics.warrior.') ||
+        target.startsWith('starting-relic-art.arsenal_heart.') ||
         target.startsWith('rewards.grades.battle.scarce')
     )
         ui.profession = 'warrior';
     if (
-        /^(camp-presentation\.magician|starting-relics|suit-expedition\.(rareOffer|bossRareChance))\./.test(
+        /^(camp-presentation\.magician|starting-relics\.fourSuit|suit-expedition\.(rareOffer|bossRareChance))\./.test(
             target
         )
     )
@@ -423,7 +426,7 @@ function navigate(page, target = '', push = true) {
         ui.rewardSearch = '';
     } else if (
         page === 'camp' &&
-        ['entryTiers', 'relics', 'skills', 'tasks', 'dialogue'].includes(target)
+        ['departure', 'relics', 'skills', 'tasks', 'dialogue'].includes(target)
     )
         ui.campTab = target;
     if (page === 'rewards' && !['rules', 'supply'].includes(ui.pool)) ui.pool = 'rules';
@@ -515,6 +518,12 @@ async function load(recover = false) {
         navigate(pageFromLocation(), selectedId ?? '', false);
         if (local?.changes) {
             const savedTables=Object.fromEntries(Object.entries(local.changes).map(([k,v])=>[k,v.catalog]));
+            const legacySupply = Array.isArray(savedTables.rewards?.grades?.supply?.common);
+            if (legacySupply) {
+                sessionStorage.setItem('the-end:workshop:group-rates', JSON.stringify(local));
+                upgradeSupplyRates(savedTables);
+                upgradeSupplyRates(local.base);
+            }
             const older=upgradeEncounters(savedTables,work.data,local.base);
             if(older){
                 // Preserve the original recovery bytes before dropping retired parameters.
@@ -537,6 +546,7 @@ async function load(recover = false) {
                     verify();
                 } else refreshDirty();
                 if(older)notice('已保留旧草稿备份。怪物迁移了兼容属性和编组，旧能力参数与描述由新版机制替代。');
+                if (legacySupply) notice('已备份旧草稿。物资每组权重不再适用，保留当前单张概率。');
             }
         } else refreshDirty();
         if (info.issues?.length) ui.issues = info.issues;
@@ -701,7 +711,7 @@ function find() {
             tags: chapter.surfaceTitles[key],
         })),
         ...Object.entries(camp)
-            .filter(([k]) => ['entryTiers', 'relics', 'skills', 'tasks'].includes(k))
+            .filter(([k]) => ['relics', 'skills', 'tasks'].includes(k))
             .flatMap(([key, rows]) =>
                 Object.values(rows).map((c) => ({
                     title: c.name ?? c.title,
@@ -847,6 +857,11 @@ function handleInput(e) {
     if (input.dataset.bind) edit(input);
 }
 document.addEventListener('input', handleInput);
+document.addEventListener('change', (e) => {
+    if (e.target.dataset.bind !== 'starting-relic-art.arsenal_heart.resource') return;
+    const icon = e.target.closest('.relic-source')?.querySelector('.warrior-relic');
+    if (icon) icon.outerHTML = warriorRelic(work.data);
+});
 document.addEventListener('compositionend', (e) => {
     if (e.target.isConnected) handleInput(e);
 });

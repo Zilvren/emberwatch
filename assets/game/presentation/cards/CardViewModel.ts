@@ -65,6 +65,8 @@ interface DisplayInput {
     fullDescription: string;
     weight: string;
     supplyWeight?: number;
+    supplyPrice?: string;
+    foil?: boolean;
     art: string;
     artKey?: string;
     rarity?: CardRarity;
@@ -91,6 +93,7 @@ function displayModel(input: DisplayInput, erosionPercent?: number, template = c
     return {
         ...input,
         template,
+        supplyUnit: input.supplyWeight !== undefined ? say('supplyUnit') : '',
         cost: input.cost === null ? '—' : String(input.cost),
         displayTitle: input.supplyWeight === undefined && input.title.length > 7 ? input.title.slice(0, 6) + '…' : input.title,
         fullDescription:
@@ -143,6 +146,7 @@ export interface CardViewOptions {
     runDeck?: boolean;
     neededForSynthesis?: boolean;
     packedWeight?: number;
+    foil?: boolean;
     damage?: number;
     bloodErosionDamage?: number;
     boundMove?: string;
@@ -276,7 +280,7 @@ export function cardViewModel(
                 : 'skill';
     const plaqueLabel =
         data.role === 'supply'
-            ? say('item')
+            ? data.tag.replace(/^物资\s*·\s*/, '') || say('item')
             : data.role === 'cash'
               ? say('relic')
               : data.effect.type === 'equip'
@@ -418,7 +422,11 @@ export function cardViewModel(
                 ? (detail ? '\n' + detail : '') + say('temporaryDetails')
                 : [once, detail].filter(Boolean).map((line) => '\n\n' + line).join('')),
         weight: data.role === 'temporary' ? say('temporary') : '',
-        ...(data.role === 'supply' ? { supplyWeight: options.packedWeight ?? data.weight } : {}),
+        ...(data.role === 'supply' ? {
+            supplyWeight: options.packedWeight ?? data.weight,
+            foil: !!options.foil,
+            supplyPrice: (data.supplyValue ?? 1).toLocaleString('en-US'),
+        } : {}),
         art: fallbackArt(data),
         rarity: labyrinth ? labyrinthCardRarity(data, options.labyrinthCatalog) : undefined,
         ...(artKey ? { artKey } : data.fist && data.role === 'temporary' ? { artKey: data.id.replace(/_temp$/, '') } : {}),

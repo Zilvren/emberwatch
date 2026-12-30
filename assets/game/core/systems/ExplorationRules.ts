@@ -10,7 +10,7 @@ import { CardSet } from '../content/ContentRegistry';
 import { campfireActions } from '../queries/CampfireActions';
 import rewardTable from '../../../config/gameplay/rewards.json';
 import limits from '../../../config/gameplay/limits.json';
-import { FOUR_SUIT_SCENARIO, currentNodeId, hasId, nodeDefinition, nodeTitle, playerMaxHealth } from '../content/GameScenario';
+import { FOUR_SUIT_SCENARIO, currentNodeId, hasId, nodeDefinition, nodeTitle } from '../content/GameScenario';
 import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, generateAshenLabyrinthMap, nextMapNodes } from '../content/ExpeditionMap';
 import {
     adjacentEdges,
@@ -40,7 +40,6 @@ import { ActionResult, NodeKind, Route, type Rewards } from '../RulesTypes';
 import { campRelic, type CampRelicId } from '../content/GateCamp';
 import { offerRelics, relicInfo, isRelicId } from '../content/ExpeditionRelics';
 import type { Feedback, ExplorationState } from './RuleContext';
-import { EntryTierId, entryTier, affordableEntryTier } from '../content/EntryTiers';
 import { phrases } from '../content/GameText';
 const say = phrases('ExplorationRules');
 
@@ -199,14 +198,12 @@ export class ExplorationRules {
         this.state.returnElapsed = 0;
         return this.feedback.result(true, say('descend'));
     }
-    start(tierId?: EntryTierId, relicId?: CampRelicId): ActionResult {
+    start(relics: readonly CampRelicId[]): ActionResult {
         if (this.state.phase !== 'shelter')
             return this.feedback.result(false, say('unavailable'));
-        const tier = entryTier(tierId ?? affordableEntryTier(this.state.supplies));
-        if (!tier) return this.feedback.result(false, say('wrongTier'));
-        if (this.state.supplies < tier.cost)
-            return this.feedback.result(false, say('shortEntry'));
-        if (relicId !== undefined) {
+        if (!Array.isArray(relics) || relics.length > this.state.relicSlots || new Set(relics).size !== relics.length)
+            return this.feedback.result(false, say('invalidLoadout'));
+        for (const relicId of relics) {
             const relic = campRelic(relicId);
             if (!relic || !(this.state.storedRelics?.[relic.id] ?? 0))
                 return this.feedback.result(false, say('missingRelic'));
@@ -218,10 +215,9 @@ export class ExplorationRules {
                       1
                   )
                 : null;
-        this.state.supplies -= tier.cost;
-        this.state.entryTier = tier.id;
+        this.state.entryTier = 'standard';
         // Reserve the copy for this expedition; settlement consumes it once.
-        this.state.carriedRelic = relicId;
+        this.state.carriedRelics = [...relics];
         this.state.route = null;
         this.state.expeditionMap = null;
         this.state.extractionMap = extraction;
@@ -358,7 +354,7 @@ export class ExplorationRules {
         if (result.role === 'relicChest') {
             extraction.relicOffer = offerRelics(
                 extraction.map.seed,
-                this.state.carriedRelic,
+                this.state.carriedRelics,
                 extraction.foundRelics,
                 extraction.map.version >= 4 ? nodeId : undefined
             );
@@ -409,7 +405,7 @@ export class ExplorationRules {
             return this.feedback.result(false, say('restOnly'));
         const stop = this.state.extractionMap;
         if (stop?.restAction) return this.feedback.result(false, say('fireSpent'));
-        const limit = playerMaxHealth(this.state.scenario);
+        const limit = this.state.maxHealth;
         const restored = campfireHealing(this.state, room.restoreHealth, limit);
         if (stop && isSuitScenario(this.state.scenario)) {
             if (!restored && !campfireActions(this.state.cards, restored).restOnly)

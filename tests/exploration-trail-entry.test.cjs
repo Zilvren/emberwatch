@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const from = name => load(path.join(__dirname, '../assets/game', name + '.ts'));
-from('core/content/CardCatalog').installCatalog(require('../assets/resources/data/cards.json'));
 const { GameSession } = from('application/GameSession');
 const { SurvivalGame } = from('core/SurvivalGame');
 const { generateAshenLabyrinthMap, nextMapNodes } = from('core/content/ExpeditionMap');

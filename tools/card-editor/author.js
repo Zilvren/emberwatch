@@ -126,7 +126,7 @@ export function authorTarget(page, key) {
     if (page === 'camp')
         ui.campTab = ['skills', 'relics', 'tasks', 'dialogue'].includes(section)
             ? section
-            : 'entryTiers';
+            : 'departure';
     if (
         page === 'chapter' &&
         [

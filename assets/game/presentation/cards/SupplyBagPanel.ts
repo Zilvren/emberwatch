@@ -41,7 +41,7 @@ class SupplyTile {
         // The shared paper theme also paints the selection overlay. Keep the selected item visible.
         this.outline.getComponent(PaperPanel)!.fill.a = 0;
     }
-    show(card: Readonly<OwnedCard>, name: string, frame: SpriteFrame, cell: BagCell, selected: boolean): void {
+    show(card: Readonly<OwnedCard>, def: CardDefinition, frame: SpriteFrame, cell: BagCell, selected: boolean): void {
         const w = Math.max(1, cell.width - 7), h = Math.max(1, cell.height - 7);
         place(this.node, cell.x, cell.y, w, h);
         this.surface.getComponent(UITransform)!.setContentSize(w, h);
@@ -49,12 +49,19 @@ class SupplyTile {
         this.outline.getComponent(UITransform)!.setContentSize(Math.max(1, w - 2), Math.max(1, h - 2));
         this.outline.active = selected;
         this.action.payload = card.id;
-        this.action.setText(name);
+        this.action.setText(card.foil ? say('foil', def.name) : def.name);
         const caption = this.action.caption!;
         const compact = w < 64 || h < 62;
-        caption.node.active = !compact;
-        caption.fontSize = cell.height < 90 ? 21 : 18;
-        if (!compact) place(caption.node, 0, -h / 2 + 14, w - 7, 25);
+        const textOnly = compact && fallbackArt(def) === 'test' && !illustrationKey(def);
+        this.art.node.active = !textOnly;
+        caption.node.active = !compact || textOnly;
+        caption.color = new Color().fromHEX(pigment.CardPresentation[def.rarity ?? 'common']);
+        caption.enableWrapText = textOnly;
+        caption.overflow = Label.Overflow.SHRINK;
+        caption.fontSize = textOnly ? 14 : 18;
+        caption.lineHeight = textOnly ? 16 : 21;
+        if (textOnly) place(caption.node, 0, 0, w - 4, h - 4);
+        else if (!compact) place(caption.node, 0, -h / 2 + 14, w - 7, 25);
         this.art.node.setPosition(0, compact ? 0 : 11);
         fitArt(this.art, frame, Math.max(1, w - 12), Math.max(1, h - (compact ? 8 : 32)));
     }
@@ -137,7 +144,7 @@ export class SupplyBagPanel extends Component {
                 this.tiles.set(card.id, tile);
             }
             const def = game.content.cards[card.kind];
-            tile.show(card, def.name, this.art(def), cell, card.id === ui.inspectedCard);
+            tile.show(card, def, this.art(def), cell, card.id === ui.inspectedCard);
         }
         for (const [id, tile] of this.tiles) if (!present.has(id)) {
             tile.node.active = false;
@@ -147,7 +154,7 @@ export class SupplyBagPanel extends Component {
         const card = present.has(ui.inspectedCard) ? game.cards.find(c => c.id === ui.inspectedCard) : undefined;
         const def = card && game.content.cards[card.kind];
         fitArt(this.illustration, def ? this.art(def) : this.satchel, 108, 104);
-        this.itemName.string = def?.name ?? (present.size ? say('details') : say('empty'));
+        this.itemName.string = def ? (card?.foil ? say('foil', def.name) : def.name) : (present.size ? say('details') : say('empty'));
         this.itemStats.string = card && def ? say('weight') + (card.packedWeight ?? def.weight) + say('value') + (def.supplyValue ?? 1) + say('unit')
             : present.size ? say('choose') : say('noItems');
         this.itemText.string = def?.text ?? '';

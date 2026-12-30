@@ -1,13 +1,9 @@
 const { test } = require('node:test'),
     assert = require('node:assert/strict'),
-    fs = require('node:fs'),
     path = require('node:path');
 const root = path.resolve(__dirname, '..'),
     load = require('./fixtures/archived-cards.cjs').createGameLoader(),
     file = (p) => path.join(root, 'assets/game', p);
-load(file('core/content/CardCatalog.ts')).installCatalog(
-    JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'))
-);
 const { ASHEN_LABYRINTH_SCENARIO, registerScenario, getScenario, validateScenario } = load(
     file('core/content/GameScenario.ts')
 );

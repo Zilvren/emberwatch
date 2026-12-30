@@ -16,15 +16,8 @@ import { campRelic } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
 import { ButtonAction } from './ButtonAction';
-import type { warehousePage, WarehouseTab } from './CampViewModel';
-import {
-    place,
-    placeDetail,
-    placeLedges,
-    placePager,
-    roomLayout,
-    shelfSlots,
-} from './CampRoomLayout';
+import { stockEntry, type warehousePage, type WarehouseTab } from './CampViewModel';
+import { place, placeDetail, placeLedges, placePager, roomLayout, shelfSlots } from './CampRoomLayout';
 import { phrases } from '../InterfaceText';
 const say = phrases('CampWarehouse');
 const { ccclass, property } = _decorator;
@@ -54,13 +47,8 @@ export class CampWarehouse extends Component {
     }
     private readonly relics: ButtonAction[] = [];
 
-    render(
-        game: GameReadModel,
-        page: ReturnType<typeof warehousePage>,
-        selected: string,
-        tab: WarehouseTab
-    ): void {
-        const stock = game.storedSupplies ?? {};
+    render(game: GameReadModel, page: ReturnType<typeof warehousePage>, selected: string, tab: WarehouseTab, reduced = false): void {
+        const stock = page.counts;
         const { current, pages, items: visible } = page;
         const showingRelics = tab === 'relics';
         if (!showingRelics) {
@@ -75,12 +63,17 @@ export class CampWarehouse extends Component {
                 room
             ));
             const total = visible.reduce((sum, k) => sum + stock[k], 0);
-            const entries = visible.map((kind) => ({
-                kind,
-                action: 'camp-stock-inspect',
-                payload: kind,
-                status: say('owned', stock[kind]),
-            }));
+            const entries = visible.map((key) => {
+                const { kind, foil } = stockEntry(key);
+                const amount = say('owned', stock[key]);
+                return {
+                    kind,
+                    action: 'camp-stock-inspect',
+                    payload: key,
+                    status: foil ? say('foil', amount) : amount,
+                    instance: { foil, reduced },
+                };
+            });
             layer.show({
                 key: JSON.stringify(entries),
                 title: say('storage'),
@@ -94,7 +87,7 @@ export class CampWarehouse extends Component {
             });
             if (!selected) layer.browser.back();
             else {
-                const price = game.content.cards[selected].supplyValue ?? 1;
+                const price = game.content.cards[stockEntry(selected).kind].supplyValue ?? 1;
                 const canSell = price <= MAX_SUPPLY_POINTS - game.supplies;
                 layer.browser.inspect(
                     visible.indexOf(selected),

@@ -38,8 +38,8 @@ export interface UiState {
     rewardCollapsed: boolean;
     rewardPicker: boolean;
     rewardContext: string;
-    entryTier: 'emergency' | 'low' | 'standard' | 'high';
-    entryRelic: CampRelicId | undefined;
+    entryRelics: CampRelicId[];
+    confirmSlot?: number;
     campPage: CampPage | null;
     classRelicOpen: boolean;
     selectedProfession: Profession;
@@ -76,8 +76,7 @@ export function initialUiState(): UiState {
         rewardCollapsed: false,
         rewardPicker: false,
         rewardContext: '',
-        entryTier: 'standard',
-        entryRelic: undefined,
+        entryRelics: [],
         campPage: null,
         classRelicOpen: false,
         selectedProfession: DEFAULT_PROFESSION,

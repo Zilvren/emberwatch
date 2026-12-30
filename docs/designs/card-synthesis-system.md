@@ -275,24 +275,24 @@
 - 超过对应阶门槛的格挡不提高合成产物效果。材料卡仍按提交数量正常消耗。
 - 每阶合成都须同时提交本阶的武器核心。
 
-## 2026-12-26 · 轮回迷宫起始牌「攻击」与「防御」
+## 2026-12-27 · 轮回迷宫共用起始牌「打击」与「防御」
 
-牌名与数值已实装。后续战斗卡设计以这两张起始牌的每费收益为基准。卡牌配置见 `assets/resources/data/cards.json`，初始卡组由 `assets/game/core/systems/InventoryRules.ts` 读取。
+已按用户指定的 B1、B2 实装。牌面和升级值统一取自 `assets/config/gameplay/four-suit-cards.json`。`assets/game/core/content/ContentRegistry.ts` 按职业组牌，`assets/game/core/systems/InventoryRules.ts` 在出发时发牌。
 
-| 原卡名 | 定稿卡名 | 费用 | 定稿效果 |
+| 编号 | 定稿卡名 | 费用 | 普通与升级效果 |
 | --- | --- | ---: | --- |
-| 投石（`lab_throw_stone`） | 攻击 | 1 | 造成 5 点伤害。 |
-| 护住要害（`lab_guard_vitals`） | 防御 | 1 | 获得 5 点格挡。 |
+| B1（`suit_b1`） | 打击 | 1 | 造成 6 点伤害，升级后 9 点。 |
+| B2（`suit_b2`） | 防御 | 1 | 获得 5 点格挡，升级后 8 点。 |
 
-「防御」属于起始牌，按通用格挡材料规则排除。
+「防御」及其升级版均属于起始牌，按通用格挡材料规则排除。
 
 ## 2026-12-27 · 轮回迷宫起始牌「蚀血」
 
 起始专属攻击牌（`lab_blood_erosion`），首轮试玩值已实装。**消耗 2 点体力，对一名敌人造成 6 点伤害，随后施加 2 层蚀血。** 已有蚀血时，先按原状态结算这张牌的附伤，再增加持续回合。首次挂上时，后续伤害牌开始受益。
 
-基础伤害从 2 提高到 6，保留 2 费和 2 层。标准档还能花 1 费攻击或防御。面对 25 血的冥井巨蝎，先打蚀血和防御，次回合打三张攻击，恰好可以击杀。1 费的淬血、横扫和撕裂各有更灵活的出牌时机。常规掉落与起始牌的对照见[蚀血专项复评](reincarnation-labyrinth-card-review.md)。
+基础伤害从 2 提高到 6，保留 2 费和 2 层。标准档还能花 1 费打出打击或防御。1 费的淬血、横扫和撕裂各有更灵活的出牌时机。常规掉落与起始牌的对照见[蚀血专项复评](reincarnation-labyrinth-card-review.md)。
 
-战士新局从 `assets/resources/data/cards.json` 的 `labyrinth.warriorExtras` 取得 4 张攻击、4 张防御和 1 张蚀血。附伤规则见下文「蚀血附加伤害」。
+战士新局共 10 张。`assets/resources/data/cards.json` 的 `labyrinth.starter` 指定 5 张打击、4 张防御，`labyrinth.warriorExtras` 追加 1 张蚀血。附伤规则见下文「蚀血附加伤害」。
 
 ## 2026-12-26 · 通用防御技能牌「整顿阵脚」
 

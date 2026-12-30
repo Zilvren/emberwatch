@@ -1,8 +1,9 @@
 import type motion from '../../../config/presentation/motion.json';
 import type { CombatEvent, StrikeModifier } from '../../core/state/CombatEvents';
-import type { CardKind } from '../../core/content/CardTypes';
+import type { CardDefinition, CardKind } from '../../core/content/CardTypes';
+import { suitCard } from '../../core/content/SuitCards';
 import type { DoubleCut } from './BreakthroughMotion';
-import { seriesSpacing, type StrikeSeries } from './StrikeSeries';
+import { seriesSpacing, strikesPerEvent, type StrikeSeries } from './StrikeSeries';
 
 export type VitalTiming = typeof motion.vitals;
 export const HERO = -1;
@@ -60,6 +61,15 @@ function planSeries(group: VitalHit[], timing: VitalTiming, style: StrikeTiming)
         }
         i = end;
     }
+}
+
+/** Active attack cards (both professions) trigger the strike flash on enemy HP loss. */
+export function isActiveAttackStrike(
+    hit: Pick<VitalHit, 'slot' | 'loss' | 'counter' | 'sourceCardKind'>,
+    cards: Readonly<Record<string, Pick<CardDefinition, 'effect'>>>
+): boolean {
+    if (hit.slot === HERO || hit.counter || hit.loss <= 0 || !hit.sourceCardKind) return false;
+    return strikesPerEvent(suitCard(hit.sourceCardKind)?.type, cards[hit.sourceCardKind]?.effect) > 0;
 }
 
 /** Keep hit histories separate by recipient. Area attacks play in parallel. */

@@ -3,7 +3,7 @@ import type { ExpeditionMap } from '../content/ExpeditionMap';
 import type { ExtractionMap, SectorId } from '../content/ExtractionMap';
 import type { EntryTierId } from '../content/EntryTiers';
 import type { Profession } from '../content/Professions';
-import type { CampRelicId, CampRelicStock } from '../content/GateCamp';
+import type { CampRelicId, CampRelicStock, RelicShop } from '../content/GateCamp';
 import type { FoundRelics, RelicId } from '../content/ExpeditionRelics';
 import type { TaskRewards } from '../content/CampTasks';
 import type { Battle, OwnedCard, Phase, Rewards, Settlement } from '../RulesTypes';
@@ -25,7 +25,7 @@ export interface PendingSuitPlay {
     nextId: number;
 }
 /** Read-only receipt. Entries are never usable cards or a second source of inventory. */
-export type DefeatItem = Pick<OwnedCard, 'kind' | 'packedWeight'>;
+export type DefeatItem = Pick<OwnedCard, 'kind' | 'packedWeight' | 'foil'>;
 export interface DefeatLoot {
     kept: DefeatItem[];
     lost: DefeatItem[];
@@ -46,13 +46,17 @@ export interface GameState {
     taskRewards: TaskRewards;
     supplies: number;
     campSkills?: string[];
-    relicShopSales?: CampRelicStock;
+    relicShop: RelicShop;
+    relicSlots: number;
     storedRelics?: CampRelicStock;
-    carriedRelic?: CampRelicId;
+    carriedRelics: CampRelicId[];
     entryTier: EntryTierId | null;
     health: number;
+    weaponHealth: number;
     cards: OwnedCard[];
     storedSupplies?: Record<string, number>;
+    /** Subset of storedSupplies. A zero count preserves a past foil acquisition. */
+    storedFoils?: Record<string, number>;
     route: Route | null;
     expeditionMap: ExpeditionMap | null;
     extractionMap?: ExtractionMapProgress | null;

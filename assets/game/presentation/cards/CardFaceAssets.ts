@@ -57,8 +57,6 @@ export function applySerifFont(label: Label | null, fontFamily = CARD_SERIF_FONT
 export interface CardAtlasSprites {
     weightRing: SpriteFrame;
     titleDivider: SpriteFrame;
-    conditionUnmet: SpriteFrame;
-    conditionReady: SpriteFrame;
     readyBorderGlow: SpriteFrame;
 }
 
@@ -92,8 +90,6 @@ export function getAtlasSprites(atlas: SpriteAtlas | null): CardAtlasSprites | n
     const sprites: CardAtlasSprites = {
         weightRing: sliceAtlasFrame(base, 1024, 1312, 256, 256),
         titleDivider: sliceAtlasFrame(base, 1280, 1312, 256, 188),
-        conditionUnmet: sliceAtlasFrame(base, 1280, 1504, 64, 64),
-        conditionReady: sliceAtlasFrame(base, 1344, 1504, 64, 64),
         readyBorderGlow: (() => {
             const sf = sliceAtlasFrame(base, 1408, 1504, 96, 96);
             sf.insetTop = 32;

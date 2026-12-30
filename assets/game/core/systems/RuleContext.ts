@@ -4,12 +4,14 @@ import type { GameState } from '../state/GameState';
 export type FeedbackState = Pick<GameState, 'revision'>;
 export type InventoryState = { readonly scenario: Pick<GameScenario, 'id' | 'version'> } & Pick<
     GameState,
-    'cards' | 'phase' | 'synthesisRewardBoosts' | 'synthesisMaterialBoostedRecipes'
+    'cards' | 'phase' | 'profession' | 'health' | 'weaponHealth' | 'synthesisRewardBoosts' | 'synthesisMaterialBoostedRecipes'
 >;
 export type SynthesisState = Pick<
     GameState,
     | 'cards'
     | 'profession'
+    | 'health'
+    | 'weaponHealth'
     | 'battle'
     | 'phase'
     | 'revision'
@@ -17,9 +19,9 @@ export type SynthesisState = Pick<
     | 'synthesisBoostedRecipes'
     | 'synthesisMaterialBoostedRecipes'
 >;
-export type CombatState = { readonly scenario: Pick<GameScenario, 'enemies' | 'maxHealth'> } & Pick<
+export type CombatState = { readonly scenario: Pick<GameScenario, 'enemies' | 'maxHealth'>; readonly maxHealth: number } & Pick<
     GameState,
-    'edgeBonus' | 'health' | 'battle' | 'entryTier' | 'phase' | 'fistUnlocks' | 'campSkills' | 'carriedRelic' | 'profession' | 'extractionMap' | 'supplies'
+    'edgeBonus' | 'health' | 'battle' | 'entryTier' | 'phase' | 'fistUnlocks' | 'campSkills' | 'carriedRelics' | 'profession' | 'extractionMap' | 'supplies'
 >;
 type NodeCompletionState = { readonly scenario: GameScenario } & Pick<
     GameState,
@@ -29,12 +31,13 @@ export type RewardState = Pick<
     GameState,
     'phase' | 'rewards' | 'supplies' | 'discoveryPool' | 'synthesisRewardBoosts' | 'fistUnlocks'
 >;
-export type ExplorationState = NodeCompletionState & { readonly cards: Readonly<GameState['cards']> } &
+export type ExplorationState = NodeCompletionState & { readonly cards: Readonly<GameState['cards']>; readonly maxHealth: number } &
     Pick<
         GameState,
         | 'day'
         | 'seed'
-        | 'carriedRelic'
+        | 'carriedRelics'
+        | 'relicSlots'
         | 'storedRelics'
         | 'health'
         | 'battle'
@@ -56,11 +59,15 @@ export type ShelterState = Pick<
     | 'day'
     | 'phase'
     | 'campSkills'
-    | 'relicShopSales'
+    | 'relicShop'
+    | 'relicSlots'
+    | 'seed'
+    | 'weaponHealth'
     | 'settlement'
     | 'storedSupplies'
+    | 'storedFoils'
     | 'storedRelics'
-    | 'carriedRelic'
+    | 'carriedRelics'
     | 'mapClears'
     | 'supplies'
     | 'synthesisRewardBoosts'

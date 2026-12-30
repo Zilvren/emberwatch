@@ -195,7 +195,6 @@ function expedition(
     options = {}
 ) {
     const g = new SurvivalGame(seed, FOUR_SUIT_SCENARIO);
-    if (tier === 'high') g.supplies = core('content/EntryTiers').ENTRY_TIERS.high.cost;
     const battles = [],
         picks = [];
     const invoke = (name, ...args) => {
@@ -299,10 +298,7 @@ function probe(count = 32) {
         ['balanced', 'standard', 'boss'],
         ['guard', 'standard', 'boss'],
         ['careful', 'standard', 'boss'],
-        ['balanced', 'high', 'boss'],
         ['balanced', 'standard', 'rift'],
-        ['balanced', 'emergency', 'rift'],
-        ['balanced', 'low', 'boss'],
     ]) {
         const runs = Array.from({ length: count }, (_, i) => expedition(i + 1, style, tier, goal));
         routes.push({

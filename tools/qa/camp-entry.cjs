@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const { servePreview } = require('../serve-preview.cjs');
 const output = path.resolve(__dirname, '../../output/verification/camp-entry');
-const { entryTiers, tasks } = require('../../assets/config/gameplay/camp.json');
+const { departure, tasks, relics } = require('../../assets/config/gameplay/camp.json');
+const { relicChest } = require('../../assets/config/gameplay/extraction.json');
 
 async function verify(browser, url, mobile) {
     const page = await browser.newPage({
@@ -77,40 +78,61 @@ async function verify(browser, url, mobile) {
     await click('camp-class-confirm');
     assert.equal((await snapshot()).overlay, 'entry');
     await shot('entry');
-    await click('entry-tier-low');
+    assert.ok(!(await snapshot()).hits.some(h => h.enabled && h.id.startsWith('entry-tier-')));
     await click('modal-close');
     assert.equal((await snapshot()).campPage, 'camp-class');
     await click('camp-back');
     assert.deepEqual(await save(), before);
+    const ids = before.relicShop.items;
     if (mobile) {
+        await page.evaluate(() => { __survivalGame.supplies = 200; });
         await click('camp-keeper');
-        await click('camp-buy-relic');
+        await shot('shop');
+        await click('camp-lock-shop');
+        for (const id of ids) {
+            await click('camp-relic-' + id);
+            await click('camp-buy-relic');
+        }
+        await shot('sold');
+        assert.deepEqual((await save()).relicShop, {items:ids, sold:ids, locked:true});
         await click('camp-back');
+        const stock = Object.fromEntries(Object.keys({...relics, ...relicChest.items}).map(id => [id, 2]));
+        await page.evaluate(stock => { __survivalGame.storedRelics = stock; }, stock);
     }
     const initial = await save();
     await enter();
-    await click('camp-class-confirm');
-    const tier = mobile ? 'low' : 'standard';
-    await click('entry-tier-' + tier);
     if (mobile) {
-        await click('entry-relic', 'survey_map');
+        await click('camp-class-warrior');
+        await click('camp-class-relic');
+        await shot('warrior');
+        await click('camp-class-dismiss');
+    }
+    await click('camp-class-confirm');
+    if (mobile) {
+        for (const slot of [2,3]) {
+            await click('entry-unlock', String(slot));
+            assert.equal((await save()).relicSlots, slot - 1);
+            await click('entry-unlock', String(slot));
+            assert.equal((await save()).relicSlots, slot);
+        }
+        for (const id of ids) await click('entry-relic', id);
         await shot('carried');
     }
     await click('entry-confirm');
     const departed = await save();
     assert.equal(departed.phase, 'map');
-    assert.equal(departed.entryTier, tier);
+    assert.equal(departed.entryTier, 'standard');
     assert.equal(
         departed.supplies,
-        initial.supplies - entryTiers[tier].cost + tasks['enter-labyrinth'].rewardSupplies
+        initial.supplies - (mobile ? departure.secondSlotCost + departure.thirdSlotCost : 0) + tasks['enter-labyrinth'].rewardSupplies
     );
-    if (mobile) assert.equal(departed.carriedRelic, 'survey_map');
+    assert.deepEqual(departed.carriedRelics, mobile ? ids : []);
     await page.reload();
     await ready();
     assert.deepEqual(await save(), departed);
     assert.deepEqual(errors, []);
     await page.close();
-    console.log(mobile ? 'touch' : 'mouse', tier, 'camp, folio, cancel, embark, reload OK');
+    console.log(mobile ? 'touch' : 'mouse', 'camp, folio, cancel, embark, reload OK');
 }
 
 (async () => {

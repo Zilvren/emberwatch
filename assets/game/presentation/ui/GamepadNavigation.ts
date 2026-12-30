@@ -253,7 +253,7 @@ export class GamepadNavigation {
             case 'camp-class':
                 return byId('camp-class-' + h.ui.selectedProfession);
             case 'entry':
-                return byId('entry-tier-' + h.ui.entryTier);
+                return byId('entry-confirm');
             case 'settings':
                 return byId('audio');
             case 'campfire':
@@ -415,7 +415,6 @@ export class GamepadNavigation {
             );
         else if (t.id === 'camp-class-' + this.host.ui.selectedProfession)
             this.refresh('camp-class-confirm');
-        else if (t.id.startsWith('entry-tier-')) this.refresh('entry-confirm');
         else if (t.id === 'relic-select') this.refresh('relic-claim');
     }
 

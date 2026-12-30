@@ -4,10 +4,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
-const { createGameLoader } = require('./fixtures/archived-cards.cjs');
+const { createGameLoader, archivedCatalog: base } = require('./fixtures/archived-cards.cjs');
 const { createEditorServer } = require('../tools/card-editor-server.cjs');
 const root = path.resolve(__dirname, '..');
-const base = () => JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'));
 const schema = createGameLoader()(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
 function gameWith(catalog) {
     const load = createGameLoader();
@@ -123,7 +122,7 @@ test('invalid definitions, dangling references and deleting system cards are rej
         (c) => c.cards.push({ ...c.cards[0] }),
         (c) => { c.cards[0].cost = -1; },
         (c) => { c.cards[0].name = 42; },
-        (c) => { c.cards = c.cards.filter((card) => card.id !== 'attack'); },
+        (c) => { c.cards = c.cards.filter((card) => card.id !== 'slash'); },
         (c) => { c.cards.find((card) => card.id === 'knife').effect.generatedCard = 'missing'; },
         (c) => { c.fixedReward = 'missing'; },
         (c) => c.cards.forEach((card) => { card.reward = false; }),

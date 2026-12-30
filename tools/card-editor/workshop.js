@@ -2,15 +2,16 @@
 // as if they controlled the current campaign. Existing cards remain independently editable.
 export function currentPath(path) {
     return ![
-        /^(enemies|encounters|classic-v1|previous-encounters)(\.|$)/,
+        /^(enemies|encounters|classic-v1|previous-encounters|previous-warrior-cards)(\.|$)/,
         /^artwork\.(rooms|defaultRoom|firstLayer|inventoryOrder)(\.|$)/,
         /^artwork\.controls\.(rules-help|painted-close)/,
         /^chapter\.(initialHealth|maxHealth|initialSupplies|fixedNodeId|routes|routeDescriptions)(\.|$)/,
         /^chapter\.nodes\.[^.]+\.(enemyId|companions|restoreHealth)(\.|$)/,
         /^extraction\.legacy(\.|$)/,
-        /^camp\.entryTiers\.emergency\.stamina$/,
+        /^suit-expedition\.(emergencyStamina|lowEntryBonus|lowBonusInterval)$/,
+        /^artwork\.controls\.tier-(cost|energy)/,
         /^cards\.fixedReward(\.|$)/,
-        /^cards\.labyrinth\.starter(\.|$)/,
+        /^cards\.labyrinth\.starter\.lab_/,
         /^limits\.returnSeconds(\.|$)/,
         /^rewards\.(fieldChoices\.discovery)(\.|$)/,
         /^theme\.(pages\.inventory|card\.(hoverScale|hoverLift))(\.|$)/,
@@ -70,7 +71,7 @@ export const ui = {
     roomFilter: '',
     roomType: '',
     chapterTab: 'rooms',
-    campTab: 'entryTiers',
+    campTab: 'departure',
     mapTab: 'config',
     limitsTab: 'basic',
     placementTab: 'density',
@@ -202,6 +203,12 @@ export function cachedDraft() {
     } catch {
         return null;
     }
+}
+export function upgradeSupplyRates(input) {
+    // Whole-offer depth weights cannot be interpreted as percentages per slot.
+    if (!Array.isArray(input.rewards?.grades?.supply?.common)) return false;
+    input.rewards.grades.supply = copy(work.data.rewards.grades.supply);
+    return true;
 }
 let group = null;
 export function endGroup() {

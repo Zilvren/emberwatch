@@ -82,7 +82,7 @@ export class RecipeCardView extends Component {
             this.originalArt.getSpriteFrame(card.id) ?? testIllustration(fallbackArt(card)) ?? this.originalArt.getSpriteFrame(fallbackArt(card)) ??
             this.originalArt.getSpriteFrame('rummage');
         const rarity = card.rarity ?? 'common';
-        const grade = grades[rarity];
+        const grade = grades[rarity === 'red' ? 'scarce' : rarity];
         this.border.spriteFrame = this.frames.getSpriteFrame(grade.frame);
         this.stock.spriteFrame = this.frames.getSpriteFrame(grade.frame + '-paper');
         this.paper.color = new Color().fromHEX(grade.tint);

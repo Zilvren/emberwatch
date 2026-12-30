@@ -5,9 +5,7 @@ const { test } = require('node:test'),
 const root = path.resolve(__dirname, '..'),
     load = require('./fixtures/archived-cards.cjs').createGameLoader();
 const catalog = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
-const source = JSON.parse(
-    fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8')
-);
+const source = require('./fixtures/archived-cards.cjs').archivedCatalog();
 catalog.installCatalog(source);
 const { cardViewModel, cardReferenceViewModel } = load(
     path.join(root, 'assets/game/presentation/cards/CardViewModel.ts')

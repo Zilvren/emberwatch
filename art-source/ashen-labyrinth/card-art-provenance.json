@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "art_direction_brief": "docs/designs/art-bible.md",
+  "assets": [
+    {
+      "id": "arsenal_heart",
+      "role": "战士固有遗物与战斗卡职业标记",
+      "path": "art-source/ashen-labyrinth/interface/百兵之心.png",
+      "status": "integrated",
+      "technical": { "dimensions": "1254x1254", "alpha": true, "anchor": [612.5, 660] },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "Built-in ImageGen",
+        "created_at": "2026-12-30",
+        "prompt_or_source_record": "百兵之心 12B2 仰视斜剑 → 13B2 剑柄校直，call_1IGEDJwqPxh50cfCQeXZlyI6",
+        "sha256": "0f1e5b825c5008411e7980ab4d82057a1b59f00e47a3c3005a010a6021ed6958",
+        "license": "Distribution terms not independently reviewed"
+      },
+      "derivative": "docs/designs/ui/hand-hd/d4/solid/bake-relic.cjs --warrior → assets/resources/art/百兵之心.png",
+      "verification": { "native_scale_reviewed": true, "in_engine_reviewed": true, "approved_by": "用户确认选稿接入，实机终审待定" }
+    },
+    {
+      "id": "B1",
+      "role": "全职业共用牌打击与打击+",
+      "path": "art-source/ashen-labyrinth/suit-paintings/打击.png",
+      "status": "integrated",
+      "technical": { "dimensions": "1254x1254", "alpha": false },
+      "source": {
+        "kind": "generated",
+        "url_or_tool": "Built-in ImageGen",
+        "created_at": "2026-12-30",
+        "prompt_or_source_record": "打击原画剑柄校直，call_FVDwjT9yQ78j79NNZxTIWGpF",
+        "parent_sha256": "560c1d80ec282de7a867a2bfa7ae6edefbf987910388cfc712b4cc50eb50b4fe",
+        "license": "Distribution terms not independently reviewed"
+      },
+      "derivative": "tools/author-suit-paintings.py foundation → assets/resources/art/suit-paintings/foundation.png",
+      "verification": { "native_scale_reviewed": true, "in_engine_reviewed": true, "approved_by": "用户确认接入，实机终审待定" }
+    }
+  ]
+}

@@ -10,7 +10,7 @@ const { SurvivalGame } = from('core/SurvivalGame');
 const { GameSession } = from('application/GameSession');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { cardViewModel } = from('presentation/cards/CardViewModel');
-const source = require('../assets/resources/data/cards.json');
+const source = require('./fixtures/archived-cards.cjs').archivedCatalog();
 const catalog = installCatalog(source);
 
 const ok = (result) => assert.ok(result.ok, result.message);

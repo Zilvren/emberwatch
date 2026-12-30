@@ -50,7 +50,8 @@ export class InventoryGrid extends Component {
         const key = JSON.stringify([
             filter,
             sort,
-            cards.map((c) => [c.id, c.kind, c.zone, c.packedWeight, c.boundMove]),
+            ui.reduced,
+            cards.map((c) => [c.id, c.kind, c.zone, c.packedWeight, c.boundMove, c.foil]),
         ]);
         if (key !== page.key) {
             const missing = missingSynthesisMaterials(g.content.catalog.recipes, g.usableCards);
@@ -73,7 +74,7 @@ export class InventoryGrid extends Component {
                     kind: card.kind,
                     action: 'inspect-' + card.id,
                     packedWeight: card.packedWeight,
-                    instance: { boundMove: card.boundMove },
+                    instance: { boundMove: card.boundMove, foil: card.foil, reduced: ui.reduced },
                     needed: missing.has(card.kind),
                 })),
                 backAction: 'modal-close',

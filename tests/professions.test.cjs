@@ -21,7 +21,7 @@ const catalog = createGameContent();
 const shared = Object.fromEntries(
     Object.entries(SUIT_STARTER).filter(([id]) => isSharedCard({ id }))
 );
-const warriorDeck = { lab_throw_stone: 4, lab_guard_vitals: 4, lab_blood_erosion: 1 };
+const warriorDeck = { suit_b1: 5, suit_b2: 4, lab_blood_erosion: 1 };
 const ok = (result) => assert.ok(result.ok, result.message);
 const expected = (deck) => Object.entries(deck).flatMap(([kind, n]) => Array(n).fill(kind));
 function start(profession = 'warrior', content = catalog, seed = 17) {
@@ -32,7 +32,7 @@ function start(profession = 'warrior', content = catalog, seed = 17) {
 function reopen(g, content = catalog) {
     const state = g.exportState();
     const save = new RunSaveCodec(content).encode(state, '2026-12-26');
-    const restored = SurvivalGame.fromState(new RunSaveCodec(catalog).decode(save), content);
+    const restored = SurvivalGame.fromState(new RunSaveCodec(content).decode(save), content);
     assert.deepEqual(restored.exportState(), state);
     return restored;
 }
@@ -55,7 +55,7 @@ test('both professions share a campaign and map but choose separate decks, rewar
     );
     assert.deepEqual(w.discoveryPool, labyrinth.discoveryPool);
     assert.deepEqual(m.discoveryPool, SUIT_POOL);
-    assert.deepEqual(w.startingRelics, []);
+    assert.deepEqual(w.startingRelics.map(r => r.id), ['arsenal_heart']);
     assert.deepEqual(
         m.startingRelics.map((r) => r.id),
         ['four_suit_die']
@@ -99,7 +99,7 @@ test('B1 and B2 are the exact same objects, including their upgrades, but render
     assert.deepEqual(Object.keys(shared), ['suit_b1', 'suit_b2']);
     assert.deepEqual(
         w.cards.filter((c) => isSharedCard({ id: c.kind })).map((c) => c.kind),
-        []
+        expected({ suit_b1: 5, suit_b2: 4 })
     );
     assert.deepEqual(
         expected(shared),
@@ -132,7 +132,7 @@ test('B1 and B2 are the exact same objects, including their upgrades, but render
     const custom = createGameContent(withExtra);
     assert.deepEqual(
         start('warrior', custom).cards.map((c) => c.kind),
-        [...expected(shared), 'knife']
+        [...expected({ suit_b1: 5, suit_b2: 4 }), 'knife']
     );
     assert.deepEqual(
         start('magician', custom).cards.map((c) => c.kind),
@@ -140,7 +140,7 @@ test('B1 and B2 are the exact same objects, including their upgrades, but render
     );
 });
 
-test('one edited source changes the deck, actual damage and block for both professions', () => {
+test('shared effects apply to both professions while the warrior chooses its own quantities', () => {
     const file = path.resolve(__dirname, '../assets/config/gameplay/four-suit-cards.json');
     const edited = structuredClone(require(file));
     const strike = edited.find((c) => c.code === 'B1'),
@@ -162,8 +162,8 @@ test('one edited source changes the deck, actual damage and block for both profe
     for (const profession of ['warrior', 'magician']) {
         const g = new Run(17);
         ok(g.start('standard', undefined, profession));
-        assert.equal(g.cards.filter((c) => c.kind === 'suit_b1').length, 4);
-        assert.equal(g.cards.filter((c) => c.kind === 'suit_b2').length, 6);
+        assert.equal(g.cards.filter((c) => c.kind === 'suit_b1').length, profession === 'warrior' ? 5 : 4);
+        assert.equal(g.cards.filter((c) => c.kind === 'suit_b2').length, profession === 'warrior' ? 4 : 6);
         ok(g.startPreviewEncounter('s02'));
         const hp = g.battle.hp;
         const fromHand = (kind) => g.battle.hand.find((c) => c.kind === kind);
@@ -201,11 +201,11 @@ test('no cross-profession card, combat state or reward can be imported, older v5
     assert.throws(() => SurvivalGame.fromState(state));
 });
 
-test('an invalid or unaffordable selection leaves the active profile alone, and a later expedition may change it', () => {
+test('an invalid loadout leaves the active profile alone, and a later expedition may change it', () => {
     const g = new SurvivalGame(17);
     assert.equal(g.start('standard', undefined, '__proto__').ok, false);
     g.supplies = 0;
-    assert.equal(g.start('standard', undefined, 'warrior').ok, false);
+    assert.equal(g.start('standard', 'survey_map', 'warrior').ok, false);
     assert.equal(g.profession, 'magician');
     assert.deepEqual(g.content.rewardPool, SUIT_POOL);
     ok(g.start('emergency', undefined, 'warrior'));
@@ -255,6 +255,26 @@ test('the same autosave slot restores warrior between enemies, keeping turn orde
     assert.equal(paused.health, direct.health);
 });
 
+test('a nine-card warrior battle resumes with its dealt cards without registering them in the new pool', () => {
+    const { archivedCatalog } = require('./fixtures/archived-cards.cjs');
+    const { validateCatalog } = game('core/content/CardCatalog');
+    const previous = createGameContent(validateCatalog(archivedCatalog()));
+    const g = start('warrior', previous);
+    assert.equal(g.cards.length, 9);
+    ok(g.startPreviewEncounter('s02'));
+    g.battle.warrior.armor = 2;
+    const state = g.exportState();
+    const saved = new RunSaveCodec(previous).encode(state, '2026-12-27');
+    const decoded = new RunSaveCodec(catalog).decode(saved);
+    assert.deepEqual(decoded, state);
+    const resumed = SurvivalGame.fromState(decoded, catalog);
+    assert.equal(resumed.content.cards.lab_throw_stone.effect.amount, 5);
+    assert.equal(catalog.cards.lab_throw_stone, undefined);
+    assert.deepEqual(resumed.discoveryPool, labyrinth.discoveryPool);
+    ok(resumed.endTurn());
+    reopen(resumed);
+});
+
 test('card views use the owning profession including generated and upgraded cards, with shared supplies', () => {
     let warriors = 0,
         supplies = 0;
@@ -302,7 +322,10 @@ test('warrior weapons create standard temporary cards and only eligible cards ap
 });
 
 test('warrior extra turns preserve the enemy intent across a save without forging an enemy action', () => {
-    const g = start();
+    const draft = structuredClone(catalog.catalog);
+    draft.cards.push(require('./fixtures/retired-chapter-cards.json').find((c) => c.id === 'lab_probe'));
+    const content = createGameContent(draft);
+    const g = start('warrior', content);
     for (const c of g.cards) c.kind = 'lab_probe';
     ok(g.startPreviewEncounter('s01'));
     ok(g.play(g.battle.hand[0].id));
@@ -312,19 +335,19 @@ test('warrior extra turns preserve the enemy intent across a save without forgin
     const hp = g.health,
         round = g.battle.encounter.round;
     ok(g.endTurn());
-    const extra = reopen(g);
+    const extra = reopen(g, content);
     assert.equal(extra.health, hp);
     assert.equal(extra.battle.encounter.round, round);
     assert.equal(extra.battle.calm.deferred, 'extra-turn');
     ok(extra.endTurn());
-    assert.equal(reopen(extra).battle.encounter.round, round + 1);
+    assert.equal(reopen(extra, content).battle.encounter.round, round + 1);
 });
 
 test('every current opponent can act and resume against the warrior without suit state', () => {
     for (const id of Object.keys(SUIT_ENEMIES)) {
         const g = start();
         ok(g.startPreviewEncounter(id));
-        const card = g.battle.hand.find((c) => c.kind === 'lab_throw_stone' && !g.cardBlocked(c));
+        const card = g.battle.hand.find((c) => c.kind === 'suit_b1' && !g.cardBlocked(c));
         if (card) ok(g.play(card.id));
         ok(g.endTurn());
         const resumed = reopen(g);
@@ -361,9 +384,15 @@ test('the 75 warrior designs partition into starters, drops, unlocked finishers 
         ...crafted,
     ]);
     assert.deepEqual([finishers.length, crafted.length, designs.size], [7, 8, 75]);
+    const formal = cards.filter((c) => c.role !== 'supply' && c.role !== 'temporary');
+    assert.deepEqual(new Set([...Object.keys(shared), ...formal.map((c) => c.id)]), designs);
+    assert.deepEqual(
+        new Set(cards.filter((c) => c.role === 'temporary').map((c) => c.id)),
+        new Set(formal.flatMap((c) => c.effect.generatedCards ?? []))
+    );
     for (const id of designs) {
-        assert.equal(w.content.cards[id].profession, 'warrior', id);
-        assert.ok(!m.content.catalog.cards.some((c) => c.id === id), id);
+        assert.equal(w.content.cards[id].profession, shared[id] ? 'shared' : 'warrior', id);
+        assert.equal(m.content.catalog.cards.some((c) => c.id === id), !!shared[id], id);
         assert.ok(!m.discoveryPool.includes(id), id);
         const view = cardViewModel(w.content.cards[id], w.content.cards, undefined, {
             profession: 'warrior',
@@ -373,6 +402,25 @@ test('the 75 warrior designs partition into starters, drops, unlocked finishers 
     }
     assert.equal(cardViewModel(w.content.cards.bastion, w.content.cards).art, 'test');
     assert.ok(!m.synthesis.craft('forge_bastion', false).ok);
+});
+
+test('arsenal heart grants health on each weapon acquisition, not equip, and expires with the trip', () => {
+    const g = start();
+    const base = g.maxHealth;
+    assert.equal(g.weaponHealth, 0);
+    g.health -= 9;
+    for (const kind of ['knife', 'knife', 'regroup']) g.inventoryRules.addDiscovery(kind);
+    assert.deepEqual([g.maxHealth, g.health], [base + 4, base - 5]);
+    const restored = reopen(g);
+    assert.deepEqual([restored.maxHealth, restored.health], [base + 4, base - 5]);
+    ok(restored.startPreviewEncounter('s02'));
+    restored.battle.hand.push(...restored.battle.draw.splice(0));
+    playKind(restored, 'knife');
+    assert.equal(restored.weaponHealth, 4);
+    restored.fail('归营');
+    ok(restored.retry());
+    assert.equal(restored.maxHealth, base);
+    assert.equal(restored.weaponHealth, 0);
 });
 
 test('crafting during a fight consumes the expedition materials, preserves the dealt cards and can be undone', () => {
@@ -394,17 +442,21 @@ test('crafting during a fight consumes the expedition materials, preserves the d
             r.id.includes('regroup') &&
             r.id.includes('urgent_guard')
     );
-    assert.ok(recipe && variants().every((r) => !r.id.includes('lab_guard_vitals')));
+    assert.ok(recipe && variants().every((r) => !r.id.includes('suit_b2')));
+    const base = g.maxHealth;
     ok(g.synthesis.craft(recipe.id, false));
+    assert.deepEqual([g.health, g.maxHealth], [base + 2, base + 2]);
     assert.deepEqual(reopen(g).battle.hand, hand);
     assert.equal(g.cards.at(-1).kind, 'garrison_shield');
     ok(g.synthesis.undo(false));
+    assert.deepEqual([g.health, g.maxHealth], [base, base]);
     assert.deepEqual(g.cards, before);
     ok(g.synthesis.craft(recipe.id, false));
     const second = variants().find(
         (r) => r.id.startsWith('forge_bastion/') && r.id.includes('layered_guard')
     );
     ok(g.synthesis.craft(second.id, false));
+    assert.deepEqual([g.health, g.maxHealth], [base + 4, base + 4]);
     assert.equal(reopen(g).cards.at(-1).kind, 'bastion');
 });
 
@@ -525,6 +577,8 @@ test('two bound gloves remember different moves and grant a total of four streng
     ok(g.synthesis.craft('bind_fist_parry', false));
     ok(g.startPreviewEncounter('s02'));
     g.battle.hand.push(...g.battle.draw.splice(0));
+    const guard = g.battle.hand.findIndex((c) => c.kind === 'metal_guard');
+    g.battle.draw.push(...g.battle.hand.splice(guard, 1));
     playKind(g, 'linked_gauntlet');
     assert.equal(g.strength, 1);
     playKind(g, 'linked_gauntlet');
@@ -547,8 +601,8 @@ test('surprise targets only newly drawn instances and a copied attack is playabl
     let g = warriorEncounter('surprise', 'rehearsal');
     const b = g.battle;
     b.draw = b.hand
-        .filter((c) => c.kind === 'lab_throw_stone' || c.kind === 'lab_guard_vitals')
-        .sort((a, b) => a.kind.localeCompare(b.kind));
+        .filter((c) => c.kind === 'suit_b1' || c.kind === 'suit_b2')
+        .sort((a, b) => b.kind.localeCompare(a.kind));
     b.hand = b.hand.filter((c) => !b.draw.includes(c));
     const offered = b.draw.slice(0, 3).map((c) => c.id);
     playKind(g, 'surprise');

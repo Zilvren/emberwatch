@@ -27,7 +27,6 @@ export function skillValues(
 }
 interface RelicText {
     price: number;
-    initialStock: number;
     bonusSupplies?: number;
     freeSkill?: boolean;
     revealSupplies?: boolean;
@@ -35,7 +34,6 @@ interface RelicText {
 export function relicValues(relic: RelicText, shared: Values = gameValues): Values {
     return {
         price: relic.price,
-        initialStock: relic.initialStock,
         ...(relic.bonusSupplies === undefined ? {} : { bonusSupplies: relic.bonusSupplies }),
         ...shared,
     };

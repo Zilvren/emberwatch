@@ -1,17 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const fs = require('node:fs');
 const root = path.resolve(__dirname, '..');
 const load = require('./fixtures/archived-cards.cjs').createGameLoader();
-load(path.join(root, 'assets/game/core/content/CardCatalog.ts')).installCatalog(
-    JSON.parse(fs.readFileSync(path.join(root, 'assets/resources/data/cards.json'), 'utf8'))
-);
 const { GameSession } = load(path.join(root, 'assets/game/application/GameSession.ts'));
 const { UiActionRouter } = load(path.join(root, 'assets/game/presentation/ui/UiActionRouter.ts'));
 const { initialUiState } = load(path.join(root, 'assets/game/presentation/ui/UiState.ts'));
-function setup(scenario) {
-    const session = new GameSession(17, undefined, scenario),
+function setup(scenario, content) {
+    const session = new GameSession(17, undefined, scenario, false, content),
         ui = initialUiState(),
         commands = [],
         resolutions = [],
@@ -152,7 +148,7 @@ test('discard cancel and confirmation return to the originating bag page, includ
         assert.ok(!c.game.cards.some((card) => card.id === rope.id));
     }
 });
-test('four-suit camp opens the folio before entry, with reversible UI and a single paid departure', () => {
+test('four-suit camp opens the folio before entry, with reversible UI and a single free departure', () => {
     const { FOUR_SUIT_SCENARIO } = load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
     const {click, game, ui} = setup(FOUR_SUIT_SCENARIO);
     const before = game.exportState();
@@ -176,28 +172,31 @@ test('four-suit camp opens the folio before entry, with reversible UI and a sing
     assert.deepEqual(game.exportState(), before);
     click('camp-gate');
     click('camp-class-confirm');
-    click('entry-tier-standard');
     click('entry-confirm');
     assert.equal(ui.campPage, null);
     assert.equal(ui.overlay, null);
     assert.equal(game.phase, 'map');
-    const {entryTiers, tasks} = require('../assets/config/gameplay/camp.json');
+    const {tasks} = require('../assets/config/gameplay/camp.json');
     const reward = tasks['enter-labyrinth'].rewardSupplies;
     assert.equal(game.taskRewards['enter-labyrinth'], reward);
-    assert.equal(game.supplies, before.supplies - entryTiers.standard.cost + reward);
+    assert.equal(game.supplies, before.supplies + reward);
     const departed = game.exportState();
     click('entry-confirm');
     assert.deepEqual(game.exportState(), departed);
 });
-test('selecting a profession stays reversible until a single paid departure', () => {
+test('selecting a profession stays reversible until confirming a free departure', () => {
     const { FOUR_SUIT_SCENARIO } = load(path.join(root, 'assets/game/core/content/GameScenario.ts'));
-    const {click, game, ui} = setup(FOUR_SUIT_SCENARIO);
+    const { createGameContent } = load(path.join(root, 'assets/game/core/content/ContentRegistry.ts'));
+    const { validateCatalog } = load(path.join(root, 'assets/game/core/content/CardCatalog.ts'));
+    const content = createGameContent(validateCatalog(require('../assets/resources/data/cards.json')));
+    const {click, game, ui} = setup(FOUR_SUIT_SCENARIO, content);
     const before = game.exportState();
     click('camp-gate');
     click('camp-class-warrior');
     assert.equal(ui.selectedProfession, 'warrior');
     click('camp-class-relic');
-    assert.equal(ui.classRelicOpen, false);
+    assert.equal(ui.classRelicOpen, true);
+    click('camp-class-dismiss');
     click('camp-class-confirm');
     click('modal-cancel');
     assert.equal(ui.selectedProfession, 'warrior');
@@ -212,14 +211,12 @@ test('selecting a profession stays reversible until a single paid departure', ()
     assert.deepEqual(game.exportState(), departed);
     assert.equal(game.profession, 'warrior');
     assert.equal(game.phase, 'map');
-    const { warriorExtras } = require('../assets/resources/data/cards.json').labyrinth;
-    assert.deepEqual(
-        game.cards.map(c => c.kind),
-        Object.entries(warriorExtras).flatMap(([kind, count]) => Array(count).fill(kind))
-    );
-    assert.deepEqual(game.startingRelics, []);
+    assert.deepEqual(game.cards.map(c => c.kind), [
+        ...Array(5).fill('suit_b1'), ...Array(4).fill('suit_b2'), 'lab_blood_erosion',
+    ]);
+    assert.deepEqual(game.startingRelics.map(r => r.id), ['arsenal_heart']);
 });
-test('arriving home allows the next departure via entry tier selection', () => {
+test('arriving home allows the next departure via loadout selection', () => {
     const c = setup();
     c.session.execute({ type: 'start', tier: 'emergency' });
     Object.assign(c.game, { expeditionMap: null, extractionMap: null, fixedDone: true, route: 'A', pathIndex: c.game.scenario.routes.A.length });

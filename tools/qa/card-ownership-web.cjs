@@ -124,7 +124,7 @@ async function run() {
         await tab('suitPrint', 'base');
         await group('warrior');
         assert.ok((await members()).includes('19'));
-        await open('heavy');
+        await open('double_slash');
         await tab('tab', 'basic');
         await ruleSize.selectOption('11');
         await update('shared');
@@ -132,14 +132,48 @@ async function run() {
         assert.equal(await template(), 'die');
         await tab('profession', 'warrior');
         assert.equal(await template(), 'standard');
-        // This retired drop must also be opted into the pool in the test catalog.
         await tab('tab', 'placement');
         const membership = page.locator('[data-bind="@membership"]');
         if (!(await membership.isChecked())) await membership.evaluate((el) => el.click());
         assert.ok(await membership.isChecked());
         await shot('reassigned');
         await group('stock');
-        await open('salvage_rope');
+        assert.equal((await members()).length, 72);
+        await page.selectOption('[data-search="suitGrade"]', 'red');
+        assert.equal((await members()).length, 8);
+        await open('supply_gate_witness');
+        assert.equal(await template(), 'supply');
+        assert.equal(await page.locator('#preview-card').getAttribute('data-rarity'), 'red');
+        assert.equal(await page.locator('.rarity-choices button').count(), 4);
+        assert.equal(await page.locator('#preview-card .badge').innerText(), '1');
+        const facts = page.locator('#preview-effect');
+        assert.equal(await facts.locator('.supply-category').innerText(), '迷宫异物');
+        assert.equal(await facts.locator('i').count(), 1);
+        assert.equal(await facts.locator('b').innerText(), '168');
+        assert.equal(await facts.locator('.supply-price').innerText(), '168 物资点');
+        assert.ok(await facts.evaluate((line) => {
+            const price = getComputedStyle(line.querySelector('b'));
+            const unit = getComputedStyle(line.querySelector('.supply-price'));
+            const kind = getComputedStyle(line.querySelector('.supply-category'));
+            return new Set([kind.color, price.color, unit.color]).size === 3 &&
+                parseFloat(price.fontSize) > parseFloat(unit.fontSize);
+        }));
+        assert.equal((await page.locator('#preview-card .detail-copy').innerText()).split('\n').length, 2);
+        await shot('red-supply');
+        await action('supply-version', 'foil');
+        await page.waitForSelector('#preview-card.full-bleed supply-foil canvas');
+        assert.equal(await page.locator('#preview-card .detail-copy').count(), 0);
+        assert.equal(await facts.locator('b').innerText(), '168');
+        await shot('red-foil');
+        await action('supply-version', 'normal');
+        assert.equal(await page.locator('#preview-card supply-foil').count(), 0);
+        assert.equal(await page.locator('#preview-card .detail-copy').count(), 1);
+        await page.selectOption('[data-search="suitGrade"]', '');
+        await open('supply_cliff_rope');
+        await action('supply-version', 'foil');
+        await page.waitForSelector('#preview-card:not(.full-bleed) supply-foil canvas');
+        assert.equal(await page.locator('#preview-card .detail-copy').count(), 1);
+        await action('supply-version', 'normal');
         await update('warrior');
         assert.equal(await template(), 'supply');
         await group('all');
@@ -251,15 +285,15 @@ async function run() {
         assert.equal(edited.ruleFontSize, 10.5);
         assert.equal(edited.upRuleFontSize, 12);
         assert.deepEqual(read('four-suit-cards').find(c => c.code === '60').returnBonusPercent, [50, 85]);
-        assert.equal(raw.cards.find((c) => c.id === 'heavy').ruleFontSize, undefined);
-        assert.equal(JSON.parse(disk()['classic-card-art.json']).heavy.ruleFontSize, 11);
+        assert.equal(raw.cards.find((c) => c.id === 'double_slash').ruleFontSize, undefined);
+        assert.equal(JSON.parse(disk()['classic-card-art.json']).double_slash.ruleFontSize, 11);
         assert.equal(read('four-suit-cards').find((c) => c.code === '19').profession, 'warrior');
         for (const [id, p] of [
             [magician, 'magician'],
             [warrior, 'warrior'],
             [shared, 'shared'],
-            ['salvage_rope', 'warrior'],
-            ['heavy', 'shared'],
+            ['supply_cliff_rope', 'warrior'],
+            ['double_slash', 'shared'],
         ])
             assert.equal(raw.cards.find((c) => c.id === id).profession, p);
         assert.equal(raw.cards.filter((c) => c.id === shared).length, 1);
@@ -291,7 +325,7 @@ async function run() {
             assert.ok(
                 rows.includes(owned) &&
                     rows.includes(shared) &&
-                    rows.includes('heavy') &&
+                    rows.includes('double_slash') &&
                     !rows.includes(foreign)
             );
             assert.equal(rows.includes('19'), !mage);
@@ -329,9 +363,9 @@ async function run() {
             assert.equal(result.profession, profession);
             assert.equal(result.die, mage);
             assert.equal(result.shared, 'shared');
-            assert.equal(result.stock.includes('salvage_rope'), !mage);
+            assert.equal(result.stock.includes('supply_cliff_rope'), !mage);
             assert.equal(result.rewards.includes('suit_19'), !mage);
-            assert.ok(result.rewards.includes('heavy'));
+            assert.ok(result.rewards.includes('double_slash'));
             for (const id of [owned, shared]) {
                 assert.equal(result.deck.filter((k) => k === id).length, 3);
                 assert.ok(result.rewards.includes(id));
@@ -394,6 +428,31 @@ async function run() {
         assert.ok(
             await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
         );
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.click('a[data-page="rewards"]');
+        await tab('pool', 'rules');
+        const odds = (field) => `[data-bind="rewards.grades.supply.${field}"]`;
+        const savedOdds = read('rewards').grades.supply;
+        for (const grade of ['common', 'rare', 'scarce']) await page.fill(odds(grade + '.low'), '0');
+        await page.fill(odds('red.low'), '100');
+        await page.fill(odds('red.foil'), '100');
+        await page.fill('[data-bind="rewards.supplyChoices.field"]', '3');
+        await page.click('#play:enabled');
+        const game = await (await page.waitForSelector('#game-dialog[open] #game-frame')).contentFrame();
+        await game.waitForFunction(() => globalThis.__emberUI?.snapshot().ready, null, { timeout: 55000 });
+        const rolls = await game.evaluate(() => {
+            const g = __survivalGame;
+            g.start('standard', undefined, 'warrior');
+            g.rewardRules.collectFieldSupplies(g.extractionMap.map.startNodeId, 0);
+            cc.director.getScene().getComponentInChildren('GameDirector').refresh();
+            return g.rewards.cards.map((id, i) => [g.content.cards[id].rarity, g.rewards.supplyFoils?.[i]]);
+        });
+        assert.deepEqual(rolls, Array(3).fill(['red', true]));
+        await game.waitForFunction(() => cc.director.getScene().getComponentsInChildren('SupplyCardFace')
+            .filter(c => c.film?.node.activeInHierarchy && !c.description.node.active).length === 3);
+        assert.deepEqual(read('rewards').grades.supply, savedOdds);
+        await shot('draft-triple-red-foil');
+        await page.click('#close-game');
         assert.deepEqual(report.errors, []);
         report.passed = true;
         console.log(

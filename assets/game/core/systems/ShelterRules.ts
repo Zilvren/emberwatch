@@ -1,7 +1,7 @@
-import { atGateCamp, campRelic, CAMP_SKILLS, relicPurchaseBlocked, relicShopRemaining, trainingBlocked } from '../content/GateCamp';
+import { atGateCamp, campRelic, CAMP_SKILLS, RELIC_SLOT_COSTS, relicPurchaseBlocked, rollShop, trainingBlocked } from '../content/GateCamp';
 import { CardSet } from '../content/ContentRegistry';
 import { isSuitScenario } from '../content/SuitExpedition';
-import { currentNodeId, hasId } from '../content/GameScenario';
+import { currentNodeId, hasId, playerMaxHealth } from '../content/GameScenario';
 import { ActionResult, MAX_SUPPLY_POINTS, OwnedCard } from '../RulesTypes';
 import type { Feedback, ShelterState } from './RuleContext';
 import { phrases } from '../content/GameText';
@@ -27,15 +27,30 @@ export class ShelterRules {
         if (!atGateCamp(this.state)) return this.feedback.result(false, say('location'));
         const relic = campRelic(id);
         if (!relic) return this.feedback.result(false, say('missingRelic'));
-        const remaining = relicShopRemaining(relic, this.state.relicShopSales);
+        const shop = this.state.relicShop;
+        const remaining = shop.items.indexOf(relic.id) >= 0 && shop.sold.indexOf(relic.id) < 0 ? 1 : 0;
         const blocked = relicPurchaseBlocked(relic, remaining, this.state.storedRelics, this.state.supplies);
         if (blocked) return this.feedback.result(false, blocked);
         this.state.supplies -= relic.price;
-        const sales = this.state.relicShopSales ?? (this.state.relicShopSales = {});
-        sales[relic.id] = (sales[relic.id] ?? 0) + 1;
+        shop.sold.push(relic.id);
         const stock = this.state.storedRelics ?? (this.state.storedRelics = {});
         stock[relic.id] = (stock[relic.id] ?? 0) + 1;
         return this.feedback.result(true, say('bought', relic.name, stock[relic.id]));
+    }
+    setShopLock(locked: boolean): ActionResult {
+        if (!atGateCamp(this.state) || typeof locked !== 'boolean' || this.state.relicShop.locked === locked)
+            return this.feedback.result(false, say('location'));
+        this.state.relicShop.locked = locked;
+        return this.feedback.result(true, locked ? say('locked') : say('unlocked'));
+    }
+    unlockRelicSlot(slot: number): ActionResult {
+        const price = RELIC_SLOT_COSTS[slot - 1];
+        if (!atGateCamp(this.state) || slot !== this.state.relicSlots + 1 || price === undefined)
+            return this.feedback.result(false, say('invalidSlot'));
+        if (price > this.state.supplies) return this.feedback.result(false, say('shortSlot', price - this.state.supplies));
+        this.state.supplies -= price;
+        this.state.relicSlots = slot;
+        return this.feedback.result(true, say('openedSlot', slot));
     }
     returnToShelter(): void {
         const extractionClear =
@@ -60,22 +75,30 @@ export class ShelterRules {
     }
     storeSupplyCards(cards: readonly OwnedCard[]): number {
         let count = 0;
-        for (const { kind } of cards) {
+        for (const { kind, foil } of cards) {
             if (this.content.cards[kind].role !== 'supply') continue;
             const stored = this.state.storedSupplies ?? (this.state.storedSupplies = {});
             stored[kind] = (stored[kind] ?? 0) + 1;
+            if (foil) {
+                const foils = this.state.storedFoils ?? (this.state.storedFoils = {});
+                foils[kind] = (foils[kind] ?? 0) + 1;
+            }
             count++;
         }
         return count;
     }
-    consumeCarriedRelic(): void {
-        const id = this.state.carriedRelic;
+    settleRelics(): void {
         const stock = this.state.storedRelics;
-        if (id === undefined || stock === undefined) return;
-        const count = stock[id] ?? 0;
-        if (count <= 1) delete stock[id];
-        else stock[id] = count - 1;
-        this.state.carriedRelic = undefined;
+        if (stock) for (const id of this.state.carriedRelics) {
+            const count = stock[id] ?? 0;
+            if (count <= 1) delete stock[id];
+            else stock[id] = count - 1;
+        }
+        this.state.carriedRelics = [];
+        this.state.weaponHealth = 0;
+        this.state.health = Math.min(this.state.health, playerMaxHealth(this.state.scenario));
+        const shop = this.state.relicShop;
+        if (!shop.locked) this.state.relicShop = rollShop(this.state.seed, this.state.day + 1, shop.items);
     }
     private finishReturn(reason: 'clear' | 'extract'): ActionResult {
         const extracting = reason === 'extract';
@@ -97,7 +120,7 @@ export class ShelterRules {
         this.state.synthesisRewardBoosts = {};
         this.state.synthesisBoostedRecipes = [];
         this.state.synthesisMaterialBoostedRecipes = [];
-        this.consumeCarriedRelic();
+        this.settleRelics();
         this.state.phase = 'shelter';
         this.state.day++;
         if (extracting) {
@@ -121,10 +144,15 @@ export class ShelterRules {
         return this.feedback.result(true, extracting
             ? say('extracted', returnedCards) : say('home'));
     }
-    redeemSupplies(kind?: string): ActionResult {
+    redeemSupplies(kind?: string, foil = false): ActionResult {
         if (this.state.phase !== 'shelter')
             return this.feedback.result(false, say('sellHere'));
         const stored = this.state.storedSupplies ?? {};
+        const foils = this.state.storedFoils ?? {};
+        if (kind !== undefined) {
+            const available = foil ? foils[kind] : (stored[kind] ?? 0) - (foils[kind] ?? 0);
+            if (!(available > 0)) return this.feedback.result(false, say('empty'));
+        }
         let cards = 0;
         let value = 0;
         const kinds = kind === undefined ? Object.keys(stored) : [kind];
@@ -139,8 +167,13 @@ export class ShelterRules {
         if (value > MAX_SUPPLY_POINTS - this.state.supplies)
             return this.feedback.result(false, say('walletFull'));
         this.state.supplies += value;
-        if (kind === undefined) this.state.storedSupplies = {};
-        else if (--stored[kind] === 0) delete stored[kind];
+        if (kind === undefined) {
+            this.state.storedSupplies = {};
+            for (const id of Object.keys(foils)) foils[id] = 0;
+        } else {
+            if (foil) foils[kind]--;
+            if (--stored[kind] === 0) delete stored[kind];
+        }
         const item = kind === undefined ? say('count', cards) : this.content.cards[kind].name;
         const message = kind !== undefined
             ? say('sold', item, value)

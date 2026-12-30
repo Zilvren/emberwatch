@@ -13,7 +13,7 @@ const { SaveRepository } = from('infrastructure/SaveRepository');
 const { ASHEN_ROOM_TARGETS, generateAshenLabyrinthMap, nextMapNodes, pointRoomId } = from('core/content/ExpeditionMap');
 const { labyrinthRoomEncounters } = from('core/content/LabyrinthEnemies');
 const { routeMapModel, visibleRouteMap } = from('presentation/map/RouteMapModel');
-const source = require('../assets/resources/data/cards.json');
+const source = require('./fixtures/archived-cards.cjs').archivedCatalog();
 const { enterOfferedBattle } = require('./fixtures/offered-battle.cjs');
 const ok = (value) => assert.ok(value.ok, value.message);
 

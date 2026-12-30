@@ -50,7 +50,7 @@ export class PopupPresenter {
         if (key === 'entry')
             this.popups.entry
                 ?.getComponentInChildren(EntrySelection)
-                ?.refresh(g, this.ui.entryTier, this.ui.entryRelic, this.ui.selectedProfession);
+                ?.refresh(g, this.ui.entryRelics, this.ui.selectedProfession, this.ui.confirmSlot);
         if (key === 'help')
             this.view.text(this.popups.help, {
                 'modal/text1':

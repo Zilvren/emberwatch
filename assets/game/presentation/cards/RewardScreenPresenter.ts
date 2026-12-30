@@ -163,7 +163,7 @@ export class RewardScreenPresenter {
         }
         screen
             .getComponent(RewardSelection)!
-            .refresh(g, this.ui.rewardSelection, canReadDetails);
+            .refresh(g, this.ui.rewardSelection, canReadDetails, this.ui.reduced);
         if (choice) {
             this.arrange(screen);
             return;

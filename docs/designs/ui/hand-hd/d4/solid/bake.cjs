@@ -3,7 +3,7 @@ if (require.main === module) require("../../../../../../tools/stage-art-review.c
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium}=require('playwright');
-const {bakeStartingRelic}=require('./bake-relic.cjs');
+const {bakeStartingRelic,bakeArsenalHeart}=require('./bake-relic.cjs');
 const root=path.resolve(__dirname,'../../../../../..');
 (async()=>{
     const chrome=process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -19,5 +19,6 @@ const root=path.resolve(__dirname,'../../../../../..');
         fs.writeFileSync(path.resolve(__dirname,'../../layers/R3.png'),Buffer.from(data,'base64'));
         await page.close();
         await bakeStartingRelic(browser);
+        await bakeArsenalHeart(browser);
     }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

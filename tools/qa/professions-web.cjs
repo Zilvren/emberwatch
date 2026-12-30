@@ -130,13 +130,16 @@ async function run() {
                 .getScene()
                 .getComponentsInChildren('CardPresentation')
                 .filter((c) => c.node.activeInHierarchy && c.cardId)
-                .map((c) => ({ kind: c.kind, die: !!c.suitMark }))
+                .map((c) => ({
+                    kind: c.kind, die: !!c.suitMark,
+                    heart: !!(c.conditionGemNode?.activeInHierarchy && c.conditionGemSprite?.spriteFrame)
+                }))
         );
     const checkCards = async (name, warrior) => {
         const views = await activeFaces();
-        const starters = views.filter((v) => warrior ? /^lab_(throw_stone|guard_vitals|blood_erosion)$/.test(v.kind) : /^suit_b[12](_plus)?$/.test(v.kind));
+        const starters = views.filter((v) => /^suit_b[12](_plus)?$/.test(v.kind));
         assert.ok(
-            starters.length && starters.every((c) => c.die === !warrior),
+            starters.length && starters.every((c) => c.die === !warrior && c.heart === warrior),
             name + ' ' + JSON.stringify(views)
         );
         await shot(name);
@@ -186,7 +189,7 @@ async function run() {
             assert.equal((await ui()).selectedProfession, 'warrior');
             await checkClassArt('warrior');
             assert.deepEqual(await state(), before);
-            assert.ok(!(await ui()).hits.some((h) => h.enabled && h.id === 'camp-class-relic'));
+            assert.ok((await ui()).hits.some((h) => h.enabled && h.id === 'camp-class-relic'));
             if (job === 'magician') await click('camp-class-magician');
             await page.mouse.move(1, 1);
             await shot(job + '-pick');
@@ -228,9 +231,7 @@ async function run() {
                 path.join(root, 'assets/game/core/content/Professions.ts')
             );
             const expected = warrior
-                ? {
-                      ...require('../../assets/resources/data/cards.json').labyrinth.warriorExtras,
-                  }
+                ? { suit_b1: 5, suit_b2: 4, lab_blood_erosion: 1 }
                 : SUIT_STARTER;
             const kinds = open.cards.map((c) => c.kind);
             assert.deepEqual(
@@ -242,6 +243,9 @@ async function run() {
             await ready();
             assert.deepEqual(await state(), open);
             if (warrior) {
+                await click('bag');
+                await checkCards('warrior-starting-deck', true);
+                await click('modal-close');
                 await click('recipe-open');
                 assert.equal((await ui()).overlay,'recipes');
                 await shot('warrior-map-recipes');
@@ -285,17 +289,24 @@ async function run() {
             assert.equal(!!battle.battle.suit, !warrior);
             const faces = await page.evaluate(() => {
                 const d = cc.director.getScene().getComponentInChildren('GameDirector');
+                const bar = cc.director.getScene().getComponentsInChildren(cc.Sprite).find(sprite =>
+                    sprite.node.activeInHierarchy && sprite.node.name === 'Icon' &&
+                    sprite.node.parent?.name === 'RelicSlot0' && sprite.node.parent.parent?.name === 'BattleRelicBar');
                 return {
                     relics: __survivalGame.startingRelics.map((r) => r.id),
+                    hud: !!bar?.spriteFrame,
                     hand: d.hand.entries().map((c) => ({
                         kind: c.kind,
                         die: c.hasDieDivider,
                         mark: !!c.suitMark,
                         frame: c.titleDividerSprite.spriteFrame.rect.width,
+                        heart: !!(c.conditionGemNode.activeInHierarchy && bar?.spriteFrame &&
+                            c.conditionGemSprite.spriteFrame === bar.spriteFrame),
                     })),
                 };
             });
-            assert.deepEqual(faces.relics, warrior ? [] : ['four_suit_die']);
+            assert.deepEqual(faces.relics, warrior ? ['arsenal_heart'] : ['four_suit_die']);
+            assert.ok(faces.hud);
             assert.equal(faces.hand.length, battle.battle.hand.length);
             assert.ok(
                 faces.hand.every(
@@ -303,7 +314,7 @@ async function run() {
                         (warrior
                             ? isSharedCard({ id: c.kind }) || !c.kind.startsWith('suit_')
                             : c.kind.startsWith('suit_')) &&
-                        !!c.die === !warrior &&
+                        c.heart === warrior && !!c.die === !warrior &&
                         c.mark === !warrior
                 ),
                 JSON.stringify(faces.hand)
@@ -316,6 +327,12 @@ async function run() {
             }
             await click('draw-pile');
             await checkCards(job + '-draw-pile', warrior);
+            if (warrior) {
+                await page.setViewportSize({ width: 896, height: 414 });
+                await checkCards('warrior-draw-pile-896', true);
+                await page.setViewportSize({ width: 1440, height: 900 });
+                await page.waitForTimeout(400);
+            }
             await click('modal-close');
             await page.reload();
             await ready();
@@ -331,8 +348,8 @@ async function run() {
                             const available = g.battle?.hand.filter((c) => !g.cardBlocked(c));
                             return (
                                 available?.find(
-                                    (c) => c.kind === 'lab_throw_stone' || c.kind === 'lab_blood_erosion'
-                                ) ?? available?.find((c) => c.kind === 'lab_guard_vitals')
+                                    (c) => c.kind.startsWith('suit_b1') || c.kind === 'lab_blood_erosion'
+                                ) ?? available?.find((c) => c.kind.startsWith('suit_b2'))
                             )?.id;
                         });
                         if (next) await play(next);
@@ -365,11 +382,15 @@ async function run() {
                 assert.equal((await ui()).overlay, 'recipes');
                 await shot('warrior-fire-recipes');
                 await click('modal-close');
-                await click('rest-heal');
+                await click('rest-synthesis');
+                await click('campfire-card');
+                await shot('warrior-upgrade');
                 await click('campfire-confirm');
                 const saved = await state();
                 assert.equal(saved.profession,'warrior');
-                assert.ok(saved.cards.every(c => !c.kind.startsWith('suit_')));
+                assert.equal(saved.extractionMap.restAction, 'upgrade');
+                assert.equal(saved.cards.filter(c => /^suit_b[12]_plus$/.test(c.kind)).length, 1);
+                assert.ok(saved.cards.every(c => !c.kind.startsWith('suit_') || isSharedCard({ id: c.kind })));
                 await page.reload();
                 await ready();
                 assert.deepEqual(await state(), saved);

@@ -25,7 +25,7 @@ import {
     modal,
 } from './forms.js';
 import { instrument, selectCard, current } from './cards.js';
-import { face, grades, picture, suitPicture, professionTabs } from './faces.js';
+import { face, grades, supplyGrades, picture, suitPicture, professionTabs } from './faces.js';
 import {
     ownerField,
     ownerName,
@@ -35,6 +35,8 @@ import {
     cardRows as everyCard,
     inRewardPool,
     cardCount,
+    sharedStarterEnabled,
+    starterField,
     deckCount,
     careerRewards,
     followCard,
@@ -131,7 +133,7 @@ function visible() {
         (r) =>
             (ui.suitGroup === 'all' || belongs(r, ui.suitGroup)) &&
             (!ui.suitType || kindOf(r) === ui.suitType) &&
-            (!ui.suitGrade || (r.rarity ?? 'basic') === ui.suitGrade) &&
+            (!ui.suitGrade || (r.rarity ?? (r.role === 'supply' ? 'common' : 'basic')) === ui.suitGrade) &&
             (!ui.suitFilter || color(r) === ui.suitFilter) &&
             (ui.suitScope === 'all' ||
                 (ui.suitScope === 'dirty'
@@ -147,6 +149,7 @@ function visible() {
                 r.code,
                 r.id,
                 r.tag,
+                r.role === 'supply' ? supplyGrades[r.rarity ?? 'common'] : '',
                 r.summary,
                 r.text,
                 r.upText,
@@ -226,6 +229,7 @@ export function groups() {
         ['shared', '共用', count('shared')],
         ['magician', work.data['camp-presentation'].magician.name, count('magician')],
         ['warrior', work.data['camp-presentation'].warrior.name, count('warrior')],
+        ['temporary', '临时牌', count('temporary')],
         ['stock', '物资卡', count('stock')],
     ];
 }
@@ -235,6 +239,7 @@ function filter(key, caption, items) {
 export function library() {
     const stock = ui.suitGroup === 'stock',
         warrior = ui.suitGroup === 'warrior';
+    const options = stock ? supplyGrades : ui.suitGroup === 'all' ? { ...ranks, red: supplyGrades.red } : ranks;
     return `<aside class="library"><div class="library-top"><div class="section-head"><h1>卡牌库 <small id="card-count">${visible().length}</small></h1>
         ${stock ? btn('新建物资', 'add-supply', 'plus') : btn('新建卡牌', 'add', 'plus')}
         ${item('close', '收起卡牌库', 'data-action="close-list"')}</div>
@@ -245,7 +250,7 @@ export function library() {
             )
             .join('')}</div>
         ${search('suitQuery', '搜索全部牌名、编号或效果', 'id="search"')}
-        <div class="suit-filters" ${warrior || stock ? 'style="grid-template-columns:1fr 1fr"' : ''}>${filter('suitType', '类型', typesForCatalog)}${warrior || stock ? '' : filter('suitFilter', '花色', suits)}${filter('suitGrade', '稀有度', ranks)}</div>
+        <div class="suit-filters" ${warrior || stock ? 'style="grid-template-columns:1fr 1fr"' : ''}>${filter('suitType', '类型', typesForCatalog)}${warrior || stock ? '' : filter('suitFilter', '花色', suits)}${filter('suitGrade', '稀有度', options)}</div>
         ${tabs(
             'suitScope',
             [
@@ -363,7 +368,9 @@ function attributes(c, p) {
             basic ? '' : select('花色', '@suit.color', suits, { value: color(c) }),
             textField('牌阶', p + 'rank', { optional: '', max: 12, placeholder: '无' })
         )}
-        ${isStarter ? num('起手张数', '@suit.count', 1, 12, { value: countOf(c), hint: isSharedCard(c) ? '所有职业共用这个数量。' : '仅加入所属职业的初始牌组。' }) : ''}
+        ${isStarter && sharedStarterEnabled(c) ? num('起手张数', starterField(c, '@suit.count'), 1, 12, {
+            value: cardCount(c), hint: isSharedCard(c) ? '共用牌效，按当前职业配置起手张数。' : '仅加入所属职业的初始牌组。',
+        }) : ''}
         ${
             basic
                 ? note('基础牌的效果、插画和升级数值沿用同一份定义。')

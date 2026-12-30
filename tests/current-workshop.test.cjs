@@ -40,7 +40,7 @@ test('all studio edits are one coherent transaction with conflict detection and 
     assert.deepEqual(Object.keys(snapshot).sort(), Object.keys(registry().metadata).sort());
     assert.equal((await fetch(origin + '/classic')).status, 404);
     assert.equal((await fetch(origin + '/recipes')).status, 404);
-    for (const key of ['classic-v1', 'bundled-tables', 'enemies', 'encounters']) {
+    for (const key of ['classic-v1', 'previous-warrior-cards', 'bundled-tables', 'enemies', 'encounters']) {
         assert.equal(snapshot[key].readOnly, true);
         assert.equal((await api(key, 'PUT', snapshot[key])).status, 403);
     }
@@ -140,7 +140,9 @@ test('invalid roster, art, mechanism and template edits fail before touching any
         ['suit-expedition', (v) => (v.rareOffer = [0.8, 0.1])],
         ['actor-atlases', (v) => (v.tiles.s01[3] = 64000)],
         ['card-atlases', (v) => (v.paintings.sheets[0].codes[0] = 'B4')],
+        ['card-atlases', (v) => (v.divider.frames = 11)],
         ['starting-relic-art', (v) => (v.four_suit_die.resource = '../missing')],
+        ['starting-relic-art', (v) => (v.arsenal_heart.resource = '../missing')],
         ['camp-presentation', (v) => (v.magician.figure = '../../file.png')],
         ['camp-presentation', (v) => (v.warrior.actorId = 'missing')],
         ['camp-presentation', (v) => (v.warrior.name = v.magician.name)],

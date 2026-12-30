@@ -192,8 +192,7 @@
             "descend": "进入地下迷宫，继续本次探索。",
             "finishMap": "先完成当前地图的终点战斗。",
             "unavailable": "当前不能出发。",
-            "wrongTier": "进入档位不存在。",
-            "shortEntry": "物资不足以支付该档位入场费。",
+            "invalidLoadout": "随行遗物不能重复或超过已解锁的栏位。",
             "missingRelic": "仓库里没有可带出的这件遗物。",
             "start": "探索开始。战斗费用消耗体力，物资留作营地储备。",
             "adjacent": "请选择地图上相连的下一个地点。",
@@ -281,6 +280,7 @@
             "discarded": "卡牌已从本次探索中永久移除。"
         },
         "RewardRules": {
+            "foil": "闪卡·{0}",
             "expired": "这次发现已处理或不包含该牌。",
             "skippedFight": "已放弃战斗卡奖励，继续处理物资卡。",
             "parked": "奖励暂留在此处。点击当前地点继续选择。",
@@ -299,6 +299,11 @@
             "location": "请回营地找守门人兑换遗物。",
             "missingRelic": "守门人没有这件遗物。",
             "bought": "「{0}」已入库，现有 {1} 件。",
+            "locked": "商店已锁定，返营时保留货架。",
+            "unlocked": "已解除锁定，下次探索结束时换货。",
+            "invalidSlot": "请按顺序解锁随行栏位。",
+            "shortSlot": "还差 {0} 物资点。",
+            "openedSlot": "已永久解锁第 {0} 个随行栏位。",
             "needRift": "请抵达折光裂隙后再撤离。",
             "extracted": "已撤离，{0} 张物资卡已带回营地。",
             "home": "已返回营地。",
@@ -464,6 +469,7 @@
             "attack": "攻击",
             "skill": "技能",
             "supplyValue": "价值 {0} 物资点",
+            "supplyUnit": "物资点",
             "dispose": "打出或回合结束时消失。",
             "weight": "负重 {0} · {1}",
             "ready": "前置条件：已就绪",
@@ -545,6 +551,7 @@
         "RewardSelection": {
             "cancel": "取消",
             "pass": "略过",
+            "foil": "闪卡·{0}",
             "retain": "保留到下回合",
             "replace": "选择替换的武器",
             "top": "放回抽牌堆顶",
@@ -588,6 +595,7 @@
             "costUnit": "体力"
         },
         "SupplyBagPanel": {
+            "foil": "闪卡·{0}",
             "organize": "整理背包",
             "bag": "物资背包",
             "dragHint": "拖动物资换位或跨区收纳，拖到另一张上可交换。",
@@ -686,9 +694,13 @@
             "bossTitle": " · 首领"
         },
         "CampRelicShop": {
-            "price": "{0} 物资点 · {1}",
-            "soldOut": "售罄",
-            "supplies": "现有 {0} 物资点",
+            "price": "{0} 物资点",
+            "lock": "锁定商店",
+            "unlock": "解除锁定",
+            "held": "已锁定 · 返营保留货架",
+            "rotate": "探索结束时换货",
+            "empty": "这件遗物已入库。",
+            "stock": "现有 {0} 物资点　·　库存 {1}",
             "effect": "{0}\n携带后，探索结束时消耗。",
             "buy": "兑换一件 · {0} 物资点"
         },
@@ -711,6 +723,7 @@
         "CampWarehouse": {
             "storage": "物资仓库",
             "relics": "遗物",
+            "foil": "闪卡·{0}",
             "noRelics": "尚未存入遗物",
             "noCards": "尚未存入物资卡",
             "cards": "库存 {0} 张",
@@ -851,31 +864,21 @@
         "EntrySelection": {
             "preparation": "出发准备",
             "available": "营地物资　{0}",
-            "investment": "投入档位",
-            "spend": "物资",
-            "perTurn": "每回合体力",
-            "remaining": "入场后剩余　{0} 物资",
-            "free": "免费",
-            "short": "{0} (差 {1})",
+            "emptySlot": "空栏位",
+            "remove": "卸下",
+            "unlock": "永久解锁 · {0} 物资",
+            "unlockConfirm": "确认解锁 · {0} 物资",
+            "locked": "未解锁 · {0} 物资",
+            "short": "还差 {0} 物资",
+            "warehouse": "仓库遗物",
+            "full": "随行栏已满，请先卸下一件遗物。",
+            "consume": "随行遗物在本趟探索结束时消耗。",
             "backToClass": "〈  返回选人",
             "intrinsic": "固有遗物",
             "carry": "随行遗物　{0} / {1}",
-            "missing": "还差 {0} 物资",
-            "price": "入场 {0} 物资",
-            "suitTier": "{0}\n{1}\n{2}",
-            "budget": "每回合 {0} 体力",
-            "alternating": "体力 {0}、{1} 交替",
-            "cycleBudget": "{0} 体力 · 每 {1} 回合 +{2}",
-            "suitFree": "免费出发",
-            "tier": "{0}\n{1}\n每回合 {2} 体力",
-            "supplies": "营地物资 {0} · 物资与战斗体力独立",
-            "summary": "{0}档：入场只扣一次 {1} 物资，余下 {2}。\n每回合体力重置为 {3}，未用部分不累积。",
-            "start": "支付 {0} 物资 · 出发",
-            "relicSlot": "遗物槽   {0} / {1}",
-            "startingRelicSlot": "自带遗物 {0}   ·   随行遗物 {1} / {2}",
-            "noRelics": "仓库暂无遗物",
-            "noCarriedRelics": "仓库暂无随行遗物",
-            "none": "不带遗物"
+            "budget": "每回合 {baseStamina} 体力",
+            "start": "确认出发",
+            "noCarriedRelics": "仓库暂无随行遗物"
         },
         "ResolutionPicker": {
             "current": "渲染 {0} × {1}"
@@ -1056,7 +1059,7 @@
         },
         "battle-pile": {},
         "entry": {
-            "EntryTitle": "选择进入档位",
+            "EntryTitle": "出发准备",
             "modal-close/ButtonSurface/modal-closeCaption": "返回"
         },
         "help": {

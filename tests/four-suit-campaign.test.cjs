@@ -72,13 +72,9 @@ test('the four-suit expedition has ten neutral starters, two profession starters
     assert.equal(g.battle.suit.lit.length, 1);
 });
 
-test('all four tiers deal the documented opening and never use unspent stamina in later rounds', () => {
-    for (const [tier, values] of Object.entries({
-        emergency: [2, 2, 2],
-        low: [3, 2, 3],
-        standard: [3, 3, 3],
-        high: [4, 4, 4],
-    })) {
+test('all legacy entrances now use the same stamina and preserve the die bonus', () => {
+    for (const tier of ['emergency', 'low', 'standard', 'high']) {
+        const values = [3, 3, 3];
         const g = new SurvivalGame(19, campaign);
         g.supplies = 20;
         ok(g.start(tier));

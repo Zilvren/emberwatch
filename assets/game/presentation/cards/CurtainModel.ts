@@ -16,7 +16,8 @@ export function curtainModel(
     const atlas = art.curtainAtlas;
     const shape = art.curtainShapes[type] as keyof typeof atlas.rows;
     const row = atlas.rows[shape];
-    const column = atlas.columns[rarity];
+    // Red stock reuses the gold weave with a pigment tint, not the fourth (shadow) tile.
+    const column = atlas.columns[rarity === 'red' ? 'scarce' : rarity];
     const [width, height] = [atlas.tileWidth, atlas.tileHeight];
     const y = row * height;
     const tune = styles[type];
@@ -27,5 +28,7 @@ export function curtainModel(
         widthScale: width / atlas.clothWidth,
         heightScale: height / atlas.clothHeight,
         ...tune,
+        brightness: tune.brightness * (rarity === 'red' ? 1.24 : 1),
+        lift: type === 'supply' ? 7 : 0,
     };
 }

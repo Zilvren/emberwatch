@@ -18,6 +18,8 @@ const { FOUR_SUIT_SCENARIO } = from('core/content/GameScenario');
 const { offerRelics, RELIC_CHEST } = from('core/content/ExpeditionRelics');
 const { resolveCurrentNode } = from('core/systems/ExtractionMapState');
 const { relicFrames } = require('../../assets/config/presentation/artwork.json');
+const { config } = require('../../assets/config/gameplay/extraction.json');
+const expectedBoxes = (map, percent) => Math.round(map.nodes.length * percent / 100);
 const { fight, route, reward } = require('../balance/four-suit.cjs');
 
 function saveForBrowser(g) {
@@ -54,7 +56,7 @@ function chestRoutes(seed) {
     }
     route(m, m.startNodeId, m.bossNodeId).forEach(walk);
     const chests = m.nodes.filter((n) => n.role === 'relicChest');
-    assert.equal(chests.length, 4);
+    assert.equal(chests.length, expectedBoxes(m, config.relicChestPercent));
     const paths = {};
     for (const chest of chests) {
         const path = route(m, m.bossNodeId, chest.id);
@@ -75,8 +77,8 @@ function fixture(profession, seed, stacked) {
         m = e.map;
     const node = (id) => m.nodes.find((n) => n.id === id);
     const chests = m.nodes.filter((n) => n.role === 'relicChest');
-    assert.equal(chests.length, 4);
-    assert.equal(m.nodes.filter((n) => n.role === 'chest').length, 7);
+    assert.equal(chests.length, expectedBoxes(m, config.relicChestPercent));
+    assert.equal(m.nodes.filter((n) => n.role === 'chest').length, expectedBoxes(m, config.chestPercent));
     const chest = chests.find(
         (n) =>
             n.sectorId !== m.startInnerSectorId &&
@@ -124,7 +126,7 @@ function fixture(profession, seed, stacked) {
         chest: chest.id,
         next,
         sector: chest.sectorId,
-        offer: offerRelics(m.seed, g.carriedRelic, e.foundRelics, chest.id),
+        offer: offerRelics(m.seed, g.carriedRelics, e.foundRelics, chest.id),
         seed,
         previous: e.foundRelics ?? {},
     };
@@ -440,13 +442,16 @@ async function verifyCamp(browser, url) {
         await wait();
         await click('camp-keeper');
         const shop = await shown();
-        const ids = Object.keys(require('../../assets/config/gameplay/camp.json').relics);
+        const ids = await page.evaluate(() => __survivalGame.relicShop.items);
+        assert.equal(new Set(ids).size, 3);
+        assert.ok(ids.every(id => RELIC_CHEST.pool.includes(id)));
         assert.deepEqual(
             shop,
             ids.map((id) => [id, relicFrames[id]])
         );
         await page.screenshot({ path: path.join(output, 'shop.png') });
         await click('camp-buy-relic');
+        assert.deepEqual(await shown(), shop.slice(1));
         await click('camp-back');
         await click('camp-warehouse');
         await click('camp-stock-relics');

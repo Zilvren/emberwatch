@@ -1,5 +1,6 @@
 import { work, ui, mutate, put } from './workshop.js';
 import { PROFESSIONS, templateLayout } from '/shared/professions.js';
+import { dividerLayout } from '/shared/suit-face.js';
 
 export const selectedLayout = () => templateLayout(PROFESSIONS[ui.profession].template);
 
@@ -11,6 +12,8 @@ export function faceVariables({ layout, warriorLayout, card: c, layers }, templa
     const l =
         templateLayout(template) === 'warriorLayout' ? { ...layout, ...warriorLayout } : layout;
     const p = layers.CardPresentation;
+    const supply = layers.SupplyCardFace;
+    const band = dividerLayout(l.dividerY, l.gemSize);
     return {
         'demo-title': p.title,
         'demo-ink': c.rules.ink,
@@ -18,6 +21,16 @@ export function faceVariables({ layout, warriorLayout, card: c, layers }, templa
         'demo-common': p.common,
         'demo-rare': p.rare,
         'demo-scarce': p.scarce,
+        'demo-red': p.red,
+        'demo-red-fabric': p.redFabric,
+        'supply-title': supply.showNameLabelColor,
+        'supply-price': supply.showValueLabelColor,
+        'supply-unit': supply.unitColor,
+        'supply-diamond': supply.diamondColor,
+        'supply-story': supply.showDescriptionColor,
+        'supply-title-shift': size(l.titleY - 236),
+        'supply-facts-shift': size(l.effectOffset),
+        'supply-story-shift': size(l.detailOffset),
         'seal-left': x(l.badgeX - l.costSealWidth / 2),
         'seal-top': y(l.badgeY + l.costSealOffsetY),
         'seal-w': x(l.costSealWidth),
@@ -34,10 +47,11 @@ export function faceVariables({ layout, warriorLayout, card: c, layers }, templa
         'art-top': y(3.4 + l.artOffset + (230 - l.artHeight) / 2),
         'art-height': y(l.artHeight - 21.24),
         'divider-x': x(112 - l.dividerWidth / 2),
-        'divider-y': y(l.dividerY - 77.5),
+        'divider-y': y(band.centerY - band.height / 2),
+        'divider-h': y(band.height),
         'divider-w': x(l.dividerWidth),
         'gem-x': x(112 - l.gemSize / 2),
-        'gem-y': y(l.dividerY - 57.5 - l.gemSize / 2),
+        'gem-y': y(band.relicY - l.gemSize / 2),
         'gem-w': x(l.gemSize),
         'gem-h': y(l.gemSize),
         'title-top': y(l.titleY - c.titleSize * 0.585),

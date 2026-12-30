@@ -2,8 +2,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createLoader } = require('./fixtures/archived-cards.cjs');
-const { readTables, tableNames, files, validateTables } = require('../tools/check-content.cjs');
+const { createLoader, archivedTables: readTables } = require('./fixtures/archived-cards.cjs');
+const { tableNames, files, validateTables } = require('../tools/check-content.cjs');
 
 function runtime(change) {
     const data = readTables();
@@ -21,10 +21,8 @@ function start(change) {
         t.encounters.early = [['ash-moth']];
         t.encounters.weights.early = {};
         t.enemies.plans['ash-moth'].hp = 55;
-        t.camp.entryTiers.standard.stamina = 12;
+        t.camp.departure.stamina = 12;
         t.chapter.initialSupplies = 10;
-        t.camp.autoEntry = ['standard', 'emergency'];
-        t.camp.entryTiers.standard.cost = 8;
         change?.(t);
     });
     const { GameSession } = get('application/GameSession');
@@ -81,7 +79,7 @@ test('three equipped weapons round-trip, a one-slot charge weapon and its two-tu
     assert.ok(b.hand.some((c) => c.kind === 'slash'));
     assert.deepEqual(load().view.battle.weaponTurns, b.weaponTurns);
 });
-test('battle reward with three distinct supplies can be saved, resumed and taken only once', () => {
+test('three independently rolled supply slots survive reload and can be taken only once', () => {
     const { s, command, play, load } = start((t) => {
         t.rewards.supplyChoices.battle = 3;
         t.rewards.battleMinimum = 2;
@@ -92,11 +90,11 @@ test('battle reward with three distinct supplies can be saved, resumed and taken
     assert.equal(s.view.rewards.cards.length, 2);
     const choices = s.view.rewards.nextCards;
     assert.equal(choices.length, 3);
-    assert.equal(new Set(choices).size, 3);
+    assert.ok(choices.every(kind => s.view.content.cards[kind].role === 'supply'));
     assert.deepEqual(load().view.rewards.nextCards, choices);
     command({ type: 'discover', kind: null });
     assert.deepEqual(load().view.rewards.cards, choices);
-    command({ type: 'discover', kind: choices[2] });
+    command({ type: 'discover', kind: choices[2], position: 2 });
     assert.equal(s.view.phase, 'map');
     assert.equal(load().view.phase, 'map');
     assert.equal(s.execute({ type: 'discover', kind: choices[1] }).ok, false);
@@ -172,17 +170,15 @@ test('encounter weights apply in the right pool without mutating the replay seed
         assert.deepEqual(pickEncounter(late, a), late[b.int(0, late.length - 1)]);
     assert.equal(a.state, b.state);
 });
-test('automatic entry, HUD breakpoints and warnings read independent authored data', () => {
+test('loadout prices, HUD breakpoints and warnings read independent authored data', () => {
     const { get } = runtime((t) => {
-        t.camp.autoEntry = ['high', 'emergency'];
-        t.camp.entryTiers.high.cost = 15;
+        t.camp.departure.thirdSlotCost = 15;
         t.limits.warnings = { health: 9, supplies: 5 };
         t.theme.hud.wideMin = 1360;
         t.texts.groups.SaveRepository.failed = '未写入';
     });
-    const { affordableEntryTier } = get('core/content/EntryTiers');
-    assert.equal(affordableEntryTier(14), 'emergency');
-    assert.equal(affordableEntryTier(15), 'high');
+    const { RELIC_SLOT_COSTS } = get('core/content/GateCamp');
+    assert.equal(RELIC_SLOT_COSTS[2], 15);
     const { statusBarView, defaultStatus } = get('presentation/ui/StatusBarModel');
     const { statusBarLayout } = get('presentation/ui/StatusBarLayout');
     const { SaveRepository } = get('infrastructure/SaveRepository');

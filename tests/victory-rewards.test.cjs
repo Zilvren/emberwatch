@@ -112,7 +112,8 @@ test('Only combat offers enter the list, with no claim on open, collapse, inspec
     assert.deepEqual(g.exportState(), before);
     click('victory-supply');
     assert.equal(ui.rewardSelection, -1);
-    assert.equal(g.rewards.cards.length, 1);
+    assert.deepEqual(g.rewards.cards, before.rewards.nextCards);
+    assert.equal(g.rewards.cards.length, require('../assets/config/gameplay/rewards.json').supplyChoices.battle);
 });
 for (const kind of ['battle', 'supply'])
     test('Either order can be saved, resumed and claimed once: ' + kind, () => {

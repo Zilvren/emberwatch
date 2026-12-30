@@ -87,9 +87,10 @@ test('B uses draft settings, preserves fully blocked hits and stays still under 
     assert.equal(numberFrame(pose, cfg.life, cfg).y, cfg.heroY + cfg.rise);
 });
 test('both templates distinguish current armor from legacy on-target shell reduction', () => {
-    for (const [job, kind, base] of [['magician', 'suit_b1', 6], ['warrior', 'lab_throw_stone', 5]]) {
+    for (const job of ['magician', 'warrior']) {
         const run = start(job, 's01', null);
-        const card = run.battle.hand.find((c) => c.kind === kind);
+        const card = run.battle.hand.find((c) => c.kind === 'suit_b1');
+        const base = 6;
         assert(card);
         const amount = (slot) => {
             const ctx = handFaceOptions(run, card, slot);

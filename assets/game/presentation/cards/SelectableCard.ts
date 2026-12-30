@@ -9,7 +9,7 @@ import { phrases } from '../InterfaceText';
 const say = phrases('SelectableCard');
 const { ccclass, property } = _decorator;
 
-export type CardInstanceOptions = Pick<CardViewOptions, 'boundMove' | 'temporary' | 'damage' | 'cost'>;
+export type CardInstanceOptions = Pick<CardViewOptions, 'boundMove' | 'temporary' | 'damage' | 'cost' | 'foil'> & { reduced?: boolean };
 
 /** A full native card with one explicit selection intent and the shared hover tooltip. */
 @ccclass('SelectableCard')

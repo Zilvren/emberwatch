@@ -18,7 +18,7 @@ function exampleValues() {
     const skill = t.camp.skills[0],
         relic = Object.values(t.camp.relics)[0],
         task = t.camp.tasks['enter-labyrinth'];
-    const tier = t.camp.entryTiers.standard;
+    const { secondSlotCost, thirdSlotCost, stamina } = t.camp.departure;
     const { initialDay } = t.chapter;
     const {
         startingHealth: initialHealth,
@@ -133,24 +133,11 @@ function exampleValues() {
         StatusBarModel: { day: [initialDay], deck: [total] },
         EntrySelection: {
             available: [initialSupplies],
-            remaining: [Math.max(0, initialSupplies - tier.cost)],
-            budget: [tier.stamina],
-            alternating: [
-                t.camp.entryTiers.low.stamina,
-                t.camp.entryTiers.low.stamina + t['suit-expedition'].lowEntryBonus,
-            ],
-            cycleBudget: [
-                t.camp.entryTiers.low.stamina,
-                t['suit-expedition'].lowBonusInterval,
-                t['suit-expedition'].lowEntryBonus,
-            ],
-            suitTier: [tier.name, tier.cost, tier.stamina],
-            tier: [tier.name, '入场 ' + tier.cost + ' 物资', tier.stamina],
-            summary: [tier.name, tier.cost, Math.max(0, initialSupplies - tier.cost), tier.stamina],
-            start: [tier.cost],
-            price: [tier.cost],
-            supplies: [initialSupplies],
-            missing: [Math.max(0, tier.cost - initialSupplies)],
+            carry: [1, 3],
+            unlock: [secondSlotCost],
+            unlockConfirm: [secondSlotCost],
+            locked: [thirdSlotCost],
+            short: [Math.max(0, secondSlotCost - initialSupplies)],
         },
         CampSkillTree: { cost: [skill.cost, initialSupplies] },
         CampViewModel: {
@@ -166,8 +153,8 @@ function exampleValues() {
         CampWarehouse: { price: [supply.supplyValue] },
         CampRelicShop: {
             buy: [relic.price],
-            price: [relic.price, '×' + relic.initialStock],
-            supplies: [initialSupplies],
+            price: [relic.price],
+            stock: [initialSupplies, 2],
         },
         RelicChestPanel: {
             take: [relic.name],
@@ -191,7 +178,7 @@ function exampleValues() {
             healTitle: [recovery],
         },
         GameRenderer: {
-            staminaHint: [tier.stamina],
+            staminaHint: [stamina],
             health: [initialHealth, maxHealth],
             restDay: [initialDay],
             restore: [recovery],

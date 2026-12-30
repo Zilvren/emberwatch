@@ -1,197 +1,21 @@
 {
-    "attack": {
-        "art": "attack",
-        "color": "#c29060"
-    },
-    "dodge": {
-        "art": "dodge",
-        "color": "#86a99c"
-    },
     "knife": {
         "art": "knife",
         "color": "#c29060"
-    },
-    "evade": {
-        "art": "evade",
-        "color": "#86a99c"
-    },
-    "repair": {
-        "art": "repair",
-        "color": "#9baf79"
-    },
-    "heavy": {
-        "art": "heavy",
-        "color": "#cc795c"
-    },
-    "follow_up": {
-        "art": "slash",
-        "color": "#b66f51"
-    },
-    "shield_push": {
-        "art": "evade",
-        "color": "#788e78"
-    },
-    "scrap_shiv": {
-        "art": "knife",
-        "color": "#ad825b"
-    },
-    "rummage": {
-        "art": "cash",
-        "color": "#9a9566"
-    },
-    "cash": {
-        "art": "cash",
-        "color": "#a59a78"
     },
     "slash": {
         "art": "slash",
         "color": "#d89e64"
     },
-    "lab_throw_stone": {
-        "art": "attack",
-        "color": "#b97b58"
-    },
-    "lab_guard_vitals": {
-        "art": "dodge",
-        "color": "#83a594"
-    },
     "lab_blood_erosion": {
         "art": "knife",
         "color": "#b97b58"
-    },
-    "lab_press": {
-        "art": "attack",
-        "color": "#b97b58"
-    },
-    "lab_step": {
-        "art": "dodge",
-        "color": "#83a594"
-    },
-    "lab_anchor": {
-        "art": "heavy",
-        "color": "#b97b58"
-    },
-    "lab_screen": {
-        "art": "evade",
-        "color": "#83a594"
-    },
-    "lab_cell": {
-        "art": "repair",
-        "color": "#b7a072"
-    },
-    "lab_open": {
-        "art": "knife",
-        "color": "#b7a072"
-    },
-    "lab_bypass": {
-        "art": "knife",
-        "color": "#b7a072"
-    },
-    "lab_probe": {
-        "art": "knife",
-        "color": "#b7a072"
-    },
-    "lab_damper": {
-        "art": "dodge",
-        "color": "#83a594"
-    },
-    "lab_pulse": {
-        "art": "evade",
-        "color": "#83a594"
-    },
-    "lab_test_hit": {
-        "art": "slash",
-        "color": "#b97b58"
-    },
-    "lab_crust": {
-        "art": "evade",
-        "color": "#83a594"
-    },
-    "lab_loop_box": {
-        "art": "knife",
-        "color": "#83a594"
-    },
-    "lab_reading": {
-        "art": "repair",
-        "color": "#9a8baf"
-    },
-    "lab_relief": {
-        "art": "dodge",
-        "color": "#b7a072"
-    },
-    "lab_valve": {
-        "art": "repair",
-        "color": "#9a8baf"
-    },
-    "lab_calibration": {
-        "art": "heavy",
-        "color": "#b7a072"
-    },
-    "lab_bracelet": {
-        "art": "evade",
-        "color": "#b7a072"
-    },
-    "lab_vent": {
-        "art": "knife",
-        "color": "#b7a072"
-    },
-    "lab_opening": {
-        "art": "heavy",
-        "color": "#b97b58"
-    },
-    "lab_steady": {
-        "art": "evade",
-        "color": "#83a594"
-    },
-    "lab_clip": {
-        "art": "knife",
-        "color": "#b7a072"
-    },
-    "lab_return_shield": {
-        "art": "dodge",
-        "color": "#83a594"
-    },
-    "long_wood_stick": {
-        "art": "knife",
-        "color": "#b68b61"
-    },
-    "club_hit": {
-        "art": "heavy",
-        "color": "#b68b61"
-    },
-    "scrap_blade": {
-        "art": "knife",
-        "color": "#ad825b"
-    },
-    "thrust": {
-        "art": "slash",
-        "color": "#d89e64"
     },
     "metal_guard": {
         "art": "evade",
         "color": "#788e78"
     },
     "cover": {
-        "art": "evade",
-        "color": "#788e78"
-    },
-    "rough_spear": {
-        "art": "knife",
-        "color": "#c29060"
-    },
-    "steel_spear": {
-        "art": "knife",
-        "color": "#a9a28e"
-    },
-    "shield_spear": {
-        "art": "evade",
-        "color": "#788e78"
-    },
-    "shield_spear_charge": {
-        "art": "heavy",
-        "color": "#b66f51"
-    },
-    "shield_spear_guard": {
         "art": "evade",
         "color": "#788e78"
     },
@@ -202,10 +26,6 @@
     "whetstone_2": {
         "art": "evade",
         "color": "#94776a"
-    },
-    "whetstone_3": {
-        "art": "evade",
-        "color": "#ab7064"
     },
     "dragon_blood": {
         "art": "repair",
@@ -235,21 +55,293 @@
         "art": "slash",
         "color": "#d39a52"
     },
-    "salvage_rope": {
-        "art": "rope",
-        "color": "#b79b72"
+    "supply_salt": {
+        "art": "test",
+        "color": "#a49370"
     },
-    "sealed_battery": {
-        "art": "battery",
-        "color": "#87a895"
+    "supply_hardtack": {
+        "art": "test",
+        "color": "#a49370"
     },
-    "ration_voucher": {
-        "art": "cash",
-        "color": "#bd927e"
+    "supply_wick": {
+        "art": "test",
+        "color": "#a49370"
     },
-    "supply_1": {
-        "art": "cash",
-        "color": "#9aaf8c"
+    "supply_coal": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_soap": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_blanket": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_grain": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_clay_pot": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_boots": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_oil": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_cured_meat": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_water": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_honey": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_linen": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_cliff_rope": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_pitons": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_awl": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_shovel": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_bellows": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_rule": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_sieve": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_hook": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_wind_lamp": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_winch": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_lens": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_scales": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_goldgrass": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_fog_cone": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_reeds": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_chalk": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_cloudcap": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_blue_salt": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_amber": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_mirror_sand": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_north_pearl": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_moon_marrow": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_shell": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_ash_feather": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_broken_tooth": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_thread": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_mouse_nail": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_stencil": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_chain": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_visor": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_pawn": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_gate_pin": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_bell_tongue": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_plummet": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_clay_lamp": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_reed_gate": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_earring": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_lacquer": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_cup": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_silhouette": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_moon_signet": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_moon_dial": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_golden_gate": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_mosaic": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_flute": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_embroidery": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_orrery": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_crown": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_last_rain": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_receipt": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_shadow_nail": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_hourglass": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_echo_key": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_map": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_unlit": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_home": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_seat": {
+        "art": "test",
+        "color": "#a49370"
+    },
+    "supply_gate_witness": {
+        "art": "test",
+        "color": "#a49370"
     },
     "fist_left_hook": {
         "art": "attack",
@@ -314,10 +406,6 @@
     "fist_breath": {
         "art": "battery",
         "color": "#a49370"
-    },
-    "card_1": {
-        "art": "attack",
-        "color": "#b97b58"
     },
     "fist_continue": {
         "art": "test",

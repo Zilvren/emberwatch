@@ -2,7 +2,6 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const load = require('./archived-cards.cjs').createGameLoader();
 const from = file => load(path.join(__dirname, '../../assets/game', file + '.ts'));
-from('core/content/CardCatalog').installCatalog(require('../../assets/resources/data/cards.json'));
 const { GameSession } = from('application/GameSession');
 const { SaveRepository } = from('infrastructure/SaveRepository');
 const { nextMapNodes, expeditionRoomId } = from('core/content/ExpeditionMap');
