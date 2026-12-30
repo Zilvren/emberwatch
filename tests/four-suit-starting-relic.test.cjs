@@ -22,16 +22,18 @@ test('the starting relic atlas contains a padded view for each real suit', () =>
     assert.ok(art.inset > 0 && art.inset * 2 < art.tileSize);
 });
 
-test('the HUD loads one static atlas and can display any resolved face immediately', async () => {
+test('the HUD and card faces share the warrior emblem and can switch back to any die face', async () => {
     const { ts } = require('../tools/load-ts.cjs');
     const Module = require('node:module');
     const filename = path.resolve(__dirname, '../assets/game/presentation/ui/StartingRelicArt.ts');
     const renderer = new Module(filename, module);
     const requests = [];
     const sheet = { addRef() {} };
+    const heart = { addRef() {} };
+    const heartPath = relicArt.arsenal_heart.resource + '/spriteFrame';
     renderer.require = (id) => {
         if (id === 'cc') return { SpriteFrame: class {}, resources: {
-            load(resource, type, done) { requests.push(resource); done(null, sheet); },
+            load(resource, type, done) { requests.push(resource); done(null, resource === heartPath ? heart : sheet); },
         } };
         if (id.endsWith('/CardFaceAssets')) return {
             sliceAtlasFrame(source, x, y, width, height) {
@@ -47,10 +49,14 @@ test('the HUD loads one static atlas and can display any resolved face immediate
     renderer._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
         compilerOptions: {module: ts.ModuleKind.CommonJS, esModuleInterop:true},
     }).outputText, filename);
-    const { prepareStartingRelicArt, startingRelicFrame } = renderer.exports;
+    const { prepareStartingRelicArt, startingRelicFrame, showStartingRelic } = renderer.exports;
     await Promise.all([prepareStartingRelicArt(), prepareStartingRelicArt()]);
     const spec = relicArt.four_suit_die;
-    assert.deepEqual(requests, [spec.resource + '/spriteFrame']);
+    assert.deepEqual(requests, [spec.resource + '/spriteFrame', heartPath]);
+    const icon = {};
+    showStartingRelic(icon, 'arsenal_heart');
+    assert.equal(icon.spriteFrame, heart);
+    assert.equal(startingRelicFrame('arsenal_heart'), heart);
     for (const [i, suit] of SUITS.entries()) {
         const frame = startingRelicFrame('four_suit_die', suit);
         assert.equal(frame.name, 'four_suit_die_' + suit);
@@ -59,6 +65,8 @@ test('the HUD loads one static atlas and can display any resolved face immediate
         assert.equal(frame.width, spec.tileSize - 2 * spec.inset);
         assert.equal(frame.height, frame.width);
         assert.equal(startingRelicFrame('four_suit_die', suit), frame);
+        showStartingRelic(icon, 'four_suit_die', suit);
+        assert.equal(icon.spriteFrame, frame);
     }
 });
 

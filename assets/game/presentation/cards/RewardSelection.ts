@@ -52,7 +52,7 @@ export class RewardSelection extends Component {
         if (!this.node.activeInHierarchy) return;
         event.preventDefault();
     };
-    refresh(game: GameReadModel, selection: number, page = 0, _canReadDetails = true): void {
+    refresh(game: GameReadModel, selection: number, page = 0, _canReadDetails = true, reduced = false): void {
         const missing = missingSynthesisMaterials(game.content.catalog.recipes, game.usableCards);
         const battleChoice = game.battle?.cardChoice;
         const mode = battleChoice?.mode;
@@ -105,7 +105,8 @@ export class RewardSelection extends Component {
                 missing.has(kind),
                 undefined,
                 undefined,
-                battleChoice && !byKind ? { boundMove: pile?.find(c => c.id === battleChoice.ids[index])?.boundMove } : undefined
+                supplyOffer ? { foil: game.rewards?.supplyFoils?.[index], reduced } :
+                    battleChoice && !byKind ? { boundMove: pile?.find(c => c.id === battleChoice.ids[index])?.boundMove } : undefined
             );
         });
         const kind = cards[selection - page * pageSizes.choices],
@@ -133,7 +134,8 @@ export class RewardSelection extends Component {
                       ? (action ? (action==='adapt' || action==='adapt-more' || action==='trade' ? say('consume') : say('pick'))
                       : mode === 'recover-stamina' ? say('remove') : mode === 'switch-stance' ? say('discard')
                           : say('take'))
-                          + game.content.cards[kind].name
+                          + (supplyOffer && game.rewards?.supplyFoils?.[selection]
+                              ? say('foil', game.content.cards[kind].name) : game.content.cards[kind].name)
                       : say('choose')
             );
             this.confirm.setEnabled(!!kind && !taken && !reason);

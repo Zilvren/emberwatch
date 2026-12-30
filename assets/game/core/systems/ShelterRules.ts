@@ -75,10 +75,14 @@ export class ShelterRules {
     }
     storeSupplyCards(cards: readonly OwnedCard[]): number {
         let count = 0;
-        for (const { kind } of cards) {
+        for (const { kind, foil } of cards) {
             if (this.content.cards[kind].role !== 'supply') continue;
             const stored = this.state.storedSupplies ?? (this.state.storedSupplies = {});
             stored[kind] = (stored[kind] ?? 0) + 1;
+            if (foil) {
+                const foils = this.state.storedFoils ?? (this.state.storedFoils = {});
+                foils[kind] = (foils[kind] ?? 0) + 1;
+            }
             count++;
         }
         return count;
@@ -140,10 +144,15 @@ export class ShelterRules {
         return this.feedback.result(true, extracting
             ? say('extracted', returnedCards) : say('home'));
     }
-    redeemSupplies(kind?: string): ActionResult {
+    redeemSupplies(kind?: string, foil = false): ActionResult {
         if (this.state.phase !== 'shelter')
             return this.feedback.result(false, say('sellHere'));
         const stored = this.state.storedSupplies ?? {};
+        const foils = this.state.storedFoils ?? {};
+        if (kind !== undefined) {
+            const available = foil ? foils[kind] : (stored[kind] ?? 0) - (foils[kind] ?? 0);
+            if (!(available > 0)) return this.feedback.result(false, say('empty'));
+        }
         let cards = 0;
         let value = 0;
         const kinds = kind === undefined ? Object.keys(stored) : [kind];
@@ -158,8 +167,13 @@ export class ShelterRules {
         if (value > MAX_SUPPLY_POINTS - this.state.supplies)
             return this.feedback.result(false, say('walletFull'));
         this.state.supplies += value;
-        if (kind === undefined) this.state.storedSupplies = {};
-        else if (--stored[kind] === 0) delete stored[kind];
+        if (kind === undefined) {
+            this.state.storedSupplies = {};
+            for (const id of Object.keys(foils)) foils[id] = 0;
+        } else {
+            if (foil) foils[kind]--;
+            if (--stored[kind] === 0) delete stored[kind];
+        }
         const item = kind === undefined ? say('count', cards) : this.content.cards[kind].name;
         const message = kind !== undefined
             ? say('sold', item, value)

@@ -213,7 +213,7 @@ test('both source formats follow explicit ownership in every deck, pool and prin
         prints.find((c) => c.code === '19').profession = 'warrior';
         prints.find((c) => c.code === '02').profession = 'shared';
         s.cards.find((c) => c.id === 'double_slash').profession = 'shared';
-        s.cards.find((c) => c.id === 'salvage_rope').profession = 'magician';
+        s.cards.find((c) => c.id === 'supply_cliff_rope').profession = 'magician';
         s.cards.find((c) => c.id === 'regroup').profession = 'magician';
         s.labyrinth.warriorExtras.regroup = 1;
     });
@@ -231,8 +231,8 @@ test('both source formats follow explicit ownership in every deck, pool and prin
         );
         assert.equal(g.discoveryPool.includes('suit_19'), !mage);
         assert.equal(g.discoveryPool.includes('regroup'), mage);
-        assert.equal(g.content.supplyPool.includes('salvage_rope'), mage);
-        assert.equal(view(g, 'salvage_rope').template, 'supply');
+        assert.equal(g.content.supplyPool.includes('supply_cliff_rope'), mage);
+        assert.equal(view(g, 'supply_cliff_rope').template, 'supply');
         for (const id of ['suit_02', 'double_slash']) {
             assert.ok(g.discoveryPool.includes(id));
             assert.equal(g.discoveryPool.filter((k) => k === id).length, 1);

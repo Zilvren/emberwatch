@@ -181,6 +181,13 @@ export function validateGameState(
             integer(s.storedSupplies[kind], 1, Number.MAX_SAFE_INTEGER, 'stored supply count');
         }
     }
+    if (s.storedFoils !== undefined) {
+        object(s.storedFoils, 'stored foils');
+        for (const kind of Object.keys(s.storedFoils)) {
+            requireValue(definitions[kind]?.role === 'supply', 'stored foil kind');
+            integer(s.storedFoils[kind], 0, s.storedSupplies?.[kind] ?? 0, 'stored foil count');
+        }
+    }
     if (['map', 'battle', 'rest', 'rewards'].indexOf(s.phase) >= 0)
         requireValue(Array.isArray(s.discoveryPool), 'expedition discovery pool');
     if (s.discoveryPool !== undefined) {
@@ -306,6 +313,8 @@ export function validateGameState(
             );
         flag(card.selected, 'selected');
         flag(card.found, 'found');
+        if (card.foil !== undefined)
+            requireValue(card.foil === true && definition.role === 'supply', 'foil item');
         if (card.packedWeight !== undefined) {
             requireValue(definitions[card.kind].role === 'supply', 'packed item');
             integer(card.packedWeight, 1, BAG_CAPACITY, 'packed weight');
@@ -378,7 +387,7 @@ export function validateGameState(
             ), 'previous warrior offer');
         }
         const stock = (cards: readonly CardKind[]) =>
-            cards.length > 0 && new Set(cards).size === cards.length &&
+            cards.length > 0 &&
             cards.every((kind) => owns(kind) && definitions[kind]?.role === 'supply');
         const combat = (cards: readonly CardKind[]) =>
             cards.length > 0 &&
@@ -407,10 +416,15 @@ export function validateGameState(
                 !r.cardTaken &&
                 r.supplyTaken &&
                 r.cards.length > 0 &&
-                new Set(r.cards).size === r.cards.length &&
                 allowed,
             'labyrinth reward candidates'
         );
+        if (r.supplyFoils !== undefined) {
+            list(r.supplyFoils, 3, 'supply foils');
+            const row = stock(r.cards) ? r.cards : r.nextCards;
+            requireValue(!!row && stock(row) && row.length === r.supplyFoils.length, 'foil reward row');
+            for (const foil of r.supplyFoils) flag(foil, 'foil reward flag');
+        }
         if (r.guaranteedFinisher !== undefined)
             requireValue(
                 (r.cards[0] === r.guaranteedFinisher ||
@@ -467,6 +481,7 @@ export function validateGameState(
         health: s.health,
         cards: s.cards,
         storedSupplies: s.storedSupplies,
+        ...(s.storedFoils === undefined ? {} : { storedFoils: { ...s.storedFoils } }),
         route: s.route,
         expeditionMap,
         ...(extractionMap ? { extractionMap } : {}),

@@ -24,8 +24,8 @@
 | 站位与触点 | [站位数据](../../assets/config/presentation/shoulder-composition.json)、[窗口适配](../../assets/game/presentation/ui/BattleWindowLayout.ts) | [ShoulderComposition](../../assets/game/presentation/actors/ShoulderComposition.ts) 计算身体、意图、血条、目标框，[TideBattleLayout](../../assets/game/presentation/ui/TideBattleLayout.ts) 使用锚点。贴图缩小时独立核对选敌范围 |
 | 战斗 UI | [04A 切片表](../../assets/config/presentation/battle-hud.json)、[图集](../../assets/resources/art/battle-hud.png) | [BattleHudArt](../../assets/game/presentation/ui/BattleHudArt.ts) 按密度切片，[UIProgress](../../assets/game/presentation/ui/UIProgress.ts) 处理动态填充。底板、血量与数字分离 |
 | 物品、卡面和文字 | [主题](../../assets/config/presentation/theme.json)、[卡牌 Prefab](../../assets/prefabs/cards/HandCard.prefab) | [CardPresentation](../../assets/game/presentation/cards/CardPresentation.ts)、[物资牌](../../assets/game/presentation/cards/SupplyCardFace.ts)、[卡牌组件记录](ui/card-component.md) |
-| 牌内画与职业骰 | [基础牌内容](../../assets/config/gameplay/four-suit-cards.json)、[全 76 张插画总表](card-illustration-plan.md)、[高清原画源](../../art-source/ashen-labyrinth/suit-paintings/)、[插画图集](../../assets/resources/art/suit-paintings/)、[分隔图集](../../assets/resources/art/hand-dividers.png) | [SuitArt](../../assets/game/presentation/cards/SuitArt.ts) 按基础编号取画，[离线烘焙脚本](../../tools/author-suit-paintings.py) 分离原画与运行时图集 |
-| 手牌、遗物与声音 | [动作配置](../../assets/config/presentation/motion.json)、[静态骰面配置](../../assets/config/presentation/starting-relic-art.json)、[声音配置](../../assets/config/presentation/sound.json) | [HandPresentation](../../assets/game/presentation/cards/HandPresentation.ts)、[StartingRelicArt](../../assets/game/presentation/ui/StartingRelicArt.ts)、[BattleRelicBar](../../assets/game/presentation/ui/BattleRelicBar.ts) |
+| 牌内画与职业分隔 | [基础牌内容](../../assets/config/gameplay/four-suit-cards.json)、[全 76 张插画总表](card-illustration-plan.md)、[高清原画源](../../art-source/ashen-labyrinth/suit-paintings/)、[插画图集](../../assets/resources/art/suit-paintings/)、[分隔图集](../../assets/resources/art/hand-dividers.png) | [SuitArt](../../assets/game/presentation/cards/SuitArt.ts) 按基础编号取画，[离线烘焙脚本](../../tools/author-suit-paintings.py) 分离原画与运行时图集 |
+| 手牌、遗物与声音 | [动作配置](../../assets/config/presentation/motion.json)、[固有遗物贴图配置](../../assets/config/presentation/starting-relic-art.json)、[声音配置](../../assets/config/presentation/sound.json) | [HandPresentation](../../assets/game/presentation/cards/HandPresentation.ts)、[StartingRelicArt](../../assets/game/presentation/ui/StartingRelicArt.ts)、[BattleRelicBar](../../assets/game/presentation/ui/BattleRelicBar.ts) |
 
 ## 卡牌的分层交付
 
@@ -73,8 +73,10 @@
 
 1. **模板**。以 [定稿手牌](ui/hand-template-final.png) 检查轮廓及信息分区。标准母版 224 × 340 设计单位，位置、大小与材质以主题的 `layout`、`curtains` 及原生绑定为准。牌名、费用、类型、正文、物资重量与提示保持可编辑，按高清文字方案检查小字号和缩放。[CardFaceAssets](../../assets/game/presentation/cards/CardFaceAssets.ts) 对独立的卡面 Label 保留两倍文字密度，在支持非二次幂多级纹理的渲染设备上启用线性 Mipmap 过滤。纤细的类型和正文使用同色亚像素笔画补偿，保持原字号和挂点。WebGL 1 保留线性采样，手牌运动不触发额外文字重绘。
 2. **帘布**。保留[稀有度图集](../../assets/ashen-labyrinth/interface/card-rarity.png)的透明边距和挂点，使用 [CurtainVisual](../../assets/game/presentation/cards/CurtainVisual.ts) 与现有主题配置校准。四种帘形各验三档品级。定稿后收短的比例已经体现在布局中，出图不再缩一次。
-3. **职业分隔**。保留 R3、P5、03 深刻实心、无花色问号、独立的物资贯通线。四面骰走 `suitDivider`，区分无花色和无职业标记。触发光与铜面分开，受限时不能误报。检查普通、就绪、受限和减少动态状态。旧 M1 资料只供兼容追溯。
+3. **职业分隔**。`suitDivider` 的槽位从 0 起算：0 至 9 保留四面骰 R3、P5、03 深刻实心、无花色问号和亮面，10 为物资贯通线，11 为战士空拱线。百兵之心单独叠放，不烘入拱线。触发光与铜面分开，受限时不能误报。检查普通、就绪、受限和减少动态状态。旧 M1 资料只供兼容追溯。
 4. **插画**。按[制作表](card-illustration-plan.md)基础编号交付无框正方形 PNG。源文件在 `art-source/ashen-labyrinth/suit-paintings/<正式卡名>.png`，通过 `approved.json` 关联卡牌编号，候选稿留在评审目录。插画内不烘焙费用、帘布、骰面与牌面文字。基础牌与升级、花色变体复用同一帧。核对战斗、奖励、背包与营火。详见[验收记录](art-validation.md#cards)。
+
+**2026-12-30 · 百兵之心与打击已接入。** [原画来源](../../art-source/ashen-labyrinth/card-art-provenance.json)。在项目根目录运行 `node docs/designs/ui/hand-hd/d4/solid/bake-relic.cjs --warrior`，从 `art-source/ashen-labyrinth/interface/百兵之心.png` 生成 256 × 256 透明图标。`starting-relic-art.arsenal_heart.resource` 供选角、整备、战斗和工坊共用，卡面尺寸由 `theme.warriorLayout.gemSize` 设置。改拱线时运行同目录 `bake.cjs`。B1「打击」改稿更新 `approved.json` 后运行 `python tools/author-suit-paintings.py foundation`；所有插画图集固定格位，关闭自动裁切。常规构建不做上述烘焙。
 
 ## 高原遗物与宝箱 · 2026-12-27
 

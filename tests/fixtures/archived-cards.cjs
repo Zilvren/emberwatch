@@ -5,11 +5,18 @@ const engine = require('../../tools/load-ts.cjs');
 const { files } = require('../../tools/config-paths.cjs');
 const game = path.resolve(__dirname, '../../assets/game');
 const styles = require('../../assets/config/compatibility/classic-v1.json');
+const oldStock = require('./retired-supplies.json');
+const oldRewards = () => ({ ...require(files.rewards), supplyChoices: { battle: 1, field: 1 } });
 
 // Rebuild the archived chapter only for its regression scenarios. The old reader
 // also depends on the original ordering of the published card definitions.
 function archivedCatalog(current = require(files.cards)) {
     const catalog = structuredClone(current);
+    const stockStart = catalog.cards.findIndex(c => c.role === 'supply');
+    if (stockStart >= 0 && !catalog.cards.some(c => c.id === oldStock[0].id)) {
+        catalog.cards = catalog.cards.filter(c => c.role !== 'supply');
+        catalog.cards.splice(stockStart, 0, ...structuredClone(oldStock));
+    }
     const retired = [
         ...require('./retired-chapter-cards.json'),
         ...require('../../assets/config/gameplay/previous-warrior-cards.json'),
@@ -32,6 +39,7 @@ function archivedCatalog(current = require(files.cards)) {
 function archivedTables() {
     const tables = require('../../tools/check-content.cjs').readTables();
     tables.cards = archivedCatalog(tables.cards);
+    tables.rewards.supplyChoices = oldRewards().supplyChoices;
     return tables;
 }
 
@@ -80,6 +88,10 @@ function createLoader(input = new Map()) {
     return archive(engine.createLoader(input), input.get(files.chapter) ?? require(files.chapter));
 }
 function createGameLoader(options = {}) {
-    return archive(engine.createGameLoader({ ...options, cards: archivedCatalog(options.cards) }), require(files.chapter));
+    const load = engine.createLoader(new Map([[files.rewards, oldRewards()]]));
+    load(path.join(game, 'core/content/ContentRegistry.ts')).installGameContent(
+        archivedCatalog(options.cards), options.enemies ?? require(files.enemies)
+    );
+    return archive(load, require(files.chapter));
 }
 module.exports = { archivedCatalog, archivedTables, createLoader, createGameLoader };

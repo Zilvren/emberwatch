@@ -25,6 +25,7 @@ type VisibleState = Pick<
     | 'health'
     | 'cards'
     | 'storedSupplies'
+    | 'storedFoils'
     | 'route'
     | 'expeditionMap'
     | 'extractionMap'

@@ -76,6 +76,7 @@ export class SurvivalGame {
     cards: OwnedCard[] = [];
     edgeBonus?: number;
     storedSupplies?: Record<CardKind, number>;
+    storedFoils?: Record<CardKind, number>;
     route: Route | null = null;
     expeditionMap: ExpeditionMap | null = null;
     extractionMap: ExtractionMapProgress | null = null;
@@ -117,8 +118,9 @@ export class SurvivalGame {
         this.rewardRules = new RewardRules(this, this.feedback, content, this.random, {
             usesSuits: () => this.startingRelics.some(relic => relic.id === 'four_suit_die'),
             depth: source => this.explorationRules.rewardDepth(source),
+            supplyRegion: source => this.extractionMap?.map.nodes.find(node => node.id === source)?.danger ?? 'low',
             bossRoom: source => source === this.extractionMap?.map.bossNodeId,
-            take: kind => this.inventoryRules.acceptReward(kind),
+            take: (kind, foil) => this.inventoryRules.acceptReward(kind, foil),
             park: rewards => this.explorationRules.parkRewards(rewards),
             finish: source => this.explorationRules.finishNode(source),
         });
@@ -171,6 +173,7 @@ export class SurvivalGame {
                 cards: this.cards,
                 ...(this.edgeBonus ? { edgeBonus: this.edgeBonus } : {}),
                 storedSupplies: this.storedSupplies,
+                storedFoils: this.storedFoils,
                 route: this.route,
                 expeditionMap: this.expeditionMap,
                 ...(this.extractionMap ? { extractionMap: this.extractionMap } : {}),
@@ -221,6 +224,7 @@ export class SurvivalGame {
         this.carriedRelics = [];
         this.weaponHealth = 0;
         this.storedSupplies = undefined;
+        this.storedFoils = undefined;
         this.entryTier = null;
         this.health = this.scenario.initialHealth;
         this.route = null;
@@ -328,8 +332,8 @@ export class SurvivalGame {
     cardConditionState(card: CombatCard) {
         return this.combatRules.cardConditionState(card);
     }
-    discover(kind: CardKind | null): ActionResult {
-        return this.rewardRules.discover(kind);
+    discover(kind: CardKind | null, position?: number): ActionResult {
+        return this.rewardRules.discover(kind, position);
     }
     switchRoomReward(): ActionResult {
         return this.rewardRules.switchRoomReward();
@@ -429,9 +433,9 @@ export class SurvivalGame {
     redeemAllSupplies(): ActionResult {
         return this.shelterRules.redeemSupplies();
     }
-    redeemSupply(kind: CardKind): ActionResult {
+    redeemSupply(kind: CardKind, foil = false): ActionResult {
         if (!kind) return this.feedback.result(false, say('chooseSale'));
-        return this.shelterRules.redeemSupplies(kind);
+        return this.shelterRules.redeemSupplies(kind, foil);
     }
     private fail(reason: string): void {
         const defeated = this.health === 0;
@@ -444,6 +448,7 @@ export class SurvivalGame {
             mapClears = this.mapClears,
             taskRewards = this.taskRewards,
             storedSupplies = this.storedSupplies,
+            storedFoils = this.storedFoils,
             campSkills = this.campSkills,
             relicShop = this.relicShop,
             relicSlots = this.relicSlots,
@@ -454,6 +459,7 @@ export class SurvivalGame {
         this.mapClears = mapClears;
         this.taskRewards = taskRewards;
         this.storedSupplies = storedSupplies;
+        this.storedFoils = storedFoils;
         this.campSkills = campSkills;
         this.relicShop = relicShop;
         this.relicSlots = relicSlots;

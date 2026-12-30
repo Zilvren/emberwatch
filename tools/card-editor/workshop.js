@@ -204,6 +204,12 @@ export function cachedDraft() {
         return null;
     }
 }
+export function upgradeSupplyRates(input) {
+    // Whole-offer depth weights cannot be interpreted as percentages per slot.
+    if (!Array.isArray(input.rewards?.grades?.supply?.common)) return false;
+    input.rewards.grades.supply = copy(work.data.rewards.grades.supply);
+    return true;
+}
 let group = null;
 export function endGroup() {
     group = null;

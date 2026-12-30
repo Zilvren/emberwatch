@@ -143,6 +143,10 @@ test('invalid cross-table edits, missing native references and stale batches do 
         (d) => (d.limits.catalog.combat.drawPerTurn = 30),
         (d) => (d.limits.catalog.inventory.bagCapacity = 0),
         (d) => (d.rewards.catalog.grades.battle.scarce[0] = 4),
+        (d) => (d.rewards.catalog.grades.supply.red.low = 1),
+        (d) => (d.rewards.catalog.grades.supply.red.foil = 101),
+        (d) => (d.rewards.catalog.grades.supply.rare.high = -1),
+        (d) => (d.cards.catalog.cards.find((c) => c.role === 'normal').rarity = 'red'),
         (d) => (d.rewards.catalog.fieldChoices.unknown = 4),
         (d) => (d.rewards.catalog.spareParts.weight = 0),
         (d) => (d.enemies.catalog.plans.hydra.hp = 0),
@@ -305,7 +309,7 @@ test('the temporary hand is isolated from installed content and cannot give a su
         cards.labyrinth.starter
     );
     assert.throws(() => trialContent(['slash']), /战斗卡/);
-    assert.throws(() => trialContent(['sealed_battery']), /战斗卡/);
+    assert.throws(() => trialContent(['supply_wind_lamp']), /战斗卡/);
     assert.throws(() => trialContent(['unknown-id']), /战斗卡/);
     assert.throws(() => trialContent(Array(6).fill('attack')), /战斗卡/);
 });

@@ -1,0 +1,97 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: supply-foil-vs:vert
+      frag: supply-foil-fs:frag
+      depthStencilState: { depthTest: false, depthWrite: false }
+      rasterizerState: { cullMode: none }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      properties:
+        foilRect: { value: [0, 0, 1, 1] }
+        foilMotion: { value: [1, 0, 0, 0] }
+}%
+
+CCProgram supply-foil-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+  out vec2 foilUV;
+  out float foilOpacity;
+  out float foilTime;
+  uniform FoilSettings {
+    vec4 foilRect;
+    vec4 foilMotion;
+  };
+  vec4 vert () {
+    vec4 position = vec4(a_position, 1.0);
+    #if USE_LOCAL
+      position = cc_matWorld * position;
+    #endif
+    foilUV = (a_texCoord - foilRect.xy) * foilRect.zw;
+    foilOpacity = a_color.a;
+    foilTime = mix(4.64, cc_time.x + foilMotion.y, foilMotion.x);
+    return cc_matViewProj * position;
+  }
+}%
+
+CCProgram supply-foil-fs %{
+  precision highp float;
+  in vec2 foilUV;
+  in float foilOpacity;
+  in float foilTime;
+
+  // BEGIN shared foil
+  float bell(float x) { return exp2(-x*x); }
+  vec3 flecks(vec2 p) {
+    vec3 h = fract(p.xyx * vec3(.1031,.1030,.0973));
+    h += dot(h, h.yxz + 33.33);
+    return fract((h.xxy + h.yxx) * h.zyx);
+  }
+  vec3 prism(float t) {
+    vec3 wave = .5 + .5*cos(6.2831853*(t + vec3(0.,-.335,.332)));
+    return .045 + .955*smoothstep(vec3(.08), vec3(.89), wave);
+  }
+  vec4 foilLayer(vec2 uv, float seconds) {
+    // The embossing is fixed to the print. Only the angle of the reflection changes.
+    float t = seconds * .78539816;
+    vec2 tilt = vec2(.82*sin(t), .46*sin(2.*t-.82)+.15*sin(t+.7));
+    vec2 p = (uv-.5)*vec2(888.,1350.);
+    vec2 d = abs(p)-vec2(409.,641.);
+    float edge = length(max(d,0.))+min(max(d.x,d.y),0.)-33.;
+    float rim = 1.-smoothstep(5.,15.,abs(edge+6.));
+    vec2 q = (p+vec2(0.,117.))/890.;
+    float groove = p.y*.96+7.*sin(p.x*.023+p.y*.008)+18.*sin(.015*p.y+.01*p.x);
+    groove = mix(groove,edge*1.13,rim);
+    vec3 grain = flecks(floor(p/3.65));
+    float thread = .5+.5*cos(groove*.227+.8*sin(p.x*.053));
+    float sweep = dot(q,vec2(.89,.52))+dot(tilt,vec2(.70,.31))+.055;
+    float warp = .025*sin(4.8*q.y+.5)+.022*sin(5.3*q.x+2.5*q.y)+.038*q.y*q.y;
+    float band = sweep+warp+.014*(grain.b-.5)+.012*thread;
+    float streak = bell(band/.19)+.57*bell((abs(band)-.58)/.155);
+    float gleam = bell((band+.02)/.058)+.58*bell((abs(band)-.58)/.044);
+    float flake = smoothstep(.91,.997,grain.r)*bell((grain.b-.5+.51*tilt.y+.21*tilt.x)/.119);
+    float hue = 2.25*band+.44+dot(tilt,vec2(.37,-.49))+.044*(grain.b-.5);
+    vec3 light = mix(prism(hue),vec3(1.),.12+.32*gleam+.32*flake);
+    float footer = smoothstep(.56,.72,uv.y);
+    float coat = .041+(.16+.095*thread+.065*grain.g)*streak+.055*gleam+.25*flake*(.2+streak);
+    float opacity = mix(coat*(1.-.42*footer),.11+.56*streak+.22*gleam,rim);
+    return vec4(light,opacity*(1.-smoothstep(-2.,2.,edge)));
+  }
+  // END shared foil
+
+  vec4 frag () {
+    vec4 result = foilLayer(foilUV, foilTime);
+    result.a *= foilOpacity;
+    return result;
+  }
+}%

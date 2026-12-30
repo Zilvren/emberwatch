@@ -190,6 +190,8 @@
       "common": "#bcb4ab",
       "rare": "#96b8ce",
       "scarce": "#d6ba78",
+      "red": "#ff9f94",
+      "redFabric": "#ff68aa",
       "normalText": "#b6aaa0ff",
       "blockedText": "#d88a7cff",
       "title": "#f4ebd9",
@@ -279,14 +281,16 @@
     "SupplyCardFace": {
       "showNameLabelColor": "#f4ebd9",
       "showNameLabelOutlineColor": "#08060c82",
-      "showValueLabelColor": "#e2dad0",
+      "showValueLabelColor": "#f7dfb2",
+      "unitColor": "#eadbcc",
+      "diamondColor": "#bb9369",
       "showIllustrationColor": "#9c919dff",
       "showMarkSpriteColor": "#a8a2aaff",
       "showWeightColor": "#9b95a0",
       "showWeightColor2": "#f8eed9",
       "showWeightOutlineColor": "#18100cdc",
       "showWeightShadowColor": "#0a070edc",
-      "showDescriptionColor": "#aea69e",
+      "showDescriptionColor": "#cfc6be",
       "showStatusColor": "#d88a7c"
     },
     "CampAtmosphere": {

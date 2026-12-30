@@ -57,6 +57,7 @@ import {
     type CardViewOptions,
 } from './CardViewModel';
 import { dispatchCardTooltip } from '../ui/UIEvents';
+import { startingRelicFrame } from '../ui/StartingRelicArt';
 import type { CardDesignReference } from './CardDesignReference';
 import { phrases } from '../InterfaceText';
 const say = phrases('CardPresentation');
@@ -66,10 +67,11 @@ const RARITY_LABEL_INK: Record<CardRarity, string> = {
     common: pigment.CardPresentation.common,
     rare: pigment.CardPresentation.rare,
     scarce: pigment.CardPresentation.scarce,
+    red: pigment.CardPresentation.red,
 };
 
 function atlasFrameNameForRarity(rarity?: CardRarity): string {
-    if (rarity === 'scarce') return 'legendary';
+    if (rarity === 'scarce' || rarity === 'red') return 'legendary';
     return rarity ?? 'common';
 }
 
@@ -126,6 +128,7 @@ export class CardPresentation extends Component {
     @property(Node) frontContent: Node | null = null;
     @property(Prefab) supplyFacePrefab: Prefab | null = null;
     private supplyFace: SupplyCardFace | null = null;
+    private fullBleed = false;
     private supplyBadgeHost: Node | null = null;
     private sideTabNode: Node | null = null;
     private sideTabSprite: Sprite | null = null;
@@ -243,8 +246,10 @@ export class CardPresentation extends Component {
             const supply = this.supplyFace;
             results.push(
                 prepareCardTextSampling(supply.nameLabel),
-                prepareCardTextSampling(supply.valueLabel, true),
-                prepareCardTextSampling(supply.description, true),
+                prepareCardTextSampling(supply.category),
+                prepareCardTextSampling(supply.valueLabel),
+                prepareCardTextSampling(supply.unit),
+                prepareCardTextSampling(supply.description),
                 prepareCardTextSampling(supply.weight),
                 prepareCardTextSampling(supply.status)
             );
@@ -321,6 +326,7 @@ export class CardPresentation extends Component {
         }
         this.showSurface(model.rarity);
         const supply = model.supplyWeight !== undefined;
+        this.fullBleed = !!(supply && model.foil && model.rarity === 'red');
         const expanded =
             expandedHint !== undefined && this.expanded && this.cardId === id && this.kind === model.id && !supply;
 
@@ -486,7 +492,7 @@ export class CardPresentation extends Component {
                 this.sideTabShadow.spriteFrame = curtainSprite(this.curtainTexture, appearance.shadow);
                 this.sideTabShadow.color = new Color(255, 255, 255, Math.round(appearance.shadowOpacity * 255));
                 this.sideTabShadow.node.active = appearance.shadowOpacity > 0;
-                this.sideTabNode.setPosition(w * ((layout.badgeX - 112) / 224), h * ((170 - layout.badgeY - layout.curtainDrop) / 340), 0);
+                this.sideTabNode.setPosition(w * ((layout.badgeX - 112) / 224), h * ((170 - layout.badgeY - layout.curtainDrop + appearance.lift) / 340), 0);
                 this.sideTabNode.getComponent(UITransform)?.setContentSize(tabW, tabH);
                 for (const sprite of [this.sideTabShadow, this.sideTabSprite]) {
                     sprite.node.getComponent(UITransform)!.setContentSize(tabW * appearance.widthScale, tabH * appearance.heightScale);
@@ -498,16 +504,20 @@ export class CardPresentation extends Component {
             }
         }
         if (this.titleDividerNode && this.titleDividerSprite) {
-            const showDivider = !!(sprites && !this.expanded);
+            const showDivider = !!(sprites && !this.expanded && !this.fullBleed);
             this.titleDividerNode.active = showDivider;
-            const divider = this.suitMark || (model.template === 'supply' && separateFace)
-                ? suitDivider(this.suitMark?.current, model.conditionState === 'ready' && !blocked)
-                : null;
-            this.hasDieDivider = !!divider;
+            const divider = suitDivider(
+                this.suitMark?.current, model.conditionState === 'ready' && !blocked, model.template
+            );
+            this.hasDieDivider = !!divider && model.template === 'die';
+            if (this.conditionGemSprite) {
+                this.conditionGemSprite.spriteFrame = divider && model.template === 'standard'
+                    ? startingRelicFrame('arsenal_heart') : null;
+            }
             if (sprites) this.titleDividerSprite.spriteFrame = divider ?? sprites.titleDivider;
             if (faceSize) {
                 const { width, height } = faceSize;
-                const band = divider ? dividerLayout(layout.dividerY) : {centerY:layout.dividerY,height:155};
+                const band = divider ? dividerLayout(layout.dividerY, layout.gemSize) : {centerY:layout.dividerY,height:155};
                 const centerY = band.centerY;
                 this.titleDividerNode.setPosition(0, height * (170 - centerY) / 340);
                 this.titleDividerNode.getComponent(UITransform)!.setContentSize(
@@ -527,17 +537,15 @@ export class CardPresentation extends Component {
                 this.artwork?.spriteFrame ?? null,
                 blocked,
                 sprites?.weightRing ?? null,
-                !!painting
+                !!painting,
+                this.fullBleed
             );
-            if (this.labyrinthTheme) {
-                face.description.color = this.normalText;
-                face.valueLabel.color = new Color().fromHEX(material?.card.rules?.ink ?? '#e2dad0');
-                if (this.rulePaperMaterial) face.status.color = this.blockedText;
-            }
+            if (this.labyrinthTheme && this.rulePaperMaterial) face.status.color = this.blockedText;
         }
-        this.finishIllustration(separateFace ? this.supplyFace!.illustration : this.artwork, painting);
+        this.finishIllustration(separateFace ? this.supplyFace!.illustration : this.artwork,
+            this.fullBleed ? frame : painting);
         // Center type label renders cleanly between the hollow bronze rings on the divider band (—— ○ 类型 ○ ——).
-        if (this.typeLabel) this.typeLabel.node.active = painted ? !this.expanded : (!separateFace && !this.compact);
+        if (this.typeLabel) this.typeLabel.node.active = !separateFace && (painted ? !this.expanded : !this.compact);
         if (this.weightLabel) this.weightLabel.node.active = !separateFace && !this.compact && !!model.weight && !painted;
         if (this.disabledOverlay) this.disabledOverlay.active = !!blocked && !this.illustrationEffect;
         if (this.costSealSprite) {
@@ -556,7 +564,7 @@ export class CardPresentation extends Component {
         if (this.readyGlowOpacity) Tween.stopAllByTarget(this.readyGlowOpacity);
     }
 
-    /** M1 central diamond + outer border breathing glow when prerequisite is satisfied and playable. */
+    /** The relic stays on the card. Only playable, ready cards get a breathing border. */
     private updateConditionGem(
         sprites: CardAtlasSprites | null,
         previousState: CardConditionState,
@@ -582,18 +590,16 @@ export class CardPresentation extends Component {
             return;
         }
 
+        node.active = !!(sprites && !this.expanded && !this.hasDieDivider && sprite.spriteFrame);
         if (!sprites || this.expanded || this.conditionState === 'none') {
-            node.active = false;
+            sprite.color = Color.WHITE;
             node.setScale(1, 1, 1);
             if (uiOpacity) uiOpacity.opacity = 255;
             hideGlow();
             return;
         }
 
-        // The R3 divider already includes its die. Only the border feedback is shared.
-        node.active = !this.hasDieDivider;
         if (this.conditionState === 'unmet') {
-            sprite.spriteFrame = sprites.conditionUnmet;
             sprite.color = blocked ? inkColor(pigment.CardPresentation.updateConditionGemSpriteColor) : Color.WHITE;
             node.setScale(1, 1, 1);
             if (uiOpacity) uiOpacity.opacity = blocked ? 175 : 238;
@@ -601,7 +607,6 @@ export class CardPresentation extends Component {
             return;
         }
 
-        sprite.spriteFrame = sprites.conditionReady;
         if (blocked) {
             sprite.color = inkColor(pigment.CardPresentation.updateConditionGemSpriteColor2);
             node.setScale(0.95, 0.95, 1);
@@ -662,12 +667,12 @@ export class CardPresentation extends Component {
         };
 
         if (previousState === 'unmet') {
-            node.setScale(0.55, 0.55, 1);
+            node.setScale(0.92, 0.92, 1);
             if (uiOpacity) uiOpacity.opacity = 140;
             if (glowNode) glowNode.setScale(0.99, 0.99, 1);
             if (glowOpacity) glowOpacity.opacity = 40;
             tween(node)
-                .to(0.14, { scale: new Vec3(1.28, 1.28, 1) }, { easing: 'backOut' })
+                .to(0.14, { scale: new Vec3(1.1, 1.1, 1) }, { easing: 'backOut' })
                 .to(0.14, { scale: new Vec3(1.0, 1.0, 1) }, { easing: 'sineOut' })
                 .call(startBreathing)
                 .start();
@@ -705,7 +710,7 @@ export class CardPresentation extends Component {
             this.finishedArtFrame = painting;
             this.finishedArtFrame?.on(SpriteFrame.EVENT_UV_UPDATED, this.updateIllustrationUV, this);
         }
-        if (changedFrame || changedSprite) this.updateIllustrationUV();
+        if (changedFrame || changedSprite || this.supplyFace) this.updateIllustrationUV();
     }
 
     private updateIllustrationUV(): void {
@@ -729,10 +734,11 @@ export class CardPresentation extends Component {
 
         // Un-clipped framing (keepX ~ 0.77 + gentle rightward pan so focal art clears the left curtain without cropping dragon heads/handles!).
         const slotSize = this.finishedArtSprite?.node.getComponent(UITransform);
-        const activeHeight = slotSize && slotSize.height > 0 ? slotSize.height * 0.90 : 207;
+        const activeHeight = slotSize && slotSize.height > 0 ? slotSize.height * (this.fullBleed ? 1 : 0.90) : 207;
         const slotRatio = slotSize && activeHeight > 0 ? slotSize.width / activeHeight : 1.07;
         const artRatio = frame.rect.height > 0 ? frame.rect.width / frame.rect.height : slotRatio;
-        const keepX = artRatio > slotRatio ? Math.max(0.77, slotRatio / artRatio) : 1.0;
+        const keepX = artRatio > slotRatio ? Math.max(this.fullBleed ? 0 : 0.77, slotRatio / artRatio) : 1.0;
+        material.setProperty('fullBleed', this.fullBleed ? Math.min(1, artRatio / slotRatio) : 0);
         const panRight = artRatio > slotRatio ? Math.min(0.044, Math.max(0.032, (1.0 - keepX) * 0.17)) : 0.0;
         const dxU = rightU - originU, dxV = rightV - originV;
         const dyU = upU - originU, dyV = upV - originV;
@@ -933,7 +939,7 @@ export class CardPresentation extends Component {
             place(this.readyGlowNode, 0, 0, w + pad, h + pad);
         }
 
-        // Concept III ring-flanked antique-bronze divider framing the center Type label (—— ○ 类型 ○ ——).
+        // The warrior's relic rides on the divider, including during hand motion.
         if (!this.titleDividerNode && this.visualRoot) {
             const div = new Node('CardTitleDivider');
             div.layer = this.visualRoot.layer;
@@ -945,8 +951,9 @@ export class CardPresentation extends Component {
             this.titleDividerSprite = sp;
         }
         if (this.titleDividerNode) {
-            const divW = w * (layout.dividerWidth / 224), divH = h * (155 / 340);
-            place(this.titleDividerNode, 0, h * ((170 - layout.dividerY) / 340), divW, divH);
+            const band = dividerLayout(layout.dividerY, layout.gemSize);
+            place(this.titleDividerNode, 0, h * ((170 - band.centerY) / 340),
+                w * layout.dividerWidth / 224, h * band.height / 340);
             if (!this.conditionGemNode) {
                 const gem = new Node('CardConditionGem');
                 gem.layer = this.titleDividerNode.layer;
@@ -961,10 +968,10 @@ export class CardPresentation extends Component {
                 this.conditionGemOpacity = gop;
             }
             const gemSize = w * (layout.gemSize / 224);
-            place(this.conditionGemNode, 0, divH * (0.5 - 24.5 / 188), gemSize, gemSize);
+            place(this.conditionGemNode, 0, h * (band.centerY - band.relicY) / 340, gemSize, gemSize);
         }
 
-        // Full-bleed upper artwork ending cleanly behind M1 so the lower weathered slate-stone plate stays 100% crisp!
+        // The painting ends behind the profession divider, above the rules panel.
         if (this.artwork) {
             this.artwork.sizeMode = Sprite.SizeMode.CUSTOM;
             const artW = w - 6;
@@ -974,7 +981,6 @@ export class CardPresentation extends Component {
             place(this.disabledOverlay ?? undefined, 0, artY, artW, artH);
         }
 
-        // Classical serif title directly below the M1 bronze diamond arch.
         if (this.titleLabel) {
             applySerifFont(this.titleLabel);
             this.titleLabel.horizontalAlign = Label.HorizontalAlign.CENTER;
@@ -1189,7 +1195,7 @@ export class CardPresentation extends Component {
             this.docked = docked;
             if (this.suitMark && this.visibleStrip < 224) this.showSuitMarks(this.suitMark);
         }
-        if (this.typeLabel) this.typeLabel.node.active = true;
+        if (this.typeLabel) this.typeLabel.node.active = !this.supplyFace?.node.active;
         if (this.effectLabel) this.effectLabel.node.active = true;
         if (this.descriptionLabel) this.descriptionLabel.node.active = true;
         if (this.statusLabel) this.statusLabel.node.active = !docked && !(this.labyrinthArt && this.labyrinthTheme);
@@ -1204,7 +1210,7 @@ export class CardPresentation extends Component {
         if (this.frontContent) this.frontContent.active = !supply && !value;
         if (this.detailsViewport) this.detailsViewport.active = !supply && value;
         if (this.sideTabNode) this.sideTabNode.active = painted && !value;
-        if (this.titleDividerNode) this.titleDividerNode.active = painted && !value;
+        if (this.titleDividerNode) this.titleDividerNode.active = painted && !value && !this.fullBleed;
         if (painted) this.updateConditionGem(getAtlasSprites(this.rarityAtlas), this.conditionState, !!this.blocked);
         if (painted && this.titleLabel && this.panel) {
             const { width: w, height: h } = this.panel.getComponent(UITransform)!;
@@ -1214,7 +1220,7 @@ export class CardPresentation extends Component {
                 placeCardText(this.titleLabel, 0, h * ((170 - layout.titleY) / 340), w * 0.84, h * 0.092);
             }
         }
-        if (this.typeLabel) this.typeLabel.node.active = painted ? !value : (!supply && !this.compact);
+        if (this.typeLabel) this.typeLabel.node.active = !supply && (painted ? !value : !this.compact);
         if (changed && value && !supply && this.detailsLabel && this.detailsViewport) {
             this.detailsViewport.getComponent(ScrollView)?.stopAutoScroll();
             this.detailsLabel.node.setPosition(
@@ -1277,6 +1283,7 @@ export class CardPresentation extends Component {
         const colors = material?.colors;
         const painted = !!(this.labyrinthArt && this.labyrinthTheme);
         const selected = this.selected && !this.blocked;
+        if (this.supplyFace?.node.active) this.supplyFace.reflect(this.conditionReduced, this.hovered || selected);
         let paperTint: Color | undefined;
         if (this.faceSurface?.node.active && colors) {
             const tone = material.card?.stock ?? colors.paper;
@@ -1299,7 +1306,9 @@ export class CardPresentation extends Component {
                         : Color.WHITE;
             if (this.faceSurface.trim.node.active) this.faceSurface.trim.color = rimTint;
             if (this.sideTabSprite) {
-                this.sideTabSprite.color = this.blocked ? inkColor(pigment.CardPresentation.applyAppearanceSideTabSpriteColor) : Color.WHITE;
+                const tint = this.rarity === 'red' ? inkColor(pigment.CardPresentation.redFabric) : new Color(Color.WHITE);
+                if (this.blocked) tint.multiply(inkColor(pigment.CardPresentation.applyAppearanceSideTabSpriteColor));
+                this.sideTabSprite.color = tint;
             }
 
             const picture = this.supplyFace?.node.active ? this.supplyFace.picture.getComponent(PaperPanel) : null;

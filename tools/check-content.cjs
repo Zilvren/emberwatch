@@ -85,7 +85,10 @@ function checkFields(tables, check) {
     fields(rewards?.fieldSupplies, 'rewards.fieldSupplies', 'chest unknown');
     fields(rewards?.depth, 'rewards.depth', 'low high core');
     fields(rewards?.grades, 'rewards.grades', 'battle supply');
-    rows(rewards?.grades, 'rewards.grades', 'common rare scarce');
+    fields(rewards?.grades?.battle, 'rewards.grades.battle', 'common rare scarce');
+    fields(rewards?.grades?.supply, 'rewards.grades.supply', 'common rare scarce red');
+    for (const grade of ['common', 'rare', 'scarce', 'red'])
+        fields(rewards?.grades?.supply?.[grade], 'rewards.grades.supply.' + grade, 'low high core foil');
     fields(limits, 'limits', 'version combat inventory warnings returnSeconds finishers fist');
     fields(
         limits?.combat,
@@ -542,22 +545,21 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
                 fraction(rewards.depth[level]),
                 'rewards.depth.' + level + ' · 深度应在 0～1 之间'
             );
-        for (const group of ['supply', 'battle']) {
-            for (const rarity of ['common', 'rare', 'scarce']) {
-                const pair = rewards.grades[group][rarity];
-                check(
-                    Array.isArray(pair) &&
-                        pair.length === 2 &&
-                        pair.every((v) =>
-                            rarity === 'scarce' ? fraction(v) : Number.isFinite(v) && v >= 0
-                        ),
-                    'rewards.grades.' +
-                        group +
-                        '.' +
-                        rarity +
-                        (rarity === 'scarce' ? ' · 罕见概率应在 0～1 之间' : ' · 权重必须为非负数')
-                );
-            }
+        const { CARD_RARITIES, SUPPLY_RARITIES } = core('CardCatalog');
+        for (const rarity of CARD_RARITIES) {
+            const pair = rewards.grades.battle[rarity];
+            const probability = rarity === 'scarce';
+            check(
+                Array.isArray(pair) && pair.length === 2 &&
+                    pair.every((v) => probability ? fraction(v) : Number.isFinite(v) && v >= 0),
+                'rewards.grades.battle.' + rarity +
+                    (probability ? ' · 概率应在 0～1 之间' : ' · 权重必须为非负数')
+            );
+        }
+        for (const [key, label] of Object.entries({ low: '低危区', high: '高危区', core: '首领奖励' })) {
+            const total = SUPPLY_RARITIES.reduce((sum, grade) => sum + rewards.grades.supply[grade]?.[key], 0);
+            check(Math.abs(total - 100) < 1e-8,
+                `rewards.grades.supply.common.${key} · ${label}的四档物资概率之和必须为 100%`);
         }
         for (const room of ['chest', 'unknown']) {
             const [min, max] = rewards.fieldSupplies[room];

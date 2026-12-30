@@ -7,7 +7,7 @@ import type { UiState } from './UiState';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { DEFAULT_PROFESSION, isProfession } from '../../core/content/Professions';
 import { initialRecipeBrowse, recipeBrowse } from './RecipePanelModel';
-import { atGateCamp, campShelfPage, isCampPage, nextKeeperTopic, warehousePage } from './CampViewModel';
+import { atGateCamp, campShelfPage, isCampPage, nextKeeperTopic, stockEntry, warehousePage } from './CampViewModel';
 import { CAMP_SKILLS, RELIC_SLOT_COSTS, campRelic } from '../../core/content/GateCamp';
 import { phrases } from '../InterfaceText';
 import { battlePileEntries, isCardPile, PILE_PAGE_SIZE } from '../cards/BattlePileModel';
@@ -201,11 +201,12 @@ export class UiActionRouter {
             !this.ui.overlay &&
             (id === 'discover-confirm' || id === 'rewards-done')
         ) {
-            const kind = g.rewards.cards[this.ui.rewardSelection];
+            const position = this.ui.rewardSelection;
+            const kind = g.rewards.cards[position];
             if (id === 'discover-confirm' && !kind) return;
             this.ui.rewardSelection = -1;
             this.actions.act(
-                { type: 'discover', kind: id === 'discover-confirm' ? kind : null },
+                id === 'discover-confirm' ? { type: 'discover', kind, position } : { type: 'discover', kind: null },
                 'loot'
             );
             return;
@@ -474,7 +475,7 @@ export class UiActionRouter {
             else if (id === 'camp-stock-inspect')
                 this.ui.warehouseKind = kind;
             else if (id === 'camp-stock-sell' && this.ui.warehouseTab === 'supplies' && kind === this.ui.warehouseKind) {
-                this.actions.act({ type: 'redeem-supply', kind }, 'loot');
+                this.actions.act({ type: 'redeem-supply', ...stockEntry(kind) }, 'loot');
                 return;
             } else return;
         } else return;

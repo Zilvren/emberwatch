@@ -9,7 +9,7 @@
         const img=document.createElement('canvas');
         const runtime=scale===2;
         const layout=window.dividerLayout;
-        if(runtime && (!layout || layout.frames!==order.length*2+1)) throw Error('Missing native divider layout');
+        if(runtime && (!layout || layout.frames!==order.length*2+2)) throw Error('Missing native divider layout');
         img.width=runtime?1024:212*scale*3;
         img.height=runtime?1024:48*scale*4;
         const g=img.getContext('2d');
@@ -20,7 +20,8 @@
         g.scale(scale,scale);
         g.imageSmoothingEnabled=true;
         g.imageSmoothingQuality='high';
-        for(let i=0;i<=10;i++){
+        // 10 is the continuous supply line. 11 leaves the arch free for the warrior's relic.
+        for(let i=0;i<12;i++){
             const active=i>5 && i<10;
             g.save();
             if(runtime){

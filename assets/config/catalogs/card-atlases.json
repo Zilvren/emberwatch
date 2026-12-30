@@ -62,7 +62,7 @@
     "divider": {
         "resource": "art/hand-dividers",
         "columns": 2,
-        "frames": 11,
+        "frames": 12,
         "inset": 8,
         "width": 424,
         "height": 96,

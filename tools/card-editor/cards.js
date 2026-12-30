@@ -44,7 +44,7 @@ import {
 } from './forms.js';
 import {
     types,
-    grades,
+    gradesFor,
     face,
     shapes,
     picture,
@@ -188,11 +188,15 @@ function refreshFace(card) {
     if (!card) return;
     $('#main-face').innerHTML =
         `<button data-action="zoom" aria-label="放大卡面">${face(card, { ...ui.preview, main: true })}</button>`;
-    const preview = Object.keys(ui.preview).length;
+    const preview = Object.keys(ui.preview).some((k) => k !== 'foil');
     const model = modelFor(card);
     $('#stage-meta').innerHTML =
-        `<span class="grade ${ui.preview.rarity ?? card.rarity ?? 'common'}">${grades[ui.preview.rarity ?? card.rarity ?? 'common']}</span>
+        `<span class="grade ${ui.preview.rarity ?? card.rarity ?? 'common'}">${gradesFor(card.role)[ui.preview.rarity ?? card.rarity ?? 'common']}</span>
         <span>${esc(model.tag || model.plaqueLabel)}</span>
+        ${card.role === 'supply' ? `<div class="segmented" role="group" aria-label="物资版本">
+            <button data-action="supply-version" data-key="normal" aria-pressed="${!ui.preview.foil}">普通版</button>
+            <button data-action="supply-version" data-key="foil" aria-pressed="${!!ui.preview.foil}">闪卡</button>
+        </div>` : ''}
         ${canChooseCardSuit(card) ? '<span>' + esc(suitOptions[suitKey(card)]) + '</span>' : ''}
         ${preview ? btn('还原试配', 'reset-preview', 'reload') : ''}`;
     const cards = book().cards;
@@ -225,7 +229,7 @@ function showFitting(card) {
         '卡面试配',
         `<div class="detail-layout"><div>${face(card, ui.preview)}</div><div>
         ${note('仅在此处预览，不改变牌的类型、品级或费用。')}
-        ${sect('帘布颜色', choices('rarity', grades, ui.preview.rarity ?? card.rarity ?? 'common'))}
+        ${sect('帘布颜色', choices('rarity', gradesFor(card.role), ui.preview.rarity ?? card.rarity ?? 'common'))}
         ${sect('帘布造型', choices('type', Object.fromEntries(Object.keys(types).map((k) => [k, types[k] + ' · ' + shapes[k]])), ui.preview.type ?? model.frameType))}
         ${sect('条件反馈', choices('condition', { none: '无条件', unmet: '未触发', ready: '已就绪' }, ui.preview.condition ?? model.conditionState))}
         </div></div>`,
@@ -238,7 +242,7 @@ function showFitting(card) {
 function rarity(card) {
     if (!['supply', 'normal'].includes(card.role)) return '';
     return `<div class="field"><span>稀有度</span><div class="rarity-choices">${Object.entries(
-        grades
+        gradesFor(card.role)
     )
         .map(
             ([grade, label]) =>
@@ -755,7 +759,7 @@ export function editCard(key, value) {
 }
 function addCard(supply, source, kind = 'damage', settings = {}) {
     const id = uniqueId(
-        supply ? 'supply' : 'card',
+        supply ? 'stock' : 'card',
         [...book().cards, ...work.base.cards.cards].map((c) => c.id)
     );
     const data = source
@@ -769,18 +773,18 @@ function addCard(supply, source, kind = 'damage', settings = {}) {
         : {
               id,
               name: supply ? '新物资卡' : '新卡牌',
-              tag: supply ? '物资' : '攻击',
+              tag: supply ? '物资 · 生活物资' : '攻击',
               chapter: 'ashen-labyrinth',
               role: supply ? 'supply' : 'normal',
               cost: supply ? 0 : 1,
               weight: supply ? 1 : 0,
-              art: supply ? 'cash' : 'attack',
+              art: supply ? 'test' : 'attack',
               color: supply ? '#9aaf8c' : '#b97b58',
               text: '',
               effect: supply ? { type: 'none', amount: 0 } : { type: 'damage', amount: 3 },
               initialCount: 0,
               reward: false,
-              ...(supply ? { supplyValue: 1 } : {}),
+              ...(supply ? { supplyValue: 1, rarity: 'common' } : {}),
           };
     if (!source && !supply && kind !== 'damage') {
         if (kind === 'temporary') {
@@ -981,6 +985,10 @@ export async function cardAction(act, key, button) {
         $('#modal').close();
     } else if (act === 'details') return showDetails(card);
     else if (act === 'dress') return showFitting(card);
+    else if (act === 'supply-version' && card.role === 'supply') {
+        ui.preview.foil = key === 'foil';
+        return refreshFace(card);
+    }
     else if (act === 'fit') {
         ui.preview[button.dataset.fit] = key;
         refreshFace(card);
@@ -1006,7 +1014,7 @@ export async function cardAction(act, key, button) {
             ]
                 .map(
                     ([c, data, title]) =>
-                        `<div><h3>${title}</h3>${face(c, { data })}<p>${esc(modelFor(c, data).tooltips[0].body)}</p></div>`
+                        `<div><h3>${title}</h3>${face(c, { data, foil: ui.preview.foil })}<p>${esc(modelFor(c, data).tooltips[0].body)}</p></div>`
                 )
                 .join('')}</div>`,
             '',

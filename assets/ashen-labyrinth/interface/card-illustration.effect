@@ -17,6 +17,7 @@ CCEffect %{
         atlasCropX: { value: [0, 0, 1, 0] }
         atlasBounds: { value: [0, 0, 1, 1] }
         atlasStep: { value: [0.002, 0, 0, 0.002] }
+        fullBleed: { value: 0.0 }
 }%
 
 CCProgram card-art-vs %{
@@ -55,6 +56,7 @@ CCProgram card-art-fs %{
     vec4 atlasCropX;   // xy = atlas frame X-axis vector, z = horizontal cover keep ratio (<= 1.0), w = gentle rightward pan
     vec4 atlasBounds;  // xy = minUV (inset), zw = maxUV (inset) to prevent atlas tile bleed during blur
     vec4 atlasStep;    // xy = frame X-axis UV unit step, zw = frame Y-axis UV unit step
+    float fullBleed;
   };
 
   vec4 sampleClamped(vec2 uv) {
@@ -85,6 +87,16 @@ CCProgram card-art-fs %{
     // Crisp side & top edges cleanly nested inside the painted antique-bronze outer frame.
     float side = smoothstep(0.0, 0.010, min(artUV.x, 1.0 - artUV.x));
     float top = smoothstep(0.0, 0.010, 1.0 - artUV.y);
+
+    if (fullBleed > 0.0) {
+      vec2 local = (artUV-.5)*vec2(atlasCropX.z,fullBleed)+.5;
+      vec2 delta = local-artUV;
+      vec4 printColor = sampleClamped(atlasUV+atlasCropX.xy*delta.x+frameYVec*delta.y)*tint;
+      float shade = 1.0-smoothstep(.08,.43,artUV.y);
+      printColor.rgb = mix(printColor.rgb,vec3(.035,.027,.065),.87*shade);
+      printColor.a *= side*top*roundTop*smoothstep(0.,.01,artUV.y);
+      return printColor;
+    }
 
     // Soft progressive 9-tap Gaussian edge blur across the strip kissing M1 (47% fewer texture fetches, visually identical!)
     float blurAmt = smoothstep(0.28, 0.04, artUV.y);

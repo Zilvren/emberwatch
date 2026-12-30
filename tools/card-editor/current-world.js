@@ -33,7 +33,7 @@ import {
     orderControls,
     reorder,
 } from './forms.js';
-import { professionTabs, picture, suitPicture } from './faces.js';
+import { professionTabs, picture, suitPicture, warriorRelic } from './faces.js';
 import { cardCount, careerRewards, deckCount, extraStarts, sharedStarterEnabled, starterField, suitKey } from './card-ownership.js';
 import { availableTo, isSharedCard } from '/shared/professions.js';
 import { labels } from './four-suit.js';
@@ -227,8 +227,11 @@ export function journeyPage() {
         )}
             ${
                 warrior
-                    ? sect('固有遗物', grid(textField('遗物名', r + 'name', {max:9}), num('生命增量', r + 'amount', 1, 99)) +
-                          textField('完整效果', r + 'effect', {rows:3}))
+                    ? sect('固有遗物', `<div class="relic-source">${warriorRelic(work.data)}
+                          ${textField('遗物图标资源', 'starting-relic-art.arsenal_heart.resource')}</div>` +
+                          grid(textField('遗物名', r + 'name', {max:9}), num('生命增量', r + 'amount', 1, 99)) +
+                          textField('完整效果', r + 'effect', {rows:3}),
+                          link('遗物图标', 'config', 'starting-relic-art.arsenal_heart'))
                     : sect(
                           '固有遗物',
                           `<div class="stack">${textField('遗物名', r + 'name')}${textField('选人页摘要', p + 'relicSummary', { rows: 2 })}${textField('完整效果', r + 'effect', { rows: 3 })}</div>`,

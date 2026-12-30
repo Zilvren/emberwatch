@@ -24,7 +24,7 @@ import {
     modal,
 } from './forms.js';
 import { instrument, selectCard, current } from './cards.js';
-import { face, grades, picture, suitPicture, professionTabs } from './faces.js';
+import { face, grades, supplyGrades, picture, suitPicture, professionTabs } from './faces.js';
 import {
     ownerField,
     ownerName,
@@ -125,7 +125,7 @@ function visible() {
         (r) =>
             (ui.suitGroup === 'all' || belongs(r, ui.suitGroup)) &&
             (!ui.suitType || kindOf(r) === ui.suitType) &&
-            (!ui.suitGrade || (r.rarity ?? 'basic') === ui.suitGrade) &&
+            (!ui.suitGrade || (r.rarity ?? (r.role === 'supply' ? 'common' : 'basic')) === ui.suitGrade) &&
             (!ui.suitFilter || color(r) === ui.suitFilter) &&
             (ui.suitScope === 'all' ||
                 (ui.suitScope === 'dirty'
@@ -141,6 +141,7 @@ function visible() {
                 r.code,
                 r.id,
                 r.tag,
+                r.role === 'supply' ? supplyGrades[r.rarity ?? 'common'] : '',
                 r.summary,
                 r.text,
                 r.upText,
@@ -229,6 +230,7 @@ function filter(key, caption, items) {
 export function library() {
     const stock = ui.suitGroup === 'stock',
         warrior = ui.suitGroup === 'warrior';
+    const options = stock ? supplyGrades : ui.suitGroup === 'all' ? { ...ranks, red: supplyGrades.red } : ranks;
     return `<aside class="library"><div class="library-top"><div class="section-head"><h1>卡牌库 <small id="card-count">${visible().length}</small></h1>
         ${stock ? btn('新建物资', 'add-supply', 'plus') : btn('新建卡牌', 'add', 'plus')}
         ${item('close', '收起卡牌库', 'data-action="close-list"')}</div>
@@ -239,7 +241,7 @@ export function library() {
             )
             .join('')}</div>
         ${search('suitQuery', '搜索全部牌名、编号或效果', 'id="search"')}
-        <div class="suit-filters" ${warrior || stock ? 'style="grid-template-columns:1fr 1fr"' : ''}>${filter('suitType', '类型', typesForCatalog)}${warrior || stock ? '' : filter('suitFilter', '花色', suits)}${filter('suitGrade', '稀有度', ranks)}</div>
+        <div class="suit-filters" ${warrior || stock ? 'style="grid-template-columns:1fr 1fr"' : ''}>${filter('suitType', '类型', typesForCatalog)}${warrior || stock ? '' : filter('suitFilter', '花色', suits)}${filter('suitGrade', '稀有度', options)}</div>
         ${tabs(
             'suitScope',
             [

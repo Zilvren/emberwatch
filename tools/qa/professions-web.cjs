@@ -106,13 +106,16 @@ async function run() {
                 .getScene()
                 .getComponentsInChildren('CardPresentation')
                 .filter((c) => c.node.activeInHierarchy && c.cardId)
-                .map((c) => ({ kind: c.kind, die: !!c.suitMark }))
+                .map((c) => ({
+                    kind: c.kind, die: !!c.suitMark,
+                    heart: !!(c.conditionGemNode?.activeInHierarchy && c.conditionGemSprite?.spriteFrame)
+                }))
         );
     const checkCards = async (name, warrior) => {
         const views = await activeFaces();
         const starters = views.filter((v) => /^suit_b[12](_plus)?$/.test(v.kind));
         assert.ok(
-            starters.length && starters.every((c) => c.die === !warrior),
+            starters.length && starters.every((c) => c.die === !warrior && c.heart === warrior),
             name + ' ' + JSON.stringify(views)
         );
         await shot(name);
@@ -239,17 +242,24 @@ async function run() {
             assert.equal(!!battle.battle.suit, !warrior);
             const faces = await page.evaluate(() => {
                 const d = cc.director.getScene().getComponentInChildren('GameDirector');
+                const bar = cc.director.getScene().getComponentsInChildren(cc.Sprite).find(sprite =>
+                    sprite.node.activeInHierarchy && sprite.node.name === 'Icon' &&
+                    sprite.node.parent?.name === 'RelicSlot0' && sprite.node.parent.parent?.name === 'BattleRelicBar');
                 return {
                     relics: __survivalGame.startingRelics.map((r) => r.id),
+                    hud: !!bar?.spriteFrame,
                     hand: d.hand.entries().map((c) => ({
                         kind: c.kind,
                         die: c.hasDieDivider,
                         mark: !!c.suitMark,
                         frame: c.titleDividerSprite.spriteFrame.rect.width,
+                        heart: !!(c.conditionGemNode.activeInHierarchy && bar?.spriteFrame &&
+                            c.conditionGemSprite.spriteFrame === bar.spriteFrame),
                     })),
                 };
             });
             assert.deepEqual(faces.relics, warrior ? ['arsenal_heart'] : ['four_suit_die']);
+            assert.ok(faces.hud);
             assert.equal(faces.hand.length, battle.battle.hand.length);
             assert.ok(
                 faces.hand.every(
@@ -257,7 +267,7 @@ async function run() {
                         (warrior
                             ? isSharedCard({ id: c.kind }) || !c.kind.startsWith('suit_')
                             : c.kind.startsWith('suit_')) &&
-                        !!c.die === !warrior &&
+                        c.heart === warrior && !!c.die === !warrior &&
                         c.mark === !warrior
                 ),
                 JSON.stringify(faces.hand)
@@ -270,6 +280,12 @@ async function run() {
             }
             await click('draw-pile');
             await checkCards(job + '-draw-pile', warrior);
+            if (warrior) {
+                await page.setViewportSize({ width: 896, height: 414 });
+                await checkCards('warrior-draw-pile-896', true);
+                await page.setViewportSize({ width: 1440, height: 900 });
+                await page.waitForTimeout(400);
+            }
             await click('modal-close');
             await page.reload();
             await ready();

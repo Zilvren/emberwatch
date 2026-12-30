@@ -317,8 +317,8 @@ test('incense, bell and bounty apply to the correct rest or victory with the act
     }
 });
 test('a full run retains the chosen item on descent, then clears it on both return and defeat', () => {
-    // Both routes pick up an early relic on the path to the boss.
-    for (const [seed, success] of [[12, true], [25, false]]) {
+    // With independent supply and foil rolls, seed 21 loses after taking the scale shield.
+    for (const [seed, success] of [[12, true], [21, false]]) {
         let descended = false,
             chosen,
             final;

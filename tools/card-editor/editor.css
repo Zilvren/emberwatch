@@ -874,6 +874,9 @@ h2 {
 .grade.scarce {
     --grade: #efc478;
 }
+.grade.red {
+    --grade: #ff9f94;
+}
 .grade::before {
     display: inline-block;
     content: '';

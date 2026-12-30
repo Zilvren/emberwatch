@@ -35,12 +35,22 @@ export function campShelfPage<T>(items: readonly T[], page: number, size = CAMP_
 }
 export type WarehouseTab = 'supplies' | 'relics';
 
+// Only the shelf needs a composite key. Inventory and save data keep the original catalog id.
+export function stockEntry(key: string) {
+    return key.startsWith('foil:') ? { kind: key.slice(5), foil: true } : { kind: key };
+}
+
 export function warehousePage(game: GameReadModel, page: number, tab: WarehouseTab = 'supplies') {
     const stored = game.storedSupplies ?? {};
-    const kinds = tab === 'relics'
-        ? stockedCampRelics(game.storedRelics).map(item => item.id)
-        : Object.keys(stored).filter(kind => game.content.cards[kind]?.role === 'supply' && stored[kind] > 0);
-    return { ...campShelfPage(kinds, page), slots: Math.min(kinds.length, CAMP_SHELF_PAGE_SIZE) };
+    const counts: Record<string, number> = {};
+    if (tab === 'supplies') for (const kind of Object.keys(stored)) {
+        if (game.content.cards[kind]?.role !== 'supply') continue;
+        const foils = game.storedFoils?.[kind] ?? 0;
+        if (stored[kind] > foils) counts[kind] = stored[kind] - foils;
+        if (foils) counts['foil:' + kind] = foils;
+    }
+    const kinds = tab === 'relics' ? stockedCampRelics(game.storedRelics).map(item => item.id) : Object.keys(counts);
+    return { ...campShelfPage(kinds, page), counts, slots: Math.min(kinds.length, CAMP_SHELF_PAGE_SIZE) };
 }
 
 const KEEPER_LINES = camp.dialogue.map(row=>({line:renderText(row.line),next:renderText(row.next)}));

@@ -44,10 +44,10 @@ export type GameCommand =
     | { type: 'move-supply'; id: string; to: OwnedCard['zone'] }
     | { type: 'place-supply'; id: string; to: OwnedCard['zone']; slot: number }
     | { type: 'sort-supplies'; order: SupplySort }
-    | { type: 'redeem-supply'; kind: string }
+    | { type: 'redeem-supply'; kind: string; foil?: boolean }
     | { type: 'buy-camp-relic'; id: string }
     | { type: 'learn-camp-skill'; id: string }
-    | { type: 'discover'; kind: string | null }
+    | { type: 'discover'; kind: string | null; position?: number }
     | { type: 'resolve-combat-choice'; id: string | null }
     | { type: 'synthesize'; recipeId: string };
 
@@ -165,7 +165,7 @@ export class GameSession {
                 result = g.endTurn();
                 break;
             case 'discover':
-                result = g.discover(command.kind);
+                result = g.discover(command.kind, command.position);
                 break;
             case 'switch-room-reward':
                 result = g.switchRoomReward();
@@ -204,7 +204,7 @@ export class GameSession {
                 result = g.redeemAllSupplies();
                 break;
             case 'redeem-supply':
-                result = g.redeemSupply(command.kind);
+                result = g.redeemSupply(command.kind, command.foil);
                 break;
             case 'buy-camp-relic':
                 result = g.buyCampRelic(command.id);

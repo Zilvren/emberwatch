@@ -54,7 +54,7 @@ export class SelectableCard extends Component {
         neededForSynthesis = false,
         packedWeight?: number,
         suit?: SuitFaceContext,
-        instance?: Pick<CardViewOptions, 'boundMove' | 'temporary' | 'damage' | 'cost'>
+        instance?: Pick<CardViewOptions, 'boundMove' | 'temporary' | 'damage' | 'cost' | 'foil'> & { reduced?: boolean }
     ): void {
         this.card?.configure(
             kind,

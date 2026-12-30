@@ -40,6 +40,8 @@ export interface GameState {
     weaponHealth: number;
     cards: OwnedCard[];
     storedSupplies?: Record<string, number>;
+    /** Subset of storedSupplies. A zero count preserves a past foil acquisition. */
+    storedFoils?: Record<string, number>;
     route: Route | null;
     expeditionMap: ExpeditionMap | null;
     extractionMap?: ExtractionMapProgress | null;

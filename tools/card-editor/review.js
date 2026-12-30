@@ -1,8 +1,8 @@
 import { upgradeEncounters } from './encounter-data.mjs';
 import { upgradeWording } from './auto-links.mjs';
-import { work, ui, tables, request, changes, mutate, differences, copy } from './workshop.js';
+import { work, ui, tables, request, changes, mutate, differences, copy, upgradeSupplyRates } from './workshop.js';
 import { esc, icon, btn, note, modal, disabled } from './forms.js';
-import { grades } from './faces.js';
+import { grades, supplyGrades } from './faces.js';
 
 const fields = {
     cards: '卡牌',
@@ -103,6 +103,7 @@ const fields = {
     rooms: '节点房间',
     battleRooms: '战斗房间',
     grades: '稀有度',
+    foil: '出闪率',
     fieldSupplies: '搜刮物资点',
     fieldChoices: '搜刮候选数',
     depth: '深度',
@@ -129,6 +130,7 @@ const fields = {
     bagCapacity: '背包',
     safeBoxCapacity: '安全箱',
     ...grades,
+    red: supplyGrades.red,
 };
 function names() {
     const data = [work.base, work.data];
@@ -160,6 +162,8 @@ function label(path, lookup) {
                 .map((id) => lookup[id] ?? id)
                 .join(' + ');
         if (parts[i - 1] === 'grades') return fields[v] ?? v;
+        if (i > 1 && parts[0] === 'grades' && parts[1] === 'supply')
+            return supplyGrades[v] ?? { low: '低危区', high: '高危区', core: '首领奖励', foil: '出闪率' }[v] ?? v;
         if (i && /^\d+$/.test(v))
             return parts[0] === 'grades' ? (v === '0' ? '浅层' : '深层') : '#' + (Number(v) + 1);
         if (
@@ -219,7 +223,7 @@ export function diffView(base, data, keys, canRevert = true) {
                         /artKey|art$|generated|actorId|enemyId|companions|routes|battleRooms|rooms|fixedReward|requires|^late|^early|^elite|^boss|rarity/.test(
                             path
                         );
-                    const values = refs ? { ...lookup, ...grades } : {};
+                    const values = refs ? { ...lookup, ...supplyGrades, ...grades } : {};
                     const display = (v) =>
                         path.endsWith('loopStart') && typeof v === 'number'
                             ? '第 ' + (v + 1) + ' 步'
@@ -291,6 +295,7 @@ export async function inspectDraft(input, title) {
     }
     // Older drafts could move the card while aiming. Targeted faces now stay in their slots.
     if (input.motion?.cards) delete input.motion.cards.aimFollow;
+    const legacySupply = upgradeSupplyRates(input);
     // Old exports have no weapon cadence/charging controls. Preserve these for matching weapons.
     if (
         input.limits?.combat &&
@@ -372,6 +377,7 @@ export async function inspectDraft(input, title) {
     pending = { keys, data };
     modal(
         title,
+        (legacySupply ? note('物资每组权重不再适用，保留当前单张概率。') : '') +
         (previousEncounters?note('旧版怪物仅迁移可用的属性、行动及编组编辑。旧能力参数与描述不再适用，保留新版机制。请核对差异后载入。'):'')+
         note('对比当前草稿与将要载入的内容。载入后仍可撤销。') + (diff || note('内容与草稿一致。')),
         btn('取消', 'review') +

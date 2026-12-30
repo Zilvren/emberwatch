@@ -6,7 +6,7 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
 import { SelectableCard } from '../cards/SelectableCard';
 import { ButtonAction } from './ButtonAction';
-import type { warehousePage, WarehouseTab } from './CampViewModel';
+import { stockEntry, type warehousePage, type WarehouseTab } from './CampViewModel';
 import { place, placeDetail, placeLedges, placePager, roomLayout, shelfSlots } from './CampRoomLayout';
 import { phrases } from '../InterfaceText';
 const say = phrases('CampWarehouse');
@@ -33,8 +33,8 @@ export class CampWarehouse extends Component {
     private readonly cards: SelectableCard[] = [];
     private readonly relics: ButtonAction[] = [];
 
-    render(game: GameReadModel, page: ReturnType<typeof warehousePage>, selected: string, tab: WarehouseTab): void {
-        const stock = game.storedSupplies ?? {};
+    render(game: GameReadModel, page: ReturnType<typeof warehousePage>, selected: string, tab: WarehouseTab, reduced = false): void {
+        const stock = page.counts;
         const { current, pages, items: visible } = page;
         const showingRelics = tab === 'relics';
         const tabHeight = 58;
@@ -83,10 +83,11 @@ export class CampWarehouse extends Component {
             return;
         }
         if (selected) {
-            const definition = game.content.cards[selected];
+            const { kind, foil } = stockEntry(selected);
+            const definition = game.content.cards[kind];
             const price = definition.supplyValue ?? 1;
             const canSell = price <= MAX_SUPPLY_POINTS - game.supplies;
-            this.nameLabel.string = definition.name;
+            this.nameLabel.string = foil ? say('foil', definition.name) : definition.name;
             this.description.string = definition.text;
             this.value.string = say('cards', stock[selected]);
             this.sell.setText(canSell ? say('price', price) : say('full'));
@@ -112,7 +113,10 @@ export class CampWarehouse extends Component {
             card.node.active = !!entry;
             if (!entry) return;
             place(card.node, grid.x(slot), grid.y(slot));
-            card.show(entry, game, 'camp-stock-inspect', entry === selected, game.content.cards[entry].name + '　×' + stock[entry]);
+            const { kind, foil } = stockEntry(entry);
+            const name = game.content.cards[kind].name;
+            card.show(kind, game, 'camp-stock-inspect', entry === selected,
+                (foil ? say('foil', name) : name) + '　×' + stock[entry], true, '', false, undefined, undefined, { foil, reduced });
             const artwork = card.card?.artwork?.spriteFrame;
             if (entry === selected && artwork) {
                 const emblem = desk.getChildByName('Emblem')!;

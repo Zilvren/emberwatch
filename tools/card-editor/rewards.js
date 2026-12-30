@@ -1,5 +1,5 @@
 import { cardSearchValues } from './value-fields.js';
-import { extraRewards } from './distribution.js';
+import { extraRewards, parameter } from './distribution.js';
 import { ART_IDS } from '/shared/catalog.js';
 import { ui, work, mutate, put } from './workshop.js';
 import {
@@ -22,7 +22,7 @@ import {
     select,
     notice,
 } from './forms.js';
-import { grades, face, picture, artLabels, professionTabs } from './faces.js';
+import { gradesFor, supplyGrades, face, picture, artLabels, professionTabs } from './faces.js';
 import { membership, included } from './cards.js';
 import { careerStock } from './card-ownership.js';
 
@@ -36,7 +36,7 @@ function shown() {
     return eligible().filter(
         (c) =>
             (ui.rewardFilter === 'all' || active(c) === (ui.rewardFilter === 'included')) &&
-            [c.name, c.id, resolved(c).tag, grades[c.rarity ?? 'common']].some((s) =>
+            [c.name, c.id, resolved(c).tag, gradesFor(c.role)[c.rarity ?? 'common']].some((s) =>
                 s.toLowerCase().includes(q)
             )
     );
@@ -66,33 +66,51 @@ function gridCards() {
               .join('')
         : empty('当前筛选没有卡牌', btn('清除筛选', 'clear-reward'));
 }
+const regions = { low: '低危区', high: '高危区', core: '首领奖励' };
+const supplyKeys = Object.keys(supplyGrades);
+const percent = (value) => Number.isFinite(value) ? Number(value.toFixed(4)) + '%' : '—';
+function supplyTotals() {
+    const rates = work.data.rewards.grades.supply;
+    return `<span>合计</span>${Object.keys(regions).map(key => {
+        const sum = supplyKeys.reduce((n, grade) => n + rates[grade][key], 0);
+        return `<b class="${Math.abs(sum - 100) < 1e-8 ? 'valid' : 'invalid'}">${percent(sum)}</b>`;
+    }).join('')}<span>独立判定</span>`;
+}
+function supplyFields() {
+    const columns = { ...regions, foil: '出闪率' };
+    return sect('物资卡 · 单张概率（%）', `<div class="matrix-rows supply-rates">
+        <div><span>品质</span>${Object.values(columns).map(name => `<span>${name}</span>`).join('')}</div>
+        ${Object.entries(supplyGrades).map(([grade, label]) => `<div>
+            <b class="grade ${grade}">${label}</b>
+            ${Object.keys(columns).map(key => parameter(`rewards.grades.supply.${grade}.${key}`, { plain: true })).join('')}
+        </div>`).join('')}
+        <div id="supply-totals" aria-live="polite">${supplyTotals()}</div>
+        </div>` + note('每张独立抽取，区域列合计须为 100%。出闪率是抽中该品质后成为闪卡的概率。'));
+}
 function ruleFields() {
     const prefix = 'rewards.';
     const tier = (key, title) =>
         sect(
             title,
             `<div class="matrix-rows">
-        <div><span>稀有度</span><span>浅层</span><span>深层</span></div>${[
-            'common',
-            'rare',
-            'scarce',
-        ]
-            .map((grade) => {
+        <div><span>稀有度</span><span>浅层</span><span>深层</span></div>${Object.entries(gradesFor(key))
+            .map(([grade, label]) => {
                 const fraction = grade === 'scarce';
                 const p =
                     fraction && key === 'battle' && ui.profession === 'magician'
                         ? 'suit-expedition.rareOffer.'
                         : prefix + 'grades.' + key + '.' + grade + '.';
-                return `<div><b class="grade ${grade}">${grades[grade]}${fraction ? '概率' : '权重'}</b>
-                ${[0, 1].map((i) => num(title + ' · ' + grades[grade] + (i ? '深层' : '浅层'), p + i, 0, fraction ? 1 : 100000, { plain: true, step: fraction ? 0.001 : 0.01 })).join('')}</div>`;
+                return `<div><b class="grade ${grade}">${label}${fraction ? '概率' : '权重'}</b>
+                ${[0, 1].map((i) => num(title + ' · ' + label + (i ? '深层' : '浅层'), p + i, 0, fraction ? 1 : 100000, { plain: true, step: fraction ? 0.001 : 0.01 })).join('')}</div>`;
             })
             .join('')}</div>`
         );
     const item = prefix + 'spareParts.';
-    return `<div class="section-head">${professionTabs()}${note('罕见战斗卡概率按职业配置。物资、区域深度和其他权重共用。')}</div><div class="rule-layout">
+    return `<div class="section-head">${professionTabs()}${note('物资概率两职业共用。罕见战斗卡概率按职业配置。')}</div><div class="rule-layout">
         <div class="sheet">
+            ${supplyFields()}
             ${sect(
-                '区域深度',
+                '战斗卡 · 区域深度',
                 `<div class="fields third">${[
                     ['low', '低风险'],
                     ['high', '高风险'],
@@ -101,8 +119,8 @@ function ruleFields() {
                     .map(([k, t]) => num(t, prefix + 'depth.' + k, 0, 1, { step: 0.01 }))
                     .join('')}</div>` + note('0 取浅层配置，1 取深层配置。中间值按比例插值。')
             )}
-            ${tier('battle', '战斗卡')}${tier('supply', '物资卡')}
-            ${note('普通、稀有使用相对权重。罕见按每组单独判定，0.05 代表 5%。')}
+            ${tier('battle', '战斗卡')}
+            ${note('战斗卡：普通、稀有按相对权重抽取。罕见按每组概率判定，0.05 代表 5%。')}
         </div>
         <div class="stack">
             <div class="sheet" id="probability">${charts()}</div>${extraRewards()}
@@ -158,39 +176,37 @@ function ruleFields() {
 }
 function charts() {
     const { grades, depth } = work.data.rewards;
+    const supply = grades.supply;
+    const present = new Set(eligible().filter(active).map(c => c.rarity ?? 'common'));
+    const rows = Object.entries(regions).map(([region, title]) => {
+        const rates = supplyKeys.map(key => present.has(key) ? supply[key][region] : 0);
+        const total = rates.reduce((a, b) => a + b, 0);
+        const valid = supplyKeys.every(k => [supply[k][region], supply[k].foil].every(v => Number.isFinite(v) && v >= 0 && v <= 100)) &&
+            Math.abs(supplyKeys.reduce((n, k) => n + supply[k][region], 0) - 100) < 1e-8;
+        if (!valid || !total) return `<div class="prob-line"><span>${title}</span><span>${valid ? '无可抽物资' : '检查概率'}</span></div>`;
+        const foil = rates.reduce((sum, rate, i) => sum + rate * supply[supplyKeys[i]].foil, 0) / total;
+        const redFoil = present.has('red') ? supply.red[region] * supply.red.foil / total : 0;
+        const bars = rates.map((v, i) => `<i class="${supplyKeys[i]}" style="width:${v * 100 / total}%"></i>`).join('');
+        return `<div class="prob-line"><span>${title}</span><div class="bar">${bars}</div>
+            <span>闪 ${percent(foil)}</span><span>红闪 ${percent(redFoil)}</span></div>`;
+    }).join('');
+    const battle = Object.entries({ low: '低危区', high: '高危区', core: '首领' }).map(([region, title]) => {
+        const magician = ui.profession === 'magician';
+        const weight = grade => {
+            if (grade === 'scarce' && magician && region === 'core') return work.data['suit-expedition'].bossRareChance;
+            const [a, b] = grade === 'scarce' && magician ? work.data['suit-expedition'].rareOffer : grades.battle[grade];
+            return a + (b - a) * depth[region];
+        };
+        const sum = weight('common') + weight('rare');
+        const rare = sum ? Math.min(100, Math.max(0, weight('rare') / sum * 100)) : 0;
+        return `<div class="prob-line"><span>${title}</span><div class="bar"><i style="width:${sum ? 100 - rare : 0}%"></i><i style="width:${rare}%"></i></div>
+            <span>稀有 ${sum ? rare.toFixed(1) + '%' : '—'}</span><span>罕见 ${(weight('scarce') * 100).toFixed(1)}%</span></div>`;
+    }).join('');
     return sect(
         '稀有度分布',
-        `<div class="chart-stack">${Object.entries({ battle: '战斗卡', supply: '物资卡' })
-            .map(
-                ([key, name]) =>
-                    `<h4>${name}</h4>${Object.entries({
-                        low: '低风险',
-                        high: '高风险',
-                        core: '核心区',
-                    })
-                        .map(([region, title]) => {
-                            const weight = (grade) => {
-                                const [a, b] =
-                                    key === 'battle' &&
-                                    grade === 'scarce' &&
-                                    ui.profession === 'magician'
-                                        ? work.data['suit-expedition'].rareOffer
-                                        : grades[key][grade];
-                                return a + (b - a) * depth[region];
-                            };
-                            const sum = weight('common') + weight('rare'),
-                                rare = sum
-                                    ? Math.min(100, Math.max(0, (weight('rare') / sum) * 100))
-                                    : 0;
-                            return `<div class="prob-line"><span>${title}</span><div class="bar"><i style="width:${sum ? 100 - rare : 0}%"></i><i style="width:${rare}%"></i></div>
-                <span>稀有 ${sum ? rare.toFixed(1) + '%' : '—'}</span><span>罕见 ${(100 * weight('scarce')).toFixed(1)}%</span></div>`;
-                        })
-                        .join('')}`
-            )
-            .join('')}</div>` +
-            note(
-                '灰蓝条展示普通和稀有都可选时的相对比例，右侧显示罕见卡单独判定的概率。没有候选牌时按实际牌池处理。'
-            )
+        `<div class="chart-stack"><h4>物资卡 · 每张</h4>${rows}
+        <h4>战斗卡 · 每组</h4>${battle}</div>` +
+            note('物资按当前职业可用的品质计算，红闪已计入闪卡。战斗卡色条表示普通与稀有的相对比例。')
     );
 }
 export function rewardsPage() {
@@ -216,6 +232,7 @@ export function rewardsPage() {
 }
 export function refreshRewards(input) {
     if (ui.pool === 'rules') {
+        $('#supply-totals').innerHTML = supplyTotals();
         $('#probability').innerHTML = charts();
         return;
     }

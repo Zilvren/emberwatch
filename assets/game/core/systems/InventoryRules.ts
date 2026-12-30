@@ -92,11 +92,12 @@ export class InventoryRules {
                 generatedCards(effect).some(id => this.content.cards[id].effect.type === 'damage'));
         });
     }
-    acceptReward(kind: CardKind): { ok: false; message: string } | { ok: true; zone: OwnedCard['zone'] } {
+    acceptReward(kind: CardKind, foil = false): { ok: false; message: string } | { ok: true; zone: OwnedCard['zone'] } {
         const reason = this.rewardCardBlocked(kind);
         if (reason) return { ok: false, message: reason };
         const zone = this.rewardZone(kind);
-        this.addDiscovery(kind, zone);
+        const card = this.addDiscovery(kind, zone);
+        if (foil && this.content.cards[kind].role === 'supply') card.foil = true;
         return { ok: true, zone };
     }
     private fits(zone: OwnedCard['zone'], weight: number): boolean {

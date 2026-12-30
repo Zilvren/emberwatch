@@ -1,5 +1,5 @@
 import { resources, SpriteFrame } from 'cc';
-import { suitCard, type CardSuit } from '../../core/content/SuitCards';
+import { suitCard } from '../../core/content/SuitCards';
 import { sliceAtlasFrame } from './CardFaceAssets';
 import { dividerFrame, suitDividerIndex } from './SuitFace';
 import atlas from '../../../config/catalogs/card-atlases.json';
@@ -66,8 +66,7 @@ export function suitIllustration(kind: string): SpriteFrame | null {
     return card ? (paintings.get(card.code) ?? null) : null;
 }
 
-// A / R3. Five dark faces, five illuminated faces and one uninterrupted
-// supply divider. The atlas is baked from the indented die mesh, not a label.
+// Five dark and five lit dice, a continuous supply line and the warrior's bare arch.
 const dividers: SpriteFrame[] = [];
 let loadingDividers: Promise<void> | undefined;
 export function prepareSuitDividers(): Promise<void> {
@@ -75,7 +74,7 @@ export function prepareSuitDividers(): Promise<void> {
     loadingDividers = new Promise<void>((resolve, reject) => {
         resources.load(divider.resource + '/spriteFrame', SpriteFrame, (error, sheet) => {
             if (error || !sheet) {
-                reject(error ?? new Error('缺少四面骰分隔纹'));
+                reject(error ?? new Error('缺少卡面分隔纹'));
                 return;
             }
             sheet.addRef();
@@ -91,6 +90,6 @@ export function prepareSuitDividers(): Promise<void> {
     return loadingDividers;
 }
 
-export function suitDivider(current: CardSuit | undefined, ready: boolean): SpriteFrame | null {
-    return dividers[suitDividerIndex(current,ready)] ?? null;
+export function suitDivider(...args: Parameters<typeof suitDividerIndex>): SpriteFrame | null {
+    return dividers[suitDividerIndex(...args)] ?? null;
 }

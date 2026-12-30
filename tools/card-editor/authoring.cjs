@@ -231,6 +231,14 @@ group('rewards.supplyChoices', {
     field: ['搜刮物资候选数', 0, 3],
     battle: ['战后物资候选数', 0, 3],
 });
+for (const [grade, name] of Object.entries({ common: '白色', rare: '蓝色', scarce: '金色', red: '红色' })) {
+    group('rewards.grades.supply.' + grade, {
+        low: ['低危区' + name + '物资概率', 0, 100, 0.01, '%'],
+        high: ['高危区' + name + '物资概率', 0, 100, 0.01, '%'],
+        core: ['首领奖励' + name + '物资概率', 0, 100, 0.01, '%'],
+        foil: [name + '物资出闪率', 0, 100, 0.01, '%'],
+    });
+}
 group('rewards', { battleMinimum: ['战斗卡候选保底', 0, 3] });
 group('camp', { shelfSize: ['仓库每页件数', 1, 6] });
 
@@ -366,7 +374,7 @@ const layoutFields = {
 };
 group('theme.layout', layoutFields);
 const { weightWidth, ...warriorLayoutFields } = layoutFields;
-group('theme.warriorLayout', warriorLayoutFields);
+group('theme.warriorLayout', { ...warriorLayoutFields, gemSize: ['百兵之心尺寸', 24, 60] });
 const curtainLabels = { attack: '攻击', skill: '防御／技能', weapon: '武器／能力', supply: '物资' };
 for (const [type, label] of Object.entries(curtainLabels)) {
     group('theme.curtains.' + type, {

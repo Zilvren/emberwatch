@@ -180,8 +180,15 @@ async function run() {
             assert.equal(await loc('#main-face .face-text').innerText(), effect);
             assert.equal(await loc('#main-face [data-template="standard"]').count(), 1);
             assert.equal(await loc('#main-face .die-divider').count(), 0);
+            const emblem = loc('#main-face .warrior-relic');
+            await emblem.evaluate(img => img.decode());
+            const box = await emblem.boundingBox();
+            const title = await loc('#main-face .face-title').boundingBox();
+            assert.ok(box.width > 0 && box.y + box.height <= title.y, code + ' relic clears the title');
+            if (code === 'B1') await shot('warrior-strike');
             await action('suit-compare');
             assert.equal(await loc('#modal [data-template="standard"]').count(), 2);
+            assert.equal(await loc('#modal .warrior-relic').count(), 2);
             await page.keyboard.press('Escape');
         }
         await action('suit-group', 'temporary');

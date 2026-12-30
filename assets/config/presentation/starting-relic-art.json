@@ -5,5 +5,8 @@
         "columns": 2,
         "tileSize": 256,
         "inset": 4
+    },
+    "arsenal_heart": {
+        "resource": "art/百兵之心"
     }
 }

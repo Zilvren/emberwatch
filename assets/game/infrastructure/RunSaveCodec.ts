@@ -12,6 +12,14 @@ import { GAME_STATE_VERSION, V6_VISIT_WINDOW, type GameState } from '../core/sta
 import { newWarriorBattle } from '../core/state/WarriorState';
 import { validateGameState } from '../core/state/SaveValidation';
 const say = phrases('RunSaveCodec');
+// Each replacement shipped with the same weight and sale value as its predecessor.
+const retiredSupplies = new Map([
+    ['salvage_rope', 'supply_cliff_rope'],
+    ['sealed_battery', 'supply_wind_lamp'],
+    ['ration_voucher', 'supply_north_pearl'],
+    ['supply_1', 'supply_moon_signet'],
+]);
+
 function previousSuitCamp(state: GameState): boolean {
     return (
         state?.scenarioId === 'ashen-labyrinth' &&
@@ -217,20 +225,48 @@ export class RunSaveCodec {
         this.fistRendered = JSON.stringify(rendered.filter((card) => !!card.fist));
     }
 
+    private currentKind(id: string): string {
+        if (this.content.cards[id]) return id;
+        const replacement = retiredSupplies.get(id);
+        return replacement && this.content.cards[replacement]?.role === 'supply' ? replacement : id;
+    }
+
+    private migrateSupplies(state: GameState): void {
+        for (const card of state.cards) card.kind = this.currentKind(card.kind);
+        for (const offer of [state.rewards, state.expeditionMap?.deferredRewards]) {
+            if (!offer) continue;
+            offer.cards = offer.cards.map(id => this.currentKind(id));
+            if (offer.nextCards) offer.nextCards = offer.nextCards.map(id => this.currentKind(id));
+        }
+        for (const stored of [state.storedSupplies, state.storedFoils]) {
+            if (!stored) continue;
+            for (const id of Object.keys(stored)) {
+                const target = this.currentKind(id);
+                if (id === target) continue;
+                const minimum = stored === state.storedFoils ? 0 : 1;
+                if (!Number.isSafeInteger(stored[id]) || stored[id] < minimum) throw new Error('stored supply count');
+                stored[target] = (stored[target] ?? 0) + stored[id];
+                delete stored[id];
+            }
+        }
+    }
+
     private fingerprints(state: GameState) {
+        // Check the original IDs, including retired items, before migrating the decoded payload.
         const carried = new Map(
             state.cards.map((card) => [
                 card.kind,
-                card.packedWeight ?? this.content.cards[card.kind]?.weight,
+                card.packedWeight ?? this.content.cards[this.currentKind(card.kind)]?.weight,
             ])
         );
         const referenced = new Set([
             ...carried.keys(),
             ...Object.keys(state.storedSupplies ?? {}),
+            ...Object.keys(state.storedFoils ?? {}),
             ...(state.rewards?.cards ?? []),
         ]);
         const supplies = [...referenced]
-            .filter((id) => this.content.cards[id]?.role === 'supply')
+            .filter((id) => this.content.cards[this.currentKind(id)]?.role === 'supply')
             .sort()
             .map((id) => (carried.has(id) ? [id, carried.get(id)] : [id]));
         if (
@@ -392,6 +428,7 @@ export class RunSaveCodec {
             compatible = true;
         }
         if (!compatible) throw new IncompatibleSave(say('changed'));
+        this.migrateSupplies(state);
         if (body.earlierVisits !== undefined) restoreEarlierVisits(state, body.earlierVisits);
         if (retiredCamp) state = migrateSettledCamp(state);
         if (migrateSuitCamp) {

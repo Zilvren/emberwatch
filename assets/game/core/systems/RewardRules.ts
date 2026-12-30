@@ -2,7 +2,8 @@ import { SUIT_BALANCE } from '../content/SuitExpedition';
 import { suitCard } from '../content/SuitCards';
 import rewardTable from '../../../config/gameplay/rewards.json';
 import { CardSet } from '../content/ContentRegistry';
-import { LABYRINTH_SPARE_PARTS, type CardRarity } from '../content/CardCatalog';
+import { LABYRINTH_SPARE_PARTS, SUPPLY_RARITIES, type CardRarity } from '../content/CardCatalog';
+import type { SectorDanger } from '../content/ExtractionMap';
 import { fistFinisherTier } from '../content/FistCards';
 import { ActionResult, CardKind, Rewards, type OwnedCard } from '../RulesTypes';
 import type { Feedback, RewardState } from './RuleContext';
@@ -16,8 +17,9 @@ const LABYRINTH_REWARDS = rewardTable.grades;
 export interface RewardPorts {
     usesSuits?(): boolean;
     depth(source: string): number;
+    supplyRegion?(source: string): SectorDanger;
     bossRoom?(source: string): boolean;
-    take(kind: CardKind): { ok: false; message: string } | { ok: true; zone: OwnedCard['zone'] };
+    take(kind: CardKind, foil: boolean): { ok: false; message: string } | { ok: true; zone: OwnedCard['zone'] };
     park(rewards: Rewards): boolean;
     finish(source: string): void;
 }
@@ -32,12 +34,12 @@ export class RewardRules {
     ) {}
     collectFieldSupplies(source: string, amount: number, discoveries = 0): void {
         this.state.supplies += amount;
-        const supplyCards = this.drawStock(source, rewardTable.supplyChoices.field);
+        const stock = this.drawStock(source, rewardTable.supplyChoices.field);
         const battleCards = discoveries
             ? this.fieldDiscoveries(source, discoveries)
             : [];
         this.offerFieldCards(source, amount, {
-            cards: supplyCards,
+            ...stock,
             ...(battleCards.length ? { nextCards: battleCards } : {}),
         });
     }
@@ -46,20 +48,36 @@ export class RewardRules {
         const slots = Math.max(rewardTable.battleMinimum, count);
         const offer = slots ? this.battleOffer(source, pool, slots, unlockedHere) : { cards: [] };
         this.state.supplies += amount;
-        const supplyCards = this.drawStock(source, rewardTable.supplyChoices.battle);
+        const stock = this.drawStock(source, rewardTable.supplyChoices.battle);
         this.offerFieldCards(source, amount, {
             ...offer,
-            nextCards: supplyCards,
+            nextCards: stock.cards,
+            supplyFoils: stock.supplyFoils,
         });
     }
-    private drawStock(source: string, choices: number): CardKind[] {
-        if (!choices) return [];
-        const stock = this.labyrinthOffer(source, this.content.supplyPool, choices, 'supply');
-        return stock.length || !rewardTable.stockFallback ? stock : [LABYRINTH_SPARE_PARTS];
+    private drawStock(source: string, choices: number): Pick<Rewards, 'cards' | 'supplyFoils'> {
+        const cards: CardKind[] = [], supplyFoils: boolean[] = [];
+        if (!choices) return { cards };
+        const region = this.ports.supplyRegion?.(source) ?? 'low';
+        const rates = LABYRINTH_REWARDS.supply;
+        const bands: Record<CardRarity, CardKind[]> = { common: [], rare: [], scarce: [], red: [] };
+        for (const id of this.content.supplyPool) bands[this.content.cards[id].rarity ?? 'common'].push(id);
+        const available = SUPPLY_RARITIES.filter(grade => bands[grade].length);
+        // Sampling with replacement: no slot reserves or consumes another slot's rarity or finish.
+        for (let i = 0; i < choices; i++) {
+            const [grade] = this.random.weightedSample(available, g => rates[g][region], 1);
+            if (!grade) break;
+            const [kind] = this.random.weightedSample(bands[grade], id => this.content.rewardWeights[id] ?? 1, 1);
+            if (!kind) break;
+            cards.push(kind);
+            supplyFoils.push(this.random.next() * 100 < rates[grade].foil);
+        }
+        if (!cards.length && rewardTable.stockFallback) cards.push(LABYRINTH_SPARE_PARTS);
+        return supplyFoils.some(Boolean) ? { cards, supplyFoils } : { cards };
     }
     private fieldDiscoveries(source: string, count: number): CardKind[] {
         const pool = (this.state.discoveryPool ?? []).filter((kind) => !this.content.cards[kind].fist);
-        return this.labyrinthOffer(source, pool, count, 'battle');
+        return this.labyrinthOffer(source, pool, count);
     }
     private battleOffer(
         source: string,
@@ -75,7 +93,7 @@ export class RewardRules {
         const available = [...new Set([...pool, ...(this.state.fistUnlocks ?? [])])]
             .filter((kind) => !rewardTable.guaranteeFinisher || unlockedHere.indexOf(kind) < 0);
         const slots = Math.max(0, count - Number(!!guaranteedFinisher));
-        const cards = this.labyrinthOffer(source, available, slots, 'battle', guaranteedFinisher);
+        const cards = this.labyrinthOffer(source, available, slots, guaranteedFinisher);
         if (guaranteedFinisher) cards.unshift(guaranteedFinisher);
         return { cards, ...(guaranteedFinisher ? { guaranteedFinisher } : {}) };
     }
@@ -83,31 +101,31 @@ export class RewardRules {
         source: string,
         pool: readonly CardKind[],
         count: number,
-        type: keyof typeof LABYRINTH_REWARDS,
         guaranteed?: CardKind
     ): CardKind[] {
         if (!count || !pool.length) return [];
         const random = this.random;
         const depth = this.ports.depth(source);
-        const table = LABYRINTH_REWARDS[type];
-        const weight = (grade: CardRarity) => {
-            const suited = grade === 'scarce' && type === 'battle' &&
+        const weight = (grade: keyof typeof LABYRINTH_REWARDS.battle) => {
+            const suited = grade === 'scarce' &&
                 (this.ports.usesSuits?.() ?? !!suitCard(pool[0]));
             if (suited && this.ports.bossRoom?.(source)) return SUIT_BALANCE.bossRareChance;
-            const [early, late] = suited ? SUIT_BALANCE.rareOffer : table[grade];
+            const [early, late] = suited ? SUIT_BALANCE.rareOffer : LABYRINTH_REWARDS.battle[grade];
             return early + (late - early) * depth;
         };
-        const bands: Record<CardRarity, CardKind[]> = { common: [], rare: [], scarce: [] };
+        const bands: Record<CardRarity, CardKind[]> = { common: [], rare: [], scarce: [], red: [] };
         for (const kind of pool) bands[this.content.cards[kind].rarity ?? 'common'].push(kind);
         const boosts = this.state.synthesisRewardBoosts ?? {};
         const cardWeight = (kind: CardKind) => (this.content.rewardWeights[kind] ?? 1) * (boosts[kind] ?? 1);
-        // Decide once whether this offer contains scarce (top tier), then draw within the available grades.
-        const onlyScarce = !guaranteed && STANDARD_GRADES.every(grade => !bands[grade].length);
-        const scarce = bands.scarce.length && (!guaranteed || this.content.cards[guaranteed].rarity !== 'scarce') &&
-            (random.next() < weight('scarce') || onlyScarce)
-            ? random.weightedSample(bands.scarce, cardWeight, 1)[0] : undefined;
+        const canGold = bands.scarce.length && (!guaranteed || this.content.cards[guaranteed].rarity !== 'scarce');
+        let special: CardKind | undefined;
+        if (canGold) {
+            const onlySpecial = !guaranteed && STANDARD_GRADES.every(grade => !bands[grade].length);
+            if (random.next() < weight('scarce') || onlySpecial)
+                special = random.weightedSample(bands.scarce, cardWeight, 1)[0];
+        }
         const cards: CardKind[] = [];
-        while (cards.length < count - Number(!!scarce)) {
+        while (cards.length < count - Number(!!special)) {
             const [grade] = random.weightedSample(STANDARD_GRADES, grade => bands[grade].length ? weight(grade) : 0, 1);
             if (!grade) break;
             const band = bands[grade];
@@ -115,11 +133,11 @@ export class RewardRules {
             band.splice(band.indexOf(kind), 1);
             cards.push(kind);
         }
-        if (scarce) cards.splice(random.int(0, cards.length), 0, scarce);
+        if (special) cards.splice(random.int(0, cards.length), 0, special);
         return cards;
     }
     private offerFieldCards(
-        source: string, amount: number, offer: Pick<Rewards, 'cards' | 'guaranteedFinisher' | 'nextCards' | 'priorOffers'>
+        source: string, amount: number, offer: Pick<Rewards, 'cards' | 'guaranteedFinisher' | 'nextCards' | 'priorOffers' | 'supplyFoils'>
     ): void {
         const cards = offer.cards.length ? offer.cards : offer.nextCards ?? [];
         const nextCards = offer.cards.length && offer.nextCards?.length ? offer.nextCards : undefined;
@@ -128,21 +146,24 @@ export class RewardRules {
                 source, supplies: amount, cards,
                 ...(offer.guaranteedFinisher ? { guaranteedFinisher: offer.guaranteedFinisher } : {}),
                 ...(nextCards ? { nextCards } : {}),
+                ...(offer.supplyFoils ? { supplyFoils: offer.supplyFoils } : {}),
                 ...(offer.priorOffers?.length ? { priorOffers: offer.priorOffers } : {}),
                 supplyTaken: true, cardTaken: false, discovery: true,
             };
             this.state.phase = 'rewards';
         } else this.ports.finish(source);
     }
-    discover(kind: string | null): ActionResult {
+    discover(kind: string | null, position?: number): ActionResult {
         const reward = this.state.rewards;
+        const index = position ?? (reward && kind !== null ? reward.cards.indexOf(kind) : -1);
         if (this.state.phase !== 'rewards' || !reward?.discovery ||
-            (kind !== null && reward.cards.indexOf(kind) < 0))
+            (kind !== null && (typeof kind !== 'string' || !Number.isInteger(index) || reward.cards[index] !== kind)))
             return this.feedback.result(false, say('expired'));
         const currentIsBattleReward = reward.cards.some((id) => this.content.cards[id].role !== 'supply');
         if (kind === null && reward.nextCards?.length && currentIsBattleReward) {
             this.offerFieldCards(reward.source, reward.supplies, {
                 cards: reward.nextCards,
+                supplyFoils: reward.supplyFoils,
                 guaranteedFinisher: reward.nextCards[0] === reward.guaranteedFinisher ? reward.guaranteedFinisher : undefined,
             });
             return this.feedback.result(true, say('skippedFight'));
@@ -155,16 +176,18 @@ export class RewardRules {
         let message = say('skipped');
         if (kind !== null) {
             const card = this.content.cards[kind];
-            const taken = this.ports.take(kind);
+            const foil = !currentIsBattleReward && !!reward.supplyFoils?.[index];
+            const taken = this.ports.take(kind, foil);
             if (taken.ok === false) return this.feedback.result(false, taken.message);
             const { zone } = taken;
-            message = card.role !== 'supply' ? say('learned', card.name) :
-                zone === 'base' ? say('bag', card.name) :
-                    say('safe', card.name);
+            const name = foil ? say('foil', card.name) : card.name;
+            message = card.role !== 'supply' ? say('learned', name) :
+                zone === 'base' ? say('bag', name) : say('safe', name);
         }
         if (reward.nextCards?.length) {
             this.offerFieldCards(reward.source, reward.supplies, {
                 cards: reward.nextCards,
+                supplyFoils: currentIsBattleReward ? reward.supplyFoils : undefined,
                 priorOffers: reward.priorOffers?.filter(id => reward.nextCards!.indexOf(id) >= 0),
                 guaranteedFinisher: reward.nextCards[0] === reward.guaranteedFinisher ? reward.guaranteedFinisher : undefined,
             });

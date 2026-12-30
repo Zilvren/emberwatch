@@ -69,8 +69,13 @@ export function suitMarkLayout(mark: SuitMark, room = 224) {
 
 export const suitNames = { '♠': '黑桃', '♦': '方片', '♣': '梅花', '♥': '红桃' };
 /** One atlas order for native hands and the workshop. Null is the engraved question mark. */
-export function suitDividerIndex(current: CardSuit | undefined, ready: boolean): number {
-    if (current === undefined) return 10;
+export function suitDividerIndex(
+    current: CardSuit | undefined,
+    ready: boolean,
+    template?: ReturnType<typeof cardTemplate>
+): number {
+    if (template === 'standard') return 11;
+    if (template === 'supply' || current === undefined) return 10;
     const face = current === null ? 0 : '♠♦♣♥'.indexOf(current) + 1;
     return face + (ready ? 5 : 0);
 }
@@ -82,8 +87,10 @@ export function dividerFrame(spec: {
         spec.inset + Math.floor(index / spec.columns) * spec.strideY, spec.width, spec.height];
 }
 
-export function dividerLayout(dividerY: number) {
-    return { centerY: dividerY - 71.5, height: 48 };
+export function dividerLayout(dividerY: number, gemSize = 44) {
+    const centerY = dividerY - 71.5;
+    // Keep the bronze point above the title when the workshop resizes the relic.
+    return { centerY, height: 48, relicY: centerY + 20 - 0.45 * gemSize };
 }
 const suitText = (suit: CardSuit) => suit === null ? '无花色' : suit + suitNames[suit];
 const types = { attack: '攻击', skill: '技能', power: '能力', joker: '双面' };

@@ -7,13 +7,13 @@ import { freezeData, snapshotData } from './ImmutableData';
 import { RecipeDefinition, validateRecipes } from './RecipeCatalog';
 import { isFistBattleReward, validateFistCard, validateFistSet, withFistVariants } from './FistCards';
 
-import { CARD_RARITIES, LABYRINTH_RULES, WARRIOR_RULES, type WarriorRule, type CardDefinition, type CardKind, type CardRarity,
+import { CARD_RARITIES, SUPPLY_RARITIES, LABYRINTH_RULES, WARRIOR_RULES, type WarriorRule, type CardDefinition, type CardKind, type CardRarity,
     type CardRole, type EffectType, type LabyrinthCatalog, type LabyrinthRule } from './CardTypes';
 import { phrases } from './GameText';
 import { cardValues, displayCard, generatedCards } from './CardText';
 import { textIssues,renderText } from './RuleText';
 const say = phrases('CardCatalog');
-export { CARD_RARITIES } from './CardTypes';
+export { CARD_RARITIES, SUPPLY_RARITIES } from './CardTypes';
 export type { CardDefinition, CardKind, CardRarity, CardRole, EffectType, LabyrinthCatalog,
     LabyrinthEffect, LabyrinthRule, RageEffect } from './CardTypes';
 
@@ -155,9 +155,11 @@ export function validateCatalog(raw: unknown): Catalog {
         if (!integer(card.weight, 0, maxWeight)) issues.push(`${label}：重量需为 0～${maxWeight} 的整数。`);
         if (!integer(card.initialCount, 0, 8)) issues.push(`${label}：初始数量需为 0～8 的整数。`);
         if (typeof card.reward !== 'boolean') issues.push(`${label}：奖励池设置无效。`);
-        if (card.rarity !== undefined &&
-            (CARD_RARITIES.indexOf(card.rarity) < 0 || (card.role !== 'normal' && card.role !== 'supply')))
-            issues.push(`${label}：战斗卡与物资卡的稀有度须为普通、稀有或罕见。`);
+        if (card.rarity !== undefined) {
+            const grades = card.role === 'supply' ? SUPPLY_RARITIES : CARD_RARITIES;
+            if (grades.indexOf(card.rarity) < 0 || (card.role !== 'normal' && card.role !== 'supply'))
+                issues.push(`${label}：稀有度须为普通、稀有或罕见，只有物资卡可选红色。`);
+        }
         if (card.rewardWeight !== undefined &&
             (typeof card.rewardWeight !== 'number' || !Number.isFinite(card.rewardWeight) ||
                 card.rewardWeight < 0.01 || card.rewardWeight > 100))

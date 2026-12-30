@@ -398,15 +398,35 @@ async function main() {
         assert.equal(await page.locator('#template-matrix .die-divider').count(), 9);
         assert.equal(
             await page.locator('#template-matrix .supply-divider[data-die-frame="10"]').count(),
-            3
+            4
         );
+        assert.equal(await page.locator('#template-matrix .face[data-rarity="red"]').count(), 1);
         await tab('profession', 'warrior');
         assert.equal(await page.locator('#template-matrix .die-divider').count(), 0);
+        assert.equal(await page.locator('#template-matrix .warrior-divider[data-rail-frame="11"]').count(), 9);
+        assert.equal(await page.locator('#template-matrix .warrior-relic').count(), 9);
+        assert.equal(await page.locator('#template-matrix [data-template="supply"] .warrior-relic').count(), 0);
         assert.equal(await page.locator('#template-matrix [data-template="standard"]').count(), 9);
-        assert.equal(await page.locator('#template-matrix [data-template="supply"]').count(), 3);
+        assert.equal(await page.locator('#template-matrix [data-template="supply"]').count(), 4);
+        assert.equal(await page.locator('#template-matrix [data-template="supply"][data-rarity="red"]').count(), 1);
         await click('#template-matrix [data-key="B1"]');
         assert.equal(await page.locator('#main-face [data-template="standard"]').count(), 1);
+        const heartURL = '/studio-art/' + encodeURIComponent(read('starting-relic-art').arsenal_heart.resource);
+        const heart = page.locator('#main-face .warrior-relic');
+        assert.equal(await heart.getAttribute('src'), heartURL);
+        await heart.evaluate(img => img.decode());
         await go('journey');
+        assert.equal(await page.locator('.relic-source .warrior-relic').getAttribute('src'), heartURL);
+        const source = page.locator('[data-bind="starting-relic-art.arsenal_heart.resource"]');
+        const art = read('starting-relic-art');
+        assert.equal(await source.inputValue(), art.arsenal_heart.resource);
+        for (const { resource } of [art.four_suit_die, art.arsenal_heart]) {
+            await source.fill(resource);
+            await source.blur();
+            const icon = page.locator('.relic-source .warrior-relic');
+            assert.equal(await icon.getAttribute('src'), '/studio-art/' + encodeURIComponent(resource));
+            await icon.evaluate(img => img.decode());
+        }
         assert.equal(await page.locator('[data-bind="camp-presentation.warrior.name"]').count(), 1);
         await page.fill('[data-bind="starting-relics.warrior.arsenal_heart.amount"]', '4');
         assert.equal(await page.locator('[data-bind*="four_suit_die"]').count(), 0);
@@ -417,19 +437,39 @@ async function main() {
         await go('motion');
         await tab('motionTab', 'cards');
         assert.equal(await page.locator('.fan-card [data-template="standard"]').count(), 4);
+        assert.equal(await page.locator('.fan-card .warrior-relic').count(), 4);
         await go('rewards');
         await tab('pool', 'rules');
         assert.equal(await page.locator('[data-bind="rewards.grades.battle.scarce.0"]').count(), 1);
         assert.equal(await page.locator('[data-bind="suit-expedition.bossRareChance"]').count(), 0);
+        assert.equal(await page.locator('.supply-rates input[data-bind]').count(), 16);
+        const rate = (field) => `[data-bind="rewards.grades.supply.${field}"]`;
+        await page.fill(rate('rare.low'), '27');
+        await page.fill(rate('scarce.low'), '2.5');
+        await page.fill(rate('common.low'), '70');
+        await page.fill(rate('red.low'), '1');
+        assert.equal(await page.locator('#supply-totals .invalid').count(), 1);
+        await page.fill(rate('common.low'), '69.5');
+        await page.fill(rate('red.foil'), '12.5');
+        assert.equal(await page.locator('#supply-totals .valid').count(), 3);
+        assert.match(await page.locator('#probability').innerText(), /红闪 0\.125%/);
         await go('theme');
         await tab('themeTab', 'layout');
         const original = read('theme').layout.titleY;
+        await page.fill('[data-bind="theme.warriorLayout.gemSize"]', '48');
         await page.fill('[data-bind="theme.warriorLayout.titleY"]', '230');
+        const ratio = await page.locator('#layout-card .warrior-relic').evaluate(img =>
+            img.getBoundingClientRect().width / img.closest('.face').getBoundingClientRect().width);
+        assert.ok(Math.abs(ratio - 48 / 224) < 0.001, `warrior relic width: ${ratio}`);
         await tab('profession', 'magician');
         assert.equal(await page.inputValue('[data-bind="theme.layout.titleY"]'), String(original));
         await save();
         assert.equal(read('theme').layout.titleY, original);
         assert.equal(read('theme').warriorLayout.titleY, 230);
+        assert.equal(read('theme').warriorLayout.gemSize, 48);
+        assert.equal(read('rewards').grades.supply.red.foil, 12.5);
+        assert.equal(read('rewards').grades.supply.common.low, 69.5);
+        assert.equal(read('rewards').grades.supply.red.low, 1);
         assert.equal(read('camp-presentation').warrior.actorId, 's02');
         assert.equal(read('starting-relics').warrior.arsenal_heart.amount, 4);
         assert.equal(read('motion').vitals.hitGap, interval);
@@ -440,6 +480,14 @@ async function main() {
         check(
             'Profession changes reach layout, template, actor, motion and rewards without editing the other layout'
         );
+        await page.reload();
+        await page.waitForSelector('#main[aria-busy=false]');
+        await go('rewards');
+        await tab('pool', 'rules');
+        assert.equal(await page.inputValue(rate('red.foil')), '12.5');
+        assert.equal(await page.inputValue(rate('red.low')), '1');
+        assert.match(await page.locator('#probability').innerText(), /红闪 0\.125%/);
+        check('Supply odds, totals and conditional foil rates survive save and reload');
         await click('#save-state');
         await click('#modal [data-action="proofread"]');
         await page.fill('#link-query', '薄壳螺');

@@ -19,6 +19,7 @@ export interface OwnedCard {
     kind: CardKind;
     zone: 'base' | typeof SAFE_BOX_ZONE;
     packedWeight?: number;
+    foil?: true;
     bagSlot?: number;
     selected: boolean;
     found: boolean;
@@ -127,6 +128,8 @@ export interface Rewards {
     discovery?: true;
     guaranteedFinisher?: CardKind;
     nextCards?: CardKind[];
+    /** Indexed by the supply row, even while the battle row is in front. */
+    supplyFoils?: boolean[];
     /** Already rolled before a pool change. Valid only on this reward screen. */
     priorOffers?: CardKind[];
 }

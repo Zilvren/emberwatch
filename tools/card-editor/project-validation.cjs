@@ -218,12 +218,12 @@ function validatePresentation(t, assets, check) {
     }
     check(
         positive(div.columns) &&
-            div.frames === 11 &&
+            div.frames === 12 &&
             div.strideX >= div.width &&
             div.strideY >= div.height,
         'card-atlases.divider · 分隔纹行列不符'
     );
-    for (let i = 0; i < 11; i++)
+    for (let i = 0; i < 12; i++)
         rect(
             div.resource,
             [
@@ -271,6 +271,9 @@ function validatePresentation(t, assets, check) {
         'battle-hud · 密度、渐变或颜色无效'
     );
     const die = t['starting-relic-art'].four_suit_die;
+    const [heartWidth, heartHeight] = png(t['starting-relic-art'].arsenal_heart.resource);
+    check(heartWidth > 0 && heartWidth === heartHeight,
+        'starting-relic-art.arsenal_heart.resource · 百兵之心需要正方形图标');
     check(permutation(die.faces, ['♠', '♦', '♣', '♥']), 'starting-relic-art · 四个花色必须齐全');
     const [sheetWidth, sheetHeight] = png(die.resource);
     check(

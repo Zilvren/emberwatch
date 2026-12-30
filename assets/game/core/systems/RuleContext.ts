@@ -65,6 +65,7 @@ export type ShelterState = Pick<
     | 'weaponHealth'
     | 'settlement'
     | 'storedSupplies'
+    | 'storedFoils'
     | 'storedRelics'
     | 'carriedRelics'
     | 'mapClears'

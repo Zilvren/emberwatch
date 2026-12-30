@@ -1,5 +1,5 @@
 import table from '../../../config/gameplay/four-suit-cards.json';
-import { SUITS, type Suit, type CardSuit, type CardDefinition, type CardRarity } from './CardTypes';
+import { SUITS, type Suit, type CardSuit, type CardDefinition, type BattleCardRarity } from './CardTypes';
 import { freezeData } from './ImmutableData';
 import { renderText } from './RuleText';
 import { cardProfession, isCardOwner, canChooseCardSuit, type CardOwner } from './Professions';
@@ -36,7 +36,7 @@ type Entry = Partial<Record<Stat, number | number[]>> & {
     profession?: CardOwner;
     name: string;
     type: SuitCardType;
-    rarity: CardRarity | 'basic';
+    rarity: BattleCardRarity | 'basic';
     text: string;
     upText?: string;
     suit?: CardSuit;

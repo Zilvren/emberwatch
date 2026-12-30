@@ -156,7 +156,7 @@ export class RewardScreenPresenter {
         }
         screen
             .getComponent(RewardSelection)!
-            .refresh(g, this.ui.rewardSelection, choice ? this.ui.rewardPage : 0, canReadDetails);
+            .refresh(g, this.ui.rewardSelection, choice ? this.ui.rewardPage : 0, canReadDetails, this.ui.reduced);
         const cancelsPlay = (choice?.mode === 'warrior' && !!choice.sourceId) || choice?.mode === 'switch-stance' || choice?.mode === 'recover-stamina';
         const discoveryChoice =
             choice?.mode === 'deck-discovery' || choice?.mode === 'fist-discovery';

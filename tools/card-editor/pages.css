@@ -344,6 +344,29 @@
 .matrix-rows ~ p {
     margin-top: 16px;
 }
+.supply-rates > div {
+    grid-template-columns: 54px repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+.supply-rates input {
+    min-width: 0;
+    padding-inline: 6px;
+    font-variant-numeric: tabular-nums;
+}
+#supply-totals {
+    font-size: 12px;
+    color: var(--muted);
+}
+#supply-totals .valid { color: #88d2ae; }
+#supply-totals .invalid { color: #ff9f94; }
+.prob-line .bar .scarce { background: #e8c17a; }
+.prob-line .bar .red { background: #ff9f94; }
+@media (max-width: 520px) {
+    .supply-rates > div { grid-template-columns: 42px repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .supply-rates .grade { gap: 5px; white-space: nowrap; }
+    .supply-rates input { padding-inline: 2px; font-size: 12px; appearance: textfield; }
+    .supply-rates input::-webkit-inner-spin-button { appearance: none; }
+}
 .prob-line {
     display: grid;
     grid-template-columns: 50px minmax(38px, 1fr) 81px 80px;
@@ -357,6 +380,9 @@
 }
 .prob-line span:last-child {
     color: var(--amber);
+}
+.prob-line span:last-child b {
+    color: var(--demo-red, #ff9f94);
 }
 .bar {
     height: 10px;
@@ -387,6 +413,9 @@
     gap: 14px;
     border-top: 1px solid var(--line);
     padding-top: 17px;
+}
+.template-sheet section:has([data-grade='red']) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .template-sheet h2 {
     grid-column: 1/-1;

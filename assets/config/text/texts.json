@@ -233,6 +233,7 @@
             "discarded": "卡牌已从本次探索中永久移除。"
         },
         "RewardRules": {
+            "foil": "闪卡·{0}",
             "expired": "这次发现已处理或不包含该牌。",
             "skippedFight": "已放弃战斗卡奖励，继续处理物资卡。",
             "parked": "奖励暂留在此处。点击当前地点继续选择。",
@@ -424,6 +425,7 @@
             "attack": "攻击",
             "skill": "技能",
             "supplyValue": "价值 {0} 物资点",
+            "supplyUnit": "物资点",
             "dispose": "打出或回合结束时消失。",
             "weight": "负重 {0} · {1}",
             "ready": "前置条件：已就绪",
@@ -515,6 +517,7 @@
             "skip": "略过选择"
         },
         "RewardSelection": {
+            "foil": "闪卡·{0}",
             "retain": "保留到下回合",
             "replace": "选择替换的武器",
             "top": "放回抽牌堆顶",
@@ -559,6 +562,7 @@
             "costUnit": "体力"
         },
         "SupplyBagPanel": {
+            "foil": "闪卡·{0}",
             "organize": "整理背包",
             "bag": "物资背包",
             "dragHint": "拖动物资换位或跨区收纳，拖到另一张上可交换。",
@@ -684,6 +688,7 @@
             "paid": "已获得　{0} 物资点"
         },
         "CampWarehouse": {
+            "foil": "闪卡·{0}",
             "noRelics": "尚未存入遗物",
             "noCards": "尚未存入物资卡",
             "cards": "库存 {0} 张",
