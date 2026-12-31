@@ -34,7 +34,7 @@
         "cellSize": 48,
         "density": 4,
         "badges": ["♠", "♦", "♣", "♥", "chips", "♠♦", "♠♣", "♠♥", "♦♣", "♦♥", "♣♥"],
-        "buttonOffset": 74,
+        "buttonOffset": 94,
         "dieSize": 88,
         "openSize": 64,
         "openLight": 2,

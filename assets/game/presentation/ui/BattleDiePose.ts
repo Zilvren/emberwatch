@@ -1,4 +1,5 @@
 import { Quat, Vec3 } from 'cc';
+import { rollSettleAt, rollStillAt } from './MagicianReadoutModel';
 
 // The same regular tetrahedron and local face axes as the raised gold R3 master.
 // A face has side 2 and its plane is 1 / sqrt(6) from the centre of the die.
@@ -89,6 +90,16 @@ export function facePose(face: number, open = false): Quat {
     return open ? faces[face].open : faces[face].rest;
 }
 
+/** Align the already shaded face with the rotating front plane. Its centre
+ * sits above the die origin, so applying only the angle would double the mark. */
+export function landingPose(orientation: Quat, face: number) {
+    const rest = faces[face].rest;
+    const rotation = product(orientation, Quat.invert(new Quat(), rest));
+    const centre = rotate(faces[face].centre, rest);
+    const at = rotate(new Vec3(0, 0, centre.z), rotation);
+    return { rotation, at };
+}
+
 export function dragPose(start: Quat, x: number, y: number): Quat {
     const delta = new Vec3(-y, x, 0.09 * x);
     if (delta.lengthSqr() === 0) return start;
@@ -161,7 +172,7 @@ export function rollingPose(start: Quat, index: number, t: number, sign: number)
     const height = 0.72 * flight(0, 0.56) + 0.2 * flight(0.56, 0.85) + 0.055 * flight(0.85, 1);
     const spinT = 1 - (1 - air) ** 1.52;
     const wind = -0.38 * Math.sin(Math.PI * phase(t, 0, 0.14));
-    const settle = phase(t, 0.7, 0.84);
+    const settle = phase(t, rollSettleAt, rollStillAt);
     const bounce = 0.13 * Math.sin(settle * 2 * Math.PI) * (1 - settle);
     const angle = (wind + spinT * 4 * Math.PI + bounce) * sign;
     const axis = new Vec3(0.81, 0.53 * sign, 0.31).normalize();

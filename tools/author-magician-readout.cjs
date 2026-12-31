@@ -8,16 +8,19 @@ const source = path.resolve(__dirname, '../docs/designs/ui/magician-readout');
 const { bake: bakeMiniatures } = require('../docs/designs/ui/magician-readout/die-atlas.cjs');
 const {tiles:layout} = require('./load-ts.cjs').createLoader()(
     path.resolve(__dirname,'../assets/game/presentation/ui/MagicianReadoutModel.ts'));
-const material = 20; // Approved satin light gold in die-alloy.js.
+const finishes = require('../docs/designs/ui/magician-readout/material/finishes.json');
+const material = finishes.indices[finishes.approved];
+const master = path.join(source,'material/finish.js');
+if(!Number.isInteger(material)) throw Error('Missing approved die material');
 const output = (_, asset) => path.resolve(__dirname,'../assets/resources',asset.resource+'.png');
 const out = output(null,spec);
 
-function bakeSharedDie(browser) {
-    return bakeMiniatures(browser, [[material]],output,{separateDie:true});
+function bakeSharedDie(browser,finish=material,destination=output,finishScript=master) {
+    return bakeMiniatures(browser, [[finish]],destination,{separateDie:true,finishScript});
 }
 
 // Padded, separate sheet so the aura follows the folding faces without expanding hit boxes.
-async function bakeFullSet(page) {
+async function bakeFullSet(page,material,file) {
     const pixels = await page.evaluate(({cellSize,fullGlowCell,density,material})=>{
         const tile=fullGlowCell*density, m=dieMath;
         const model=document.createElement('canvas');
@@ -47,7 +50,6 @@ async function bakeFullSet(page) {
         }
         return atlas.toDataURL().split(',')[1];
     },{...spec,material});
-    const file=output(null,{resource:spec.fullGlowResource});
     fs.writeFileSync(file,Buffer.from(pixels,'base64'));
     console.log(file);
 }
@@ -76,12 +78,26 @@ async function bakeChipOnly(browser) {
     console.log(out, 'single chip', layout.singleChip);
 }
 
-async function bake() {
+// The chip and ticket cells share the sheet but have independent art approval.
+function replaceDice(bytes) {
+    const {PNG}=require('playwright-core/lib/utilsBundle');
+    const source=PNG.sync.read(fs.readFileSync(out)), rendered=PNG.sync.read(bytes);
+    if(rendered.width!==source.width||rendered.height!==source.height)throw Error('Unexpected HUD sheet size');
+    const size=spec.cellSize*spec.density;
+    for(let i=0;i<layout.singleChip;i++){
+        if(i>=layout.badges&&i<layout.current)continue;
+        const x=i%spec.columns*size,y=Math.floor(i/spec.columns)*size;
+        PNG.bitblt(rendered,source,x,y,size,size,x,y);
+    }
+    return PNG.sync.write(source);
+}
+
+async function bake({material:finish=material, destination=output, finishScript=master, dieOnly=false}={}) {
     const b = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
     try {
-        if (process.argv.includes('--chip-only')) return await bakeChipOnly(b);
-        const glowOnly=process.argv.includes('--full-glow-only');
-        if(!glowOnly)await bakeSharedDie(b);
+        if (require.main===module&&process.argv.includes('--chip-only')) return await bakeChipOnly(b);
+        const glowOnly=require.main===module&&process.argv.includes('--full-glow-only');
+        if(!glowOnly)await bakeSharedDie(b,finish,destination,finishScript);
         const p = await b.newPage({
             viewport:{width:spec.columns*spec.cellSize,height:Math.ceil(layout.total/spec.columns)*spec.cellSize},
             deviceScaleFactor:spec.density,
@@ -93,7 +109,8 @@ async function bake() {
         for(const file of ['../hand-suit/suit-divider.js','../hand-hd/d4/solid/mesh.js',
             '../hand-hd/d4/solid/studio.js','die-motion.js','die-alloy.js'])
             await p.addScriptTag({path:path.join(source,file)});
-        await bakeFullSet(p);
+        if(finishScript)await p.addScriptTag({path:finishScript});
+        await bakeFullSet(p,finish,destination(finish,{resource:spec.fullGlowResource}));
         if(glowOnly)return;
         await p.evaluate(({columns,cellSize,badges,material,layout})=>{
             const model=document.createElement('canvas');
@@ -142,10 +159,12 @@ async function bake() {
             document.head.querySelectorAll('style').forEach(el=>el.remove());
             document.body.style.cssText=`display:grid;grid-template-columns:repeat(${columns},${cellSize}px);margin:0`;
             document.body.innerHTML=sheet.join('');
-        },{...spec,material,layout});
-        await p.screenshot({omitBackground:true,path:out});
-        console.log(out);
+        },{...spec,material:finish,layout});
+        const target=destination(finish,spec);
+        const pixels=await p.screenshot({omitBackground:true});
+        fs.writeFileSync(target,dieOnly?replaceDice(pixels):pixels);
+        console.log(target);
     } finally {await b.close();}
 }
-module.exports={bakeSharedDie};
-if(require.main===module)bake().catch(e=>{console.error(e);process.exitCode=1});
+module.exports={bakeSharedDie,bake};
+if(require.main===module)bake({dieOnly:process.argv.includes('--die-only')}).catch(e=>{console.error(e);process.exitCode=1});

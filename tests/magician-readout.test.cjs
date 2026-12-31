@@ -2,9 +2,42 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const load=require('../tools/load-ts.cjs').createLoader();
-const {magicianReadout,wagerBadges,lampOpacity,fullSetOpacity,tiles,openFaceOffset,fullGlowIndex}=load(path.resolve(__dirname,'../assets/game/presentation/ui/MagicianReadoutModel.ts'));
+const {magicianReadout,wagerBadges,lampOpacity,fullSetOpacity,tiles,openFaceOffset,fullGlowIndex,dieDock,landingOpacity,rollSettleAt,rollStillAt}=load(path.resolve(__dirname,'../assets/game/presentation/ui/MagicianReadoutModel.ts'));
+const {battleWindowLayout}=load(path.resolve(__dirname,'../assets/game/presentation/ui/BattleWindowLayout.ts'));
 const {battleVitals,statusPositions,lostWagerTile}=load(path.resolve(__dirname,'../assets/game/presentation/ui/BattleVitalModel.ts'));
 const {magician}=require('../assets/config/presentation/battle-hud.json');
+test('the closed die follows energy and the expanded strip clears the left edge',()=>{
+    const prefab=require('node:fs').readFileSync(path.resolve(__dirname,'../assets/prefabs/screens/BattleScreen.prefab'),'utf8');
+    const nodes=JSON.parse(prefab);
+    const seal=nodes.find(n=>n._name==='StaminaSeal');
+    const height=seal._components.map(c=>nodes[c.__id__]._contentSize).find(Boolean).height;
+    for(const [w,h] of [[1440,900],[1920,1080],[844,390],[1024,768],[1920,1200]]){
+        const f=battleWindowLayout(w,h);
+        for(const spec of [magician,{...magician,dieSize:98,openSize:66,buttonOffset:70}]){
+            const d=dieDock(f,height,spec);
+            assert.equal(d.x,f.energyX);
+            assert.ok(d.y-Math.max(d.closedSide,spec.openSize)*d.scale/2>f.actionY+height*f.energyScale/2);
+            assert.ok(f.width/2+d.x+d.shift-d.openWidth*d.scale/2>=11.99);
+            assert.ok(d.x+d.shift+d.openWidth*d.scale/2 < f.width/2);
+        }
+    }
+});
+test('the landing blend finishes during the last bounce and never changes during the hold',()=>{
+    assert.equal(landingOpacity(0),0);
+    assert.equal(landingOpacity(rollSettleAt),0);
+    assert.equal(landingOpacity(rollStillAt),255);
+    assert.equal(landingOpacity(1),255);
+    assert.equal(landingOpacity(1.2),255);
+    const samples=Array.from({length:21},(_,i)=>landingOpacity(rollSettleAt+(rollStillAt-rollSettleAt)*i/20));
+    assert.ok(samples.every((v,i)=>!i||v>=samples[i-1]));
+    assert.ok(Math.abs(samples[10]-127.5)<1);
+    assert.ok(samples.at(-1)-samples.at(-2)<4);
+    for(const fps of [24,30,40,60,120]){
+        const ticks=magician.rollSeconds*fps;
+        for(let i=Math.ceil(rollStillAt*ticks);i<=Math.ceil(ticks);i++)
+            assert.equal(landingOpacity(i/ticks),255);
+    }
+});
 function read(overrides={},profession='magician'){
     const suit={face:'♠',lit:['♠'],turn:{extra:[]},pot:0,gamble:false,...overrides};
     return magicianReadout({profession,battle:{suit}});

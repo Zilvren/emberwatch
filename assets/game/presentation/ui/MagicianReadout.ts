@@ -12,14 +12,18 @@ import {
 import hud from '../../../config/presentation/battle-hud.json';
 import { SUITS } from '../../core/content/SuitCards';
 import type { GameReadModel } from '../../core/GameReadModel';
+import type { battleWindowLayout } from './BattleWindowLayout';
 import { dieFrame } from './MagicianArt';
-import { dragPose, facePose, facing, outline, panelPose, rollingPose } from './BattleDiePose';
+import { dragPose, facePose, facing, landingPose, outline, panelPose, rollingPose } from './BattleDiePose';
 import {
+    dieDock,
     fullGlowIndex,
     fullSetOpacity,
     lampOpacity,
+    landingOpacity,
     magicianReadout,
     openFaceOffset,
+    rollStillAt,
     tiles,
 } from './MagicianReadoutModel';
 
@@ -64,9 +68,11 @@ export class MagicianReadout {
     private readonly root: Node;
     private readonly hit: UITransform;
     private readonly model: Node;
+    private dock?: ReturnType<typeof dieDock>;
+    private readonly landing: Sprite;
     private eventBatch?: GameReadModel['lastCombatEvents'];
     private readonly pending: number[] = [];
-    private roll?: { start: Quat; face: number; age: number };
+    private roll?: { start: Quat; face: number; age: number; resting: boolean };
     private nextView?: Reading;
     private direction = 1;
     private readonly shell: Graphics;
@@ -108,6 +114,9 @@ export class MagicianReadout {
             alpha.opacity = 0;
             return { base, light, alpha, current, breath };
         });
+        this.landing = icon(this.model, 'Landing');
+        this.landing.node.active = false;
+        this.landing.node.getComponent(UITransform)!.setContentSize(spec.dieSize, spec.dieSize);
         this.root.on(Node.EventType.TOUCH_START, this.start, this);
         this.root.on(Node.EventType.TOUCH_MOVE, this.drag, this);
         this.root.on(Node.EventType.TOUCH_END, this.release, this);
@@ -115,24 +124,27 @@ export class MagicianReadout {
         this.bounds();
     }
 
-    fit(x: number, y: number, turnScale: number, portrait: number) {
-        const scale = 1 + 0.15 * portrait;
-        const radius = Math.max(spec.dieSize * 0.45, spec.openSize * 0.51);
-        const offset = Math.max(
-            spec.buttonOffset * scale,
-            radius * scale + turnScale * (32 + 10 * portrait) + 3
-        );
-        this.root.setPosition(x, y + offset);
+    fit(frame: ReturnType<typeof battleWindowLayout>, energyHeight: number) {
+        this.dock = dieDock(frame, energyHeight);
+        const { scale } = this.dock;
         this.root.setScale(scale, scale, 1);
+        this.place();
+        this.bounds();
+    }
+
+    private place() {
+        if (!this.dock) return;
+        const {x, y, shift} = this.dock;
+        this.root.setPosition(x + shift * smooth(this.progress / 0.75), y);
     }
 
     private bounds() {
-        // Keep the bottom of the interactive region clear of the end-turn hit box.
+        if (!this.dock) return;
         if (this.open) {
-            this.hit.setContentSize(spec.openSize * 2.42, spec.openSize);
+            this.hit.setContentSize(this.dock.openWidth, spec.openSize);
             this.hit.setAnchorPoint(0.5, 0.5);
         } else {
-            const size = spec.dieSize * 0.9;
+            const size = this.dock.closedSide;
             this.hit.setContentSize(size, size);
             this.hit.setAnchorPoint(0.5, 0.5);
         }
@@ -271,12 +283,14 @@ export class MagicianReadout {
         this.currentAge = 0;
         this.gesture = undefined;
         this.direction *= -1;
-        this.roll = { face, age: 0, start: this.spin };
+        this.roll = { face, age: 0, start: this.spin, resting: false };
+        this.landing.node.active = false;
         this.model.setPosition(0, 0, 0);
         this.draw();
     }
 
     private stopRoll() {
+        this.landing.node.active = false;
         this.pending.length = 0;
         this.roll = undefined;
         this.nextView = undefined;
@@ -295,14 +309,51 @@ export class MagicianReadout {
             }
             const next = this.nextView!;
             this.stopRoll();
+            if (next.full) this.elapsed = 0;
             this.present(next);
             this.settle(next.face, true);
             return;
         }
-        const pose = rollingPose(roll.start, roll.face, t, this.direction);
-        this.spin = pose.rotation;
-        this.model.setPosition(0, spec.rollHeight * pose.lift, 0);
+        const next = this.nextView!;
+        const finalRoll = this.pending.length === 0;
+        // A rescue throw reveals its own result but does not change the active
+        // suit. Use its hold to turn back, within the existing animation time.
+        const returnToActive = finalRoll && roll.face !== next.face;
+        const landingTime = returnToActive ? (t - rollStillAt) / (1 - rollStillAt) : t;
+        if (finalRoll && landingTime >= rollStillAt) {
+            // Use the normal resting node for the *entire* hold. The clock
+            // still owns the roll, so input, rolls in sequence and glow timing
+            // remain unchanged. A skipped frame can land here directly.
+            if (!roll.resting) {
+                roll.resting = true;
+                this.spin = facePose(next.face);
+                this.model.setPosition(0, 0, 0);
+                this.landing.node.active = false;
+                this.inspect = next.face;
+                this.draw(next);
+            }
+            return;
+        }
+        if (returnToActive && landingTime >= 0) {
+            this.spin = Quat.slerp(new Quat(), facePose(roll.face), facePose(next.face), smooth(landingTime / rollStillAt));
+            this.model.setPosition(0, 0, 0);
+        } else {
+            const pose = rollingPose(roll.start, roll.face, t, this.direction);
+            this.spin = pose.rotation;
+            this.model.setPosition(0, spec.rollHeight * pose.lift, 0);
+        }
         this.draw();
+        const alpha = landingOpacity(landingTime);
+        if (!alpha || !finalRoll) {
+            this.landing.node.active = false;
+            return;
+        }
+        const shade = landingPose(this.spin, next.face);
+        this.landing.node.setRotation(shade.rotation);
+        this.landing.node.setPosition(shade.at.x * spec.dieSize / 2, shade.at.y * spec.dieSize / 2, 0);
+        this.landing.spriteFrame = this.restingFrame(next.face, this.landingInk(next));
+        this.landing.color = new Color(255, 255, 255, alpha);
+        this.landing.node.active = true;
     }
 
     tick(dt: number) {
@@ -367,15 +418,26 @@ export class MagicianReadout {
         });
     }
 
-    private draw() {
-        const view = this.read;
+    private landingInk(next: Reading) {
+        // A fourth suit still fades in from the previous light set.
+        return next.full && this.read && !this.read.full ? this.read.lights : next.lights;
+    }
+
+    private restingFrame(index: number, ink: Reading['lights']) {
+        const side = facing(facePose(index), index);
+        return dieFrame((ink[side].on ? tiles.both : tiles.closed) + index);
+    }
+
+    private draw(landing?: Reading) {
+        const view = landing ?? this.read;
         if (!view) return;
+        this.place();
         // Keep the prior ink as the fade source, never the previous hinge axis.
-        const ink = this.beforeFull ?? view.lights;
+        const ink = landing ? this.landingInk(landing) : this.beforeFull ?? view.lights;
         const closed =
             !this.open &&
             !this.motion &&
-            !this.roll &&
+            (!this.roll || !!landing) &&
             !this.gesture?.moved &&
             this.inspect === view.face &&
             view.lights[this.inspect].on;
@@ -398,13 +460,10 @@ export class MagicianReadout {
             node.active = pose ? pose.normal.z > 0.0001 : i === this.inspect;
             if (!node.active) return;
             const lamp = ink[i];
-            const frame = closed
-                ? (ink[side].on ? tiles.both : tiles.closed) + i
-                : this.roll
-                  ? tiles.lit + i
-                  : offset + lamp.tile;
             const peak = closed ? tiles.full + i : offset + lamp.peak;
-            base.spriteFrame = dieFrame(frame);
+            base.spriteFrame = closed
+                ? this.restingFrame(i, ink)
+                : dieFrame(this.roll ? tiles.lit + i : offset + lamp.tile);
             light.spriteFrame = view.full
                 ? dieFrame(fullGlowIndex(i, closed, this.progress), true)
                 : dieFrame(peak);

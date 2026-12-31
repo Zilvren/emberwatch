@@ -4,6 +4,7 @@ const fs = require('node:fs'),
     path = require('node:path'),
     { once } = require('node:events');
 const { chromium } = require('playwright');
+const { clickDie } = require('./battle-die-region.cjs');
 const { servePreview } = require('../serve-preview.cjs');
 const load = require('../load-ts.cjs').createGameLoader();
 const game = (n) => load(path.resolve(__dirname, '../../assets/game', n + '.ts'));
@@ -111,7 +112,7 @@ async function main() {
             }
             assert.equal(current.frames[0][0], tiles.closed + i);
             const before = await p.evaluate(() => __survivalGame.exportState());
-            await p.mouse.click(1354, 604);
+            await clickDie(p);
             await p.waitForTimeout(1080);
             const opened = await verify(p);
             assert.equal(opened.frames.length, 4);
@@ -123,7 +124,7 @@ async function main() {
             }
             assert.deepEqual(await p.evaluate(() => __survivalGame.exportState()), before);
             if (s === '♦' || s === '♥') await snap(s === '♦' ? 'diamond' : 'heart');
-            await p.mouse.click(1354, 604);
+            await clickDie(p);
             await p.waitForTimeout(800);
             assert.deepEqual((await verify(p)).frames, current.frames);
             if (s === '♥') {

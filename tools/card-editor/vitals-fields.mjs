@@ -14,7 +14,7 @@ export const vitalFields = [
     ['maxScale', '小屏最大倍率', 1, 1.38, 0.01],
 ];
 export const magicianFields = [
-    ['buttonOffset', '战斗骰与结束回合中心距离', 70, 92, 1, 'px'],
+    ['buttonOffset', '战斗骰与能量球中心距离', 70, 120, 1, 'px'],
     ['dieSize', '战斗骰显示尺寸', 72, 98, 1, 'px'],
     ['openSize', '展开单面尺寸', 52, 66, 1, 'px'],
     ['openLight', '展开补光档位', 0, 2, 1, '0 原色 · 1 微亮 · 2 中亮'],

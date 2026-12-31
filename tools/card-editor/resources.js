@@ -455,7 +455,7 @@ function hud() {
                 'full-suit-glow', 'style="width:64px;height:64px"')).join('')}</div>` +
             grid(...magicianFields.map(([key,title,min,max,step,meta])=>
                 num(title,'battle-hud.magician.'+key,min,max,{step,meta}))) +
-            note('战斗骰在结束回合上方，单击展开或收拢，拖动查看各面。掷骰前先收拢，结束后保持合拢。单花当令只亮刻印，四花齐亮时整颗骰子同步渐亮和呼吸。峰值为 0 时关闭发光。')))}
+            note('战斗骰在能量球上方，距离过小时自动留出间隙。单击展开或收拢，拖动查看各面。掷骰前先收拢，落定后保持合拢。单花当令只亮刻印，四花齐亮时整颗骰子同步渐亮和呼吸。峰值为 0 时关闭发光。')))}
         ${sheet(sect('魔术师 · 押注与前进选牌', suitPickerSample() +
             grid(...pickerFields.map(([key,title,min,max,step,meta])=>
                 num(title,'battle-hud.magician.'+key,min,max,{step,meta}))) +

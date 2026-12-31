@@ -334,7 +334,8 @@ export class TideBattleLayout {
         hand.setPosition(f.handX, f.handY);
         hand.setScale(handScale, handScale, 1);
         this.hand.fitWidth(f.handWidth / handScale);
-        this.magician.fit(f.endX, f.actionY, f.turnScale, f.portrait);
+        const seal = child('StaminaGauge').getChildByName('StaminaSeal');
+        this.magician.fit(f, (seal ?? child('StaminaGauge')).getComponent(UITransform)!.height);
         const playArea = child('PlayArea'), bottom = f.playAreaBottom, top = f.height / 2 - 85;
         playArea.setPosition(0, (bottom + top) / 2);
         playArea.getComponent(UITransform)!.setContentSize(f.width - 32, top - bottom);

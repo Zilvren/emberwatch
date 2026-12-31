@@ -14,12 +14,13 @@ function nativeName(asset){
 function routes(id){
     return new Map([divider,relic].map(spec=>[nativeName(spec),file(id,spec)]));
 }
-async function bake(browser,finishes=samples,destination=file,{separateDie=false}={}){
+async function bake(browser,finishes=samples,destination=file,{separateDie=false,finishScript}={}){
     for(const [id] of finishes){
         const p=await browser.newPage();
         try{
             for(const script of ['../hand-suit/suit-divider.js','../hand-hd/copper.js','../hand-hd/d4/solid/mesh.js','../hand-hd/d4/solid/studio.js','../hand-hd/d4/solid/divider.js','die-alloy.js'])
                 await p.addScriptTag({path:path.resolve(__dirname,script)});
+            if(finishScript)await p.addScriptTag({path:finishScript});
             const data=await p.evaluate(async({id,divider,relic,separateDie})=>{
                 window.dividerLayout=divider;
                 const {tileSize,inset,columns,faces}=relic;

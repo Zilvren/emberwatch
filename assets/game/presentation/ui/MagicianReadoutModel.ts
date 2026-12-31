@@ -1,6 +1,7 @@
 import { SUITS } from '../../core/content/CardTypes';
 import type { GameReadModel } from '../../core/GameReadModel';
 import hud from '../../../config/presentation/battle-hud.json';
+import type { battleWindowLayout } from './BattleWindowLayout';
 
 // The existing badge and ticket indices stay fixed. Each open-light level
 // adds only the twelve flat frames (outline, solid and warm engraving).
@@ -22,6 +23,33 @@ export const tiles = {
     total: singleChip + 1,
 } as const;
 
+/** The closed die and its launch share the energy axis. Only opening the strip
+ * may move its centre, by just enough to clear the left screen edge. */
+export function dieDock(
+    frame: ReturnType<typeof battleWindowLayout>,
+    energyHeight: number,
+    spec = hud.magician
+) {
+    const scale = 1 + 0.15 * frame.portrait;
+    const closedSide = spec.dieSize * 0.9;
+    const openWidth = spec.openSize * 2.42;
+    const safeY = (energyHeight * frame.energyScale + Math.max(closedSide, spec.openSize) * scale) / 2 + 8;
+    const shift = Math.max(0, 12 + openWidth * scale / 2 - (frame.energyX + frame.width / 2));
+    return {
+        x: frame.energyX,
+        y: frame.actionY + Math.max(spec.buttonOffset * scale, safeY),
+        scale, shift, closedSide, openWidth,
+    };
+}
+
+/** Resolve the final face during the last rebound. The stationary hold must
+ * contain no further changes to the shell, lighting or side engraving. */
+export const rollSettleAt = 0.70;
+export const rollStillAt = 0.84;
+export function landingOpacity(fraction: number) {
+    const u = Math.min(1, Math.max(0, (fraction - rollSettleAt) / (rollStillAt - rollSettleAt)));
+    return Math.round(255 * u * u * (3 - 2 * u));
+}
 
 function openLevel(progress: number, level: number): number {
     const t = Math.max(0, Math.min(1, (progress - 0.16) / 0.72));

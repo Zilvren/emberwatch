@@ -1,0 +1,108 @@
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 四面骰材质对照</title>
+<style>
+:root{--bg:#0e1623;--paper:#eee6d7;--gold:#e1bb7a;--sub:#afbdca;--edge:#303d4b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--paper);font:16px/1.5 "Microsoft YaHei",sans-serif}
+main{max-width:1192px;padding:16px 24px;margin:auto}
+header,nav,footer,.nav,.spec{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav,footer{justify-content:space-between}
+header{padding:6px 0 17px;border-bottom:1px solid #776343}
+h1,b,.key{font-family:"Noto Serif SC",STSong,SimSun,serif}
+h1{font-size:24px;letter-spacing:1px;font-weight:600;margin:0}
+h1 i{font:16px Georgia;color:var(--gold);letter-spacing:3px;margin-right:26px}
+footer,small,.heading{font:14px/1.6 "Microsoft YaHei",sans-serif;color:var(--sub)}
+nav,footer{padding:16px 0}footer{border-top:1px solid var(--edge)}
+button,a{color:inherit;font:inherit;text-decoration:none}
+button{background:none;border:1px solid #435367;border-radius:3px;padding:6px 15px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#30261e;border-color:#aa8751;color:#f5d79e}
+.row,.heading{display:grid;grid-template-columns:142px 256px 146px 146px 190px 146px;justify-content:space-between;align-items:center;gap:8px}
+.heading{text-align:center;padding:0 0 9px;letter-spacing:.6px}
+.row{border-top:1px solid var(--edge);padding:8px 0}
+.key{padding-left:10px}
+.key b{display:block;font-size:20px;font-weight:600}
+.key em{display:block;color:var(--gold);font:22px Georgia;margin-bottom:4px}
+.key small{font-size:13px}
+.spec{flex-wrap:nowrap;justify-content:center;gap:0}
+.spec i{width:126px;aspect-ratio:1;background-image:var(--source);background-size:200% 200%}
+.spec i+i{background-position:100% 100%}
+a img{width:100%;display:block}
+a:focus-visible,a:hover{outline:1px solid var(--gold);outline-offset:1px}
+.hand .row,.hand .heading{grid-template-columns:142px 256px 96px 552px}
+.hand .spec i:first-child{background-position:100% 0}
+.hand .spec i+i{background-position:0 100%}
+.full main{max-width:1560px}
+.full #grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.full .row{display:block}
+.full .key{display:flex;align-items:center;gap:12px;margin:5px 0 12px;padding:0}
+.full .key em{margin:0}.full .heading{display:none}
+.export main{width:1192px;margin:0}.export nav,.export footer{display:none}
+.export .heading{padding:14px 0 8px}
+@media(max-width:1150px){.row,.heading{grid-template-columns:12% 21% 13% 13% 17% 13%;gap:1%}.spec i{width:50%}.hand .row,.hand .heading{grid-template-columns:14% 21% 10% 51%}.key b{font-size:17px}.key small{display:none}}
+@media(max-width:760px){main{padding:12px}.heading{font-size:12px}.key b{font-size:14px}.key{padding:0}.key em{font-size:16px}.full #grid{grid-template-columns:1fr}button{font-size:14px;padding:5px 8px}h1{font-size:20px}h1 i{display:none}}
+</style>
+<main>
+<header><h1><i>THE END</i>魔术师　四面骰</h1><small>同一副骰子　·　圆角、刻印、姿势与发光节奏不变</small></header>
+<nav><div class="nav"><button data-view="battle">战斗骰</button><button data-view="hand">遗物与手牌</button><button data-view="full">整屏战斗</button></div><small>点图进入试打，点「四花齐亮」列进入全亮局面</small></nav>
+<div id="grid"></div>
+<footer><span>进入战斗后点骰子展开或收起，按住拖动查看不同骰面。刷新重置本场。</span><span>鼠标移到手牌上可看小骰的刻印。</span></footer>
+</main>
+<script type="module">
+const previous=[['0','旧版原稿','缎面浅金'],['A','哑光浅金','暖金面 · 浅金边'],['B','象牙白','象牙面 · 浅金边'],['C','海青包边','象牙面 · 海青边']];
+const origin=await (await fetch('/origins.json')).json(),grid=document.querySelector('#grid');
+const buttons=document.querySelectorAll('button'),query=new URLSearchParams(location.search);
+const middle=query.has('middle'),warmer=query.has('warm'),dim=query.has('dim');
+const midpoint=['AB','暖象牙','浅金 50%　象牙 50%'];
+const levels=[['A65','原亮度','暖浅金'],['L1','轻降','亮面 −6%'],['L2','正式版','亮面 −12%'],['L3','深一档','亮面 −18%']];
+const entries=dim?levels:warmer?[['A','哑光浅金','浅金 100%'],['A65','暖浅金','浅金 65%　象牙 35%'],midpoint]:middle?[previous[1],midpoint,previous[2]]:previous;
+if(middle){
+ document.querySelector('header h1').innerHTML='<i>THE END</i>魔术师　暖象牙四面骰';
+ document.querySelector('header small').textContent='浅金边、刻印和发光保持一致　·　只调骰面底色';
+ document.querySelector('nav .nav').insertAdjacentHTML('beforeend','<a href="/">上一轮对照</a>');
+}else if(origin.AB&&!warmer&&!dim){
+ document.querySelector('nav .nav').insertAdjacentHTML('beforeend','<a href="/?middle">查看暖象牙版</a>');
+}
+if(warmer){
+ document.querySelector('header h1').innerHTML='<i>THE END</i>魔术师　暖浅金四面骰';
+ document.querySelector('header small').textContent='只调整骰面底色　·　边框、刻印与发光不变';
+ document.querySelector('nav .nav').insertAdjacentHTML('beforeend','<a href="/?middle">上一轮对照</a>');
+}else if(origin.A65){
+ document.querySelector('nav .nav').insertAdjacentHTML('beforeend','<a href="/?warm">查看暖浅金版</a>');
+}
+if(dim){
+ document.querySelector('header h1').innerHTML='<i>THE END</i>魔术师　暖浅金骰体明暗';
+ document.querySelector('header small').textContent='浅金 65%　象牙白 35%　·　红黑刻印和发光强度固定';
+}else if(origin.L2){
+ document.querySelector('nav .nav').insertAdjacentHTML('beforeend','<a href="/?dim">骰体明暗</a>');
+}
+if(query.has('export'))document.body.classList.add('export');
+async function show(view){
+ const hand=view==='hand',full=view==='full';
+ document.body.classList.toggle('full',full);document.body.classList.toggle('hand',hand);
+ for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.view===view);
+ const images=full?['rest']:hand?['relicbar','card']:['single','highlight','fold','all'];
+ const names=full?['整屏']:hand?['遗物栏','手牌实机']:['常态','当令峰值','展开','四花齐亮'];
+ grid.innerHTML='<div class="heading"><span></span><span>骰面放大</span>'+names.map(s=>'<span>'+s+'</span>').join('')+'</div>';
+ for(const [code,name,description] of entries){
+    const row=document.createElement('div');row.className='row';
+    const link=origin[code]+'/play.html?save=on';
+    row.innerHTML='<a class="key" href="'+link+'"><em>'+code+'</em><b>'+name+'</b><small>'+description+'</small></a>';
+    if(!full){
+        const spec=document.createElement('a');spec.className='spec';spec.href=link;spec.style.setProperty('--source','url(/'+code+'-relic.png)');
+        spec.innerHTML='<i></i><i></i>';spec.title='试打'+name;
+        const a=new Image();a.src='/'+code+'-relic.png';await a.decode();row.append(spec);
+    }
+    for(const [i,k] of images.entries()){
+       const a=document.createElement('a'),im=new Image();
+       a.href=k==='all'?origin[code]+'/full.html?save=on':link;
+       im.alt=code+' '+name+' · '+names[i];im.src='/'+code+'-'+k+'.png';
+       a.append(im);row.append(a);
+    }
+    grid.append(row);
+ }
+ await Promise.all(Array.from(document.images,img=>img.decode()));await document.fonts.ready;
+ window.mode=view;
+}
+for(const button of buttons)button.onclick=()=>show(button.dataset.view);
+await show(['hand','full'].includes(query.get('view'))?query.get('view'):'battle');
+</script></html>

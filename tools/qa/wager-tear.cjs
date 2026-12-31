@@ -140,4 +140,5 @@ async function main(){
         fs.writeFileSync(file('audit-'+cases[0]+'.json'),JSON.stringify(results,null,2));
     }finally{await browser.close();server.close()}
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+module.exports={sample};
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});

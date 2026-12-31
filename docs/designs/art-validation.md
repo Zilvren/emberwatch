@@ -1,5 +1,24 @@
 # The end 美术验收手册
 
+<a id="die-steady"></a>
+## 2026-12-31 · 战斗骰停稳后的闪动
+
+The end · Web Desktop 已修复，视觉感受待玩家复核。[正常掷骰](../../output/verification/die-flash/landing-comparison.mp4) · [异色补掷](../../output/verification/die-flash/rescue-comparison.mp4) · [逐帧数据](../../output/verification/die-flash/landing.json) · [前后对照](../../output/verification/die-flash/comparison.json)。视频左旧右新，按游戏时间原速播放后再以六分之一速回放。
+
+在 1440 × 900 下用独立测试存档运行 `tools/qa/battle-die-landing.cjs`。以每秒 40 帧的固定步长推进原生组件，从第 46 帧到第 55 帧逐一核对。原先骰子已经停下，侧面的实心刻印和亮面仍在变化。修复后，停稳起使用同一个常态节点。固定取样的 3124 个骰面像素在这段首末帧的平均绝对亮度差从 19.92 降到 0（满量程 255），随后恢复呼吸。
+
+补掷红桃后返回梅花，原先一帧转过 120°，现在分八步完成，最后交接帧变化为 0°。另行核对同色连出、补掷结果相同、第四花点亮和下一轮重置。投掷时长、点亮规则和展开造型保持原样。代码见 `assets/game/presentation/ui/` 下的 `BattleDiePose.ts`、`MagicianReadoutModel.ts` 与 `MagicianReadout.ts`。
+
+<a id="die-l2"></a>
+## 2026-12-31 · L2 暖浅金与掷骰落定
+
+[站位](../../output/designs/ui/magician-readout/material/native/L2-rest.png) · [展开](../../output/designs/ui/magician-readout/material/native/L2-open.png) · [四花齐亮](../../output/designs/ui/magician-readout/material/native/L2-full.png) · [原速与四分之一速](../../output/designs/ui/magician-readout/material/native/landing.mp4) · [小屏横屏模拟](../../output/verification/die-l2/small-open.png)
+
+用户已选 L2，已接入 Web Desktop。四张贴图与试配 L2 一致，导出后的像素比对通过。战斗图集只改 56 个骰子格，其他图块与透明轮廓不变。使用临时存档验证四种花色、问号、就绪发光、染色后共享图块、拖动、展开、横屏缩放、收拢后原地抛骰，以及四花齐亮与封盘。检查 1440 × 900 和 844 × 390 窗口，未使用实体手机。
+
+早期 L2 版本在 1.35 秒投掷的最后 0.216 秒仍在换面，以下资料保留作修复前对照。[分帧记录](../../output/verification/die-l2/landing.json) · [图集与构建对照](../../output/verification/die-l2/pixels.json)
+
+
 <a id="hand-size-20261231"></a>
 ## 2026-12-31 · 战斗手牌整体放大
 

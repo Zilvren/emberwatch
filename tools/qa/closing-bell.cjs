@@ -1,5 +1,6 @@
 const path=require('node:path'),fs=require('node:fs'),assert=require('node:assert/strict'),{once}=require('node:events');
 const {chromium}=require('playwright'),{servePreview}=require('../serve-preview.cjs');
+const {clickDie}=require('./battle-die-region.cjs');
 const load=require('../load-ts.cjs').createGameLoader();
 const get=n=>load(path.resolve(__dirname,'../../assets/game',n+'.ts'));
 const {GameSession}=get('application/GameSession'),{FourSuitSaves}=get('infrastructure/FourSuitSaves');
@@ -48,7 +49,7 @@ async function main(){
  const four=await snapshot();console.log('four',four);
  assert.equal(four.number,4);assert.equal(four.active,'ready');assert.deepEqual(four.whole,[true]);
  await shot('four');
- await p.mouse.click(1354,604);await p.waitForTimeout(1250);
+ await clickDie(p);await p.waitForTimeout(1250);
  assert.deepEqual((await snapshot()).whole,[true,true,true,true]);await shot('all-open');
  await p.waitForTimeout(610);await play('suit_36');await p.waitForTimeout(390);
  const guard=await snapshot();console.log('guard',guard);

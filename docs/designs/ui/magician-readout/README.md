@@ -1,5 +1,12 @@
 # The end · 魔术师战斗信息 · 花色
 
+## 2026-12-31 · 能量球上方的 L2 四面骰
+
+[正式材质与制作方法](material/README.md) · [站位和落地复核](../../art-validation.md#die-l2)
+
+战斗骰、遗物和手牌使用同一套暖浅金材质。展开的骰面在左侧留出边距，抛骰前回到能量球中线上。原有计时、手势和花色逻辑沿用。后文的旧位置、材质仅作为历史记录。
+
+
 ## 2026-12-30 · 03 高位直落已接入
 
 新增筹码从血条前景逐枚落回原图标，先快后慢只作用于显示数字。实际可押余额立即生效。再次获得时从当前读数继续计数，后续筹码接到已有落点时间之后。下注扣除、押中与退回本金沿用原有处理。同次结算如另有被动收入，只为新增部分播放。读档、减少动态效果、离开战斗和撤回不遗留筹码。
@@ -15,7 +22,7 @@
 
 同日确认 02 中亮。仅展开平面随折叠进度补光。卡牌中央小骰与起始遗物在同一花色下共用原生 SpriteFrame，手牌就绪光另行叠加。以 `node tools/qa/shared-die.cjs` 核对。[实机方片](../../../../output/verification/die-approved-mid/diamond.png) · [染色前后](../../../../output/verification/die-approved-mid/hands.png)。
 
-已选浅金并接入 Pink/Cocos。战斗骰常驻结束回合上方。单击沿折痕展开为横向平行四边形，再单击合拢。按住拖动只改变观察面。掷骰先合拢，原地抛起再落下，结果保持收拢。当令呼吸，四花渐亮。正式入口为 `MagicianReadout.ts` 与 `BattleDiePose.ts`。下面是历史试稿。[实机录屏](../../../../output/verification/magician-light-gold/local-toss/battle.mp4) · [四面齐亮](../../../../output/verification/magician-light-gold/local-toss/four-lit.png)
+已选浅金并接入 Pink/Cocos。旧版战斗骰位于结束回合上方，现已移至能量球上方。单击沿折痕展开为横向平行四边形，再单击合拢。按住拖动只改变观察面。掷骰先合拢，原地抛起再落下，结果保持收拢。当令呼吸，四花渐亮。正式入口为 `MagicianReadout.ts` 与 `BattleDiePose.ts`。下面是历史试稿。[实机录屏](../../../../output/verification/magician-light-gold/local-toss/battle.mp4) · [四面齐亮](../../../../output/verification/magician-light-gold/local-toss/four-lit.png)
 
 2026-12-28　第一步评审稿，未选定，未接入。花色与押注分别经用户评审通过后才可以实装。本轮只看花色，不改玩法和正式资源。
 

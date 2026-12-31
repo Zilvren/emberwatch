@@ -315,7 +315,8 @@ async function main() {
         }
         const gap = read('battle-hud').vitals.statusGap === 48 ? 49 : 48;
         const period = read('battle-hud').magician.breathSeconds === 3.2 ? 3.6 : 3.2;
-        const dieOffset = read('battle-hud').magician.buttonOffset === 74 ? 76 : 74;
+        const dieOffset = read('battle-hud').magician.buttonOffset === 94 ? 98 : 94;
+        assert.ok((await page.locator('#main').innerText()).includes('战斗骰与能量球中心距离'));
         const openLight = read('battle-hud').magician.openLight === 2 ? 1 : 2;
         await page.fill('[data-bind="battle-hud.magician.openLight"]', String(openLight));
         const glowRise = read('battle-hud').magician.glowRiseSeconds === .64 ? .76 : .64;
