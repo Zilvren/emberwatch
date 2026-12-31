@@ -75,6 +75,7 @@ test('dynamic audit catches a missing startup dependency even when its meta is a
     const hidden = new Set([
         ...paintings.sheets.map(sheet => paintings.directory + '/' + sheet.name + '.png'),
         divider.resource + '.png', 'art/battle-hud.png', 'art/onion-map/fog-wisp.png',
+        read('assets/config/presentation/battle-hud.json').navigation.stoneRail + '.png',
         read('assets/config/presentation/terrace.json').relicSheet.resource + '.png',
         'art/shoulder/surface-light.effect', 'art/onion-map/terrace-detail.effect',
         'audio/campfire.wav', 'audio/labyrinth-battle.ogg', 'data/cards.json', 'data/enemies.json',

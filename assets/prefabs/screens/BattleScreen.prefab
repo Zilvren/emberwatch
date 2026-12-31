@@ -10147,8 +10147,8 @@
     "spacing": -12,
     "fanCurve": 54,
     "fanAngle": 14,
-    "hoverLift": 22,
-    "hoverScale": 1.1,
+    "hoverLift": 14,
+    "hoverScale": 1.15,
     "_id": ""
   },
   {

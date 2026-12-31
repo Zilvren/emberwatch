@@ -272,6 +272,7 @@ export class GameRenderer extends NativeViewWriter {
             actionsEnabled: !this.ui.busy && !this.ui.overlay,
             recipesVisible: g.content.catalog.recipes.length > 0 && !g.battle?.cardChoice,
             shoulderBattle: !!this.shoulder && g.phase === 'battle',
+            stoneRail: g.phase === 'battle' && this.battleLayout.usesStoneRail,
             rulesNotice: '',
         });
     }
@@ -291,7 +292,8 @@ export class GameRenderer extends NativeViewWriter {
             ? this.shoulder.show(g, members)
             : this.showLegacyBattle(world);
         this.enemy = this.opponents[members.findIndex(member => member.hp > 0)];
-        this.battleLayout.show(this.opponents[0], this.opponents[1], this.shoulder);
+        const surface = (g.extractionMap?.stage ?? g.expeditionMap?.stage ?? 1) === 1;
+        this.battleLayout.show(this.opponents[0], this.opponents[1], this.shoulder, surface);
         this.battleLayout.renderRelics(g, this.ui.reduced, restoring);
         if (this.scene.hud.active) this.renderStatusBar();
         const locked = this.ui.busy || !!this.ui.overlay;

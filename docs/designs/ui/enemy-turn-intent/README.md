@@ -1,10 +1,12 @@
 # The end · 双怪行动意图
 
+2026-12-31 · 用户已确认中间的同款双剑，正式游戏已接入。攻击意图由 `tools/author-battle-hud.cjs` 读取 `art-source/ashen-labyrinth/interface/pile-swords.svg` 中的 draw 剑形。常态用 `frames.swords`，交锋时左右手柄共用 `frames.sword`，静止角度通过 `IntentMotion.intentPose` 获取。D1 运动参数不变。
+
 2026-12-28 · 已确认并接入 D1 轻碰。所有敌方攻击意图共用同一组参数，一次攻击动作交锋一次。伤害、连击次数和命中时刻由原生战斗决定。准备和延迟意图保留原有图标。
 
 [正式战斗录像](../../../../output/designs/ui/enemy-turn-intent/live/battle.mp4) · [验证结果](../../../../output/designs/ui/enemy-turn-intent/live/checks.json)
 
-正式实现由 `GameDirector.enemyTurn` 传递起手与命中，`TideBattleLayout` 管理每个位置的意图，`IntentClash.ts` 只动画化双剑。原生和工坊 `tools/card-editor/intent-preview.js` 共享 `IntentMotion.ts` 的曲线、`motion.json` 的 intent 配置和 `battle-hud.json` 图集。重新生成单剑用 `node tools/author-battle-hud.cjs --sword-only`。在最新 Web Desktop 导出上运行 `node docs/designs/ui/enemy-turn-intent/live.cjs`，从正常战场入口验证，关闭存档。若本地保留 D1 选稿逐帧记录，脚本会额外比较原生与选稿。
+正式实现由 `GameDirector.enemyTurn` 传递起手与命中，`TideBattleLayout` 管理每个位置的意图，`IntentClash.ts` 只动画化双剑。原生和工坊 `tools/card-editor/intent-preview.js` 共享 `IntentMotion.ts` 的曲线、`motion.json` 的 intent 配置和 `battle-hud.json` 图集。局部重建用 `node tools/author-battle-hud.cjs --sword-only`，同时更新静态双剑与交锋单剑。只读校验用 `node tools/author-battle-hud.cjs --check-swords`，静态或动态剑图过期都会报错。实机检查首先运行这项校验。在最新 Web Desktop 导出上运行 `node docs/designs/ui/enemy-turn-intent/live.cjs`，从正常战场入口验证，关闭存档。若本地保留 D1 选稿逐帧记录，脚本会额外比较原生与选稿。
 
 以下是历史评审记录。候选页独立运行，不改变正式游戏。
 

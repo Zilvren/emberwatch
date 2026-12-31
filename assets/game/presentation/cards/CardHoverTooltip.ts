@@ -15,6 +15,7 @@ export class CardHoverTooltip {
     private readonly boxes: CardTooltipBox[] = [];
     private readonly paper: ReturnType<typeof tooltipPaper>;
     private anchor: Node | null = null;
+    private keepClear?: Node;
     private entries: readonly CardTooltipItem[] = [];
     private reduced = false;
     private pendingShow = false;
@@ -53,6 +54,7 @@ export class CardHoverTooltip {
             return;
         }
         const sameAnchor = this.anchor === request.anchor;
+        this.keepClear = request.keepClear;
         this.entries = request.entries.slice(0, MAX_TOOLTIP_BOXES);
         this.reduced = !!request.reduced;
 
@@ -102,6 +104,7 @@ export class CardHoverTooltip {
     hide(anchor?: Node): void {
         if (anchor && this.anchor && this.anchor !== anchor) return;
         this.anchor = null;
+        this.keepClear = undefined;
         this.entries = [];
         this.pendingShow = false;
         this.pendingElapsed = 0;
@@ -217,6 +220,14 @@ export class CardHoverTooltip {
         const bounds = anchor.getBoundingBoxToWorld();
         const low = root.convertToNodeSpaceAR(new Vec3(bounds.xMin, bounds.yMin, 0));
         const high = root.convertToNodeSpaceAR(new Vec3(bounds.xMax, bounds.yMax, 0));
+        const avoid = this.keepClear?.activeInHierarchy
+            ? this.keepClear.getComponent(UITransform)?.getBoundingBoxToWorld()
+            : null;
+        if (avoid) {
+            const right = root.convertToNodeSpaceAR(new Vec3(avoid.xMax, avoid.yMax, 0)).x;
+            if (right + config.anchorGap + this.sheetWidth <= this.windowWidth / 2 - 14)
+                high.x = Math.max(high.x, right);
+        }
         const pose = tooltipPosition(
             { left: low.x, right: high.x, top: high.y },
             this.sheetWidth,

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The end · 战斗右上角控件</title>
+<style>
+    :root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; color: #e4e0d5; background: #101923; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1320px; margin: auto; padding: 28px clamp(14px, 3vw, 36px); }
+    header, .preview-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    h1 { font: 600 clamp(22px, 4vw, 30px)/1.25 Georgia, 'Noto Serif SC', serif; margin: 0; }
+    small, .names, figure figcaption { color: #afbdc6; }
+    .comparison { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 20px; margin-top: 22px; }
+    figure { margin: 0; }
+    .reference img { margin-top: 12px; border-radius: 5px; width: 100%; display: block; }
+    .names, .row { display: grid; grid-template-columns: 94px minmax(200px, 1.45fr) repeat(4, minmax(42px, 1fr)); gap: 10px; align-items: center; }
+    .names { padding: 0 12px 8px; text-align: center; }
+    .row { width: 100%; min-height: 86px; background: none; border: 1px solid transparent; border-top-color: #2d3c47; color: inherit; padding: 6px 12px; text-align: left; cursor: pointer; font: inherit; }
+    .row[aria-pressed="true"] { background: #1c2934; border-color: #637682; border-radius: 5px; }
+    .row:focus-visible, .preview-nav button:focus-visible, a:focus-visible { outline: 2px solid #aeccc8; outline-offset: 2px; }
+    .row img, .row canvas { display: block; width: 100%; max-width: 452px; height: auto; margin: auto; }
+    .row canvas { max-width: 76px; }
+    .preview { margin-top: 22px; }
+    .preview-nav { padding: 0 0 10px; }
+    .preview-nav button, .preview-nav a { color: inherit; border: 1px solid #4e6473; background: #192630; border-radius: 5px; padding: 6px 12px; font: inherit; cursor: pointer; text-decoration: none; }
+    .preview-nav button[aria-pressed="true"] { background: #314853; border-color: #78918e; }
+    #scene { display: block; width: 100%; height: auto; }
+    html.export .preview { display: none; }
+    @media (max-width: 760px) {
+        main { padding-top: 18px; }
+        .comparison { grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
+        .reference { display: none; }
+        .names, .row { grid-template-columns: minmax(51px, 1fr) repeat(4, minmax(0, 1fr)); gap: 6px; padding-inline: 8px; }
+        .names span:nth-child(2) { display: none; }
+        .row { padding-block: 8px; }
+        .row img { grid-column: 1 / -1; grid-row: 2; max-width: none; }
+    }
+</style>
+</head>
+<body>
+<main>
+    <header><h1>战斗右上角控件</h1><small>原位实机 · 冷青色逐档对照</small></header>
+    <div class="comparison">
+        <figure class="reference"><figcaption>能量球与抽牌堆</figcaption><img src="reference.png" alt="正式战斗里的能量球与抽牌堆"></figure>
+        <section aria-label="对照">
+            <div class="names" aria-hidden="true"><span></span><span>战斗内</span><span>牌组</span><span>背包</span><span>地图</span><span>设置</span></div>
+            <div id="options"></div>
+        </section>
+    </div>
+    <section class="preview" aria-label="全景">
+        <nav class="preview-nav" aria-label="实机截图">
+            <div><button type="button" data-view="live">桌面</button> <button type="button" data-view="touch">横屏</button></div>
+            <a id="try" href="/play.html?icons=B&amp;save=on">进入战斗试点</a>
+        </nav>
+        <img id="scene" src="live-B.png" alt="应用当前方案的完整战斗画面">
+    </section>
+</main>
+<script src="spec.js"></script>
+<script src="sheets.js"></script>
+<script>
+    (async () => {
+        if (new URLSearchParams(location.search).has('export')) document.documentElement.classList.add('export');
+        await topIcons.load();
+        const base = new Image();
+        base.src = 'hud.png';
+        await base.decode();
+        const frames = new Map();
+        let selected = 'B', view = 'live';
+        function render() {
+            for (const [id, button] of frames) button.setAttribute('aria-pressed', id === selected);
+            for (const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed', view === button.dataset.view);
+            document.querySelector('#scene').setAttribute('src', `${view}-${selected}.png`);
+            document.querySelector('#try').setAttribute('href', `/play.html?icons=${selected}&save=on`);
+        }
+        for (const [id, label] of [['0', '现行'], ['A', '灰蓝'], ['B', '浅青'], ['C', '深青']]) {
+            const button = document.createElement('button');
+            button.className = 'row';
+            button.type = 'button';
+            button.setAttribute('aria-label', id === '0' ? label : id + ' ' + label);
+            const title = document.createElement('span');
+            title.textContent = id === '0' ? label : id + '　' + label;
+            const strip = new Image();
+            strip.src = 'strip-' + id + '.png';
+            strip.alt = '';
+            button.append(title, strip);
+            for (const key of topIcons.ids) {
+                if (id !== '0') {
+                    button.append(topIcons.draw(key, id, 192));
+                } else {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvas.height = 192;
+                    const [x, y, w, h] = reviewSpec.frames[key].map(n => n * reviewSpec.density);
+                    canvas.getContext('2d').drawImage(base, x, y, w, h, 0, 0, 192, 192);
+                    button.append(canvas);
+                }
+            }
+            button.addEventListener('click', () => { selected = id; render(); });
+            frames.set(id, button);
+            document.querySelector('#options').append(button);
+        }
+        for (const button of document.querySelectorAll('[data-view]')) {
+            button.addEventListener('click', () => { view = button.dataset.view; render(); });
+        }
+        render();
+        await Promise.all(Array.from(document.images, img => img.decode()));
+        window.boardReady = true;
+    })().catch(error => { window.boardError = error.message; console.error(error); });
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>战斗顶栏 · 画法与大小</title>
+<style>
+:root{color-scheme:dark;--ivory:#f4ebd9;--gold:#dabb8f;--fine:#2d3b4e}
+*{box-sizing:border-box}
+body{margin:0;background:#0d1521;color:var(--ivory);font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:1348px;padding:26px 28px 28px;margin:auto}
+header,.heading,.row,.info{display:flex;align-items:center}
+header{border-bottom:1px solid #756044;justify-content:space-between;gap:16px;padding:0 0 15px}
+h1,.label,th{font-family:"Noto Serif SC",STSong,SimSun,serif}
+h1{font-size:25px;font-weight:bold;letter-spacing:2px;margin:0}
+header span{color:#a6b6c6;font-size:14px;letter-spacing:1px}
+.heading,.row{display:grid;grid-template-columns:139px repeat(3,minmax(0,1fr));gap:10px}
+.heading{padding:14px 0;text-align:center;color:#c9d2de;font-size:16px;letter-spacing:2px}
+.heading :first-child{text-align:left;padding-left:5px}
+.row{padding:8px 0;border-top:1px solid var(--fine)}
+.row:last-child{border-bottom:1px solid #6a563d}
+.label{font-size:19px;font-weight:600;line-height:1.2}
+.label b{display:inline-block;color:var(--gold);font:normal 20px Georgia,serif;width:36px;text-align:center;margin-right:4px}
+a{color:inherit;text-decoration:none}
+.sample{display:block;max-width:100%}
+.sample img{display:block;width:100%;height:auto;clip-path:inset(0 0 0 0)}
+.sample:hover,.sample:focus-visible{outline:1px solid #d4b47f;outline-offset:1px}
+.sample .crop{display:block;overflow:hidden}
+.sample .crop img{width:120.855615%;max-width:none;margin-left:-12.83422%}
+.export main{width:1348px}
+.export .heading,.export .row{grid-template-columns:140px repeat(3,374px);line-height:26px}
+.export .sample .crop img{width:452px;margin-left:-48px}
+body:not(.export) main{margin-top:clamp(0px,calc(50vh - 363px),80px)}
+body:not(.export) .sample {position:relative}
+.info{margin:21px 0 0;color:#a9b7c7;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.info a{color:#ead5b3;border:1px solid #826a47;border-radius:3px;padding:6px 18px}
+.info a:hover,.info a:focus-visible{color:#ffebb5;border-color:#ddc08a}
+.export .info{display:none}
+@media(max-width:850px){
+    main{padding:13px 14px}
+    .heading,.row{grid-template-columns:100px repeat(3,minmax(0,1fr));gap:6px}
+    header span{letter-spacing:0}
+    .label{font-size:15px}.label b{font-size:15px;width:24px;margin-right:1px}
+}
+@media(max-width:630px){
+    header,.row{display:block}.heading{display:none}.label{margin:8px 0}
+    .sample {display:grid;align-items:center;grid-template-columns:68px 1fr;margin:5px auto}
+    .sample:before{content:attr(data-size);font-size:13px;color:#d4c6a2}
+    .sample .crop{max-width:374px}
+}
+</style></head>
+<body>
+<main>
+<header><h1>战斗顶栏</h1><span>1902 × 1080　同一战斗 · 同一牌组数量</span></header>
+<div class="heading"><span>画法</span><span>当前尺寸</span><span>放大 15%</span><span>放大 25%</span></div>
+<div id="list"></div>
+<div class="info"><span>点击任意一格进入实机试打。键盘 0、A、B、C 切换画法，1、2、3 切换尺寸。</span>
+<a href="play.html?icons=B&amp;size=125&amp;save=on">试打 B · 125%　→</a></div>
+</main>
+<script>
+(async()=>{
+ const params = new URLSearchParams(location.search);
+ if(params.has('export'))document.body.className='export';
+ const names={'0':'现用彩绘','A':'暗青描金','B':'象牙刻面','C':'浅金细线'};
+ for (const [id,label] of Object.entries(names)){
+    const row=document.createElement('div');
+    row.className='row';
+    row.innerHTML='<div class="label"><b>'+(id==='0'?'00':id)+'</b>'+label+'</div>';
+    for (const size of [100,115,125]){
+        const a=document.createElement('a');
+        a.className='sample';a.dataset.size=size+'%';
+        a.href='play.html?icons='+id+'&size='+size+'&save=on';
+        a.innerHTML='<span class="crop"><img src="strip-'+id+'-'+size+'.png" alt="'+label+' '+size+'%"></span>';
+        row.append(a);
+    }
+    document.getElementById('list').append(row);
+ }
+ await Promise.all(Array.from(document.images,i=>i.decode()));await document.fonts.ready;window.boardReady=true;
+})().catch(e=>window.boardError=e.message);
+</script></body></html>

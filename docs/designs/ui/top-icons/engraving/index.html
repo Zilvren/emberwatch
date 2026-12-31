@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>战斗顶栏 · 雕刻画法试配</title>
+<script src="spec.js"></script>
+<script src="sheets.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0e1520;--ivory:#f2e8d4;--rule:#2f3c4b;--gold:#ddc29b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ivory);font:15px/1.5 "Microsoft YaHei",sans-serif;}
+main{max-width:1200px;margin:0 auto;padding:24px 30px}
+header,footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+header{padding:0 5px 16px;border-bottom:1px solid #766347}
+h1,.variant{font-family:"Noto Serif SC",STSong,SimSun,serif;letter-spacing:1.5px}
+h1{margin:0;font-size:24px}
+header span,footer{color:#a9b5c7;font-size:14px}
+.heading,.entry{display:grid;grid-template-columns:150px 452px 20px repeat(4,minmax(0,1fr));align-items:center}
+.heading{height:53px;color:#c4ceda;letter-spacing:2px;text-align:center}
+.heading span:first-child{text-align:left;padding-left:7px}
+.entry{height:132px;text-decoration:none;color:inherit;border-top:1px solid var(--rule);outline-offset:2px;position:relative}
+.entry:hover,.entry:focus-visible{background:#14202e}
+.entry img{display:block;width:100%;height:auto}
+.entry canvas{width:105px;max-width:98%;height:auto;justify-self:center}
+.variant{font-size:19px;font-weight:600;display:flex;gap:13px;align-items:center}
+.variant b{font:normal 21px Georgia,serif;min-width:31px;text-align:center;color:var(--gold)}
+.variant small{display:block;margin:4px 0 0;font:13px/1.5 "Microsoft YaHei",sans-serif;color:#aab6c3;letter-spacing:.6px}
+#sizes{display:flex;align-items:center;gap:7px}
+button{background:none;font:inherit;letter-spacing:.4px;color:inherit;border:1px solid #455262;padding:7px 13px;cursor:pointer}
+button[aria-pressed=true],button:hover{border-color:#b69a71;color:#ffe4b7;background:#292521}
+footer{border-top:1px solid #67553e;padding:19px 3px 0}
+.export main{width:1200px;padding-bottom:18px}
+.export .entry{pointer-events:none}
+.export .entry:last-child{border-bottom:1px solid #67553e}
+.export footer{display:none}
+@media(max-width:1180px){
+    .entry,.heading{grid-template-columns:16% 40% 2% repeat(4,minmax(0,1fr))}
+    main{padding:18px}
+    .entry{height:auto;padding:13px 0}
+    .variant{font-size:17px;gap:4px}
+}
+@media(max-width:820px){
+    .heading{display:none}
+    .entry{grid-template-columns:repeat(4,1fr)}
+    .entry .variant,.entry img{grid-column:1/-1}
+    .entry img{max-width:452px;justify-self:center}
+    .entry i{display:none}
+    .entry canvas{width:86px}
+    .variant{margin-bottom:12px}
+    .variant small{display:inline;margin-left:8px}
+    #sizes{width:100%;justify-content:center}
+    button{padding:8px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><h1>战斗顶栏　<span style="font-size:19px;color:var(--gold)">刻线试配</span></h1>
+<span id="measure"></span></header>
+<div class="heading"><span>画法</span><span>实机截取</span><i></i><span>牌组</span><span>背包</span><span>地图</span><span>设置</span></div>
+<div id="options"></div>
+<footer><span>点击任一行进入战斗，按 0、A、B、C、D 切换画法，1、2、3 切换大小。</span>
+<div id="sizes"><button data-size="100">原尺寸</button><button data-size="115">放大 15%</button><button data-size="125">放大 25%</button></div>
+</footer></main>
+<script>
+(async()=>{
+    const query=new URLSearchParams(location.search);
+    if(query.has('export'))document.body.className='export';
+    const names = {0:['现用彩绘','原稿对照'], A:['白描','留白与收锋'], B:['浅刻','局部排线'], C:['深刻','明暗分面'],D:['混搭',reviewSpec.mix.split('').join(' · ')]};
+    await topIcons.load(true);
+    const rows = Object.entries(names).map(([key,[name,detail]])=>{
+        const row=document.createElement('a');
+        row.className='entry';
+        row.innerHTML='<div class="variant"><b>'+(key==='0'?'00':key)+'</b><div>'+name+'<small>'+detail+'</small></div></div><img alt="'+name+' · 战斗实机"><i></i>';
+        for(const [i,id] of topIcons.ids.entries())row.append(topIcons.draw(id,key==='D'?reviewSpec.mix[i]:key,288));
+        document.getElementById('options').append(row);
+        return {row,key};
+    });
+    const buttons=[...document.querySelectorAll('button')];
+    async function select(size){
+        if(!buttons.some(b=>b.dataset.size===size))size='125';
+        for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.size===size);
+        for(const {row,key} of rows){
+            row.querySelector('img').src='strip-'+key+'-'+size+'.png';
+            row.href='play.html?icons='+key+'&size='+size+'&save=on';
+        }
+        document.getElementById('measure').textContent='1902 × 1080　/　图标尺寸 '+size+'%';
+        await Promise.all([...document.images].map(i=>i.decode()));
+        window.activeSize=size;
+    }
+    for (const b of buttons) b.onclick=()=>select(b.dataset.size);
+    await select(query.get('size'));
+    await document.fonts.ready;
+    window.boardReady=true;
+})().catch(e=>{window.boardError=String(e);console.error(e)});
+</script>
+</body></html>

@@ -1,5 +1,49 @@
 # The end 美术验收手册
 
+<a id="hand-size-20261231"></a>
+## 2026-12-31 · 战斗手牌整体放大
+
+**The end · 已接入，具体幅度待玩家确认。** 在 1440 × 900 下，[五张手牌](../../output/playwright/hand-size-20261231/hand-spread/compare-5.png)每张宽度由 161.3 增至 169.4 像素，[十张手牌](../../output/playwright/hand-size-20261231/hand-spread/compare-10.png)由 132.7 增至 140.8 像素。保留原扇形、贴底位置和随张数收拢的节奏。390 × 844 竖屏在九、十张时仍按可用宽度限制牌面大小。
+
+`assets/config/presentation/motion.json` 中单张、满手和悬停的倍率各增加 0.05，手牌区高度调至 308。悬停底部留白调至 14，瞄准额外上移调至 13，使瞄准牌顶维持在原来的高度，避开敌方血条。同步 `assets/prefabs/screens/BattleScreen.prefab` 的手牌组件默认值。工坊与游戏共用这份配置。
+
+Web Desktop 检查了四种窗口下各一至十张的[布局](../../output/playwright/hand-size-20261231/hand-spread/after/measurements.json)、逐张悬停、[连续抽牌](../../output/playwright/hand-size-20261231/hand-spread/after/reflow.json)和读档。另用[魔术师](../../output/playwright/hand-size-20261231/magician-1440-aim.png)检查鼠标瞄准和取消，用[战士](../../output/playwright/hand-size-20261231/warrior-844.png)检查横屏模拟触控。两个职业均可拖回取消和拖出打牌。手机真机未验收。
+
+<a id="draw-sword-intent"></a>
+## 2026-12-31 · 抽牌堆同款攻击意图与 D1 交锋
+
+**用户已选同款双剑，已接入。** [战场全景](../../output/designs/ui/enemy-turn-intent/live/idle.png) · [常态特写](../../output/designs/ui/enemy-turn-intent/live/rest.png) · [四分之一速交锋](../../output/designs/ui/enemy-turn-intent/live/clash.gif) · [正常速度](../../output/designs/ui/enemy-turn-intent/live/battle.mp4) · [工坊预览](../../output/designs/ui/enemy-turn-intent/live/intent-contact.png)。
+
+在 Web Desktop 核对静态双剑与两把活动剑的原生图集引用。D1 双怪片段与原先的 157 帧记录逐帧对照，两次命中保持第 64、83 帧，角度、透明度与数字位置未变。另检查普通攻击、连击、重击、完全格挡、浏览器横屏模拟及减少动态效果。此次只替换战斗图集的 swords 和 sword 区域。[复核结果](../../output/designs/ui/enemy-turn-intent/live/checks.json) · [图集像素检查](../../output/designs/ui/enemy-turn-intent/live/pixels.json)。
+
+<a id="stone-rail"></a>
+## 2026-12-31 · 地表战斗 B2 青石顶板
+
+[风过花坡](../../output/designs/ui/battle-rail/native/trail.png) · [林间空地](../../output/designs/ui/battle-rail/native/forest.png) · [战士](../../output/designs/ui/battle-rail/native/warrior-top.png) · [遗物说明](../../output/designs/ui/battle-rail/native/forest-hover.png) · [844 × 390 模拟](../../output/designs/ui/battle-rail/native/small.png) · [实机记录](../../output/designs/ui/battle-rail/native/checks.json)
+
+用户选定 B2，已接入地表战斗。Web Desktop 以独立内存存档核对，未注入试配脚本。顶板精灵 alpha 为 153/255，导航图标为 255/255。检查魔术师和战士、单件与五件遗物、窗口缩放后恢复、遗物说明避开生命条以及牌组、背包、地图、设置入口。对不同窗口下的长遗物排进行几何测试并预留配方书位置。工坊验证资源加载、透明度调节、保存和回读。手机横屏为浏览器模拟，未做手机真机验收。
+
+<a id="battle-navigation"></a>
+## 2026-12-31 · E3 手绘牌组
+
+[战斗顶栏](../../output/designs/ui/top-icons/native/rail.png) · [地图顶栏](../../output/designs/ui/top-icons/native/map-rail.png) · [战利品](../../output/designs/ui/top-icons/native/rewards-rail.png) · [正式包记录](../../output/designs/ui/top-icons/native/live.json)
+
+用户已选 E3。正式 Web Desktop 中逐个悬停和点击四个入口。第一次悬停前和移开后的顶栏截图相同。两张图集只改各自的牌组格，其他区域逐像素相同。内容工坊校验、交互回归和相关布局检查通过。小屏使用浏览器横屏模拟，未做手机真机验收。
+
+<a id="battle-navigation-tall"></a>
+## 2026-12-31 · T2 战斗导航与张数
+
+[正式战斗](../../output/verification/navigation-e3/previous/native/battle.png) · [战斗顶栏](../../output/verification/navigation-e3/previous/native/rail.png) · [地图](../../output/verification/navigation-e3/previous/native/map-rail.png) · [战利品](../../output/verification/navigation-e3/previous/native/rewards-rail.png)
+
+T2 已接入。现有渐隐底板保留。三个物件的图高相对原比例增加 40%，设置沿用无金边的哑光圆齿轮。战斗和地图共享透明母稿。两张图集逐像素对比只改四格和三格，其他区域无变化。见[制作说明](ui/top-icons/README.md)。
+
+先后用临时读数 3、12、88、100、138、888 核对[修复前](../../output/verification/navigation-t2/previous/qty-888.png)和[修复后](../../output/verification/navigation-t2/qty-888.png)的三位数间距。图标与文字的布局范围互不重叠。正式 Web Desktop 构建、类型检查、工坊校验和交互回归通过。四个入口均已通过真实指针悬停和点击。横屏使用浏览器模拟，未做手机真机验收。
+
+<a id="battle-navigation-previous"></a>
+## 2026-12-30 · 手绘顶栏
+
+**选稿已确认，已接入。** [正式战斗](../../output/verification/navigation-t2/previous/native/battle.png)按原位显示[剑牌叠、卷毯背包、卷轴地图、双滑杆](../../output/verification/navigation-t2/previous/native/rail.png)。逐个悬停并点击，核对牌组数量、物资背包、地图和设置四个入口。比对[地图顶栏](../../output/verification/navigation-t2/previous/native/map-rail.png)和[战利品顶栏](../../output/verification/navigation-t2/previous/native/rewards-rail.png)的共享图形与各自读数。两张正式图集仅替换四格和三格，逐像素检查其余区域未变。Web Desktop 构建、工坊校验和交互回归通过。横屏小窗口为浏览器试配，未做手机真机验收。顶栏与战利品测试均通过。地图测试有两项既有失败，分别涉及固定节点是否为普通战斗和单层是否覆盖全部地形。在未改动的 b3ee7d8 副本复现，未修改地图分布或放宽测试。[复现与制作](ui/top-icons/README.md)。
+
 <a id="card-hover-notes"></a>
 ## 2026-12-30 · 卡牌悬停说明 A
 
@@ -60,7 +104,7 @@ The end · Pink/Cocos Web Desktop 已实机核对。版式和反光已接入，�
 
 ## 2026-12-29 · 魔术师双排状态与手牌花色灯（历史验证）
 
-**The end · 已接入。** [实机录屏](../../output/playwright/approved-states/approved.mp4)和[金额对照](../../output/playwright/approved-states/amounts.png)展示 B 筹码与 A 象牙扑克牌。实测六个状态按 4＋2 排列，下注 5 时显示可用 8，开奖后余额 12，赌单退场，剩余状态回到首排。[十张手牌悬停](../../output/playwright/approved-states/hud/hand-hover.png)时牌顶仍与花色灯保持间距，[横屏](../../output/playwright/approved-states/hud/landscape.png)保留原本的能量与牌堆位置。切换战士后不显示魔术师读数。攻击意图沿用原版双剑。
+**The end · 已接入。** [实机录屏](../../output/playwright/approved-states/approved.mp4)和[金额对照](../../output/playwright/approved-states/amounts.png)展示 B 筹码与 A 象牙扑克牌。实测六个状态按 4＋2 排列，下注 5 时显示可用 8，开奖后余额 12，赌单退场，剩余状态回到首排。[十张手牌悬停](../../output/playwright/approved-states/hud/hand-hover.png)时牌顶仍与花色灯保持间距，[横屏](../../output/playwright/approved-states/hud/landscape.png)保留原本的能量与牌堆位置。切换战士后不显示魔术师读数。当次验证沿用旧双剑，后续已切换到[抽牌堆同款双剑](#draw-sword-intent)。
 
 图集制作见 `tools/author-magician-readout.cjs`，复核入口为 `tools/qa/magician-readout.cjs` 和 `--entry`。状态排列、图标和金额见 `BattleVitalModel.ts`、`BattleVitals.ts` 和 `MagicianReadoutModel.ts`，花色灯挂点由 `HandPresentation.ts` 与 `MagicianReadout.ts` 提供。
 

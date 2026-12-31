@@ -31,6 +31,8 @@ export interface CardTooltipItem {
 }
 export interface CardTooltipRequest {
     anchor: Node;
+    /** When there is room, keep this neighbouring readout clear as well. */
+    keepClear?: Node;
     entries: readonly CardTooltipItem[];
     reduced?: boolean;
     immediate?: boolean;

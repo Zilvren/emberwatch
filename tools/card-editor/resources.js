@@ -31,7 +31,7 @@ import { battleWindowLayout } from '/shared/battle-window.js';
 import { shoulderHero, shoulderOpponent } from '/shared/shoulder-poses.js';
 import composition from '/shared/shoulder-composition.js';
 import atlas from '/shared/actor-atlases.js';
-import { vitalFields, magicianFields, pickerFields } from './vitals-fields.mjs';
+import { vitalFields, magicianFields, pickerFields, navigationFields } from './vitals-fields.mjs';
 import { fullGlowIndex, openFaceOffset, tiles as dieTiles } from '/shared/magician-readout.js';
 import { battleHandSlots } from '/shared/card-motion.js';
 import { suitSelectionFace } from '/shared/card-view.js';
@@ -436,6 +436,13 @@ function hud() {
         ${crop(h.resource, box.map(n => n * h.density), 'hud-clip', `style="aspect-ratio:${Number(box[2])}/${Number(box[3])}"`)}<span>${esc(hudNames[id] || data().texts.groups.BattleVitals[id] || id)}</span></button>`
             )
             .join('')}</div>
+        ${sheet(sect('战斗导航',
+            `<div style="background: url('${esc(roomImage(terrace().battlefields.default))}') top center/cover; overflow:hidden">
+                <img style="display:block;width:100%;height:auto;opacity:${1-h.navigation.transparency/100}" src="${esc(assetUrl(h.navigation.stoneRail))}" alt="地表青石顶板">
+            </div>` +
+            grid(...navigationFields.map(([key, title, min, max]) =>
+            num(title, 'battle-hud.navigation.' + key, min, max)
+        )) + note('地表战斗的遗物和导航共用青石顶板。透明度只影响石板，图标和读数保持原色。')))}
         ${sheet(sect('生命条与状态', grid(...vitalFields.map(([key, title, min, max, step]) =>
             num(title, 'battle-hud.vitals.' + key, min, max, { step })
         )) + note('护盾偏移从血条中心量起。保持在半条宽度以外 16 至 32 个单位，避免挡住残血。虚弱和易伤直接显示图案与层数。')))}
@@ -454,7 +461,7 @@ function hud() {
                 num(title,'battle-hud.magician.'+key,min,max,{step,meta}))) +
             note('黑桃演示选中。押注、前进、回拨及染色共用花色牌。染色和保留的目标直接在手中点选，暂时不能选的牌会压暗。'),
             link('调整主动押注倍率','journey','magician')))}
-        ${sheet(sect('顶部渐隐', grid(num('不透明度', 'battle-hud.topFade.opacity', 0, 255), num('渐变层数', 'battle-hud.topFade.steps', 1, 1024))))}`;
+        ${sheet(sect('顶部渐隐 · 未使用青石顶板时', grid(num('不透明度', 'battle-hud.topFade.opacity', 0, 255), num('渐变层数', 'battle-hud.topFade.steps', 1, 1024))))}`;
 }
 export function dieAssets() {
     const die = data()['starting-relic-art'].four_suit_die;

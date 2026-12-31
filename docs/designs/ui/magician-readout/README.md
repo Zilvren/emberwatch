@@ -88,6 +88,8 @@ The end · 用户指定新布局，独立战斗评审，间距未定，未替换
 
 ## 双排状态与抽牌堆同款剑 · 2026-12-29
 
+**2026-12-31 更新。** 用户已选中间的同款双剑，常态和 D1 交锋均已接入。制作与复核见[双剑交锋](../enemy-turn-intent/README.md)。以下是 12 月 29 日的历史试配记录。
+
 The end · 用户指定方向，独立实机试配，等待评审。延续状态栏下方的可用筹码与整笔押注，主角每行最多四项。可用筹码与押注优先排在一起，行末只有一个空位时并入第二排。金额达到三位数时预留两个格子。状态减少后回排。花色位置沿用离手牌 28 像素的评审间距，未变更玩法。
 
 [状态图标 A、B、C](../../../../output/designs/ui/magician-readout/rows-choices.png)复用 `docs/designs/ui/battle-vitals/paint.js` 的 C2 投影、绘图比例和明暗处理。A 暖色叠筹和小牌，B 斜叠筹码与青色小牌，C 单枚筹码和直接展示的花色。[战斗全景](../../../../output/designs/ui/magician-readout/rows-B.png) · [手牌悬停](../../../../output/designs/ui/magician-readout/rows-hover.png) · [横屏](../../../../output/designs/ui/magician-readout/rows-landscape.png)。

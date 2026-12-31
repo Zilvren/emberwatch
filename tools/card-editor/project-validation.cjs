@@ -10,7 +10,7 @@ const { splitAppearance } = require('./appearance.cjs');
 // cache outlives require.cache, so load the shared browser rules in this generation too.
 const loadShared = require('../load-ts.cjs').createLoader();
 const { upgradeCopy } = loadShared(path.join(__dirname, 'auto-links.mjs'));
-const { vitalFields, magicianFields, pickerFields } = loadShared(path.join(__dirname, 'vitals-fields.mjs'));
+const { vitalFields, magicianFields, pickerFields, navigationFields } = loadShared(path.join(__dirname, 'vitals-fields.mjs'));
 const { problem } = require('./catalog-store.cjs');
 const { root } = require('./registry.cjs');
 const { tiles: dieTiles } = loadShared(
@@ -280,6 +280,15 @@ function validatePresentation(t, assets, check) {
         const value = hud.vitals?.[key];
         check(Number.isFinite(value) && value >= min && value <= max && (step || Number.isInteger(value)),
             'battle-hud.vitals.' + key + ' · ' + title + ' 超出范围');
+    }
+    const stoneRail = require('../../assets/config/presentation/battle-hud.json').navigation.stoneRail;
+    check(hud.navigation?.stoneRail === stoneRail, 'battle-hud.navigation.stoneRail · 顶板资源标识只读');
+    const [plateWidth, plateHeight] = png(stoneRail);
+    check(plateWidth > plateHeight && plateHeight > 0, 'battle-hud.navigation.stoneRail · 顶板图尺寸无效');
+    for (const [key, title, min, max] of navigationFields) {
+        const value = hud.navigation?.[key];
+        check(Number.isInteger(value) && value >= min && value <= max,
+            'battle-hud.navigation.' + key + ' · ' + title + ' 超出范围');
     }
     const gap = hud.vitals?.defenseOffset - hud.vitals?.barWidth / 2;
     check(gap >= 16 && gap <= 32, 'battle-hud.vitals · 护盾偏移应比生命条半宽多 16 至 32 个单位');

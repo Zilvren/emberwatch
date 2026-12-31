@@ -24,14 +24,14 @@ import { ownerOptions, isOwnerPath, isCustomSuitPath, suitOptions } from './card
 import { editPair } from './encounter-data.mjs';
 import { fieldsForTrait } from './monster-patterns.js';
 import { worldLabels, lineupChoices, soloControl } from './current-world.js';
-import { vitalFields, magicianFields, pickerFields } from './vitals-fields.mjs';
+import { vitalFields, magicianFields, pickerFields, navigationFields } from './vitals-fields.mjs';
 
 const labels = {
     returnBonusPercent: '返还加成（%）',
     ruleFontSize: '描述字号',
     upRuleFontSize: '升级版描述字号',
     ...worldLabels,
-    ...Object.fromEntries([...vitalFields,...magicianFields,...pickerFields].map(([key, title]) => [key, title])),
+    ...Object.fromEntries([...vitalFields,...magicianFields,...pickerFields,...navigationFields].map(([key, title]) => [key, title])),
     picker: '花色选牌图集',
     vitals: '生命条与状态',
     vitalShade: '生命数字衬影',
@@ -143,6 +143,8 @@ const labels = {
     single: '单怪',
     density: '像素密度',
     frames: '图集裁区',
+    navigation: '战斗导航',
+    stoneRail: '青石顶板资源',
     topFade: '顶部渐隐',
     divider: '卡面分隔纹',
     paintings: '卡牌插画',
@@ -209,6 +211,7 @@ const pageSize = 90;
 const tables = () => Object.keys(ui.registry).filter(currentPath);
 const keyName = (id, parent) => labels[id] || parent?.[id]?.name || parent?.[id]?.title || id;
 const editable = (path) =>
+    path !== 'battle-hud.navigation.stoneRail' &&
     !/^battle-hud\.magician\.(resource|density|cellSize|columns|badges|fullGlowResource|fullGlowCell|picker)(\.|$)/.test(path) &&
     !work.locked.includes(path.split('.')[0]) &&
     !/(^|\.)(version|id|code)$/.test(path) &&

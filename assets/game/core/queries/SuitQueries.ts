@@ -6,7 +6,6 @@ import type { BattleEnemy, EnemyView } from '../state/EnemyState';
 import type { ReadonlyValue } from '../state/GameState';
 import type {
     SuitBattleState,
-    SuitChoice,
     SuitOption,
     SuitEntity,
     SuitPreview,
@@ -193,16 +192,6 @@ export function pendingWagerQuote(state: WagerView, colors: readonly Suit[]) {
 const say = phrases('SuitCombat');
 const faceNames: Record<Suit, string> = { '♠': '黑桃', '♦': '方片', '♣': '梅花', '♥': '红桃' };
 
-export function redeemChoice(card: SuitCard, pot: number): SuitChoice {
-    return {
-        title: say('chipsAvailable', card.name, pot),
-        options: [
-            { id: 'all', label: say('redeemAll') },
-            { id: 'skip', label: say('keepChips') },
-        ],
-    };
-}
-
 /** Opening a new ticket always offers all four singles and the six unique pairs. */
 export function wagerColorChoice(s: SuitBattleState) {
     const choices = wagerColors();
@@ -253,7 +242,7 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
         follow = 0;
     switch (d.code) {
         case '03':
-            cash = shot.redeem === false ? 0 : s.pot;
+            cash = s.pot;
             damage += cash * d.boost;
             break;
         case 'B3':
@@ -299,7 +288,7 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
             if (shot.different) block += d.boost;
             break;
         case '23':
-            cash = shot.redeem === false ? 0 : s.pot;
+            cash = s.pot;
             block += cash * d.boost;
             break;
         case '24':

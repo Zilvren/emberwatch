@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>牌组 · 构图对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101926;color:#f2e7ce;font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{margin:0 auto;width:min(100%,1096px);padding:16px 22px}
+header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:10px 0 17px;border-bottom:1px solid #867150}
+h1,b{font:600 21px 'Noto Serif SC',SimSun,serif;margin:0}strong{font:22px Georgia;color:#e2bc76}
+button{font:inherit;color:inherit;border:1px solid #556271;background:none;border-radius:3px;padding:5px 16px;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#2c2722;border-color:#bf9758;color:#efd7a9}
+.row{display:grid;grid-template-columns:135px 142px minmax(0,346px) minmax(0,346px);border-bottom:1px solid #324253;padding:7px 0}
+b{display:block;font-size:18px;margin-top:10px}
+canvas{width:138px;display:block}
+img{width:100%;display:block}
+a:hover,a:focus-visible{outline:1px solid #dfbf8c}
+footer,.legend{font-size:14px;color:#bac5d5;padding:12px 0}
+.legend span:nth-last-child(-n+3){text-align:center}
+.full main{width:min(100%,1520px)}.full .row{grid-template-columns:130px 1fr 1fr}.full .master,.full canvas{display:none}
+.export header,.export footer{display:none}
+@media(max-width:850px){main{padding:10px}.row,.full .row{grid-template-columns:90px 1fr 1fr;gap:6px}.row canvas,.master{display:none}b{font-size:15px}}
+</style>
+<main><header><h1>牌组 · 三张牌的摆放</h1>
+<nav><button data-key="corner">原尺寸</button><button data-key="hover">悬停</button><button data-key="full">完整战斗</button></nav></header>
+<div class="row legend"><span>右上角 · 牌组</span><span class="master">图标放大</span><span>风过花坡</span><span>林间空地</span></div>
+<section></section><footer>点击画面进入试打。按 0、1、2、3 切换，刷新重置本场。</footer>
+</main>
+<script type="module">
+const painted=location.pathname==='/painted-deck.html';
+const {deckArt,choices}=await import(painted?'/navigation/painted-deck.js':'/navigation/deck.js');
+const prefix=painted?'E':'D', folder=painted?'painted':'deck';
+if(painted)document.querySelector('h1').textContent=document.title='牌组 · 海青手绘';
+const params=new URLSearchParams(location.search);
+if(params.has('export'))document.body.classList.add('export');
+const icons=await deckArt(),buttons=document.querySelectorAll('button');
+async function show(view){
+ const grid=document.querySelector('section');
+ grid.replaceChildren();
+ document.body.classList.toggle('full',view==='full');
+ for(const b of buttons)b.setAttribute('aria-pressed',b.dataset.key===view);
+ for(const [i,name] of choices.entries()){
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML='<div><strong>'+prefix+i+'</strong><b>'+name+'</b></div>';
+  row.append(icons[i]);
+  for(const scene of ['trail','forest']){
+   const a=document.createElement('a'),img=new Image();
+   a.href='/'+scene+'.html?save=on&deck='+i+(painted?'&painted':'');img.alt=name+(scene==='trail'?' · 风过花坡':' · 林间空地');
+   img.src='/navigation/'+folder+'/'+scene+'-'+prefix+i+(view==='full'?'':'-'+view)+'.png';
+   a.append(img);row.append(a);
+  }
+  grid.append(row);
+ }
+ await Promise.all(Array.from(document.images,img=>img.decode()));
+ await document.fonts.ready;
+ window.mode=view;
+}
+for(const b of buttons)b.onclick=()=>show(b.dataset.key);
+await show(['full','hover'].includes(params.get('view'))?params.get('view'):'corner');
+</script></html>

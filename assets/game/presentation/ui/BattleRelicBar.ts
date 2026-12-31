@@ -11,6 +11,7 @@ import { Graphics, Node, Sprite, SpriteAtlas, SpriteFrame, UITransform } from 'c
 import { battleRelicBarLayout, type ShoulderWindow } from '../actors/ShoulderComposition';
 import { dispatchCardTooltip } from './UIEvents';
 import { showStartingRelic } from './StartingRelicArt';
+import { stoneRelicLayout } from './StatusBarLayout';
 
 const say = phrases('RelicChestPanel');
 const suitText = phrases('SuitCombat');
@@ -54,8 +55,8 @@ export function carriedRelics(game: GameReadModel): BattleRelic[] {
 }
 
 /**
- * Transparent top-left relic bar anchored directly above PlayerVitals.
- * Displays carried relic artwork directly over the scene with zero opaque panel backing,
+ * Relics share the stone row with navigation on the surface. Other rooms use
+ * the original transparent row directly above PlayerVitals,
  * plus an instant hover tooltip explaining each relic's name and effect.
  */
 export class BattleRelicBar {
@@ -64,6 +65,9 @@ export class BattleRelicBar {
     private layout = { left: -692, y: 354, slotSize: 44, gap: 10, scale: 1 };
     private signature = '';
     private reduced = false;
+    private frame?: ShoulderWindow;
+    private onStone = false;
+    private count = 0;
 
     constructor(
         screen: Node,
@@ -78,8 +82,12 @@ export class BattleRelicBar {
         this.container.active = false;
     }
 
-    fit(frame: ShoulderWindow): void {
-        this.layout = battleRelicBarLayout(frame);
+    fit(frame: ShoulderWindow, onStone = false): void {
+        this.frame = frame;
+        this.onStone = onStone;
+        this.layout = onStone
+            ? stoneRelicLayout(frame.width, frame.height, this.count)
+            : battleRelicBarLayout(frame);
         this.container.setPosition(this.layout.left, this.layout.y, 0);
         this.positionSlots();
     }
@@ -87,6 +95,10 @@ export class BattleRelicBar {
     render(game: GameReadModel, reduced = false): void {
         this.reduced = reduced;
         const relics = game.phase === 'battle' ? carriedRelics(game) : [];
+        if (relics.length !== this.count) {
+            this.count = relics.length;
+            if (this.frame && this.onStone) this.fit(this.frame, true);
+        }
         const freeSkillReady = !!(activeEffects(game.battle)?.turn.freeSkill || game.battle?.calm?.freeSkill);
         const face = game.battle?.suit?.face;
         const nextSignature = relics.map((item) => item.source + item.id + item.name).join(',') + '|' + (freeSkillReady ? 1 : 0) + '|' + (face ?? '');
@@ -170,6 +182,9 @@ export class BattleRelicBar {
         }
         dispatchCardTooltip(slot.root, {
             anchor: slot.root,
+            keepClear: this.onStone
+                ? this.container.parent?.getChildByName('PlayerVitals')?.getChildByName('BattleArt-meter') ?? undefined
+                : undefined,
             entries: [
                 {
                     kind: 'detail',

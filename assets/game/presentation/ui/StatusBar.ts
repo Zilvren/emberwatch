@@ -48,6 +48,7 @@ export class StatusBar extends Component {
         const signature = JSON.stringify(input);
         if (signature === this.signature) return;
         this.signature = signature;
+        if (input.stoneRail !== this.input.stoneRail) this.width = -1;
         this.input = { ...input };
         const data = this.values = statusBarView(input);
         if (!!input.shoulderBattle !== !!this.battleRail) {
@@ -108,7 +109,7 @@ export class StatusBar extends Component {
         const ui = this.node.getComponent(UITransform);
         if (!ui || ui.width === this.width) return;
         this.width = ui.width;
-        const grid = this.geometry = this.battleRail ? battleStatusLayout(this.width, undefined, !!this.recipeButton?.active)
+        const grid = this.geometry = this.battleRail ? battleStatusLayout(this.width, undefined, !!this.recipeButton?.active, this.input.stoneRail)
             : statusBarLayout(this.width, this.presentation, !!this.recipeButton?.active, this.input.healthVisible !== false);
         ui.height = grid.height;
         this.paper?.getComponent(UITransform)?.setContentSize(grid.width, grid.height);
@@ -177,7 +178,7 @@ export class StatusBar extends Component {
             node.setPosition(slot.x, slot.y);
             node.getComponent(ButtonPresentation)?.resize(slot.width, slot.height);
         });
-        this.battleRail?.fit(grid);
+        this.battleRail?.fit(grid, this.input.stoneRail);
     }
     inspect(): object { return { ...this.geometry, values: this.values, input: { ...this.input } }; }
 }

@@ -59,6 +59,12 @@
         "smallScreenHeight": 570,
         "maxScale": 1.34
     },
+    "navigation": {
+        "stoneRail": "art/battle-stone-rail",
+        "transparency": 40,
+        "iconSize": 53,
+        "touchIconSize": 60
+    },
     "topFade": {
         "rgb": [8, 12, 23],
         "opacity": 208,

@@ -235,3 +235,64 @@ test('53 drops its old bonus when importing a draft without changing 60 or custo
     upgradeWording(draft, current);
     assert.deepEqual(draft, saved);
 });
+
+test('03 and 23 migrate former optional cash-out wording and retire choice phrases while keeping authored stats', () => {
+    const { upgradeWording } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file), texts: require('../assets/config/text/texts.json') };
+    const draft = structuredClone(current);
+    const shotPrinted = current['four-suit-cards'].find(c => c.code === '03');
+    const guardPrinted = current['four-suit-cards'].find(c => c.code === '23');
+    const shot = draft['four-suit-cards'].find(c => c.code === '03');
+    const guard = draft['four-suit-cards'].find(c => c.code === '23');
+    Object.assign(shot, {
+        damage: [7, 10],
+        boost: 3,
+        text: '造成{damage}点伤害。\n可兑现全部筹码。\n每兑现1枚，伤害增加{boost}点。',
+        upText: '自定义升级说明',
+    });
+    Object.assign(guard, {
+        block: [5, 8],
+        text: '获得{block}点格挡。\n可兑现全部筹码。\n每兑现1枚，额外获得{boost}点格挡。',
+    });
+    Object.assign(draft.texts.groups.SuitCombat, {
+        chipsAvailable: '{0} · 有{1}枚筹码',
+        redeemAll: '全部兑现',
+        keepChips: '不用筹码',
+    });
+    upgradeWording(draft, current);
+    assert.equal(shot.text, shotPrinted.text);
+    assert.equal(shot.upText, '自定义升级说明');
+    assert.deepEqual(shot.damage, [7, 10]);
+    assert.equal(shot.boost, 3);
+    assert.equal(guard.text, guardPrinted.text);
+    assert.deepEqual(guard.block, [5, 8]);
+    for (const key of ['chipsAvailable', 'redeemAll', 'keepChips'])
+        assert.equal(draft.texts.groups.SuitCombat[key], undefined);
+    const once = structuredClone(draft);
+    upgradeWording(draft, current);
+    assert.deepEqual(draft, once);
+});
+
+test('all eleven on-suit cards migrate former 当令时 wording to 当令： across base and upgraded prints', () => {
+    const { upgradeWording } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file), texts: require('../assets/config/text/texts.json') };
+    const draft = structuredClone(current);
+    const row = (code, data = draft) => data['four-suit-cards'].find(c => c.code === code);
+    row('B3').text = '造成{damage}点伤害。\n当令时，改为造成{boost}点伤害。';
+    row('B3').boost = [12, 16];
+    row('38').text = '抽{draw}张牌。\n骰子随机前进一步。\n当令时，额外抽{boost}张牌。';
+    row('38').upText = '抽{draw}张牌，骰子随机前进一步。\n当令时，改为先抽{bonus}张牌，\n再自选花色前进一步。';
+    row('43').text = '骰子随机前进2次。\n如果打出这张牌时当令，\n前进后抽{draw}张牌。';
+    row('57').text = '造成{damage}点伤害。\n骰子随机前进一步。\n若打出这张牌时当令，\n给予所有敌人{weak}层虚弱。';
+    row('58').text = '选择1种花色，\n将{dye}张手牌染成该花色。\n当令时，抽{draw}张牌。\n消耗';
+    row('58').upText = '自定义变色升级';
+    upgradeWording(draft, current);
+    for (const code of ['B3', '38', '43', '57', '58'])
+        assert.equal(row(code).text, row(code, current).text);
+    assert.equal(row('38').upText, row('38', current).upText);
+    assert.equal(row('58').upText, '自定义变色升级');
+    assert.deepEqual(row('B3').boost, [12, 16]);
+    const once = structuredClone(draft);
+    upgradeWording(draft, current);
+    assert.deepEqual(draft, once);
+});

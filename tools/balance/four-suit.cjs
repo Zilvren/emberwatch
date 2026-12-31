@@ -40,11 +40,6 @@ function choose(g, cardInfo = suitCard) {
         if (option.id === 'skip') return -1;
         if (option.id==='yes') return 4;
         if (option.id==='no') return 2;
-        if (option.id === 'all') {
-            if (pending?.step === 'play' && cardInfo(pending.card.kind).code === '23')
-                return g.incomingDamage > b.block + cardInfo(pending.card.kind).block ? 5 : -2;
-            return 4;
-        }
         if (option.id.startsWith('colors:')) return option.id.slice(7).length*2;
         if (option.id === 'attack') return 8;
         if (option.id === 'skill') return g.incomingDamage - g.battle.block > 10 ? 10 : 4;

@@ -11,7 +11,7 @@ const asset = (file) => resolve(__dirname, '../assets', file);
 const load = createLoader();
 const { EXPEDITION_PAINTINGS } = load(asset('game/presentation/IllustrationCatalog.ts'));
 const { battleWindowLayout } = load(asset('game/presentation/ui/BattleWindowLayout.ts'));
-const { battleStatusLayout } = load(asset('game/presentation/ui/StatusBarLayout.ts'));
+const { battleStatusLayout, battleDeckReadout, stoneRelicLayout } = load(asset('game/presentation/ui/StatusBarLayout.ts'));
 const { battleRelicBarLayout, shoulderHero, shoulderOpponent, sculptTiles } = load(
     asset('game/presentation/actors/ShoulderComposition.ts')
 );
@@ -98,6 +98,34 @@ test('the battle rail hides save, day, supplies and round while keeping deck and
         for (const button of [deck, ...grid.utilities]) {
             const min = f.stacked ? 74 : 44;
             assert.ok(button.width >= min && button.height >= min);
+        }
+    }
+});
+
+test('the painted deck and three-digit label have disjoint bounds at all supported sizes', () => {
+    for (const width of [780, 920, 1024, 1160, 1440, 1920]) {
+        const slot = battleStatusLayout(width).sections[4];
+        for (const side of [36, 53, 54, 60, 62]) {
+            const { icon, iconX, countWidth, countX } = battleDeckReadout(slot.width, Math.min(side, slot.height));
+            assert.ok(iconX - icon / 2 >= -slot.width / 2);
+            assert.ok(countX - countWidth / 2 >= iconX + icon / 2 + 2);
+            assert.ok(countWidth >= (width < 820 ? 24 : 30));
+            assert.ok(countX + countWidth / 2 <= slot.width / 2);
+        }
+    }
+});
+
+test('the surface rail aligns relics and navigation and reserves the last button gap', () => {
+    for (const width of [960, 1024, 1160, 1440, 1600, 1920]) {
+        const grid = battleStatusLayout(width, undefined, true, true);
+        const deck = grid.sections[4];
+        for (const count of [1, 5, 8, 12, 20]) {
+            const bar = stoneRelicLayout(width, 900, count);
+            const last = bar.left + (count - 1) * (bar.slotSize + bar.gap) + bar.slotSize * 1.07;
+            assert.equal(450 - bar.y, grid.height / 2 - deck.y);
+            assert.ok(last < deck.x - deck.width / 2);
+            assert.ok(bar.gap > bar.slotSize * 0.07);
+            assert.ok(bar.y + bar.slotSize * 0.57 < 450);
         }
     }
 });

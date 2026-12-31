@@ -173,6 +173,22 @@ const formerMonsterRules = {
 
 // Match only the former defaults. Names, rules and upgrade overrides are edited independently.
 const formerSuitCopy = [
+    ["B3", null, "造成{damage}点伤害。\n当令时，改为造成{boost}点伤害。"],
+    ["03", null, "造成{damage}点伤害。\n可兑现全部筹码。\n每兑现1枚，伤害增加{boost}点。"],
+    ["21", null, "获得{block}点格挡。\n当令时，额外获得{boost}点格挡。"],
+    ["23", null, "获得{block}点格挡。\n可兑现全部筹码。\n每兑现1枚，额外获得{boost}点格挡。"],
+    ["28", null, "获得{block}点格挡。\n当令时，额外获得{boost}点格挡。\n可以将骰子回拨一次。"],
+    ["37", null, "造成{damage}点伤害。\n当令时，改为造成{boost}点伤害。\n自选花色，骰子前进一步。"],
+    ["38", null, "抽{draw}张牌。\n骰子随机前进一步。\n当令时，额外抽{boost}张牌。"],
+    ["38", null, "抽{draw}张牌，骰子随机前进一步。\n当令时，改为先抽{bonus}张牌，\n再自选花色前进一步。"],
+    ["42", null, "造成{damage}点伤害。\n当令时，骰子随机前进一步。"],
+    ["42", null, "造成{damage}点伤害。\n当令时，自选花色，\n骰子前进一步。"],
+    ["43", null, "骰子随机前进2次。\n如果打出这张牌时当令，\n前进后抽{draw}张牌。"],
+    ["56", null, "给予{weak}层虚弱。\n选择{dye}张手牌染成骰面花色。\n当令时，改为染全部手牌。"],
+    ["57", null, "造成{damage}点伤害。\n骰子随机前进一步。\n若打出这张牌时当令，\n给予所有敌人{weak}层虚弱。"],
+    ["58", null, "选择1种花色，\n将{dye}张手牌染成该花色。\n当令时，抽{draw}张牌。\n消耗"],
+    ["58", null, "选择1种花色，\n将{dye}张手牌都染成该花色。\n当令时，抽{draw}张牌。\n消耗"],
+    ["64", null, "抽{draw}张牌。\n本回合你主动打出的下一张\n当令攻击牌额外生效1次。\n当令时，额外回复{energy}点体力。"],
     ["04", "同频刺击", "造成{damage}点伤害。\n其余手牌中，每有1张牌\n与骰面同花色，伤害增加{boost}点。"],
     ["12", "纯色齐射", "对所有敌人造成{damage}点伤害。\n本回合每主动打出过1张\n已染色的当令牌，\n伤害增加{boost}点。"],
     ["16", "同花绝杀", "造成{damage}点伤害{hits}次。\n本场战斗中，你每主动打出过\n1张已染色的当令牌，\n就额外攻击1次。"],
@@ -395,7 +411,8 @@ export function upgradeWording(input, current) {
                 g.SuitCombat[key] = current.texts.groups.SuitCombat[key];
         }
         for (const key of ['betAll', 'skipBet', 'betPrinted', 'betFromCard', 'betDual',
-            'gamble', 'bet', 'betSingle', 'narrowWager', 'wholeTicket', 'betColor', 'betNarrow']) {
+            'gamble', 'bet', 'betSingle', 'narrowWager', 'wholeTicket', 'betColor', 'betNarrow',
+            'chipsAvailable', 'redeemAll', 'keepChips']) {
             if (!Object.hasOwn(current.texts.groups.SuitCombat, key)) delete g.SuitCombat[key];
         }
         if (g.SuitCombat.ticket?.startsWith('有未开奖的赌单就算已押注。'))

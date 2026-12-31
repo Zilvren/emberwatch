@@ -64,6 +64,7 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail 
     for (const name of EXPEDITION_PAINTINGS) actorSheet(name);
     const hud = view('battle-hud');
     const hudSheet = sprite(hud.resource);
+    sprite(hud.navigation.stoneRail);
     const die = hud.magician;
     const pickerSheet = sprite(die.picker.resource);
     for (const [name, rect] of Object.entries(die.picker.frames))

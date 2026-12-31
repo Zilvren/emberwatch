@@ -19,6 +19,8 @@ import { MagicianReadout } from './MagicianReadout';
 import { ButtonAction } from './ButtonAction';
 import { UIProgress } from './UIProgress';
 import { UIValue } from './UIValue';
+import { createStoneRail } from './BattleHudArt';
+import { stoneRailHeight } from './StatusBarLayout';
 import { EnemyIntent } from './EnemyIntent';
 import { IntentClash } from './IntentClash';
 
@@ -44,6 +46,8 @@ export class TideBattleLayout {
         for (const { intent } of this.enemyControls) intent.enabled = show;
     }
     private readonly relicBar: BattleRelicBar;
+    private stoneRail: Node | null = null;
+    get usesStoneRail(): boolean { return !!this.stoneRail?.active; }
     private readonly magician: MagicianReadout;
     private readonly hand: HandPresentation;
     meter(slot: number): BattleVitals | undefined {
@@ -157,8 +161,16 @@ export class TideBattleLayout {
         this.frame = frame;
         this.placeInWindow();
     }
-    show(enemy: ActorPresentation, partner: ActorPresentation | null = null, shoulder: ShoulderBattle | null = null): void {
-        if (this.enemy === enemy && this.partner === partner && this.shoulder === shoulder) return;
+    show(
+        enemy: ActorPresentation,
+        partner: ActorPresentation | null = null,
+        shoulder: ShoulderBattle | null = null,
+        surface = false
+    ): void {
+        if (surface && shoulder) this.stoneRail ??= createStoneRail(this.screen);
+        const stone = !!(surface && shoulder && this.stoneRail);
+        if (this.enemy === enemy && this.partner === partner && this.shoulder === shoulder && this.usesStoneRail === stone) return;
+        if (this.stoneRail) this.stoneRail.active = stone;
         this.shoulder = shoulder;
         this.enemy = enemy;
         this.partner = partner;
@@ -233,17 +245,25 @@ export class TideBattleLayout {
         this.playerMeter?.resetOffset();
         for (const row of this.enemyControls) row.meter?.resetOffset();
         child('PlayerVitals').setScale(meters, meters, 1);
-        this.relicBar.fit(f);
+        this.relicBar.fit(f, this.usesStoneRail);
+        if (this.stoneRail?.active) {
+            this.stoneRail.getComponent(UITransform)!.setContentSize(f.width + 2, stoneRailHeight);
+            this.stoneRail.setPosition(0, (f.height - stoneRailHeight) / 2 + 1);
+        }
         if (this.shoulder) {
             world.setScale(1, 1, 1);
             atmosphere.setRestingHeight(0);
             this.shoulder.fit(f);
             const hero = this.shoulder.hero.node.getChildByName('VitalsAnchor')!;
             const playerVitals = child('PlayerVitals');
-            playerVitals.setWorldPosition(hero.worldPosition);
-            if (f.vitalZoom > 1) {
-                const { x, y } = playerVitals.position;
-                playerVitals.setPosition(x + 123 * (f.vitalZoom - 1), y);
+            if (this.usesStoneRail) {
+                playerVitals.setPosition(-f.width / 2 + 144 * meters, f.height / 2 - 125 * meters);
+            } else {
+                playerVitals.setWorldPosition(hero.worldPosition);
+                if (f.vitalZoom > 1) {
+                    const { x, y } = playerVitals.position;
+                    playerVitals.setPosition(x + 123 * (f.vitalZoom - 1), y);
+                }
             }
             message.setPosition(f.portrait > 0 ? f.width / 2 - 171 : 0,
                 f.portrait > 0 ? f.actionY + 122 * f.controlScale : Math.max(-64, f.actionY + 114));

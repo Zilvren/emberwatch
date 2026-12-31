@@ -39,21 +39,51 @@ export function statusBarLayout(width: number, presentation: 'strip' | 'floating
 
 /** Keep the same alignment box as the other screens so entering a fight
  * cannot move the top edge between the first layout and the resize event. */
-export function battleStatusLayout(width: number, style = theme.hud, recipesVisible = false) {
+export function battleStatusLayout(width: number, style = theme.hud, recipesVisible = false, stoneRail = false) {
     const base = statusBarLayout(width, 'strip', recipesVisible, false, style);
     if (base.mode === 'narrow') return base;
     const compact = base.mode === 'compact';
     const touch = width >= 940 && width < 1160;
     const padding = touch ? 16 : compact ? 22 : 36;
     const gap = compact ? 8 : 14;
-    const y = (base.height - (touch ? 78 : 62)) / 2;
+    const y = base.height / 2 - (stoneRail || touch ? stoneRowCenter : 31);
     const edge = width / 2 - padding;
-    const slot = (x: number, width: number) => ({ x, y, width, height: touch ? 74 : 46 });
+    // The tall illustrated navigation needs a 60-unit hit height on desktop.
+    const slot = (x: number, width: number) => ({ x, y, width, height: touch ? 74 : 60 });
     const hidden = slot(0, 0);
     const button = touch ? 78 : compact ? 48 : 54;
     const step = button + gap;
     const utilities = (recipesVisible ? [3, 2, 1, 0] : [2, 1, 0]).map(i => slot(edge - button / 2 - i * step, button));
-    const deck = slot(edge - utilities.length * step - 41, 82);
+    const deckWidth = 94;
+    const deck = slot(edge - utilities.length * step - deckWidth / 2, deckWidth);
     const sections = [hidden, hidden, hidden, hidden, deck];
     return { ...base, padding, sections, utilities, round: hidden };
+}
+
+// The painted edge falls below the control row. The last 28 units include
+// irregular stone chips and their transparent shadow, not an input surface.
+export const stoneRowCenter = 39;
+export const stoneRailHeight = 106;
+
+export function stoneRelicLayout(width: number, height: number, count: number) {
+    // Reserve the recipe button even when hidden so relics stay put during a choice.
+    const grid = battleStatusLayout(width, undefined, true, true);
+    const deck = grid.sections[4];
+    const inset = 26;
+    const room = width / 2 + deck.x - deck.width / 2 - inset - 16;
+    const scale = Math.min(1, room / (55 * Math.max(1, count)));
+    return {
+        left: -width / 2 + inset,
+        y: height / 2 - stoneRowCenter,
+        slotSize: 44 * scale,
+        gap: 11 * scale,
+        scale,
+    };
+}
+
+/** Reserve a real gap after the displayed deck, including its scale and stroke. */
+export function battleDeckReadout(width: number, iconSide: number) {
+    const icon = Math.min(iconSide, width - 26);
+    const countWidth = width - icon - 2;
+    return { icon, iconX: (icon - width) / 2, countWidth, countX: (width - countWidth) / 2 };
 }

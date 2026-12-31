@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The end · 战斗导航对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1521;color:#f1e7d2;font:16px/1.5 'Microsoft YaHei',sans-serif}
+main{max-width:1024px;margin:0 auto;padding:20px 28px}
+header,nav,footer,.references,.tabs{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1,b{font:600 24px/1.4 'Noto Serif SC',SimSun,serif}h1{margin:0;letter-spacing:2px}
+header,footer{padding:12px 0}header{border-bottom:1px solid #66573d}
+nav{padding:18px 0 8px}footer{border-top:1px solid #39404e;margin-top:12px}
+small,footer,em{font:14px/1.6 'Microsoft YaHei',sans-serif;color:#a9bdca}
+a{color:inherit;text-decoration:none}
+button,footer a{font:inherit;color:#c6d2de;background:transparent;border:1px solid #354658;border-radius:3px;padding:6px 14px;cursor:pointer}
+button:hover,button[aria-pressed=true],footer a{color:#f4ddac;border-color:#937854;background:#292526}
+.references{padding:15px 0 18px;border-bottom:1px solid #36404f;justify-content:start;gap:16px}
+.references label{width:173px}
+.references i{background:url('/navigation/trail-B.png') no-repeat;display:block;width:110px;height:122px}
+.references i:nth-of-type(1){background-position:-23px -619px}
+.references i:nth-of-type(2){background-position:-19px -756px}
+.references i:nth-of-type(3){background-position:-1310px -756px}
+.references small{display:block}
+.note{padding-left:16px;max-width:300px}
+.grid{display:grid;grid-template-columns:minmax(155px,1fr) repeat(2,minmax(190px,380px));gap:10px 14px;align-items:center;padding-top:12px}
+.grid>small{text-align:center;letter-spacing:1px}
+b{font-size:18px;display:block;margin-bottom:4px}
+strong{display:inline-block;font:22px Georgia,serif;color:#dfbb83;width:37px}
+em{display:block;margin-left:37px}
+.grid>a{position:relative;display:block}
+.grid>a:hover,.grid>a:focus-visible{outline:1px solid #e0b87b}
+img{display:block;width:100%}
+.full main{max-width:1520px}
+.full .grid{grid-template-columns:1fr 1fr;align-items:start;gap:18px}
+.full .references,.full .grid>small{display:none}
+.full .grid label{grid-column:1/-1;display:flex;align-items:center;gap:6px}
+.full .grid a::before{content:attr(aria-label);display:block;font-size:14px;color:#b9c6d2;margin-bottom:6px}
+.export header,.export footer,.export nav{display:none}
+.export main{width:1024px;padding-top:8px}
+.tones .references i{background-image:url('/navigation/saturation/trail-A0.png')}
+.palettes .references i{background-image:url('/navigation/palettes/trail-P0.png')}
+.outline .references i{background-image:url('/navigation/outline/trail-K0.png')}
+.width .references i{background-image:url('/navigation/width/trail-F0.png')}
+.rounded .references i{background-image:url('/navigation/rounded/trail-R0.png')}
+.height .references i{background-image:url('/navigation/height/trail-H0.png')}
+.tall .references i{background-image:url('/navigation/tall/trail-T0.png')}
+.tall .grid>a.swatches{display:flex;align-items:center;justify-content:space-around}
+.width .swatches canvas{width:22%}
+.tones strong{width:48px}.tones em{margin-left:48px}
+.detail .grid{grid-template-columns:minmax(140px,1fr) minmax(190px,412px) minmax(190px,380px)}
+.swatches{display:flex;align-items:center;justify-content:space-around;gap:2px}
+.swatches canvas{width:24%;height:auto}
+.detail .grid>label,.swatches{border-top:1px solid #263548;padding:8px 0}
+@media(max-width:880px){.note{display:none}main{padding:15px}.references label{width:auto;padding-right:24px}.tabs{gap:6px}}
+@media(max-width:690px){.references{display:none}.grid,.full .grid{grid-template-columns:1fr}.grid>small{display:none}.grid img{max-width:380px}.full .grid img{max-width:none}em{display:none}label{padding-top:8px}.grid a::before{content:attr(aria-label);font-size:13px;color:#b9c6d2}}
+</style>
+<main>
+<header><h1>战斗导航</h1><small>右上角四个入口　 ·　 地表实机试配</small></header>
+<nav inert><div class="tabs"><button data-view="corner">图标对照</button><button data-view="hover">悬停设置</button><button data-view="full">完整战斗</button></div><small>点击任一画面进入对应试打</small></nav>
+<div class="references"><label><b>现有战斗控件</b><small>实机原尺寸</small></label><i></i><i></i><i></i>
+<div class="note"><b>能量球　抽牌堆　弃牌堆</b><small>固定 B3 底板与图标尺寸。<br>只比较右上角四个图标的画法。</small></div></div>
+<div class="grid" id="grid"></div>
+<footer>试打中按 0、A、B、C 原地切换。刷新后重置本场。<a href="/trail.html?save=on&icons=B">试打 B 版</a></footer>
+</main>
+<script type="module">
+let sets=[['0','原图标','双滑杆'],['A','月光手绘','蓝灰布面 · 银齿'],['B','皮革与钢','暖皮革 · 钢齿'],['C','青石与金','青石色 · 金齿']];
+const params=new URLSearchParams(location.search);
+const recolor=location.pathname==='/palettes.html';
+const widthStudy=location.pathname==='/width.html';
+const ink=widthStudy||location.pathname==='/outline.html';
+const tall=location.pathname==='/tall.html';
+const heightStudy=tall||location.pathname==='/height.html';
+const rounded=heightStudy||location.pathname==='/rounded.html';
+const tones=rounded||ink||recolor||location.pathname==='/saturation.html';
+const folder=tall?'tall/':heightStudy?'height/':rounded?'rounded/':widthStudy?'width/':ink?'outline/':recolor?'palettes/':tones?'saturation/':'';
+let atlas,drawSample;
+if(rounded){
+ const {roundedFrames,roundedLooks,heightLooks,tallLooks}=await import('/navigation/rounded.js');
+ const variants=await roundedFrames(heightStudy,tall);
+ atlas=variants[0];
+ drawSample=(_,index,slot)=>variants[index][slot];
+ sets=roundedLooks.map(({name,note},k)=>['R'+k,name,note,k]);
+ document.body.classList.add('tones','rounded');
+ document.querySelector('h1').textContent=document.title='战斗导航 · 新图标';
+ document.querySelector('.note small').textContent='保留原图比例，比较黑描边与显示大小。';
+ document.querySelector('[data-view=corner]').insertAdjacentHTML('afterend','<button data-view="detail">放大细看</button>');
+ document.querySelector('footer').innerHTML='按 0、1、2、3 原地对照，刷新后还原本场。<a href="/trail.html?save=on&icons=R2">试打 R2</a>';
+ if(heightStudy){
+   sets=heightLooks.map(({gains},k)=>['H'+k,k?'加高 '+gains[1]+'%':'原比例',k?'剑牌 +'+gains[0]+'%':'哑光齿轮',k]);
+   document.body.classList.add('height');
+   document.querySelector('h1').textContent=document.title='战斗导航 · 物件比例';
+   document.querySelector('.note small').textContent='加高幅度以背包和地图为准。齿轮保持圆形。';
+   document.querySelector('footer').innerHTML='试打中按 0、1、2、3 切换高度。<a href="/trail.html?save=on&icons=H2">试打 H2</a>';
+ }
+ if(tall){
+   sets=tallLooks.map(({gains},k)=>['T'+k,k?'加高 '+gains[0]+'%':'原比例',k?'前三枚同步':'同 H0',k]);
+   document.body.classList.add('tall');
+   document.querySelector('h1').textContent=document.title='战斗导航 · 图标加高';
+   document.querySelector('.note small').textContent='前三枚只调高度，齿轮保持原样。';
+   document.querySelector('footer').innerHTML='试打中按 0、1、2、3 切换。<a href="/trail.html?save=on&icons=T1">试打 +20%</a>';
+ }
+}else if(tones){
+ const {saturationBoost,saturatedFrame}=await import('/navigation/sprites.js');
+ const {paintSymbols}=await import('/navigation/illustrations.js');
+ drawSample=saturatedFrame;
+ atlas=paintSymbols(true).then(result=>result.A);
+ sets=saturationBoost.map((gain,index)=>['A'+index,index?'+'+gain+'%':'原稿',index?'饱和度':'月光手绘',gain]);
+ document.body.classList.add('tones');
+ document.querySelector('h1').textContent=document.title='月光手绘 · 饱和度对照';
+ document.querySelector('.note small').textContent='底板和图标尺寸固定，仅改变饱和度。';
+ document.querySelector('[data-view=corner]').insertAdjacentHTML('afterend','<button data-view="detail">放大细看</button>');
+ document.querySelector('footer').innerHTML='试打中按 0、1、2、3 切换 A 版四档。<a href="/trail.html?save=on&icons=A2">试打 A2</a>';
+ if(recolor){
+   const {palettes,buildPaletteFrames}=await import('/navigation/palettes.js');
+   const variants=buildPaletteFrames(await atlas);
+   sets=palettes.map(({name,note},i)=>['P'+i,name,note,i]);
+   drawSample=(source,index,i)=>variants[index][i];
+   document.body.classList.add('palettes');
+   document.querySelector('h1').textContent=document.title='月光手绘 · 配色对照';
+   document.querySelector('.note small').textContent='保留 A 版造型与笔触，只换配色。';
+   document.querySelector('footer').innerHTML='试打中按 0、1、2、3 切换原稿和三套配色。<a href="/trail.html?save=on&icons=P1">试打 P1</a>';
+ }
+ if(ink){
+   const {buildPaletteFrames}=await import('/navigation/palettes.js');
+   const {weights,outlines,widthProfiles}=await import('/navigation/outline.js');
+   const art=buildPaletteFrames(await atlas)[1];
+   const layers=outlines(art,undefined,widthStudy?widthProfiles:null);
+   sets=weights.map(({px,name},k)=>['K'+k,name,px?px+' px':'不加黑边',k]);
+   drawSample=(_,k,i)=>{
+     const layer=layers[k][i], source=art[i],canvas=layer.cloneNode(false);
+     const ctx=canvas.getContext('2d');
+     ctx.drawImage(layer,0,0);
+     ctx.drawImage(source,(canvas.width-source.width)/2,(canvas.height-source.height)/2);
+     if(widthStudy)canvas.style.transform='scaleX('+(1+widthProfiles[k].gains[i]/100)+')';
+     return canvas;
+   };
+   document.body.classList.add('outline');
+   document.querySelector('h1').textContent=document.title='P1 海青与栗棕 · 黑描边';
+   document.querySelector('.note small').textContent='固定 P1 配色和尺寸，只调整外轮廓。';
+   document.querySelector('footer').innerHTML='试打中按 0、1、2、3 切换描边。<a href="/trail.html?save=on&icons=K2">试打中黑边</a>';
+   if(widthStudy){
+     sets=widthProfiles.map(({name,gains},i)=>['F'+i,name,i?'背包 +'+gains[1]+'%':'K2 中黑边',i]);
+     document.body.classList.add('width');
+     document.querySelector('h1').textContent=document.title='P1 海青与栗棕 · 图标比例';
+     document.querySelector('.note small').textContent='只调前三枚的宽度。高度、齿轮和黑边不变。';
+     document.querySelector('footer').innerHTML='按 0 至 3 对照，保持 P1 原画。<a href="/trail.html?save=on&icons=F2">试打 F2</a>';
+   }
+ }
+}
+if(params.has('export'))document.body.classList.add('export');
+const buttons=document.querySelectorAll('[data-view]');
+async function show(view){
+ const detail=tones&&view==='detail';
+ const sources=detail?await atlas:null;
+ document.body.classList.toggle('full',view==='full');
+ document.body.classList.toggle('detail',detail);
+ for(const button of buttons)button.setAttribute('aria-pressed',view===button.dataset.view);
+ const names=detail?['图标放大','林间空地 · 实机原尺寸']:['风过花坡','林间空地'];
+ const grid=document.getElementById('grid');
+ grid.innerHTML='<small></small><small>'+names.join('</small><small>')+'</small>';
+ const tail=view==='full'?'':detail?'-corner':'-'+view;
+ for(const [look,label,note,gain] of sets){
+   const tag=document.createElement('label');
+   tag.innerHTML='<b><strong>'+look+'</strong>'+label+'</b><em>'+note+'</em>';
+   grid.append(tag);
+   for(const [i,scene] of ['trail','forest'].entries()){
+     const a=document.createElement('a'),im=document.createElement('img');
+     a.href='/'+scene+'.html?save=on&icons='+look;
+     im.alt=names[i]+' · '+look+' '+label;
+     a.setAttribute('aria-label',im.alt);
+     if(detail&&i===0){
+       a.className='swatches';
+       for(const [slot,source] of sources.entries())a.append(drawSample(source,gain,slot));
+     }else{
+       im.src='/navigation/'+folder+scene+'-'+look+tail+'.png';
+       a.append(im);
+     }
+     grid.append(a);
+   }
+ }
+ await Promise.all([...document.images].map(i=>i.decode()));
+ await document.fonts.ready;
+ window.mode=view;
+}
+for(const b of buttons)b.onclick=()=>show(b.dataset.view);
+await show([...buttons].some(b=>b.dataset.view===params.get('view'))?params.get('view'):'corner');
+document.querySelector('nav').inert=false;
+</script></html>

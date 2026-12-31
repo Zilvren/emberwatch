@@ -165,6 +165,10 @@ test('invalid roster, art, mechanism and template edits fail before touching any
         ['battle-hud', (v) => (v.vitals.defenseOffset = 101)],
         ['battle-hud', (v) => (v.vitals.statusGap = 0)],
         ['battle-hud', (v) => (v.vitals.maxScale = 3)],
+        ['battle-hud', (v) => (v.navigation.iconSize = 200)],
+        ['battle-hud', (v) => (v.navigation.touchIconSize = -1)],
+        ['battle-hud', (v) => (v.navigation.transparency = 101)],
+        ['battle-hud', (v) => (v.navigation.stoneRail = 'art/battle-hud')],
         // Fits the raw PNG if interpreted as pixels, but not the scaled HUD rectangle.
         ['battle-hud', (v) => (v.frames.turn[0] = 400)],
         ['media-directories', (v) => (v.rooms = '../../other')],

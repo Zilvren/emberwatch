@@ -114,7 +114,29 @@ async function run(browser, origin, name, query, types, mobile = false) {
             origin + '/?seed=' + study.seed + '&save=off&preview=encounter&enemy=' + query
         );
         await ready();
-        assert.equal(await page.evaluate(() => !!window.intentStudy || !!window.intentRun), false);
+        assert.equal(
+            await page.evaluate(
+                () => !!window.intentStudy || !!window.intentRun || !!window.swordStudy
+            ),
+            false
+        );
+        const sources = await page.evaluate(() => {
+            const d = cc.director.getScene().getComponentInChildren('GameDirector');
+            return d.renderer.battleLayout.enemyControls
+                .slice(0, d.renderer.opponents.length)
+                .map(({ intent, clash }) =>
+                    [intent.attackGlyph, clash.right, clash.left].map(
+                        (node) => node.getComponent('cc.Sprite').spriteFrame.name
+                    )
+                );
+        });
+        assert.ok(sources.length);
+        for (const frames of sources)
+            assert.deepEqual(frames, ['battle-swords', 'battle-sword', 'battle-sword']);
+        if (name === 'pair') {
+            report.sources = sources;
+            await page.screenshot({ path: file('idle.png') });
+        }
         await page.evaluate(connect, study.trigger);
         if (types[0] === 'blocked') {
             const x = await page.evaluate(() => {
@@ -209,9 +231,14 @@ async function run(browser, origin, name, query, types, mobile = false) {
     }
 }
 async function main() {
+    // A correct animation can still be playing an obsolete cut of the artwork.
+    execFileSync(process.execPath, ['tools/author-battle-hud.cjs', '--check-swords'], {
+        windowsHide: true,
+        stdio: 'inherit',
+    });
     fs.mkdirSync(file(''), { recursive: true });
     const srv = servePreview({
-        directory: path.resolve('build/web-desktop'),
+        directory: path.resolve(process.env.THE_END_QA_WEB_DIR || 'build/web-desktop'),
         port: 0,
         label: 'D1 正式版核对',
     });

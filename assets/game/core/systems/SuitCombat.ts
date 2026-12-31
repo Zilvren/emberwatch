@@ -2,11 +2,6 @@ import limits from '../../../config/gameplay/limits.json';
 import { suitCard } from '../content/SuitCards';
 import {
     actionType,
-    amounts,
-    attackValue,
-    blockValue,
-    cashGuard,
-    redeemChoice,
     copies,
     matchesDie,
     payment,
@@ -306,31 +301,8 @@ export class SuitCombat {
         const type = task.branch ?? actionType(d);
         if (task.target === undefined)
             task.target = auto && d.target ? r.pick(r.living) : r.living[0];
-        const target = task.target,
-            enemy = r.enemies[target];
-        let redeem: boolean | undefined;
-        if (d.code === '03' || d.code === '23') {
-            if (s.pot && answer !== 'all' && answer !== 'skip') {
-                const dry = snapshot(b, card, type, auto);
-                const { title, options } = redeemChoice(d, s.pot);
-                for (const option of options) {
-                    const values = amounts(b, { ...dry, redeem: option.id === 'all' });
-                    const guard = cashGuard(s, values.cash);
-                    option.detail = (d.code === '03'
-                        ? '造成' + attackValue(b, enemy, d.id, values.damage, auto ? undefined : ports) + '点伤害'
-                        : '获得' + blockValue(values.block, d.id, auto ? undefined : ports, card) + '点格挡') +
-                        (guard ? '，金库额外提供' + guard + '点格挡' : '');
-                }
-                r.ask(task, title, options);
-                return;
-            }
-            redeem = answer === 'all';
-        }
-        const shot = {
-            ...snapshot(b, card, type, auto, ports),
-            ...(redeem !== undefined ? { redeem } : {}),
-        };
-        this.schedule(task,shot,target);
+        const target = task.target;
+        this.schedule(task, snapshot(b, card, type, auto, ports), target);
     }
 
     /** One payment, copy reservation and finish record for either authoring format. */

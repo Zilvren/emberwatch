@@ -18,6 +18,7 @@ import { PaperPanel } from '../primitives/PaperPanel';
 import { buttonColors, buttonState, ButtonState, ButtonVariant } from './ButtonStyle';
 const { ccclass, property, requireComponent } = _decorator;
 export const BUTTON_FOCUS_REQUEST = 'button-focus-request';
+export const PAINTED_ICON_SIDE = 43;
 export class ButtonFocusRequest extends Event {
     constructor(readonly button: ButtonPresentation) {
         super(BUTTON_FOCUS_REQUEST, true);

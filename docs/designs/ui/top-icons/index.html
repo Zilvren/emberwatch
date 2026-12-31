@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>战斗顶栏 · 图标对照</title>
+<script src="spec.js"></script><script src="sheets.js"></script>
+<style>
+:root{color-scheme:dark;--paper:#f0e6cf;--soft:#a6b4c3;--edge:#303f52;--gold:#dcb779}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0c131f;color:var(--paper);font:16px/1.5 "Microsoft YaHei",sans-serif}
+body:not(.export){display:flex;align-items:center;justify-content:center;padding:24px}
+main{width:1176px;max-width:100%;margin:0 auto}
+h1,.name{font-family:"Noto Serif SC",STSong,SimSun,serif}
+h1{font-size:26px;letter-spacing:2px;margin:0;font-weight:bold}
+header{display:flex;align-items:baseline;gap:22px;padding:0 0 19px;border-bottom:1px solid #6c5b43}
+header span,footer{color:var(--soft);font-size:14px}
+.head,.row{display:grid;grid-template-columns:156px 452px 28px repeat(4,1fr);align-items:center}
+.head{height:55px;text-align:center;font-size:16px;letter-spacing:2px;color:#bcc5cc}
+.head span:first-child{text-align:left;padding-left:12px}
+.row{min-height:133px;border-top:1px solid var(--edge)}
+.name{display:flex;gap:13px;font-weight:600;font-size:20px;letter-spacing:.7px;align-items:center}
+.name b{font:normal 21px Georgia,serif;min-width:29px;color:var(--gold);text-align:center}
+.row:first-of-type .name b{color:var(--soft)}
+.row a{text-decoration:none;color:#f5e5c9}
+.strip{display:block;width:100%;height:auto}
+.row button{background:none;border:none;align-self:stretch;display:grid;place-items:center;cursor:pointer;position:relative}
+.row button canvas{width:min(95%,99px);height:auto;display:block;transition:transform .14s ease-out}
+.row button:hover canvas,.row button:focus-visible canvas{transform:translateY(-3px)}
+.row button[aria-pressed=true]{background:linear-gradient(transparent,#ad864d16);box-shadow:inset 0 -2px var(--gold)}
+.row button:focus-visible,.row a:focus-visible{outline:1px solid var(--gold)}
+footer{border-top:1px solid #63563e;display:flex;align-items:center;justify-content:space-between;padding-top:21px;gap:12px;flex-wrap:wrap}
+#trial{display:flex;gap:22px;align-items:center;border:1px solid #887150;background:#201f22;color:#eed1a3;text-decoration:none;padding:10px 22px}
+#trial:hover,.row a:hover{color:#fff}
+#active{color:#f3daac;font:17px Georgia,serif;letter-spacing:3px}
+.export{padding:28px 32px 21px;width:1240px;min-height:0}
+.export footer,.export header span{display:none}
+.export .row button[aria-pressed=true]{box-shadow:none;background:none}
+.export .row:last-child{border-bottom:1px solid var(--edge)}
+.export .row button{pointer-events:none}
+@media(max-width:1100px){
+body:not(.export) .head,body:not(.export) .row{grid-template-columns:16% 40% 2% repeat(4,1fr)}
+.name{font-size:17px;gap:3px}
+.row{min-height:100px}
+}
+@media(max-width:760px){
+body:not(.export){padding:12px;display:block}header{display:block}header span{display:block;margin-top:8px}
+body:not(.export) .head,body:not(.export) .row{grid-template-columns:repeat(4,1fr)}
+.head span:nth-child(-n+3),.row i{display:none}
+.row{padding:9px 0}.name{grid-column:1/-1}.row a:nth-child(2){grid-column:1/-1;max-width:452px;justify-self:center}
+.row button{padding:10px 6px}footer{padding-bottom:20px}
+}
+</style></head><body>
+<main><header><h1>战斗顶栏</h1><span>点击左侧整组试打，或点击右侧图标自由组合。</span></header>
+<div class="head"><span>方案</span><span>实机尺寸</span><span></span><span>牌组</span><span>背包</span><span>地图</span><span>设置</span></div>
+<div id="rows"></div>
+<footer><span>试打页按 0、A、B、C 可原地切换，刷新重置本次战斗。</span><a id="trial"><b id="active"></b>混搭试打　→</a></footer></main>
+<script>
+(async()=>{
+const params=new URLSearchParams(location.search);
+if(params.has('export')) document.body.className='export';
+await topIcons.load(true);
+const names={'0':'原版',A:'随身牌叠',B:'远行牌套',C:'收藏牌册'};
+const items=['牌组','背包','地图','设置'];
+const chosen=['A','B','B','A'];
+const link=v=>'play.html?icons='+v+'&save=on';
+function refresh(){
+ const code=chosen.join('');
+ document.getElementById('active').textContent=code;
+ document.getElementById('trial').href=link(code);
+ document.querySelectorAll('[data-pick]').forEach(button=>{
+ const [v,i]=button.dataset.pick;
+ button.setAttribute('aria-pressed',chosen[i]===v);
+ });
+}
+for(const v of Object.keys(names)){
+ const row=document.createElement('div');row.className='row';
+ const title=document.createElement('a');title.className='name';title.href=link(v);
+ title.innerHTML='<b>'+(v==='0'?'00':v)+'</b>'+names[v];row.append(title);
+ const strip=document.createElement('a');strip.href=link(v);strip.title='试打'+names[v];
+ strip.innerHTML='<img class="strip" alt="'+names[v]+'实机" src="strip-'+v+'.png">';
+ row.append(strip,document.createElement('i'));
+ topIcons.ids.forEach((key,i)=>{
+   const button=document.createElement('button');
+   button.setAttribute('aria-label',names[v]+' · '+items[i]);
+   button.dataset.pick=v+i;
+   button.append(topIcons.draw(key,v,240));
+   button.onclick=()=>{chosen[i]=v;refresh()};
+   row.append(button);
+ });
+ document.getElementById('rows').append(row);
+}
+refresh();
+await Promise.all(Array.from(document.images,img=>img.decode()));
+await document.fonts.ready;window.boardReady=true;
+})().catch(e=>{window.boardError=String(e);console.error(e)});
+</script>
+</body></html>

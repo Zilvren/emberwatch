@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>战斗顶栏 · 青石与钢</title>
+<style>
+:root{color-scheme:dark;--ivory:#f0e7d5;--gold:#d4ba8e;--grey:#abb8c8;--fine:#2c3b4b}
+*{box-sizing:border-box}
+body{background:#0d1622;color:var(--ivory);margin:0;font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{width:min(1232px,100%);margin:auto;padding:25px 30px}
+header,footer,.tabs{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:0 4px 17px;border-bottom:1px solid #786343}
+h1,.title{font-family:"Noto Serif SC",STSong,SimSun,serif}
+h1{font-size:25px;letter-spacing:1.8px;margin:0}
+h1 em{color:var(--gold);font-size:19px;font-style:normal}
+.header-row,.row{display:grid;grid-template-columns:163px 452px 20px repeat(4,minmax(0,1fr));align-items:center;text-align:center}
+.header-row{height:51px;color:var(--grey);font-size:16px;letter-spacing:2px}
+.header-row span:first-child{text-align:left;padding-left:6px}
+a{color:inherit;text-decoration:none}
+.row{height:140px;border-top:1px solid var(--fine)}
+.row:last-child{border-bottom:1px solid #796344}
+.row img{display:block;width:100%;height:auto}
+.row canvas{width:min(114px,100%);height:auto;justify-self:center}
+.title{font-size:20px;text-align:left;letter-spacing:1.2px;font-weight:600}
+.title b{font:22px Georgia,serif;color:var(--gold);display:inline-block;width:38px;text-align:center;margin-right:7px}
+.title small{display:block;font:13px/1.5 "Microsoft YaHei",sans-serif;color:var(--grey);letter-spacing:0;margin:5px 0 0 45px}
+.row:hover,.row:focus-visible{background:#132234;outline:none;box-shadow:inset 2px 0 #dec599}
+button{font:inherit;border:1px solid #39495c;border-radius:3px;background:none;color:#c3d1de;padding:6px 15px;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:#95784b;color:#f3dcad;background:#2c2924}
+footer,#scale{color:var(--grey);font-size:14px}
+footer{padding-top:20px}
+.tabs{gap:6px}
+#scale,.export footer,.export header .tabs{display:none}
+.export #scale{display:block}
+.export main{padding-bottom:18px}
+.export .row{pointer-events:none}
+@media(max-width:1150px){.row,.header-row{grid-template-columns:17% 40% 1% repeat(4,minmax(0,1fr))}.row{height:124px}.title{font-size:17px}.title b{width:22px}.title small{margin-left:30px}}
+@media(max-width:850px){
+main{padding:15px}.title small{display:inline;padding-left:13px;margin:0}.title{grid-column:1/-1}
+.row{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;padding:14px 0}.row i,.header-row{display:none}
+.row img{grid-column:1/-1;max-width:452px;justify-self:center;margin:10px 0}.row canvas{max-width:86px}
+}
+</style>
+<script src="spec.js"></script>
+<script src="sheets.js"></script>
+</head>
+<body>
+<main>
+<header>
+<h1>战斗顶栏　<em>青石与钢</em></h1><span id="scale"></span>
+<div class="tabs"><button data-scene="forest" aria-pressed="true">林间空地</button><button data-scene="grass">开阔草地</button></div>
+</header>
+<div class="header-row"><span>方案</span><span>战斗实机截取</span><i></i><span>牌组</span><span>背包</span><span>地图</span><span>设置</span></div>
+<div id="rows"></div>
+<footer><span>点击任一行进入战斗。0、A、B、C 切换方案，1、2、3 切换尺寸。</span>
+<div class="tabs" id="sizing"><span>试稿尺寸　</span><button data-size="100">100%</button><button data-size="115">115%</button><button data-size="125" aria-pressed="true">125%</button></div>
+</footer>
+</main>
+<script>
+(async()=>{
+    const params=new URLSearchParams(location.search);
+    if(params.has('export'))document.body.className='export';
+    const names={'0':['现用彩绘','原尺寸'],A:['青石散放','保留原位'],B:['靛蓝分组','随身物与操作'],C:['青石嵌条','贴合画面上沿']};
+    let scene='forest',size=125;
+    await topIcons.load();
+    const original=new Image();
+    original.src='/hud.png';await original.decode();
+    function current(id){
+        const c=document.createElement('canvas');c.width=c.height=270;
+        c.getContext('2d').drawImage(original,...reviewSpec.frames[id].map(x=>x*reviewSpec.density),0,0,c.width,c.height);
+        return c;
+    }
+    const rows=Object.entries(names).map(([key,[name,sub]])=>{
+        const el=document.createElement('a');el.className='row';el.dataset.id=key;
+        el.innerHTML='<div class="title"><b>'+(key==='0'?'00':key)+'</b>'+name+'<small>'+sub+'</small></div><img alt="'+name+'实机"><i></i>';
+        for (const id of topIcons.ids) el.append(key==='0'?current(id):topIcons.draw(id,key,270));
+        document.getElementById('rows').append(el);return el;
+    });
+    async function update(){
+        for(const el of rows){
+            const key=el.dataset.id;
+            const trial=key!=='0'?size:100;
+            const extra=scene==='grass'?'&save=off&preview=encounter&seed=17&enemy=s04&partner=s05':'&save=on';
+            el.querySelector('img').src=scene==='grass'?'grass-strip-'+key+'.png':'strip-'+key+'-'+trial+'.png';
+            el.href='play.html?icons='+key+'&size='+trial+extra;
+        }
+        const group=document.getElementById('sizing');
+        group.style.display=scene==='grass'?'none':'flex';
+        document.getElementById('scale').textContent='1902 × 1080　/　原版 100%　·　试稿 '+size+'%';
+        for(const b of document.querySelectorAll('button')){
+            b.setAttribute('aria-pressed',b.dataset.scene?b.dataset.scene===scene:+b.dataset.size===size);
+        }
+        await Promise.all([...document.images].map(i=>i.decode()));await document.fonts.ready;
+        window.board={scene,size};
+    }
+    for(const b of document.querySelectorAll('button')){
+        b.onclick=async()=>{
+            if(b.dataset.size)size=+b.dataset.size;
+            else {scene=b.dataset.scene;size=125;}
+            await update();
+        };
+    }
+    await update();
+})().catch(e=>{window.boardError=String(e);console.error(e)});
+</script></body></html>

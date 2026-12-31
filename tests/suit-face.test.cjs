@@ -221,7 +221,13 @@ test('both prints use on-suit rewards regardless of how a card obtained its suit
         }
         assert.match(rule(print('12')), /本回合已主动打出/);
         assert.match(rule(print('16')), /本场战斗已主动打出/);
-        assert.match(rule(print('21')), /当令时，额外获得/);
+        assert.match(rule(print('21')), /当令：额外获得/);
+        for (const code of ['b3', '21', '28', '37', '38', '42', '43', '56', '57', '58', '64']) {
+            const m = print(code);
+            assert.match(rule(m), /当令：/);
+            assert.doesNotMatch(rule(m), /当令时|这张牌时当令/);
+            assertFits(m);
+        }
         assert.deepEqual(print('21').keywords, ['当令', '格挡']);
         for (const code of ['40', '56', '58', '66', '71']) {
             const tip = print(code).tooltips.find(t => t.title === '染色');

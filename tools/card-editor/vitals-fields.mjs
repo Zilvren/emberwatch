@@ -1,4 +1,9 @@
 // The same limits drive browser controls, field search and write validation.
+export const navigationFields = [
+    ['transparency', '青石顶板透明度（%）', 0, 100],
+    ['iconSize', '战斗导航图标尺寸', 36, 54],
+    ['touchIconSize', '战斗导航触控尺寸', 44, 62],
+];
 export const vitalFields = [
     ['barWidth', '生命条宽度', 168, 190],
     ['defenseOffset', '护盾水平偏移', 100, 120],

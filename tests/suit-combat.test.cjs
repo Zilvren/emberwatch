@@ -428,32 +428,21 @@ test('56 counts itself when on suit, and 12 only counts earlier manual plays', (
     }
 });
 
-test('cash-out cards take all or none, use the whole live balance for each print and respect the vault', () => {
+test('all cash-out cards immediately spend the whole live balance for each print and respect the vault', () => {
     for (const name of ['03', '03+', '23', '23+', '15', '15+']) {
         const d = suitCard(kind(name));
-        const mandatory = d.code === '15';
         for (const pot of [0, 1, 9]) {
-            for (const spend of mandatory || !pot ? [true] : [true, false]) {
-                const g = game([name], { pot, powers: ['33+'], enemies: 2 });
-                const view = g.preview(name);
-                assert.equal(view.chipCost ?? 0, pot);
-                g.play(name);
-                if (!mandatory && pot) {
-                    assert.deepEqual(g.s.choice.options.map(o => o.id), ['all', 'skip']);
-                    assert.equal(g.s.choice.amount, undefined);
-                    const state = structuredClone(g.b);
-                    assert.equal(g.api.choose('amount:1').ok, false);
-                    assert.deepEqual(g.b, state);
-                    g.choose(spend ? 'all' : 'skip');
-                }
-                const used = spend ? pot : 0;
-                assert.equal(g.s.choice, undefined);
-                assertMoney(g, pot - used);
-                assert.equal(g.b.block, 2 * used + (d.code === '23' ? d.block + d.boost * used : 0));
-                const hit = d.code === '23' ? 0 : d.damage + d.boost * used;
-                assert.equal(g.b.hp, 5000 - hit);
-                assert.equal(g.b.companions[0].hp, 5000 - (mandatory ? hit : 0));
-            }
+            const g = game([name], { pot, powers: ['33+'], enemies: 2 });
+            const view = g.preview(name);
+            assert.equal(view.chipCost ?? 0, pot);
+            g.play(name);
+            assert.equal(g.s.choice, undefined);
+            assert.equal(g.events.some(e => e.type === 'card-choice-opened'), false);
+            assertMoney(g, 0);
+            assert.equal(g.b.block, 2 * pot + (d.code === '23' ? d.block + d.boost * pot : 0));
+            const hit = d.code === '23' ? 0 : d.damage + d.boost * pot;
+            assert.equal(g.b.hp, 5000 - hit);
+            assert.equal(g.b.companions[0].hp, 5000 - (d.all ? hit : 0));
         }
     }
 });
@@ -681,7 +670,7 @@ test('new income stays available until the player chooses to redeem or follow th
         g.play('01');
         assertMoney(g, 2, 9);
         g.play('03');
-        g.choose('all');
+        assert.equal(g.s.choice, undefined);
         assertMoney(g, 0, 9);
         forceRoll(g, '♠');
         g.next();
@@ -1077,16 +1066,17 @@ test('wager powers allow rewind, dyeing, extra trumps and advancement after 71',
     assertMoney(g,4);
 });
 
-test('18 replays the decision to cash everything against the current pot, never a historical amount', () => {
+test('18 replays 03 spending all live chips against the current pot, never a historical amount', () => {
     const g = game(['03', '18+'], { stamina: 5, pot: 6, powers: ['33+'] });
     g.s.turn.dye[g.find('03').id] = '♠';
     g.play('03');
-    g.choose('all');
+    assert.equal(g.s.choice, undefined);
     assertMoney(g, 0);
     assert.equal(g.b.hp, 4982);
     assert.equal(g.b.block, 12);
     g.s.pot = 9;
     g.play('18+');
+    assert.equal(g.s.choice, undefined);
     assertMoney(g, 0);
     assert.equal(g.b.hp, 4958);
     assert.equal(g.b.block, 30);
@@ -1793,13 +1783,14 @@ test('46 resolves a funded ticket after 71 and still grants no forward-only cred
     assert.equal(h.b.hp, 4985);
 });
 
-test('72 resolves 53 and 67 automatically without betting, an entry confirmation or paid play records', () => {
+test('72 resolves 23, 53 and 67 automatically without cash-out choices, betting or paid play records', () => {
     const g = game(['72+'], { face: '♠', pot: 2, draw: ['01', '23', '53', '67'] });
     g.b.draw.forEach((card, i) => { g.s.turn.dye[card.id] = SUITS[i]; });
     g.play('72+');
-    g.choose('skip');
-    assertMoney(g, 4);
     assert.equal(g.s.choice, undefined);
+    assert.equal(g.events.some(e => e.type === 'card-choice-opened'), false);
+    assertMoney(g, 0);
+    assert.equal(g.b.block, 12);
     assert.equal(g.s.gamble, true);
     assert.equal(g.s.preparedWager.returnBonusPercent, undefined);
     assert.deepEqual(g.s.preparedWager.profitHits, [kind('53')]);

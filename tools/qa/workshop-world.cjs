@@ -251,6 +251,15 @@ async function main() {
             await page.locator('[data-kind="icon"]').count(),
             read('terrace').glyphs.length
         );
+        const navAtlas = read('terrace');
+        for (const key of ['deck', 'bag', 'settings']) {
+            const slot = navAtlas.glyphs.indexOf(key);
+            const { tile, columns } = navAtlas;
+            const icon = page.locator('[data-kind="icon"][data-key="' + key + '"] .terrace-icon');
+            assert.equal(await icon.getAttribute('viewBox'), [
+                (slot % columns) * tile + 2, Math.floor(slot / columns) * tile + 2, tile - 4, tile - 4,
+            ].join(' '));
+        }
         await select('@glyphSlot', '1');
         await shot('atlas');
         await tab('artworkTab', 'paintings');
@@ -277,7 +286,28 @@ async function main() {
             await page.locator('.hud-clip').count(),
             Object.keys(read('battle-hud').frames).length
         );
-        assert.equal(await page.locator('[data-target="battle-hud.frames.sword.0"] .hud-clip').count(), 1);
+        const battleAtlas = read('battle-hud');
+        const swordSources = {};
+        for (const key of ['swords', 'sword', 'cards', 'bag', 'map', 'settings']) {
+            const icon = page.locator('[data-target="battle-hud.frames.' + key + '.0"] .hud-clip');
+            assert.equal(await icon.getAttribute('viewBox'),
+                battleAtlas.frames[key].map(n => n * battleAtlas.density).join(' '));
+            if (key === 'sword' || key === 'swords')
+                swordSources[key] = await icon.locator('image').getAttribute('href');
+        }
+        await shot('navigation-atlas');
+        check('Map and battle navigation previews use the native sprite rectangles');
+        const rail = page.locator('img[alt="地表青石顶板"]');
+        await rail.evaluate(img => img.decode());
+        assert.ok(await rail.evaluate(img => img.naturalWidth > img.naturalHeight));
+        assert.equal(+await rail.evaluate(img => img.style.opacity), 1 - battleAtlas.navigation.transparency / 100);
+        const navigationSizes = { ...battleAtlas.navigation, transparency: 45, iconSize: 52, touchIconSize: 58 };
+        for (const [key, size] of Object.entries(navigationSizes)) {
+            if (key === 'stoneRail') continue;
+            const field = page.locator('[data-bind="battle-hud.navigation.' + key + '"]');
+            assert.equal(await field.inputValue(), String(battleAtlas.navigation[key]));
+            await field.fill(String(size));
+        }
         for (const key of ['weak', 'vulnerable', 'reduction', 'guard', 'armor']) {
             const button = page.locator('[data-target="battle-hud.frames.' + key + '.0"]');
             assert.equal((await button.innerText()).trim(), read('texts').groups.BattleVitals[key]);
@@ -329,6 +359,8 @@ async function main() {
         await save();
         assert.equal(read('camp-presentation').lighting, 'night');
         assert.equal(read('battle-hud').vitals.statusGap, gap);
+        assert.deepEqual(read('battle-hud').navigation, navigationSizes);
+        check('Battle navigation display sizes round-trip independently of the atlas');
         assert.equal(read('battle-hud').magician.breathSeconds, period);
         assert.equal(read('battle-hud').magician.buttonOffset, dieOffset);
         assert.equal(read('battle-hud').magician.openLight, openLight);
@@ -529,6 +561,14 @@ async function main() {
         await page.waitForFunction(()=>document.querySelectorAll('#defeat-demo[data-mode="small"] [data-print]').length===3);
         await tab('motionTab','intent');
         const intent=read('motion').intent;
+        for (const [id, key] of [['intent-sword','sword'], ['intent-rest','swords']]) {
+            const cell = page.locator('#' + id + ' svg');
+            assert.equal(await cell.getAttribute('viewBox'),
+                battleAtlas.frames[key].map(n => n * battleAtlas.density).join(' '));
+            assert.equal(await cell.locator('image').getAttribute('href'),
+                swordSources[key]);
+        }
+        check('Both animated blades and the resting pair share the battle atlas in the motion preview');
         assert.equal(await page.locator('[data-bind^="motion.intent."]').count(), Object.keys(intent).length);
         const swordReach=intent.reach===12?11.5:12;
         const blade=page.locator('#intent-demo [data-blade="1"]');

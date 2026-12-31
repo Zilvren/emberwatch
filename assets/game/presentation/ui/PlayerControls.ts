@@ -5,7 +5,8 @@ import { phrases } from '../InterfaceText';
 import { Graphics, Label, Node, Sprite, SpriteAtlas, UITransform } from 'cc';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { ButtonAction } from './ButtonAction';
-import { ButtonPresentation } from './ButtonPresentation';
+import { ButtonPresentation, PAINTED_ICON_SIDE } from './ButtonPresentation';
+import { battleDeckReadout } from './StatusBarLayout';
 
 const symbols: Readonly<Record<string, string>> = artwork.controls;
 
@@ -110,6 +111,9 @@ export class PlayerControls {
                     number.enableOutline = true;
                     number.outlineWidth = 2;
                     number.outlineColor = inkColor(pigment.PlayerControls.refreshNumberOutlineColor);
+                    // The rail can paint before this label exists. Apply its resting
+                    // typography now, so the first hover only changes colour.
+                    if (action.quantity !== undefined) style?.paintDetail?.(style.state);
                 }
                 this.visuals.set(action, visual);
                 action.node.on(Node.EventType.MOUSE_ENTER, () => this.hint(action), this);
@@ -142,10 +146,12 @@ export class PlayerControls {
                 if (ring) { ring.node.getComponent(UITransform)!.width = width + 8; ring.redraw(); }
             }
             const side = visual.painted
-                ? Math.min(43, size.height - 2, width - 4)
+                ? Math.min(PAINTED_ICON_SIDE, size.height - 2, width - 4)
                 : Math.min(pile ? 26 : 31, Math.max(16, size.height - 11), width - 6);
             icon.node.getComponent(UITransform)!.setContentSize(side, side);
-            icon.node.setPosition(quantity ? -Math.min(17, width * .2) : 0, pile ? 3 : 0);
+            const deck = quantity && visual.painted && action.actionId === 'bag' && game.phase === 'battle'
+                ? battleDeckReadout(width, side * icon.node.scale.x) : undefined;
+            icon.node.setPosition(deck?.iconX ?? (quantity ? -Math.min(17, width * .2) : 0), pile ? 3 : 0);
             if (visual.shadow) {
                 visual.shadow.setContentSize(side + 2, side + 2);
                 visual.shadow.node.setPosition(icon.node.position.x, icon.node.position.y - 2);
@@ -154,8 +160,8 @@ export class PlayerControls {
             if (quantity) {
                 number.string = quantity;
                 number.color = action.caption.color;
-                number.node.getComponent(UITransform)!.setContentSize(Math.max(24, width * .45), size.height - 4);
-                number.node.setPosition(width * .19, 0);
+                number.node.getComponent(UITransform)!.setContentSize(deck?.countWidth ?? Math.max(24, width * .45), size.height - 4);
+                number.node.setPosition(deck?.countX ?? width * .19, 0);
             }
         }
         if (this.tipOwner && this.tip.active) this.hint(this.tipOwner);
