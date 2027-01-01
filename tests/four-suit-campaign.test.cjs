@@ -36,7 +36,7 @@ function atFire() {
     for (const id of [discovery, battle, fire]) {
         ok(g.enterNode(id));
         if (g.battle) fight(g);
-        while (g.phase === 'rewards') ok(g.discover(g.rewards.cards[0]));
+        while (g.phase === 'rewards') ok(g.rewards.cardTaken ? g.finishRewards() : g.discover(g.rewards.cards[0]));
     }
     assert.equal(g.phase, 'rest');
     return g;

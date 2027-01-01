@@ -1,0 +1,63 @@
+// Explicit art production tool. Neither the build nor the player runs this.
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
+const { chromium } = require('playwright');
+const { rewardClips, rewardImages } = require('../assets/game/presentation/effects/RewardArt.ts');
+const source = path.resolve(__dirname, '../art-source/ashen-labyrinth/scavenge');
+const dest = path.resolve(__dirname, '../assets/resources/art/scavenge');
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+
+function metadata(file, template, size) {
+    const target = file + '.meta';
+    if (fs.existsSync(target) && !size) return;
+    const uuid = fs.existsSync(target) ? read(target).uuid : randomUUID();
+    const original = read(template + '.meta');
+    const data = JSON.parse(JSON.stringify(original).replaceAll(original.uuid, uuid));
+    if (size) {
+        const [w, h] = size;
+        for (const sub of Object.values(data.subMetas)) sub.displayName = path.basename(file, '.png');
+        data.userData.hasAlpha = !file.endsWith(rewardImages.meadow + '.png');
+        const fr = data.subMetas.f9941.userData;
+        Object.assign(fr, { width: w, height: h, rawWidth: w, rawHeight: h });
+        Object.assign(fr.vertices, {
+            rawPosition: [-w/2,-h/2,0,w/2,-h/2,0,-w/2,h/2,0,w/2,h/2,0],
+            uv: [0,h,w,h,0,0,w,0], minPos: [-w/2,-h/2,0], maxPos: [w/2,h/2,0],
+        });
+    }
+    fs.writeFileSync(target, JSON.stringify(data, null, 2) + '\n');
+}
+
+async function run() {
+    fs.mkdirSync(dest, { recursive: true });
+    metadata(dest, path.resolve(dest, '../shoulder'));
+    const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    try {
+        const page = await browser.newPage();
+        await page.route('**/*', route => {
+            const name = decodeURIComponent(new URL(route.request().url()).pathname.slice(1));
+            if (!name) return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
+            const file = path.resolve(source, name);
+            if (!file.startsWith(source + path.sep) || !fs.existsSync(file)) return route.abort();
+            return route.fulfill({ path: file });
+        });
+        await page.goto('http://art.local/');
+        for (const [id, spec] of Object.entries({ ...rewardImages, ...rewardClips })) {
+            if (process.argv.length > 2 && !process.argv.includes(id)) continue;
+            const name = (spec.name || spec) + '.png';
+            const file = path.join(dest, name);
+            const bytes = id === 'meadow' ? fs.readFileSync(path.join(source, name))
+                : Buffer.from(await page.evaluate(async ([id, clip]) => {
+                    const { bake } = await import('./bake.js');
+                    return (await bake(id, clip)).toDataURL().split(',')[1];
+                }, [id, ['closed', 'opened'].includes(id) ? rewardClips.pack : rewardClips[id]]), 'base64');
+            const size = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+            fs.writeFileSync(file, bytes);
+            metadata(file, path.resolve(dest, '../shoulder/surface.png'), size);
+            console.log(name, size.join('x'), bytes.length);
+        }
+    } finally {
+        await browser.close();
+    }
+}
+run().catch(e => { console.error(e); process.exitCode = 1; });

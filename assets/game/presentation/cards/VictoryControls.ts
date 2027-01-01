@@ -1,9 +1,10 @@
-import { Color, Graphics, Label, Node, Sprite, UIOpacity, UITransform } from 'cc';
+import { Color, Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import motion from '../../../config/presentation/motion.json';
-import { lootFocus, lootLayout, lootRow, skipButton } from '../effects/VictoryMotion';
+import { board, boardLayout, lootFocus, lootLayout, lootRow, skipButton } from '../effects/VictoryMotion';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { UiState } from '../ui/UiState';
 import { button, part, lettering } from './RewardElements';
+import { image } from './RewardSprites';
 import { victoryOffers } from './VictoryModel';
 import { phrases } from '../InterfaceText';
 import { inkColor, pigment } from '../Palette';
@@ -22,58 +23,34 @@ function icon(parent: Node, kind: 'cards' | 'bag', x: number, size: number) {
     return n;
 }
 
-// Paint the tapered strips once. Hover only changes opacity, never the hit rectangle.
-function strip(g: Graphics, ink: Color, width: number, y: number, height: number) {
-    const count = 42,
-        step = width / count,
-        peak = ink.a;
-    for (let i = 0; i < count; i++) {
-        ink.a = Math.round(peak * Math.sin((Math.PI * (i + 0.5)) / count) ** 0.82);
-        g.fillColor = ink;
-        g.rect(i * step - width / 2, y, step + 0.15, height);
-        g.fill();
-    }
-}
-
 function row(parent: Node, id: string, kind: 'cards' | 'bag') {
     let focused = false,
         amount = 0;
     const node = button(parent, id, lootRow.width, lootRow.height, (on) => {
         focused = on;
     });
-    const tint = part(node, 'Tint', lootRow.width, 50);
-    strip(tint.addComponent(Graphics), inkColor(colors.rowTint), lootRow.width, -25, 50);
-    const opacity = tint.addComponent(UIOpacity);
-    opacity.opacity = 0;
-    const glyph = icon(node, kind, lootRow.iconX, lootRow.icon);
-    const name = lettering(node, 'Name', say(kind === 'cards' ? 'cards' : 'supplies'), 22, 132);
+    const bar = image(node, 'row', lootRow.width + board.pad * 2, lootRow.height + board.pad * 2);
+    const name = lettering(node, 'Name', kind === 'cards' ? say('cards') : say('supplies'), 33, 286, colors.ink);
     name.horizontalAlign = Label.HorizontalAlign.LEFT;
-    name.node.setPosition(lootRow.nameX + 66, 0);
-    const detail = lettering(node, 'Detail', '', 18, 144, colors.detail);
-    detail.horizontalAlign = Label.HorizontalAlign.RIGHT;
-    detail.node.setPosition(lootRow.detailX - 72, 0);
-    const arrow = lettering(node, 'Arrow', '›', 23, 28, colors.line).node;
-    arrow.setPosition(lootRow.arrowX, 0);
-    const idle = inkColor(colors.detail),
-        hot = inkColor(colors.detailFocus),
-        ink = new Color();
+    name.node.setPosition(lootRow.nameX + 143, 0);
+    const tint = bar.getComponent(Sprite)!;
+    const ink = new Color();
     function tick(dt: number) {
         if (amount === Number(focused)) return;
         const pose = lootFocus(amount, focused, dt, motion.victory);
         amount = pose.mix;
-        opacity.opacity = Math.round(255 * amount);
-        detail.color = Color.lerp(ink, idle, hot, amount);
-        arrow.setPosition(pose.arrowX, 0);
-        glyph.setScale(pose.iconScale, pose.iconScale, 1);
+        ink.set(255, 255, 255 - Math.round(33 * amount), 255);
+        tint.color = ink;
+        const k = 1 + (pose.iconScale - 1) * .25;
+        bar.setScale(k, k, 1);
     }
-    return { node, detail, tick };
+    return { node, tick };
 }
 
 export class VictoryControls {
     readonly root: Node;
     readonly list: Node;
-    private readonly separators: Graphics;
-    private rowCount = 0;
+    private readonly panel: Node;
     private readonly combat;
     private readonly supply;
     private readonly recipes;
@@ -84,16 +61,20 @@ export class VictoryControls {
     private readonly resume;
     private readonly proceed;
     private readonly skip: ButtonAction;
-    constructor(screen: Node) {
+    constructor(screen: Node, private readonly field: boolean) {
         const root = (this.root = part(screen, 'VictoryNavigation', 1, 1));
-        this.list = part(root, 'RewardList', lootRow.lineWidth, 310);
-        this.separators = part(this.list, 'Separator', lootRow.lineWidth, 156).addComponent(
-            Graphics
-        );
-        this.combat = row(this.list, 'victory-battle', 'cards');
-        this.supply = row(this.list, 'victory-supply', 'bag');
-        this.proceed = button(this.list, 'victory-continue', 132, 56);
-        lettering(this.proceed, 'Continue', say('continue') + '  ›', 20, 116, colors.line);
+        this.list = part(root, 'RewardList', 1, 1);
+        this.panel = part(this.list, 'Board', board.width, board.height);
+        image(this.panel, 'panel', board.width + board.pad * 2, board.height + board.pad * 2);
+        lettering(this.panel, 'Heading', field ? say('scavenge') : say('loot'), 47, 246, colors.line).node.setPosition(0, 300);
+        this.combat = row(this.panel, 'victory-battle', 'cards');
+        this.supply = row(this.panel, 'victory-supply', 'bag');
+        this.proceed = button(this.list, 'victory-continue', board.nextWidth, board.nextHeight, on => {
+            this.proceed.getChildByName('proceed')!.getComponent(Sprite)!.color =
+                new Color(255, 255, on ? 217 : 255);
+        });
+        image(this.proceed, 'proceed', board.nextWidth + board.pad * 2, board.nextHeight + board.pad * 2);
+        lettering(this.proceed, 'Continue', say('continue'), 35, 132, colors.ink).node.setPosition(-4, 0);
         this.recipes = screen.getChildByName('recipe-open');
         this.deck = button(root, 'bag', 100, 60);
         icon(this.deck, 'cards', -23, 33);
@@ -129,7 +110,10 @@ export class VictoryControls {
     render(game: GameReadModel, ui: UiState, picker: boolean) {
         this.root.active = !ui.overlay;
         this.list.active = !picker && !ui.rewardCollapsed;
-        this.close.active = !ui.rewardCollapsed;
+        const nav = !this.field || picker || ui.rewardCollapsed;
+        this.deck.active = this.bag.active = nav;
+        this.close.active = nav && !ui.rewardCollapsed;
+        if (this.field && this.recipes) this.recipes.active = nav && !ui.overlay && !!game.content.catalog.recipes.length;
         this.back.active = ui.rewardPicker && !ui.rewardCollapsed;
         this.resume.active = ui.rewardCollapsed;
         this.skip.node.active = picker && !ui.rewardCollapsed && !ui.overlay;
@@ -141,27 +125,16 @@ export class VictoryControls {
         const offers = victoryOffers(game);
         this.combat.node.active = offers.some((o) => o.kind === 'battle');
         this.supply.node.active = offers.some((o) => o.kind === 'supply');
-        for (const offer of offers) {
-            const item = offer.kind === 'supply' ? this.supply : this.combat;
-            item.detail.string =
-                offer.cards.length === 1 ? offer.name : say('choose', offer.cards.length);
-        }
-        if (this.rowCount !== offers.length) {
-            this.rowCount = offers.length;
-            const layout = lootLayout(offers.length, motion.victory);
-            this.combat.node.setPosition(0, layout.rows[0]);
-            this.supply.node.setPosition(0, layout.rows[offers.length - 1]);
-            this.proceed.setPosition(0, layout.proceedY);
-            this.separators.clear();
-            for (const rule of layout.rules) {
-                const ink = inkColor(colors.divider);
-                ink.a = Math.round((ink.a * rule.alpha) / 255);
-                strip(this.separators, ink, lootRow.lineWidth, rule.y, 1);
-            }
-        }
+        const layout = lootLayout(offers.length, motion.victory);
+        if (this.combat.node.active) this.combat.node.setPosition(0, layout.rows[0]);
+        if (this.supply.node.active) this.supply.node.setPosition(0, layout.rows[offers.length - 1]);
         if (!this.list.activeInHierarchy) this.tickList(Infinity);
     }
     fit(edge: number, top: number, foot: number) {
+        const { scale, next, x, y } = boardLayout(edge * 2, (top + 37) * 2);
+        this.panel.setScale(scale, scale, 1);
+        this.proceed.setScale(next, next, 1);
+        this.proceed.setPosition(x, y);
         this.recipes?.setPosition(edge - 385, top);
         this.deck.setPosition(edge - 277, top);
         this.bag.setPosition(edge - 161, top);

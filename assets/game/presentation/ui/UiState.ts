@@ -37,6 +37,7 @@ export interface UiState {
     rewardSelection: number;
     rewardCollapsed: boolean;
     rewardPicker: boolean;
+    rewardOpening: boolean;
     rewardContext: string;
     entryRelics: CampRelicId[];
     confirmSlot?: number;
@@ -75,6 +76,7 @@ export function initialUiState(): UiState {
         rewardSelection: -1,
         rewardCollapsed: false,
         rewardPicker: false,
+        rewardOpening: false,
         rewardContext: '',
         entryRelics: [],
         campPage: null,

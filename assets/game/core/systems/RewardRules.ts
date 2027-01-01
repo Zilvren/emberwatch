@@ -15,6 +15,7 @@ const STANDARD_GRADES = ['common', 'rare'] as const;
 const LABYRINTH_REWARDS = rewardTable.grades;
 
 export interface RewardPorts {
+    listType?(source: string): 'battle' | 'scavenge' | undefined;
     usesSuits?(): boolean;
     depth(source: string): number;
     supplyRegion?(source: string): SectorDanger;
@@ -34,6 +35,14 @@ export class RewardRules {
     ) {}
     collectFieldSupplies(source: string): void {
         this.offerFieldCards(source, 0, this.drawStock(source, rewardTable.supplyChoices.field));
+    }
+    openPack(): ActionResult {
+        const r = this.state.rewards;
+        if (this.state.phase !== 'rewards' || !r?.discovery || r.packOpened || r.cardTaken ||
+            this.ports.listType?.(r.source) !== 'scavenge')
+            return this.feedback.result(false, say('expired'));
+        r.packOpened = true;
+        return this.feedback.result(true, '');
     }
     collectBattleRewards(source: string, amount: number, count: number, unlockedHere: readonly CardKind[]): void {
         const pool = this.state.discoveryPool ?? [];
@@ -147,7 +156,7 @@ export class RewardRules {
         if (this.state.phase !== 'rewards' || !reward?.discovery ||
             (kind !== null && (typeof kind !== 'string' || !Number.isInteger(index) || reward.cards[index] !== kind)))
             return this.feedback.result(false, say('expired'));
-        if (kind === null && this.ports.park(reward)) {
+        if (kind === null && !reward.cardTaken && this.ports.park(reward)) {
             this.state.rewards = null;
             this.ports.finish(reward.source);
             return this.feedback.result(true, say('parked'));
@@ -179,7 +188,18 @@ export class RewardRules {
                 priorOffers: reward.priorOffers?.filter(id => reward.nextCards!.indexOf(id) >= 0),
                 guaranteedFinisher: reward.nextCards[0] === reward.guaranteedFinisher ? reward.guaranteedFinisher : undefined,
             });
+            if (reward.packOpened && this.state.rewards) this.state.rewards.packOpened = true;
             return this.feedback.result(true, message + say('next'));
+        }
+        // Claiming the last row and leaving the node are separate persisted actions.
+        const list = this.ports.listType?.(reward.source);
+        if (kind !== null && list) {
+            this.state.rewards = {
+                source: reward.source, supplies: reward.supplies, cards: [],
+                supplyTaken: true, cardTaken: true, discovery: true,
+                ...(list === 'scavenge' ? { packOpened: true } : {}),
+            };
+            return this.feedback.result(true, message);
         }
         this.state.rewards = null;
         this.ports.finish(reward.source);

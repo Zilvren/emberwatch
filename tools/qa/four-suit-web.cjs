@@ -95,7 +95,7 @@ async function verify(page, url) {
         report.reloads++;
     };
     const take = async (name) => {
-        for (let n = 0; n < 2 && (await state()).rewards; n++) {
+        for (let n = 0; n < 2 && (await state()).rewards?.cards.length; n++) {
             await openRewardOffer(page, click);
             const st = await state();
             await shot(name + '-' + n);
@@ -104,6 +104,8 @@ async function verify(page, url) {
             assert.equal(taken.length, st.cards.length + 1);
             assert.equal(taken.at(-1).kind, st.rewards.cards[0]);
         }
+        assert.ok((await state()).rewards.cardTaken);
+        await click('victory-continue');
     };
     const play = async (id, slot) => {
         const pos = await page.evaluate((id) => {

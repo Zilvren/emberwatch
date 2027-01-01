@@ -81,6 +81,7 @@ function inspect(root = path.resolve(__dirname, '..')) {
         read, indexed, fail,
         magicianTiles: load(absolute('assets/game/presentation/ui/MagicianReadoutModel.ts')).tiles,
         illustrations: load(absolute('assets/game/presentation/IllustrationCatalog.ts')),
+        rewards: load(absolute('assets/game/presentation/effects/RewardArt.ts')),
     });
     const build = read('build-config.json');
     if (

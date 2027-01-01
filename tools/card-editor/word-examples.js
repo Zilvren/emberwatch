@@ -123,7 +123,6 @@ function exampleValues() {
             missingHook: [fetchNames(byId, fist.fetch)],
             recover: [combat.fistRecovery],
         },
-        Victory: { choose: [Math.min(3, cards.length)] },
         Defeat: { count: [cards.filter((card)=>card.role==='supply').length] },
         RewardSelection: {
             recoverHint: [combat.fistRecovery, combat.temporaryFistRecovery],

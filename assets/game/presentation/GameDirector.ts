@@ -94,6 +94,7 @@ import { fitRestSite } from './ui/RestSiteLayout';
 import { SupplyBagPanel } from './cards/SupplyBagPanel';
 import { RecipePanel } from './ui/RecipePanel';
 import { prepareExpeditionArt } from './ExpeditionArt';
+import { prepareRewardArt } from './cards/RewardSprites';
 import { prepareSurfaceLight } from './actors/ShoulderLighting';
 import { FOUR_SUIT_SCENARIO } from '../core/content/GameScenario';
 import { suitCard } from '../core/content/SuitCards';
@@ -314,7 +315,7 @@ export class GameDirector extends Component {
         this.game = this.session.view;
         await Promise.all([
             prepareExpeditionArt(), prepareSurfaceLight(), prepareSuitArt(), prepareSuitDividers(), prepareTestIllustration(),
-            prepareStartingRelicArt(), prepareBattleHud(), prepareMagicianArt(), prepareTerrace(),
+            prepareStartingRelicArt(), prepareBattleHud(), prepareMagicianArt(), prepareTerrace(), prepareRewardArt(),
         ]);
         if (!this.isValid) return;
         this.motionQuery =
@@ -536,7 +537,9 @@ export class GameDirector extends Component {
     }
     lateUpdate(dt: number): void {
         this.compass?.tick(dt);
+        const opening = this.ui.rewardOpening;
         this.renderer?.tickRewards(dt);
+        if (opening && !this.ui.rewardOpening) this.gamepad?.invalidate();
         if (!this.turnBanner?.active) return;
         const battle = this.game.battle;
         if (this.game.phase !== 'battle' || !battle || this.ui.reduced || this.ui.overlay ||

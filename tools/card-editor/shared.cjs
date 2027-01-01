@@ -41,6 +41,7 @@ const modules = {
     'intent-motion': '../../presentation/effects/IntentMotion',
     'turn-banner-motion': '../../presentation/effects/TurnBannerMotion',
     'victory-motion': '../../presentation/effects/VictoryMotion',
+    'reward-art': '../../presentation/effects/RewardArt',
     'defeat-motion': '../../presentation/effects/DefeatMotion',
     'healing-motion': '../../presentation/effects/HealingMotion',
     'strike-motion': '../../presentation/effects/StrikeMotion',

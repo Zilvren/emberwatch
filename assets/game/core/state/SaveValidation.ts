@@ -450,6 +450,16 @@ export function validateGameState(
         flag(r.supplyTaken, 'supplyTaken');
         flag(r.cardTaken, 'cardTaken');
         list(r.cards, 3, 'reward cards');
+        if (r.packOpened !== undefined)
+            requireValue(r.packOpened === true && current && !!extractionMap && room?.type === 'scavenge',
+                'open scavenge pack');
+        if (r.cardTaken) {
+            requireValue(current && !!extractionMap && r === s.rewards && r.discovery === true && r.supplyTaken &&
+                r.cards.length === 0 && r.nextCards === undefined && r.supplyFoils === undefined &&
+                r.priorOffers === undefined && r.guaranteedFinisher === undefined &&
+                (room?.type === 'battle' || (room?.type === 'scavenge' && r.packOpened === true)), 'empty reward list');
+            continue;
+        }
         const pool = s.discoveryPool ?? [];
         if (r.priorOffers !== undefined) {
             list(r.priorOffers, 3, 'previous reward choices');

@@ -280,14 +280,16 @@ export function validateExtractionMap(
     const { phase } = state;
     const inRoom = phase === 'battle' || phase === 'rewards' || phase === 'rest';
     if (ext.deferredRewards !== undefined) {
-        object(ext.deferredRewards, 'deferred battle rewards');
+        object(ext.deferredRewards, 'deferred rewards');
         const node = ext.map.nodes.find((n) => n.id === ext.currentNodeId);
         requireValue(
             isSuitScenario(scenario) && phase === 'map' && !ext.relicOffer && cleared.has(ext.currentNodeId) &&
             ext.deferredRewards.source === ext.currentNodeId &&
             state.visited[state.visited.length - 1] === ext.currentNodeId &&
-            (node?.role === 'monster' || node?.role === 'elite' || node?.role === 'boss'),
-            'deferred battle location'
+            (node?.role === 'monster' || node?.role === 'elite' || node?.role === 'boss' ||
+                (ext.deferredRewards.packOpened === true &&
+                    nodeDefinition(scenario, ext.currentNodeId, null, ext)?.type === 'scavenge')),
+            'deferred reward location'
         );
     }
     validateFieldRelics(state, ext, cleared);

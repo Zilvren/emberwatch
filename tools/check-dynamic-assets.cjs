@@ -1,6 +1,6 @@
 // Audit the same catalog entries consumed by native loaders. Runtime fallbacks
 // tolerate a failed request, but each shipped default still needs a valid import.
-function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail }) {
+function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, rewards, fail }) {
     const { MAP_ART, EXPEDITION_PAINTINGS, roomArtPaths } = illustrations;
     const view = name => read('assets/config/presentation/' + name + '.json');
     const assets = new Map();
@@ -95,6 +95,14 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail 
         else region('relic ' + id, texture, frame.trimX, frame.trimY, frame.width, frame.height);
     }
     effect(terrace.detailEffect);
+    effect('art/scavenge/meadow-wind');
+    for (const name of Object.values(rewards.rewardImages)) sprite('art/scavenge/' + name);
+    for (const { name, frames, columns } of Object.values(rewards.rewardClips)) {
+        const frame = sprite('art/scavenge/' + name);
+        if (frame && (frame.width % columns || frame.height % Math.ceil(frames / columns) ||
+            frame.width !== frame.rawWidth || frame.height !== frame.rawHeight || frame.packable))
+            fail(name + ': invalid reward sheet grid');
+    }
     const lighting = view('shoulder-lighting');
     effect(lighting.surface.effect);
     effect(lighting.magician.effect);

@@ -773,9 +773,11 @@
         "Victory": {
             "title": "选择一张卡牌",
             "loot": "战利品",
+            "scavenge": "搜刮所得",
+            "meadow": "漫山遍野",
+            "harvest": "正常收获",
             "cards": "战斗牌",
             "supplies": "物资卡",
-            "choose": "{0} 选 1",
             "continue": "继续",
             "back": "返回",
             "skip": "略过",

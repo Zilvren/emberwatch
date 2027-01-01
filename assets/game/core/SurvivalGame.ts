@@ -19,6 +19,7 @@ import { GameContent, createGameContent, professionContent, savedRunContent } fr
 import { DEFAULT_PROFESSION, isProfession, type Profession } from './content/Professions';
 import {
     GameScenario,
+    nodeDefinition,
     FOUR_SUIT_SCENARIO,
     getScenario,
     scenarioSnapshot,
@@ -119,6 +120,12 @@ export class SurvivalGame {
         this.inventoryRules = new InventoryRules(this, this.feedback, content, newId);
         this.shelterRules = new ShelterRules(this, this.feedback, content);
         this.rewardRules = new RewardRules(this, this.feedback, content, this.random, {
+            listType: source => {
+                const map = this.extractionMap;
+                if (!map || map.activeNode !== source || !isSuitScenario(this.scenario)) return;
+                const type = nodeDefinition(this.scenario, source, null, map)?.type;
+                return type === 'battle' || type === 'scavenge' ? type : undefined;
+            },
             usesSuits: () => this.startingRelics.some(relic => relic.id === 'four_suit_die'),
             depth: source => this.explorationRules.rewardDepth(source),
             supplyRegion: source => this.extractionMap?.map.nodes.find(node => node.id === source)?.danger ?? 'low',
@@ -339,6 +346,9 @@ export class SurvivalGame {
     }
     cardConditionState(card: CombatCard) {
         return this.combatRules.cardConditionState(card);
+    }
+    openScavengePack(): ActionResult {
+        return this.rewardRules.openPack();
     }
     discover(kind: CardKind | null, position?: number): ActionResult {
         return this.rewardRules.discover(kind, position);

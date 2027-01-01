@@ -15,7 +15,7 @@ import type { UiState } from '../ui/UiState';
 import type { NativeViewWriter } from '../ui/NativeViewWriter';
 import { RewardSelection } from './RewardSelection';
 import { VictoryScreen } from './VictoryScreen';
-import { cardReward } from './VictoryModel';
+import { cardReward, isScavenge } from './VictoryModel';
 import { phrases } from '../InterfaceText';
 const say = phrases('RewardScreenPresenter');
 export class RewardScreenPresenter {
@@ -25,10 +25,10 @@ export class RewardScreenPresenter {
         if (!this.victory) return;
         this.victory.dispose();
         this.victory = undefined;
-        this.ui.rewardCollapsed = this.ui.rewardPicker = false;
+        this.ui.rewardOpening = this.ui.rewardCollapsed = this.ui.rewardPicker = false;
     }
     private plate?: Sprite;
-    get backdrop(): Sprite | undefined { return this.plate; }
+    get backdrop(): Sprite | undefined { return this.plate?.node.active ? this.plate : undefined; }
     private width = 1440;
     private height = 900;
 
@@ -93,6 +93,7 @@ export class RewardScreenPresenter {
         const choice = g.battle?.cardChoice;
         const suits = isSuitScenario(g.scenario);
         const sharedPicker = suits && nodeDiscovery && !choice;
+        const field = sharedPicker && isScavenge(g);
         if (!sharedPicker) this.release();
         const canReadDetails = !this.ui.overlay && !this.ui.busy;
         const leave = screen.getChildByName('rewards-done')!;
@@ -101,7 +102,7 @@ export class RewardScreenPresenter {
             screen.getChildByName(name)!.active = false;
         const world = screen.getChildByName('World')!;
         world.active = !choice && !suits;
-        if (suits && !choice) this.background(screen);
+        if (suits && !choice && !field) this.background(screen);
         else if (this.plate) this.plate.node.active = false;
         if (world.active && g.rewards)
             world
@@ -142,10 +143,10 @@ export class RewardScreenPresenter {
                   )
                 : reward?.supplies ? say('received', sourceTitle, reward.supplies) : sourceTitle,
         });
-        if (sharedPicker && this.plate) {
+        if (sharedPicker) {
             this.arrange(screen);
-            this.victory ??= new VictoryScreen(screen, this.plate.node, g, this.ui);
-            this.victory.render(restoring, won);
+            this.victory ??= new VictoryScreen(screen, field ? null : this.plate!.node, g, this.ui);
+            this.victory.render(restoring, won || field);
             return;
         }
         if (nodeDiscovery && otherReward) {

@@ -70,6 +70,7 @@ test('dynamic audit catches a missing startup dependency even when its meta is a
     const root = path.resolve(__dirname, '..');
     const read = f => JSON.parse(fs.readFileSync(path.resolve(root, f), 'utf8'));
     const illustrations = createGameLoader()(path.resolve(root, 'assets/game/presentation/IllustrationCatalog.ts'));
+    const rewards = createGameLoader()(path.resolve(root, 'assets/game/presentation/effects/RewardArt.ts'));
     const { paintings, divider } = read('assets/config/catalogs/card-atlases.json');
     const actors = read('assets/config/catalogs/actor-atlases.json');
     const hidden = new Set([
@@ -80,13 +81,14 @@ test('dynamic audit catches a missing startup dependency even when its meta is a
         read('assets/config/presentation/terrace.json').forest.atlas + '.png',
         'art/shoulder/surface-light.effect', 'art/shoulder/portrait-light.effect',
         'art/onion-map/terrace-detail.effect',
+        'art/scavenge/meadow-wind.effect', 'art/scavenge/' + rewards.rewardClips.pack.name + '.png',
         'audio/campfire.wav', 'audio/labyrinth-battle.ogg', 'data/cards.json', 'data/enemies.json',
         ...[actors.player, ...Object.values(actors.tiles).map(t => t[0])].map(n => actors.directory + '/' + n + '.png'),
     ].map(name => 'assets/resources/' + name));
     const failures = [];
     const indexed = { has: f => !hidden.has(f.replace(/\.meta$/, '')) && fs.existsSync(path.join(root, f)) };
     const magicianTiles = createGameLoader()(path.resolve(root,'assets/game/presentation/ui/MagicianReadoutModel.ts')).tiles;
-    checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail: message => failures.push(message) });
+    checkDynamicAssets({ read, indexed, illustrations, magicianTiles, rewards, fail: message => failures.push(message) });
     assert.deepEqual(new Set(failures.map(m => m.split(':')[0])), hidden);
 });
 

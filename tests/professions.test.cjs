@@ -71,7 +71,8 @@ test('both professions share a campaign and map but choose separate decks, rewar
         assert.equal(g.profession, before.profession);
         assert.deepEqual(g.cards, before.cards);
         ok(g.enterNode(discovery));
-        while (g.rewards) {
+        ok(g.openScavengePack());
+        while (g.rewards && !g.rewards.cardTaken) {
             const pool = g.rewards.cards;
             assert.ok(pool.length);
             for (const id of pool)
@@ -82,6 +83,7 @@ test('both professions share a campaign and map but choose separate decks, rewar
             assert.equal(g.discover(other.discoveryPool[0]).ok, false);
             ok(g.discover(pool[0]));
         }
+        ok(g.finishRewards());
         ok(g.enterNode(battle));
         const next = reopen(g);
         assert.equal(!!next.battle.suit, g === m);

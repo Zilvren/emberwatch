@@ -48,9 +48,11 @@ async function leaveViaRift({ page, ui, state, click, winFight, shot }) {
             await winFight();
             fights++;
         }
-        for (let i = 0; i < 2 && (await state()).rewards; i++) {
+        if ((await state()).rewards) {
             await openRewardOffer(page, click);
             await click('rewards-done');
+            assert.equal((await state()).phase, 'rewards');
+            await click('victory-continue');
         }
         if ((await state()).extractionMap.relicOffer) {
             await click('relic-select');

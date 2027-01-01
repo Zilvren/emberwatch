@@ -175,11 +175,12 @@ async function finishFight(page, key, shot) {
     );
     await shot('-rewards');
     await reload(page, 'rewards', key);
-    for (let pick = 0; pick < 2 && (await state(page)).phase === 'rewards'; pick++) {
+    for (let pick = 0; pick < 2 && (await state(page)).rewards?.cards.length; pick++) {
         await openRewardOffer(page, (id) => click(page, id));
         await click(page, 'reward-select-0');
         await ready(page);
     }
+    await click(page, 'victory-continue');
     await ready(page, 'map');
     assert.ok(
         await page.evaluate(

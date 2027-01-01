@@ -8,29 +8,26 @@ const { GameSession } = source('application/GameSession');
 const { FourSuitSaves } = source('infrastructure/FourSuitSaves');
 const { UiActionRouter } = source('presentation/ui/UiActionRouter');
 const { initialUiState } = source('presentation/ui/UiState');
-const { isVictory, victoryOffers } = source('presentation/cards/VictoryModel');
-const { victoryLayout, cardPose, advanceHighlight, lootRow, lootLayout, lootPose, lootFocus } =
+const { isVictory, isScavenge, victoryOffers } = source('presentation/cards/VictoryModel');
+const { victoryLayout, cardPose, advanceHighlight, board, boardLayout, lootRow, lootLayout, lootPose, lootFocus } =
     source('presentation/effects/VictoryMotion');
 const settings = require('../assets/config/presentation/motion.json').victory;
-test('Loot separators frame both offers or recenter the remaining one without moving the hit region', () => {
+test('Loot starts at the top, and the board and proceed button keep their size even when empty', () => {
     const two = lootLayout(2, settings),
         one = lootLayout(1, settings);
-    assert.deepEqual(two.rows, [settings.listGap / 2, -settings.listGap / 2]);
-    assert.deepEqual(one.rows, [0]);
-    assert.ok(two.rules[1].alpha < two.rules[0].alpha);
-    for (const layout of [two, one]) {
-        assert.equal(layout.rules.length, layout.rows.length + 1);
-        layout.rows.forEach((y, i) => {
-            assert.ok(layout.rules[i].y > y + lootRow.height / 2);
-            assert.ok(layout.rules[i + 1].y < y - lootRow.height / 2);
-        });
-        assert.ok(layout.proceedY + 28 < layout.rules.at(-1).y);
+    assert.deepEqual(lootLayout(0, settings).rows, []);
+    assert.deepEqual(one.rows, [two.rows[0]]);
+    assert.ok(two.rows[0] - two.rows[1] > lootRow.height);
+    for (const [w, h] of [[1408,880], [672,1454], [1192,1000], [1024,1300]]) {
+        const { scale, next, x, y } = boardLayout(w, h);
+        assert.ok(board.width * scale < w && board.height * scale < h);
+        assert.ok(x - next * board.nextWidth / 2 > board.width * scale / 2 ||
+            -y - next * board.nextHeight / 2 > board.height * scale / 2);
     }
-    assert.ok(one.proceedY > two.proceedY);
+    assert.equal(lootPose(0, settings).opacity, 0);
     assert.deepEqual(lootPose(1, settings), lootPose(10, settings));
     const hover = lootFocus(0, true, Infinity, settings);
     assert.equal(hover.iconScale, settings.listIconZoom);
-    assert.ok(hover.arrowX > lootRow.arrowX);
     assert.deepEqual(
         lootFocus(hover.mix, false, Infinity, settings),
         lootFocus(0, false, 0, settings)
@@ -88,7 +85,7 @@ function restore(g) {
     assert.ok(session.restored);
     return play(session);
 }
-test('Only combat offers enter the list, with no claim on open, collapse, inspect or back', () => {
+test('Battle list has no claim on open, collapse, inspect or back', () => {
     const { g, click, ui, acts, offers } = won();
     const before = g.exportState();
     assert.deepEqual(offers(), ['battle', 'supply']);
@@ -139,6 +136,16 @@ for (const kind of ['battle', 'supply'])
         assert.deepEqual(end.offers(), [other]);
         end.click('victory-' + other);
         end.click('reward-select-0');
+        assert.equal(end.g.phase, 'rewards');
+        assert.deepEqual(end.offers(), []);
+        const empty = restore(end.g);
+        assert.deepEqual(empty.offers(), []);
+        empty.click('reward-select-0');
+        assert.deepEqual(empty.acts, []);
+        empty.click('victory-continue');
+        assert.equal(empty.g.phase, 'map');
+        assert.equal(empty.g.extractionMap.deferredRewards, undefined);
+        end.click('victory-continue');
         assert.equal(end.g.phase, 'map');
         assert.equal(end.g.usableCards.length, deck + 1);
         assert.equal(end.g.supplySlots.base.filter(Boolean).length, base + 1);
@@ -151,11 +158,26 @@ function fieldOffer() {
     assert.ok(session.execute({ type: 'start', tier: 'standard' }).ok);
     assert.ok(session.execute({ type: 'enter-node', id: discovery }).ok);
     assert.equal(isVictory(session.game), false);
+    assert.equal(isScavenge(session.game), true);
     assert.equal(session.game.rewards.cards.length, 3);
     return play(session);
 }
-test('field rewards open directly and keep the clicked foil when the same card repeats', () => {
-    const { g, click, ui, acts } = fieldOffer();
+function openField() {
+    const run = fieldOffer();
+    for (const id of ['victory-supply', 'victory-continue', 'rewards-done', 'reward-select-1']) run.click(id);
+    assert.deepEqual(run.acts, []);
+    run.click('victory-pack');
+    run.click('victory-pack');
+    assert.deepEqual(run.acts, [{ type: 'open-scavenge-pack' }]);
+    assert.deepEqual(run.offers(), ['supply']);
+    const back = restore(run.g);
+    assert.equal(back.g.rewards.packOpened, true);
+    back.click('victory-supply');
+    assert.equal(back.ui.rewardPicker, true);
+    return back;
+}
+test('opening a field reward preserves the clicked foil when the same card repeats', () => {
+    const { g, click, ui, acts, offers } = openField();
     const kind = g.rewards.cards[0];
     g.rewards.cards.fill(kind);
     g.rewards.supplyFoils = [false, true, false];
@@ -175,10 +197,14 @@ test('field rewards open directly and keep the clicked foil when the same card r
     assert.deepEqual(acts, [{ type: 'discover', kind, position: 1 }]);
     assert.equal(g.cards.at(-1).kind, kind);
     assert.equal(g.cards.at(-1).foil, true);
+    assert.deepEqual(offers(), []);
+    assert.equal(g.phase, 'rewards');
+    assert.deepEqual(restore(g).offers(), []);
+    click('victory-continue');
     assert.equal(g.phase, 'map');
 });
 test('a full bag never consumes a reward; freeing space lets the same card be claimed', () => {
-    const { g, click, acts } = fieldOffer();
+    const { g, click, acts } = openField();
     const { SLOT_COUNT } = source('core/queries/SupplySlots');
     const filler = 'supply_mosaic';
     for (const zone of ['base', 'overflow'])
@@ -199,17 +225,29 @@ test('a full bag never consumes a reward; freeing space lets the same card be cl
     assert.deepEqual(g.rewards, before.rewards);
     click('reward-select-0');
     assert.equal(g.cards.at(-1).kind, before.rewards.cards[0]);
+    click('victory-continue');
     assert.equal(g.phase, 'map');
 });
-test('skipping a field offer never takes a card', () => {
-    const { g, click, acts } = fieldOffer();
+test('skip returns to the same field offer, even after continuing and reloading on the node', () => {
+    const { g, click, acts, ui } = openField();
     const before = g.exportState();
     click('rewards-done');
-    assert.deepEqual(acts, [{ type: 'discover', kind: null }]);
+    assert.equal(ui.rewardPicker, false);
+    assert.deepEqual(acts, []);
+    assert.deepEqual(g.exportState(), before);
+    click('victory-supply');
+    assert.deepEqual(g.rewards, before.rewards);
+    click('rewards-done');
+    click('victory-continue');
     assert.equal(g.phase, 'map');
     assert.equal(g.cards.length, before.cards.length);
+    const back = restore(g);
+    back.click('enter-' + before.rewards.source);
+    assert.deepEqual(back.g.rewards, before.rewards);
+    back.click('victory-supply');
+    assert.equal(back.ui.rewardPicker, true);
 });
-test('Continue or skip stores all remaining drops on this map node without a modal or reroll', () => {
+test('Continue stores all remaining drops on this map node without a modal or reroll', () => {
     const { buildParchmentMapView } = source('presentation/map/ExtractionMapViewModel');
     for (const skip of [false, true]) {
         let run = won();
@@ -217,7 +255,13 @@ test('Continue or skip stores all remaining drops on this map node without a mod
         const r = structuredClone(run.g.rewards),
             supplies = run.g.supplies,
             deck = run.g.cards.length;
-        run.click(skip ? 'rewards-done' : 'victory-continue');
+        if (skip) {
+            run.click('rewards-done');
+            assert.equal(run.g.phase, 'rewards');
+            assert.equal(run.ui.rewardPicker, false);
+            assert.deepEqual(run.g.rewards, r);
+        }
+        run.click('victory-continue');
         assert.equal(run.ui.overlay, null);
         assert.equal(run.g.phase, 'map');
         assert.deepEqual(run.g.extractionMap.deferredRewards, r);
@@ -247,11 +291,23 @@ test('Continue or skip stores all remaining drops on this map node without a mod
         assert.deepEqual(run.offers(), ['supply']);
         run.click('victory-supply');
         run.click('reward-select-0');
+        run.click('victory-continue');
         assert.equal(run.g.phase, 'map');
         assert.equal(run.g.cards.length, deck + 2);
         assert.equal(run.g.supplies, supplies);
         assert.equal(current(false).actionId, '');
         assert.equal(run.g.extractionMap.deferredRewards, undefined);
+    }
+});
+test('invalid empty claims, false pack flags and opened combat packs are rejected on restore', () => {
+    const { SurvivalGame } = source('core/SurvivalGame');
+    for (const run of [won(), fieldOffer()]) {
+        const state = run.g.exportState();
+        state.rewards.cardTaken = true;
+        assert.throws(() => SurvivalGame.fromState(state));
+        state.rewards.cardTaken = false;
+        state.rewards.packOpened = isVictory(run.g);
+        assert.throws(() => SurvivalGame.fromState(state));
     }
 });
 test('Entering the next node expires the offer, invalid map or reward saves are rejected', () => {

@@ -269,7 +269,7 @@ export function motionPreview() {
         guard: [['sequence', '完整过程'], ['stack', '叠加'], ['absorb', '挡伤'], ['inspect', '慢放']],
         intent: [['single', '交锋'], ['inspect', '慢放']],
         turnBanner: [['sequence', '完整交替'], ['enemy', '敌方'], ['player', '玩家'], ['inspect', '慢放']],
-        victory: [['list', '领取栏'], ['single', '剩余一项'], ['picker', '战斗牌'], ['supply', '物资卡'], ['hover', '悬停']],
+        victory: [['scavenge', '搜刮'], ['list', '战利品'], ['single', '剩余一项'], ['picker', '战斗牌'], ['supply', '物资卡'], ['hover', '悬停']],
         defeat: [['small', '少量平铺'],['full','满载叠放'],['single','单侧叠放']],
         healing: [['sequence', '两次回复'], ['limit', '接近满血'], ['rush', '连用'], ['inspect', '慢放']],
         numbers: [

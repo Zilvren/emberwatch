@@ -1,8 +1,9 @@
 import { esc, note } from './forms.js';
-import { assetUrl, crop } from './terrace.js';
+import { assetUrl } from './terrace.js';
 import { face, professionCards } from './faces.js';
-import { renderText } from '/shared/rule-text.js';
+import { clipIndex, rewardClips, rewardImages } from '/shared/reward-art.js';
 import {
+    board, boardLayout,
     lootRow,
     skipButton,
     lootPose,
@@ -17,54 +18,49 @@ import {
 
 const width = 1408,
     height = 880;
-const isList = (mode) => mode === 'list' || mode === 'single';
+const isList = (mode) => mode === 'list' || mode === 'single' || mode === 'scavenge';
+const art = name => assetUrl('art/scavenge/' + name);
+
+function sheet(id) {
+    const clip = rewardClips[id];
+    if (!clip) return '';
+    const { name, columns, frames, width: w, height: h } = clip;
+    return `<div data-clip="${id}" style="position:absolute;pointer-events:none;left:50%;top:50%;
+        transform:translate(-50%,-50%);width:${100*w/224}%;height:${100*h/340}%;
+        background-image:url('${art(name)}');background-size:${columns*100}% ${Math.ceil(frames/columns)*100}%;
+        z-index:${id === 'rare' ? 1 : -1}"></div>`;
+}
+
+function frame(node, t) {
+    const id = node.dataset.clip;
+    const { columns, frames } = rewardClips[id], index = clipIndex(id, t);
+    node.style.backgroundPosition = `${100 * (index % columns) / (columns - 1)}% ${100 * Math.floor(index / columns) / (Math.ceil(frames / columns) - 1)}%`;
+}
 
 function lootPreview(tables, mode, offers, supply) {
-    const hud = tables['battle-hud'],
-        s = tables.motion.victory;
+    const s = tables.motion.victory;
     const colors = tables.theme.layers.Victory,
         words = tables.texts.groups.Victory;
-    const entries = [
-        [
-            'cards',
-            words.cards,
-            offers.length === 1 ? offers[0].name : renderText(words.choose, {}, [offers.length]),
-        ],
-    ];
-    if (supply) entries.push(['bag', words.supplies, supply.name]);
-    if (mode === 'single' && entries.length > 1) entries.shift();
+    const entries = mode === 'list' && offers.length ? [words.cards] : [];
+    if (supply) entries.push(words.supplies);
     const layout = lootLayout(entries.length, s);
-    const gradient = (id, tone) =>
-        `<linearGradient id="${id}"><stop stop-color="${tone}" stop-opacity="0"/><stop offset=".5" stop-color="${tone}"/><stop offset="1" stop-color="${tone}" stop-opacity="0"/></linearGradient>`;
-    const line = (width, y, h, fill, opacity = 1) =>
-        `<rect x="${-width / 2}" y="${y}" width="${width}" height="${h}" fill="url(#${fill})" opacity="${opacity}"/>`;
+    const { scale, x, y, next } = boardLayout(width, height);
+    const image = (id, w, h) => `<image href="${art(rewardImages[id])}" x="${-w/2-board.pad}" y="${-h/2-board.pad}"
+        width="${w+2*board.pad}" height="${h+2*board.pad}"/>`;
     return `<svg viewBox="-704 -440 1408 880" style="position:absolute;inset:0;width:100%;height:100%;font-weight:bold" dominant-baseline="central" fill="${colors.title}">
-        <defs>${gradient('loot-line', colors.divider)}${gradient('loot-tint', colors.rowTint)}</defs>
-        <g data-list>
-        ${layout.rules.map((r) => line(lootRow.lineWidth, -r.y - 1, 1, 'loot-line', r.alpha / 255)).join('')}
-        ${entries
-            .map(([icon, name, detail], i) => {
-                const glyph = crop(
-                    hud.resource,
-                    hud.frames[icon].map((n) => n * hud.density),
-                    '',
-                    `x="${-lootRow.icon / 2}" y="${-lootRow.icon / 2}" width="${lootRow.icon}" height="${lootRow.icon}"`
-                );
-                return `<g data-list-row transform="translate(0 ${-layout.rows[i]})">
-                <g data-tint opacity="0">${line(lootRow.width, -25, 50, 'loot-tint')}</g>
-                <g transform="translate(${lootRow.iconX} 0)"><g data-glyph>${glyph}</g></g>
-                <text x="${lootRow.nameX}" font-size="22">${esc(name)}</text>
-                <text data-detail x="${lootRow.detailX}" font-size="18" fill="${colors.detail}" text-anchor="end">${esc(detail)}</text>
-                <text data-arrow x="${lootRow.arrowX}" font-size="23" text-anchor="middle" fill="${colors.line}">›</text>
-            </g>`;
-            })
-            .join('')}
-        <text text-anchor="middle" y="${-layout.proceedY}" fill="${colors.line}" font-size="20">${esc(words.continue)} ›</text>
+        <g data-list><g transform="scale(${scale})">
+        ${image('panel', board.width, board.height)}
+        <text y="-300" text-anchor="middle" font-size="47" fill="${colors.line}">${esc(mode === 'scavenge' ? words.scavenge : words.loot)}</text>
+        ${entries.map((name, i) => `<g data-list-row transform="translate(0 ${-layout.rows[i]})">
+            <g data-bar>${image('row', lootRow.width, lootRow.height)}</g>
+            <text x="${lootRow.nameX}" font-size="33" fill="${colors.ink}">${esc(name)}</text>
+        </g>`).join('')}</g>
+        <g transform="translate(${x} ${-y}) scale(${next})">${image('proceed', board.nextWidth, board.nextHeight)}
+        <text text-anchor="middle" x="-4" fill="${colors.ink}" font-size="35">${esc(words.continue)}</text></g>
         </g></svg>`;
 }
-function drawLoot(root, s, colors, pose, t) {
+function drawLoot(root, s, pose, t) {
     const list = root.querySelector('[data-list]');
-    list.setAttribute('transform', 'translate(0 ' + -pose.listY + ')');
     list.style.opacity = pose.opacity;
     const start = Math.max(0.55, s.listIntro),
         over = t >= start && t < start + 0.8;
@@ -74,23 +70,18 @@ function drawLoot(root, s, colors, pose, t) {
         Math.max(0, t - start - (over ? 0 : 0.8)),
         s
     );
-    list.querySelector('[data-tint]').style.opacity = f.mix;
-    list.querySelector('[data-glyph]').setAttribute('transform', 'scale(' + f.iconScale + ')');
-    list.querySelector('[data-arrow]').setAttribute('x', f.arrowX);
-    list.querySelector('[data-detail]').style.fill =
-        'color-mix(in srgb, ' +
-        colors.detailFocus +
-        ' ' +
-        f.mix * 100 +
-        '%, ' +
-        colors.detail +
-        ')';
+    const bar = list.querySelector('[data-bar]');
+    if (bar) {
+        bar.style.filter = `brightness(${1 + .11 * f.mix})`;
+        bar.setAttribute('transform', `scale(${1 + .25 * (f.iconScale - 1)})`);
+    }
     return start + 1.4;
 }
 
 export function victoryStage(tables, mode = 'picker', id = 'victory-demo') {
     const supplies = tables.cards.cards.filter((c) => c.role === 'supply');
-    const offers = (mode === 'supply' ? supplies : professionCards()).slice(0, 3);
+    const offers = mode === 'supply' ? ['rare', 'scarce', 'red'].map((grade, i) =>
+        supplies.find(c => c.rarity === grade) ?? supplies[i]).filter(Boolean) : professionCards().slice(0, 3);
     if (!offers.length) return note(mode === 'supply' ? '暂无物资卡。' : '当前职业没有战斗牌。');
     const scene = tables['battle-breeze'].scenes.surface;
     const planes = [...scene.planes, ...scene.still]
@@ -109,8 +100,9 @@ export function victoryStage(tables, mode = 'picker', id = 'victory-demo') {
         colors.title;
     root.innerHTML = `
    <div data-world style="position:absolute;inset:-2%;background-size:cover;background-position:center"></div>
+   ${mode === 'scavenge' ? `<div style="position:absolute;left:69%;top:69%;width:4.8%;aspect-ratio:224/340;transform:translate(-50%,-50%)">${sheet('pack')}</div>` : ''}
    <div data-shade style="position:absolute;inset:0;background:${colors.veil}"></div>
-   <div data-heading style="position:absolute;width:100%;letter-spacing:.2em;font-weight:bold;transform:translateY(-50%)">${esc(list ? words.loot : words.title)}</div>
+   <div data-heading ${list ? 'hidden' : ''} style="position:absolute;width:100%;font-weight:bold;transform:translateY(-50%)">${esc(words.title)}</div>
    ${
        list
            ? lootPreview(tables, mode, offers, supplies[0])
@@ -118,7 +110,7 @@ export function victoryStage(tables, mode = 'picker', id = 'victory-demo') {
                  .map(
                      (c) =>
                          '<div data-offer style="position:absolute;width:19.89%;transform-origin:center">' +
-                         face(c) +
+                         sheet(c.rarity) + face(c, { foil: mode === 'supply' && c.rarity === 'red' }) +
                          '</div>'
                  )
                  .join('') +
@@ -127,7 +119,8 @@ export function victoryStage(tables, mode = 'picker', id = 'victory-demo') {
              border:1px solid ${button.line};color:${button.text};background:${button.fill}">${esc(words.skip)}</div>`
    }
  `;
-    root.querySelector('[data-world]').style.backgroundImage = planes;
+    root.querySelector('[data-world]').style.backgroundImage = mode === 'scavenge'
+        ? `url("${art(rewardImages.meadow)}")` : planes;
     draw(root, tables, mode, id === 'loot-theme' ? 1 : 10);
     return root.outerHTML;
 }
@@ -139,14 +132,19 @@ function draw(root, tables, mode, t) {
     const list = isList(mode),
         title = root.querySelector('[data-heading]');
     const u = easeOut(t / s.titleTime);
-    const pose = list ? lootPose(t, s) : null;
-    title.style.top = 50 - (100 * (pose ? pose.titleY : layout.top - 70 * (1 - u))) / height + '%';
+    const age = mode === 'scavenge' ? Math.max(0, t - rewardClips.pack.duration) : t;
+    root.querySelectorAll('[data-clip]').forEach(node => frame(node, t));
+    title.style.top = 50 - (100 * (layout.top - 70 * (1 - u))) / height + '%';
     title.style.fontSize = (s.titleSize * (list ? 0.84 : 1) * 100) / width + 'cqw';
     title.style.opacity = fade(t / 0.25);
     root.querySelector('[data-world]').style.filter =
-        'blur(' + (s.blur * fade(t / s.focusTime) * 100) / width + 'cqw)';
+        'blur(' + (s.blur * fade(age / s.focusTime) * 100) / width + 'cqw)';
+    if (list) {
+        const pose = lootPose(age, s);
+        root.querySelector('[data-shade]').style.opacity = pose.shade;
+        return drawLoot(root, s, pose, age) + (mode === 'scavenge' ? rewardClips.pack.duration : 0);
+    }
     root.querySelector('[data-shade]').style.opacity = s.veil * (0.25 + 0.75 * easeOut(t / 0.5));
-    if (list) return drawLoot(root, s, tables.theme.layers.Victory, pose, t);
     root.querySelector('[data-foot]').style.top = 50 - (layout.foot * 100) / height + '%';
     const first = mode !== 'supply';
     const start = (first ? s.delay + s.intro : s.next) + (n - 1) * s.stagger;
@@ -158,10 +156,11 @@ function draw(root, tables, mode, t) {
         const pose = cardPose(i, n, layout, t, first, focus ? hover : 0, dim, s);
         node.style.left = 50 + (100 * pose.x) / width + '%';
         node.style.top = 50 - (100 * pose.y) / height + '%';
-        node.style.transform = 'translate(-50%,-50%) scale(' + pose.scale + ')';
+        const tilt = node.querySelector('supply-foil') ? ` perspective(54cqw) rotateY(${9.35 * Math.sin(t * Math.PI / 4)}deg)` : '';
+        node.style.transform = 'translate(-50%,-50%) scale(' + pose.scale + ')' + tilt;
         node.style.opacity = pose.opacity;
     });
-    return Math.max(s.titleTime, s.focusTime, start + 1);
+    return Math.max(s.titleTime, s.focusTime, start + 1, mode === 'supply' ? 8 : 0);
 }
 export function victoryPreviewFrame(preview, tables, mode, t) {
     let root = preview.querySelector('#victory-demo');

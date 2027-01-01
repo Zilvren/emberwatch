@@ -8,46 +8,43 @@ export function fade(n: number): number {
 }
 
 /** Shared by the native list and its workshop preview. Positions use the list centre as origin. */
-export const lootRow = {
-    width: 384,
-    height: 58,
-    lineWidth: 420,
-    icon: 32,
-    iconX: -150,
-    nameX: -116,
-    detailX: 136,
-    arrowX: 162,
-};
+export const lootRow = { width: 508, height: 82, nameX: -118 };
+export const board = { width: 560, height: 716, nextWidth: 214, nextHeight: 64, pad: 40 };
 export const skipButton = { width: 176, height: 54 };
 
 export function lootLayout(count: number, s: VictorySettings) {
-    const half = (count * s.listGap) / 2;
     return {
-        rows: Array.from({ length: count }, (_, i) => half - (i + 0.5) * s.listGap),
-        rules: Array.from({ length: count + 1 }, (_, i) => ({
-            y: half - i * s.listGap,
-            alpha: i === 0 || i === count ? 148 : 85,
-        })),
-        proceedY: -half - (count === 1 ? 54 : 52),
+        rows: Array.from({ length: count }, (_, i) => 196 - i * (s.listGap + 34)),
     };
 }
 
+export function boardLayout(w: number, h: number) {
+    const margin = Math.min(w * .04, h * .047);
+    const next = Math.min(h / 941, w / 420);
+    const x = w / 2 - margin - board.nextWidth * next / 2;
+    const y = margin + board.nextHeight * next / 2 - h / 2;
+    const fit = Math.min(h / 941, w * .91 / board.width);
+    const below = x - board.nextWidth * next / 2 < board.width * fit / 2 + 12;
+    const scale = below ? Math.min(fit, (-2 * y - board.nextHeight * next - 24) / board.height) : fit;
+    return { scale, next, x, y };
+}
+
 export function lootPose(age: number, s: VictorySettings) {
-    const remaining = 1 - easeOut(age / s.listIntro);
-    return { titleY: 115 - 16 * remaining, listY: -9 - 12 * remaining, opacity: fade(age / 0.26) };
+    return { opacity: fade((age - 0.035) / s.listIntro), shade: .27 * fade(age / .21) };
 }
 
 export function lootFocus(value: number, focused: boolean, dt: number, s: VictorySettings) {
     const target = Number(focused);
     const next = target + (value - target) * Math.exp(-s.listResponse * dt);
     const mix = Math.abs(next - target) < 0.0001 ? target : next;
-    return { mix, iconScale: 1 + (s.listIconZoom - 1) * mix, arrowX: lootRow.arrowX + 4 * mix };
+    return { mix, iconScale: 1 + (s.listIconZoom - 1) * mix };
 }
 
 export function victoryLayout(w: number, h: number, count: number, s: VictorySettings) {
     const compact = w / h < 1.08;
-    const spacing = compact ? 309 : Math.min(s.spacing, (w - 72) / 3);
-    const scale = compact ? (count === 1 ? 1.2 : 0.87) : s.scale * (count === 1 ? 1.045 : 1);
+    const fit = Math.min(1, w / (compact ? 730 : 1424));
+    const spacing = (compact ? 344 : s.spacing) * fit;
+    const scale = (compact ? (count === 1 ? 1.2 : 0.87) : s.scale * (count === 1 ? 1.045 : 1)) * fit;
     const navY = h / 2 - 37;
     const top = compact ? h / 2 - 124 : s.titleY;
     const foot = compact ? -h / 2 + 100 : -303;
@@ -72,7 +69,7 @@ export function cardPose(
                 ? 0
                 : (index - 0.5) * spacing
             : (index - (count - 1) / 2) * spacing;
-    const y = compact && count === 3 ? (index === 2 ? -203 : 190) : s.center;
+    const y = compact && count === 3 ? (index === 2 ? -228 : 215) : s.center;
     const scale = layout.scale * (1 + (s.zoom - 1) * hover);
     return {
         x,

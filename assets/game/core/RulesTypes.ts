@@ -125,6 +125,8 @@ export interface Rewards {
     cards: CardKind[];
     supplyTaken: boolean;
     cardTaken: boolean;
+    /** The pack was opened. Restore its list instead of replaying the scene or rerolling. */
+    packOpened?: true;
     discovery?: true;
     guaranteedFinisher?: CardKind;
     nextCards?: CardKind[];

@@ -19,6 +19,7 @@ export type GameCommand =
     | { type: 'end-turn' }
     | { type: 'wager' }
     | { type: 'finish-rewards' }
+    | { type: 'open-scavenge-pack' }
     | { type: 'switch-room-reward' }
     | { type: 'finish-rest' }
     | { type: 'rest' }
@@ -171,6 +172,9 @@ export class GameSession {
                 break;
             case 'wager':
                 result = g.wager();
+                break;
+            case 'open-scavenge-pack':
+                result = g.openScavengePack();
                 break;
             case 'discover':
                 result = g.discover(command.kind, command.position);

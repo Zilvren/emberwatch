@@ -265,8 +265,8 @@ export class GamepadNavigation {
             case 'relic-chest':
                 return byId('relic-select');
             case 'rewards':
-                return byId('victory-resume') ?? byId('victory-battle') ?? byId('victory-supply')
-                    ?? list.find((t) => t.id.startsWith('reward-select-'));
+                return byId('victory-pack') ?? byId('victory-resume') ?? byId('victory-battle') ?? byId('victory-supply')
+                    ?? list.find((t) => t.id.startsWith('reward-select-')) ?? byId('victory-continue');
             case 'failure':
                 return byId('defeat-kept') ?? byId('defeat-lost') ?? byId('defeat-inspect-0') ?? byId('defeat-back') ?? byId('defeat-camp');
             case 'battle': {

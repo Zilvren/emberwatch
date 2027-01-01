@@ -12,7 +12,7 @@ import { CAMP_SKILLS, RELIC_SLOT_COSTS, campRelic } from '../../core/content/Gat
 import { phrases } from '../InterfaceText';
 import { combatPileCards, isCardPile } from '../cards/BattlePileModel';
 import { isResolution, type ResolutionId } from '../platform/DisplayResolution';
-import { cardReward, isVictory, victoryOffers } from '../cards/VictoryModel';
+import { cardReward, isScavenge, isVictory, victoryOffers } from '../cards/VictoryModel';
 const say = phrases('EntrySelection');
 export type UiSound = 'tap' | 'loot' | 'heal';
 export interface UiActions {
@@ -36,8 +36,13 @@ export class UiActionRouter {
         if (this.ui.busy || !this.session.view) return;
         const id = event.id,
             g = this.session.view;
-        const victory = isVictory(g);
+        const field = isScavenge(g);
+        const victory = field || isVictory(g);
         const reward = cardReward(g);
+        if (field && !this.ui.overlay && (!reward?.packOpened || this.ui.rewardOpening)) {
+            if (id === 'victory-pack' && !reward?.packOpened) this.actions.act({ type: 'open-scavenge-pack' }, 'tap');
+            return;
+        }
         if (id.startsWith('victory-')) {
             if (!reward || this.ui.overlay) return;
             if (id === 'victory-hide' || id === 'victory-resume') {
@@ -212,7 +217,8 @@ export class UiActionRouter {
             if (reward.cardTaken || this.ui.rewardCollapsed || (victory && !this.ui.rewardPicker)) return;
             if (id === 'rewards-done') {
                 this.ui.rewardPicker = false;
-                this.actions.act({ type: 'discover', kind: null }, 'loot');
+                if (victory) this.actions.refresh();
+                else this.actions.act({ type: 'discover', kind: null }, 'loot');
                 return;
             }
             const position = Number(id.slice('reward-select-'.length));

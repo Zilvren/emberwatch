@@ -287,7 +287,11 @@ test('salvage offers only three supply cards, never points, for both professions
             assert.equal(g.rewards.nextCards, undefined);
             const restored = reopen(g);
             assert.deepEqual(restored.rewards, g.rewards);
+            ok(restored.openScavengePack());
             ok(restored.discover(g.rewards.cards[0]));
+            assert.equal(restored.phase, 'rewards');
+            assert.deepEqual(restored.rewards.cards, []);
+            ok(restored.finishRewards());
             assert.equal(restored.phase, 'map');
             assert.equal(restored.supplies, before);
             ok(g.discover(null));

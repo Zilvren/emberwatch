@@ -281,21 +281,26 @@ async function run() {
                 assert.ok(key === 'lab_spare_parts' ||
                     require('../../assets/resources/data/cards.json').cards.find(c => c.id === key)?.role === 'supply', key);
             await openRewardOffer(page, click);
-            await checkPicker(false);
+            await checkPicker(true);
             if (warrior) {
                 await page.mouse.move(1, 1);
                 await shot(job + '-find-0');
                 await click('victory-hide');
                 await click('victory-resume');
-                assert.deepEqual((await state()).rewards, loot.rewards);
+                assert.deepEqual((await state()).rewards, { ...loot.rewards, packOpened: true });
                 await click('reward-select-0');
                 const taken = (await state()).cards;
                 assert.equal(taken.length, loot.cards.length + 1);
                 assert.equal(taken.at(-1).kind, loot.rewards.cards[0]);
+                assert.ok((await state()).rewards.cardTaken);
+                await click('victory-continue');
                 await click('bag');
                 await checkCards('warrior-deck', true);
                 await click('modal-close');
-            } else await click('rewards-done');
+            } else {
+                await click('rewards-done');
+                await click('victory-continue');
+            }
             assert.equal((await state()).supplies, open.supplies);
             await click('enter-' + plateau.battle);
             const battle = await state();
@@ -380,7 +385,7 @@ async function run() {
                 assert.equal((await ui()).overlay, 'recipes');
                 await click('modal-close');
                 assert.deepEqual((await state()).rewards, rewards.rewards);
-                for(let i=0;i<2 && (await state()).rewards;i++) {
+                for(let i=0;i<2 && (await state()).rewards?.cards.length;i++) {
                     await openRewardOffer(page, click);
                     await checkPicker(true);
                     await page.mouse.move(1, 1);
@@ -396,6 +401,7 @@ async function run() {
                         await click('rewards-done');
                     }
                 }
+                await click('victory-continue');
                 await click('enter-' + plateau.fire);
                 await click('recipe-open');
                 assert.equal((await ui()).overlay, 'recipes');

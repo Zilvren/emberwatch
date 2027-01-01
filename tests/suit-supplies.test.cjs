@@ -129,6 +129,9 @@ test('three reds may repeat; changing rows and reloading never swap or reroll fi
     assert.equal(plain.discover(witness, 3).ok, false);
     assert.ok(plain.discover(witness, 0).ok);
     assert.equal(plain.cards.find(c => c.found).foil, undefined);
+    assert.ok(plain.rewards.cardTaken);
+    assert.equal(reload(plain).rewards.packOpened, true);
+    assert.ok(plain.finishRewards().ok);
     assert.equal(plain.rewards, null);
     assert.equal(g.switchRoomReward().ok, false);
     // Already-displayed two-row offers in old saves still support switching and taking a foil.
@@ -147,6 +150,7 @@ test('three reds may repeat; changing rows and reloading never swap or reroll fi
 test('foil stock and regular copies share value and weight but never sell each other', () => {
     const g = repeatedReds();
     assert.ok(g.discover(witness, 2).ok);
+    assert.ok(g.finishRewards().ok);
     assert.equal(g.phase, 'map');
     const plain = g.inventoryRules.addDiscovery(witness, 'base');
     assert.equal(g.cards.find(c => c.foil).packedWeight, plain.packedWeight);

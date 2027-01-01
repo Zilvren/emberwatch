@@ -559,12 +559,21 @@ async function run() {
             const g = __survivalGame;
             g.start('standard', undefined, 'warrior');
             const before = g.supplies;
-            g.rewardRules.collectFieldSupplies(g.extractionMap.map.startNodeId);
+            const m = g.extractionMap;
+            const node = m.map.nodes.find(n => n.danger === 'low' && (n.role === 'chest' || n.role === 'unknown'));
+            const edge = m.map.edges.find(e => e.from === node.id || e.to === node.id);
+            m.currentNodeId = edge.from === node.id ? edge.to : edge.from;
+            m.revealedSectors = m.map.sectors.map(s => s.id);
+            if (!g.enterNode(node.id).ok) throw Error('Could not enter a low-risk field node');
             if (g.supplies !== before || g.rewards.nextCards) throw Error('Unexpected scavenging reward');
             cc.director.getScene().getComponentInChildren('GameDirector').refresh();
             return g.rewards.cards.map((id, i) => [g.content.cards[id].rarity, g.rewards.supplyFoils?.[i]]);
         });
         assert.deepEqual(rolls, Array(3).fill(['red', true]));
+        await require('./reward-offer.cjs')(game, id => game.evaluate(id => {
+            const screen = cc.director.getScene().getComponentInChildren('GameDirector').scene.screens.rewards;
+            screen.getComponentsInChildren('ButtonAction').find(b => b.node.activeInHierarchy && b.actionId === id).activate();
+        }, id));
         await game.waitForFunction(() => cc.director.getScene().getComponentsInChildren('SupplyCardFace')
             .filter(c => c.film?.node.activeInHierarchy && !c.description.node.active).length === 3);
         assert.deepEqual(read('rewards').grades.supply, savedOdds);

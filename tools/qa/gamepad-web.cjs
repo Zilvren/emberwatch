@@ -136,7 +136,7 @@ async function exercise(page, origin) {
         return click('Answer-' + choice.options.findIndex((option) => option.id === id));
     };
     const take = async () => {
-        for (let n = 0; n < 2 && (await state()).rewards; n++) {
+        for (let n = 0; n < 2 && (await state()).rewards?.cards.length; n++) {
             await openRewardOffer(page, click);
             const before = await state();
             await click('reward-select-0');
@@ -144,6 +144,8 @@ async function exercise(page, origin) {
             assert.equal(taken.length, before.cards.length + 1);
             assert.equal(taken.at(-1).kind, before.rewards.cards[0]);
         }
+        assert.ok((await state()).rewards.cardTaken);
+        await click('victory-continue');
     };
 
     await open('seed=' + plateau.seed + '&save=on');

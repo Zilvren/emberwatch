@@ -422,7 +422,7 @@ export class ExplorationRules {
                 extraction.activeNode !== rewards.source)
                 return false;
             const role = extraction.map.nodes.find((node) => node.id === rewards.source)?.role;
-            if (role !== 'monster' && role !== 'elite' && role !== 'boss') return false;
+            if (role !== 'monster' && role !== 'elite' && role !== 'boss' && !rewards.packOpened) return false;
             extraction.deferredRewards = rewards;
             return true;
         }
