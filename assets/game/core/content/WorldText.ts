@@ -27,24 +27,23 @@ export function skillValues(
 }
 interface RelicText {
     price: number;
-    bonusSupplies?: number;
+    amount?: number;
     freeSkill?: boolean;
-    revealSupplies?: boolean;
 }
 export function relicValues(relic: RelicText, shared: Values = gameValues): Values {
     return {
         price: relic.price,
-        ...(relic.bonusSupplies === undefined ? {} : { bonusSupplies: relic.bonusSupplies }),
         ...shared,
     };
 }
 export function relicActive(relic: RelicText): boolean {
-    return relic.freeSkill !== false && relic.revealSupplies !== false && relic.bonusSupplies !== 0;
+    // A definition without a gameplay effect still owns its art and saved inventory ID.
+    return relic.freeSkill === true || (relic.amount ?? 0) > 0;
 }
 
 export function routeValues(
     ids: readonly string[],
-    nodes: Readonly<Record<string, { type: string; discover?: boolean }>>,
+    nodes: Readonly<Record<string, { type: string }>>,
     shared: Values = gameValues
 ): Values {
     const steps = ids.map((id) => nodes[id]);
@@ -54,10 +53,7 @@ export function routeValues(
         battles: count('battle'),
         rests: count('rest'),
         scavenges: count('scavenge'),
-        discoveries: steps.filter(
-            (step) =>
-                step?.type === 'scavenge' && step.discover && Number(shared.discoveryChoices) > 0
-        ).length,
+        discoveries: Number(shared.fieldStock) > 0 ? count('scavenge') : 0,
         ...shared,
     };
 }

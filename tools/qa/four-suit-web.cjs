@@ -98,12 +98,11 @@ async function verify(page, url) {
         for (let n = 0; n < 2 && (await state()).rewards; n++) {
             await openRewardOffer(page, click);
             const st = await state();
-            await click('reward-select-0');
-            const info = await ui();
-            assert.equal(info.rewardSelection, 0);
             await shot(name + '-' + n);
-            await click('discover-confirm');
-            assert.ok((await state()).cards.some((c) => c.kind === st.rewards.cards[0]));
+            await click('reward-select-0');
+            const taken = (await state()).cards;
+            assert.equal(taken.length, st.cards.length + 1);
+            assert.equal(taken.at(-1).kind, st.rewards.cards[0]);
         }
     };
     const play = async (id, slot) => {

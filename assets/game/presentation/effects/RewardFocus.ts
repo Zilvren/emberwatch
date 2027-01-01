@@ -109,11 +109,12 @@ export class RewardFocus {
                 index === 0
                     ? Math.max(1, this.settings.blur * 0.37)
                     : Math.max(1.4, this.settings.blur * 0.63);
+            const w = Math.max(1, Math.round(width / ratio));
+            const h = Math.max(1, Math.round(height / ratio));
             camera.targetTexture = null;
-            texture.reset({
-                width: Math.max(1, Math.round(width / ratio)),
-                height: Math.max(1, Math.round(height / ratio)),
-            });
+            // Reset destroys the live render window. Keep it bound across orientation changes.
+            if (pass.frame) texture.resize(w, h);
+            else texture.reset({ width: w, height: h });
             camera.node.setWorldPosition(main.node.worldPosition);
             camera.orthoHeight = main.orthoHeight;
             camera.targetTexture = texture;

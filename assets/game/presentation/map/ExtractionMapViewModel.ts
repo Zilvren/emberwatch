@@ -1,7 +1,4 @@
 import type { GameReadModel } from '../../core/GameReadModel';
-import { hasRelic } from '../../core/content/ExpeditionRelics';
-import { SURVEY_SUPPLIES } from '../../core/content/GateCamp';
-import rewards from '../../../config/gameplay/rewards.json';
 import { terraceLayout, terraceZones, type TerraceZone } from './TerraceLayout';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { portraitMapLayout, type PortraitMapLayout } from './PortraitMapLayout';
@@ -17,7 +14,6 @@ import {
 import {
     canChallengeBossAtCurrentNode,
     canExtractAtCurrentNode,
-    fieldPayout,
     inspectSectorFog,
     isNodeCleared,
     isNodeExplored,
@@ -33,7 +29,6 @@ export interface ParchmentNodeView {
     readonly danger: SectorDanger;
     readonly role: ExtractionNodeRole;
     readonly isMainRift: boolean;
-    readonly supplyHint?: string;
     readonly x: number;
     readonly y: number;
     readonly revealed: boolean;
@@ -228,7 +223,6 @@ export function buildParchmentMapView(
 ): ParchmentMapViewModel | null {
     const ext = game.extractionMap;
     if (!ext) return null;
-    const survey = SURVEY_SUPPLIES && hasRelic(game, 'survey_map');
 
     const canChallengeBoss = !readonly && game.phase === 'map' && canChallengeBossAtCurrentNode(ext);
     const canExtract = !readonly && game.phase === 'map' && canExtractAtCurrentNode(ext);
@@ -272,15 +266,8 @@ export function buildParchmentMapView(
             game.phase === 'map' &&
             revealed &&
             (current ? ext.deferredRewards?.source === node.id : adjacentToCurrent.has(node.id));
-        let supplyHint: string | undefined;
-        if (survey && revealed && !cleared && adjacentToCurrent.has(node.id) &&
-            (node.role === 'chest' || node.role === 'unknown')) {
-            const [low, high] = rewards.fieldSupplies[node.role].map(n => fieldPayout(game, n));
-            supplyHint = low === high ? String(low) : low + '–' + high;
-        }
         return {
             id: node.id,
-            supplyHint,
             sectorId: node.sectorId,
             danger: node.danger,
             role: node.role,

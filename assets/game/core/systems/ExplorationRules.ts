@@ -2,7 +2,6 @@ import {
     campfireHealing,
     canChallengeBossAtCurrentNode,
     canExtractAtCurrentNode,
-    fieldPayout,
     isNodeCleared,
     isSectorRevealed,
 } from '../queries/ExplorationQueries';
@@ -48,7 +47,7 @@ export interface ExplorationPorts {
     clear(): void;
     extract(): ActionResult;
     hasDamageSource(): boolean;
-    collect(source: string, amount: number, discoveries: number): void;
+    collect(source: string): void;
 }
 
 export class ExplorationRules {
@@ -205,7 +204,7 @@ export class ExplorationRules {
             return this.feedback.result(false, say('invalidLoadout'));
         for (const relicId of relics) {
             const relic = campRelic(relicId);
-            if (!relic || !(this.state.storedRelics?.[relic.id] ?? 0))
+            if (!relic?.active || !(this.state.storedRelics?.[relic.id] ?? 0))
                 return this.feedback.result(false, say('missingRelic'));
         }
         const extraction =
@@ -295,13 +294,8 @@ export class ExplorationRules {
         }
         if (definition.type === 'scavenge') {
             this.state.supplies -= fee;
-            const rolled =
-                definition.supplies[0] === definition.supplies[1]
-                    ? definition.supplies[0]
-                    : this.random.int(definition.supplies[0], definition.supplies[1]);
-            const supplies = fieldPayout(this.state, rolled);
-            this.ports.collect(node, supplies, definition.discover ? rewardTable.fieldChoices.discovery : 0);
-            return this.feedback.result(true, say('found', definition.title, supplies));
+            this.ports.collect(node);
+            return this.feedback.result(true, say('found', definition.title));
         } else if (definition.type === 'rest') {
             this.state.phase = 'rest';
         } else if (map) {
@@ -372,20 +366,9 @@ export class ExplorationRules {
             return this.feedback.result(true, say('rest'));
         }
 
-        const role = result.role === 'chest' ? 'chest' : 'unknown';
-        const [low, high] = rewardTable.fieldSupplies[role];
-        const rolled = this.random.int(low, high);
-        const supplies = fieldPayout(this.state, rolled);
-        this.ports.collect(nodeId, supplies, this.salvageBattleChoices(role));
-        const label = role === 'chest' ? say('chest') : say('unknown');
-        return this.feedback.result(true, say('found', label, supplies));
-    }
-    private salvageBattleChoices(role: 'chest' | 'unknown'): number {
-        const count = rewardTable.fieldChoices[role];
-        const chance = rewardTable.fieldBattlePercent;
-        // Skip the roll for fixed outcomes so configuring 0 or 100 never advances the run's RNG.
-        if (!count || !chance) return 0;
-        return chance === 100 || this.random.int(1, 100) <= chance ? count : 0;
+        this.ports.collect(nodeId);
+        const label = result.role === 'chest' ? say('chest') : say('unknown');
+        return this.feedback.result(true, say('found', label));
     }
     chooseRelic(id: string): ActionResult {
         const ext = this.state.extractionMap;

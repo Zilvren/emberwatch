@@ -179,10 +179,7 @@ export class GameRenderer extends NativeViewWriter {
         if (g.phase === 'map') {
             const initial = g.scenario.nodes[g.scenario.fixedNodeId];
             const fee = initial.type === 'scavenge' ? initial.cost : 0;
-            const salvage =
-                initial.type === 'scavenge'
-                    ? say('supplies', initial.supplies[0] === initial.supplies[1] ? initial.supplies[0] : initial.supplies.join('–'))
-                    : '';
+            const salvage = initial.type === 'scavenge' ? say('supplies') : '';
             this.text(screen, {
                 'banner/text2':
                     g.canChooseMapExit

@@ -1,6 +1,6 @@
 import { Color, Graphics, Label, Node, Sprite, UIOpacity, UITransform } from 'cc';
 import motion from '../../../config/presentation/motion.json';
-import { lootFocus, lootLayout, lootRow } from '../effects/VictoryMotion';
+import { lootFocus, lootLayout, lootRow, skipButton } from '../effects/VictoryMotion';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { UiState } from '../ui/UiState';
 import { button, part, lettering } from './RewardElements';
@@ -69,82 +69,6 @@ function row(parent: Node, id: string, kind: 'cards' | 'bag') {
     return { node, detail, tick };
 }
 
-/** Compact visible face inside the larger touch area. Both actions retain their original input. */
-class ChoiceButton {
-    private readonly display: ButtonPresentation;
-    private readonly skin: Node;
-    private readonly paint: Graphics;
-    private readonly label: Label;
-    private state = '';
-    constructor(
-        readonly node: Node,
-        private readonly primary: boolean
-    ) {
-        this.display = node.getComponent(ButtonPresentation)!;
-        this.display.surface!.active = false;
-        this.skin = part(node, 'RewardFace', primary ? 176 : 122, 50);
-        this.paint = this.skin.addComponent(Graphics);
-        this.label = lettering(this.skin, 'Text', '', primary ? 20 : 18, primary ? 136 : 72);
-        if (!primary) this.label.node.setPosition(8, 0);
-    }
-    place(x: number, y: number) {
-        this.display.resize(this.primary ? 184 : 126, 58);
-        this.node.setPosition(x, y);
-    }
-    tick() {
-        const state = this.display.state;
-        this.label.string = this.display.caption!.string;
-        if (this.state === state) return;
-        this.state = state;
-        const disabled = state === 'disabled',
-            hot = state !== 'normal' && !disabled;
-        this.skin.setPosition(0, state === 'pressed' ? -2 : 0);
-        this.label.color = inkColor(
-            disabled ? colors.muted : hot || this.primary ? colors.ink : colors.skip
-        );
-        const g = this.paint;
-        g.clear();
-        g.strokeColor = inkColor(hot ? colors.ink : colors.line);
-        g.lineWidth = 1.25;
-        if (!this.primary) {
-            for (const x of [-32, -25]) {
-                g.moveTo(x, 5);
-                g.lineTo(x + 5, 0);
-                g.lineTo(x, -5);
-                g.stroke();
-            }
-            return;
-        }
-        const outline = (w: number, h: number) => {
-            g.moveTo(-w + 7, h);
-            g.lineTo(w - 7, h);
-            g.lineTo(w, h - 7);
-            g.lineTo(w, -h + 7);
-            g.lineTo(w - 7, -h);
-            g.lineTo(-w + 7, -h);
-            g.lineTo(-w, -h + 7);
-            g.lineTo(-w, h - 7);
-            g.close();
-        };
-        g.fillColor = inkColor(disabled ? colors.disabled : hot ? colors.pressed : colors.button);
-        outline(79, 21);
-        g.fill();
-        g.strokeColor = inkColor(disabled ? colors.rim : hot ? colors.ink : colors.line);
-        outline(79, 21);
-        g.stroke();
-        g.strokeColor = inkColor(disabled ? colors.base : colors.rim);
-        g.lineWidth = 0.75;
-        outline(76, 18);
-        g.stroke();
-    }
-    dispose() {
-        this.display.surface!.active = true;
-        this.skin.active = false;
-        this.skin.destroy();
-        this.node.active = true;
-    }
-}
-
 export class VictoryControls {
     readonly root: Node;
     readonly list: Node;
@@ -159,8 +83,7 @@ export class VictoryControls {
     private readonly back;
     private readonly resume;
     private readonly proceed;
-    private readonly confirm: ChoiceButton;
-    private readonly skip: ChoiceButton;
+    private readonly skip: ButtonAction;
     constructor(screen: Node) {
         const root = (this.root = part(screen, 'VictoryNavigation', 1, 1));
         this.list = part(root, 'RewardList', lootRow.lineWidth, 310);
@@ -198,17 +121,18 @@ export class VictoryControls {
         panel.roundRect(-76, -21, 152, 42, 5);
         panel.stroke();
         lettering(this.resume, 'Return', say('resume'), 20, 146);
-        this.confirm = new ChoiceButton(screen.getChildByName('reward-confirm')!, true);
-        this.skip = new ChoiceButton(screen.getChildByName('rewards-done')!, false);
+        this.skip = screen.getChildByName('rewards-done')!.getComponent(ButtonAction)!;
+        this.skip.setVariant('secondary');
+        this.skip.setText(say('skip'));
+        this.skip.setEnabled(true);
     }
-    render(game: GameReadModel, ui: UiState) {
-        const picker = ui.rewardPicker && !ui.rewardCollapsed;
+    render(game: GameReadModel, ui: UiState, picker: boolean) {
         this.root.active = !ui.overlay;
-        this.list.active = !ui.rewardPicker && !ui.rewardCollapsed;
+        this.list.active = !picker && !ui.rewardCollapsed;
         this.close.active = !ui.rewardCollapsed;
-        this.back.active = picker;
+        this.back.active = ui.rewardPicker && !ui.rewardCollapsed;
         this.resume.active = ui.rewardCollapsed;
-        this.confirm.node.active = this.skip.node.active = picker;
+        this.skip.node.active = picker && !ui.rewardCollapsed && !ui.overlay;
         this.deck.getChildByName('Quantity')!.getComponent(Label)!.string = String(
             game.usableCards.length
         );
@@ -236,16 +160,6 @@ export class VictoryControls {
             }
         }
         if (!this.list.activeInHierarchy) this.tickList(Infinity);
-        if (!picker) return;
-        const kind = game.rewards!.cards[ui.rewardSelection];
-        const action = this.confirm.node.getComponent(ButtonAction)!;
-        const blocked = kind && game.rewardCardBlocked(kind);
-        if (!kind) action.setText(say('take'));
-        else if (blocked) action.setText(say('blocked'));
-        else if (game.content.cards[kind].role !== 'supply') action.setText(say('deck'));
-        else action.setText(game.rewardZone(kind) === 'overflow' ? say('safe') : say('bag'));
-        this.skip.node.getComponent(ButtonAction)!.setText(say('skip'));
-        this.tick();
     }
     fit(edge: number, top: number, foot: number) {
         this.recipes?.setPosition(edge - 385, top);
@@ -254,22 +168,15 @@ export class VictoryControls {
         this.close.setPosition(edge - 52, top);
         this.back.setPosition(-edge + 88, top);
         this.resume.setPosition(0, foot);
-        this.confirm.place(0, foot);
-        this.skip.place(Math.min(edge - 76, 330), foot);
+        this.skip.getComponent(ButtonPresentation)!.resize(skipButton.width, skipButton.height);
+        this.skip.node.setPosition(0, foot);
     }
     tickList(dt: number) {
         this.combat.tick(dt);
         this.supply.tick(dt);
     }
-    tick() {
-        if (this.confirm.node.active) {
-            this.confirm.tick();
-            this.skip.tick();
-        }
-    }
     dispose() {
-        this.confirm.dispose();
-        this.skip.dispose();
+        this.skip.node.active = true;
         this.root.active = false;
         this.root.destroy();
     }

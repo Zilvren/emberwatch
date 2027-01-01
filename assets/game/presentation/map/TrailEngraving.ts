@@ -60,31 +60,12 @@ export function drawMapSocket(g: Graphics, point: RoutePointModel): void {
     }
 }
 
-/** Choice icons display only the room category; survey relic dots appear underneath when owned. */
+/** Choice icons display only the room category. */
 export function drawChoiceImprint(g: Graphics, choice: RouteChoice): void {
     g.clear();
     const glass = choice.icon === 'scavenge' || choice.icon === 'supply';
     const centerX = glass ? -10 : 0, centerY = glass ? 14 : -2;
     g.node.setPosition(centerX, centerY);
-    if (choice.supplyRange) {
-        const [minimum, maximum] = choice.supplyRange;
-        // A hollow engraving even at zero distinguishes an empty find from an unsurveyed one.
-        const count = Math.max(1, maximum);
-        for (let i = 0; i < count; i++) {
-            const x = -centerX + (i - (count - 1) / 2) * 11, y = -centerY - 54;
-            g.fillColor = ink(i < minimum ? pigment.TrailEngraving.drawChoiceImprintGFillColor : pigment.TrailEngraving.drawChoiceImprintGFillColor2);
-            g.strokeColor = ink(maximum === 0 ? pigment.TrailEngraving.drawChoiceImprintGStrokeColor : pigment.TrailEngraving.drawChoiceImprintGStrokeColor2);
-            g.lineWidth = 1.4;
-            g.circle(x, y, 3.5);
-            g.fill();
-            g.stroke();
-            if (maximum === 0) {
-                g.moveTo(x - 4, y - 4);
-                g.lineTo(x + 4, y + 4);
-                g.stroke();
-            }
-        }
-    }
 }
 
 /** Alternate left/right boot impressions along the actual selected connection. */

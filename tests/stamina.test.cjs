@@ -100,7 +100,7 @@ test('unused stamina never carries into the next turn', () => {
     assert.equal(session.game.battle.maxStamina, BASE_STAMINA);
     assert.equal(session.game.supplies, supplies);
 });
-test('supply points have no exploration weight and are collected directly on scavenge', () => {
+test('scavenging leaves points unchanged and only the selected supply card adds weight', () => {
     const session = new GameSession(17),
         weight = session.game.baseWeight;
     session.game.supplies = 200;
@@ -130,8 +130,12 @@ test('supply points have no exploration weight and are collected directly on sca
     }
     const before = session.game.supplies;
     ok(session.execute({ type: 'enter-node', id: chest.id }));
-    assert.ok(session.game.supplies >= before + 2 && session.game.supplies <= before + 3);
+    assert.equal(session.game.supplies, before);
     assert.equal(session.game.baseWeight, weight);
+    const kind = session.view.rewards.cards[0];
+    ok(session.execute({ type: 'discover', kind }));
+    assert.equal(session.game.supplies, before);
+    assert.equal(session.game.baseWeight, weight + session.game.content.cards[kind].weight);
 });
 test('reload preserves spent stamina and chosen tier instead of granting a fresh turn', () => {
     const store = storage(),

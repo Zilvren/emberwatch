@@ -12,9 +12,7 @@ const { resolveCurrentNode } = from('core/systems/ExtractionMapState');
 const { nearestSafeFire } = from('core/queries/ExplorationQueries');
 const { buildParchmentMapView } = from('presentation/map/ExtractionMapViewModel');
 const { campfireOptions } = from('presentation/ui/CampfireMenuModel');
-const { MAX_SUPPLY_POINTS } = from('core/RulesTypes');
 const { fight, expedition, route, reward } = require('../tools/balance/four-suit.cjs');
-const { fieldSupplies } = require('../assets/config/gameplay/rewards.json');
 const { recovery } = require('../assets/config/gameplay/suit-expedition.json');
 const { relics } = require('../assets/config/gameplay/camp.json');
 const { config } = require('../assets/config/gameplay/extraction.json');
@@ -121,7 +119,12 @@ test('inner gate, saved offer, action lock, backtracking and one claim use the r
 });
 test('the pool exhausts unseen relics before repeating any numeric bonus', () => {
     const pool = RELIC_CHEST.pool;
-    assert.equal(pool.length, 9);
+    assert.equal(pool.length, 7);
+    for (const id of ['salvage_magnet', 'survey_map']) {
+        assert.ok(!pool.includes(id));
+        assert.equal(relicInfo(id).name, relics[id].name);
+        assert.equal(require('../assets/config/presentation/artwork.json').relicFrames[id], id);
+    }
     const seen = new Set();
     for (const carried of [...Object.keys(relics), undefined]) {
         for (let seed = 1; seed <= 96; seed++) {
@@ -267,70 +270,56 @@ test('warrior and magician both apply opening relics once, keeping the carried w
         assert.ok(watch(found));
     }
 });
-test('salvage grants supplies without a combat choice for both professions at zero percent', () => {
+test('salvage offers only three supply cards, never points, for both professions', () => {
     for (const profession of ['warrior', 'magician']) {
         for (const role of ['unknown', 'chest']) {
             const g = start(profession);
             const { id } = beside(g, role);
             const before = g.supplies;
-            ok(g.enterNode(id));
-            assert.ok(g.supplies > before);
+            const result = g.enterNode(id);
+            ok(result);
+            assert.match(result.message, /物资卡/);
+            assert.equal(g.supplies, before);
             assert.equal(g.phase, 'rewards');
-            assert.ok(g.rewards.cards.length);
+            assert.equal(g.rewards.supplies, 0);
+            assert.equal(g.rewards.cards.length, 3);
             assert.ok(g.rewards.cards.every(kind => g.content.cards[kind].role === 'supply'));
             assert.equal(g.rewards.nextCards, undefined);
-            ok(g.discover(g.rewards.cards[0]));
+            const restored = reopen(g);
+            assert.deepEqual(restored.rewards, g.rewards);
+            ok(restored.discover(g.rewards.cards[0]));
+            assert.equal(restored.phase, 'map');
+            assert.equal(restored.supplies, before);
+            ok(g.discover(null));
             assert.equal(g.phase, 'map');
+            assert.equal(g.supplies, before);
         }
     }
 });
-test('salvage chance rolls once per node and keeps the configured combat choice count', () => {
-    const file = require.resolve('../assets/config/gameplay/rewards.json');
-    const rewards = structuredClone(require(file));
-    const loadTable = require('../tools/load-ts.cjs').createLoader(new Map([[file, rewards]]));
-    const moduleAt = name => loadTable(path.join(__dirname, '../assets/game/core', name + '.ts'));
-    moduleAt('content/ContentRegistry').installGameContent(
-        require('../assets/resources/data/cards.json'), require('../assets/resources/data/enemies.json')
-    );
-    const { SurvivalGame: Game } = moduleAt('SurvivalGame');
-    const scenario = moduleAt('content/GameScenario').FOUR_SUIT_SCENARIO;
-    for (const [chance, roll, expected] of [[0, 1, 0], [37, 37, 3], [37, 38, 0], [100, 100, 3]]) {
-        rewards.fieldBattlePercent = chance;
-        const g = new Game(35, scenario);
-        ok(g.start('standard', undefined, 'magician'));
-        const { id } = beside(g, 'unknown');
-        let rolls = 0;
-        const int = g.random.int.bind(g.random);
-        g.random.int = (min, max) => {
-            if (min !== 1 || max !== 100) return int(min, max);
-            rolls++;
-            return roll;
-        };
-        ok(g.enterNode(id));
-        assert.equal(rolls, chance === 37 ? 1 : 0);
-        assert.equal(g.rewards.nextCards?.length ?? 0, expected);
-        assert.ok(g.rewards.nextCards?.every(kind => g.content.cards[kind].role !== 'supply') ?? true);
-    }
+test('pending legacy chests replace only inactive choices once and keep a valid three-way offer', () => {
+    const g = start();
+    ok(g.enterNode(beside(g, 'relicChest').id));
+    const saved = g.exportState();
+    saved.extractionMap.relicOffer = ['survey_map', 'scale_shield', 'salvage_magnet'];
+    const restored = SurvivalGame.fromState(saved);
+    const offer = restored.extractionMap.relicOffer;
+    assert.equal(offer[1], 'scale_shield');
+    assert.equal(new Set(offer).size, 3);
+    assert.ok(offer.every(id => RELIC_CHEST.pool.includes(id) && id !== 'keeper_watch'));
+    assert.deepEqual(reopen(restored).extractionMap.relicOffer, offer);
+    assert.equal(restored.chooseRelic('survey_map').ok, false);
+    ok(restored.chooseRelic(offer[0]));
 });
-test('survey previews match salvage bonus and never reveal sealed or collected loot', () => {
+test('previously found survey and magnet relics do not reveal or grant points', () => {
     for (const role of ['unknown', 'chest']) {
-        const g = held(start('warrior', 'survey_map'), { salvage_magnet: 1 });
-        const { id, sector } = beside(g, role);
-        const ext = g.extractionMap;
+        const g = reopen(held(start('warrior'), { survey_map: 1, salvage_magnet: 1 }));
+        const { id } = beside(g, role);
         const hint = () =>
             buildParchmentMapView(g, '', 1440, 900).nodes.find((n) => n.id === id).supplyHint;
-        const [low, high] = fieldSupplies[role].map((n) => n + relics.salvage_magnet.bonusSupplies);
-        assert.equal(hint(), low + '–' + high);
-        const old = g.supplies;
-        g.supplies = MAX_SUPPLY_POINTS - 1;
-        assert.equal(hint(), '1');
-        g.supplies = old;
-        ext.revealedSectors = ext.revealedSectors.filter((s) => s !== sector);
         assert.equal(hint(), undefined);
-        ext.revealedSectors.push(sector);
         const before = g.supplies;
         ok(g.enterNode(id));
-        assert.ok(g.supplies - before >= low && g.supplies - before <= high);
+        assert.equal(g.supplies, before);
         while (g.phase === 'rewards') ok(g.discover(null));
         assert.equal(hint(), undefined);
     }

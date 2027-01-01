@@ -20,8 +20,6 @@ const fixture = () => ({
             title: '测试补给',
             icon: 'supply',
             cost: 0,
-            supplies: [4, 4],
-            cardReward: 'fixed',
         },
         ambush: { type: 'battle', title: '测试遭遇', icon: 'elite', enemyId: 'raider' },
         camp: { type: 'rest', title: '测试营地', icon: 'rest', restoreHealth: 1 },
@@ -44,8 +42,11 @@ test('new route, node and enemy IDs work through rules, map, save/resume and con
     const scenario = registerScenario(fixture()),
         game = new SurvivalGame(17, scenario);
     ok(game.start('standard'));
+    const before = game.supplies;
     ok(game.enterNode());
     assert.equal(game.rewards.source, 'cache');
+    assert.equal(game.supplies, before);
+    assert.ok(game.rewards.cards.every(kind => game.content.cards[kind].role === 'supply'));
     ok(game.discover(null));
     assert.equal(game.chooseRoute('unknown').ok, false);
     assert.ok(

@@ -42,11 +42,10 @@ export const RELIC_SLOT_COUNT = RELIC_SLOT_COSTS.length;
 const chest = extraction.relicChest;
 const definitions = { ...camp.relics, ...chest.items };
 export type CampRelicId = keyof typeof definitions;
-export const SALVAGE_BONUS = camp.relics.salvage_magnet.bonusSupplies;
 export const OPENING_FREE_SKILL = camp.relics.keeper_watch.freeSkill;
-export const SURVEY_SUPPLIES = camp.relics.survey_map.revealSupplies;
 export type CampRelic = Readonly<{
     id: CampRelicId;
+    active: boolean;
     name: string;
     price: number;
     effect: string;
@@ -55,7 +54,7 @@ export const CAMP_RELICS: readonly CampRelic[] = freezeData(
     (Object.keys(definitions) as CampRelicId[]).map((id) => {
         const item = definitions[id];
         const effect = 'amount' in item ? renderText(item.effect, { amount: item.amount }) : relicDescription(item);
-        return { id, ...item, effect };
+        return { id, ...item, effect, active: relicActive(item) };
     })
 );
 export type CampRelicStock = Partial<Record<CampRelicId, number>>;
@@ -68,10 +67,7 @@ export function stockedCampRelics(stock: Readonly<CampRelicStock> | undefined): 
     return CAMP_RELICS.filter((relic) => (stock?.[relic.id] ?? 0) > 0);
 }
 
-export const RELIC_POOL = Object.freeze(chest.pool.filter((id): id is CampRelicId => {
-    const item = campRelic(id);
-    return !!item && relicActive(item);
-}));
+export const RELIC_POOL = Object.freeze(chest.pool.filter((id): id is CampRelicId => !!campRelic(id)?.active));
 export const SHOP_SIZE = 3;
 export interface RelicShop {
     items: CampRelicId[];
@@ -87,13 +83,29 @@ export function rollShop(seed: number, day: number, previous: readonly CampRelic
     return { items, sold: [], locked: false };
 }
 
+/** Keep displayed choices and sold slots stable when a saved effect is no longer available. */
+export function restoreRelicOffers(
+    items: readonly CampRelicId[],
+    draw: () => readonly CampRelicId[],
+    sold: readonly CampRelicId[] = []
+): CampRelicId[] {
+    let replacements: CampRelicId[] | undefined;
+    return items.map(id => {
+        if (campRelic(id)?.active || sold.indexOf(id) >= 0) return id;
+        replacements ??= draw().filter(candidate => items.indexOf(candidate) < 0);
+        const replacement = replacements.shift();
+        if (!replacement) throw Error('Insufficient active relics to restore saved choices');
+        return replacement;
+    });
+}
+
 export function relicPurchaseBlocked(
     relic: CampRelic,
     remaining: number,
     warehouse: Readonly<CampRelicStock> | undefined,
     points: number
 ): string {
-    if (remaining === 0) return say('soldOut');
+    if (remaining === 0 || !relic.active) return say('soldOut');
     if (warehouse?.[relic.id] === Number.MAX_SAFE_INTEGER) return say('full');
     return points < relic.price ? say('insufficient', relic.price - points) : '';
 }

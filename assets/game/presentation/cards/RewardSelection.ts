@@ -121,22 +121,22 @@ export class RewardSelection extends Component {
             if (!kind) return;
             const view = holder.getComponentInChildren(SelectableCard);
             if (!view) throw new Error('Reward candidate holder has no SelectableCard instance.');
+            const blocked = game.rewardCardBlocked(kind);
             view.show(
                 kind,
                 game,
                 'reward-select-' + index,
                 selection === index,
                 '',
-                !taken,
-                game.rewardCardBlocked(kind),
+                !taken && !blocked,
+                blocked,
                 missing.has(kind),
                 undefined,
                 undefined,
                 supplyOffer ? { foil: game.rewards?.supplyFoils?.[index], reduced } : undefined
             );
         });
-        const kind = cards[selection],
-            reason = kind && !battleChoice ? game.rewardCardBlocked(kind) : '';
+        const kind = cards[selection];
         const stock = supplyOffer ? (kind ?? cards[0]) : undefined;
         const cancelWarriorPlay = battleChoice?.mode === 'warrior' && !!battleChoice.sourceId;
         const choiceHint =
@@ -159,17 +159,14 @@ export class RewardSelection extends Component {
         const selected = kind && game.content.cards[kind];
         const selectedRules = selected && selected.fist && !taken ? selected.text : '';
         this.showingPointerHint = !battleChoice && !stock && !unlockHint && !selectedRules && !kind;
-        if (this.confirm) {
-            this.confirm.actionId = battleChoice ? 'resolve-choice-confirm' : 'discover-confirm';
+        if (this.confirm) this.confirm.node.active = !!battleChoice;
+        if (this.confirm && battleChoice) {
+            this.confirm.actionId = 'resolve-choice-confirm';
             const verb = action
                 ? (action === 'adapt' || action === 'adapt-more' || action === 'trade' ? say('consume') : say('pick'))
                 : mode === 'recover-stamina' ? say('remove') : mode === 'switch-stance' ? say('discard') : say('take');
-            const selectedName = kind && (supplyOffer && game.rewards?.supplyFoils?.[selection]
-                ? say('foil', game.content.cards[kind].name) : game.content.cards[kind].name);
-            this.confirm.setText(
-                taken ? say('taken') : kind ? verb + selectedName : say('choose')
-            );
-            this.confirm.setEnabled(!!kind && !taken && !reason);
+            this.confirm.setText(kind ? verb + game.content.cards[kind].name : say('choose'));
+            this.confirm.setEnabled(!!kind);
         }
         if (scroll && battleChoice && mode) {
             this.grid ??= new CardPageLayer(this.node, game, this.browseTemplate);

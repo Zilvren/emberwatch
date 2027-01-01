@@ -230,20 +230,32 @@ test('arriving home allows the next departure via loadout selection', () => {
     assert.equal(c.ui.overlay, null);
     assert.deepEqual(c.game.exportState(), before);
 });
-test('reward comparison is transient and only confirmation claims a discovered card once', () => {
+test('clicking a discovered card claims it once without a confirmation', () => {
     const c = startedRewards(),
         before = c.game.exportState();
     const offered = c.game.rewards.cards[0];
     c.click('reward-select-0');
-    assert.equal(c.ui.rewardSelection, 0);
-    assert.deepEqual(c.game.exportState(), before);
-    c.click('discover-confirm');
+    assert.equal(c.ui.rewardSelection, -1);
+    assert.deepEqual(c.commands, [{ type: 'discover', kind: offered, position: 0 }]);
     assert.equal(c.game.phase, 'map');
     assert.equal(c.game.cards.length, before.cards.length + 1);
     assert.equal(c.game.cards[c.game.cards.length - 1].kind, offered);
     const after = c.game.exportState();
+    c.click('reward-select-0');
     c.click('discover-confirm');
+    assert.equal(c.commands.length, 1);
     assert.deepEqual(c.game.exportState(), after);
+});
+test('in-combat card selection still waits for confirmation', () => {
+    const c = setup();
+    c.game.phase = 'battle';
+    c.game.battle = { cardChoice: { mode: 'retain-hand', ids: ['a', 'b'] } };
+    c.click('reward-select-1');
+    assert.equal(c.ui.rewardSelection, 1);
+    assert.deepEqual(c.commands, []);
+    c.session.execute = () => ({ ok: true });
+    c.click('resolve-choice-confirm');
+    assert.deepEqual(c.commands, [{ type: 'resolve-combat-choice', id: 'b' }]);
 });
 test('inventory filters, sorting and card reader never execute game commands', () => {
     const c = setup();

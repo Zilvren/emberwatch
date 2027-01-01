@@ -140,7 +140,7 @@ export class SurvivalGame {
             clear: () => this.shelterRules.returnToShelter(),
             extract: () => this.shelterRules.extractAtRift(),
             hasDamageSource: () => this.inventoryRules.hasDamageSource(),
-            collect: (source, amount, count) => this.rewardRules.collectFieldSupplies(source, amount, count),
+            collect: (source) => this.rewardRules.collectFieldSupplies(source),
         });
         this.synthesis = new SynthesisRules(
             this,

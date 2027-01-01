@@ -57,7 +57,7 @@ function enterFirstFeature(session) {
     return chest.id;
 }
 
-test('commands persist progress and another session continues without replaying a node cost', () => {
+test('saving and skipping an open scavenge offer leave the point balance unchanged', () => {
     const storage = memory(),
         s = new GameSession(17, new SaveRepository(storage));
     ok(s.execute({ type: 'start', tier: 'standard' }));
@@ -67,10 +67,12 @@ test('commands persist progress and another session continues without replaying 
     const loaded = new GameSession(42, new SaveRepository(storage));
     assert.equal(loaded.restored, true);
     assert.deepEqual(loaded.game.exportState(), s.game.exportState());
-    assert.ok(loaded.game.supplies >= before + 2 && loaded.game.supplies <= before + 3);
+    assert.equal(loaded.game.supplies, before);
     assert.equal(loaded.game.phase, 'rewards');
     ok(loaded.execute({ type: 'discover', kind: null }));
-    assert.equal(new GameSession(1, new SaveRepository(storage)).game.phase, 'map');
+    const resumed = new GameSession(1, new SaveRepository(storage));
+    assert.equal(resumed.game.phase, 'map');
+    assert.equal(resumed.game.supplies, before);
 });
 test('battle roundtrip preserves random generator, piles, equipment and future draws', () => {
     const g = battle(17);

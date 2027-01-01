@@ -142,11 +142,9 @@ export function campPage() {
                       )
                     : grid(
                           num('单价', p + 'price', 1, limits().inventory.supplies),
-                          field ? num('每件数值', p + 'amount', 1, 99) : key === 'salvage_magnet'
-                              ? num('搜刮额外获得', p + 'bonusSupplies', 0, 100000, { full: true })
-                              : key === 'keeper_watch'
-                                ? toggle('首回合首张技能免费', p + 'freeSkill')
-                                : toggle('显示相邻搜刮物资', p + 'revealSupplies')
+                          field ? num('每件数值', p + 'amount', 1, 99)
+                              : key === 'keeper_watch' ? toggle('首回合首张技能免费', p + 'freeSkill')
+                              : note('暂停投放')
                       )
             }
             ${textField('效果说明', p + 'effect', { rows: 3 })}
@@ -271,7 +269,7 @@ function roomPanel() {
         room.type === 'battle'
             ? '地图根据进度、精英与首领节点从遭遇池抽取怪物。'
             : room.type === 'scavenge'
-              ? '古石匣与未知地点按掉落规则结算。'
+              ? '古石匣与未知地点只提供物资卡。'
               : '所有营火共用，实际恢复量不超过生命上限。';
     const roomIcons =
         room.type === 'battle'
@@ -379,7 +377,7 @@ function relicChestControls() {
             const active = eligible(id);
             return `<div class="relic-editor stack" data-relic="${esc(id)}">
                 <div class="relic-preview">${sprite('relics',work.data.artwork.relicFrames[id])}
-                    ${toggle(row.name,'@relic-pool.' + id,{ value:pool.includes(id),hint:field?'可叠加':active?'商店共用':'商店效果已停用，不会抽取' })}
+                    ${toggle(row.name,'@relic-pool.' + id,{ value:pool.includes(id),readonly:!active,hint:field?'可叠加':active?'商店共用':'商店效果已停用，不会抽取' })}
                 </div>
                 ${field
                     ? grid(textField('名称',p+'name',{max:9}),num('每件数值',p+'amount',1,99),num('商店单价',p+'price',1,limits().inventory.supplies)) + textField('效果说明',p+'effect',{rows:2})
@@ -468,7 +466,7 @@ export function refreshWorld() {
 function blankRoom(type, title) {
     if (type === 'battle') return { type, title, icon: 'battle', enemyId: enemyOptions()[0][0] };
     if (type === 'rest') return { type, title, icon: 'rest', restoreHealth: 1 };
-    return { type, title, icon: 'scavenge', cost: 0, supplies: [1, 2], cardReward: 'random' };
+    return { type, title, icon: 'scavenge', cost: 0 };
 }
 export function worldEdit(key, value) {
     if (key.startsWith('@relic-pool.')) {

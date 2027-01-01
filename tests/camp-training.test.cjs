@@ -267,78 +267,83 @@ test('entry selection is optional and cancelling or rejecting departure spends n
     const session = new GameSession(17), ui = initialUiState();
     const router = new UiActionRouter(session, ui, { refresh() {}, sound() {}, message() {} });
     const click = (id, payload = '') => router.handle({ id, payload });
-    session.game.storedRelics = {survey_map: 1, salvage_magnet: 1};
+    session.game.storedRelics = {survey_map: 1, scale_shield: 1, quill_book: 1};
     const camp = session.game.exportState();
     click('camp-gate');
     assert.deepEqual(ui.entryRelics, []);
     click('entry-relic', 'survey_map');
+    assert.deepEqual(ui.entryRelics, []);
+    click('entry-relic', 'scale_shield');
     click('entry-relic', 'keeper_watch');
-    assert.deepEqual(ui.entryRelics, ['survey_map']);
-    click('entry-relic', 'salvage_magnet');
-    assert.deepEqual(ui.entryRelics, ['survey_map']);
+    assert.deepEqual(ui.entryRelics, ['scale_shield']);
+    click('entry-relic', 'quill_book');
+    assert.deepEqual(ui.entryRelics, ['scale_shield']);
     click('modal-close');
     assert.deepEqual(session.game.exportState(), camp);
     const start = (tier, relic) => session.execute({ type: 'start', tier, relic });
     assert.equal(start('emergency', 'keeper_watch').ok, false);
-    assert.equal(start('emergency', ['survey_map', 'salvage_magnet']).ok, false);
+    assert.equal(start('emergency', 'survey_map').ok, false);
+    assert.equal(start('emergency', ['scale_shield', 'quill_book']).ok, false);
     assert.deepEqual(session.game.exportState(), camp);
     click('camp-gate');
     assert.deepEqual(ui.entryRelics, []);
-    click('entry-relic', 'survey_map');
-    click('entry-relic', 'survey_map');
+    click('entry-relic', 'scale_shield');
+    click('entry-relic', 'scale_shield');
     click('entry-confirm');
     assert.equal(session.view.phase, 'map');
     assert.deepEqual(session.view.carriedRelics, []);
     assert.deepEqual(session.view.storedRelics, camp.storedRelics);
-    assert.equal(start('emergency', 'survey_map').ok, false);
+    assert.equal(start('emergency', 'scale_shield').ok, false);
 });
 
-test('only the relic in the departure slot affects the map or scavenged supply gains', () => {
-    const survey = new GameSession(17), magnet = new GameSession(17), plain = new GameSession(17);
+test('old stock stays intact and a locked shop replaces only unsold inactive listings', () => {
+    const state = new GameSession(17).game.exportState();
+    state.storedRelics = {survey_map: 2, salvage_magnet: 1};
+    state.relicShop = {
+        items: ['survey_map', 'keeper_watch', 'salvage_magnet'],
+        sold: ['salvage_magnet'],
+        locked: true,
+    };
+    const g = SurvivalGame.fromState(state);
+    assert.equal(g.relicShop.locked, true);
+    assert.deepEqual(g.relicShop.sold, state.relicShop.sold);
+    assert.deepEqual(g.relicShop.items.slice(1), state.relicShop.items.slice(1));
+    assert.ok(from('core/content/GateCamp').RELIC_POOL.includes(g.relicShop.items[0]));
+    assert.equal(new Set(g.relicShop.items).size, 3);
+    assert.deepEqual(g.storedRelics, state.storedRelics);
+    assert.equal(g.start(undefined, 'salvage_magnet').ok, false);
+    assert.deepEqual(SurvivalGame.fromState(g.exportState()).relicShop, g.relicShop);
+    ok(g.start());
+    const oldRun = SurvivalGame.fromState({ ...g.exportState(), carriedRelics: ['salvage_magnet'] });
+    oldRun.fail('返营');
+    assert.deepEqual(oldRun.storedRelics, state.storedRelics);
+});
+
+test('legacy route scavenging and reopening its reward do not grant points or preview a range', () => {
     const { generateAshenLabyrinthMap } = from('core/content/ExpeditionMap');
-    for (const [session, relic] of [[survey, 'survey_map'], [magnet, 'salvage_magnet'], [plain, undefined]]) {
-        session.game.storedRelics = {survey_map: 1, salvage_magnet: 1};
-        ok(session.execute({ type: 'start', tier: 'emergency', relic }));
+    for (const id of ['survey_map', 'salvage_magnet']) {
+        const session = new GameSession(17);
+        ok(session.execute({ type: 'start', tier: 'emergency' }));
+        session.game.storedRelics = { [id]: 1 };
+        session.game.carriedRelics = [id];
         session.game.extractionMap = null;
         session.game.expeditionMap = generateAshenLabyrinthMap(17, 1, session.view.scenario.nodes, 1);
+        assert.equal(visibleRouteMap(session.view).choices[0].supplyRange, undefined);
+        const before = session.view.supplies;
+        for (let visit = 0; visit < 2; visit++) {
+            ok(session.execute({ type: 'enter-node', id: 'threshold' }));
+            assert.equal(session.view.phase, 'rewards');
+            assert.equal(session.view.supplies, before);
+            assert.equal(session.view.rewards.nextCards, undefined);
+            ok(session.execute({ type: 'discover', kind: null }));
+        }
     }
-    const choices = s => visibleRouteMap(s.view).choices;
-    assert.equal(choices(plain)[0].supplyRange, undefined);
-    assert.equal(choices(magnet)[0].supplyRange, undefined);
-    assert.deepEqual(choices(survey)[0].supplyRange, [2, 2]);
-    for (const s of [survey, magnet, plain]) {
-        ok(s.execute({ type: 'enter-node', id: 'threshold' }));
-        ok(s.execute({ type: 'discover', kind: null }));
-    }
-    assert.equal(survey.view.supplies, plain.view.supplies);
-    assert.equal(magnet.view.supplies, plain.view.supplies + 1);
-    ok(magnet.execute({ type: 'enter-node', id: 'threshold' }));
-    assert.equal(magnet.view.phase, 'rewards');
-    assert.equal(magnet.view.supplies, plain.view.supplies + 1);
-    ok(magnet.execute({ type: 'discover', kind: null }));
-    assert.deepEqual(choices(survey).map(c => c.action), choices(plain).map(c => c.action));
-    assert.deepEqual(choices(survey).map(c => c.icon), choices(plain).map(c => c.icon));
-    assert.ok(choices(survey).every(c => c.emblem === undefined));
-    assert.ok(choices(plain).every(c => c.emblem === undefined && c.supplyRange === undefined));
-    // Verify surveyRange on a pre-generated node whose exits include a scavenge room.
-    const map = survey.view.expeditionMap;
-    const byId = new Map(map.points.map(p => [p.id, p]));
-    const scavengeParent = map.points.find(p => p.next.some(id => {
-        const room = byId.get(id).room ?? id;
-        return survey.view.scenario.nodes[room].type === 'scavenge';
-    }));
-    assert.ok(scavengeParent);
-    for (const s of [survey, magnet, plain]) s.game.visited = [scavengeParent.id];
-    const scavengeChoices = choices(survey).filter(c => c.icon === 'scavenge' || c.icon === 'supply');
-    assert.ok(scavengeChoices.length > 0);
-    assert.ok(scavengeChoices.every(c => c.supplyRange && c.supplyRange[0] <= c.supplyRange[1]));
-    for (const s of [magnet, plain]) assert.ok(choices(s).every(c => c.supplyRange === undefined));
 });
 
 test('continuing after the boss retains the slot and returning to camp consumes exactly one copy', () => {
     const session = new GameSession(17);
-    session.game.storedRelics = {survey_map: 2, salvage_magnet: 1};
-    ok(session.execute({ type: 'start', tier: 'emergency', relic: 'survey_map' }));
+    session.game.storedRelics = {scale_shield: 2, salvage_magnet: 1};
+    ok(session.execute({ type: 'start', tier: 'emergency', relic: 'scale_shield' }));
     function finishExtractionBoss(state) {
         const ext = state.extractionMap;
         ext.currentNodeId = ext.map.bossNodeId;
@@ -356,9 +361,9 @@ test('continuing after the boss retains the slot and returning to camp consumes 
     assert.equal(deeper.canDescendDeeper, true);
     ok(deeper.chooseMapExit('continue'));
     assert.equal(deeper.extractionMap.stage, 2);
-    assert.deepEqual(deeper.carriedRelics, ['survey_map']);
+    assert.deepEqual(deeper.carriedRelics, ['scale_shield']);
     assert.deepEqual(deeper.relicShop, first.relicShop);
-    assert.deepEqual(deeper.storedRelics, { survey_map: 2, salvage_magnet: 1 });
+    assert.deepEqual(deeper.storedRelics, { scale_shield: 2, salvage_magnet: 1 });
     const last = finishExtractionBoss(deeper.exportState());
     ok(last.chooseMapExit('camp'));
     assert.equal(last.chooseMapExit('camp').ok, false);
@@ -367,7 +372,7 @@ test('continuing after the boss retains the slot and returning to camp consumes 
     assert.equal(camp.day, 2);
     assert.deepEqual(camp.carriedRelics, []);
     assert.deepEqual(camp.cards, []);
-    assert.deepEqual(camp.storedRelics, { survey_map: 1, salvage_magnet: 1 });
+    assert.deepEqual(camp.storedRelics, { scale_shield: 1, salvage_magnet: 1 });
     assert.ok(camp.relicShop.items.every(id => !first.relicShop.items.includes(id)));
     ok(camp.start('emergency'));
     assert.deepEqual(camp.cards.map(c => c.kind), first.cards.map(c => c.kind));
@@ -423,8 +428,7 @@ test('defeat consumes one selected copy before saving and retrying preserves the
 
 test('the watch discounts the first skill for one turn, retaining its spent state on reload', () => {
     const session = new GameSession(17);
-    session.game.supplies = 16;
-    ok(buy(session, 'keeper_watch'));
+    session.game.storedRelics = {keeper_watch: 1};
     battle(session, 'keeper_watch');
     const g = session.game;
     assert.equal(g.cardCost('lab_step'), 0);
@@ -443,8 +447,7 @@ test('v5 permanent holdings migrate to one copy each without reserving a slot mi
     const storage = { getItem: key => disk.get(key) ?? null, setItem: (key, value) => disk.set(key, value) };
     const repo = new SaveRepository(storage);
     const session = new GameSession(17);
-    session.game.supplies = 16;
-    ok(buy(session, 'keeper_watch'));
+    session.game.storedRelics = {keeper_watch: 1};
     battle(session, 'keeper_watch');
     repo.save(session.game.exportState());
     const { checksum, ...legacy } = JSON.parse(storage.getItem(repo.key));

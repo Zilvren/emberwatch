@@ -54,15 +54,15 @@ test('battle offers take one gold roll and make room for an unlocked finisher', 
     const scarce = cards => cards.filter(kind => content.cards[kind].rarity === 'scarce');
     const early = rolls(1, .04), late = rolls(16, .04);
     for (const { state, rules } of [early, late]) {
-        rules.collectFieldSupplies('fallenShelves', 0, 3);
-        assert.equal(state.rewards.cards.length, 1);
-        assert.equal(content.cards[state.rewards.cards[0]].role, 'supply');
-        assert.equal(state.rewards.nextCards.length, 3);
-        assert.equal(new Set(state.rewards.nextCards).size, 3);
-        assert.ok(state.rewards.nextCards.every(kind => !content.cards[kind].fist));
+        rules.collectBattleRewards('lightCut', 0, 3, []);
+        assert.equal(state.rewards.nextCards.length, 1);
+        assert.equal(content.cards[state.rewards.nextCards[0]].role, 'supply');
+        assert.equal(state.rewards.cards.length, 3);
+        assert.equal(new Set(state.rewards.cards).size, 3);
+        assert.ok(state.rewards.cards.every(kind => content.cards[kind].fist?.type !== 'finisher'));
     }
-    assert.equal(scarce(early.state.rewards.nextCards).length, 0);
-    assert.equal(scarce(late.state.rewards.nextCards).length, 1);
+    assert.equal(scarce(early.state.rewards.cards).length, 0);
+    assert.equal(scarce(late.state.rewards.cards).length, 1);
     late.rules.collectBattleRewards('lightCut', 1, 3, ['fist_straight_four']);
     assert.equal(late.state.rewards.guaranteedFinisher, 'fist_straight_four');
     assert.equal(late.state.rewards.cards.length, 3);
@@ -82,11 +82,14 @@ test('supply offers use their own grades and sample only within the selected gra
     draft.cards.find(card => card.id === 'supply_1').rewardWeight = 100;
     const set = createGameContent(validateCatalog(draft));
     const early = rolls(1, .04, set), late = rolls(16, .04, set);
-    early.rules.collectFieldSupplies('serviceDuct', 2);
-    late.rules.collectFieldSupplies('serviceDuct', 2);
+    early.rules.collectFieldSupplies('serviceDuct');
+    late.rules.collectFieldSupplies('serviceDuct');
     assert.deepEqual(early.state.rewards.cards, ['supply_1']);
-    assert.deepEqual(late.state.rewards.cards, ['ration_voucher']);
-    assert.equal(late.state.supplies, 2);
+    assert.deepEqual(late.state.rewards.cards, early.state.rewards.cards);
+    const scarce = rolls(16, .999, set);
+    scarce.rules.collectFieldSupplies('serviceDuct');
+    assert.deepEqual(scarce.state.rewards.cards, ['ration_voucher']);
+    assert.equal(late.state.supplies, 0);
 });
 
 test('changing rarity and same-grade weights preserves an already displayed offer on reload', () => {

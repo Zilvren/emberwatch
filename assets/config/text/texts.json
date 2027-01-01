@@ -205,7 +205,7 @@
             "missingNode": "地点配置不存在。",
             "fee": "进入需要 {0} 点物资，目前只有 {1} 点。",
             "restart": "可以重新开始探索。",
-            "found": "{0} · 找到 {1} 物资",
+            "found": "{0} · 发现物资卡",
             "enter": "进入{0}。",
             "noPath": "当前没有可直接前往的已开雾节点，请先开启关口。",
             "rest": "抵达营火。休整后才能继续探索。",
@@ -359,7 +359,7 @@
             "upgradeConfirm": "确认升级"
         },
         "GameRenderer": {
-            "supplies": "{0} 物资",
+            "supplies": "物资卡",
             "cleared": "关底已清。可以继续探索，或携带战利品返回营地。",
             "deferred": "可以回到当前地点领取奖励，也可以返回营地。",
             "returning": "路已走完。正在自动返回营地……",
@@ -549,7 +549,6 @@
         "RewardSelection": {
             "cancel": "取消",
             "pass": "略过",
-            "foil": "闪卡·{0}",
             "retain": "保留到下回合",
             "replace": "选择替换的武器",
             "top": "放回抽牌堆顶",
@@ -565,7 +564,6 @@
             "fistHint": "选一张临时招式继续连段。手牌满时放到抽牌堆顶。",
             "skipHint": "可以略过。",
             "unlock": "本场解锁「{0}」的奖励版。",
-            "taken": "卡牌已收下",
             "remove": "移出 · ",
             "discard": "弃掉 · ",
             "take": "拿取 · ",
@@ -678,9 +676,6 @@
             "steps": " 步"
         },
         "RouteMapModel": {
-            "supply": "物资卡",
-            "discovery": "发现战斗牌",
-            "points": "物资点",
             "unknown": "未知地点",
             "camp": "营地",
             "boss": "首领",
@@ -783,11 +778,6 @@
             "choose": "{0} 选 1",
             "continue": "继续",
             "back": "返回",
-            "take": "领取",
-            "deck": "加入牌组",
-            "bag": "放入背包",
-            "safe": "存入安全箱",
-            "blocked": "空间不足",
             "skip": "略过",
             "resume": "返回奖励"
         },

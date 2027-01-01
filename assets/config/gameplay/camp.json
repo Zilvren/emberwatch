@@ -34,14 +34,12 @@
         "survey_map": {
             "name": "勘测底图",
             "price": 6,
-            "effect": "勘明下一步的搜刮地点，显示可获得的物资点范围。",
-            "revealSupplies": true
+            "effect": "暂未启用。"
         },
         "salvage_magnet": {
             "name": "拾荒磁石",
-            "bonusSupplies": 1,
             "price": 10,
-            "effect": "每次搜刮地点，额外获得 {bonusSupplies} 物资点。"
+            "effect": "暂未启用。"
         },
         "keeper_watch": {
             "name": "止动怀表",

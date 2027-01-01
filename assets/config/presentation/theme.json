@@ -649,11 +649,7 @@
       "ink": "#ffedca",
       "muted": "#b2aa99",
       "rim": "#977250",
-      "button": "#594127",
-      "pressed": "#85613a",
-      "base": "#221c1a",
-      "disabled": "#151d29",
-      "skip": "#d0d2d6"
+      "disabled": "#151d29"
     },
     "TurnBanner": {
       "enemyInk": "#e2edfb",

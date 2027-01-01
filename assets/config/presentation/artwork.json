@@ -95,8 +95,6 @@
         "modal-confirm": "check",
         "map-enter": "go",
         "shelter-done": "go",
-        "reward-confirm": "check",
-        "discover-confirm": "check",
         "resolve-choice-confirm": "check",
         "pile-prev": "prev",
         "pile-next": "next",

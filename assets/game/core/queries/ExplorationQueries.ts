@@ -8,20 +8,12 @@ import {
     type SectorId,
 } from '../content/ExtractionMap';
 import type { ExtractionMapProgress, GameState, ReadonlyValue } from '../state/GameState';
-import { MAX_SUPPLY_POINTS } from '../RulesTypes';
-import { SALVAGE_BONUS } from '../content/GateCamp';
-import { hasRelic, relicBonus } from '../content/ExpeditionRelics';
+import { relicBonus } from '../content/ExpeditionRelics';
 import { phrases } from '../content/GameText';
 const say = phrases('ExplorationQueries');
 
 type ProgressView = ReadonlyValue<ExtractionMapProgress>;
-type Expedition = ReadonlyValue<Pick<GameState, 'carriedRelics' | 'extractionMap' | 'supplies' | 'health'>>;
-
-/** Previews use the same modifiers and capacity limits as actual collection. */
-export function fieldPayout(state: Expedition, base: number): number {
-    const extra = hasRelic(state, 'salvage_magnet') ? SALVAGE_BONUS : 0;
-    return Math.min(base + extra, MAX_SUPPLY_POINTS - state.supplies);
-}
+type Expedition = ReadonlyValue<Pick<GameState, 'carriedRelics' | 'extractionMap' | 'health'>>;
 
 export function campfireHealing(state: Expedition, base: number, maxHealth: number): number {
     const extra = relicBonus(state, 'ember_censer');

@@ -90,6 +90,7 @@ export class ShelterRules {
     settleRelics(): void {
         const stock = this.state.storedRelics;
         if (stock) for (const id of this.state.carriedRelics) {
+            if (!campRelic(id)?.active) continue;
             const count = stock[id] ?? 0;
             if (count <= 1) delete stock[id];
             else stock[id] = count - 1;

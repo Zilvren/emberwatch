@@ -1,9 +1,14 @@
 import type { GameReadModel } from '../../core/GameReadModel';
 
-/** Map discoveries and mid-fight choices use the same scene, but neither is a victory. */
+/** Field and battle rewards share a picker. A choice made during a fight is not a reward. */
+export function cardReward(g: GameReadModel) {
+    return g.phase === 'rewards' && g.rewards?.discovery ? g.rewards : null;
+}
+
 export function isVictory(g: GameReadModel): boolean {
-    if (g.phase !== 'rewards' || !g.rewards?.discovery || !g.extractionMap) return false;
-    const source = g.rewards.source;
+    const reward = cardReward(g);
+    if (!reward || !g.extractionMap) return false;
+    const source = reward.source;
     const role = g.extractionMap.map.nodes.find((n) => n.id === source)?.role;
     return role === 'monster' || role === 'elite' || role === 'boss';
 }

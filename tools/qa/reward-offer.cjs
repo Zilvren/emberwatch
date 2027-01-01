@@ -7,8 +7,7 @@ module.exports = async function openRewardOffer(page, click) {
             hits.some((h) => h.enabled && h.id === key)
         );
     });
-    if (!id) return;
-    await click(id);
+    if (id) await click(id);
     await page.waitForFunction(() => {
         const screen = cc.director.getScene().getComponentInChildren('GameDirector').scene.screens.rewards;
         const card = screen.getComponent('RewardSelection').cardHolders.find((n) => n.activeInHierarchy);

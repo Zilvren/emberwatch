@@ -1,7 +1,7 @@
 import { hex, clamp, makeNode, makeSprite, makeLabel } from './MapGraphics';
 import { TerrainFilter, terraceFrame } from './TerraceArt';
 import { RELIC_CHEST } from '../../core/content/ExpeditionRelics';
-import { drawSupplyHint, paintTerrace, TerraceMist } from './TerraceBoard';
+import { paintTerrace, TerraceMist } from './TerraceBoard';
 import { terraceControls, terraceLegend } from './TerraceControls';
 import { inkColor, pigment } from '../Palette';
 import motion from '../../../config/presentation/motion.json';
@@ -1041,8 +1041,6 @@ export class ParchmentOnionMap extends Component {
                 sp.node.setPosition(nx, ny);
             }
         }
-
-        if (node.supplyHint) drawSupplyHint(this.gatesLayer!, nx, ny, node.supplyHint);
 
         // Hero verdigris mask marks player's exact current location; offset lower-left when standing on Boss.
         if (node.current && this.sprites.hero) {

@@ -136,7 +136,7 @@ const categories = {
     guard: '格挡锻成',
     intent: '双剑交锋',
     turnBanner: '回合交替',
-    victory: '战后奖励',
+    victory: '卡牌奖励',
     defeat: '战败结算',
     healing: '生命回复',
     camera: '地图操作',
@@ -269,7 +269,7 @@ export function motionPreview() {
         guard: [['sequence', '完整过程'], ['stack', '叠加'], ['absorb', '挡伤'], ['inspect', '慢放']],
         intent: [['single', '交锋'], ['inspect', '慢放']],
         turnBanner: [['sequence', '完整交替'], ['enemy', '敌方'], ['player', '玩家'], ['inspect', '慢放']],
-        victory: [['list', '领取栏'], ['single', '剩余一项'], ['picker', '展开选牌'], ['hover', '悬停'], ['chosen', '选中']],
+        victory: [['list', '领取栏'], ['single', '剩余一项'], ['picker', '战斗牌'], ['supply', '物资卡'], ['hover', '悬停']],
         defeat: [['small', '少量平铺'],['full','满载叠放'],['single','单侧叠放']],
         healing: [['sequence', '两次回复'], ['limit', '接近满血'], ['rush', '连用'], ['inspect', '慢放']],
         numbers: [
@@ -294,7 +294,7 @@ export function motionPreview() {
         guard: '首次获得时三片合拢，叠加时两侧扣紧。挡伤后还有格挡才回弹。碎盾沿用「血条受击」设置。',
         intent: '普通攻击、重击和连击共用一次轻碰。实战跟随怪物命中时刻，数字保持原位。慢放为六分之一速。',
         turnBanner: '敌方题签伴随弃牌，玩家题签随操作解锁出现。这里以第 2 回合为例，实战间隔随敌人动作变化。',
-        victory: '选牌示意使用当前职业的样例牌。战利品按实际掉落列出，领取后移除。',
+        victory: '战斗牌和物资卡共用选牌界面，点击卡牌直接领取。战斗牌示例跟随当前职业。',
         defeat: '按当前容量用轻物资模拟满载。游戏内点牌堆可逐张查看，返回保留滚动位置。',
         breakthrough: `双斩间隔 ${Math.round(base().motion.breakthrough.gap*1000)} 毫秒。三段起每刀等速快切，间隔最多 ${Math.round(base().motion.breakthrough.seriesGap*1000)} 毫秒。末刀加宽，保留短暂交叉。`,
         healing: '数字立即显示实际生命。新增区段以珊瑚红回填，亮边随轻微脉动收束。示意读取当前草稿的生命上限和回复牌。',
@@ -482,7 +482,7 @@ const layerLabels = {
     CardDye: '手牌染色',
     BattleControls: '战斗控件与生命条',
     TurnBanner: '回合交替',
-    Victory: '战后奖励',
+    Victory: '卡牌奖励',
     Defeat: '战败结算',
     EndTurn: '结束回合按钮',
     CardHoverTooltip: '悬停说明',
@@ -703,7 +703,7 @@ function swatch(path, value) {
     }[key] : path.startsWith('theme.layers.Victory.') ? {
         divider: '领取栏细线', detail: '奖励说明', detailFocus: '悬停说明', rowTint: '悬停底色',
         veil: '背景压暗', title: '标题', line: '细线', ink: '正文', muted: '次要文字',
-        rim: '描边', button: '确认底色', pressed: '按下', base: '底边', disabled: '不可用', skip: '略过',
+        rim: '返回奖励描边', disabled: '返回奖励底色',
     }[key] : toneLabel(key);
     const alpha = value.length === 9;
     return `<div class="swatch-row" data-swatch="${path}" title="${esc(path)}">
@@ -736,7 +736,7 @@ function demoTheme() {
     if (ui.themeTab === 'layers' && ui.tintGroup === 'TurnBanner') return bannerStage(base());
     if (ui.themeTab === 'layers' && ui.tintGroup === 'Defeat') return defeatStage(base());
     if (ui.themeTab === 'layers' && ui.tintGroup === 'Victory')
-        return victoryStage(base(), 'list', 'loot-theme') + victoryStage(base(), 'chosen');
+        return victoryStage(base(), 'list', 'loot-theme') + victoryStage(base(), 'supply');
     if (ui.themeTab === 'pages') return pageExamples(t.pages);
     if (ui.themeTab === 'curtains') {
         return `<div class="curtain-review">${Object.entries(types)
@@ -963,8 +963,6 @@ const controlNames = {
     'modal-confirm': '弹窗确认',
     'map-enter': '进入地点',
     'shelter-done': '返营完成',
-    'reward-confirm': '领取奖励',
-    'discover-confirm': '领取发现',
     'resolve-choice-confirm': '选牌确认',
     'bag-prev': '行囊上一页',
     'bag-next': '行囊下一页',

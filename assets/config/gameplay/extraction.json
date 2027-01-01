@@ -34,8 +34,6 @@
     "relicChest": {
         "title": "遗物宝箱",
         "pool": [
-            "survey_map",
-            "salvage_magnet",
             "keeper_watch",
             "scale_shield",
             "quill_book",

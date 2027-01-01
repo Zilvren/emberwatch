@@ -66,7 +66,6 @@ module.exports = async function checkAudio(page, url, controls) {
     await click('enter-' + plateau.discovery);
     for(let i=0;i<2 && (await state()).rewards;i++) {
         await click('reward-select-0');
-        await click('discover-confirm');
     }
     await click('enter-' + plateau.battle);
     await settle();

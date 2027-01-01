@@ -183,20 +183,9 @@ export function validateScenario(raw: unknown): asserts raw is GameScenario {
             }
         } else if (node.type === 'rest')
             assertContent(number(node.restoreHealth, 0, healthLimit), 'rest ' + key);
-        else if (node.type === 'scavenge') {
-            assertContent(
-                number(node.cost) &&
-                    Array.isArray(node.supplies) &&
-                    node.supplies.length === 2 &&
-                    number(node.supplies[0]) &&
-                    number(node.supplies[1], node.supplies[0]),
-                'scavenge ' + key
-            );
-            assertContent(
-                node.cardReward === 'fixed' || node.cardReward === 'random',
-                'card reward ' + key
-            );
-        } else assertContent(false, 'node type ' + key);
+        else if (node.type === 'scavenge')
+            assertContent(number(node.cost), 'scavenge ' + key);
+        else assertContent(false, 'node type ' + key);
     }
 }
 const scenarios = new Map<string, GameScenario>();

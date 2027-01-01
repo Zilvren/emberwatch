@@ -179,8 +179,6 @@ async function finishFight(page, key, shot) {
         await openRewardOffer(page, (id) => click(page, id));
         await click(page, 'reward-select-0');
         await ready(page);
-        await click(page, 'discover-confirm');
-        await ready(page);
     }
     await ready(page, 'map');
     assert.ok(

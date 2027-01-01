@@ -32,16 +32,8 @@ export class RewardRules {
         private readonly random: Random,
         private readonly ports: RewardPorts
     ) {}
-    collectFieldSupplies(source: string, amount: number, discoveries = 0): void {
-        this.state.supplies += amount;
-        const stock = this.drawStock(source, rewardTable.supplyChoices.field);
-        const battleCards = discoveries
-            ? this.fieldDiscoveries(source, discoveries)
-            : [];
-        this.offerFieldCards(source, amount, {
-            ...stock,
-            ...(battleCards.length ? { nextCards: battleCards } : {}),
-        });
+    collectFieldSupplies(source: string): void {
+        this.offerFieldCards(source, 0, this.drawStock(source, rewardTable.supplyChoices.field));
     }
     collectBattleRewards(source: string, amount: number, count: number, unlockedHere: readonly CardKind[]): void {
         const pool = this.state.discoveryPool ?? [];
@@ -74,10 +66,6 @@ export class RewardRules {
         }
         if (!cards.length && rewardTable.stockFallback) cards.push(LABYRINTH_SPARE_PARTS);
         return supplyFoils.some(Boolean) ? { cards, supplyFoils } : { cards };
-    }
-    private fieldDiscoveries(source: string, count: number): CardKind[] {
-        const pool = (this.state.discoveryPool ?? []).filter((kind) => !this.content.cards[kind].fist);
-        return this.labyrinthOffer(source, pool, count);
     }
     private battleOffer(
         source: string,

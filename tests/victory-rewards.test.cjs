@@ -53,7 +53,7 @@ function play(session) {
         ui,
         g,
         acts,
-        click: (id) => router.handle({ id, payload: '' }),
+        click: (id, payload = '') => router.handle({ id, payload }),
         offers: () => victoryOffers(g).map((o) => o.kind),
     };
 }
@@ -97,15 +97,15 @@ test('Only combat offers enter the list, with no claim on open, collapse, inspec
     for (const id of ['reward-select-1', 'discover-confirm', 'rewards-done']) click(id);
     assert.equal(ui.rewardSelection, -1);
     click('victory-battle');
-    click('reward-select-1');
     click('victory-hide');
+    click('reward-select-1');
     click('discover-confirm');
     click('rewards-done');
     click('bag');
     assert.equal(ui.bagFilter, 'all');
     click('modal-close');
     click('victory-resume');
-    assert.equal(ui.rewardSelection, 1);
+    assert.equal(ui.rewardSelection, -1);
     click('victory-back');
     assert.equal(ui.rewardPicker, false);
     assert.equal(acts.length, 0);
@@ -127,23 +127,88 @@ for (const kind of ['battle', 'supply'])
         assert.equal(first.ui.rewardPicker, false);
         assert.ok(isVictory(first.g));
         first.click('victory-' + kind);
+        const offered = first.g.rewards.cards[0];
         first.click('reward-select-0');
-        first.click('discover-confirm');
-        first.click('discover-confirm');
         assert.equal(first.ui.rewardPicker, false);
         assert.deepEqual(first.offers(), [other]);
+        first.click('reward-select-0');
+        first.click('discover-confirm');
+        assert.deepEqual(first.acts, [{ type: 'discover', kind: offered, position: 0 }]);
         assert.equal(first.g.supplies, supplies);
         const end = restore(first.g);
         assert.deepEqual(end.offers(), [other]);
         end.click('victory-' + other);
         end.click('reward-select-0');
-        end.click('discover-confirm');
         assert.equal(end.g.phase, 'map');
         assert.equal(end.g.usableCards.length, deck + 1);
         assert.equal(end.g.supplySlots.base.filter(Boolean).length, base + 1);
         assert.equal(end.g.supplies, supplies);
         assert.equal(end.g.rewards, null);
     });
+function fieldOffer() {
+    const { seed, discovery } = require('../tools/qa/plateau-opening.cjs');
+    const session = new GameSession(seed);
+    assert.ok(session.execute({ type: 'start', tier: 'standard' }).ok);
+    assert.ok(session.execute({ type: 'enter-node', id: discovery }).ok);
+    assert.equal(isVictory(session.game), false);
+    assert.equal(session.game.rewards.cards.length, 3);
+    return play(session);
+}
+test('field rewards open directly and keep the clicked foil when the same card repeats', () => {
+    const { g, click, ui, acts } = fieldOffer();
+    const kind = g.rewards.cards[0];
+    g.rewards.cards.fill(kind);
+    g.rewards.supplyFoils = [false, true, false];
+    const before = g.exportState();
+    click('victory-hide');
+    assert.equal(ui.rewardCollapsed, true);
+    click('reward-select-0');
+    click('rewards-done');
+    click('victory-resume');
+    click('supply-bag');
+    click('reward-select-0');
+    click('modal-close');
+    for (const id of ['victory-continue', 'reward-select-', 'reward-select-3', 'reward-select-1.5', 'discover-confirm']) click(id);
+    assert.deepEqual(g.exportState(), before);
+    click('reward-select-1');
+    click('reward-select-1');
+    assert.deepEqual(acts, [{ type: 'discover', kind, position: 1 }]);
+    assert.equal(g.cards.at(-1).kind, kind);
+    assert.equal(g.cards.at(-1).foil, true);
+    assert.equal(g.phase, 'map');
+});
+test('a full bag never consumes a reward; freeing space lets the same card be claimed', () => {
+    const { g, click, acts } = fieldOffer();
+    const { SLOT_COUNT } = source('core/queries/SupplySlots');
+    const filler = 'supply_mosaic';
+    for (const zone of ['base', 'overflow'])
+        for (let i = 0; i < SLOT_COUNT[zone]; i += g.content.cards[filler].weight)
+            g.inventoryRules.addDiscovery(filler, zone);
+    assert.ok(g.rewardCardBlocked(g.rewards.cards[0]));
+    const before = g.exportState();
+    click('reward-select-0');
+    assert.deepEqual(g.exportState(), before);
+    assert.deepEqual(acts, []);
+    const item = g.cards.find((card) => card.kind === filler && card.zone === 'base');
+    click('supply-bag');
+    click('supply-inspect', item.id);
+    click('supply-discard', item.id);
+    click('modal-confirm');
+    click('modal-close');
+    assert.deepEqual(acts, [{ type: 'discard-card', id: item.id }]);
+    assert.deepEqual(g.rewards, before.rewards);
+    click('reward-select-0');
+    assert.equal(g.cards.at(-1).kind, before.rewards.cards[0]);
+    assert.equal(g.phase, 'map');
+});
+test('skipping a field offer never takes a card', () => {
+    const { g, click, acts } = fieldOffer();
+    const before = g.exportState();
+    click('rewards-done');
+    assert.deepEqual(acts, [{ type: 'discover', kind: null }]);
+    assert.equal(g.phase, 'map');
+    assert.equal(g.cards.length, before.cards.length);
+});
 test('Continue or skip stores all remaining drops on this map node without a modal or reroll', () => {
     const { buildParchmentMapView } = source('presentation/map/ExtractionMapViewModel');
     for (const skip of [false, true]) {
@@ -176,14 +241,12 @@ test('Continue or skip stores all remaining drops on this map node without a mod
         run.click('enter-' + r.source);
         run.click('victory-battle');
         run.click('reward-select-0');
-        run.click('discover-confirm');
         run.click('victory-continue');
         run = restore(run.g);
         run.click('enter-' + r.source);
         assert.deepEqual(run.offers(), ['supply']);
         run.click('victory-supply');
         run.click('reward-select-0');
-        run.click('discover-confirm');
         assert.equal(run.g.phase, 'map');
         assert.equal(run.g.cards.length, deck + 2);
         assert.equal(run.g.supplies, supplies);
@@ -212,11 +275,11 @@ test('Entering the next node expires the offer, invalid map or reward saves are 
     assert.equal(m.deferredRewards, undefined);
     assert.equal(restore(g).g.extractionMap.deferredRewards, undefined);
 });
-test('A5 keeps a hovered card clear of a separate selected card and snaps on reduced motion', () => {
+test('A5 keeps the hovered card clear of its neighbour and snaps on reduced motion', () => {
     const layout = victoryLayout(1408, 880, 3, settings);
-    const pose = (i, s, h) => cardPose(i, 3, layout, 2, true, s, h, 0, settings);
-    const a = pose(0, 1, 0),
-        b = pose(1, 0, 1);
+    const pose = (i, h) => cardPose(i, 3, layout, 2, true, h, 0, settings);
+    const a = pose(0, 0),
+        b = pose(1, 1);
     assert.ok(a.x + 140 * a.scale < b.x - 140 * b.scale);
     assert.equal(b.y, settings.center + settings.lift);
     assert.equal(b.opacity, 1);

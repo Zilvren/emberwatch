@@ -558,7 +558,9 @@ async function run() {
         const rolls = await game.evaluate(() => {
             const g = __survivalGame;
             g.start('standard', undefined, 'warrior');
-            g.rewardRules.collectFieldSupplies(g.extractionMap.map.startNodeId, 0);
+            const before = g.supplies;
+            g.rewardRules.collectFieldSupplies(g.extractionMap.map.startNodeId);
+            if (g.supplies !== before || g.rewards.nextCards) throw Error('Unexpected scavenging reward');
             cc.director.getScene().getComponentInChildren('GameDirector').refresh();
             return g.rewards.cards.map((id, i) => [g.content.cards[id].rarity, g.rewards.supplyFoils?.[i]]);
         });

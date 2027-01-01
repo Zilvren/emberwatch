@@ -138,9 +138,11 @@ async function exercise(page, origin) {
     const take = async () => {
         for (let n = 0; n < 2 && (await state()).rewards; n++) {
             await openRewardOffer(page, click);
-            const pad = await click('reward-select-0');
-            assert.equal(pad.id, 'discover-confirm');
-            await tap(0);
+            const before = await state();
+            await click('reward-select-0');
+            const taken = (await state()).cards;
+            assert.equal(taken.length, before.cards.length + 1);
+            assert.equal(taken.at(-1).kind, before.rewards.cards[0]);
         }
     };
 

@@ -112,10 +112,11 @@ test('zero choices on either side of combat and field rewards cannot strand the 
         finish: (k) => ended.push(k),
         depth: () => 0,
     });
-    rules.collectFieldSupplies('chest', 1);
+    rules.collectFieldSupplies('chest');
+    assert.equal(state.supplies, 5);
     rules.collectBattleRewards('fight', 2, 0, []);
     assert.deepEqual(ended, ['chest', 'fight']);
-    assert.equal(state.supplies, 8);
+    assert.equal(state.supplies, 7);
     assert.equal(state.rewards, null);
 });
 test('combo paths are order-independent, editable by move, with validated targets and pools', () => {

@@ -107,8 +107,6 @@ export function autoLink(path, text, data) {
             .replace(/(获得\s*)\d+(?=\s*点格挡)/g, '$1{openingBlock}')
             .replace(/(多抽\s*)\d+(?=\s*张)/g, '$1{openingDraw}');
     }
-    if (table === 'camp' && section === 'relics' && index === 'salvage_magnet')
-        return line.replace(/(额外获得\s*)\d+(?=\s*点?物资点)/g, '$1{bonusSupplies}');
     if (table === 'camp' && section === 'tasks')
         return line.replace(/((?:奖励|获得)\s*)\d+(?=\s*物资点)/g, '$1{rewardSupplies}');
     if (table === 'rewards' && section === 'spareParts') return supplyLinks(line);

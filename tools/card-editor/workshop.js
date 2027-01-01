@@ -13,7 +13,6 @@ export function currentPath(path) {
         /^cards\.fixedReward(\.|$)/,
         /^cards\.labyrinth\.starter\.lab_/,
         /^limits\.returnSeconds(\.|$)/,
-        /^rewards\.(fieldChoices\.discovery)(\.|$)/,
         /^theme\.(pages\.inventory|card\.(hoverScale|hoverLift))(\.|$)/,
         /^texts\.(groups\.(LabyrinthEnemies|MapPointPresentation))(\.|$)/,
     ].some((re) => re.test(path));
@@ -209,6 +208,36 @@ export function upgradeSupplyRates(input) {
     if (!Array.isArray(input.rewards?.grades?.supply?.common)) return false;
     input.rewards.grades.supply = copy(work.data.rewards.grades.supply);
     return true;
+}
+export function upgradeScavenging(input) {
+    if (!input) return;
+    for (const room of Object.values(input.chapter?.nodes ?? {})) {
+        if (room?.type !== 'scavenge') continue;
+        delete room.supplies;
+        delete room.cardReward;
+        delete room.discover;
+        delete room.supplyCard;
+    }
+    if (input.rewards) {
+        delete input.rewards.fieldSupplies;
+        delete input.rewards.fieldChoices;
+        delete input.rewards.fieldBattlePercent;
+    }
+    const chest = input.extraction?.relicChest;
+    for (const [id, key] of [['survey_map', 'revealSupplies'], ['salvage_magnet', 'bonusSupplies']]) {
+        const row = input.camp?.relics?.[id];
+        if (row && Object.hasOwn(row, key)) {
+            delete row[key];
+            row.effect = work.data.camp.relics[id].effect;
+        }
+        if (Array.isArray(chest?.pool)) chest.pool = chest.pool.filter(item => item !== id);
+    }
+    const groups = input.texts?.groups;
+    if (typeof groups?.ExplorationRules?.found === 'string' && groups.ExplorationRules.found.includes('{1}'))
+        groups.ExplorationRules.found = work.data.texts.groups.ExplorationRules.found;
+    if (typeof groups?.GameRenderer?.supplies === 'string' && groups.GameRenderer.supplies.includes('{0}'))
+        groups.GameRenderer.supplies = work.data.texts.groups.GameRenderer.supplies;
+    for (const key of ['supply', 'discovery', 'points']) delete groups?.RouteMapModel?.[key];
 }
 let group = null;
 export function endGroup() {

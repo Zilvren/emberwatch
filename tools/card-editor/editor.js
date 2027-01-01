@@ -73,6 +73,7 @@ import {
     changes,
     cachedDraft,
     upgradeSupplyRates,
+    upgradeScavenging,
     request,
     saveChanges,
     reconcile,
@@ -521,6 +522,8 @@ async function load(recover = false) {
             const savedTables=Object.fromEntries(Object.entries(local.changes).map(([k,v])=>[k,v.catalog]));
             upgradeChipCards(savedTables, work.data);
             upgradeChipCards(local.base, work.data);
+            upgradeScavenging(savedTables);
+            upgradeScavenging(local.base);
             const legacySupply = Array.isArray(savedTables.rewards?.grades?.supply?.common);
             if (legacySupply) {
                 sessionStorage.setItem('the-end:workshop:group-rates', JSON.stringify(local));

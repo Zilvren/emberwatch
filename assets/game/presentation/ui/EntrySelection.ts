@@ -63,7 +63,7 @@ export class EntrySelection extends Component {
             button.setEnabled(open ? !!item : index === game.relicSlots && game.supplies >= price);
             button.setVariant(pending || item ? 'primary' : 'secondary');
         });
-        const stocked = stockedCampRelics(game.storedRelics);
+        const stocked = stockedCampRelics(game.storedRelics).filter(relic => relic.active);
         this.relicLoadout!.active = true;
         while (this.relicChoices.length < stocked.length) {
             const node = instantiate(this.relicChoices[0].node);

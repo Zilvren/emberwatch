@@ -15,6 +15,7 @@ import type { UiState } from '../ui/UiState';
 import type { NativeViewWriter } from '../ui/NativeViewWriter';
 import { RewardSelection } from './RewardSelection';
 import { VictoryScreen } from './VictoryScreen';
+import { cardReward } from './VictoryModel';
 import { phrases } from '../InterfaceText';
 const say = phrases('RewardScreenPresenter');
 export class RewardScreenPresenter {
@@ -88,16 +89,17 @@ export class RewardScreenPresenter {
     render(screen: Node, mode: 'victory' | 'choice', restoring = false): void {
         const g = this.game;
         const won = mode === 'victory';
-        if (!won) this.release();
-        const nodeDiscovery = !!g.rewards?.discovery;
+        const nodeDiscovery = !!cardReward(g);
         const choice = g.battle?.cardChoice;
+        const suits = isSuitScenario(g.scenario);
+        const sharedPicker = suits && nodeDiscovery && !choice;
+        if (!sharedPicker) this.release();
         const canReadDetails = !this.ui.overlay && !this.ui.busy;
         const leave = screen.getChildByName('rewards-done')!;
         leave.setPosition(370, -289);
         for (const name of ['claim-supplies', 'RewardSupplyAmount', 'reward-bag'])
             screen.getChildByName(name)!.active = false;
         const world = screen.getChildByName('World')!;
-        const suits = isSuitScenario(g.scenario);
         world.active = !choice && !suits;
         if (suits && !choice) this.background(screen);
         else if (this.plate) this.plate.node.active = false;
@@ -122,6 +124,10 @@ export class RewardScreenPresenter {
             this.ui.rewardContext = context;
             this.ui.rewardSelection = -1;
         }
+        const sourceTitle = reward
+            ? (suits ? surfaceBattleTitle(g, reward.source) : undefined) ??
+              nodeTitle(g.scenario, reward.source, g.expeditionMap, g.extractionMap)
+            : '';
         this.view.text(screen, {
             'rewards/text0': b
                 ? say(
@@ -134,17 +140,12 @@ export class RewardScreenPresenter {
                             : say('prepare'),
                       b.stamina
                   )
-                : say(
-                      'received',
-                      (suits ? surfaceBattleTitle(g, reward!.source) : undefined) ??
-                          nodeTitle(g.scenario, reward!.source, g.expeditionMap, g.extractionMap),
-                      reward!.supplies
-                  ),
+                : reward?.supplies ? say('received', sourceTitle, reward.supplies) : sourceTitle,
         });
-        if (won && this.plate) {
+        if (sharedPicker && this.plate) {
             this.arrange(screen);
             this.victory ??= new VictoryScreen(screen, this.plate.node, g, this.ui);
-            this.victory.render(restoring);
+            this.victory.render(restoring, won);
             return;
         }
         if (nodeDiscovery && otherReward) {

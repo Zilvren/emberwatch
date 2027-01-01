@@ -10,6 +10,29 @@ const { createLoader, archivedTables } = require('./fixtures/archived-cards.cjs'
 const { previewBundle } = require('../tools/card-editor/preview.cjs');
 const { createCatalogStore } = require('../tools/card-editor/catalog-store.cjs');
 
+test('old scavenging drafts retain both relics and art but cannot restore point payouts', async () => {
+    const { work, upgradeScavenging } = await import('../tools/card-editor/workshop.js');
+    const { camp, rewards, extraction, chapter, artwork, texts } = readTables();
+    work.data = { camp, texts };
+    const draft = structuredClone({ camp, rewards, extraction, chapter, artwork, texts });
+    draft.camp.relics.survey_map.name = '旧底图';
+    draft.camp.relics.survey_map.revealSupplies = true;
+    Object.assign(draft.camp.relics.salvage_magnet, { bonusSupplies: 1, effect: '+{bonusSupplies}' });
+    draft.extraction.relicChest.pool.push('survey_map', 'salvage_magnet');
+    draft.chapter.nodes.threshold.supplies = [2, 2];
+    draft.rewards.fieldBattlePercent = 100;
+    draft.rewards.fieldChoices = { chest: 3 };
+    draft.rewards.fieldSupplies = { chest: [2, 3] };
+    draft.texts.groups.ExplorationRules.found = '{0} · 找到 {1} 物资';
+    draft.texts.groups.GameRenderer.supplies = '{0} 物资';
+    draft.texts.groups.RouteMapModel.points = '物资点';
+    upgradeScavenging(draft);
+    upgradeScavenging(draft);
+    const expected = structuredClone({ camp, rewards, extraction, chapter, artwork, texts });
+    expected.camp.relics.survey_map.name = '旧底图';
+    assert.deepEqual(draft, expected);
+});
+
 function temporaryTables(t) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'the-end-tables-'));
     t.after(() => {
@@ -123,8 +146,10 @@ test('invalid cross-table edits, missing native references and stale batches do 
         (d) => (d.extraction.catalog.placement.startSide = ['boss']),
         (d) => (d.extraction.catalog.legacy.restRoom = 'missing'),
         (d) => (d.rewards.catalog.supplyChoices.battle = 4),
-        (d) => (d.rewards.catalog.fieldBattlePercent = -1),
-        (d) => (d.rewards.catalog.fieldBattlePercent = 101),
+        (d) => (d.rewards.catalog.fieldBattlePercent = 100),
+        (d) => (d.rewards.catalog.fieldSupplies = { chest: [2, 3], unknown: [1, 2] }),
+        (d) => (d.camp.catalog.relics.salvage_magnet.bonusSupplies = 1),
+        (d) => (d.camp.catalog.relics.survey_map.revealSupplies = true),
         (d) => (d.texts.catalog.groups.CardViewModel.erosionTip = 'missing token'),
         (d) => (d.texts.catalog.groups.CardViewModel.erosionTip = '{0}{1}{2}'),
         (d) => (d.theme.catalog.layers.CardPresentation.title = '#eeeeeeFF'),
@@ -149,7 +174,7 @@ test('invalid cross-table edits, missing native references and stale batches do 
         (d) => (d.rewards.catalog.grades.supply.red.foil = 101),
         (d) => (d.rewards.catalog.grades.supply.rare.high = -1),
         (d) => (d.cards.catalog.cards.find((c) => c.role === 'normal').rarity = 'red'),
-        (d) => (d.rewards.catalog.fieldChoices.unknown = 4),
+        (d) => (d.rewards.catalog.fieldChoices = { unknown: 3 }),
         (d) => (d.rewards.catalog.spareParts.weight = 0),
         (d) => (d.enemies.catalog.plans.hydra.hp = 0),
         (d) => (d.rewards.catalog = null),

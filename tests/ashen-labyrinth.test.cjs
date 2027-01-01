@@ -342,6 +342,7 @@ test('a real labyrinth run banks loot once, keeps it through defeat, and redeems
         .sort((a, b) => lootRooms(b) - lootRooms(a))[0];
     const brought = {};
     for (const id of plan.slice(1)) {
+        const points = s.view.supplies;
         ok(s.execute({ type: 'enter-node', id }));
         if (!isScavenge(id)) {
             if (s.view.battle) finishBattle(s);
@@ -358,12 +359,19 @@ test('a real labyrinth run banks loot once, keeps it through defeat, and redeems
         }
         const offer = s.game.exportState();
         const kind = s.view.rewards.cards[0];
+        assert.equal(offer.supplies, points);
         assert.equal(s.game.content.cards[kind].role, 'supply');
         const weight = s.game.content.cards[kind].weight;
         const beforeWeight = s.game.baseWeight;
         const deck = s.view.usableCards;
         s = resume();
         assert.deepEqual(s.game.exportState(), offer);
+        if (s.view.rewardCardBlocked(kind)) {
+            assert.equal(s.execute({ type: 'discover', kind }).ok, false);
+            ok(s.execute({ type: 'discover', kind: null }));
+            assert.equal(s.view.supplies, points);
+            continue;
+        }
         ok(s.execute({ type: 'discover', kind }));
         assert.equal(s.execute({ type: 'discover', kind }).ok, false);
         assert.equal(s.execute({ type: 'redeem-supply', kind }).ok, false);

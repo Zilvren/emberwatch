@@ -109,7 +109,6 @@ test('skills, parent, relic conditions, spare parts, route steps, tasks and game
         Object.assign(t.camp.skills[0], { name: '第一课', openingBlock: 4 });
         t.camp.skills[1].openingBlock = 5;
         t.camp.skills[2].openingDraw = 3;
-        t.camp.relics.salvage_magnet.bonusSupplies = 9;
         t.camp.relics.keeper_watch.freeSkill = false;
         t.camp.dialogue[0].line = '每页 {shelfSize} 件，体力 {baseStamina} 点。';
         t.camp.shelfSize = 4;
@@ -129,7 +128,8 @@ test('skills, parent, relic conditions, spare parts, route steps, tasks and game
     assert.match(CAMP_SKILLS[0].effect, /4 点格挡/);
     assert.match(CAMP_SKILLS[1].effect, /5 点格挡.*第一课/);
     assert.match(CAMP_SKILLS[2].effect, /3 张牌/);
-    assert.match(campRelic('salvage_magnet').effect, /9 物资点/);
+    assert.match(campRelic('salvage_magnet').effect, /已关闭/);
+    assert.match(campRelic('survey_map').effect, /已关闭/);
     assert.match(campRelic('keeper_watch').effect, /已关闭/);
     assert.match(cards.lab_spare_parts.text, /19 点物资/);
     assert.match(get('core/content/CampTasks').ENTER_LABYRINTH.instruction, /5 点/);

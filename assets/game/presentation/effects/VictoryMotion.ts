@@ -18,6 +18,7 @@ export const lootRow = {
     detailX: 136,
     arrowX: 162,
 };
+export const skipButton = { width: 176, height: 54 };
 
 export function lootLayout(count: number, s: VictorySettings) {
     const half = (count * s.listGap) / 2;
@@ -59,7 +60,6 @@ export function cardPose(
     layout: ReturnType<typeof victoryLayout>,
     age: number,
     first: boolean,
-    selected: number,
     hover: number,
     dim: number,
     s: VictorySettings
@@ -73,11 +73,10 @@ export function cardPose(
                 : (index - 0.5) * spacing
             : (index - (count - 1) / 2) * spacing;
     const y = compact && count === 3 ? (index === 2 ? -203 : 190) : s.center;
-    const scale =
-        layout.scale * (1 + Math.max((s.selectedZoom - 1) * selected, (s.zoom - 1) * hover));
+    const scale = layout.scale * (1 + (s.zoom - 1) * hover);
     return {
         x,
-        y: y - s.rise * (1 - easeOut(t)) + Math.max(selected * s.selectedLift, hover * s.lift),
+        y: y - s.rise * (1 - easeOut(t)) + hover * s.lift,
         scale,
         opacity: fade(t * 3.1) * (1 - dim),
     };

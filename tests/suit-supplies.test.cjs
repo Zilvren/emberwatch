@@ -1,11 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-// This fixture exercises switching between supply and battle offers, even with field drops disabled by default.
-const rewardsPath = require.resolve('../assets/config/gameplay/rewards.json');
-const load = require('../tools/load-ts.cjs').createLoader(
-    new Map([[rewardsPath, { ...require(rewardsPath), fieldBattlePercent: 100 }]])
-);
+const load = require('../tools/load-ts.cjs').createLoader();
 const game = (name) => load(path.join(__dirname, '../assets/game', name + '.ts'));
 game('core/content/ContentRegistry').installGameContent(
     require('../assets/resources/data/cards.json'), require('../assets/resources/data/enemies.json')
@@ -94,7 +90,7 @@ test('field and battle rolls match the regional percentages per slot, independen
         const counts = grades.map(() => 0), foils = grades.map(() => 0);
         for (let i = 0; i < n; i++) {
             if (i % 2) rules.collectBattleRewards(region, 1, 3, []);
-            else rules.collectFieldSupplies(region, 1);
+            else rules.collectFieldSupplies(region);
             const offer = i % 2 ? state.rewards.nextCards : state.rewards.cards;
             assert.equal(offer.length, 3);
             offer.forEach((id, slot) => {
@@ -115,7 +111,7 @@ test('field and battle rolls match the regional percentages per slot, independen
 const witness = 'supply_gate_witness';
 function repeatedReds() {
     const g = start('warrior');
-    const rolls = [0, .999, .999, .91, .999, .999, 0, .999, .999, .051];
+    const rolls = [.999, .999, .91, .999, .999, 0, .999, .999, .051];
     const next = g.random.next.bind(g.random);
     g.random.next = () => rolls.length ? rolls.shift() : next();
     assert.ok(g.enterNode(discovery).ok);
@@ -133,7 +129,10 @@ test('three reds may repeat; changing rows and reloading never swap or reroll fi
     assert.equal(plain.discover(witness, 3).ok, false);
     assert.ok(plain.discover(witness, 0).ok);
     assert.equal(plain.cards.find(c => c.found).foil, undefined);
-    assert.equal(plain.rewards.supplyFoils, undefined);
+    assert.equal(plain.rewards, null);
+    assert.equal(g.switchRoomReward().ok, false);
+    // Already-displayed two-row offers in old saves still support switching and taking a foil.
+    g.rewards.nextCards = g.discoveryPool.filter(id => !g.content.cards[id].fist).slice(0, 3);
     assert.ok(g.switchRoomReward().ok);
     const resumed = reload(g);
     assert.ok(resumed.discover(null).ok);
@@ -148,7 +147,7 @@ test('three reds may repeat; changing rows and reloading never swap or reroll fi
 test('foil stock and regular copies share value and weight but never sell each other', () => {
     const g = repeatedReds();
     assert.ok(g.discover(witness, 2).ok);
-    assert.ok(g.discover(null).ok);
+    assert.equal(g.phase, 'map');
     const plain = g.inventoryRules.addDiscovery(witness, 'base');
     assert.equal(g.cards.find(c => c.foil).packedWeight, plain.packedWeight);
     g.extractionMap.currentNodeId = g.extractionMap.map.mainRiftNodeId;
@@ -199,8 +198,10 @@ test('retired supplies migrate in both bags, storage and open offers without cha
         assert.ok(g.enterNode(discovery).ok);
         g.rewards.cards = ['ration_voucher'];
         delete g.rewards.supplyFoils;
-        if (profession === 'magician')
-            [g.rewards.cards, g.rewards.nextCards] = [g.rewards.nextCards, g.rewards.cards];
+        if (profession === 'magician') {
+            g.rewards.nextCards = g.rewards.cards;
+            g.rewards.cards = g.discoveryPool.slice(0, 3);
+        }
         const save = oldCodec.encode(g.exportState(), '2026-12-29');
         const migrated = current.decode(save);
         assert.deepEqual(migrated.storedSupplies, { supply_north_pearl: 2, supply_moon_signet: 3 });

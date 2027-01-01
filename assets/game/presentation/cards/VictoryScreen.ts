@@ -29,7 +29,6 @@ export class VictoryScreen {
     private readonly dim: Node;
     private readonly title: Node;
     private readonly listTitle: Node;
-    private readonly marker: Node;
     private readonly selection: RewardSelection;
     private readonly slots;
     private readonly hidden;
@@ -47,9 +46,9 @@ export class VictoryScreen {
         private readonly ui: UiState
     ) {
         this.selection = screen.getComponent(RewardSelection)!;
-        this.hidden = ['RewardScrim', 'RewardHeading', 'RewardCapacity', 'RewardSelectionHint'].map(
-            (key) => screen.getChildByName(key)!
-        );
+        this.hidden = [
+            'RewardScrim', 'RewardHeading', 'RewardCapacity', 'RewardSelectionHint', 'reward-confirm',
+        ].map((key) => screen.getChildByName(key)!);
         for (const node of this.hidden) node.active = false;
         this.dim = part(screen, 'VictoryVeil', 1, 1);
         this.dim.addComponent(Graphics);
@@ -57,20 +56,10 @@ export class VictoryScreen {
         this.focus = new RewardFocus(screen, backdrop);
         this.title = heading(screen, say('title'), s.titleSize);
         this.listTitle = heading(screen, say('loot'), s.titleSize * 0.84);
-        this.marker = part(screen, 'SelectionLine', 170, 6);
-        const line = this.marker.addComponent(Graphics);
-        line.fillColor = inkColor(colors.line);
-        line.moveTo(-84, 0);
-        line.lineTo(0, -1.2);
-        line.lineTo(84, 0);
-        line.lineTo(0, 1.2);
-        line.close();
-        line.fill();
         this.slots = this.selection.cardHolders.map((node) => ({
             node,
             view: node.getComponentInChildren(SelectableCard)!,
             opacity: opacity(node),
-            selected: 0,
             hover: 0,
             dim: 0,
         }));
@@ -132,12 +121,9 @@ export class VictoryScreen {
                 g.fill();
             }
     }
-    render(instant: boolean) {
-        const {
-            rewardPicker: picker,
-            rewardCollapsed: closed,
-            rewardSelection: selected,
-        } = this.ui;
+    render(instant: boolean, hasList: boolean) {
+        const picker = !hasList || this.ui.rewardPicker;
+        const closed = this.ui.rewardCollapsed;
         if (instant || this.ui.reduced) this.age = 10;
         if (this.selecting !== picker) {
             this.selecting = picker;
@@ -147,14 +133,14 @@ export class VictoryScreen {
                 this.seenPick = true;
             }
             for (const slot of this.slots) {
-                slot.selected = slot.hover = slot.dim = 0;
+                slot.hover = slot.dim = 0;
                 slot.view.setFocused(false);
             }
         }
         const display = picker && !closed;
         if (this.open && !display) for (const slot of this.slots) slot.view.setFocused(false);
         if (display) {
-            this.selection.refresh(this.game, selected, !this.ui.overlay, this.ui.reduced);
+            this.selection.refresh(this.game, -1, !this.ui.overlay, this.ui.reduced);
             this.selection.showingPointerHint = false;
         } else for (const slot of this.slots) slot.node.active = false;
         if (instant || this.ui.reduced || closed) this.pageAge = 10;
@@ -162,7 +148,7 @@ export class VictoryScreen {
         this.title.active = display;
         this.listTitle.active = !closed && !picker;
         this.dim.active = !closed;
-        this.controls.render(this.game, this.ui);
+        this.controls.render(this.game, this.ui, picker);
         this.fit();
         this.tick(0);
     }
@@ -178,7 +164,6 @@ export class VictoryScreen {
         const header = this.selecting ? this.title : this.listTitle;
         header.setScale(0.88 + 0.12 * u, 0.95 + 0.05 * u, 1);
         alpha(header, fade(t / 0.25));
-        this.marker.active = false;
         if (!this.selecting) {
             const pose = lootPose(t, s);
             header.setPosition(0, pose.titleY);
@@ -188,46 +173,22 @@ export class VictoryScreen {
             return;
         }
         header.setPosition(0, this.layout.top - 70 * (1 - u));
-        this.controls.tick();
         const count = this.game.rewards!.cards.length;
         const focus = this.ui.overlay
             ? null
             : this.slots.find((r) => r.node.active && r.view.highlighted);
-        const chosen = this.ui.rewardSelection;
         for (const [index, r] of this.slots.entries()) {
             if (!r.node.active) continue;
             const i = count === 1 ? 0 : index,
-                selected = i === chosen,
                 hover = focus === r;
-            const dim =
-                focus && !hover
-                    ? 1 - s.others
-                    : chosen >= 0 && !selected && !hover
-                      ? 1 - s.unselected
-                      : 0;
+            const dim = focus && !hover ? 1 - s.others : 0;
             const delta = reduced ? Infinity : dt;
-            r.selected = advanceHighlight(r.selected, Number(selected), delta, s);
             r.hover = advanceHighlight(r.hover, Number(hover), delta, s);
             r.dim = advanceHighlight(r.dim, dim, delta, s);
-            const p = cardPose(
-                i,
-                count,
-                this.layout,
-                t,
-                this.firstPick,
-                r.selected,
-                r.hover,
-                r.dim,
-                s
-            );
+            const p = cardPose(i, count, this.layout, t, this.firstPick, r.hover, r.dim, s);
             r.node.setPosition(p.x, p.y);
             r.node.setScale(p.scale, p.scale, 1);
             r.opacity.opacity = Math.round(255 * p.opacity);
-            if (selected) {
-                this.marker.active = true;
-                this.marker.setPosition(p.x, p.y - 206 * p.scale - 19);
-                alpha(this.marker, r.selected * p.opacity);
-            }
         }
     }
     dispose() {
@@ -238,7 +199,7 @@ export class VictoryScreen {
         for (const slot of this.slots) slot.opacity.opacity = 255;
         for (const node of this.hidden) node.active = true;
         this.controls.dispose();
-        for (const n of [this.dim, this.title, this.listTitle, this.marker]) {
+        for (const n of [this.dim, this.title, this.listTitle]) {
             n.active = false;
             n.destroy();
         }

@@ -163,6 +163,7 @@ function exampleValues() {
         },
         ExplorationRules: {
             pickedRelic: [relic.name],
+            found: [room('scavenge')?.title],
             fee: [room('scavenge')?.cost, initialSupplies],
             enter: [selectedRoom?.title],
             healed: [recovery],

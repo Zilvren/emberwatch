@@ -68,7 +68,7 @@ const titles = {
     CampWarehouse: '营地仓库',
     EnemyIntent: '敌人意图',
     TurnBanner: '回合交替',
-    Victory: '战后奖励',
+    Victory: '卡牌奖励',
     Defeat: '战败结算',
     CardBrowserPage: '全屏看牌',
     BattleVitals: '生命、护盾与状态',

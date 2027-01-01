@@ -58,7 +58,7 @@ import { CardTargetArrowLayer } from './cards/CardTargetArrowLayer';
 import { isTargetedCardEffect } from './cards/CardTargetArrowMath';
 import { DeckStackGraphic } from './primitives/DeckStackGraphic';
 import { GameRenderer } from './GameRenderer';
-import { isVictory } from './cards/VictoryModel';
+import { cardReward, isVictory } from './cards/VictoryModel';
 import { InventoryGrid } from './cards/InventoryGrid';
 import { RewardSelection } from './cards/RewardSelection';
 import { DefeatScreen } from './cards/DefeatScreen';
@@ -524,7 +524,7 @@ export class GameDirector extends Component {
     private placeToast(): void {
         const hud = this.scene.hud.getComponent(UITransform)!;
         const belowHud = hud.node.position.y - (hud.height / 2 + 29) * hud.node.scale.y;
-        const y = this.ui.overlay ? 388 : this.game.phase === 'map' ? -416 :
+        const y = this.ui.overlay ? 388 : this.game.phase === 'map' || cardReward(this.game) ? -416 :
             this.game.phase === 'battle' ? belowHud : 345;
         this.toastRoot?.setPosition(0, y);
         if (
@@ -580,7 +580,7 @@ export class GameDirector extends Component {
     }
     private message(text: string, routine = false): void {
         if (this.game?.phase === 'battle' && !this.ui.overlay) text = this.session?.saveWarning ?? '';
-        else if (routine && (this.game?.phase === 'map' || isVictory(this.game))) text = this.session?.saveWarning ?? '';
+        else if (routine && (this.game?.phase === 'map' || cardReward(this.game))) text = this.session?.saveWarning ?? '';
         if (this.toastLabel) this.toastLabel.string = text;
         if (this.toastRoot) this.toastRoot.active = !!text;
         this.toastTime = motion.feedback.toast;

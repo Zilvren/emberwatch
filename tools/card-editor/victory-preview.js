@@ -4,6 +4,7 @@ import { face, professionCards } from './faces.js';
 import { renderText } from '/shared/rule-text.js';
 import {
     lootRow,
+    skipButton,
     lootPose,
     lootLayout,
     lootFocus,
@@ -88,8 +89,9 @@ function drawLoot(root, s, colors, pose, t) {
 }
 
 export function victoryStage(tables, mode = 'picker', id = 'victory-demo') {
-    const offers = professionCards().slice(0, 3);
-    if (!offers.length) return note('当前职业没有战斗牌。');
+    const supplies = tables.cards.cards.filter((c) => c.role === 'supply');
+    const offers = (mode === 'supply' ? supplies : professionCards()).slice(0, 3);
+    if (!offers.length) return note(mode === 'supply' ? '暂无物资卡。' : '当前职业没有战斗牌。');
     const scene = tables['battle-breeze'].scenes.surface;
     const planes = [...scene.planes, ...scene.still]
         .reverse()
@@ -97,7 +99,7 @@ export function victoryStage(tables, mode = 'picker', id = 'victory-demo') {
         .join(',');
     const colors = tables.theme.layers.Victory,
         words = tables.texts.groups.Victory;
-    const item = tables.cards.cards.find((c) => c.role === 'supply');
+    const button = tables.theme.button.variants.secondary;
     const list = isList(mode);
     const root = document.createElement('div');
     root.id = id;
@@ -111,7 +113,7 @@ export function victoryStage(tables, mode = 'picker', id = 'victory-demo') {
    <div data-heading style="position:absolute;width:100%;letter-spacing:.2em;font-weight:bold;transform:translateY(-50%)">${esc(list ? words.loot : words.title)}</div>
    ${
        list
-           ? lootPreview(tables, mode, offers, item)
+           ? lootPreview(tables, mode, offers, supplies[0])
            : offers
                  .map(
                      (c) =>
@@ -120,9 +122,9 @@ export function victoryStage(tables, mode = 'picker', id = 'victory-demo') {
                          '</div>'
                  )
                  .join('') +
-             `<div data-foot style="position:absolute;width:100%;font-size:1.42cqw;transform:translateY(-50%)">
-      <span style="display:inline-block;width:11.2%;line-height:2.98cqw;border:1px solid ${colors.rim};color:${mode === 'chosen' ? colors.ink : colors.muted};background:${mode === 'chosen' ? colors.button : colors.disabled}">${esc(mode === 'chosen' ? words.deck : words.take)}</span>
-      <span style="position:absolute;left:73%;line-height:3cqw;color:${colors.skip}">${esc(words.skip)}</span></div>`
+             `<div data-foot style="position:absolute;left:50%;transform:translate(-50%,-50%);font-size:1.42cqw;
+             width:${100 * skipButton.width / width}%;line-height:${100 * skipButton.height / width}cqw;
+             border:1px solid ${button.line};color:${button.text};background:${button.fill}">${esc(words.skip)}</div>`
    }
  `;
     root.querySelector('[data-world]').style.backgroundImage = planes;
@@ -146,24 +148,14 @@ function draw(root, tables, mode, t) {
     root.querySelector('[data-shade]').style.opacity = s.veil * (0.25 + 0.75 * easeOut(t / 0.5));
     if (list) return drawLoot(root, s, tables.theme.layers.Victory, pose, t);
     root.querySelector('[data-foot]').style.top = 50 - (layout.foot * 100) / height + '%';
-    const start = s.delay + s.intro + (n - 1) * s.stagger;
+    const first = mode !== 'supply';
+    const start = (first ? s.delay + s.intro : s.next) + (n - 1) * s.stagger;
     const emphasis = advanceHighlight(0, 1, Math.max(0, t - start), s);
     entries.forEach((node, i) => {
-        const focus = i === Math.floor(n / 2),
-            on = mode === 'hover',
-            chosen = mode === 'chosen';
-        const dim = focus ? 0 : emphasis * (on ? 1 - s.others : chosen ? 1 - s.unselected : 0);
-        const pose = cardPose(
-            i,
-            n,
-            layout,
-            t,
-            mode !== 'chosen',
-            chosen && focus ? emphasis : 0,
-            on && focus ? emphasis : 0,
-            dim,
-            s
-        );
+        const focus = i === Math.floor(n / 2);
+        const hover = mode === 'hover' ? emphasis : 0;
+        const dim = focus ? 0 : hover * (1 - s.others);
+        const pose = cardPose(i, n, layout, t, first, focus ? hover : 0, dim, s);
         node.style.left = 50 + (100 * pose.x) / width + '%';
         node.style.top = 50 - (100 * pose.y) / height + '%';
         node.style.transform = 'translate(-50%,-50%) scale(' + pose.scale + ')';

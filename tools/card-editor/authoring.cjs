@@ -187,9 +187,6 @@ group('motion.victory', {
     lift: ['悬停抬升', 0, 26, 1, 'px'],
     others: ['悬停时邻牌不透明度', 0.45, 1, 0.01],
     response: ['悬停响应速度', 10, 45, 1],
-    selectedZoom: ['选中放大比例', 1, 1.1, 0.001],
-    selectedLift: ['选中抬升', 0, 22, 1, 'px'],
-    unselected: ['选中时邻牌不透明度', 0.45, 1, 0.01],
 });
 group('motion.turnBanner', {
     top: ['题签距顶', 115, 165, 1, 'px'],
@@ -367,7 +364,6 @@ for (const [grade, name] of Object.entries({ common: '白色', rare: '蓝色', s
 }
 group('rewards', {
     battleMinimum: ['战斗卡候选保底', 0, 3],
-    fieldBattlePercent: ['搜刮战斗牌概率', 0, 100, 1, '%'],
 });
 group('camp', { shelfSize: ['仓库每页件数', 1, 6] });
 
@@ -615,8 +611,8 @@ function validateAuthored(tables, assets, check) {
     const motionGroups = ['cards', 'dye', 'flight', 'resolve', 'camera', 'feedback', 'vitals', 'numbers', 'status', 'guard', 'strike', 'healing', 'breakthrough', 'intent', 'turnBanner', 'victory', 'defeat'];
     fields(motion, 'version ' + motionGroups.join(' '), 'motion');
     const victory = motion.victory;
-    check(victory && victory.spacing >= 140 * victory.scale * (victory.zoom + victory.selectedZoom),
-        'motion.victory.spacing · 悬停与选中两张不同的牌时，牌面不能重叠');
+    check(victory && victory.spacing >= 140 * victory.scale * (victory.zoom + 1),
+        'motion.victory.spacing · 悬停放大时，牌面不能与邻牌重叠');
     const intent = motion.intent;
     check(intent && intent.exit >= intent.bind + intent.rebound && intent.exit >= intent.flashTime,
         'motion.intent.exit · 收起时间需覆盖交锋停留、回弹和亮点消退');
@@ -743,7 +739,7 @@ function validateAuthored(tables, assets, check) {
         check(Number.isSafeInteger(item.amount) && item.amount > 0 && item.amount <= 99, key + '.amount · 数值应为 1～99');
         check(nonempty(item.effect) && item.effect.includes('{amount}'), key + '.effect · 效果说明需引用 {amount}');
     }
-    check(only(chest.pool, id => typeof id === 'string' && (Object.hasOwn(chest.items, id) || Object.hasOwn(camp.relics, id))) &&
+    check(only(chest.pool, id => typeof id === 'string' && (Object.hasOwn(chest.items, id) || id === 'keeper_watch')) &&
         unique(chest.pool) && chest.pool.filter(id => Object.hasOwn(chest.items, id)).length >= 3,
         'extraction.relicChest.pool · 遗物编号需有效且不重复，至少启用三件可叠加的遗物');
     fields(
@@ -824,7 +820,6 @@ function validateAuthored(tables, assets, check) {
     fields(rewards.supplyChoices, 'field battle', 'rewards.supplyChoices');
     flag(rewards.guaranteeFinisher, 'rewards.guaranteeFinisher');
     flag(rewards.stockFallback, 'rewards.stockFallback');
-    flag(camp.relics.survey_map.revealSupplies, 'camp.relics.survey_map.revealSupplies');
     flag(camp.relics.keeper_watch.freeSkill, 'camp.relics.keeper_watch.freeSkill');
     check(
         only(

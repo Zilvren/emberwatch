@@ -409,10 +409,8 @@ export class GamepadNavigation {
             }
         }
         this.invalidate();
-        if (t.id.startsWith('reward-select-'))
-            this.refresh(
-                this.host.game.battle?.cardChoice ? 'resolve-choice-confirm' : 'discover-confirm'
-            );
+        if (t.id.startsWith('reward-select-') && this.host.game.battle?.cardChoice)
+            this.refresh('resolve-choice-confirm');
         else if (t.id === 'camp-class-' + this.host.ui.selectedProfession)
             this.refresh('camp-class-confirm');
         else if (t.id === 'relic-select') this.refresh('relic-claim');

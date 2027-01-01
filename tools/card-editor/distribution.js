@@ -33,7 +33,8 @@ export function extraRewards() {
             parameter('rewards.supplyChoices.battle'),
             parameter('rewards.battleMinimum')
         ) +
-            note('候选数量可设为 0～3，每组最多带走一张。战斗卡数量取怪物配置与保底中的较大值。') +
+            note('搜刮只出物资卡，每组最多带走一张。战后战斗卡数量取怪物配置与保底中的较大值。') +
+            link('编辑怪物战后奖励', 'bestiary') +
             toggle('未抽出物资时发放备用物资', 'rewards.stockFallback')
     )}</div>`;
 }

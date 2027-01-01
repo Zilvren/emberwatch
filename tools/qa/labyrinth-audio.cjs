@@ -117,7 +117,6 @@ module.exports = async function checkAudio(page, url, controls) {
     assert(count(await snapshotAudio(), 'exploration') === 1, 'Map refresh restarted the music');
     for(let i=0;i<2 && (await state()).rewards;i++) {
         await click('reward-select-0');
-        await click('discover-confirm');
     }
     await click('enter-' + plateau.battle);
     await waitMusic('battle');

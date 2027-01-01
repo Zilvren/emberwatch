@@ -1,11 +1,9 @@
 import { LABYRINTH_BOSS_ID } from '../../core/content/LabyrinthEnemies';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { canChallengeBossAtCurrentNode, canExtractAtCurrentNode, nearestSafeFire } from '../../core/queries/ExplorationQueries';
-import { SURVEY_SUPPLIES } from '../../core/content/GateCamp';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { NodeKind, MapIcon } from '../../core/content/GameScenario';
 import { nodeTitle } from '../../core/content/GameScenario';
-import { MAX_SUPPLY_POINTS } from '../../core/RulesTypes';
 import { ASHEN_MAP_LAST_LAYER, expeditionRoomId, nextMapNodes, pointRoomId } from '../../core/content/ExpeditionMap';
 import { phrases } from '../InterfaceText';
 const say = phrases('RouteMapModel');
@@ -63,16 +61,10 @@ export interface RouteChoice {
     icon: RoutePointModel['icon'];
     title: string;
     detail: string;
-    supplyRange?: readonly [number, number];
 }
 
-function surveyHint(site?: GameReadModel['scenario']['nodes'][string], version?: number): string | undefined {
-    if (site?.type === 'scavenge' && version === 2) return say('supply');
-    if (site?.type === 'scavenge') return site.supplyCard ? say('supply') : site.discover ? say('discovery') : say('points');
-}
-
-function labyrinthPointTitle(title: string, icon: MapIcon | 'home', state: RoutePointState, surveyed?: string): string {
-    if (!surveyed && (icon === 'supply' || icon === 'scavenge') && state !== 'visited' && state !== 'current')
+function labyrinthPointTitle(title: string, icon: MapIcon | 'home', state: RoutePointState): string {
+    if ((icon === 'supply' || icon === 'scavenge') && state !== 'visited' && state !== 'current')
         return say('unknown');
     return title;
 }
@@ -135,11 +127,10 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
                 : 'locked';
         const title = kind === 'home' ? say('camp') : (game.scenario.nodes[kind]?.title ?? kind);
         const icon = kind === 'home' ? ('home' as const) : game.scenario.nodes[kind].icon;
-        const surveyed = available && SURVEY_SUPPLIES && (game.carriedRelics?.indexOf('survey_map') ?? -1) >= 0 ? surveyHint(game.scenario.nodes[kind]) : undefined;
         const point = {
             id,
             kind,
-            title: labyrinthPointTitle(title, icon, state, surveyed),
+            title: labyrinthPointTitle(title, icon, state),
             icon,
             layer,
             x,
@@ -149,7 +140,7 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
             decisionHint:
                 choice && game.currentNode === 'choice'
                     ? game.scenario.routeDescriptions?.[branch]
-                    : surveyed,
+                    : undefined,
             action:
                 kind === 'home'
                     ? ''
@@ -205,7 +196,6 @@ export function routeMapModel(game: GameReadModel): RouteMapModel {
 }
 
 function mazeChoices(game: GameReadModel, map: ExpeditionMapView, exits: readonly NodeKind[]): RouteChoice[] {
-    const surveyed = SURVEY_SUPPLIES && (game.carriedRelics?.indexOf('survey_map') ?? -1) >= 0;
     return exits.map((id): RouteChoice => {
         const site = game.scenario.nodes[expeditionRoomId(map, id)];
         const icon = id === 'lampCourt' ? 'elite' : site.icon;
@@ -214,13 +204,7 @@ function mazeChoices(game: GameReadModel, map: ExpeditionMapView, exits: readonl
             : site.type === 'battle' ? say('battle')
             : site.type === 'rest' ? say('rest')
             : say('scavenge');
-        let supplyRange: RouteChoice['supplyRange'];
-        if (site.type === 'scavenge' && surveyed) {
-            const cap = MAX_SUPPLY_POINTS - game.supplies;
-            const [min, max] = site.supplies;
-            supplyRange = [Math.min(min, cap), Math.min(max, cap)];
-        }
-        return { action: 'enter-' + id, icon, title, detail: '', supplyRange };
+        return { action: 'enter-' + id, icon, title, detail: '' };
     });
 }
 
@@ -277,7 +261,6 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
     const available = game.phase === 'map' ? nextMapNodes(map, last) : [];
     const resumeRewards = map.deferredRewards?.source;
     const current = map.activeNode ?? (game.phase === 'map' && (available.length || resumeRewards) ? last : undefined);
-    const surveyed = SURVEY_SUPPLIES && (game.carriedRelics?.indexOf('survey_map') ?? -1) >= 0 ? nextMapNodes(map, map.activeNode ?? last) : [];
     const visited = new Set(game.visited);
     const remaining = new Set(map.activeNode === null ? nextMapNodes(map, last) : [map.activeNode]);
     const path = map.activeNode === null ? game.visited : [...game.visited, map.activeNode];
@@ -300,16 +283,15 @@ function expeditionMapModel(game: GameReadModel, map: ExpeditionMapView): RouteM
         else if (visited.has(id)) state = 'visited';
         else if (available.indexOf(id) >= 0) state = 'available';
         else if (remaining.has(id)) state = 'locked';
-        const survey = surveyed.indexOf(id) >= 0 ? surveyHint(site, map.version) : undefined;
         return {
             id, kind: room, title: boss ? nodeTitle(game.scenario, id, map) + say('bossTitle')
-                : labyrinthPointTitle(nodeTitle(game.scenario, id, map), site.icon, state, survey), icon: site.icon, layer,
+                : labyrinthPointTitle(nodeTitle(game.scenario, id, map), site.icon, state), icon: site.icon, layer,
             x: lane * 196 + (layer > 0 && layer < top ? Math.sin(layer * 5 + lane) * 9 : 0),
             y: -(topMargin + (top - layer) * rowHeight),
             state, action: 'enter-' + id,
             decisionHint: boss
                 ? isSuitScenario(game.scenario) ? say('boss') : game.scenario.enemies[LABYRINTH_BOSS_ID]?.title
-                : survey,
+                : undefined,
             ...(id === resumeRewards ? { resumeRewards: true } : {}),
         };
     });

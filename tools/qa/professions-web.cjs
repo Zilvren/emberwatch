@@ -41,6 +41,27 @@ async function run() {
         );
     const ui = () => page.evaluate(() => __emberUI.snapshot());
     const state = () => page.evaluate(() => __survivalGame.exportState());
+    const checkPicker = async (hasList) => {
+        const info = await ui();
+        const has = (id) => info.hits.some(h => h.enabled && h.id === id);
+        assert.equal(has('victory-back'), hasList);
+        assert.ok(has('supply-bag') && has('victory-hide') && has('reward-select-0'));
+        const skip = info.hits.find(h => h.enabled && h.id === 'rewards-done');
+        assert.ok(skip && Math.abs(skip.x + skip.width / 2 - 720) < 1);
+        const surface = await page.evaluate(() => {
+            const director = cc.director.getScene().getComponentInChildren('GameDirector');
+            const screen = director.scene.screens.rewards;
+            const button = screen.getChildByName('rewards-done');
+            return {
+                toast: director.toastRoot.activeInHierarchy,
+                hidden: ['reward-confirm', 'RewardHeading', 'RewardSelectionHint', 'RewardCapacity']
+                    .every(id => !screen.getChildByName(id).activeInHierarchy),
+                framed: button.getComponent('ButtonPresentation').surface.activeInHierarchy,
+                caption: button.getComponent('ButtonAction').caption.string,
+            };
+        });
+        assert.deepEqual(surface, { toast: false, hidden: true, framed: true, caption: '略过' });
+    };
     const checkClassArt = async (profession) => {
         const art = await page.evaluate(() => {
             const selection = cc.director.getScene().getComponentInChildren('CampClassSelection').node;
@@ -252,37 +273,30 @@ async function run() {
                 await click('modal-close');
             } else assert.ok(!(await ui()).hits.some(h=>h.enabled && h.id==='recipe-open'));
             await click('enter-' + plateau.discovery);
-            for (let i = 0; i < 2 && (await state()).rewards; i++) {
-                const rewards = (await state()).rewards;
-                for (const key of [...rewards.cards, ...(rewards.nextCards || [])])
-                    assert.ok(
-                        key.startsWith('suit_') !== warrior ||
-                            require('../../assets/resources/data/cards.json').cards.find(
-                                (c) => c.id === key
-                            )?.role === 'supply' ||
-                            key === 'lab_spare_parts',
-                        key
-                    );
-                if (warrior) {
-                    const choice = rewards.cards[0];
-                    await click('reward-select-0');
-                    await shot(job + '-find-' + i);
-                    await click('discover-confirm');
-                    assert.ok((await state()).cards.some((c) => c.kind === choice));
-                } else await click('rewards-done');
-            }
+            const loot = await state();
+            assert.equal(loot.supplies, open.supplies);
+            assert.equal(loot.rewards.nextCards, undefined);
+            assert.equal(loot.rewards.cards.length, 3);
+            for (const key of loot.rewards.cards)
+                assert.ok(key === 'lab_spare_parts' ||
+                    require('../../assets/resources/data/cards.json').cards.find(c => c.id === key)?.role === 'supply', key);
+            await openRewardOffer(page, click);
+            await checkPicker(false);
             if (warrior) {
-                const found = (await state()).cards.filter(c => !open.cards.some(o => o.id === c.id));
-                const rewards = require('../../assets/config/gameplay/rewards.json');
-                const hasBattleCard = found.some(c => open.discoveryPool.includes(c.kind));
-                assert.ok(found.length, 'Expected a real discovery before checking the deck');
-                if (!rewards.fieldBattlePercent || !rewards.fieldChoices.unknown)
-                    assert.equal(hasBattleCard, false);
-                else if (rewards.fieldBattlePercent === 100) assert.equal(hasBattleCard, true);
+                await page.mouse.move(1, 1);
+                await shot(job + '-find-0');
+                await click('victory-hide');
+                await click('victory-resume');
+                assert.deepEqual((await state()).rewards, loot.rewards);
+                await click('reward-select-0');
+                const taken = (await state()).cards;
+                assert.equal(taken.length, loot.cards.length + 1);
+                assert.equal(taken.at(-1).kind, loot.rewards.cards[0]);
                 await click('bag');
                 await checkCards('warrior-deck', true);
                 await click('modal-close');
-            }
+            } else await click('rewards-done');
+            assert.equal((await state()).supplies, open.supplies);
             await click('enter-' + plateau.battle);
             const battle = await state();
             assert.equal(battle.phase, 'battle');
@@ -368,14 +382,19 @@ async function run() {
                 assert.deepEqual((await state()).rewards, rewards.rewards);
                 for(let i=0;i<2 && (await state()).rewards;i++) {
                     await openRewardOffer(page, click);
+                    await checkPicker(true);
+                    await page.mouse.move(1, 1);
                     if (!i) {
                         await shot('warrior-reward');
                         await click('reward-select-0');
-                        await click('discover-confirm');
                         const taken = (await state()).cards;
+                        assert.equal(taken.length, rewards.cards.length + 1);
                         assert.ok(taken.some(c => !rewards.cards.some(old => old.id === c.id) &&
                             c.kind === rewards.rewards.cards[0] && open.discoveryPool.includes(c.kind)));
-                    } else await click('rewards-done');
+                    } else {
+                        await shot('warrior-reward-supply');
+                        await click('rewards-done');
+                    }
                 }
                 await click('enter-' + plateau.fire);
                 await click('recipe-open');

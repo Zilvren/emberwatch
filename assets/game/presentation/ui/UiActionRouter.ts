@@ -12,7 +12,7 @@ import { CAMP_SKILLS, RELIC_SLOT_COSTS, campRelic } from '../../core/content/Gat
 import { phrases } from '../InterfaceText';
 import { combatPileCards, isCardPile } from '../cards/BattlePileModel';
 import { isResolution, type ResolutionId } from '../platform/DisplayResolution';
-import { isVictory, victoryOffers } from '../cards/VictoryModel';
+import { cardReward, isVictory, victoryOffers } from '../cards/VictoryModel';
 const say = phrases('EntrySelection');
 export type UiSound = 'tap' | 'loot' | 'heal';
 export interface UiActions {
@@ -37,11 +37,12 @@ export class UiActionRouter {
         const id = event.id,
             g = this.session.view;
         const victory = isVictory(g);
+        const reward = cardReward(g);
         if (id.startsWith('victory-')) {
-            if (!victory || this.ui.overlay) return;
+            if (!reward || this.ui.overlay) return;
             if (id === 'victory-hide' || id === 'victory-resume') {
                 this.ui.rewardCollapsed = id === 'victory-hide';
-            } else if (this.ui.rewardCollapsed) return;
+            } else if (!victory || this.ui.rewardCollapsed) return;
             else if (id === 'victory-back') {
                 this.ui.rewardPicker = false;
             } else if (this.ui.rewardPicker) return;
@@ -62,9 +63,7 @@ export class UiActionRouter {
             this.actions.refresh();
             return;
         }
-        if (victory && (id === 'claim-supplies' ||
-            ((!this.ui.rewardPicker || this.ui.rewardCollapsed) &&
-             (id.startsWith('reward-select-') || id === 'discover-confirm' || id === 'rewards-done')))) return;
+        if (victory && id === 'claim-supplies') return;
         const offer = g.extractionMap?.relicOffer;
         if (offer) {
             if (id === 'relic-select' && offer.some(key => key === event.payload)) {
@@ -204,36 +203,27 @@ export class UiActionRouter {
             this.ui.bagReader = true;
             this.ui.cardReaderOpen = true;
             this.ui.cardReaderDetails = false;
-        } else if (
-            id.startsWith('reward-select-') &&
-            !this.ui.overlay &&
-            (choice || (g.phase === 'rewards' && !g.rewards?.cardTaken))
-        ) {
-            const index = Number(id.slice(14));
-            if (!Number.isInteger(index) || !(choice?.ids ?? g.rewards?.cards)?.[index])
+        } else if (!this.ui.overlay && choice && id.startsWith('reward-select-')) {
+            const position = Number(id.slice('reward-select-'.length));
+            if (!choice.ids[position] || id !== 'reward-select-' + position) return;
+            this.ui.rewardSelection = position;
+        } else if (reward && !this.ui.overlay && (id.startsWith('reward-select-') || id === 'rewards-done')) {
+            // A second tap must not claim the next offer behind the list.
+            if (reward.cardTaken || this.ui.rewardCollapsed || (victory && !this.ui.rewardPicker)) return;
+            if (id === 'rewards-done') {
+                this.ui.rewardPicker = false;
+                this.actions.act({ type: 'discover', kind: null }, 'loot');
                 return;
-            this.ui.rewardSelection = index;
+            }
+            const position = Number(id.slice('reward-select-'.length));
+            const kind = reward.cards[position];
+            if (!kind || id !== 'reward-select-' + position || g.rewardCardBlocked(kind)) return;
+            this.ui.rewardPicker = false;
+            this.actions.act({ type: 'discover', kind, position }, 'loot');
+            return;
         } else if (!this.ui.overlay && id === 'claim-supplies' && g.rewards?.nextCards?.length) {
             this.ui.rewardSelection = -1;
             this.actions.act({ type: 'switch-room-reward' });
-            return;
-        } else if (
-            g.rewards?.discovery &&
-            !this.ui.overlay &&
-            (id === 'discover-confirm' || id === 'rewards-done')
-        ) {
-            const position = this.ui.rewardSelection;
-            const kind = g.rewards.cards[position];
-            if (id === 'discover-confirm' && !kind) return;
-            if (victory) {
-                if (id === 'discover-confirm' && kind && g.rewardCardBlocked(kind)) return;
-                this.ui.rewardPicker = false;
-            }
-            this.ui.rewardSelection = -1;
-            this.actions.act(
-                id === 'discover-confirm' ? { type: 'discover', kind, position } : { type: 'discover', kind: null },
-                'loot'
-            );
             return;
         } else if (id === 'entry-unlock' && this.ui.overlay === 'entry' && atGateCamp(g)) {
             const slot = Number(event.payload);
@@ -247,7 +237,7 @@ export class UiActionRouter {
         } else if (id === 'entry-relic' && this.ui.overlay === 'entry' && atGateCamp(g)) {
             this.ui.confirmSlot = undefined;
             const relic = campRelic(event.payload);
-            if (!relic || !g.storedRelics?.[relic.id]) return;
+            if (!relic?.active || !g.storedRelics?.[relic.id]) return;
             const selected = this.ui.entryRelics;
             const index = selected.indexOf(relic.id);
             if (index >= 0) selected.splice(index, 1);
@@ -331,7 +321,7 @@ export class UiActionRouter {
         } else if (id === 'enemy-target' || id === 'enemy-target-1') {
             if (this.ui.selectedCard) this.actions.playCard(this.ui.selectedCard, id === 'enemy-target' ? 0 : 1);
             return;
-        } else if (id === 'rewards-done') {
+        } else if (id === 'rewards-done' && g.phase === 'rewards') {
             this.actions.act({ type: 'finish-rewards' });
             return;
         } else if (id === 'rest-heal') {

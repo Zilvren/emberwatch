@@ -1,6 +1,6 @@
 import { upgradeEncounters } from './encounter-data.mjs';
 import { upgradeWording } from './auto-links.mjs';
-import { work, ui, tables, request, changes, mutate, differences, copy, upgradeSupplyRates } from './workshop.js';
+import { work, ui, tables, request, changes, mutate, differences, copy, upgradeScavenging, upgradeSupplyRates } from './workshop.js';
 import { esc, icon, btn, note, modal, disabled } from './forms.js';
 import { grades, supplyGrades } from './faces.js';
 
@@ -74,7 +74,6 @@ const fields = {
     price: '单价',
     secondSlotCost: '第二栏解锁费用',
     thirdSlotCost: '第三栏解锁费用',
-    bonusSupplies: '额外物资',
     openingBlock: '开场格挡',
     openingDraw: '起手多抽',
     requires: '前置技能',
@@ -89,7 +88,6 @@ const fields = {
     companions: '同行',
     supplies: '物资',
     enemyId: '怪物',
-    cardReward: '卡牌奖励',
     routes: '路线',
     routeDescriptions: '路线说明',
     fixedNodeId: '起点',
@@ -104,8 +102,6 @@ const fields = {
     battleRooms: '战斗房间',
     grades: '稀有度',
     foil: '出闪率',
-    fieldSupplies: '搜刮物资点',
-    fieldChoices: '搜刮候选数',
     depth: '深度',
     spareParts: '备用物资',
     synthesisBoost: '材料倍率',
@@ -271,6 +267,7 @@ export async function inspectDraft(input, title) {
     )
         throw new Error('请使用本工坊导出的数据表。');
     const previousEncounters=upgradeEncounters(input,work.data);
+    upgradeScavenging(input);
     upgradeWording(input, work.data);
     if (input.camp?.entryTiers) {
         delete input.camp.entryTiers;
@@ -380,8 +377,6 @@ export async function inspectDraft(input, title) {
         'camp.departure',
         'camp.dialogue',
         'camp.shelfSize',
-        'camp.relics.salvage_magnet.bonusSupplies',
-        'camp.relics.survey_map.revealSupplies',
         'camp.relics.keeper_watch.freeSkill',
         'limits.combat.weaponCapacity',
         'limits.finishers',
@@ -392,7 +387,6 @@ export async function inspectDraft(input, title) {
         'rewards.guaranteeFinisher',
         'rewards.stockFallback',
         'rewards.battleMinimum',
-        'rewards.fieldBattlePercent',
         'encounters.initialSteps',
         'encounters.weights',
         'extraction.placement',

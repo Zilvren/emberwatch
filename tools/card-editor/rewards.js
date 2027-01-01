@@ -141,21 +141,6 @@ function ruleFields() {
                       )
             }</div>
             <div class="sheet">${sect(
-                '搜刮物资点与战斗卡',
-                `<div class="stack">${parameter('rewards.fieldBattlePercent')}
-                ${note('每次搜刮只判定一次。概率或该地点的候选张数为 0 时，只发物资奖励。战斗胜利奖励单独设置。')}
-                ${[
-                    ['chest', '古石匣'],
-                    ['unknown', '未知地点'],
-                ]
-                    .map(
-                        ([k, t]) =>
-                            `<div class="fields third">${num(t + '下限', prefix + 'fieldSupplies.' + k + '.0')}${num('上限', prefix + 'fieldSupplies.' + k + '.1')}${num('候选张数', prefix + 'fieldChoices.' + k, 0, 3)}</div>`
-                    )
-                    .join('')}
-                ${link('编辑怪物战后奖励', 'bestiary')}</div>`
-            )}</div>
-            <div class="sheet">${sect(
                 '备用物资',
                 grid(
                     textField('卡名', item + 'name', { max: 18 }),

@@ -10,7 +10,8 @@ import {
     type ExpeditionMap,
 } from '../content/ExpeditionMap';
 import { chestCounts, extractionRoomId, type ExtractionMap } from '../content/ExtractionMap';
-import { isFieldRelic, isRelicId, RELIC_CHEST_CHOICES } from '../content/ExpeditionRelics';
+import { isFieldRelic, isRelicId, offerRelics, RELIC_CHEST_CHOICES } from '../content/ExpeditionRelics';
+import { restoreRelicOffers } from '../content/GateCamp';
 
 import { isSuitScenario } from '../content/SuitExpedition';
 import { validEncounter } from '../content/SuitEnemies';
@@ -307,7 +308,12 @@ export function validateExtractionMap(
         stage: ext.stage,
         ...(ext.foundRelics ? { foundRelics: {...ext.foundRelics} } : {}),
         ...(ext.relicCountAtEntry !== undefined ? { relicCountAtEntry: ext.relicCountAtEntry } : {}),
-        ...(ext.relicOffer ? { relicOffer: ext.relicOffer.slice() } : {}),
+        ...(ext.relicOffer ? {
+            relicOffer: restoreRelicOffers(ext.relicOffer, () => offerRelics(
+                ext.map.seed, state.carriedRelics, ext.foundRelics,
+                ext.map.version >= 4 ? ext.currentNodeId : undefined
+            )),
+        } : {}),
         ...(ext.deferredRewards ? { deferredRewards: ext.deferredRewards } : {}),
         ...(ext.restAction ? { restAction: ext.restAction } : {}),
         currentNodeId: ext.currentNodeId,

@@ -88,7 +88,7 @@ export class PlayerControls {
             if (action.keepCaption || !action.node.activeInHierarchy || !action.caption?.node.active) continue;
             const caption = action.caption.string;
             const textOnly = isSuitScenario(game.scenario) && [
-                'entry-confirm','reward-confirm','discover-confirm','rewards-done','modal-confirm'
+                'entry-confirm','rewards-done','modal-confirm'
             ].indexOf(action.actionId) >= 0;
             const key = textOnly ? undefined : symbolFor(action, caption, game, muted);
             let visual = this.visuals.get(action);

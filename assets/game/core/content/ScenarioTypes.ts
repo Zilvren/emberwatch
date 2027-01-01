@@ -21,14 +21,7 @@ export type NodeDefinition = NodeDefinitionBase &
     (
         | { type: 'battle'; enemyId: EnemyId; companions?: readonly EnemyId[] }
         | { type: 'rest'; restoreHealth: number }
-        | {
-              type: 'scavenge';
-              cost: number;
-              supplies: readonly [number, number];
-              cardReward: 'fixed' | 'random';
-              discover?: boolean;
-              supplyCard?: true;
-          }
+        | { type: 'scavenge'; cost: number }
     );
 export interface GameScenario {
     readonly id: string;

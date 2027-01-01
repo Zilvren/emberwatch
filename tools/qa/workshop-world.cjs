@@ -204,6 +204,12 @@ async function main() {
         await chest.locator('.node-hit').click();
         await page.waitForSelector('.relic-pool');
         assert.equal(await page.locator('.relic-pool [data-relic] .sprite-panel').count(), 9);
+        for (const id of ['salvage_magnet', 'survey_map']) {
+            const toggle = page.locator(`[data-bind="@relic-pool.${id}"]`);
+            assert.equal(await toggle.isDisabled(), true);
+            assert.equal(await toggle.isChecked(), false);
+            assert.equal(await page.locator(`[data-relic="${id}"] .sprite-panel`).isVisible(), true);
+        }
         const first = 'extraction.relicChest.items.scale_shield';
         await page.fill('[data-bind="' + first + '.amount"]','7');
         await click('[data-relic=quill_book] label.toggle');
@@ -638,6 +644,10 @@ async function main() {
         await page.waitForFunction(()=>document.querySelectorAll('#victory-demo[data-mode="hover"] [data-offer] .face').length===3);
         await page.waitForFunction(()=>document.querySelectorAll('#victory-demo [data-offer]')[0]?.style.opacity>0 && Number(document.querySelectorAll('#victory-demo [data-offer]')[1]?.style.opacity)===1 && Number(document.querySelectorAll('#victory-demo [data-offer]')[0]?.style.opacity)<0.95);
         await shot('victory-hover');
+        await click('[data-action="auth-motion"][data-key="supply"]');
+        await page.waitForFunction(()=>document.querySelectorAll('#victory-demo[data-mode="supply"] [data-offer] [data-template="supply"]').length===3);
+        assert.equal(await page.locator('#victory-demo [data-foot]').textContent(),read('texts').groups.Victory.skip);
+        await shot('victory-supply');
         await tab('motionTab','defeat');
         const loss=read('motion').defeat;
         assert.equal(await page.locator('[data-bind^="motion.defeat."]').count(),Object.keys(loss).length);
@@ -847,11 +857,12 @@ async function main() {
         await shot('card-hover-notes');
         await go('rewards');
         await tab('pool', 'rules');
-        const salvageChance = '[data-bind="rewards.fieldBattlePercent"]';
-        const changedChance = read('rewards').fieldBattlePercent === 37 ? 0 : 37;
-        assert.equal(await page.inputValue(salvageChance), String(read('rewards').fieldBattlePercent));
-        await page.fill(salvageChance, String(changedChance));
-        await page.locator(salvageChance).blur();
+        assert.equal(await page.locator('[data-bind^="rewards.field"]').count(), 0);
+        const fieldChoices = '[data-bind="rewards.supplyChoices.field"]';
+        const changedChoices = read('rewards').supplyChoices.field === 3 ? 2 : 3;
+        assert.equal(await page.inputValue(fieldChoices), String(read('rewards').supplyChoices.field));
+        await page.fill(fieldChoices, String(changedChoices));
+        await page.locator(fieldChoices).blur();
         assert.equal(await page.locator('[data-bind="rewards.grades.battle.scarce.0"]').count(), 1);
         assert.equal(await page.locator('[data-bind="suit-expedition.bossRareChance"]').count(), 0);
         assert.equal(await page.locator('.supply-rates input[data-bind]').count(), 16);
@@ -896,7 +907,8 @@ async function main() {
         await save();
         assert.equal(read('suit-expedition').wagerSingleOdds, 5);
         assert.equal(read('suit-expedition').wagerDualOdds, 3);
-        assert.equal(read('rewards').fieldBattlePercent, changedChance);
+        assert.equal(read('rewards').supplyChoices.field, changedChoices);
+        assert.equal(read('rewards').fieldSupplies, undefined);
         assert.equal(read('theme').layout.titleY, original);
         assert.equal(read('theme').layers.CardDye.heartInk, inkColor);
         assert.equal(read('theme').layers.CardHoverTooltip.title, notesTitle);

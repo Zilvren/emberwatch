@@ -163,18 +163,15 @@
         "titleY": 317,
         "titleSize": 50,
         "titleTime": 0.42,
-        "delay": 0.15,
-        "intro": 0.57,
-        "stagger": 0.06,
-        "rise": 54,
+        "delay": 0,
+        "intro": 0.29,
+        "stagger": 0,
+        "rise": 0,
         "next": 0.29,
         "zoom": 1.11,
         "lift": 16,
         "others": 0.73,
-        "response": 22,
-        "selectedZoom": 1.043,
-        "selectedLift": 12,
-        "unselected": 0.84
+        "response": 22
     },
     "turnBanner": {
         "top": 145,

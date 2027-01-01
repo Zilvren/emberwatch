@@ -42,12 +42,7 @@ function checkFields(tables, check) {
         fields(
             row,
             'camp.relics.' + key,
-            'name price effect' +
-                ({
-                    salvage_magnet: ' bonusSupplies',
-                    keeper_watch: ' freeSkill',
-                    survey_map: ' revealSupplies',
-                }[key] ?? '')
+            'name price effect' + (key === 'keeper_watch' ? ' freeSkill' : '')
         );
     fields(
         chapter,
@@ -60,7 +55,7 @@ function checkFields(tables, check) {
                 ? 'enemyId companions'
                 : row?.type === 'rest'
                   ? 'restoreHealth'
-                  : 'cost supplies cardReward discover supplyCard';
+                  : 'cost';
         fields(row, 'chapter.nodes.' + key, 'type title icon ' + details);
     }
     fields(
@@ -79,10 +74,8 @@ function checkFields(tables, check) {
     fields(
         rewards,
         'rewards',
-        'version synthesisBoost fieldChoices fieldBattlePercent spareParts depth grades fieldSupplies supplyChoices stockFallback guaranteeFinisher battleMinimum'
+        'version synthesisBoost spareParts depth grades supplyChoices stockFallback guaranteeFinisher battleMinimum'
     );
-    fields(rewards?.fieldChoices, 'rewards.fieldChoices', 'chest unknown discovery');
-    fields(rewards?.fieldSupplies, 'rewards.fieldSupplies', 'chest unknown');
     fields(rewards?.depth, 'rewards.depth', 'low high core');
     fields(rewards?.grades, 'rewards.grades', 'battle supply');
     fields(rewards?.grades?.battle, 'rewards.grades.battle', 'common rare scarce');
@@ -259,27 +252,10 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
                     int(room.restoreHealth) && room.restoreHealth <= chapter.maxHealth,
                     'chapter.nodes.' + id + '.restoreHealth · 休息回复量不得超过生命上限'
                 );
-            if (room.type === 'scavenge')
-                check(
-                    int(room.supplies?.[0]) && int(room.supplies?.[1], room.supplies[0]),
-                    'chapter.nodes.' + id + '.supplies · 搜刮下限不能高于上限'
-                );
         }
         core('GameScenario').validateScenario({ ...chapter, enemies: encounters.enemies });
         check(chapter.id === 'ashen-labyrinth', 'chapter.id · 章节编号用于识别存档');
         check(int(chapter.maxHealth, 1), 'chapter.maxHealth');
-        for (const [id, room] of Object.entries(chapter.nodes)) {
-            if (room.type === 'scavenge') {
-                check(
-                    room.discover === undefined || typeof room.discover === 'boolean',
-                    'chapter.nodes.' + id + '.discover'
-                );
-                check(
-                    room.supplyCard === undefined || room.supplyCard === true,
-                    'chapter.nodes.' + id + '.supplyCard'
-                );
-            }
-        }
         for (const [id, type] of Object.entries({
             threshold: 'scavenge',
             lampPassage: 'battle',
@@ -382,10 +358,6 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
         check(
             Object.keys(camp.relics).length === 3 && Object.keys(camp.tasks).length === 1,
             'camp · 遗物、任务必须有对应行为'
-        );
-        check(
-            int(camp.relics.salvage_magnet.bonusSupplies),
-            'camp.relics.salvage_magnet.bonusSupplies'
         );
         for (const [id, row] of Object.entries(camp.tasks))
             check(
@@ -517,12 +489,6 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
             int(rewards.synthesisBoost, 1) && rewards.synthesisBoost <= 100,
             'rewards.synthesisBoost · 合成材料倍率应为 1 到 100 的整数'
         );
-        check(int(rewards.fieldBattlePercent) && rewards.fieldBattlePercent <= 100, 'rewards.fieldBattlePercent');
-        for (const key of ['unknown', 'chest', 'discovery'])
-            check(
-                int(rewards.fieldChoices[key]) && rewards.fieldChoices[key] <= 3,
-                'rewards.fieldChoices.' + key
-            );
         const item = rewards.spareParts;
         check(
             title(item.name) &&
@@ -561,16 +527,6 @@ function compileTables(tables, assets = workshopAssets(), bindings = []) {
             const total = SUPPLY_RARITIES.reduce((sum, grade) => sum + rewards.grades.supply[grade]?.[key], 0);
             check(Math.abs(total - 100) < 1e-8,
                 `rewards.grades.supply.common.${key} · ${label}的四档物资概率之和必须为 100%`);
-        }
-        for (const room of ['chest', 'unknown']) {
-            const [min, max] = rewards.fieldSupplies[room];
-            check(
-                Array.isArray(rewards.fieldSupplies[room]) &&
-                    rewards.fieldSupplies[room].length === 2 &&
-                    int(min) &&
-                    int(max, min),
-                'rewards.fieldSupplies.' + room
-            );
         }
     });
     return { failures, catalogs };
