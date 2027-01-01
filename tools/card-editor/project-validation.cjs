@@ -10,6 +10,9 @@ const { splitAppearance } = require('./appearance.cjs');
 // cache outlives require.cache, so load the shared browser rules in this generation too.
 const loadShared = require('../load-ts.cjs').createLoader();
 const { upgradeCopy } = loadShared(path.join(__dirname, 'auto-links.mjs'));
+const { portraitFields } = loadShared(path.join(__dirname, 'portrait-light-fields.mjs'));
+const { terrainMotion, terraceInterface } = loadShared(path.join(__dirname, 'terrain-motion.mjs'));
+const { terraceControlCuts } = loadShared(path.join(__dirname,'../../assets/game/presentation/map/TerraceLayout.ts'));
 const { vitalFields, magicianFields, pickerFields, navigationFields } = loadShared(path.join(__dirname, 'vitals-fields.mjs'));
 const { problem } = require('./catalog-store.cjs');
 const { root } = require('./registry.cjs');
@@ -344,14 +347,27 @@ function validatePresentation(t, assets, check) {
     );
     const map = t.terrace,
         breeze = t['battle-breeze'];
+    for (const [key, { label, min, max, step }] of Object.entries({...terrainMotion,...terraceInterface})) {
+        const [,group,field] = key.split('.');
+        const value = map[group]?.[field];
+        check(Number.isFinite(value) && value >= min && value <= max &&
+            Math.abs(value / step - Math.round(value / step)) < 1e-6,
+            key + ' · ' + label + ' 超出范围或步长不符');
+    }
     const sheet = map.relicSheet;
+    const [treeWidth, treeHeight] = png(map.forest.atlas);
+    check(treeWidth === 1792 && treeHeight === 1920, 'terrace.forest.atlas · 树木图集尺寸应为 1792 × 1920');
+    for (const band of ['far', 'middle', 'near'])
+        check(typeof map.forest[band] === 'boolean', 'terrace.forest.' + band + ' · 图层开关须为布尔值');
     check(permutation(Object.keys(sheet.frames), ['relicChest', 'openedChest']),
         'terrace.relicSheet.frames · 宝箱图集缺少对应的裁区');
     for (const [key, bounds] of Object.entries(sheet.frames)) {
         rect(sheet.resource, bounds, 'terrace.relicSheet.frames.' + key);
         check(bounds[2] === bounds[3], 'terrace.relicSheet.frames.' + key + ' · 请使用正方形裁区');
     }
-    check(positive(map.landmarks.size.relicChest), 'terrace.landmarks.size.relicChest · 地标尺寸必须大于零');
+    // Landmark sizes are UI units, unlike the integer atlas coordinates above.
+    check(Number.isFinite(map.landmarks.size.relicChest) && map.landmarks.size.relicChest > 0,
+        'terrace.landmarks.size.relicChest · 地标尺寸必须大于零');
     check(
         map.fog.sampleStep >= 2 &&
             map.fog.blendRadius > 0 &&
@@ -366,6 +382,11 @@ function validatePresentation(t, assets, check) {
     for (const name of [map.background, map.fallbackBackground])
         check(resourceFile(name), 'terrace · 找不到背景 ' + name);
     const [w, h] = png(map.atlas);
+    for (const [key, bounds] of Object.entries(terraceControlCuts)) {
+        rect(map.atlas,bounds,'terrace.atlas · '+key);
+        check(bounds[1] >= Math.ceil(map.glyphs.length / map.columns) * map.tile,
+              'terrace.atlas · 地标格位与地图操作栏重叠');
+    }
     check(
         positive(map.columns) &&
             positive(map.tile) &&
@@ -397,10 +418,21 @@ function validatePresentation(t, assets, check) {
                 'terrace.battlefields · 坐标使用从左上角起算的百分比'
             );
         }
-    const light = t['shoulder-lighting'].surface;
+    const { surface: light, magician } = t['shoulder-lighting'];
+    check(permutation(Object.keys(magician.scenes), Object.keys(breeze.scenes)),
+        'shoulder-lighting.magician.scenes · 魔术师受光须与地表战场一一对应');
+    for (const [room, preset] of Object.entries(magician.scenes)) {
+        for (const { name, index, min, max, label } of portraitFields) {
+            const value = preset[name]?.[index];
+            check(Number.isFinite(value) && value >= min && value <= max,
+                'shoulder-lighting.magician.scenes.' + room + '.' + name + '.' + index +
+                ' · ' + label + ' 须在 ' + min + ' 至 ' + max + ' 之间');
+        }
+    }
     for (const name of [
         map.detailEffect,
         light.effect,
+        magician.effect,
         camp.breeze.effect,
         ...Object.values(breeze.scenes).map((s) => s.effect),
     ])
@@ -450,6 +482,8 @@ function compileProject(tables, originals, changed, info, assets) {
         }
         if (!failures.length) {
             validateCards(tables, before, check);
+            check(tables['shoulder-lighting'].magician.effect === before['shoulder-lighting'].magician.effect,
+                'shoulder-lighting.magician.effect · 魔术师受光材质只读');
             validatePresentation(tables, assets, check);
             check(
                 equal([...tables.terrace.glyphs].sort(), [...before.terrace.glyphs].sort()),

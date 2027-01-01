@@ -302,5 +302,13 @@
   "09": {
     "file": "轮转切斩.png",
     "sha256": "19a55d843a2386ca24c8d48e179ead8367f7bcddfcaa18a43236e31697da265e"
+  },
+  "73": {
+    "file": "换牌戏法.png",
+    "sha256": "38c859e6d43e1b26128f4b71f09e2929dc21596901e0ebf8d3b00b745ee61a8c"
+  },
+  "74": {
+    "file": "手气正旺.png",
+    "sha256": "90adc2e1c11e2515f0fb0a31625eda94dbc3772187eef4d45c5859ef496a1774"
   }
 }

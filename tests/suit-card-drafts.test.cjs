@@ -2,6 +2,73 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const file = require.resolve('../assets/config/gameplay/four-suit-cards.json');
 
+test('old 守本 and 止损保险 drafts adopt the loss rules without overwriting author edits', () => {
+    const { upgradeChipCards } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file) };
+    const draft = structuredClone(current);
+    const find = (code, data = draft) => data['four-suit-cards'].find(c => c.code === code);
+    const guard = find('20'), policy = find('27');
+    delete guard.lossStep;
+    delete guard.lossLimit;
+    delete policy.lossStep;
+    guard.chips = [3, 4];
+    guard.text = '获得{block}点格挡。\n若本回合受到攻击且未因此\n失去生命，敌人行动结束时\n获得{chips}枚筹码。';
+    guard.block = [6, 9];
+    policy.text = '开奖时每输1枚筹码，\n获得{block}点格挡。';
+    policy.upText = '作者自定的升级描述';
+    upgradeChipCards(draft, current);
+    assert.deepEqual(guard, { ...find('20', current), block: [6, 9] });
+    assert.deepEqual(policy, { ...find('27', current), upText: '作者自定的升级描述' });
+    guard.lossLimit = [12, 18];
+    policy.lossStep = 6;
+    policy.text = policy.upText = '每累计消耗{lossStep}枚亏损筹码，\n获得{block}点格挡。';
+    upgradeChipCards(draft, current);
+    assert.equal(policy.lossStep, 6);
+    assert.equal(policy.text, find('27', current).text);
+    assert.equal(policy.upText, policy.text);
+    policy.text = '自定义保险说明';
+    const edited = structuredClone(draft);
+    upgradeChipCards(draft, current);
+    assert.deepEqual(draft, edited);
+});
+
+test('pre-exchange drafts keep authored values and atlas assignments when gaining 03 cap, 73 and 74', () => {
+    const { upgradeWording } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file), 'card-atlases': require('../assets/config/catalogs/card-atlases.json') };
+    const draft = structuredClone(current);
+    draft['four-suit-cards'].splice(-2);
+    const shot = draft['four-suit-cards'].find(c => c.code === '03');
+    delete shot.cashLimit;
+    shot.boost = [2, 3];
+    shot.text = '造成{damage}点伤害。\n兑现全部筹码。\n每兑现1枚，伤害增加{boost}点。';
+    shot.upText = '保留我的升级描述';
+    const sheets = draft['card-atlases'].paintings.sheets;
+    sheets.splice(-2);
+    sheets[0].codes.reverse();
+    upgradeWording(draft, current);
+    assert.deepEqual(shot, { ...current['four-suit-cards'].find(c => c.code === '03'),
+        boost: [2, 3], upText: '保留我的升级描述' });
+    assert.deepEqual(draft['four-suit-cards'].slice(-2), current['four-suit-cards'].slice(-2));
+    assert.deepEqual(sheets.slice(-2).map(s => s.codes), [['73'], ['74']]);
+    assert.equal(sheets[0].codes[0], 'B4');
+    const once = structuredClone(draft);
+    upgradeWording(draft, current);
+    assert.deepEqual(draft, once);
+});
+
+test('an exchange-era draft adds 74 while preserving an edit on 73', () => {
+    const { upgradeWording } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file), 'card-atlases': require('../assets/config/catalogs/card-atlases.json') };
+    const draft = structuredClone(current);
+    draft['four-suit-cards'].pop();
+    draft['four-suit-cards'].at(-1).cashLimit = 6;
+    draft['card-atlases'].paintings.sheets.pop();
+    upgradeWording(draft, current);
+    assert.equal(draft['four-suit-cards'].at(-2).cashLimit, 6);
+    assert.deepEqual(draft['four-suit-cards'].at(-1), current['four-suit-cards'].at(-1));
+    assert.deepEqual(draft['card-atlases'], current['card-atlases']);
+});
+
 test('former dye gates in workshop exports follow the printed on-suit rules without replacing authored fields', () => {
     const { upgradeWording } = require('../tools/card-editor/auto-links.mjs');
     const current = { 'four-suit-cards': require(file), texts: require('../assets/config/text/texts.json') };
@@ -97,6 +164,27 @@ test('build card drafts use current parameters without replacing unrelated edits
     get('49').cost = [3, 1];
     upgradeWording(draft, current);
     assert.deepEqual(get('49').cost, [3, 1]);
+});
+
+test('11 migrates the former per-turn wording on draft recovery without overwriting custom copy or stats', () => {
+    const { upgradeChipCards } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file) };
+    const draft = structuredClone(current);
+    const card = draft['four-suit-cards'].find(c => c.code === '11');
+    delete card.lostChipsPerDamage;
+    card.text = '造成{damage}点伤害。\n本回合每输1枚筹码，\n伤害增加1点。';
+    card.upText = '造成{damage}点伤害。\n每输1枚筹码，伤害增加1点。\n同名牌共享，跨回合保留。\n主动打出后清零。';
+    const printed = current['four-suit-cards'].find(c => c.code === '11');
+    upgradeChipCards(draft, current);
+    assert.equal(card.text, printed.text);
+    assert.equal(card.upText, printed.text);
+    assert.equal(card.lostChipsPerDamage, 2);
+    card.text = '造成{damage}点伤害。\n每输1枚筹码，伤害增加1点。\n打出后重置。';
+    card.lostChipsPerDamage = [3, 2];
+    card.upText = '自定义升级文案';
+    card.damage = [10, 17];
+    upgradeChipCards(draft, current);
+    assert.deepEqual(card, { ...printed, lostChipsPerDamage: [3, 2], upText: '自定义升级文案', damage: [10, 17] });
 });
 
 test('old workshop drafts keep edited stats and use current wording for retired 05, 11 and 54 conditions', () => {
@@ -210,6 +298,27 @@ test('older draft wagers switch to pending bonuses and keep names, sizes, draw a
     assert.deepEqual(draft,next);
 });
 
+test('53 upgrades old drafts to the new grant and costs without replacing authored values', () => {
+    const { upgradeChipCards } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file) };
+    const printed = current['four-suit-cards'].find(c => c.code === '53');
+    for (const custom of [false, true]) {
+        const draft = structuredClone(current);
+        const card = draft['four-suit-cards'].find(c => c.code === '53');
+        delete card.chips;
+        card.text = '下次开奖若押中，\n净赚多少枚筹码，\n每个敌人就受到多少点伤害。\n消耗';
+        card.cost = custom ? [4, 2] : [3, 2];
+        if (custom) card.upText = '我的说明';
+        upgradeChipCards(draft, current);
+        assert.deepEqual(card, custom ? { ...printed, cost: [4, 2], upText: '我的说明' } : printed);
+        card.chips = [5, 8];
+        card.cost = [3, 2];
+        upgradeChipCards(draft, current);
+        assert.deepEqual(card.chips, [5, 8]);
+        assert.deepEqual(card.cost, [3, 2]);
+    }
+});
+
 test('53 drops its old bonus when importing a draft without changing 60 or custom print settings', () => {
     const { upgradeWording } = require('../tools/card-editor/auto-links.mjs');
     const current = { 'four-suit-cards': require(file), texts: require('../assets/config/text/texts.json') };
@@ -234,6 +343,23 @@ test('53 drops its old bonus when importing a draft without changing 60 or custo
     const saved = structuredClone(draft);
     upgradeWording(draft, current);
     assert.deepEqual(draft, saved);
+});
+
+test('23 migrates the uncapped shield in recovered tabs without overwriting custom upgrades', () => {
+    const { upgradeChipCards } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file) };
+    const draft = structuredClone(current);
+    const shield = draft['four-suit-cards'].find(c => c.code === '23');
+    delete shield.cashLimit;
+    shield.text = '获得{block}点格挡。\n兑现全部筹码。\n每兑现1枚，额外获得{boost}点格挡。';
+    shield.block = [5, 9];
+    shield.upText = '自定义升级说明';
+    upgradeChipCards(draft, current);
+    assert.deepEqual(shield, { ...current['four-suit-cards'].find(c => c.code === '23'),
+        block: [5, 9], upText: '自定义升级说明' });
+    shield.cashLimit = [4, 7];
+    upgradeChipCards(draft, current);
+    assert.deepEqual(shield.cashLimit, [4, 7]);
 });
 
 test('03 and 23 migrate former optional cash-out wording and retire choice phrases while keeping authored stats', () => {

@@ -140,7 +140,7 @@ test('per-card type ignores global steps, fits as a unit and never changes the k
     }
 });
 
-test('all 152 printed faces fit the native card and put every rule on the face, leaving only mechanics on hover', () => {
+test('all printed faces fit the native card and put every rule on the face, leaving only mechanics on hover', () => {
     for (const definition of SUIT_CARDS) {
         const d = suitCard(definition.id),
             model = cardViewModel(definition);
@@ -179,7 +179,7 @@ test('only the relevant terms are explained and a plain attack has no popup', ()
     assert.match(print('06').tooltips[0].body, /攻击伤害增加50%/);
     assert.match(print('55').tooltips[0].body, /攻击.*减少25%/);
     for (const code of ['11', '11_plus']) {
-        assert.equal(print(code).description, '本回合每输1枚筹码，\n伤害增加1点。');
+        assert.equal(print(code).description, '每输2枚筹码，伤害增加1点。\n打出后重置。');
         assert.doesNotMatch(print(code).description, /上次开奖|仅限|兑现|清池|首张|多打/);
     }
     for (const code of ['54', '54_plus']) {
@@ -250,10 +250,10 @@ test('both prints use on-suit rewards regardless of how a card obtained its suit
 test('both 53 prints describe net profit damage, keep exhaust last, and never advertise a payout bonus', () => {
     for (const code of ['53', '53_plus']) {
         const m = cardViewModel(definitions['suit_' + code]);
-        assert.equal(m.cost, code === '53' ? '3' : '2');
-        assert.equal(m.effect, '下次开奖若押中，');
-        assert.equal(m.description, '净赚多少枚筹码，\n每个敌人就受到多少点伤害。\n消耗');
-        assert.deepEqual(m.keywords, ['开奖', '净赚', '消耗']);
+        assert.equal(m.cost, code === '53' ? '2' : '1');
+        assert.equal(m.effect, '获得6枚筹码');
+        assert.equal(m.description, '下次开奖若押中，每个敌人\n受到等同于净赚筹码数的伤害。\n消耗');
+        assert.deepEqual(m.keywords, ['开奖', '净赚', '筹码', '消耗']);
         assert.match(m.tooltips.find(t => t.title === '净赚').body, /最终返还.*减去.*本金.*不扣筹码.*不算兑现/);
         assert.doesNotMatch(m.fullDescription, /返还加成|返还的筹码增加|翻倍/);
         assertFits(m);
@@ -510,7 +510,7 @@ test('dye, play counts and chip balance affect combat, never the hand’s rules'
     assert.equal(g.combat.preview(finish).damage, 11);
     assert.equal(g.model(finish).effect, '对所有敌人造成5点伤害');
     assert.equal(g.model(finish).description, original[1].description);
-    for (const code of ['03','23','15_plus']) {
+    for (const code of ['03','23','15_plus','73','73_plus']) {
         const c = card(code);
         const hand = table([c]);
         const plain = hand.model(c);
@@ -607,7 +607,7 @@ test('the docked fan keeps status marks clear of the next tilted card, including
     }
 });
 
-test('all 152 rules stay identical to their prints across targets, dye, bonuses, costs and die lock', () => {
+test('all rules stay identical to their prints across targets, dye, bonuses, costs and die lock', () => {
     const personal = new Set('B3 05 21 22 28 36 37 38 42 43 56 57 58 64'.split(' '));
     for (const d of SUIT_CARDS) {
         const printed = cardViewModel(d, definitions, '体力', { profession: 'magician' });
@@ -616,7 +616,7 @@ test('all 152 rules stay identical to their prints across targets, dye, bonuses,
         const g = table(hand, [
             { enemy: 'other', hp: 80, intent: 'attack', hits: 2, vulnerable: 2 },
         ]);
-        Object.assign(g.s, { lit: ['♠', '♦', '♣', '♥'], rounds: 4, onSuitPlays: 12, pot: 10 });
+        Object.assign(g.s, { lit: ['♠', '♦', '♣', '♥'], rounds: 4, onSuitPlays: 12, pot: 10, pendingLoss: 9 });
         Object.assign(g.s.turn, {
             paid: 2,
             loss: 5,

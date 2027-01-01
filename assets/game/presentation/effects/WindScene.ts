@@ -12,6 +12,7 @@ import {
 import layout from '../../../config/presentation/battle-breeze.json';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
 import { WindDetails, type WindSpec } from './WindDetails';
+import { BranchWind } from './BranchWind';
 
 const { width, height } = layout;
 const sheets: Readonly<Record<string, readonly number[][]>> = layout.sheets;
@@ -32,6 +33,7 @@ export class WindScene {
     private readonly foliage = new Material();
     private readonly air = new Vec4();
     private readonly wind = new Vec4();
+    private readonly breeze: BranchWind;
     private readonly sprites: { sprite: Sprite; opacity: number }[] = [];
     private readonly branches: Branch[] = [];
     private readonly tiles: SpriteFrame[] = [];
@@ -50,6 +52,7 @@ export class WindScene {
         layer: number,
         public elapsed = 0
     ) {
+        this.breeze = new BranchWind(spec);
         try {
             this.root.layer = layer;
             this.root.addComponent(UITransform).setContentSize(width, height);
@@ -163,7 +166,8 @@ export class WindScene {
         }
         this.elapsed += dt;
         const p = this.spec;
-        const t = this.elapsed * p.windSpeed;
+        this.breeze.sample(this.elapsed);
+        const { time: t, front, gust } = this.breeze;
         // Fade over the still fallback once, not on redraws or reward handoff.
         this.fadeTime += dt;
         const a = Math.min(1, this.fadeTime / 0.26);
@@ -171,16 +175,9 @@ export class WindScene {
             this.opacity.opacity = Math.round(255 * a * a * (3 - 2 * a));
             this.source.enabled = a < 1;
         }
-        const age = (t + 0.35) % p.gustPeriod,
-            front = (age - 1.1) / p.gustTravel;
-        const gust = p.gust * Math.sin(Math.min(1, age / p.gustDuration) * Math.PI) ** 2;
         for (const b of this.branches) {
-            const u = t - b.x * 0.0011;
-            const push = Math.max(0, 1 - Math.abs((b.x + b.span * 0.68) / width - front) * 2.73);
-            const drift = Math.sin(u * 1.51 + b.phase) + 0.39 * Math.sin(u * 3.12 + b.phase * 1.27);
             b.node.angle =
-                -b.angle +
-                (0.74 * drift + 1.15 * push * gust) * p.sway * Math.sign(b.span) * b.response;
+                -b.angle + this.breeze.swing(b.x, b.span, b.phase) * Math.sign(b.span) * b.response;
         }
         this.light.setProperty('air', this.air.set(t, p.light, p.mist, p.glint));
         this.light.setProperty(

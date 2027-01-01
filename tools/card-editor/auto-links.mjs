@@ -175,8 +175,17 @@ const formerMonsterRules = {
 const formerSuitCopy = [
     ["B3", null, "造成{damage}点伤害。\n当令时，改为造成{boost}点伤害。"],
     ["03", null, "造成{damage}点伤害。\n可兑现全部筹码。\n每兑现1枚，伤害增加{boost}点。"],
+    ["03", null, "造成{damage}点伤害。\n兑现全部筹码。\n每兑现1枚，伤害增加{boost}点。"],
+    ["11", null, "造成{damage}点伤害。\n本回合每输1枚筹码，\n伤害增加1点。"],
+    ["11", null, "造成{damage}点伤害。\n每输1枚筹码，伤害增加1点。\n同名牌共享，跨回合保留。\n主动打出后清零。"],
+    ["11", null, "造成{damage}点伤害。\n每输1枚筹码，伤害增加1点。\n打出后重置。"],
+    ["20", null, "获得{block}点格挡。\n若本回合受到攻击且未因此\n失去生命，敌人行动结束时\n获得{chips}枚筹码。"],
+    ["27", null, "开奖时每输1枚筹码，\n获得{block}点格挡。"],
+    ["27", null, "每累计消耗{lossStep}枚亏损筹码，\n获得{block}点格挡。"],
     ["21", null, "获得{block}点格挡。\n当令时，额外获得{boost}点格挡。"],
     ["23", null, "获得{block}点格挡。\n可兑现全部筹码。\n每兑现1枚，额外获得{boost}点格挡。"],
+    ["23", null, "获得{block}点格挡。\n兑现全部筹码。\n每兑现1枚，额外获得{boost}点格挡。"],
+    ["53", null, "下次开奖若押中，\n净赚多少枚筹码，\n每个敌人就受到多少点伤害。\n消耗"],
     ["28", null, "获得{block}点格挡。\n当令时，额外获得{boost}点格挡。\n可以将骰子回拨一次。"],
     ["37", null, "造成{damage}点伤害。\n当令时，改为造成{boost}点伤害。\n自选花色，骰子前进一步。"],
     ["38", null, "抽{draw}张牌。\n骰子随机前进一步。\n当令时，额外抽{boost}张牌。"],
@@ -245,9 +254,71 @@ function upgradeBuildCards(prints, current) {
         beat.cost = structuredClone(active.cost);
 }
 
+// Older exports and unsaved tabs may lack the caps, 53's initial chips or extra atlas slots.
+// Only extend the known old layout. Leave other incomplete drafts to validation.
+export function upgradeChipCards(input, current) {
+    const tips = input?.texts?.groups?.SuitCombat;
+    if (tips?.cash === '一次花掉所有可用筹码，换取牌上写的效果。下注不算兑现。' && current.texts?.groups?.SuitCombat?.cash)
+        tips.cash = current.texts.groups.SuitCombat.cash;
+    const cards = input?.['four-suit-cards'];
+    const active = current['four-suit-cards'];
+    if (Array.isArray(cards) && Array.isArray(active)) {
+        for (const code of ['20', '27']) {
+            const row = cards.find(c => c?.code === code);
+            const source = active.find(c => c.code === code);
+            if (!row || source?.lossStep === undefined) continue;
+            if (!Object.hasOwn(row, 'lossStep')) row.lossStep = structuredClone(source.lossStep);
+            if (code === '20') {
+                if (!Object.hasOwn(row, 'lossLimit')) row.lossLimit = structuredClone(source.lossLimit);
+                delete row.chips;
+                for (const key of ['text', 'upText']) {
+                    if (row[key]?.includes('{chips}')) row[key] = source[key] ?? source.text;
+                }
+            }
+            upgradeSuitCopy([row], active);
+        }
+        const reprisal = cards.find(c => c?.code === '11');
+        if (reprisal) {
+            const source = active.find(c => c.code === '11');
+            if (!Object.hasOwn(reprisal, 'lostChipsPerDamage') && source?.lostChipsPerDamage !== undefined)
+                reprisal.lostChipsPerDamage = structuredClone(source.lostChipsPerDamage);
+            upgradeSuitCopy([reprisal], active);
+        }
+        for (const code of ['03', '23']) {
+            const card = cards.find(c => c?.code === code);
+            const printed = active.find(c => c.code === code);
+            if (card && !Object.hasOwn(card, 'cashLimit') && printed?.cashLimit !== undefined) {
+                card.cashLimit = structuredClone(printed.cashLimit);
+                upgradeSuitCopy([card], active);
+            }
+        }
+        const profit = cards.find(c => c?.code === '53');
+        const printedProfit = active.find(c => c.code === '53');
+        if (profit && !Object.hasOwn(profit, 'chips') && printedProfit?.chips !== undefined) {
+            profit.chips = structuredClone(printedProfit.chips);
+            if (Array.isArray(profit.cost) && profit.cost.length === 2 && profit.cost[0] === 3 && profit.cost[1] === 2)
+                profit.cost = structuredClone(printedProfit.cost);
+            upgradeSuitCopy([profit], active);
+        }
+        const added = active.slice(cards.length);
+        if (added.length && added.every(c => ['73','74'].includes(c.code)) &&
+            cards.every((c, i) => c?.code === active[i].code))
+            cards.push(...structuredClone(added));
+    }
+    const sheets = input?.['card-atlases']?.paintings?.sheets;
+    const installed = current['card-atlases']?.paintings?.sheets;
+    if (Array.isArray(sheets) && Array.isArray(installed)) {
+        const added = installed.slice(sheets.length);
+        if (added.length && added.every(s => s.codes.length === 1 && ['73','74'].includes(s.codes[0])) &&
+            sheets.every((s, i) => s?.name === installed[i].name))
+            sheets.push(...structuredClone(added));
+    }
+}
+
 // Older full exports keep their authored prose. Migrate only the phrases that now
 // receive positional values from the engine and fill the previously absent groups.
 export function upgradeWording(input, current) {
+    upgradeChipCards(input, current);
     const role = input['camp-presentation']?.magician;
     const die = input['starting-relics']?.fourSuit?.four_suit_die;
     if (role?.relicSummary === "每回合掷骰定花色。\n同花色的牌可触发当令效果。")

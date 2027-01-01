@@ -1,5 +1,81 @@
 # The end 美术验收手册
 
+<a id="terrace-rail"></a>
+## 2027-01-01 · 星辉高台 A 版与窄窗口
+
+The end · 用户已选 A，已接入 Web Desktop。[横屏](../../output/verification/map-interface/native/field.png) · [896 × 1202](../../output/verification/map-interface/native/narrow.png) · [窄窗全图](../../output/verification/map-interface/native/narrow-overview.png) · [横屏模拟](../../output/verification/map-interface/native/phone.png) · [图例](../../output/verification/map-interface/native/legend.png)
+
+正式导出使用原生组件。种子 17 在 896 × 1202、390 × 844、844 × 390、1440 × 900、1920 × 1080 及宽高相等前后均使用 M3。窄屏全图居中，上下用压暗的场景补边。核对同局 70 个节点、73 条连线、缩放切换、存档不变及战斗只读地图。鼠标与触屏模拟分别完成 18 次控件操作，在窄窗选中第一处问号。未用实体手机。[分辨率](../../output/verification/map-interface/native/sizes.json) · [鼠标](../../output/verification/map-interface/native/controls.json) · [触控](../../output/verification/map-interface/native/touch.json) · [环境动画](../../output/verification/map-interface/native/report.json)
+
+构建、工坊配置检查、工坊回读、27 项定向测试及 `tools/qa/terrace-motion.cjs` 通过。第一轮记录中的 4 项宝箱投放旧断言不在这组定向测试中，未调整宝箱数量或投放规则。
+
+<a id="terrace-hillside"></a>
+## 2027-01-01 · 星辉高台林缘坡面衔接
+
+**The end · 已接入。用户于 2027-01-01 确认采用对比图右侧的林缘坡面。** [同机位对比](../../output/designs/ui/terrace-hillside-20270101/hillside.png) · [分层对照页](../../output/designs/ui/terrace-hillside-20270101/index.html) · [松林近景](../../output/designs/ui/terrace-hillside-20270101/pine.mp4) · [实机探索](../../output/designs/ui/terrace-hillside-20270101/play.mp4) · [全景](../../output/designs/ui/terrace-hillside-20270101/highland.mp4) · [隐藏树林](../../output/designs/ui/terrace-hillside-20270101/bare.png) · [显示树林](../../output/designs/ui/terrace-hillside-20270101/all.png)
+
+**改动。** 旧版出发坡的草纹带入另一处地形的亮边和暗沟，相同草纹还在南湖和东崖出现。五片林下地形已按各自坡向重绘。`tools/pack-terrace-forest.cjs` 移除草纹移植，合成边界沿地形走向设置。树层、风动、迷雾、路线、节点与控件保持原样。下方草丛取样记录为历史版本。
+
+**核验。** 1920 × 1080 的 Web Desktop，种子 17，按相同机位、缩放和风动时刻对比。上排隐藏树林，下排显示树林。中央高台与石壁抽查区像素相同，两处湖面和花带抽查区最大通道差 4/255。保留 317 棵树和 1096 组侧枝。缩放、横竖屏切换、战斗只读地图、减少动态效果复测、工坊校验与回归、36 项定向测试通过。手机尺寸使用浏览器模拟。记录位于 `output/verification/terrace-hillside-20270101/`。
+
+<a id="terrace-grass"></a>
+## 2027-01-01 · 星辉高台林下草甸
+
+**The end · 已接入，画面待用户复核。** [前后对比](../../output/designs/ui/terrace-grass-20270101/grass.png) · [分层查看](../../output/designs/ui/terrace-grass-20270101/index.html) · [出发坡](../../output/designs/ui/terrace-grass-20270101/pine.mp4) · [北湖](../../output/designs/ui/terrace-grass-20270101/crowns.mp4) · [开局探索](../../output/designs/ui/terrace-grass-20270101/play.mp4) · [全景](../../output/designs/ui/terrace-grass-20270101/highland.mp4)
+
+**范围。** 补画的密集弯纹与原画的成簇草叶存在差异。`tools/pack-terrace-forest.cjs` 在原有五处林带遮罩内铺设近坡和远坡草纹，林缘局部取用原画相邻草丛，保持笔触尺度。保留完整的树木分层、风场和现有界面。对比图取自同一机位、同一风动时刻。下排临时隐藏树层。
+
+**验证。** 种子 17，Web Desktop 1920 × 1080。对照 4K 贴图，出发坡三处取样与其原画来源的绿色通道边缘相关系数均高于 0.98，仅用于核对取样位置和笔触尺度。抽查中央高台、北湖水面和石壁，前后像素相同，花带最大通道差 1。探索、全图、放大、战斗只读地图、横竖切换与减少动态效果通过。工坊检查和全套回归、36 项定向测试通过。手机尺寸为浏览器模拟。记录见 `output/verification/terrace-grass-20270101/`。
+
+<a id="terrace-forest"></a>
+## 2027-01-01 · 星辉高台独立树林和林缘清晰度
+
+**The end · 分层方式已确认，实机视觉待审。** [分层对照页](../../output/designs/ui/terrace-forest-20270101/index.html) · [清晰度对照](../../output/designs/ui/terrace-forest-20270101/clarity.png) · [逐层显示](../../output/designs/ui/terrace-forest-20270101/layers.mp4) · [探索实机](../../output/designs/ui/terrace-forest-20270101/play.mp4) · [近景](../../output/designs/ui/terrace-forest-20270101/pine.mp4) · [全景](../../output/designs/ui/terrace-forest-20270101/highland.mp4) · [北湖](../../output/designs/ui/terrace-forest-20270101/crowns.mp4)
+
+**现有实现。** `TerraceForest.ts` 在地图相机下管理 317 棵树，远、中、近景各 105、119、93 棵。树干与接地影固定，317 个树冠和 1096 组侧枝独立旋转。与原画相比，部分树形和林带疏密有变化。下方两次在地图底画上驱动树木的记录为历史对照。保留原始 4K 画稿和地图交互。分层片开头手动切换树层，正常进场直接显示完整树林。
+
+**林缘。** 首次分层把 1672 × 941 的无树补画放大后覆盖大片林地，造成树旁草叶发糊。终版重新按五个林区补绘，缩小合成范围，保留原来露出的花丛、岩石和草叶。用相同相机、相同风动时刻对照原始像素。地形对照见[关闭全部树林](../../output/designs/ui/terrace-forest-20270101/bare.png)和[显示树林](../../output/designs/ui/terrace-forest-20270101/all.png)。
+
+**验证。** Web Desktop，种子 17，1920 × 1080。独立开启树风，第 1 秒和第 3.5 秒全景中有 68,452 个像素的绿色通道差值大于 3，主干位置与角度相同，隐藏树林后同一阈值下地形变化为零。缩放、横竖屏、只读地图、减少动态效果、工坊编辑检索、原生草稿试放、存取与旧草稿导入通过。工坊检查和全套工坊回归通过，36 项定向测试通过。手机尺寸为浏览器模拟。证据在 `output/verification/terrace-forest-20270101/`。
+
+<a id="terrace-branches"></a>
+## 2027-01-01 · 星辉高台松枝与战斗场景对照
+
+**The end · 已接入，观感待用户复核。** [同步对照](../../output/designs/ui/terrace-breeze-20270101/side-by-side.mp4) · [林间战斗](../../output/designs/ui/terrace-breeze-20270101/battle.mp4) · [开局探索](../../output/designs/ui/terrace-breeze-20270101/play.mp4) · [地图松林](../../output/designs/ui/terrace-breeze-20270101/pine.mp4)
+
+**观察。** 林间空地左上角的粗枝静止，长短松针分别绕枝根抬起、回落。上版地图的树尖左右移动更明显。当前地图从 `BranchWind.ts` 取同一阵风下不同相位的角度，沿原画分配枝端摆幅，树心与地形保持稳定。地图不增加松针图层。对照视频按同一引擎时间裁取两处林缘，暂隐遮挡树木的操作层。完整战斗和探索画面另存，均按 1920 × 1080、30 帧每秒取样 12 秒。
+
+**验证。** Web Desktop 林间空地改前改后各采 14 个时刻，每次 16 组松针，224 组对应角度以 0.001° 精度比较均相同。独立启用树风，南湖侧枝有变化，树干中段、树脚、两处湖面和石台对照区没有超过 3 级的绿色通道变化。地图原有 48 秒环境循环边界前后，松枝运动连续。探索、战斗只读地图、缩放和减少动态效果通过。35 项定向测试与工坊检查通过。首次工坊回归遇到 Web 导出目录被替换，使用更新完成的固定副本重跑，全套通过。见 `output/verification/terrace-breeze-20270101/`。
+
+<a id="terrace-trees"></a>
+## 2027-01-01 · 星辉高台树冠摇曳
+
+**The end · 横屏地图已接入，摆幅待用户验收。** [动静对照页](../../output/designs/ui/terrace-trees-20270101/index.html) · [出发点松林](../../output/designs/ui/terrace-trees-20270101/pine.mp4) · [探索实机](../../output/designs/ui/terrace-trees-20270101/play.mp4) · [北湖](../../output/designs/ui/terrace-trees-20270101/crowns.mp4) · [南湖](../../output/designs/ui/terrace-trees-20270101/ridge.mp4) · [全景循环](../../output/designs/ui/terrace-trees-20270101/highland-cycle.mp4)
+
+**范围。** 首轮底画风效只改变草坡明暗，树木静止。本次在 `TerraceCanopy.ts` 标记针叶树和阔叶树冠，`terrace-detail.effect` 按高度和枝端位置分配摆幅。沿用原地形、迷雾、路线、节点和操作栏。近景与全景隐藏操作层，探索镜头显示开局界面。Web Desktop 种子 17，1920 × 1080，按引擎时钟采样。近景与探索各 12 秒，全景为 48 秒完整周期。
+
+**验证。** 在 `tools/qa/terrace-motion.cjs` 中单独开启树风，对照第 0 和第 3 秒，南湖松梢的取样区有 506 个像素的绿色通道变化超过 3 级，树根与湖面取样区均为 0。另取八个时刻，开局松林和远处林带均有变化，两片湖、石台、岩块和草地的对照区保持稳定。循环首尾一致。探索与战斗只读地图、缩放、横竖切换、减少动态效果、工坊试放与旧草稿导入通过。工坊检查、工坊回归及 34 项定向测试通过。手机尺寸用浏览器模拟。证据见 `output/verification/terrace-trees-20270101/`。
+
+<a id="terrace-ambience"></a>
+## 2027-01-01 · 星辉高台底画动效
+
+**The end · 横屏探索与只读地图已接入，动效强度待用户审阅。** [动静对照页](../../output/designs/ui/terrace-motion-20270101/index.html) · [完整循环](../../output/designs/ui/terrace-motion-20270101/highland-cycle.mp4) · [探索实机](../../output/designs/ui/terrace-motion-20270101/play.mp4) · [湖面](../../output/designs/ui/terrace-motion-20270101/lake.mp4) · [草坡](../../output/designs/ui/terrace-motion-20270101/wind.mp4)
+
+**画面。** 沿用 M3 原画。草坡的风痕随地形色块移动，流萤短暂亮起，两片湖的波速与涟漪错开，薄雾沿湖谷缓慢变化。原画轮廓与地标不随风变形。全景和局部录屏在独立预览里暂时隐藏操作层，探索录屏保留真实迷雾和界面。各片均为 1920 × 1080，按引擎动效时钟逐帧采样，30 帧每秒。录屏帧率不代表设备性能。
+
+**验证。** Web Desktop 种子 17 检查全图、100%、180%、只读地图、横竖切换和系统减少动态效果。关闭动效后与原版对比，开局、全图、图例及三种窗口尺寸的最大像素通道差为 1，地图与交互数据相同。单独打开水波，变化局限于两处湖面。0 秒与 48 秒循环点一致。工坊草稿、试放、存取与旧配置导入通过。地图回归改用当前仍有战斗的湖岸和花坡节点，保留九景覆盖断言。33 项定向测试通过，手机为浏览器模拟。详见 `output/verification/terrace-motion-20270101/`。
+
+<a id="magician-scene-light-live"></a>
+## 2026-12-31 · 魔术师单图分场景受光
+
+**The end · 用户已确认方案，实机效果待审。** [九处战场](../../output/designs/ui/magician-light-20261231/九处战场.png) · [原色与受光](../../output/designs/ui/magician-light-20261231/受光前后.png) · [逐景对照页](../../output/designs/ui/magician-light-20261231/index.html) · [工坊](../../output/playwright/magician-light-20261231/workshop-world/magician-light.png)
+
+魔术师沿用当前搭胯、白面黑眼的 `assets/resources/art/shoulder/hero.png`。原型 `portrait-light.effect` 与九套数值已接入 `ShoulderLighting.ts` 和 `shoulder-lighting.json`。林间保持原色，花坡肩背较明，台顶发梢偏冷，石滩的下方反光偏蓝。选人页、角色取景和战斗界面未调整。
+
+**运行核对。** Pink Web Desktop 关闭存档，[林间空地](../../output/verification/magician-light-20261231/after/fullhd-pine.png)、[风过花坡](../../output/verification/magician-light-20261231/after/fullhd-field.png)、[星辉台顶](../../output/verification/magician-light-20261231/after/fullhd-summit.png)共 18 组与接入前的角色、对手、界面位置和尺寸相同。另用 `node tools/qa/portrait-lighting.cjs` 在同场双怪战中切换实际地图节点的背景，1920 × 1080 和 844 × 390 两种浏览器画幅各检查九处预设。确认同一人物帧、材质参数、战士与地下切换及恢复。横屏手机为模拟。未验证新动作或手机真机。
+
+**工坊与回归。** 在临时工坊验证未保存的光向与地面反光分量传入游戏、保存回读、旧草稿导入、检索和只读路径。工坊检查、工坊浏览器回归与 69 项定向测试通过。核心测试与接入前同为 358 项通过、28 项既有失败。日志位于 `output/verification/magician-light-20261231/`。
+
 <a id="die-steady"></a>
 ## 2026-12-31 · 战斗骰停稳后的闪动
 
@@ -720,6 +796,13 @@ Web Desktop 构建后运行 `node docs/designs/ui/card-wave3a-live/capture.cjs`�
 
 **显示观察。** 桌面 1440 × 900 和横屏 844 × 390 隔离手牌通过原生加载路径取图，未覆盖贴图。逐牌检查图集对象、区域和 Mipmap。三折纸壁与基础蓝盾的轮廓已分开。20-A 靠近右侧的筹码和 43-B 左端的暗影在十张叠牌下仍会部分遮挡，按用户选择原样保留。整卡呈现基础效果，实际手牌含当前战斗修正。实体手机与最终观感另验。
 
+<a id="chips-20270101"></a>
+### 54.1 换牌戏法与手气正旺 · 2027-01-01
+
+**《The end》 · [用户已选定](art-bible.md#chips-20270101)，Web Desktop 已接入。** [换牌戏法 C「筹码内收」](../../output/designs/ui/chip-exchange-20270101/art-comparison.png)与[手气正旺 A「流火」](../../output/designs/ui/hot-streak-20270101/art-comparison.png)分别使用 `exchange` 和 `streak` 的单格图集。两张选稿、同名源文件、原生 PNG 和导出包中的图片均与 `art-source/ashen-labyrinth/suit-paintings/approved.json` 对应校验值一致。原有 76 张插画格位未动。
+
+**[工坊整卡](../../output/designs/ui/hot-streak-20270101/card-prints.png)。** 两枚筹码与纸尖、流火的接触点在帘布外。普通版与升级版手气正旺均显示 1 费，筹码分别为 2、4 枚。工坊浏览器回归覆盖 231 条记录、11 套图集与 78 个编号格位。技术证据见[回归目录](../../output/verification/hot-streak-20270101/)。未做手机实机验收。
+
 ## 55. 魔术师选人立绘 · 门前致意 · 2026-12-26
 
 **The end · 新试稿，待选。** [交互对照](../../output/designs/ui/gambler-new-20261226/index.html) · [全身](../../output/designs/ui/gambler-new-20261226/立绘并排.png) · [面孔](../../output/designs/ui/gambler-new-20261226/面孔并排.png) · [夜景试配](../../output/designs/ui/gambler-new-20261226/夜景并排.png)
@@ -962,6 +1045,13 @@ Web Desktop 构建、类型、架构、资源和工坊检查通过。全量测�
 **显示与交互。** [无状态](../../output/playwright/battle-vitals/desk-opening.png)时收起状态行。[打出防御](../../output/playwright/battle-vitals/desk-block.png)后格挡从 4 增至 9。[下一回合](../../output/playwright/battle-vitals/desk-next.png)格挡、护甲、虚弱和本回合减伤消失，易伤还剩 1 层。[模拟触屏](../../output/playwright/battle-vitals/phone-tooltip.png)按住查看、松手收起。[低生命](../../output/playwright/battle-vitals/phone-boss.png)时保留 2/64 红线和 5 点格挡。手机为浏览器横屏模拟，未使用实体手机或实体手柄验收。
 
 **验证。** `tools/qa/battle-vitals.cjs` 在关闭存档的独立对局中借助临时测试牌复现状态，检查战斗节点、图集、状态开合、出牌和回合结算。见[原生记录](../../output/playwright/battle-vitals/native.json)与[操作说明](ui/battle-vitals/README.md)。[内容工坊](../../output/playwright/vitals-shipped/workshop-world/battle-vitals.png)使用临时副本验证图集、数字、校验与保存回读。Web Desktop 构建、类型与架构检查、工坊交互和 57 项相关自动化回归均通过。
+
+<a id="lost-chips-20270101"></a>
+### 80.1 魔术师亏损筹码 · 2027-01-01
+
+**《The end》 · [选稿记录](art-bible.md#lost-chips-20270101) · Web Desktop 已接入。** [三版对照](../../output/designs/ui/lost-chip-guard-20270101/loss-designs.png)保留独立试配。正式图集逐像素对比仅第 88 号格发生变化。[桌面 1440 × 900](../../output/playwright/lost-chip-status/desktop-details.png)中可用 3 枚、已押 8 枚、亏损 19 枚分列显示。[横屏触摸模拟 844 × 390](../../output/playwright/lost-chip-status/touch-details.png)中可用余额归零，亏损仍可查看。悬停和按住均能显示详情，点击不押注。未在实体手机上验收。
+
+**结算核对 · 2027-01-01 · 止损保险改为新增亏损触发后已复测。** `tools/qa/lost-chip-status.cjs` 使用独立的测试对局。提前开奖提供 6 点格挡。押输 19 枚时升级保险立即给 8 点，合计 14 点，保险进度为 3／4。随后普通守本消耗 16 枚，获得 13 点格挡，合计 27 点。剩余亏损 3 枚，保险进度、可用余额和赌单均不变。[出牌后](../../output/playwright/lost-chip-status/desktop-spent.png) · [节点和读数](../../output/playwright/lost-chip-status/report.json) · [保险工坊牌面](../../output/designs/ui/loss-insurance-20270101/card-prints.png)
 
 <a id="gambler-wardrobe"></a>
 ## 81. 青年赌徒 · 穿着与随身特征 · 2026-12-27

@@ -1,0 +1,108 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: portrait-light-vs:vert
+      frag: portrait-light-fs:frag
+      depthStencilState: { depthTest: false, depthWrite: false }
+      rasterizerState: { cullMode: none }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      properties:
+        frameRect: { value: [0, 0, 1, 1] }
+        cutRect: { value: [0, 0, 1, 1] }
+        openSky: { value: [0, 0, 0, 0] }
+        reflected: { value: [0, 0, 0, 0] }
+        keyLight: { value: [0, 0, 0, 0] }
+        edgeLight: { value: [0, 0, 0, 0] }
+}%
+
+CCProgram portrait-light-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+  out vec2 vUV;
+  out vec4 tint;
+  vec4 vert () {
+    vUV = a_texCoord;
+    tint = a_color;
+    vec4 position = vec4(a_position, 1.0);
+    #if USE_LOCAL
+      position = cc_matWorld * position;
+    #endif
+    return cc_matViewProj * position;
+  }
+}%
+
+CCProgram portrait-light-fs %{
+  precision highp float;
+  #include <builtin/internal/embedded-alpha>
+  in vec2 vUV;
+  in vec4 tint;
+  #pragma builtin(local)
+  layout(set = 2, binding = 12) uniform sampler2D cc_spriteTexture;
+  uniform PortraitLighting {
+    vec4 frameRect; // x,y,width,height of the cel in an unrotated sheet
+    vec4 cutRect;   // normalized position of that rectangle in the original canvas
+    vec4 openSky;   // daylight exposure, skin warmth, edge coverage, direction (-1 left)
+    vec4 reflected; // indirect ground colors and strength
+    vec4 keyLight;  // color of direct light and intensity
+    vec4 edgeLight; // grazing light color and intensity
+  };
+  float opacityAt(vec2 p) {
+    vec2 unit = (p-cutRect.xy)/cutRect.zw;
+    if (min(unit.x,unit.y)<0. || max(unit.x,unit.y)>1.) return 0.;
+    vec2 uv = frameRect.xy + frameRect.zw * clamp(unit,vec2(.0005),vec2(.9995));
+    return CCSampleWithAlphaSeparated(cc_spriteTexture,uv).a;
+  }
+  vec4 frag () {
+    vec4 body = CCSampleWithAlphaSeparated(cc_spriteTexture, vUV);
+    vec3 base = body.rgb;
+    vec2 p = cutRect.xy + cutRect.zw * ((vUV-frameRect.xy)/frameRect.zw);
+    float l = dot(base,vec3(.24,.63,.13));
+    // Work in the original ink and cel values. Keep blue ink, black hair and skin distinct.
+    float ink = smoothstep(.05,.28,l);
+    float lit = smoothstep(.38,.75,l);
+    float skin = smoothstep(.02,.104,base.r-base.g) * smoothstep(.17,.39,l);
+    float tops = 1. - smoothstep(.15,.90,p.y);
+    float side = clamp(.5 + (p.x-.47)*openSky.w*1.85,0.,1.);
+    float halfTone = ink*(1. - smoothstep(.52,.97,l));
+    float falloff = .28 + .53*tops + .19*side;
+    float facing = .3 + .7*side;
+    vec3 color=base;
+    // Soft sky fill on upward facing dark cloth, with less violet in open air.
+    float skylight = openSky.x*falloff;
+    color += skylight*ink*vec3(.105,.116,.118)*(1.-.68*lit);
+    color += skylight*halfTone*(1.-skin)*vec3(.025,.024,-.006);
+    color += openSky.y*skin*vec3(.119,.071,.015)*(.52+.48*lit);
+    // Upper shoulder and existing cloth facets receive the key. No uniform screen tint.
+    float key = (lit*.85+.15*ink) * (.50+.50*tops) * (.56+.44*facing);
+    color += keyLight.rgb * keyLight.a * key * (1.-.58*skin) * (1.0-smoothstep(.79,1.,l));
+    // Grass, water or stone bounce into the lower planes and elbow folds.
+    float cloth = smoothstep(.19,.65,p.y) * (1.-.45*smoothstep(.73,1.,p.y));
+    float up = .13+.87*cloth;
+    color += reflected.rgb * reflected.a * halfTone * up * (1.-.79*skin);
+    // A broken grazing light, shaped by the actual silhouette and existing brush values.
+    vec2 ray = vec2(openSky.w*.86/1024.,-.67/1536.);
+    float edge = (1.-opacityAt(p+ray*3.))*.22 + (1.-opacityAt(p+ray*8.))*.28
+               + (1.-opacityAt(p+ray*17.))*.29 + (1.-opacityAt(p+ray*31.))*.21;
+    float hair = 1.-smoothstep(.175,.276,p.y);
+    float sheen = (hair*1.16+.18)*smoothstep(.12,.41,l)*(1.-smoothstep(.53,.81,l));
+    float wrap = (.14+.86*tops)*(.46+.54*facing);
+    float rim = edge*(.12+.88*smoothstep(.07,.32,l)) + sheen*.45*facing;
+    color += edgeLight.rgb * edgeLight.a * wrap * (rim + openSky.z*facing*ink*(1.-.82*skin));
+    // Shoulder peaks stay below paper white. Do not wash out the outline.
+    vec3 spare = max(vec3(.005),vec3(.999)-base);
+    vec3 delta = color-base;
+    return vec4(base+delta/(1.+max(delta,vec3(0.))*.72/spare),body.a)*tint;
+  }
+}%
+

@@ -36,7 +36,7 @@ async function verify(browser, origin) {
         assert.ok(row.image.includes('/studio-art/' + paintings.directory + '/' + sheet.name));
         const index = sheet.codes.indexOf(row.code), grid = sheet.grid;
         assert.equal(row.scale, grid * 100);
-        assert.deepEqual(row.position, [
+        assert.deepEqual(row.position, grid === 1 ? [0, 0] : [
             (index % grid) * 100 / (grid - 1),
             Math.floor(index / grid) * 100 / (grid - 1),
         ]);

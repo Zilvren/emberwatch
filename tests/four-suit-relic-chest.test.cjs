@@ -146,8 +146,14 @@ test('the pool exhausts unseen relics before repeating any numeric bonus', () =>
     assert.equal(relicBonus(doubled, 'scale_shield'), 2 * RELIC_CHEST.items.scale_shield.amount);
     assert.match(relicInfo('scale_shield', 2).effect, /6 点格挡/);
 });
-test('all distinct chests can be claimed and reloaded on one live route, then carried downstairs', () => {
-    let g = start('magician', 'keeper_watch', 1);
+// Adding a blue card shifts reward selections made by the fixed pilot. Replay the
+// original route with a pre-73 save, and cover the same detour with the new pool.
+function verifyChestRoute(seed, legacy) {
+    let g = start('magician', 'keeper_watch', seed);
+    if (legacy) {
+        g.discoveryPool = g.discoveryPool.filter(id => id !== 'suit_73' && id !== 'suit_74');
+        g = reopen(g);
+    }
     const m = g.extractionMap.map;
     const remaining = new Set(m.nodes.filter((n) => n.role === 'relicChest').map((n) => n.id));
     const chosen = {};
@@ -195,8 +201,7 @@ test('all distinct chests can be claimed and reloaded on one live route, then ca
     }
     assert.equal(Object.keys(chosen).length, chestCount);
     follow(route(m, g.extractionMap.currentNodeId, m.bossNodeId));
-    // This route crosses two elites. Rest at the saved fire before challenging
-    // the boss and confirm the detour does not advance the encounter pool.
+    // Rest before challenging the boss and check the detour does not advance the encounter pool.
     const fire = nearestSafeFire(g.extractionMap);
     assert.ok(fire);
     const before = { health: g.health, battles: g.extractionMap.battlesCompleted };
@@ -211,10 +216,13 @@ test('all distinct chests can be claimed and reloaded on one live route, then ca
     g = reopen(g);
     assert.deepEqual(g.extractionMap.foundRelics, chosen);
     assert.equal(g.extractionMap.relicCountAtEntry, chestCount);
+    assert.equal(g.discoveryPool.includes('suit_73'), !legacy);
     assert.equal(g.extractionMap.map.nodes.filter((n) => n.role === 'relicChest').length, chestCount);
     assert.deepEqual(g.carriedRelics, ['keeper_watch']);
     assert.deepEqual(g.extractionMap.claimedNormalNodeIds, []);
-});
+}
+test('all distinct chests survive reloading and descent on the pre-73 route', () => verifyChestRoute(1, true));
+test('all distinct chests survive reloading and descent on the current route', () => verifyChestRoute(25, false));
 test('different chest locations have independent deterministic draws and partial claims cannot inflate stock', () => {
     const g = start();
     const map = g.extractionMap.map;
@@ -362,14 +370,16 @@ test('incense, bell and bounty apply to the correct rest or victory with the act
     }
 });
 test('a full run retains the chosen item on descent, then clears it on both return and defeat', () => {
-    // With independent supply and foil rolls, seed 21 loses after taking the scale shield.
-    for (const [seed, success] of [[7, true], [21, false]]) {
+    // Seed 7 takes 换防 in the 72- and 74-card pools, but 晕染 in the 73-card pool.
+    for (const [seed, success, poolSize] of [[7, true, 72], [7, false, 73], [7, true], [25, true], [21, false]]) {
         let descended = false,
             chosen,
             final;
         expedition(seed, 'balanced', 'standard', 'boss', {
             record(g, command, args) {
                 final = g;
+                if (poolSize && command === 'start')
+                    g.discoveryPool = g.discoveryPool.slice(0, poolSize);
                 if (command === 'chooseRelic') chosen = args[0];
                 if (chosen && g.extractionMap) assert.equal(g.extractionMap.foundRelics[chosen], 1);
                 if (g.canDescendDeeper) {

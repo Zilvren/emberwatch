@@ -14,7 +14,7 @@ function child(parent: Node, name: string): Node {
     return node;
 }
 
-/** An untinted, rigid clay figure. Only the visual moves, never the target,
+/** A painted sprite or clay figure. Only the visual moves, never the target,
  * health bar, impact anchor or the resting transform used for hit testing. */
 @ccclass('WhiteboxActor')
 export class WhiteboxActor extends Component {
@@ -47,15 +47,16 @@ export class WhiteboxActor extends Component {
         this.art.node.setScale(mirror ? -1 : 1, 1, 1);
     }
 
-    place(pose: SculptPose, light?: ShoulderLighting): void {
+    place(pose: SculptPose, light?: ShoulderLighting, room?: string): void {
         const { x, ground, width, height, clearance } = pose;
         this.node.setPosition(x, ground);
         this.node.getComponent(UITransform)!.setContentSize(width, height);
         this.art.getComponent(UITransform)!.setContentSize(width, height);
-        if (light) light.apply(this.art, this.player ? 'hero' : 'opponent');
+        if (light && pose.painted) light.applyPortrait(this.art, room);
+        else if (light) light.apply(this.art, this.player ? 'hero' : 'opponent');
         else {
             this.art.customMaterial = null;
-            this.art.grayscale = true;
+            this.art.grayscale = !pose.painted;
         }
         this.home.set(0, clearance + height / 2, 0);
         if (!this.moving) this.art.node.setPosition(this.home);

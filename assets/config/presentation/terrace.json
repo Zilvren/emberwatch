@@ -3,6 +3,12 @@
     "background": "art/onion-map/terrace-m3-4k",
     "backgroundWidth": 3840,
     "fallbackBackground": "art/onion-map/terrace-m3",
+    "forest": {
+        "atlas": "art/onion-map/星辉高台-林木",
+        "far": true,
+        "middle": true,
+        "near": true
+    },
     "atlas": "art/onion-map/terrace-icons",
     "relicSheet": {
         "resource": "art/遗物宝箱",
@@ -23,15 +29,22 @@
     ],
     "landmarks": {
         "size": {
-            "hero": 51, "monster": 34, "elite": 41, "boss": 60, "chest": 36, "relicChest": 46,
-            "campfire": 37, "unknown": 34, "rift": 50, "gate": 29, "start": 40, "hidden": 42
+            "hero": 56, "monster": 36, "elite": 44, "boss": 60, "chest": 38, "relicChest": 49,
+            "campfire": 39, "unknown": 36, "rift": 53, "gate": 29, "start": 42, "hidden": 13
         },
         "coverage": 0.75,
         "offsetHero": { "size": 40, "x": -0.55, "y": -0.35 },
-        "radius": { "normal": 27, "elite": 31, "boss": 44, "rift": 34, "gate": 25 },
+        "radius": { "normal": 28, "elite": 32, "boss": 45, "rift": 35, "gate": 26 },
         "coolTint": "#e1e7ef",
         "clearedAlpha": 145,
         "risk": { "background": "#101d28", "high": "#ffb09d", "low": "#a3e0d1" }
+    },
+    "interface": {
+        "transparency": 40,
+        "mistAlpha": 178,
+        "hiddenAlpha": 216,
+        "reachableScale": 1.1,
+        "compactScale": 1.19
     },
     "overview": 0.6666666666666666,
     "radii": [0.426, 0.372],
@@ -100,11 +113,11 @@
     "highValue": "高价值区",
     "routes": {
         "shadow": "#101c27",
-        "shadowWidth": 1.2,
-        "next":     { "dash": 15, "gap": 6, "width": 4.2, "tint": "#ffcf71", "alpha": 255 },
-        "revealed": { "dash": 12, "gap": 7, "width": 2.7, "tint": "#e9d3a2", "alpha": 225 },
+        "shadowWidth": 1.05,
+        "next":     { "dash": 13, "gap": 6, "width": 3.65, "tint": "#ffdc91", "alpha": 255 },
+        "revealed": { "dash": 11, "gap": 6.5, "width": 2.45, "tint": "#ead9b2", "alpha": 210 },
         "explored": { "dash": 16, "gap": 6, "width": 2.5, "tint": "#90c2c3", "alpha": 202 },
-        "fog":      { "dash": 10, "gap": 8, "width": 2.2, "tint": "#a2b8d3", "alpha": 172 }
+        "fog":      { "dash": 11, "gap": 8.1, "width": 2.18, "tint": "#aec4d8", "alpha": 183 }
     },
     "fog": {
         "sampleStep": 7,
@@ -114,6 +127,14 @@
         "shadow": [13, 26, 47],
         "light": [74, 97, 125],
         "opacity": 195
+    },
+    "ambience": {
+        "speed": 1,
+        "grass": 0.8,
+        "trees": 0.85,
+        "water": 0.85,
+        "haze": 0.65,
+        "motes": 0.7
     },
     "edgeGain": 1.1,
     "detailEffect": "art/onion-map/terrace-detail"

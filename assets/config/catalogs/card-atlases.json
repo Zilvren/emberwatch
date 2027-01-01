@@ -56,6 +56,18 @@
                 "grid": 3,
                 "targetSize": 2046,
                 "codes": ["64", "65", "66", "67", "68", "69", "70", "71", "72"]
+            },
+            {
+                "name": "exchange",
+                "grid": 1,
+                "targetSize": 1254,
+                "codes": ["73"]
+            },
+            {
+                "name": "streak",
+                "grid": 1,
+                "targetSize": 1254,
+                "codes": ["74"]
             }
         ]
     },

@@ -57,6 +57,13 @@ export const labels = {
     dye: '染牌张数',
     energy: '回复体力',
     chips: '获得筹码',
+    cashLimit: '兑现上限（枚）',
+    chipsPerDraw: '每多抽一张所需筹码',
+    lostChipsPerDamage: '每点增伤所需亏损（枚）',
+    lossStep: '每组亏损筹码（枚）',
+    lossLimit: '亏损筹码消耗上限（枚）',
+    singleWinEnergy: '单押获胜回复体力',
+    dualWinEnergy: '双押获胜回复体力',
     returnBonusPercent: '返还加成（%）',
     reduction: '减伤',
     debt: '预支还款',
@@ -299,7 +306,7 @@ function numbers(c, p) {
         const v = c[k],
             label = labels[k] || k,
             pair = Array.isArray(v),
-            min = k === 'hits' ? 1 : 0;
+            min = ['hits', 'cashLimit', 'chipsPerDraw', 'lostChipsPerDamage', 'lossStep', 'lossLimit'].includes(k) ? 1 : 0;
         return `<div class="suit-stat"><div><b>${esc(label)}</b><code>{${k}}</code></div>
         <div class="suit-values ${pair ? '' : 'joined'}">${
             pair

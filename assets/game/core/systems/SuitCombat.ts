@@ -114,6 +114,7 @@ export class SuitCombat {
     }
 
     finishEnemyTurn(): void {
+        // Old in-progress turns can still owe the previous 守本 reward.
         const { s } = this.r,
             t = s.turn;
         if (t.guardIncome && t.enemyAttacked && !t.enemyLoss) this.r.deposit(t.guardIncome);

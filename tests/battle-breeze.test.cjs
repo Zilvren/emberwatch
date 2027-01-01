@@ -13,6 +13,21 @@ const {
 const { battlefields } = require('../assets/config/presentation/terrace.json');
 const asset = (name) => path.resolve(__dirname, '../assets/resources', name);
 
+test('forest wind preserves the measured battle branch motion across a gust', () => {
+    const load = require('../tools/load-ts.cjs').createGameLoader();
+    const { BranchWind } = load(path.resolve(__dirname, '../assets/game/presentation/effects/BranchWind.ts'));
+    const wind = new BranchWind(scenes.surface);
+    for (const [time, upper, lower] of [[0, .412, -.464], [1, .678, .957], [3.5, -.645, -.891]]) {
+        wind.sample(time);
+        assert.equal(+wind.swing(306, 218, 1).toFixed(3), upper);
+        assert.equal(+wind.swing(324, 264, .2).toFixed(3), lower);
+    }
+    wind.sample(48 - 1 / 60);
+    const before = wind.swing(306, 218, 1);
+    wind.sample(48 + 1 / 60);
+    assert.ok(Math.abs(before - wind.swing(306, 218, 1)) < .1);
+});
+
 test('only M3 surface paintings have a breeze and native sheets cover the artboard', () => {
     const paintings = [battlefields.default, ...battlefields.regions.map((r) => r.painting)];
     assert.deepEqual(Object.keys(scenes).sort(), paintings.sort());

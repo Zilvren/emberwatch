@@ -25,6 +25,7 @@ export interface SuitPreview {
     nextBlock: number;
     copies: number;
     chipCost?: number;
+    lossCost?: number;
     weakDamage?: number;
 }
 
@@ -184,7 +185,9 @@ export interface SuitTurn {
     guardIncome: number;
     enemyAttacked: boolean;
     enemyLoss: number;
-    /** Total chips lost to settled wagers this turn. Playing 11 never spends it. */
+    /** A natural or extra roll won a ticket this turn. Older saves omit the flag. */
+    wonWager?: boolean;
+    /** Actual loss this turn, independent of the unspent battle-wide bonus. */
     loss: number;
 }
 
@@ -198,6 +201,10 @@ export interface SuitBattleState {
     /** A wager power is active. The balance remains visible even at zero. */
     gamble: boolean;
     pot: number;
+    /** Losses not yet used by 守本 or reset by a manual 败局反扑. Never spendable as cash. */
+    pendingLoss: number;
+    /** New losses modulo each 止损保险 threshold, in deployment order. Spending never changes this. */
+    insuranceProgress?: number[];
     /** Pending effects are transferred once when the first stake is confirmed. */
     preparedWager?: WagerEffects;
     ticket?: WagerTicket;
@@ -260,6 +267,7 @@ export function newSuitBattleState(random?: Random): SuitBattleState {
         onSuitPlays: 0,
         gamble: false,
         pot: 0,
+        pendingLoss: 0,
         wagerSerial: 0,
         rng: {
             roll: seed(129721),
@@ -512,6 +520,8 @@ export function validateSuitState(value: unknown, hand: readonly {id:string;kind
     if (t.lastColor === undefined ? !!t.colors.length : t.colors.indexOf(t.lastColor) < 0)
         return false;
     if (![t.locked, t.freeSkill, t.enemyAttacked].every(flag)) return false;
+    if (!optionalCount(state.pendingLoss)) return false; // Absent in pre-carryover saves.
+    if (t.wonWager !== undefined && !flag(t.wonWager)) return false;
     if (
         ![
             state.rounds,
@@ -565,6 +575,11 @@ export function validateSuitState(value: unknown, hand: readonly {id:string;kind
         !state.powers.every((k) => text(k) && suitCard(k)?.type === 'power')
     )
         return false;
+    if (state.insuranceProgress !== undefined) {
+        const policies = state.powers.map(k => suitCard(k)!).filter(d => d.code === '27');
+        if (!Array.isArray(state.insuranceProgress) || state.insuranceProgress.length > policies.length ||
+            !state.insuranceProgress.every((n, i) => count(n) && n < policies[i].lossStep)) return false;
+    }
     if (
         !Array.isArray(state.history) ||
         !state.history.every((h) => validSnapshot(h,lookup) && h.type === 'attack' && h.onSuit)

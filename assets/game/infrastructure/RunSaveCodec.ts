@@ -45,15 +45,33 @@ function hash(text: string, initial = 2166136261): string {
 }
 
 type PriorRoster = ReturnType<typeof priorCatalog>;
-const commonSuitRules = {
-    starter: SUIT_STARTER,
-    cards: SUIT_CARDS.map(({ id }) => {
-        const { name, text, rank, profession, ruleFontSize, ...rules } = suitCard(id)!;
-        return rules;
-    }),
-};
+const printedSuitRules = SUIT_CARDS.map(({ id }) => {
+    const { name, text, rank, profession, ruleFontSize, ...rules } = suitCard(id)!;
+    return rules;
+});
 // Names, descriptions and action labels may be edited without invalidating the trip.
-function suitIdentity(previous?: PriorRoster) {
+type PriorPrints = 'before-exchange' | 'before-hot-streak' | 'before-shield-cap' | 'before-profit-chips' | 'before-loss-pairs' | 'before-loss-guard';
+function suitIdentity(previous?: PriorRoster, edition?: PriorPrints) {
+    // Project the exact fields present in each earlier v6 catalog. All other stats
+    // still participate, including any authored overrides on existing cards.
+    const cards = !edition ? printedSuitRules : printedSuitRules
+        .filter(c => !(edition === 'before-exchange' && c.code === '73') &&
+            !((edition === 'before-exchange' || edition === 'before-hot-streak') && c.code === '74'))
+        .map(({ lossStep, lossLimit, ...old }) => {
+            // Previous 守本 printed a deferred 3/4-chip award. Pending awards live on the turn.
+            const beforeGuard = old.code === '20' ? { ...old, chips: old.upgraded ? 4 : 3 } : old;
+            if (edition === 'before-loss-guard') return beforeGuard;
+            const { lostChipsPerDamage, ...c } = beforeGuard;
+            if (edition === 'before-loss-pairs') return c;
+            // Project earlier definitions only for validation. Never replay the grant on load.
+            const card = c.code === '53' ? { ...c, cost: c.upgraded ? 2 : 3, chips: 0 }
+                : c.code === '23' && edition !== 'before-profit-chips' ? { ...c, cashLimit: 0 } : c;
+            if (edition === 'before-profit-chips' || edition === 'before-shield-cap') return card;
+            const { singleWinEnergy, dualWinEnergy, ...beforeStreak } = card;
+            if (edition === 'before-hot-streak') return beforeStreak;
+            const { cashLimit, chipsPerDraw, ...beforeExchange } = beforeStreak;
+            return beforeExchange;
+        });
     const combat = previous
         ? {
               monsters: Object.keys(previous.enemies).map((id) => {
@@ -65,7 +83,7 @@ function suitIdentity(previous?: PriorRoster) {
           }
         : { encounters: ENCOUNTER_RULES };
     return parseInt(
-        hash(JSON.stringify({ ...commonSuitRules, ...combat, journey: SUIT_BALANCE })),
+        hash(JSON.stringify({ starter: SUIT_STARTER, cards, ...combat, journey: SUIT_BALANCE })),
         16
     );
 }
@@ -106,9 +124,10 @@ export class RunSaveCodec {
     constructor(
         private readonly content: GameContent,
         useReleasedStyles = false,
-        previous?: PriorRoster
+        previous?: PriorRoster,
+        edition?: PriorPrints
     ) {
-        const suitRules = previous ? suitIdentity(previous) : currentSuitIdentity;
+        const suitRules = previous || edition ? suitIdentity(previous, edition) : currentSuitIdentity;
         // Cache only the immutable catalog fragments. Supplies and fist participation depend on this save.
         const { version, labyrinth, cards } = sourceContent(content).catalog;
         const rendered = cards.map(
@@ -404,6 +423,18 @@ export class RunSaveCodec {
             fingerprints.firstTestGameplay !== undefined && body.gameplayHash !== undefined)
             compatible = body.rulesHash === fingerprints.firstTestRules &&
                 body.gameplayHash === fingerprints.firstTestGameplay;
+        // A trip can keep its old, complete offer pool without rerolling pending choices.
+        const matchesPriorPrints = (previous?: PriorRoster) => {
+            if (state.scenarioId !== FOUR_SUIT_SCENARIO.id || state.scenarioVersion !== SUIT_VERSION ||
+                state.profession === 'warrior' || !Array.isArray(state.discoveryPool)) return false;
+            const references = (code: string) => state.discoveryPool!.indexOf('suit_' + code) >= 0 ||
+                state.cards.some(c => suitCard(c.kind)?.code === code);
+            const check = (edition: PriorPrints) =>
+                matches(new RunSaveCodec(this.content, false, previous, edition).fingerprints(state));
+            return check('before-loss-guard') || check('before-loss-pairs') || check('before-profit-chips') || check('before-shield-cap') ||
+                (!references('74') && (check('before-hot-streak') || (!references('73') && check('before-exchange'))));
+        };
+        if (!compatible) compatible = matchesPriorPrints();
         // Only previously shipped encounter definitions are eligible. Recompute
         // the complete card, supply and profession identity for each one.
         if (
@@ -415,7 +446,8 @@ export class RunSaveCodec {
             state.phase !== 'failure'
         ) {
             compatible = [PREVIOUS_CATALOG, priorCatalog(true)].some((previous) =>
-                matches(new RunSaveCodec(this.content, false, previous).fingerprints(state))
+                matches(new RunSaveCodec(this.content, false, previous).fingerprints(state)) ||
+                matchesPriorPrints(previous)
             );
         }
         // Only the last dual-profession release may bring in a pre-redesign warrior run.

@@ -1,4 +1,5 @@
 import { upgradeEncounters } from './encounter-data.mjs';
+import { upgradeChipCards } from './auto-links.mjs';
 import { refreshPatterns } from './monster-patterns.js';
 import { isProfession, canChooseCardSuit } from '/shared/professions.js';
 import {
@@ -518,6 +519,8 @@ async function load(recover = false) {
         navigate(pageFromLocation(), selectedId ?? '', false);
         if (local?.changes) {
             const savedTables=Object.fromEntries(Object.entries(local.changes).map(([k,v])=>[k,v.catalog]));
+            upgradeChipCards(savedTables, work.data);
+            upgradeChipCards(local.base, work.data);
             const legacySupply = Array.isArray(savedTables.rewards?.grades?.supply?.common);
             if (legacySupply) {
                 sessionStorage.setItem('the-end:workshop:group-rates', JSON.stringify(local));
@@ -587,17 +590,20 @@ async function save() {
         void checkProject(render, status);
     }
 }
-async function play() {
+async function play(mode = 'journey') {
     if (!ui.ready || ui.saving || ui.issues.length) return;
     $('#play').disabled = true;
     try {
         const result = await request('/api/studio/run', 'POST', {
             changes: changes(),
             seed: ui.seed,
+            mode,
         });
+        $('#game-dialog').dataset.mode = mode;
         $('#play-seed').value = ui.seed;
         $('#play-label').textContent =
-            '营地选角' + ' · ' + (work.dirty.length ? '未保存草稿' : '已保存配置') + ' · 不写存档';
+            (mode === 'map' ? work.data.terrace.title : '营地选角') +
+            ' · ' + (work.dirty.length ? '未保存草稿' : '已保存配置') + ' · 不写存档';
         $('#game-frame').src = result.url;
         if (!$('#game-dialog').open) $('#game-dialog').showModal();
     } catch (error) {
@@ -892,7 +898,7 @@ async function click(e) {
     if (el.id === 'reload-game') {
         if (!$('#play-seed').reportValidity()) return;
         ui.seed = Number($('#play-seed').value);
-        return play();
+        return play($('#game-dialog').dataset.mode);
     }
     if (ui.saving) return;
     if (act === 'reload') {
@@ -969,6 +975,7 @@ async function click(e) {
     }
     if (act === 'undo' || act === 'redo') return historyStep(act);
     if (act === 'play') return play();
+    if (act === 'play-terrain') return play('map');
     if (act === 'play-map') {
         ui.seed = ui.mapSeed;
         return play();

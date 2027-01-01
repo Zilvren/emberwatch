@@ -1,6 +1,6 @@
 # The end 素材生产与原生接入规格
 
-2026-12-30 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
+2027-01-01 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
 
 ## 资源目录与评审输出
 
@@ -20,7 +20,8 @@
 | --- | --- | --- |
 | 营地与入口 | [营地 Prefab](../../assets/prefabs/screens/GateCampScreen.prefab)、[日间](../../assets/ashen-labyrinth/interface/camp-arches-day.png)与[夜间](../../assets/ashen-labyrinth/interface/camp-arches-night.png)图 | [展示数据](../../assets/config/presentation/camp-presentation.json)记录默认光照、画幅安全区、物件和字标坐标。GateCampLayout 与 CampFraming 共同适配画幅，campLight=night 可核对夜景。窄窗仍用原方图与竖图 |
 | 职业画册与出发准备 | [画册 Prefab](../../assets/prefabs/screens/CampClassScreen.prefab) 与 [入场弹层](../../assets/prefabs/ui/EntryTierPopup.prefab) | `camp-presentation.json` 的 `magician.figure` 和 `background` 指向 `assets/ashen-labyrinth/interface/` 下的 `魔术师-藏筹.png`（1024 × 1536，透明）和 `散局后的牌室.png`（1774 × 887）。保留完整画布，`trimType = none`。`CampClassSelection.ts` 从原立绘 (266, 20) 截取 492 × 492 头像，以 y = 1496 对齐前脚和阴影，按画幅裁切背景。`EntrySelection.ts` 向 `DepartureFolio.ts` 传递预选职业，复用原生按钮，魔术师局部压暗桌面。换引用时执行 `node tools/author-gate-camp.cjs camp-class`，常规构建不执行该工具 |
-| 地表光照与白模 | [受光设置](../../assets/config/presentation/shoulder-lighting.json)、[受光材质](../../assets/resources/art/shoulder/surface-light.effect) | [ShoulderLighting](../../assets/game/presentation/actors/ShoulderLighting.ts) 负责白模受光和接触投影。三处地表战场均沿用原画光影，墙纹和火盆材质仅用于 EF3 对照 |
+| 地表光照与白模 | [受光设置](../../assets/config/presentation/shoulder-lighting.json)、[白模材质](../../assets/resources/art/shoulder/surface-light.effect) | [ShoulderLighting](../../assets/game/presentation/actors/ShoulderLighting.ts) 负责战士和敌人的白模受光及接触投影。地表战场沿用场景原画光影，墙纹和火盆材质仅用于 EF3 对照 |
+| 魔术师战斗受光 | [人物原图](../../assets/resources/art/shoulder/hero.png)、[人物材质](../../assets/resources/art/shoulder/portrait-light.effect) | `ShoulderBattle.ts` 从实际背景帧取得战场名，`WhiteboxActor.ts` 只为彩色人物调用 `ShoulderLighting.applyPortrait`。一张 1024 × 1536 透明图，按 `shoulder-lighting.magician.scenes` 选光。每个舞台复用一个人物材质，`frameRect` 限定纹理采样，`cutRect` 定位未裁原稿。保留 Alpha，使用未旋转的帧。全零、地下、未匹配场景、旋转帧或人物材质缺失时显示原色。新增地表战场时同步补齐预设 |
 | 站位与触点 | [站位数据](../../assets/config/presentation/shoulder-composition.json)、[窗口适配](../../assets/game/presentation/ui/BattleWindowLayout.ts) | [ShoulderComposition](../../assets/game/presentation/actors/ShoulderComposition.ts) 计算身体、意图、血条、目标框，[TideBattleLayout](../../assets/game/presentation/ui/TideBattleLayout.ts) 使用锚点。贴图缩小时独立核对选敌范围 |
 | 战斗 UI | [04A 切片表](../../assets/config/presentation/battle-hud.json)、[图集](../../assets/resources/art/battle-hud.png) | [BattleHudArt](../../assets/game/presentation/ui/BattleHudArt.ts) 按密度切片，[UIProgress](../../assets/game/presentation/ui/UIProgress.ts) 处理动态填充。底板、血量与数字分离 |
 | 物品、卡面和文字 | [主题](../../assets/config/presentation/theme.json)、[卡牌 Prefab](../../assets/prefabs/cards/HandCard.prefab) | [CardPresentation](../../assets/game/presentation/cards/CardPresentation.ts)、[物资牌](../../assets/game/presentation/cards/SupplyCardFace.ts)、[卡牌组件记录](ui/card-component.md) |
@@ -77,6 +78,8 @@
 
 **四花齐亮 01 柔亮。** `node tools/author-magician-readout.cjs --full-glow-only` 可单独生成 `art/four-suit-glow.png`。首行是合拢时的四个正面，后三行依次配合原色、微亮和 02 中亮的平面。刻印由 `studio.js` 原有暖白发光通道生成，骰身使用 `die-alloy.js` 的整骰光照。发光图层预留透明边，不能扩大控制的点击区。
 
+**《The end》魔术师亏损筹码 · 2027-01-01 · 已接入。** 矢量源为 `docs/designs/ui/magician-readout/status-badges.js` 的 `lossBadgeArt(2)`。使用 `node tools/author-magician-readout.cjs --loss-only` 仅写入 `assets/resources/art/magician-readout.png` 的 88 号格。图集 1728 × 1920，9 列，每格 192 × 192，从 0 编号，左上角像素坐标为 (1344, 1728)。沿用现有原生贴图和元数据。运行时切片见 `assets/game/presentation/ui/MagicianReadoutModel.ts`，工坊预览见 `tools/card-editor/resources.js`。普通构建不重新生成图集。
+
 **魔术师临时花色牌 · 2026-12-29。** B「翻卷纸片」的透明原画为 `art-source/ashen-labyrinth/interface/suit-choice-paper.png`。四个象限依次为黑桃、方片、梅花、红桃。用 `node tools/author-suit-picker.cjs` 单独生成 `assets/resources/art/suit-selection.png`。`docs/designs/ui/suit-picker/print-sprite.js` 按纸片实际轮廓对齐，`hand-ink.js` 保留绸纹底，`ink.js` 提供选牌控件。每种花色只存一幅插画，选中状态由抬牌、层级和筹码表现。图集保留完整尺寸，关闭自动裁边和二次打包。切片在 `battle-hud.json` 的 `magician.picker` 中登记，由 `MagicianArt.ts` 载入。卡框、牌纸、中央骰和字形复用手牌预制体。普通构建不生成美术资源。
 4. **插画**。按[制作表](card-illustration-plan.md)基础编号交付无框正方形 PNG。源文件在 `art-source/ashen-labyrinth/suit-paintings/<正式卡名>.png`，通过 `approved.json` 关联卡牌编号，候选稿留在评审目录。插画内不烘焙费用、帘布、骰面与牌面文字。基础牌与升级、花色变体复用同一帧。核对战斗、奖励、背包与营火。详见[验收记录](art-validation.md#cards)。
 
@@ -90,11 +93,13 @@
 
 ## 地图与战斗背景
 
-- [RouteMap](../../assets/game/presentation/map/RouteMap.ts) 分派地图。四面骰横屏探索与战斗中查看地图共用 M3 展示，旧版和竖屏保留原有画幅。ParchmentOnionMap 负责相机、动作与模式切换，ExtractionMapViewModel 提供位置与可用动作。
+- [RouteMap](../../assets/game/presentation/map/RouteMap.ts) 分派地图。2027-01-01 起，星辉高台探索与战斗只读地图在横屏、窄窗及竖屏均使用 M3，镜头按窗口比例取景。ParchmentOnionMap 负责相机、动作与模式切换，ExtractionMapViewModel 提供位置与可用动作。
 - [terrace.json](../../assets/config/presentation/terrace.json) 配置底图、图集、短划虚线、雾色与地标显示参数。TerraceLayout 计算分区，TerraceBoard 根据揭示状态绘制雾、连线和地标。地图与图例共用 TerraceArt 的图块和可达提示。保留 [M3](../../assets/resources/art/onion-map/terrace-m3.jpg) 的原始无路线底图，底图和交互跟随同一相机。
-- 星辉高台 B「手绘信物」的[绘制母版](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.png)与[切片坐标](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.json)按节点类型对应。修改源图、切片、图集顺序或覆盖比例后运行 `node tools/author-terrace-icons.cjs`，生成[游戏图集](../../assets/resources/art/onion-map/terrace-icons.png)。透明留边与显示尺寸分开管理，底部四块用于投影、火光、晶光与可达光晕。普通构建直接使用游戏图集。
+- 星辉高台 B「手绘信物」的[绘制母版](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.png)与[切片坐标](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.json)按节点类型对应。修改源图、切片、图集顺序或覆盖比例后运行 `node tools/author-terrace-icons.cjs`，生成[游戏图集](../../assets/resources/art/onion-map/terrace-icons.png)。透明留边与显示尺寸分开管理，24 格的最后四格用于投影、火光、晶光与可达光晕。A 版操作栏、图例和加减号另排在同一张 784 × 2008 图集下方。离线源见 `art-source/ashen-labyrinth/route-map/terrace-interface.js`，矩形统一读取 `TerraceLayout.ts` 的 `terraceControlCuts`。地图和战斗通过 `StoneRail.ts` 复用一份青石贴图，透明度分别读取各自的配置。普通构建直接使用游戏图集。
 - [M3 无损母图](../../art-source/ashen-labyrinth/route-map/terrace-m3-4k.png)由九幅重叠区域补画后拼合，以原图校准整体明暗和色调。[默认资源](../../assets/resources/art/onion-map/terrace-m3-4k.jpg)为 3840 × 2160、JPEG 质量 94、4:4:4，关闭裁切和合图，启用线性多级纹理过滤。[TerraceArt](../../assets/game/presentation/map/TerraceArt.ts)按设备纹理上限选择资源，尺寸不足或加载失败时用原版 1344 × 756。替换时同步维护配置中的底图宽度和导入尺寸。
 - [地形材质](../../assets/resources/art/onion-map/terrace-detail.effect)按实际像素放大比调节 Catmull-Rom 插值与受限的亮度细节增强，仅作用于地图底图。构图、坐标、最大倍率不随源图分辨率变化。见[同位置实机对照](ui/terrace-4k/index.html)。
+- **2027-01-01 · 星辉高台环境动效已接入。** `TerraceBoard.ts` 在地形与探索迷雾之间挂接 `TerraceForest.ts`。`TerraceCanopy.ts` 提供 3840 × 2160 坐标、分带、切片与支点，工坊从同一模块生成静态预览。`BranchWind.ts` 与林间空地战斗共用风速和阵风参数。固定主干与投影，树冠绕树心旋转，侧枝独立挂接。地图重绘复用树林节点。`terrace-detail.effect` 仅处理原有地形采样、草地、水、岸雾与流萤。`terrace.json` 的 `forest` 控制图集与各层显隐，`ambience.trees` 控制摆幅。减少动态效果或速度为零时保留静态树木。
+- 原始合成画和透明分件保留在 `art-source/ashen-labyrinth/route-map/`。`node tools/pack-terrace-forest.cjs` 单独生成 3840 × 2160 地形、1344 × 756 回退图与 1792 × 1920 原生林木图集。`星辉高台-林区.json` 记录五块林下地形的位置。每块按原画坐标连续绘制，沿岩台、坡肩及岸边合入底画。打包时先检查尺寸和宽高比，再用林下月光图校正大范围明暗。旧版裁切草纹和镜像拼接已移除，避免移植其他坡面的暗沟。重新打包后检查地形交界、树脚、湖岸和石阶。地图与工坊共用这两张地形输出，回归入口为 `node tools/qa/terrace-motion.cjs`。
 - [ExpeditionArt](../../assets/game/presentation/ExpeditionArt.ts) 预载九张地表图和地下石廊。[ShoulderBattle](../../assets/game/presentation/actors/ShoulderBattle.ts) 与 [RewardScreenPresenter](../../assets/game/presentation/cards/RewardScreenPresenter.ts) 共用 [IllustrationCatalog](../../assets/game/presentation/IllustrationCatalog.ts) 的取景结果。新增战场以场景名命名，原图位于 `assets/resources/art/shoulder/`，1672 × 941 PNG、原宽高比、关闭裁切与合图。历史建筑试配从 [EF3 留档](ui/battle-slate-fusion/room-EF3.png) 读取。
 - [terrace.json](../../assets/config/presentation/terrace.json) 的 `battlefields.regions` 按顺序匹配，优先区分台顶与环台、石滩与草岸、峡口与断崖。地图 `radii` 将已存节点坐标转换为底图左上角起算的百分比。未命中时选林间空地，非地表层选石廊。第一层普通战斗、精英和首领奖励用战场名，三个旧资源键查 `battlefields.titles`，非战斗地点和地下仍用原房间标题。
 - 地表动效按 [battle-breeze.json](../../assets/config/presentation/battle-breeze.json) 的场景键与静态取景对应。六张新增背景直接复用原画帧，草穗、松梢、蕨叶与花枝使用 `assets/resources/art/battle-breeze/` 的独立植物图集。`sheets` 以图集路径索引切片，依次为左上角、宽高和局部支点。`branches` 记录场景内挂点、带方向的宽度、初始角、相位、响应强度与可选透明度 `opacity`。调整湖岸切片时单独运行 `node tools/pack-lake-sprigs.cjs`，源图和轮廓位于 `art-source/ashen-labyrinth/lake-sprigs/`，普通构建直接使用已打包资源。

@@ -96,6 +96,8 @@
 | 战斗 | `suit-enemies.json` 管理名称、行动、奖励、物资、场数、单独出场与编组。`suit-traits.json` 管理能力名称、描述、参数和首领阶段轮数。`SuitEnemies.ts` 校验字段与编组，双怪顺序决定出手顺序 |
 | 世界 | `camp.json`、`chapter.json`、`extraction.json`、`rewards.json`、`limits.json` 提供共用地形、营地、奖励及上限。初始生命、初始物资、紧急档体力、营火治疗和罕见牌概率直接编辑职业实际来源 |
 | 场景与资源 | `terrace.json`、`battle-breeze.json`、`battle-hud.json`、`shoulder-composition.json`、`shoulder-lighting.json`、`actor-atlases.json` 和 `media-directories.json` 由全部配置页按路径组织。`texts.json`、`motion.json`、`theme.json`、`artwork.json` 与 `sound.json` 另有专用页面 |
+| 高台底画动效 · 2027-01-01 已接入 | 「资源 → 星辉高台」和「全部配置」使用 `terrace.forest` 的林木图集及远景、中景、近景树林开关。地图、战场分区和资源预览共用 `TerraceCanopy.ts` 的静态组合。`terrace.ambience` 的速度为 0–2 倍，草甸风痕、树冠摇曳、湖面波光、湖岸薄雾和草间流萤为 0–1。树冠摇曳为零保留静态树林，关闭林带后才能看到下面的地形。横屏试放读取未保存草稿，不写玩家存档。旧草稿缺少树林、动效或树冠摆幅时沿用当前对应值。 |
+| 魔术师受光 · 2026-12-31 已接入 | 「资源 → 战场」选择地表场景与魔术师，可编辑 `shoulder-lighting.magician.scenes` 对应场景的 16 个值。天光、反光、主光和轮廓光各四项，负光向从左照入，地面反光允许负色值。专用控件和「全部配置」共用 `portrait-light-fields.mjs` 的名称和范围，材质路径只读。构图预览保留原色，运行游戏读取当前草稿。战士与地下隐藏控件。旧草稿缺失受光组时沿用当前项目的整组值 |
 
 `inspector.js` 遍历可见表的原始字段，按布尔、文字、数字、颜色、已知枚举等生成控件。分组和分页避免一次渲染整套风动与图集数据。新增字段自动进入路径检索。卡牌机制、怪物行为、稳定标识、图集生产及原生节点仍由对应代码与原生资源保证，修改说明不会产生新机制。
 
@@ -109,7 +111,7 @@
 
 怪物页的「能力名称」和「能力描述」分别编辑 `suit-traits.traits.<id>.ability` 与 `rule`。名称单独显示，描述用同一条记录里的数值占位符。怪物搜索可查能力名，全部配置可检索这三个字段。工坊预览与游戏的悬停说明共用数据。相关入口为 `tools/card-editor/current-world.js`、`inspector.js`、`assets/game/core/content/SuitEnemies.ts` 和 `assets/game/presentation/ui/EnemyIntent.ts`。
 
-- `terrace.js` 复用 `ExtractionMap.ts` 的种子与地形生成，调用 `createExtractionProgress`、`buildParchmentMapView` 和 `mistPixels`。横屏图标来自 `terrace.json` 的 24 格图集，开局迷雾与全部揭示使用不同的进度副本。分区叠层仅供编辑定位。竖屏地图仍使用对应的原生素材。
+- `terrace.js` 复用 `ExtractionMap.ts` 的种子与地形生成，调用 `createExtractionProgress`、`buildParchmentMapView` 和 `mistPixels`。横屏及窄窗共用 `terrace.json` 的 24 格图集和附加操作栏裁区。开局迷雾与全部揭示使用不同的进度副本。分区叠层仅供编辑定位。2027-01-01 起，「资源 → 星辉高台 → 地图界面」可调 A 版青石横栏透明度、探索雾层及未揭示节点的不透明度、可前往图标倍率和小屏地标倍率。`terrace.interface` 与「全部配置」共用字段定义、校验、草稿和保存回读。改动不改变战斗顶栏。
 - `resources.js` 和 `IllustrationCatalog.ts` 按同一位置判定战斗与奖励背景，地表 9 幅、地下 1 幅。`ShoulderComposition.ts` 根据视口和角色裁区生成主角与对手站位。工坊显示静态构图，原生着色器与背景动态在实际游戏中核对。
 - `RuleText.ts` 使用 `suit-expedition.json` 的主角生命、初始物资、紧急体力和恢复量，使用 `suit-enemies.json` 的前期场数。主角与遭遇、奖励与文案、怪物与提示音共用同一份实际配置。移除旧怪物的无效入场关联，不对新怪物擅自启用音效。
 - 资源页的编号插画格位、怪物形象、地标格位和战场分配采取交换操作。旧卡和自定义卡的外观仍通过原表引用。`currentPath` 将已退役或被当前版本覆盖的配置从编辑入口、检索与联动结果中排除。原有校验数据随文件保留。

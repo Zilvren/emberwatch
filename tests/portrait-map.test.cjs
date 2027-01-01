@@ -41,6 +41,23 @@ test('classic landscape keeps the 1440×900 parchment and right legend at 16:9, 
     assert.equal(buildParchmentMapView(g, '', 390, 844).portrait, undefined);
 });
 
+test('a narrow side pane keeps the same M3 artwork, fog paths, room IDs and read-only semantics', () => {
+    const g=game(), base=buildParchmentMapView(g,'',1440,900);
+    for(const [w,h] of [[896,1202],[901,900],[900,901],[900,900],[390,844],[844,390]]){
+        for(const readOnly of [false,true]){
+            const m=buildParchmentMapView(g,'',w,h,readOnly);
+            assert.ok(m.zones && m.zones.length===g.extractionMap.map.sectors.length);
+            assert.deepEqual(m.edges.map(e=>e.id),base.edges.map(e=>e.id));
+            assert.deepEqual(m.nodes.map(n=>n.id),base.nodes.map(n=>n.id));
+            assert.equal(m.currentNodeId,base.currentNodeId);
+            assert.ok(m.worldHalfWidth / m.worldHalfHeight > 1.5);
+            assert.ok(m.overviewZoom * m.worldHalfWidth * 2 <= m.scrollWidth + .01);
+            assert.ok(m.overviewZoom * m.worldHalfHeight * 2 <= m.scrollHeight + .01);
+            assert.ok(m.nodes.some(n=>n.reachable) !== readOnly);
+        }
+    }
+});
+
 test('portrait preserves the generated board and camera geometry across CSS and Cocos viewport units', () => {
     const g = game(),
         p = g.extractionMap;

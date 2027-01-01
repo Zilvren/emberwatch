@@ -5,6 +5,7 @@ import type { Battle, CombatCard } from '../RulesTypes';
 import type { BattleEnemy, EnemyView } from '../state/EnemyState';
 import type { ReadonlyValue } from '../state/GameState';
 import type {
+    EffectMode,
     SuitBattleState,
     SuitOption,
     SuitEntity,
@@ -228,8 +229,16 @@ export function suitIncomingDamage(state: SuitDefense, enemy: EnemyView): number
     return suitIncomingStrikes(state, enemy).reduce((sum, hit) => sum + hit.damage * hit.hits, 0);
 }
 
+/** Spend complete groups only. 11 also clears an odd remainder on play. */
+export function lossBenefit(amount: number, card: SuitCard) {
+    const step = card.code === '11' ? card.lostChipsPerDamage : card.lossStep;
+    const available = card.code === '20' ? Math.min(amount, card.lossLimit) : amount;
+    const bonus = Math.floor(available / step);
+    return { bonus, spent: bonus * step };
+}
+
 /** Locked hand and history counts; chips and the actual lamps are read live for each resolution. */
-export function amounts(b: Battle, shot: SuitSnapshot) {
+export function amounts(b: Battle, shot: SuitSnapshot, mode: EffectMode = 'active') {
     const s = activeEffects(b)!,
         d = suitCard(shot.kind)!,
         on = shot.onSuit;
@@ -239,10 +248,11 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
         draw = shot.type === 'power' ? 0 : d.draw;
     let nextBlock = 0,
         cash = 0,
+        spentLoss = 0,
         follow = 0;
     switch (d.code) {
         case '03':
-            cash = s.pot;
+            cash = Math.min(s.pot, d.cashLimit);
             damage += cash * d.boost;
             break;
         case 'B3':
@@ -269,7 +279,13 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
             if (s.lit.length >= 3) damage = d.boost;
             break;
         case '11':
-            damage += s.turn.loss;
+        case '20':
+            if (mode === 'active') {
+                const { bonus, spent } = lossBenefit(s.pendingLoss, d);
+                spentLoss = spent;
+                if (d.code === '11') damage += bonus;
+                else block += bonus;
+            }
             break;
         case '12':
             damage += d.boost * shot.turnOnSuitPlays;
@@ -288,7 +304,7 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
             if (shot.different) block += d.boost;
             break;
         case '23':
-            cash = s.pot;
+            cash = Math.min(s.pot, d.cashLimit);
             block += cash * d.boost;
             break;
         case '24':
@@ -326,9 +342,15 @@ export function amounts(b: Battle, shot: SuitSnapshot) {
         case '51':
             draw = Math.max(0, s.lit.length - 1) * d.draw;
             break;
+        case '73': {
+            const extra = Math.floor(Math.min(s.pot, d.cashLimit) / d.chipsPerDraw);
+            cash = extra * d.chipsPerDraw;
+            draw += extra;
+            break;
+        }
     }
     if (!follow) follow = damage;
-    return { damage, hits, block, draw, nextBlock, cash, follow };
+    return { damage, hits, block, draw, nextBlock, cash, follow, spentLoss };
 }
 
 export function actionType(d: Pick<SuitCard,'type'>): SuitPlayType {
@@ -426,6 +448,7 @@ export function suitPreview(
         target: def.target && !all,
         text,
         ...(values.cash ? { chipCost: values.cash } : {}),
+        ...(values.spentLoss ? { lossCost: values.spentLoss } : {}),
         ...(def.code === '61' ? { weakDamage: nextDamage * Math.max(0, hits - 1) } : {}),
     };
 }

@@ -46,7 +46,7 @@ async function editor(t, partial = false) {
         const r = await api('workshop');
         assert.equal(r.status, 200);
         const snapshot = await r.json();
-        assert.equal(snapshot['four-suit-cards'].catalog.length,76);
+        assert.equal(snapshot['four-suit-cards'].catalog.length,78);
         return Object.fromEntries(Object.keys(files).map(key=>[key,snapshot[key]]));
     };
     return { ...temp, api, snapshot };

@@ -13,6 +13,7 @@ const modules = {
     'entry-tiers': 'EntryTiers',
     'terrace-model': '../../presentation/map/ExtractionMapViewModel',
     'terrace-layout': '../../presentation/map/TerraceLayout',
+    'terrace-canopy': '../../presentation/map/TerraceCanopy',
     'portrait-layout': '../../presentation/map/PortraitMapLayout',
     'illustration-catalog': '../../presentation/IllustrationCatalog',
     'battle-window': '../../presentation/ui/BattleWindowLayout',

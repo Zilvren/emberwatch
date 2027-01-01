@@ -42,15 +42,146 @@ function atFire() {
     return g;
 }
 
+test('old expeditions keep the original 72 or 73 rewards and new trips can save both new cards', () => {
+    const { RunSaveCodec, IncompatibleSave } = game('infrastructure/RunSaveCodec');
+    const g = start();
+    const codec = new RunSaveCodec(g.content);
+    for (const [edition, count] of [['before-exchange', 72], ['before-hot-streak', 73], ['before-hot-streak', 72]]) {
+        const previous = new RunSaveCodec(g.content, false, undefined, edition);
+        const old = g.exportState();
+        old.discoveryPool = old.discoveryPool.slice(0, count);
+        const resumed = codec.decode(previous.encode(old, '2026-12-30'));
+        assert.deepEqual(SurvivalGame.fromState(resumed).discoveryPool, old.discoveryPool);
+        assert.deepEqual(codec.decode(codec.encode(resumed, '2027-01-01')), resumed);
+        assert.throws(() => codec.decode(previous.encode(g.exportState(), '2026-12-30')), IncompatibleSave);
+        assert.throws(() => SurvivalGame.fromState({
+            ...old, discoveryPool: old.discoveryPool.filter(id => id !== 'suit_03')
+        }), /profession printed rewards/);
+    }
+    for (const kind of ['suit_73', 'suit_74']) {
+        assert.ok(g.discoveryPool.includes(kind));
+        assert.ok(!g.discoveryPool.includes(kind + '_plus'));
+        for (const id of [kind, kind + '_plus']) {
+            g.cards[0].kind = id;
+            assert.equal(reopen(g).cards[0].kind, id);
+        }
+    }
+});
+
+test('11 persists until claimed across saves, and loading after a claim cannot restore the bonus', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start(11);
+    const codec = new RunSaveCodec(g.content);
+    const restore = run => SurvivalGame.fromState(codec.decode(codec.encode(run.exportState(), '2027-01-01')));
+    const names = ['suit_46', 'suit_11_plus', 'suit_11'];
+    names.forEach((id, i) => g.cards[i].kind = id);
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle, cards = [...b.hand, ...b.draw];
+    const [roll, plus, normal] = names.map(id => cards.splice(cards.findIndex(c => c.kind === id), 1)[0]);
+    b.hand = [roll];
+    b.draw = [plus, normal, ...cards];
+    b.suit.pot = 5;
+    ok(g.wager());
+    ok(g.resolveCombatChoice('colors:♥'));
+    b.suit.rng.roll = 1;
+    ok(g.play(roll.id));
+    assert.equal(b.suit.pendingLoss, 5);
+    const legacy = g.exportState();
+    delete legacy.battle.suit.pendingLoss;
+    assert.equal(SurvivalGame.fromState(legacy).battle.suit.pendingLoss, 5);
+    for (const invalid of [-1, 1.5, '5', null]) {
+        const bad = g.exportState();
+        bad.battle.suit.pendingLoss = invalid;
+        assert.throws(() => SurvivalGame.fromState(bad));
+    }
+    const resumed = restore(g);
+    resumed.battle.suit.pot = 3;
+    ok(resumed.wager());
+    ok(resumed.resolveCombatChoice('colors:♥'));
+    resumed.battle.suit.rng.roll = 1;
+    ok(resumed.endTurn());
+    const next = restore(resumed);
+    assert.equal(next.battle.suit.pendingLoss, 8);
+    const hp = next.battle.hp;
+    ok(next.play(plus.id));
+    assert.equal(next.battle.hp, hp - 20);
+    const after = restore(next);
+    assert.equal(after.battle.suit.turn.loss, 3);
+    assert.equal(after.battle.suit.pendingLoss, 0);
+});
+
+test('27 carries newly lost chips across saves and pays at the next natural loss before 11', () => {
+    const g = start(18);
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const codec = new RunSaveCodec(g.content);
+    const restore = run => SurvivalGame.fromState(codec.decode(codec.encode(run.exportState(), '2027-01-01')));
+    const kinds = ['suit_27_plus', 'suit_20', 'suit_11_plus', 'suit_46'];
+    kinds.forEach((id, i) => g.cards[i].kind = id);
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle, cards = [...b.hand, ...b.draw];
+    const [policy, guard, counter, early] = kinds.map(k => cards.splice(cards.findIndex(c => c.kind === k), 1)[0]);
+    b.hand = [policy, guard, early];
+    b.draw = [counter, ...cards];
+    b.suit.pendingLoss = 1;
+    b.suit.pot = 6;
+    ok(g.play(policy.id));
+    ok(g.wager());
+    ok(g.resolveCombatChoice('colors:♥'));
+    b.suit.rng.roll = 1;
+    ok(g.play(early.id));
+    assert.equal(b.block, 6 + 2);
+    assert.equal(b.suit.pendingLoss, 7);
+    ok(g.play(guard.id));
+    assert.equal(b.block, 6 + 2 + 5 + 3);
+    assert.equal(b.suit.pendingLoss, 1);
+    const next = restore(g);
+    assert.deepEqual(next.battle.suit.insuranceProgress, [2]);
+    next.battle.suit.pot = 3;
+    ok(next.wager());
+    ok(next.resolveCombatChoice('colors:♥'));
+    next.battle.suit.rng.roll = 1;
+    ok(next.endTurn());
+    const restored = restore(next);
+    assert.equal(restored.battle.suit.pendingLoss, 4);
+    assert.equal(restored.battle.block, 2);
+    assert.deepEqual(restored.battle.suit.insuranceProgress, [1]);
+    ok(restored.play(counter.id));
+    assert.equal(restored.battle.block, 2);
+    assert.equal(restored.battle.suit.pendingLoss, 0);
+    assert.deepEqual(restore(restored).battle.suit.insuranceProgress, [1]);
+});
+
+test('a pre-cap save keeps its chips and uses the new shield limit only on play', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start();
+    g.cards[0].kind = 'suit_23_plus';
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle;
+    const cards = [...b.hand, ...b.draw];
+    const shield = cards.find(c => c.kind === 'suit_23_plus');
+    b.hand = [shield];
+    b.draw = cards.filter(c => c !== shield);
+    b.suit.pot = 12;
+    const previous = new RunSaveCodec(g.content, false, undefined, 'before-shield-cap');
+    const saved = previous.encode(g.exportState(), '2027-01-01');
+    const codec = new RunSaveCodec(g.content);
+    const resumed = SurvivalGame.fromState(codec.decode(saved));
+    assert.equal(resumed.battle.suit.pot, 12);
+    ok(resumed.play(shield.id));
+    assert.equal(resumed.battle.block, 19);
+    assert.equal(resumed.battle.suit.pot, 6);
+    assert.equal(codec.decode(codec.encode(resumed.exportState(), '2027-01-01')).battle.suit.pot, 6);
+});
+
 test('the four-suit expedition has ten neutral starters, two profession starters and 39 suited rewards', () => {
     const g = start();
     assert.equal(g.maxHealth, 64);
     assert.equal(g.cards.length, 12);
-    assert.equal(g.discoveryPool.length, 72);
+    assert.equal(g.discoveryPool.length, 74);
     assert.equal(new Set(g.cards.map((c) => c.id)).size, 12);
     assert.deepEqual(g.discoveryPool, SUIT_POOL);
     assert.equal(g.cards.filter((c) => suitCard(c.kind).suit === null).length, 10);
-    const distribution = [[2, 4, 3], [2, 5, 1], [3, 6, 3], [3, 4, 3], [14, 13, 6]];
+    const distribution = [[2, 4, 3], [2, 5, 1], [3, 6, 3], [3, 4, 3], [14, 15, 6]];
     for (const [index, suit] of ['♠', '♦', '♣', '♥', null].entries()) {
         const picks = SUIT_POOL.map(suitCard).filter((d) => d.suit === suit);
         assert.equal(g.cards.filter((c) => suitCard(c.kind).suit === suit).length, suit === null ? 10 : suit === '♠' || suit === '♣' ? 1 : 0);
@@ -453,7 +584,37 @@ test('a failed deletion does not block the new slot or leave other retired backu
     assert.deepEqual(next.game.exportState(), fresh.game.exportState());
 });
 
-test('unfunded wager effects survive reload, a cancelled picker and the first stake without changing the die',()=>{
+test('a profit hit prepared in an older save does not grant six more chips when loading or settling', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start(47);
+    g.cards[0].kind = 'suit_53_plus';
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle;
+    const pile = [...b.hand, ...b.draw];
+    const card = pile.find(c => c.kind === 'suit_53_plus');
+    b.hand = [card];
+    b.draw = pile.filter(c => c !== card);
+    b.suit.pot = 4;
+    ok(g.wager());
+    ok(g.resolveCombatChoice('colors:♠'));
+    ok(g.play(card.id));
+    // Before the update the skill cost two and left no new balance behind.
+    b.stamina = 1;
+    b.suit.turn.paid = 2;
+    b.suit.pot = 0;
+    b.suit.rng.roll = 1;
+    const old = new RunSaveCodec(g.content, false, undefined, 'before-profit-chips');
+    const current = new RunSaveCodec(g.content);
+    const resumed = SurvivalGame.fromState(current.decode(old.encode(g.exportState(), '2027-01-01')));
+    assert.equal(resumed.battle.stamina, 1);
+    assert.equal(resumed.battle.suit.pot, 0);
+    const hp = resumed.battle.hp;
+    ok(resumed.endTurn());
+    assert.equal(resumed.battle.suit.pot, 16);
+    assert.equal(resumed.battle.hp, hp - 12);
+});
+
+test('53 grants chips once across reload, a cancelled picker and the first stake without changing the die',()=>{
     const g=start(47);
     const ids=['suit_10','suit_39','suit_60_plus','suit_53_plus','suit_59_plus'];
     ids.forEach((id,i)=>g.cards[i].kind=id);
@@ -476,8 +637,9 @@ test('unfunded wager effects survive reload, a cancelled picker and the first st
     wrongSource.battle.suit.preparedWager.profitHits=['suit_60'];
     assert.throws(()=>SurvivalGame.fromState(wrongSource));
     const next=reopen(g);
+    assert.equal(next.battle.suit.pot,6);
     play(next,ids[4]);
-    assert.equal(next.battle.suit.pot,2);
+    assert.equal(next.battle.suit.pot,8);
     ok(next.wager());
     const offering=reopen(next);
     ok(offering.resolveCombatChoice('cancel'));
@@ -488,11 +650,48 @@ test('unfunded wager effects survive reload, a cancelled picker and the first st
     assert.equal(active.pot,0);
     assert.equal(active.preparedWager,undefined);
     assert.equal(active.ticket.returnBonusPercent,75);
+    assert.equal(active.ticket.entries[0].amount,8);
     assert.deepEqual(active.ticket.profitHits,['suit_53_plus']);
     assert.equal(active.ticket.rescues,1);
     assert.equal(active.ticket.riders.length,1);
     assert.equal(active.face,b.suit.face);
     assert.deepEqual(active.lit,b.suit.lit);
+});
+
+test('74 remembers a first win through a real save, then resets before the next natural draw', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start(47);
+    const codec = new RunSaveCodec(g.content);
+    const restore = run => SurvivalGame.fromState(codec.decode(codec.encode(run.exportState(), '2027-01-01')));
+    const names = ['suit_74_plus', 'suit_46', 'suit_46'];
+    names.forEach((kind, i) => g.cards[i].kind = kind);
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle, pile = [...b.hand, ...b.draw];
+    b.hand = pile.filter(c => names.includes(c.kind));
+    b.draw = pile.filter(c => !names.includes(c.kind));
+    const play = (run, kind) => ok(run.play(run.battle.hand.find(c => c.kind === kind).id));
+    const stake = run => {
+        ok(run.wager());
+        ok(run.resolveCombatChoice('colors:♠'));
+        run.battle.suit.rng.roll = 1;
+    };
+    play(g, 'suit_74_plus');
+    assert.equal(b.suit.pot, 4);
+    stake(g);
+    play(g, 'suit_46');
+    assert.equal(b.stamina, 3);
+    const resumed = restore(g);
+    assert.equal(resumed.battle.suit.turn.wonWager, true);
+    assert.equal(resumed.battle.suit.pot, 16);
+    stake(resumed);
+    play(resumed, 'suit_46');
+    assert.equal(resumed.battle.stamina, 2);
+    assert.equal(resumed.battle.suit.pot, 64);
+    stake(resumed);
+    const next = restore(resumed);
+    ok(next.endTurn());
+    assert.equal(next.battle.stamina, 5);
+    assert.equal(next.battle.suit.pot, 256);
 });
 
 test('a saved manual bet and a natural-round 39 rescue resume without duplicate payment or refund',()=>{

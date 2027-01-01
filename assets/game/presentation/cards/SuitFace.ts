@@ -220,7 +220,8 @@ export function suitTerms(
     if (card?.code === '53') add('净赚', say('netProfit'));
     if (card?.returnBonusPercent) add('返还加成', say('returnBonus'));
     if (/补掷/.test(text)) add('补掷', say('rescue'));
-    if (/筹码/.test(text) && !/兑现|押注/.test(text) && !card?.returnBonusPercent && card?.code !== '53')
+    if (card?.code === '11' || /亏损筹码/.test(text)) add('亏损筹码', say('lostChips'));
+    else if (/筹码/.test(text) && !/兑现|押注/.test(text) && !card?.returnBonusPercent)
         add('筹码', say('chips'));
     if (/格挡/.test(text)) add('格挡', say('block'));
     if (mark.temporary) add('临时牌', say('temporary'));

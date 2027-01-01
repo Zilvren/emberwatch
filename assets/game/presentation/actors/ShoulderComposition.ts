@@ -15,6 +15,7 @@ export const sculptTiles = atlas.tiles as unknown as Readonly<Record<string, Scu
 
 export type ShoulderWindow = ReturnType<typeof battleWindowLayout>;
 export interface SculptPose {
+    painted?: boolean;
     x: number;
     ground: number;
     width: number;
@@ -50,9 +51,8 @@ export function battleRelicBarLayout(frame: ShoulderWindow): RelicBarLayout {
     };
 }
 
-/** C uses the lower-left corner as the fixed point, including the actual card
- * in the hero's hand. Extend the cloak below the window to keep its aspect. */
-export function shoulderHero(frame: ShoulderWindow, actorId?: string) {
+/** Keep the original stage and vitals anchors independent of the magician's artwork. */
+function heroAnchor(frame: ShoulderWindow, actorId?: string) {
     const { width, height, stacked, portrait, meterScale } = frame;
     const head = height * 0.17;
     const w = stacked
@@ -81,6 +81,22 @@ export function shoulderHero(frame: ShoulderWindow, actorId?: string) {
     };
 }
 
+/** Fit the magician's full-color back view beside the fixed die and energy orb. */
+export function shoulderHero(frame: ShoulderWindow, actorId?: string): SculptPose {
+    const anchor = heroAnchor(frame, actorId);
+    if (actorId) return anchor;
+    const width = frame.stacked ? 366 + 24 * frame.portrait : 414;
+    const left = frame.energyX + (frame.stacked ? -26 : 40);
+    return {
+        ...anchor,
+        painted: true,
+        x: left + width / 2,
+        ground: -frame.height / 2 - (frame.stacked ? 9 : 15),
+        width,
+        height: width * 1.5,
+    };
+}
+
 /** Place each opponent, its shadow, target, intent and HP from the same pose.
  * Slots stay put after a defeat. Bars and targets clear a fully revealed card. */
 export function shoulderOpponent(
@@ -105,7 +121,7 @@ export function shoulderOpponent(
         // In portrait, stagger the opposing pair across the open floor above
         // the raised hand. The last line of HP must also clear the controls.
         const controls = frame.actionY + 76 * frame.controlScale + 88 * meterScale;
-        const hero = shoulderHero(frame);
+        const hero = heroAnchor(frame);
         const heldCard = hero.ground + .82 * hero.height + 80 * meterScale;
         ground = Math.max(-height * .006, controls, heldCard);
         if (rear) ground += height * (.04 + .026 * portrait);

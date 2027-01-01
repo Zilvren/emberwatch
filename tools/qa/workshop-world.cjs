@@ -225,6 +225,9 @@ async function main() {
         await checkBudget(7,3);
         await go('artwork');
         await tab('artworkTab', 'rooms');
+        await tab('profession', 'magician');
+        const lights = read('shoulder-lighting').magician;
+        const channels = page.locator('[data-bind^="shoulder-lighting.magician.scenes."]');
         const fields = read('terrace').battlefields;
         const order = [fields.default, ...fields.regions.map((r) => r.painting), 'depths'];
         for (const name of order) {
@@ -234,7 +237,33 @@ async function main() {
                 await page.locator('.scene-backdrop').getAttribute('src')
             );
             assert.ok(url.endsWith('/' + name), url);
+            const values = await channels.evaluateAll(nodes => nodes.map(node => [node.dataset.bind, Number(node.value)]));
+            assert.equal(values.length, name === 'depths' ? 0 : 16);
+            for (const [path, value] of values) {
+                const [, , , room, group, index] = path.split('.');
+                assert.equal(room, name);
+                assert.equal(value, lights.scenes[name][group][index]);
+            }
         }
+        await click('[data-kind="field"][data-key="' + chosen + '"]');
+        await tab('profession', 'warrior');
+        assert.equal(await channels.count(), 0);
+        await tab('profession', 'magician');
+        const lightKey = 'shoulder-lighting.magician.scenes.' + chosen + '.reflected.0';
+        const reflection = lights.scenes[chosen].reflected[0] === -0.023 ? -0.021 : -0.023;
+        const lightInput = '[data-bind="' + lightKey + '"]';
+        await page.fill(lightInput, String(reflection));
+        await page.locator(lightInput).blur();
+        await shot('magician-light');
+        await click('[data-target="shoulder-lighting.magician.scenes.' + chosen + '.openSky.0"]');
+        await page.fill('.inspect-tools input', '地面反光红');
+        await page.waitForSelector('#config-fields ' + lightInput);
+        assert.equal(await channels.count(), order.length - 1);
+        assert.equal(Number(await page.inputValue(lightInput)), reflection);
+        await page.fill('.inspect-tools input', '魔术师受光材质');
+        await page.waitForSelector('[data-bind="shoulder-lighting.magician.effect"]:disabled');
+        await go('artwork');
+        await tab('artworkTab', 'rooms');
         await click('[data-kind="field"][data-key="' + chosen + '"]');
         const other = chosen === order[0] ? order[1] : order[0];
         await select('@regionPainting', other);
@@ -245,6 +274,55 @@ async function main() {
             await page.locator('[data-node="' + pickedId + '"]').getAttribute('data-painting'),
             other
         );
+        await go('artwork');
+        await tab('artworkTab', 'map');
+        const ambience = read('terrace').ambience;
+        const forest = read('terrace').forest;
+        for (const k of ['near','middle','far']) {
+            const field = page.locator('[data-bind="terrace.forest.' + k + '"]');
+            assert.equal(await field.isChecked(),forest[k]);
+            await field.click();
+            forest[k] = !forest[k];
+            assert.equal(await page.locator('.field-inset [data-forest="' + k + '"]').count(),Number(forest[k]));
+        }
+        // Keep one visible for the map preview.
+        if (!forest.far) {
+            await page.locator('[data-bind="terrace.forest.far"]').click();
+            forest.far = true;
+        }
+        await page.waitForSelector('.field-inset [data-forest="far"][href^="blob:"]');
+        const mapUI = read('terrace').interface;
+        for (const [key, value] of Object.entries(mapUI)) {
+            const field = page.locator('[data-bind="terrace.interface.' + key + '"]');
+            assert.equal(Number(await field.inputValue()), value);
+        }
+        mapUI.transparency = mapUI.transparency === 52 ? 40 : 52;
+        const plate = page.locator('[data-bind="terrace.interface.transparency"]');
+        await plate.fill(String(mapUI.transparency));
+        await plate.blur();
+        const weather = page.locator('[data-bind^="terrace.ambience."]');
+        assert.equal(await weather.count(), Object.keys(ambience).length);
+        for (const [key, value] of Object.entries(ambience)) {
+            const field = page.locator('[data-bind="terrace.ambience.' + key + '"]');
+            assert.equal(Number(await field.inputValue()), value);
+            ambience[key] = value === 0.49 ? 0.63 : 0.49;
+            await field.fill(String(ambience[key]));
+            await field.blur();
+        }
+        await shot('terrain-motion');
+        await go('config');
+        await click('[data-action=inspect-table][data-key=terrace]');
+        await page.fill('.inspect-tools input', '地图青石横栏透明度');
+        assert.equal(Number(await page.inputValue('#config-fields [data-bind="terrace.interface.transparency"]')), mapUI.transparency);
+        await page.fill('.inspect-tools input', '近景树林');
+        const near = page.locator('#config-fields [data-bind="terrace.forest.near"]');
+        assert.equal(await near.isChecked(),forest.near);
+        for (const [key, label] of [['water', '湖面波光'], ['trees', '树冠摇曳']]) {
+            await page.fill('.inspect-tools input', label);
+            await page.waitForSelector('#config-fields [data-bind="terrace.ambience.' + key + '"]');
+            assert.equal(await weather.count(), 1);
+            assert.equal(Number(await weather.first().inputValue()), ambience[key]);
+        }
         await go('artwork');
         await tab('artworkTab', 'map');
         assert.equal(
@@ -326,7 +404,8 @@ async function main() {
         const rowGap = read('battle-hud').vitals.statusRowGap === 36 ? 38 : 36;
         await page.fill('[data-bind="battle-hud.magician.buttonOffset"]', String(dieOffset));
         await page.fill('[data-bind="battle-hud.vitals.statusRowGap"]', String(rowGap));
-        assert.equal(await page.locator('.suit-mark').count(), 10);
+        assert.equal(await page.locator('.suit-mark').count(), 11);
+        assert.ok(await page.getByText('红色裂筹显示尚未使用的亏损筹码', { exact: false }).isVisible());
         assert.equal(await page.locator('.full-suit-glow').count(), 5);
         assert.equal(await page.locator('.suit-picker-sample .picker-print').count(), 4);
         assert.equal(await page.locator('.suit-picker-sample .picker-token').count(), 1);
@@ -358,6 +437,14 @@ async function main() {
         await click('[data-bind="@arrival.s01"]');
         await shot('arrivals');
         await save();
+        assert.deepEqual(read('terrace').ambience, ambience);
+        assert.deepEqual(read('terrace').forest, forest);
+        assert.deepEqual(read('terrace').interface, mapUI);
+        check('地图青石横栏与节点显示设置可编辑、检索和保存回读');
+        check('星辉高台的底画动效支持编辑、检索和保存回读');
+        lights.scenes[chosen].reflected[0] = reflection;
+        assert.deepEqual(read('shoulder-lighting').magician, lights);
+        check('每处地表场景的魔术师受光支持编辑、检索和保存，切换战士或地下隐藏控件');
         assert.equal(read('camp-presentation').lighting, 'night');
         assert.equal(read('battle-hud').vitals.statusGap, gap);
         assert.deepEqual(read('battle-hud').navigation, navigationSizes);

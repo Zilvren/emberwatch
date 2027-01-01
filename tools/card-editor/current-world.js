@@ -248,7 +248,7 @@ export function journeyPage() {
         <div class="stack"><div class="sheet">${loadout(warrior)}${warrior ? warriorRecipes() : ''}</div>
         ${warrior ? '' : `<div class="sheet">${sect('主动押注',
             grid(...['wagerSingleOdds', 'wagerDualOdds'].map(k => num(names[k], e + k, 1, 10000))) +
-            note('点击筹码押上全部余额，不消耗体力。已有赌单时直接跟押。「高额赌局」提高返还。「孤注一掷」按下次开奖的净赚筹码数对全体造成伤害，不扣筹码。')
+            note('点击筹码押上全部余额，不消耗体力。已有赌单时点击筹码跟押。「高额赌局」提高返还。「孤注一掷」先给可用筹码，不自动跟押。下次开奖若押中，按净赚筹码数伤害全体，返还照常到账。')
         )}</div>`}
         <div class="sheet">${sect(
             '探索与战斗 · 职业共用',

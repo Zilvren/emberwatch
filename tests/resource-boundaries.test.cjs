@@ -77,7 +77,9 @@ test('dynamic audit catches a missing startup dependency even when its meta is a
         divider.resource + '.png', 'art/battle-hud.png', 'art/onion-map/fog-wisp.png',
         read('assets/config/presentation/battle-hud.json').navigation.stoneRail + '.png',
         read('assets/config/presentation/terrace.json').relicSheet.resource + '.png',
-        'art/shoulder/surface-light.effect', 'art/onion-map/terrace-detail.effect',
+        read('assets/config/presentation/terrace.json').forest.atlas + '.png',
+        'art/shoulder/surface-light.effect', 'art/shoulder/portrait-light.effect',
+        'art/onion-map/terrace-detail.effect',
         'audio/campfire.wav', 'audio/labyrinth-battle.ogg', 'data/cards.json', 'data/enemies.json',
         ...[actors.player, ...Object.values(actors.tiles).map(t => t[0])].map(n => actors.directory + '/' + n + '.png'),
     ].map(name => 'assets/resources/' + name));

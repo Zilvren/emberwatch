@@ -20,6 +20,19 @@ test('the workshop checks card identity, all four distributions and progression 
     const copy = structuredClone(data);
     copy['four-suit-cards'][0].cost = -1;
     assert.ok(validateSuitData(copy).length > 0);
+    const invalidReprisal = structuredClone(data);
+    invalidReprisal['four-suit-cards'].find(row => row.code === '11').lostChipsPerDamage = [2, 0];
+    assert.ok(validateSuitData(invalidReprisal).some(reason => reason.includes('每点增伤')));
+    for (const [code, key, value] of [['20', 'lossLimit', 15], ['20', 'lossStep', 0], ['27', 'lossStep', [4, 0]]]) {
+        const invalid = structuredClone(data);
+        invalid['four-suit-cards'].find(row => row.code === code)[key] = value;
+        assert.ok(validateSuitData(invalid).some(reason => reason.includes('亏损筹码')));
+    }
+    for (const [code, key, value] of [['03', 'cashLimit', 0], ['23', 'cashLimit', [6, 0]], ['73', 'chipsPerDraw', [2, 0]], ['73', 'cashLimit', 1]]) {
+        const invalid = structuredClone(data);
+        invalid['four-suit-cards'].find(row => row.code === code)[key] = value;
+        assert.ok(validateSuitData(invalid).some(reason => reason.includes(code) && reason.includes('兑现上限')));
+    }
     data['suit-expedition'].rareOffer = [0.5, 0.2];
     assert.ok(validateSuitData(data).includes('rareOffer'));
 });

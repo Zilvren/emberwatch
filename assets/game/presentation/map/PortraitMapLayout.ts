@@ -1,7 +1,10 @@
 /** Portrait uses its own stage units. The board still uses the authored world distances. */
 export function portraitMapLayout(width: number, height: number, reading: boolean, exit: boolean) {
     if (!(width > 0 && height > width)) return undefined;
-    const fitScale = Math.min(width / 480, height / 660);
+    // A desktop side pane can also be taller than wide. Grow its logical
+    // camera smoothly instead of inflating a phone-sized toolbar to fill it.
+    const wide = Math.min(1, Math.max(0, (width / height - 0.57) / 0.18));
+    const fitScale = Math.min(width / 480, height / (660 + 420 * wide));
     const designWidth = width / fitScale;
     const designHeight = height / fitScale;
     const bottom = -designHeight / 2;

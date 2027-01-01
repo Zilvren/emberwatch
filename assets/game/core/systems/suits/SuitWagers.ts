@@ -40,6 +40,22 @@ function outcomeOf(r: SuitRuntime, ticket: WagerTicket, face: Suit): WagerResult
     return 'loss';
 }
 
+/** Only new losses advance insurance. Each policy keeps its own remainder from deployment. */
+function recordLoss(r: SuitRuntime, amount: number): void {
+    const s = r.s;
+    s.turn.loss += amount;
+    s.pendingLoss += amount;
+    let index = 0;
+    for (const kind of s.powers) {
+        const d = suitCard(kind)!;
+        if (d.code !== '27') continue;
+        const progress = s.insuranceProgress ??= [];
+        const total = (progress[index] ?? 0) + amount;
+        progress[index++] = total % d.lossStep;
+        r.block(Math.floor(total / d.lossStep) * d.block, kind);
+    }
+}
+
 export function rollAndSettle(r: SuitRuntime, natural: boolean): void {
     const face = r.formalRoll(natural);
     const s = r.s, ticket = s.ticket;
@@ -47,7 +63,7 @@ export function rollAndSettle(r: SuitRuntime, natural: boolean): void {
     const outcome = outcomeOf(r, ticket, face);
     const q = wagerQuote(ticket);
     delete s.ticket;
-    // An insurance refund is not a hit. Only the attack promised on the next win carries over.
+    // A rescue refund is not a hit. Only the attack promised on the next win carries over.
     if (outcome !== 'win' && ticket.riders.length)
         s.preparedWager = { riders: ticket.riders, rescues: 0 };
     const returned =
@@ -68,6 +84,15 @@ export function rollAndSettle(r: SuitRuntime, natural: boolean): void {
         net,
     };
     if (outcome === 'win') {
+        // Track the turn's first win even if the power is played only after that win.
+        if (!s.turn.wonWager) {
+            s.turn.wonWager = true;
+            for (const kind of s.powers) {
+                const d = suitCard(kind)!;
+                if (d.code === '74')
+                    r.energy(ticket.colors.length === 1 ? d.singleWinEnergy : d.dualWinEnergy);
+            }
+        }
         for (const rider of ticket.riders)
             for (const slot of r.living) r.damage(slot, rider.damage, rider.kind, 'power');
         if (net > 0 && ticket.profitHits) {
@@ -80,10 +105,6 @@ export function rollAndSettle(r: SuitRuntime, natural: boolean): void {
                 if (d.code === '14') r.chase(d.damage, kind);
             }
     } else if (outcome === 'loss') {
-        s.turn.loss += q.principal;
-        for (const kind of s.powers) {
-            const d = suitCard(kind)!;
-            if (d.code === '27') r.block(q.principal * d.block, kind);
-        }
+        recordLoss(r, q.principal);
     }
 }

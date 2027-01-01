@@ -87,10 +87,11 @@ test('the native divider uses the engraved question mark, four suits and their i
     assert.equal(ink(212, 72), 0, 'no central diamond under the relic');
 });
 
-test('76 painted scenes cover every printed variant, and never leak onto other decks', async () => {
+test('painted scenes cover every printed variant, and never leak onto other decks', async () => {
+    const atlas = require('../assets/config/catalogs/card-atlases.json').paintings;
     const { prepareSuitArt, suitIllustration, pending, deliver } = fixture();
     const loading = [prepareSuitArt(), prepareSuitArt()];
-    assert.equal(pending.length, 9);
+    assert.equal(pending.length, atlas.sheets.length);
     assert.equal(suitIllustration('suit_01'), null);
     pending.splice(0).reverse().forEach(deliver);
     await Promise.all(loading);
@@ -109,17 +110,17 @@ test('76 painted scenes cover every printed variant, and never leak onto other d
         tileKeys.add([art.texture, x, y].join(':'));
     }
     assert.deepEqual([...byCode.keys()].sort(), table.map((x) => x.code).sort());
-    assert.equal(tileKeys.size, 76);
-    assert.equal(suitIllustration('suit_73'), null);
+    assert.equal(tileKeys.size, table.length);
+    assert.equal(suitIllustration('suit_75'), null);
     assert.equal(suitIllustration('supply'), null);
     await prepareSuitArt();
     assert.equal(pending.length, 0);
 
     const sheets = new Set([...byCode.values()].map((art) => art.texture));
-    assert.equal(sheets.size, 9);
+    assert.equal(sheets.size, atlas.sheets.length);
     for (const path of sheets) {
         const { width, height, data } = PNG.sync.read(readFileSync(path));
-        const rows = path.endsWith('foundation.png') ? 2 : 3;
+        const rows = atlas.sheets.find(sheet => path.endsWith(sheet.name + '.png')).grid;
         assert.equal(width, height);
         const frames = [...byCode.values()].filter((art) => art.texture === path);
         assert.equal(frames.length, rows * rows);

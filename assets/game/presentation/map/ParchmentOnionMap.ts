@@ -387,6 +387,7 @@ export class ParchmentOnionMap extends Component {
     update(dt: number): void {
         if (!this.node.activeInHierarchy || !this.mapCanvas) return;
         if (this.artDirty && this.model) this.paintArt(this.model);
+        if (this.model?.zones) this.terrainFilter.update(dt);
         const dz = this.targetZoom - this.zoom;
         const dpx = this.targetPanX - this.panX;
         const dpy = this.targetPanY - this.panY;
@@ -570,7 +571,7 @@ export class ParchmentOnionMap extends Component {
 
         const extSeed = game.extractionMap?.map.seed ?? -1;
         const extStage = game.extractionMap?.stage ?? -1;
-        const switched = !!previous?.portrait !== !!model.portrait || !!previous?.zones !== !!model.zones;
+        const switched = !!previous?.zones !== !!model.zones;
         const resized = (model.portrait || model.zones) && previous && (previous.scrollWidth !== model.scrollWidth ||
             previous.scrollHeight !== model.scrollHeight);
         if (extSeed !== this.lastMapSeed || extStage !== this.lastMapStage || switched) {
@@ -616,9 +617,20 @@ export class ParchmentOnionMap extends Component {
         this.artDirty = false;
         this.paintCount++;
         this.terrain!.active = !!model.zones;
+        this.terrainFilter.forest.detach();
         this.clearChildren(this.terrain!);
         if (model.zones) {
-            this.bgSprite!.node.active=false;
+            const backdrop = this.bgSprite!;
+            backdrop.node.active = model.overviewZoom * model.worldHalfHeight * 2 < model.scrollHeight - .1;
+            if (backdrop.node.active) {
+                // Continue the same landscape behind the fitted overview. This
+                // layer is dimmed and inert. Only the camera has routes and hits.
+                backdrop.spriteFrame = terraceFrame('painting');
+                backdrop.color = hex('#162337');
+                backdrop.node.setPosition(0, 0);
+                const h = model.designHeight + 2;
+                backdrop.node.getComponent(UITransform)!.setContentSize(h * 16 / 9, h);
+            }
             if(this.portraitPaper)this.portraitPaper.root.active=false;
             this.fallbackScrollGfx!.clear();
             this.pathsGfx!.clear();

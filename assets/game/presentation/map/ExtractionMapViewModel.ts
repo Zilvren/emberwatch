@@ -235,12 +235,13 @@ export function buildParchmentMapView(
     const portrait = viewportHeight > viewportWidth && isSuitScenario(game.scenario)
         ? portraitMapLayout(viewportWidth, viewportHeight, readonly, canExtract || canChallengeBoss)
         : undefined;
-    const terrace = !portrait && isSuitScenario(game.scenario)
-        ? terraceLayout(viewportWidth, viewportHeight) : undefined;
+    // Orientation changes the camera and safe controls, never the player's map.
+    const terrace = isSuitScenario(game.scenario)
+        ? terraceLayout(viewportWidth, viewportHeight, portrait) : undefined;
     const centerX = portrait || terrace ? 0 : SCROLL_X;
-    const centerY = portrait?.scrollY ?? (terrace ? 0 : SCROLL_Y);
-    const scrollWidth = portrait?.scrollWidth ?? terrace?.width ?? SCROLL_W;
-    const scrollHeight = portrait?.scrollHeight ?? terrace?.height ?? SCROLL_H;
+    const centerY = terrace ? 0 : SCROLL_Y;
+    const scrollWidth = terrace?.width ?? SCROLL_W;
+    const scrollHeight = terrace?.height ?? SCROLL_H;
     const fitScale = portrait?.fitScale ?? terrace?.fitScale ??
         Math.min(Math.max(640,viewportWidth)/DESIGN_W, Math.max(480,viewportHeight)/DESIGN_H);
     const rx = terrace?.radiusX ?? RADIUS_X, ry = terrace?.radiusY ?? RADIUS_Y;
@@ -530,9 +531,7 @@ export function buildParchmentMapView(
         radiusY: ry,
         worldHalfWidth: terrace ? terrace.worldWidth/2 : WORLD_HALF_W,
         worldHalfHeight: terrace ? terrace.worldHeight/2 : WORLD_HALF_H,
-        overviewZoom: portrait
-            ? Math.floor(1000 * Math.min(scrollWidth / (WORLD_HALF_W * 2), scrollHeight / (WORLD_HALF_H * 2))) / 1000
-            : terrace?.overviewZoom ?? OVERVIEW_ZOOM,
+        overviewZoom: terrace?.overviewZoom ?? OVERVIEW_ZOOM,
         currentNodeId: ext.currentNodeId,
         currentNodeX: currentPos.x,
         currentNodeY: currentPos.y,

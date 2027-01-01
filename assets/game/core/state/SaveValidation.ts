@@ -1,4 +1,4 @@
-import type { CombatCard } from '../RulesTypes';
+import type { Battle, CombatCard } from '../RulesTypes';
 import { requireValue, integer, object, flag, text, list } from './SaveFields';
 import { validateTemporaryStats } from './WarriorState';
 import { validateSavedBattle } from './BattleSaveValidation';
@@ -41,6 +41,15 @@ function validateRelicCounts(counts: CampRelicStock | undefined, name: string): 
         requireValue(!!relic, `${name} kind`);
         integer(counts[relic!.id], 1, Number.MAX_SAFE_INTEGER, `${name} count`);
     }
+}
+
+// Earlier saves recorded only this turn's losses. Preserve that available bonus
+// on both the saved battle and the checkpoint used by cancel-play.
+function restorePendingLoss(battle: Battle): Battle {
+    const effects = battle.suit ?? battle.cardEffects;
+    if (!effects || effects.pendingLoss !== undefined) return battle;
+    const restored = { ...effects, pendingLoss: effects.turn.loss };
+    return battle.suit ? { ...battle, suit: restored } : { ...battle, cardEffects: restored };
 }
 
 /** Validate before touching a live model; never hydrate arbitrary object properties. */
@@ -235,8 +244,12 @@ export function validateGameState(
             const offered = new Set(s.discoveryPool);
             requireValue(s.discoveryPool.every(kind => owns(kind) &&
                 (!suitCard(kind) || SUIT_POOL.indexOf(kind) >= 0)), 'profession reward pool');
-            if (extractionMap || expeditionMap)
-                requireValue(SUIT_POOL.every(kind => !owns(kind) || offered.has(kind)), 'profession printed rewards');
+            // Old expeditions may end at 72 or 73. Reject holes in an otherwise newer pool.
+            if (extractionMap || expeditionMap) {
+                const oldPool = !offered.has('suit_74');
+                requireValue(SUIT_POOL.every(kind => !owns(kind) || offered.has(kind) ||
+                    (oldPool && (kind === 'suit_73' || kind === 'suit_74'))), 'profession printed rewards');
+            }
         }
         if (expeditionMap || extractionMap)
             requireValue(
@@ -562,7 +575,7 @@ export function validateGameState(
             : { synthesisMaterialBoostedRecipes: [...s.synthesisMaterialBoostedRecipes] }),
         battle: s.battle
             ? {
-                  ...s.battle,
+                  ...restorePendingLoss(s.battle),
                   stamina: s.battle.stamina ?? 0,
                   maxStamina: s.battle.maxStamina ?? 0,
                   ...(s.battle.enemySequence
@@ -578,7 +591,7 @@ export function validateGameState(
             : null,
         ...(before ? { pendingSuitPlay: {
             cardId: before.cardId, health: before.health, nextId: before.nextId,
-            randomState: before.randomState, battle: before.battle,
+            randomState: before.randomState, battle: restorePendingLoss(before.battle),
         }} : {}),
         rewards: s.rewards,
         settlement: s.settlement

@@ -5,7 +5,8 @@ import {
 } from '/shared/extraction-map.js';
 import { createExtractionProgress } from '/shared/map-state.js';
 import { buildParchmentMapView } from '/shared/terrace-model.js';
-import { mistPixels } from '/shared/terrace-layout.js';
+import { mistPixels, terraceGap, terraceGlyphSize } from '/shared/terrace-layout.js';
+import { treeRigs, forestBands, forestCuts, forestTints } from '/shared/terrace-canopy.js';
 import { SUIT_VERSION } from '/shared/suit-expedition-rules.js';
 import { expeditionPainting } from '/shared/illustration-catalog.js';
 import spec from '/shared/terrace.js';
@@ -41,6 +42,94 @@ export const glyphs = {
     moon: '月光',
 };
 export const assetUrl = (path) => '/studio-art/' + encodeURIComponent(path);
+
+// Render the same placement plan as the native map at rest. One composited
+// preview per band avoids thousands of nested SVG elements on every edit.
+let sheetPreview;
+function forestPreview(atlas) {
+    if (sheetPreview?.atlas === atlas) return sheetPreview;
+    const data = { atlas, images: {} };
+    if (sheetPreview) for (const url of Object.values(sheetPreview.images)) URL.revokeObjectURL(url);
+    sheetPreview = data;
+    const sheet = new Image();
+    sheet.onload = () => {
+        if (sheetPreview !== data) return;
+        const tiles = new Map();
+        const tinted = (tile, tint) => {
+            const key = tile + '-' + tint;
+            if (tiles.has(key)) return tiles.get(key);
+            const [x, y, width, height] = forestCuts[tile];
+            const c = document.createElement('canvas');
+            c.width = width; c.height = height;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(sheet,x,y,width,height,0,0,width,height);
+            const pixels = ctx.getImageData(0,0,width,height);
+            const [r,g,b] = forestTints[tint];
+            for (let i=0; i<pixels.data.length; i+=4) {
+                pixels.data[i] *= r/255;
+                pixels.data[i+1] *= g/255;
+                pixels.data[i+2] *= b/255;
+            }
+            ctx.putImageData(pixels,0,0);
+            tiles.set(key,c);
+            return c;
+        };
+        for (const band of forestBands) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1536;
+            canvas.height = 864;
+            const g = canvas.getContext('2d');
+            g.scale(canvas.width / 3840, canvas.height / 2160);
+            g.imageSmoothingQuality = 'high';
+            const transform = p => {
+                g.translate(p.x, -p.y);
+                g.rotate(-p.angle * Math.PI / 180);
+                if (p.mirror) g.scale(-1, 1);
+            };
+            const paint = (p,tint) => {
+                const [, , width, height, ox, oy] = forestCuts[p.tile];
+                g.save();
+                transform(p);
+                g.drawImage(tinted(p.tile,tint), -ox / width * p.w, -oy / height * p.h, p.w, p.h);
+                g.restore();
+            };
+            const group = treeRigs.filter(t => t.band === band);
+            for (const shadow of [true, false]) for (const tree of group) {
+                g.save();
+                g.translate(tree.x, tree.foot);
+                g.globalAlpha = tree.haze * (shadow ? 108 / 255 : 1);
+                if (shadow) paint(tree.shadow,0);
+                else {
+                    paint(tree.trunk,1);
+                    g.save();
+                    transform(tree.crown);
+                    for (const branch of tree.branches) paint(branch,tree.leaves);
+                    g.restore();
+                    paint(tree.crown,tree.leaves);
+                }
+                g.restore();
+            }
+            canvas.toBlob(blob => {
+                if (sheetPreview !== data || !blob) return;
+                const url = data.images[band] = URL.createObjectURL(blob);
+                for (const node of document.querySelectorAll('[data-forest="' + band + '"]'))
+                    node.setAttribute('href', url);
+            });
+        }
+    };
+    sheet.src = assetUrl(atlas);
+    return data;
+}
+
+export function terraceLandscape(data, low = false) {
+    const { images } = forestPreview(data.forest.atlas);
+    const ground = assetUrl(low ? data.fallbackBackground : data.background);
+    const size = 'width="100%" height="100%" preserveAspectRatio="none"';
+    return `<svg ${size} aria-label="${esc(data.title)}">
+        <image href="${ground}" ${size}/>${forestBands.filter(k => data.forest[k]).map(k =>
+            `<image data-forest="${k}" ${images[k] ? 'href="' + images[k] + '"' : ''} ${size}/>`).join('')}
+    </svg>`;
+}
 const terrain = () => work.data.terrace;
 export const battleTitle = (name) =>
     name === 'depths' ? '地下战场' : terrain().battlefields.titles[name] || name;
@@ -144,7 +233,7 @@ function fog(model) {
         work.data['media-directories'].icons + '/' + work.data.artwork.mapIcons.fogWisp
     );
     return (
-        `<image href="${canvas.toDataURL()}" width="100%" height="100%" preserveAspectRatio="none"/>` +
+        `<image href="${canvas.toDataURL()}" opacity="${terrain().interface.mistAlpha/255}" width="100%" height="100%" preserveAspectRatio="none"/>` +
         model.fogClouds
             .flatMap((f) => f.puffCenters)
             .map(
@@ -160,7 +249,7 @@ function trail(edge, m) {
         const x = (edge.x1 + edge.x2) / 2,
             y = (edge.y1 + edge.y2) / 2;
         return (
-            trail({ ...edge, x2: x, y2: y, state: 'revealed', toMargin: 21 }, m) +
+            trail({ ...edge, x2: x, y2: y, state: 'revealed', toMargin: 23 }, m) +
             trail(
                 {
                     ...edge,
@@ -168,7 +257,7 @@ function trail(edge, m) {
                     y1: y,
                     state: 'fog',
                     next: false,
-                    fromMargin: edge.next ? 29 : 21,
+                    fromMargin: 24,
                 },
                 m
             )
@@ -180,8 +269,8 @@ function trail(edge, m) {
         dy = edge.y2 - edge.y1,
         len = Math.hypot(dx, dy);
     if (!len || !style?.dash || style.dash + style.gap <= 0) return '';
-    const from = Math.max(edge.fromMargin, edge.next ? 32 : 0),
-        to = Math.max(edge.toMargin, edge.next ? 32 : 0);
+    const from = terraceGap(edge.fromMargin, edge.next),
+        to = terraceGap(edge.toMargin, edge.next);
     const fit = Math.max(0, Math.min(1, (len - style.dash) / (from + to)));
     const span = len - (from + to) * fit;
     const count = Math.max(1, Math.round((span + style.gap) / (style.dash + style.gap)));
@@ -189,7 +278,7 @@ function trail(edge, m) {
     const x = m.worldHalfWidth + edge.x1,
         y = m.worldHalfHeight - edge.y1;
     const path = `M${x + ((from * fit) / len) * dx} ${y - ((from * fit) / len) * dy}L${x + dx - ((to * fit) / len) * dx} ${y - dy + ((to * fit) / len) * dy}`;
-    return `<g stroke-dasharray="${dash} ${Number(style.gap)}"><path d="${path}" stroke="${esc(styles.shadow)}" stroke-width="${style.width + 2 * styles.shadowWidth}" opacity="${(style.alpha * 0.65) / 255}"/><path d="${path}" stroke="${esc(style.tint)}" stroke-width="${Number(style.width)}" opacity="${style.alpha / 255}"/></g>`;
+    return `<g stroke-dasharray="${dash} ${Number(style.gap)}"><path d="${path}" stroke="${esc(styles.shadow)}" stroke-width="${style.width + 2 * styles.shadowWidth}" opacity="${(style.alpha * 0.68) / 255}"/><path d="${path}" stroke="${esc(style.tint)}" stroke-width="${Number(style.width)}" opacity="${style.alpha / 255}"/></g>`;
 }
 const colors = [
     '#f4b875',
@@ -228,7 +317,7 @@ export function mapArt(m, mode, interactive = true) {
             `x="${x - w / 2}" y="${y - h / 2}" width="${Number(w)}" height="${Number(h)}" opacity="${alpha}" data-glyph="${esc(role)}"`
         );
     function marker(role, x, y, available) {
-        const extent = size[role],
+        const extent = terraceGlyphSize(role, available, false),
             side = ['hidden','start','relicChest'].includes(role) ? extent : extent / coverage;
         const shadow =
             role === 'hidden'
@@ -255,9 +344,9 @@ export function mapArt(m, mode, interactive = true) {
             (role === 'relicChest' ? glyph('moon',x,y,80,60) : '') +
             glow +
             (available
-                ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffe1a0" stroke-width="2.3"/><path d="M${x - 6},${y - r - 7}l6 9 6-9z" fill="#ffe4ab"/>`
+                ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#161c25" stroke-width="5"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffe3a3" stroke-width="2.1"/><path d="M${x - 8},${y - r - 7}l8 10 8-10z" fill="#f4bb62" stroke="#201b20"/>`
                 : '') +
-            glyph(role, x, y, side)
+            glyph(role, x, y, side, side, role === 'hidden' ? data.interface.hiddenAlpha/255 : 1)
         );
     }
     const points = m.nodes
@@ -294,7 +383,7 @@ export function mapArt(m, mode, interactive = true) {
         })
         .join('');
     return `<svg class="terrace-graph" viewBox="0 0 ${hw * 2} ${hh * 2}" aria-label="${esc(data.title)}地图" role="group">
-      <image href="${assetUrl(data.background)}" width="100%" height="100%" preserveAspectRatio="none"/>${fog(m)}
+      ${terraceLandscape(data)}${fog(m)}
       ${mode === 'regions' ? regionOverlay(ui.mapFocus) : ''}
       ${m.edges.map((e) => e.innerLink ? `<g data-inner-link="${esc(e.id)}">${trail(e, m)}</g>` : trail(e, m)).join('')}${points}${gates}</svg>`;
 }

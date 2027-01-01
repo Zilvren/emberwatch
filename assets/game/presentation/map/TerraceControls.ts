@@ -1,7 +1,7 @@
 import { Button, Graphics, Label, Node } from 'cc';
 import type { ParchmentMapViewModel as Model } from './ExtractionMapViewModel';
-import { hex, makeLabel, makeNode } from './MapGraphics';
-import { drawReachable, placeGlyph, type Landmark } from './TerraceArt';
+import { hex, makeLabel, makeNode, makeSprite } from './MapGraphics';
+import { compactTerrace, drawReachable, placeGlyph, terraceFrame, type Landmark } from './TerraceArt';
 import theme from '../../../config/presentation/terrace.json';
 import { RELIC_CHEST } from '../../core/content/ExpeditionRelics';
 import { phrases } from '../InterfaceText';
@@ -11,32 +11,27 @@ const say = phrases('TerraceControls');
 const ink = '#f5e8d0',
     gold = '#e5bf85';
 
-function panel(parent: Node, w: number, h: number) {
-    const g = parent.addComponent(Graphics);
-    g.fillColor = hex('#0e131f', 237);
-    g.roundRect(-w / 2, -h / 2, w, h, 6);
-    g.fill();
-    g.strokeColor = hex('#ac9063', 188);
-    g.lineWidth = 1.3;
-    g.roundRect(-w / 2, -h / 2, w, h, 6);
-    g.stroke();
-    return g;
+// Rasterize text at three times its displayed size even when the camera is zoomed out.
+function caption(parent: Node, name: string, text: string, font: number, color: string, w: number,
+    left = false) {
+    const l = makeLabel(parent, name, text, font * 3, color, w * 3, 126,
+        left ? Label.HorizontalAlign.LEFT : Label.HorizontalAlign.CENTER,
+        {outlineWidth:3.1, outlineColor:'#0c101b'});
+    l.lineHeight = Math.ceil(font * 3.6);
+    l.node.setScale(1/3,1/3,1);
+    return l;
 }
 
 function button(
-    parent: Node,
-    key: string,
-    text: 'overview' | 'locate' | 'legend' | '−' | '+' | '×',
-    x: number,
-    width: number,
-    run: () => void
+    parent: Node, key: string,
+    glyph: 'overview' | 'locate' | 'legend' | 'minus' | 'plus' | '×',
+    x: number, width: number, side: number, run: () => void
 ) {
-    const n = makeNode(parent, key, width, 60);
+    const n = makeNode(parent, key, width, 56);
     n.setPosition(x, 0);
     n.addComponent(Button).transition = Button.Transition.NONE;
-    if (text === '−' || text === '+' || text === '×')
-        makeLabel(n, 'Text', text, 29, ink, width - 6, 40);
-    else placeGlyph(n, text, 0, 0, 29, 'Icon');
+    if (glyph === '×') caption(n, 'Text', glyph, 29, ink, width - 6);
+    else makeSprite(n, 'Icon', terraceFrame(glyph), side, side);
     n.on(Node.EventType.MOUSE_ENTER, () => n.setScale(1.1, 1.1, 1));
     n.on(Node.EventType.MOUSE_LEAVE, () => n.setScale(1, 1, 1));
     n.on(Button.EventType.CLICK, run);
@@ -54,25 +49,27 @@ export function terraceControls(
         legend: () => void;
     }
 ) {
-    root.setPosition(0, -model.designHeight / 2 + 45);
-    const left = makeNode(root, 'Camera', 314, 48);
-    left.setPosition(-model.designWidth / 2 + 180, 0);
-    const g = panel(left, 314, 48);
-    g.fillColor = hex('#907956', 165);
-    for (const x of [-103, -33, 19, 88]) {
-        g.rect(x, -11, 1.3, 22);
-        g.fill();
-    }
-    button(left, 'ZoomOutBtn', '−', -130, 53, () => actions.step(-1));
-    const value = makeLabel(left, 'ZoomReadout', Math.round(zoom * 100) + '%', 19, ink, 66, 40);
-    value.node.setPosition(-68, 0);
-    button(left, 'ZoomInBtn', '+', -7, 50, () => actions.step(1));
-    button(left, 'ZoomOverviewBtn', 'overview', 53, 66, actions.overview);
-    button(left, 'ZoomLocateBtn', 'locate', 122, 68, actions.locate);
-    const right = makeNode(root, 'LegendToggle', 60, 48);
-    right.setPosition(model.designWidth / 2 - 53, 0);
-    panel(right, 60, 48);
-    button(right, 'ZoomLegendBtn', open ? '×' : 'legend', 0, 60, actions.legend);
+    const scale = model.portrait ? 1.1 : compactTerrace() ? 1.36 : .94;
+    const half = model.designWidth / (2 * scale);
+    root.setScale(scale, scale, 1);
+    root.setPosition(0, -model.designHeight / 2 + 39 * scale);
+    const left = makeNode(root, 'Camera', 280, 58);
+    left.setPosition(-half + 153, 0);
+    makeSprite(left, 'CameraPlate', terraceFrame('cameraPlate'), 284, 59);
+    const g = makeNode(left,'Divider').addComponent(Graphics);
+    g.fillColor = hex('#cab99a',115);
+    g.rect(25,-10,1,20);
+    g.fill();
+    button(left, 'ZoomOutBtn', 'minus', -115, 48, 26, () => actions.step(-1));
+    const value = caption(left, 'ZoomReadout', Math.round(zoom * 100) + '%', 19, ink, 65);
+    value.node.setPosition(-59, 0);
+    button(left, 'ZoomInBtn', 'plus', -4, 48, 26, () => actions.step(1));
+    button(left, 'ZoomOverviewBtn', 'overview', 55, 51, 39, actions.overview);
+    button(left, 'ZoomLocateBtn', 'locate', 111, 53, 48, actions.locate);
+    const right = makeNode(root, 'LegendToggle', 58, 58);
+    right.setPosition(half - 46, 0);
+    makeSprite(right, 'LegendPlate', terraceFrame('legendPlate'), 64, 59);
+    button(right, 'ZoomLegendBtn', open ? '×' : 'legend', 0, 58, 40, actions.legend);
     return value;
 }
 
@@ -92,12 +89,13 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
     );
     shade.fill();
     const panelRoot = makeNode(root, 'Key', w, h);
-    panelRoot.setPosition((model.designWidth - w) / 2 - 24, (h - model.designHeight) / 2 + 92);
-    const g = panel(panelRoot, w, h);
-    makeLabel(panelRoot, 'Title', theme.title + ' · 图例', 25, gold, 300, 46).node.setPosition(
-        0,
-        216
-    );
+    const scale = Math.min(1, (model.designWidth - 24) / 544, (model.designHeight - 176) / 514);
+    panelRoot.setScale(scale, scale, 1);
+    panelRoot.setPosition(model.portrait ? 0 : (model.designWidth - w) / 2 - 24,
+        model.portrait ? 0 : (h - model.designHeight) / 2 + 92);
+    makeSprite(panelRoot, 'LegendSheet', terraceFrame('legendSheet'), 544, 514);
+    const g = makeNode(panelRoot, 'LegendIndicator').addComponent(Graphics);
+    caption(panelRoot, 'Title', theme.title + ' · 图例', 24, gold, 397).node.setPosition(0,215);
     const glyphs: [Landmark | 'reachable', string][] = [
         ['hero', '当前位置'],
         ['reachable', '可前往'],
@@ -117,18 +115,9 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
         const x = i % 2 ? 43 : -213,
             y = 161 - Math.floor(i / 2) * 47;
         if (icon === 'reachable') {
-            drawReachable(g, x, y, 16);
-        } else placeGlyph(panelRoot, icon, x, y, icon === 'hidden' ? 58 : 39, 'Key-' + icon);
-        makeLabel(
-            panelRoot,
-            'Name-' + icon,
-            text,
-            21,
-            ink,
-            180,
-            36,
-            Label.HorizontalAlign.LEFT
-        ).node.setPosition(x + 125, y);
+            drawReachable(g, x, y, 15);
+        } else placeGlyph(panelRoot, icon, x, y, icon === 'hidden' ? 19 : 39, 'Key-' + icon);
+        caption(panelRoot, 'Name-' + icon, text, 19, ink, 182, true).node.setPosition(x + 125, y);
     });
     for (const high of [true, false]) {
         const x = high ? -213 : 43;
@@ -145,24 +134,8 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
             mist.circle(x, y, r);
             mist.fill();
         }
-        makeLabel(
-            panelRoot,
-            'Fog',
-            high ? theme.highValue : '普通区域',
-            21,
-            ink,
-            180,
-            36,
-            Label.HorizontalAlign.LEFT
-        ).node.setPosition(x + 125, -171);
+        caption(panelRoot, 'Fog', high ? theme.highValue : '普通区域', 19, ink, 182, true)
+            .node.setPosition(x + 125, -171);
     }
-    makeLabel(
-        panelRoot,
-        'Hint',
-        say('hint'),
-        18,
-        '#d4caba',
-        490,
-        38
-    ).node.setPosition(0, -218);
+    caption(panelRoot, 'Hint', say('hint'), 16, '#d4caba', 498).node.setPosition(0,-218);
 }

@@ -11,6 +11,7 @@ const asset = (file) => resolve(__dirname, '../assets', file);
 const load = createLoader();
 const { EXPEDITION_PAINTINGS } = load(asset('game/presentation/IllustrationCatalog.ts'));
 const { battleWindowLayout } = load(asset('game/presentation/ui/BattleWindowLayout.ts'));
+const { dieDock } = load(asset('game/presentation/ui/MagicianReadoutModel.ts'));
 const { battleStatusLayout, battleDeckReadout, stoneRelicLayout } = load(asset('game/presentation/ui/StatusBarLayout.ts'));
 const { battleRelicBarLayout, shoulderHero, shoulderOpponent, sculptTiles } = load(
     asset('game/presentation/actors/ShoulderComposition.ts')
@@ -35,7 +36,7 @@ test('all authored enemies have their own complete transparent silhouette and a 
         if (name === 'hero') {
             assert.equal(width / height, 2 / 3);
             assert.ok(data[3] < 10);
-            assert.ok(data[4 * (width * 410 + 420) + 3] > 210);
+            assert.ok(data[4 * (width * 550 + 480) + 3] > 210);
         }
         const sheet = tiles.filter((tile) => tile[0] === name);
         if (!sheet.length) continue;
@@ -130,19 +131,36 @@ test('the surface rail aligns relics and navigation and reserves the last button
     }
 });
 
-test('shoulder camera keeps the raised card and head at the C reference position', () => {
-    for (const [w, h] of windows) {
+const magician = PNG.sync.read(readFileSync(asset('resources/art/shoulder/hero.png')));
+test('magician portrait clears the original energy orb and closed die', () => {
+    for (const [w, h] of [...windows, [1280, 720], [844, 390], [1160, 900], [960, 1240]]) {
         const f = battleWindowLayout(w, h);
         const hero = shoulderHero(f);
-        const head = 0.5 - (hero.ground + hero.height) / f.height;
-        const tip = 0.5 + (hero.x + hero.width * 0.485) / f.width;
-        assert.ok(hero.x - hero.width / 2 < -f.width / 2 - 7);
+        const die = dieDock(f, 97);
+        const halfDie = die.closedSide * die.scale / 2;
+        const radius = 49 * f.energyScale;
+        const top = hero.ground + hero.height;
+        assert.ok(hero.painted);
         assert.ok(hero.ground < -f.height / 2 - 5);
-        assert.equal(hero.height / hero.width, 1.5);
-        assert.ok(tip < .4 + f.portrait * .26);
+        assert.equal(hero.height, hero.width * (magician.height / magician.width));
         if (!f.stacked) {
+            const head = .5 - top / f.height;
             assert.ok(head > 0.32 && head < 0.35, w + ' head position');
-            assert.ok(tip > 0.29 && tip < 0.34, w + ' held card');
+            assert.equal(f.energyX, -f.width / 2 + 78);
+            assert.equal(f.actionY, -f.height / 2 + 222);
+        }
+        for (let y = 0; y < magician.height; y += 2) {
+            const v = top - y / magician.height * hero.height;
+            const onDie = Math.abs(v - die.y) <= halfDie;
+            if (!onDie && Math.abs(v - f.actionY) > radius) continue;
+            for (let x = 0; x < magician.width; x += 2) {
+                if (magician.data[(y * magician.width + x) * 4 + 3] < 24) continue;
+                const u = hero.x + (x / magician.width - .5) * hero.width;
+                if (onDie && Math.abs(u - die.x) <= halfDie)
+                    assert.fail(w + 'x' + h + ' die overlap');
+                if ((u - f.energyX) ** 2 + (v - f.actionY) ** 2 < radius ** 2)
+                    assert.fail(w + 'x' + h + ' energy overlap');
+            }
         }
     }
 });
@@ -201,14 +219,13 @@ test('all single, elite, boss and paired targets clear the HUD and the aimed han
     }
 });
 
-test('portrait: the face and held card clear the controls and the nearest live enemy', () => {
-    const image = PNG.sync.read(readFileSync(asset('resources/art/shoulder/hero.png')));
+test('portrait: the mask and shoulders clear the controls and the nearest live enemy', () => {
+    const image = magician;
     for (const height of [900, 960, 1040, 1100, 1200, 1280, 1350, 1460, 1540, 1600, 1650,
         1700, 1780, 1850, 1950, 2078, 2240]) {
         const f = battleWindowLayout(960, height);
         const hero = shoulderHero(f);
         const top = hero.ground + hero.height;
-        const faceBottom = top - hero.height * .19;
         const meter = 31 * f.meterScale;
         const where = 'height ' + height;
         const relics = battleRelicBarLayout(f);
@@ -216,11 +233,11 @@ test('portrait: the face and held card clear the controls and the nearest live e
         assert.ok(relics.y - relics.slotSize / 2 > hero.vitalsY + meter, where + ' relic bar above HP');
         assert.ok(hero.vitalsY - meter > top, where + ' HP above hero head');
         assert.ok(hero.vitalsY + meter < height / 2 - 78, where + ' HP below top bar');
-        assert.ok(faceBottom > f.pileY + 66 * f.controlScale, where + ' face vs draw pile');
+        assert.ok(hero.x - hero.width / 2 > -f.pileX + 55 * f.controlScale, where + ' portrait vs draw pile');
         assert.ok(hero.vitalsY - meter > f.pileY + 66 * f.controlScale, where + ' HP vs draw pile');
         const front = shoulderOpponent(f, 's01', 0, true);
         // The space inside the actor rectangle but outside its alpha silhouette
-        // is usable. Sample the actual top 40%, including hair and fingertips.
+        // is usable. Sample the actual top 40%, including hair and shoulders.
         for (let y = 0; y < image.height * .40; y += 4) {
             for (let x = 0; x < image.width; x += 4) {
                 if (image.data[(y * image.width + x) * 4 + 3] < 128) continue;

@@ -23,6 +23,13 @@ export const SUIT_STATS = [
     'dye',
     'energy',
     'chips',
+    'cashLimit',
+    'chipsPerDraw',
+    'lostChipsPerDamage',
+    'lossStep',
+    'lossLimit',
+    'singleWinEnergy',
+    'dualWinEnergy',
     'returnBonusPercent',
     'reduction',
     'debt',
@@ -140,6 +147,16 @@ export function printSuitCard(entry: Entry, upgraded: boolean): SuitCard {
     const id = 'suit_' + code.toLowerCase() + (upgraded ? '_plus' : '');
     const values = {} as Values;
     for (const key of SUIT_STATS) values[key] = value(entry, key, upgraded);
+    if ((code === '03' || code === '23' || code === '73') && values.cashLimit < 1)
+        throw new Error(code + ' · 兑现上限至少为 1 枚');
+    if (code === '11' && values.lostChipsPerDamage < 1)
+        throw new Error(code + ' · 每点增伤所需的亏损至少为 1 枚筹码');
+    if ((code === '20' || code === '27') && values.lossStep < 1)
+        throw new Error(code + ' · 每组亏损筹码至少为 1 枚');
+    if (code === '20' && (values.lossLimit < values.lossStep || values.lossLimit % values.lossStep !== 0))
+        throw new Error(code + ' · 亏损筹码上限应为每组消耗量的正整数倍');
+    if (code === '73' && (values.chipsPerDraw < 1 || values.chipsPerDraw > values.cashLimit))
+        throw new Error(code + ' · 每张额外抽牌所需筹码应在 1 和兑现上限之间');
     // Old drafts placed the keyword at the start or inside a sentence. The actual flag
     // controls the final line, including after an author toggles it in the workshop.
     const source = upgraded && entry.upText ? entry.upText : entry.text;

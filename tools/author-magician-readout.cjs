@@ -54,28 +54,28 @@ async function bakeFullSet(page,material,file) {
     console.log(file);
 }
 
-// The last free row shares the approved sheet. Write only the new cell so the other
-// masters do not need to be rendered again when updating the chip animation.
-async function bakeChipOnly(browser) {
+// Rebuild one vector master without re-rendering the rest of the sheet.
+async function bakeChipOnly(browser, loss = false) {
     const { PNG } = require('playwright-core/lib/utilsBundle');
     const page = await browser.newPage();
     for (const file of ['../battle-vitals/settings.js','../battle-vitals/paint.js','status-badges.js'])
         await page.addScriptTag({path:path.join(source,file)});
-    const encoded = await page.evaluate(({cellSize,density}) => {
+    const encoded = await page.evaluate(({cellSize,density,loss}) => {
         const image = document.createElement('canvas');
         image.width = image.height = cellSize * density;
-        const chip = statusBadgeArt(null, 1, -1, true);
+        const chip = loss ? lossBadgeArt() : statusBadgeArt(null, 1, -1, true);
         const pad = (image.width - chip.width) / 2;
         image.getContext('2d').drawImage(chip, pad, pad);
         return image.toDataURL().split(',')[1];
-    },spec);
+    },{...spec,loss});
     const current = PNG.sync.read(fs.readFileSync(out));
     const cell = PNG.sync.read(Buffer.from(encoded,'base64'));
-    const x = layout.singleChip % spec.columns * cell.width;
-    const y = Math.floor(layout.singleChip / spec.columns) * cell.height;
+    const index = loss ? layout.loss : layout.singleChip;
+    const x = index % spec.columns * cell.width;
+    const y = Math.floor(index / spec.columns) * cell.height;
     PNG.bitblt(cell, current, 0, 0, cell.width, cell.height, x, y);
     fs.writeFileSync(out, PNG.sync.write(current, {deflateLevel:9, deflateStrategy:0}));
-    console.log(out, 'single chip', layout.singleChip);
+    console.log(out, loss ? 'lost chips' : 'single chip', index);
 }
 
 // The chip and ticket cells share the sheet but have independent art approval.
@@ -96,6 +96,7 @@ async function bake({material:finish=material, destination=output, finishScript=
     const b = await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
     try {
         if (require.main===module&&process.argv.includes('--chip-only')) return await bakeChipOnly(b);
+        if (require.main===module&&process.argv.includes('--loss-only')) return await bakeChipOnly(b, true);
         const glowOnly=require.main===module&&process.argv.includes('--full-glow-only');
         if(!glowOnly)await bakeSharedDie(b,finish,destination,finishScript);
         const p = await b.newPage({
@@ -149,6 +150,7 @@ async function bake({material:finish=material, destination=output, finishScript=
             }
             if(tiles.length!==layout.singleChip)throw Error('筹码帧位置不匹配');
             badgeTile(statusBadgeArt(null,1,-1,true));
+            badgeTile(lossBadgeArt());
             if(tiles.length!==layout.total)throw Error('战斗骰帧数不匹配');
             const sheet=tiles.map((inner,i)=>{
                 const id='cell'+i+'-';

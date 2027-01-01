@@ -6,6 +6,7 @@ import {
     link,
     select,
     textField,
+    toggle,
     num,
     grid,
     sect,
@@ -25,6 +26,7 @@ import {
     glyphs,
     mapIcon,
     mapModel,
+    terraceLandscape,
     regionOverlay,
 } from './terrace.js';
 import { battleWindowLayout } from '/shared/battle-window.js';
@@ -32,6 +34,9 @@ import { shoulderHero, shoulderOpponent } from '/shared/shoulder-poses.js';
 import composition from '/shared/shoulder-composition.js';
 import atlas from '/shared/actor-atlases.js';
 import { vitalFields, magicianFields, pickerFields, navigationFields } from './vitals-fields.mjs';
+import { portraitFields } from './portrait-light-fields.mjs';
+import { terrainMotion, terraceInterface } from './terrain-motion.mjs';
+import { terraceControlCuts } from '/shared/terrace-layout.js';
 import { fullGlowIndex, openFaceOffset, tiles as dieTiles } from '/shared/magician-readout.js';
 import { battleHandSlots } from '/shared/card-motion.js';
 import { suitSelectionFace } from '/shared/card-view.js';
@@ -127,6 +132,18 @@ function stageSelect() {
     if (!choices.some(([k]) => k === ui.assetEnemy)) ui.assetEnemy = choices[0][0];
     return professionTabs() + select('构图对手', '@assetEnemy', choices, { value: ui.assetEnemy });
 }
+function portraitLighting(key) {
+    if (ui.profession === 'warrior' || !data()['shoulder-lighting'].magician.scenes[key]) return '';
+    const path = 'shoulder-lighting.magician.scenes.' + key + '.';
+    return sheet(sect(
+        '魔术师受光',
+        note('只调整当前战场的魔术师背影。构图预览保留原色，运行游戏可查看受光效果。') +
+        grid(...portraitFields.map(({ name, index, label, min, max, step }) =>
+            num(label, path + name + '.' + index, min, max, { step, plain: true })
+        )),
+        link('全部参数', 'config', path + 'openSky.0')
+    ));
+}
 function fieldGallery() {
     const order = battleKeys(),
         names = order.slice(0, -1);
@@ -163,7 +180,7 @@ function fieldGallery() {
                         : !zone
                           ? '地表 · 默认区域'
                           : '地表 · 分区 ' + index,
-                    `<div class="stack">${key !== 'depths' ? `<div class="field-inset">${image(assetUrl(terrace().fallbackBackground), '星辉高台分区')}${regionOverlay(key)}</div>` : ''}
+                    `<div class="stack">${key !== 'depths' ? `<div class="field-inset">${terraceLandscape(terrace(), true)}${regionOverlay(key)}</div>` : ''}
                 ${selectRegion}${Object.hasOwn(terrace().battlefields.titles, key) ? textField('场景名称', 'terrace.battlefields.titles.' + key) : note(key === 'depths' ? '地表和地下使用各自的图。' : '显示名沿用原画文件名。')}
                 ${note('种子 ' + ui.mapSeed + ' · 对应 ' + matches.length + ' 个战斗节点')}
                 ${zone ? link('编辑分区坐标', 'config', 'terrace.battlefields.regions.' + (index - 1) + '.polygons.0.0.0') : ''}${opponent}</div>`
@@ -201,6 +218,7 @@ function fieldGallery() {
                       )
                     : ''
             }
+        ${portraitLighting(key)}
         </div></div>`;
 }
 function chestSheetEditor() {
@@ -223,7 +241,7 @@ function mapGallery() {
     const names = t.glyphs.map((name, i) => [i, i + 1 + ' · ' + (glyphs[name] || name)]);
     return `<div class="asset-layout"><div class="stack">
         <div class="resource-intro"><h2>${esc(t.title)}</h2>${link('打开地图', 'extraction')}</div>
-        <div class="field-inset">${image(assetUrl(t.background), t.title)}${regionOverlay()}</div>
+        <div class="field-inset">${terraceLandscape(t)}${regionOverlay()}</div>
         ${localURL('assets/resources/' + t.background + '.jpg')}
         <div class="resource-grid glyph-library">${t.glyphs.map((name) => artButton(name, glyphs[name] || name, mapIcon(name), k, 'icon')).join('')}</div></div>
         <div class="stack">${sheet(
@@ -233,11 +251,31 @@ function mapGallery() {
             ${textField('地图名称', 'terrace.title')}
             ${textField('主图资源', 'terrace.background')}
             ${textField('低分辨率回退', 'terrace.fallbackBackground')}
+            ${textField('林木图集', 'terrace.forest.atlas')}
+            ${grid(toggle('远景树林', 'terrace.forest.far'), toggle('中景树林', 'terrace.forest.middle'), toggle('近景树林', 'terrace.forest.near'))}
             ${grid(num('全图缩放', 'terrace.overview', 0.25, 1, { step: 'any', plain: true }), num('迷雾浓度', 'terrace.fog.opacity', 0, 255, { plain: true }))}
             ${grid(num('横向半径', 'terrace.radii.0', 0.01, 0.5, { step: 0.001, plain: true }), num('纵向半径', 'terrace.radii.1', 0.01, 0.5, { step: 0.001, plain: true }))}
             ${link('路径与迷雾', 'config', 'terrace.routes')}</div>`
             )
         )}
+        ${sheet(sect('地图界面',
+            `<div class="field-inset" data-terrace-interface>
+            <img alt="地图青石横栏" style="display:block;width:100%;opacity:${1-t.interface.transparency/100}" src="${esc(assetUrl(data()['battle-hud'].navigation.stoneRail))}">
+            <div style="display:flex;gap:8px;align-items:center;justify-content:center">
+              ${crop(t.atlas,terraceControlCuts.cameraPlate,'','width="72%"')}
+              ${crop(t.atlas,terraceControlCuts.legendPlate,'','width="16%"')}
+            </div></div>` +
+            grid(...Object.entries(terraceInterface).map(([path,{label,min,max,step,unit}]) =>
+                num(label,path,min,max,{step,plain:true,meta:unit}))) +
+            note('地图与战斗共用青石贴图，透明度独立调整。小屏倍率用于窄窗口和手机横屏。')
+        ))}
+        ${sheet(sect(
+            '底画动效',
+            grid(...Object.entries(terrainMotion).map(([path, { label, min, max, step, unit }]) =>
+                num(label, path, min, max, { step, plain: true, meta: unit })
+            )) + note('树冠摇曳控制树冠和侧枝摆幅，调为 0 保留静态树林。上方三个树林开关分别控制整层显隐。速度为 0 或系统启用减少动态效果时，地形与树木静止。湖岸薄雾与探索迷雾分开控制。'),
+            btn('试放地图', 'play-terrain', 'play', '', 'outline')
+        ))}
         ${sheet(
             sect(
                 glyphs[k] || k,
@@ -249,8 +287,8 @@ function mapGallery() {
         )}
         ${sheet(sect('遗物宝箱',chestSheetEditor()))}
         </div></div>
-        <details class="sheet alternate-map"><summary>竖屏地图与雾气素材</summary>
-          ${note('竖屏仍由游戏的竖屏地图组件绘制。薄雾同时用于星辉高台。')}
+        <details class="sheet alternate-map"><summary>旧地图与雾气素材</summary>
+          ${note('横屏和窄窗口都显示星辉高台。薄雾仍在使用，旧卷轴素材只供历史场景读取。')}
           <div class="image-set">${Object.entries(data().artwork.mapIcons)
               .map(([id, filename]) =>
                   sheet(
@@ -447,7 +485,7 @@ function hud() {
             num(title, 'battle-hud.vitals.' + key, min, max, { step })
         )) + note('护盾偏移从血条中心量起。保持在半条宽度以外 16 至 32 个单位，避免挡住残血。虚弱和易伤直接显示图案与层数。')))}
         ${sheet(sect('魔术师 · 战斗骰与押注',
-            `<div class="dice-art">${[13,17,dieTiles.current+1,light,light+5,light+10,light+7,28,24,31].map(i=>crop(marks.resource,
+            `<div class="dice-art">${[13,17,dieTiles.current+1,light,light+5,light+10,light+7,28,24,31,dieTiles.loss].map(i=>crop(marks.resource,
                 [i % marks.columns * cell, Math.floor(i / marks.columns) * cell, cell, cell],
                 'suit-mark', 'style="width:48px;height:48px"')).join('')}</div>` +
             `<div class="dice-art" aria-label="四花齐亮 · 柔亮">${glow.map(i=>crop(marks.fullGlowResource,
@@ -455,6 +493,7 @@ function hud() {
                 'full-suit-glow', 'style="width:64px;height:64px"')).join('')}</div>` +
             grid(...magicianFields.map(([key,title,min,max,step,meta])=>
                 num(title,'battle-hud.magician.'+key,min,max,{step,meta}))) +
+            note('红色裂筹显示尚未使用的亏损筹码，悬停或按住可查看用途，不参与押注。') +
             note('战斗骰在能量球上方，距离过小时自动留出间隙。单击展开或收拢，拖动查看各面。掷骰前先收拢，落定后保持合拢。单花当令只亮刻印，四花齐亮时整颗骰子同步渐亮和呼吸。峰值为 0 时关闭发光。')))}
         ${sheet(sect('魔术师 · 押注与前进选牌', suitPickerSample() +
             grid(...pickerFields.map(([key,title,min,max,step,meta])=>

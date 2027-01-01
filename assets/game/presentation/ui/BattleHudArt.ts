@@ -1,11 +1,11 @@
-import { Color, Node, Sprite, SpriteFrame, UITransform, resources } from 'cc';
+import { prepareStoneRail, createStoneRail as sharedStoneRail } from './StoneRail';
+import { Node, Sprite, SpriteFrame, UITransform, resources } from 'cc';
 import layout from '../../../config/presentation/battle-hud.json';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
 
 type HudPart = keyof typeof layout.frames;
 const frames = new Map<HudPart, SpriteFrame>();
 let loading: Promise<void> | undefined;
-let stone: SpriteFrame | null = null;
 
 /** The 04A sheet contains only decoration. Labels and input stay on the prefab. */
 export function prepareBattleHud(): Promise<void> {
@@ -26,34 +26,18 @@ export function prepareBattleHud(): Promise<void> {
             resolve();
         });
     });
-    const background = new Promise<void>(resolve => {
-        resources.load(layout.navigation.stoneRail + '/spriteFrame', SpriteFrame, (error, frame) => {
-            // The existing gradient remains usable if this optional painting is unavailable.
-            if (!error && frame) {
-                frame.addRef();
-                stone = frame;
-            }
-            resolve();
-        });
-    });
-    loading = Promise.all([atlas, background]).then(() => undefined);
+    loading = Promise.all([atlas, prepareStoneRail()]).then(() => undefined);
     return loading;
 }
 
 /** Put the plate on the battle screen behind both relics and vitals. Only this
  * sprite is translucent; neither the HUD nor its hit areas inherits its tint. */
 export function createStoneRail(screen: Node): Node | null {
-    if (!stone) return null;
-    const node = new Node('BattleStoneRail');
-    node.active = false;
-    node.parent = screen;
-    node.layer = screen.layer;
-    node.setSiblingIndex(screen.getChildByName('PlayerVitals')!.getSiblingIndex());
-    node.addComponent(UITransform);
-    const sprite = node.addComponent(Sprite);
-    sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-    sprite.spriteFrame = stone;
-    sprite.color = new Color(255, 255, 255, Math.round(255 * (1 - layout.navigation.transparency / 100)));
+    const node = sharedStoneRail(screen, 'BattleStoneRail', layout.navigation.transparency);
+    if (node) {
+        node.active = false;
+        node.setSiblingIndex(screen.getChildByName('PlayerVitals')!.getSiblingIndex() - 1);
+    }
     return node;
 }
 

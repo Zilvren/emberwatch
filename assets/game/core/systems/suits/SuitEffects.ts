@@ -42,13 +42,16 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
         return;
     }
     if (shot.type === 'power') {
-        if (d.code === '67' || d.code === '69') s.gamble = true;
+        if (d.code === '67' || d.code === '69' || d.code === '74') s.gamble = true;
+        if (d.code === '74') r.deposit(d.chips);
         s.powers.push(shot.kind);
         return;
     }
     const slot = r.enemies[task.target]?.hp ? task.target : r.living[0];
-    const { damage, hits, block, nextBlock, cash, follow } = amounts(b, shot);
-    if (cash) r.cashAll();
+    const { damage, hits, block, nextBlock, cash, follow, draw, spentLoss } = amounts(b, shot, mode);
+    if (d.code === '11' && mode === 'active') s.pendingLoss = 0;
+    else s.pendingLoss -= spentLoss;
+    if (cash) r.redeemChips(cash);
     if (shot.type === 'attack') {
         const slots = allTargets(s, shot) ? r.living : [slot];
         for (const index of slots) {
@@ -96,9 +99,6 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
         case '18':
             s.stack.push({ step: 'replay', index: 0, focus: slot });
             break;
-        case '20':
-            s.turn.guardIncome += d.chips;
-            break;
         case '28':
             move('back');
             break;
@@ -131,7 +131,8 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             for (const card of r.draw(d.draw)) r.dye(card, s.face);
             break;
         case '41':
-            r.draw(d.draw);
+        case '73':
+            r.draw(draw);
             break;
         case '42':
             if (on) {
@@ -169,6 +170,7 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             break;
         }
         case '53':
+            r.deposit(d.chips);
             (nextWagerEffects(s).profitHits ??= []).push(d.id);
             break;
         case '60': {

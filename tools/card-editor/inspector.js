@@ -25,9 +25,19 @@ import { editPair } from './encounter-data.mjs';
 import { fieldsForTrait } from './monster-patterns.js';
 import { worldLabels, lineupChoices, soloControl } from './current-world.js';
 import { vitalFields, magicianFields, pickerFields, navigationFields } from './vitals-fields.mjs';
+import { portraitField } from './portrait-light-fields.mjs';
+import { terrainMotion, terraceInterface } from './terrain-motion.mjs';
 
 const labels = {
+    ambience: '底画动效',
     returnBonusPercent: '返还加成（%）',
+    cashLimit: '兑现上限（枚）',
+    chipsPerDraw: '每多抽一张所需筹码',
+    lostChipsPerDamage: '每点增伤所需亏损（枚）',
+    lossStep: '每组亏损筹码（枚）',
+    lossLimit: '亏损筹码消耗上限（枚）',
+    singleWinEnergy: '单押获胜回复体力',
+    dualWinEnergy: '双押获胜回复体力',
     ruleFontSize: '描述字号',
     upRuleFontSize: '升级版描述字号',
     ...worldLabels,
@@ -211,12 +221,21 @@ const pageSize = 90;
 const tables = () => Object.keys(ui.registry).filter(currentPath);
 const keyName = (id, parent) => labels[id] || parent?.[id]?.name || parent?.[id]?.title || id;
 const editable = (path) =>
+    path !== 'shoulder-lighting.magician.effect' &&
     path !== 'battle-hud.navigation.stoneRail' &&
     !/^battle-hud\.magician\.(resource|density|cellSize|columns|badges|fullGlowResource|fullGlowCell|picker)(\.|$)/.test(path) &&
     !work.locked.includes(path.split('.')[0]) &&
     !/(^|\.)(version|id|code)$/.test(path) &&
     currentPath(path);
 const valueLabel = (path) => {
+    if (path.startsWith('terrace.forest.')) return {
+        atlas: '林木图集', far: '远景树林', middle: '中景树林', near: '近景树林',
+    }[path.split('.').pop()];
+    if (terraceInterface[path]) return terraceInterface[path].label;
+    if (terrainMotion[path]) return terrainMotion[path].label;
+    if (path === 'shoulder-lighting.magician.effect') return '魔术师受光材质';
+    const light = portraitField(path, work.data.terrace.battlefields.titles);
+    if (light) return light.label;
     const keys = path.split('.');
     const key = keys.at(-1);
     if (/^\d+$/.test(key)) return (labels[keys.at(-2)] || keys.at(-2)) + ' · ' + (Number(key) + 1);
@@ -344,7 +363,7 @@ function control(path) {
     }
     if (typeof value === 'boolean') return toggle(label, path, opt);
     if (typeof value === 'number' || (value === null && typeof original === 'number')) {
-        const spec = ui.authoring.parameters[path];
+        const spec = terraceInterface[path] || terrainMotion[path] || portraitField(path, work.data.terrace.battlefields.titles) || ui.authoring.parameters[path];
         return num(label, path, spec?.min ?? -1e7, spec?.max ?? 1e7, {
             ...opt,
             step: spec?.step ?? 'any',

@@ -1,5 +1,27 @@
 import config from '../../../config/presentation/terrace.json';
 import type { ExtractionMap } from '../../core/content/ExtractionMap';
+import type { PortraitMapLayout } from './PortraitMapLayout';
+
+// Non-square UI slices in the footer of the M3 atlas. The packer and workshop
+// use these exact rectangles; they are independent of the swappable landmark slots.
+export const terraceControlCuts = {
+    cameraPlate: [2, 1178, 568, 118],
+    legendPlate: [574, 1178, 128, 118],
+    minus: [713, 1178, 56, 56],
+    plus: [713, 1240, 56, 56],
+    legendSheet: [2, 1300, 748, 707],
+} as const;
+
+export function terraceGlyphSize(key: keyof typeof config.landmarks.size, available: boolean, compact: boolean) {
+    const scale = compact ? config.interface.compactScale : 1;
+    if (key === 'hidden') return config.landmarks.size.hidden * (compact ? 1.32 : 1);
+    if (key === 'gate') return config.landmarks.size.gate;
+    return config.landmarks.size[key] * scale * (available ? config.interface.reachableScale : 1);
+}
+
+export function terraceGap(margin: number, next?: boolean) {
+    return next ? Math.max(36, margin) : margin < 15 ? margin : margin * 1.08;
+}
 
 export interface TerraceZone {
     id: string;
@@ -11,12 +33,13 @@ export interface TerraceZone {
 
 /** The original terrain, regions, edges and hit tests all use one world transform.
  *  Keep the outer orbit inside the two lake shores of the M3 painting. */
-export function terraceLayout(width: number, height: number) {
-    const fitScale = Math.min(width / 1280, height / 810);
+export function terraceLayout(width: number, height: number, portrait?: PortraitMapLayout) {
+    const fitScale = portrait?.fitScale ?? Math.min(width / 1280, height / 810);
     const w = width / fitScale,
         h = height / fitScale;
-    const worldWidth = w / config.overview,
-        worldHeight = h / config.overview;
+    // A narrow window is a camera crop of M3, not a vertically stretched landscape.
+    const worldHeight = portrait ? Math.max(810, h) : h / config.overview;
+    const worldWidth = Math.max(w / config.overview, worldHeight * 1280 / 810);
     return {
         fitScale,
         width: w,
@@ -25,7 +48,7 @@ export function terraceLayout(width: number, height: number) {
         worldHeight,
         radiusX: worldWidth * config.radii[0],
         radiusY: worldHeight * config.radii[1],
-        overviewZoom: config.overview,
+        overviewZoom: Math.min(config.overview, w / worldWidth),
     };
 }
 

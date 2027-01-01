@@ -217,7 +217,7 @@ export class RouteMap extends Component {
             const portrait = this.onion?.portraitLayout;
             const guide = this.exitGuide.node;
             const terrace=this.onion?.terraceSize;
-            if(terrace){
+            if(terrace && !portrait){
                 guide.getComponent(UITransform)!.setContentSize(370,98);
                 guide.setPosition(0, -terrace.height/2+114);
                 this.exitGuide.fontSize=18;

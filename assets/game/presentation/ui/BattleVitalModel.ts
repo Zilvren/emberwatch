@@ -2,14 +2,15 @@ import type { GameReadModel } from '../../core/GameReadModel';
 import type { EnemyView } from '../../core/state/EnemyState';
 import { activeEffects } from '../../core/state/SuitState';
 import { SUIT_BALANCE } from '../../core/content/SuitExpedition';
-import { wagerQuote, winningWagerReturn } from '../../core/queries/SuitQueries';
+import { lossBenefit, wagerQuote, winningWagerReturn } from '../../core/queries/SuitQueries';
+import { suitCard } from '../../core/content/SuitCards';
 import { phrases } from '../InterfaceText';
 import hud from '../../../config/presentation/battle-hud.json';
-import { wagerBadges, type WagerBadge } from './MagicianReadoutModel';
+import { tiles, wagerBadges, type WagerBadge } from './MagicianReadoutModel';
 
 const say = phrases('BattleVitals');
 export type VitalIcon =
-    'guard' | 'armor' | 'reduction' | 'prevent' | 'strength' | 'counter' | 'weak' | 'vulnerable' | WagerBadge['icon'];
+    'guard' | 'armor' | 'reduction' | 'prevent' | 'strength' | 'counter' | 'weak' | 'vulnerable' | 'loss' | WagerBadge['icon'];
 export interface VitalEffect {
     icon: VitalIcon;
     amount: number;
@@ -43,6 +44,29 @@ export function lostWagerTile(before: BattleVitalsView | undefined, now: BattleV
     return before.effects.find(effect => effect.icon === 'stake')?.tile;
 }
 
+/** Remains readable after an all-in loss even when the ordinary chip button disappears. */
+function lossBadge(game: GameReadModel): VitalEffect | undefined {
+    const s = game.battle?.suit;
+    if (game.profession !== 'magician' || !s?.pendingLoss) return;
+    const lines: string[] = [];
+    for (const card of game.usableCards) {
+        const d = suitCard(card.kind);
+        if (!d || (d.code !== '11' && d.code !== '20')) continue;
+        const { bonus, spent } = lossBenefit(s.pendingLoss, d);
+        const line = d.code === '11' ? say('lossAttack', d.name, bonus) : say('lossGuard', d.name, bonus, spent);
+        if (lines.indexOf(line) === -1) lines.push(line);
+    }
+    let policy = 0;
+    for (const kind of s.powers) {
+        const d = suitCard(kind);
+        if (d?.code !== '27') continue;
+        const line = say('lossPolicy', d.name, s.insuranceProgress?.[policy] ?? 0, d.lossStep);
+        policy++;
+        if (lines.indexOf(line) === -1) lines.push(line);
+    }
+    if (lines.length) return { icon: 'loss', amount: s.pendingLoss, tile: tiles.loss, wagerHint: lines.join('\n') };
+}
+
 /** Combatant effects and live wager amounts share one strip. Innate abilities stay on the actor. */
 export function battleVitals(game: GameReadModel, enemy?: EnemyView): BattleVitalsView {
     const battle = game.battle!;
@@ -68,6 +92,8 @@ export function battleVitals(game: GameReadModel, enemy?: EnemyView): BattleVita
     add('weak', state?.playerWeak);
     add('vulnerable', state?.playerVulnerable);
     effects.push(...wagerBadges(game));
+    const loss = lossBadge(game);
+    if (loss) effects.push(loss);
     const wager = battle.suit;
     const next = wager?.ticket ?? wager?.preparedWager;
     if (wager && next && (next.returnBonusPercent || next.rescues || next.riders?.length || next.profitHits?.length)) {
@@ -105,6 +131,8 @@ export function vitalExplanation(effect: VitalEffect, player: boolean) {
                 [amount ? say('chipTip') : say('waitForChips'), effect.wagerHint].filter(Boolean).join('\n'));
         case 'stake':
             return entry(say('stake'), say('pieces', amount), effect.wagerHint ?? say('stakeTip'));
+        case 'loss':
+            return entry(say('loss'), say('pieces', amount), [say('lossTip'), effect.wagerHint].filter(Boolean).join('\n'));
         case 'guard':
             return entry(say('guard'), say('points', amount), say('guardTip'));
         case 'armor':

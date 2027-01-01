@@ -64,7 +64,8 @@ test('expanded faces use the approved midtone only after unfolding, preserving t
     assert.equal(openFaceOffset(1,0),0);
     assert.equal(openFaceOffset(1,1),tiles.expanded);
     assert.equal(openFaceOffset(1,2)+tiles.glow+3,tiles.singleChip-1);
-    assert.equal(tiles.singleChip+1,tiles.total);
+    assert.equal(tiles.singleChip+1,tiles.loss);
+    assert.equal(tiles.loss+1,tiles.total);
     assert.equal(openFaceOffset(1),openFaceOffset(1,magician.openLight));
 });
 test('whole-die light follows the four faces and the current open-step exposure',()=>{
@@ -76,6 +77,34 @@ test('whole-die light follows the four faces and the current open-step exposure'
         assert.equal(fullGlowIndex(i,false,1,1),i+8);
         assert.equal(fullGlowIndex(i,false,1,0),i+4);
     }
+});
+test('unspent loss has a read-only badge even at zero cash, only for decks using it',()=>{
+    const { vitalExplanation } = load(path.resolve(__dirname,'../assets/game/presentation/ui/BattleVitalModel.ts'));
+    const suit = {pot:0, pendingLoss:19, turn:{}, powers:['suit_27_plus'], insuranceProgress:[2]};
+    const game = {profession:'magician', battle:{suit}, usableCards:[{kind:'suit_11'},{kind:'suit_20_plus'}]};
+    const row = () => battleVitals(game).effects;
+    const [loss] = row();
+    assert.equal(row().length,1);
+    assert.deepEqual([loss.icon, loss.tile, loss.amount],['loss',tiles.loss,19]);
+    const hint = vitalExplanation(loss,true);
+    assert.match(hint.title,/亏损筹码.*19 枚/);
+    assert.match(hint.body,/守本\+.*格挡\+8.*16枚/);
+    assert.match(hint.body,/败局反扑.*伤害\+9/);
+    assert.match(hint.body,/止损保险\+.*2\/4/);
+    suit.pot=5;
+    suit.ticket={id:1,colors:['♣'],entries:[{kind:'manual',amount:4}],riders:[],rescues:0};
+    assert.deepEqual(row().map(e=>e.icon),['chips','stake','loss']);
+    suit.pendingLoss=0;
+    assert.deepEqual(row().map(e=>e.icon),['chips','stake']);
+    suit.pendingLoss=5;
+    game.usableCards=[{kind:'suit_59'}];
+    assert.deepEqual(row().map(e=>e.icon),['chips','stake','loss']);
+    const policyOnly=vitalExplanation(row().at(-1),true);
+    assert.match(policyOnly.body,/止损保险\+.*2\/4/);
+    assert.doesNotMatch(policyOnly.body,/守本|败局反扑/);
+    suit.powers=[];
+    suit.insuranceProgress=[];
+    assert.deepEqual(row().map(e=>e.icon),['chips','stake']);
 });
 test('pot and shared multi-entry stake remain separate, including when the remaining pot is empty',()=>{
     for(const key of magician.badges.filter(k=>k!=='chips')){

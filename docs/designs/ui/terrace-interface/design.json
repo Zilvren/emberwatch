@@ -1,0 +1,58 @@
+{
+  "versions": {
+    "original": {
+      "title": "现行版"
+    },
+    "A": {
+      "title": "青石横栏",
+      "top": "rail",
+      "tools": "corners"
+    },
+    "B": {
+      "title": "双侧短栏",
+      "top": "wings",
+      "tools": "center"
+    },
+    "C": {
+      "title": "无框视野",
+      "top": "fade",
+      "tools": "edge"
+    }
+  },
+  "terrain": {
+    "mist": 178,
+    "fogMark": 0.88,
+    "fogOpacity": 216,
+    "activeSize": 1.16,
+    "heroSize": 1.09,
+    "otherSize": 1.06
+  },
+  "trail": {
+    "next": {
+      "width": 3.65,
+      "dash": 13,
+      "gap": 6,
+      "tint": "#ffdc91",
+      "alpha": 255
+    },
+    "revealed": {
+      "width": 2.45,
+      "dash": 11,
+      "gap": 6.5,
+      "tint": "#ead9b2",
+      "alpha": 210
+    },
+    "fog": {
+      "width": 2.18,
+      "dash": 11,
+      "gap": 8.1,
+      "tint": "#aec4d8",
+      "alpha": 183
+    }
+  },
+  "base": {
+    "topHeight": 50,
+    "accessorySize": 39,
+    "scaleMobile": 1.27
+  }
+}

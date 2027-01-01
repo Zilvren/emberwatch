@@ -2,7 +2,7 @@ import { inkColor, pigment } from '../Palette';
 import { Animation, Color, Node, Sprite, UITransform } from 'cc';
 import type { GameReadModel } from '../../core/GameReadModel';
 import type { EnemyView } from '../../core/state/EnemyState';
-import { expeditionBackdrop, sculptFrame } from '../ExpeditionArt';
+import { backdropKey, expeditionBackdrop, sculptFrame } from '../ExpeditionArt';
 import { battlefieldCrop } from '../ui/BattleWindowLayout';
 import { SceneShade } from '../primitives/SceneShade';
 import { ActorPresentation } from './ActorPresentation';
@@ -111,7 +111,7 @@ export class ShoulderBattle {
         this.backdrop.getComponent(UITransform)!.setContentSize(crop.width, crop.height);
         // Each landscape has painted moonlight. Light only the figures and contact shadows.
         const hero = shoulderHero(frame, this.warrior ? camp.warrior.actorId : undefined);
-        this.hero.sculpt!.place(hero, this.light);
+        this.hero.sculpt!.place(hero, this.light, backdropKey(this.backdrop.spriteFrame));
         this.ids.forEach((id, i) =>
             this.figures
                 .get(id)!

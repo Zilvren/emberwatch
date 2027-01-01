@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星辉高台 · 地图信物</title>
+<style>
+:root{color-scheme:dark;--ink:#f2e9d6;--soft:#b1becc;--gold:#e0be88;--line:#334050}
+*{box-sizing:border-box}body{margin:0;background:#0f1824;color:var(--ink);font:16px "Source Han Serif SC","Songti SC",SimSun,serif}
+body:not(.print){height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:12px 20px}
+h1,h2,p{margin:0}header,footer,nav,aside,.ref{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,footer{justify-content:space-between}h1{font-size:21px;letter-spacing:.09em}h1 span,b{font:14px Georgia,serif;color:var(--gold);letter-spacing:.12em;margin-right:16px}
+button,a{font:inherit;color:var(--soft);background:none;cursor:pointer;border:0;border-bottom:2px solid transparent;padding:9px 11px;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold)}
+button:hover,a:hover,button[aria-pressed=true]{color:#ffe6b8;background:#182736}
+button[aria-pressed=true]{border-color:var(--gold)}a{border:1px solid #746344;color:#ffe3ab}
+main{display:grid;place-items:center;min-height:0;position:relative}main #shot{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;min-height:0;user-select:none}
+footer p{font-size:13px;color:var(--soft)}
+.print>header,.print>footer,.print main,.print dialog{display:none}
+#catalog{width:1780px;min-height:830px;background:linear-gradient(140deg,#162231,#101926 70%);padding:24px 32px}
+body:not(.print) #catalog{display:none}
+#catalog header{padding:0 0 18px;border-bottom:1px solid #6b5942}
+#catalog h1{font-size:31px}#catalog h1 span{font-size:20px}
+.ref{font-size:21px;color:#ded5c3;gap:20px}
+.strip{display:grid;grid-template-columns:144px repeat(12,1fr);align-items:center;border-bottom:1px solid var(--line)}
+.strip:last-child{border-bottom:0}
+.strip>div{text-align:center;min-width:0;padding:9px 0}
+.strip>div:nth-child(6),.strip>div:nth-child(10){border-left:1px solid var(--line)}
+.strip h2{font:22px SimSun,serif;color:#f7e9cc;line-height:1.4}
+.strip h2 strong{display:block;font:30px Georgia;color:var(--gold);margin-bottom:6px}
+.strip .small{height:44px;display:grid;place-items:center;margin-top:10px}
+.strip .large{height:108px;display:grid;place-items:center}
+.strip.title{height:63px;font-size:19px;color:#acbdce;border-bottom:1px solid #4c5561}
+.strip.title>div:first-child{text-align:left;font:18px Georgia;letter-spacing:.05em}
+svg{display:block;overflow:hidden}
+dialog{max-width:94vw;width:930px;border:1px solid #716048;padding:28px;background:#101926;color:var(--ink)}
+dialog::backdrop{background:#050911cf}dialog header{margin-bottom:20px}
+dialog section{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+dialog section>div{text-align:center;background:#152232;padding:10px 0 15px}
+dialog svg{max-width:96%;max-height:100%;margin:auto}.inspect{display:flex;align-items:center;justify-content:center;height:min(160px,20vw);margin:10px 0}
+dialog p{font-size:15px;text-align:center;color:var(--soft)}dialog .inspect.mini{height:40px}
+#pair{display:none}.print.pair #catalog{display:none}.print.pair #pair{display:block;padding:24px 32px;background:#101927;width:1824px}
+#pair header{padding:0 0 18px;border-bottom:1px solid #64553f}
+#pair h1{font-size:30px}#pair p{color:#c4b697;font-size:19px}
+#pair .samples{display:grid;grid-template-columns:148px 800px 788px;gap:12px;align-items:center;border-bottom:1px solid #384459;padding:12px 0}
+#pair .window{overflow:hidden;position:relative;height:402px}
+#pair img{position:absolute;width:1440px;height:900px;max-width:none}#pair h2{font-size:24px}
+#pair b{display:block;font-size:30px;margin-bottom:8px}
+@media(max-width:1050px){body:not(.print){gap:6px;padding:6px}body>header h1,footer p{display:none}nav,aside{gap:3px}button,a{font-size:14px;padding:5px 7px}footer{justify-content:center}}
+</style>
+<header><h1><span>THE END</span>星辉高台</h1><nav id="sets" aria-label="选择画法"></nav>
+<aside><button id="before">按住看原稿</button><a id="play" target="_blank" rel="noopener">实机试用 ↗</a></aside></header>
+<main><img id="shot" alt="地图节点" draggable="false"></main>
+<footer><nav id="views" aria-label="查看机位"></nav><p id="tip"></p></footer>
+<div id="catalog"></div><div id="pair"></div>
+<dialog id="focus"><header><h2 id="subject"></h2><button id="close" autofocus>关闭 ×</button></header><section></section></dialog>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id), q=new URLSearchParams(location.search);
+const data=await fetch('regions.json').then(r=>r.json());
+const labels={hero:'当前位置',monster:'普通战斗',elite:'精英',boss:'首领',chest:'普通箱',campfire:'营火',unknown:'未知事件',rift:'折光裂隙',gate:'区域锁',start:'出发点',relicChest:'遗物箱',openedChest:'已打开'};
+const looks=data.ink?{original:'现行版',D1:'轻描边',D2:'同款描边',D3:'加深描边'}:{original:'现行版',A:'简洁切面',B:'手绘行装',C:'精工细节'};
+const views={catalog:'整套图标',route:'开局',near:'近看',clear:'中心高台',all:'全揭示',key:'图例',narrow:'窄窗',phone:'手机横屏'};
+const src=(v,role,size)=>{
+ if(v.startsWith('D'))size*=data.ink.factor;
+ const sheet=data.sheets[v],box=sheet.rects[role];
+ const treasure=v==='original'&&['relicChest','openedChest'].includes(role);
+ const file=v!=='original'?v+'.png':treasure?'treasure.png':'terrace-icons.png';
+ const scale=size/Math.max(box[2],box[3]);
+ return '<svg width="'+box[2]*scale+'" height="'+box[3]*scale+'" viewBox="'+box.join(' ')+'"><image href="'+file+'" width="'+(treasure?1774:sheet.w)+'" height="'+(treasure?887:sheet.h)+'"/></svg>';
+};
+function publish(){
+ document.body.className='print'+(q.has('pair')?' pair':'');
+ const head='<header><h1><span>THE END</span>星辉高台　/　地图节点</h1><aside class="ref">画风参照　'+src('original','deck',66)+src('original','bag',66)+'</aside></header>';
+ $('catalog').innerHTML=head+'<div class="strip title"><div>104 / 32 PX</div>'+data.roles.map(k=>'<div>'+labels[k]+'</div>').join('')+'</div>'+
+ Object.entries(data.ink?{original:'现行版',B:'上轮 B',D1:'轻描边',D2:'同款描边',D3:'加深描边'}:looks).map(([v,label])=>'<div class="strip"><h2><strong>'+(v==='original'?'00':v)+'</strong>'+label+'</h2>'+data.roles.map(k=>'<div><div class="large">'+src(v,k,104)+'</div><div class="small">'+src(v,k,32)+'</div></div>').join('')+'</div>').join('');
+ if(q.has('pair'))$('pair').innerHTML='<header><h1>星辉高台　/　实机局部</h1><p>出发坡地　·　中心高台　　相同种子与视角</p></header>'+Object.entries(looks).map(([v,label])=>'<div class="samples"><h2><b>'+(v==='original'?'00':v)+'</b>'+label+'</h2><div class="window"><img style="left:-120px;top:-320px" src="'+v+'-near.png"></div><div class="window"><img style="left:-363px;top:-210px" src="'+v+'-clear.png"></div></div>').join('');
+ document.body.dataset.ready='1';
+}
+if(q.has('board')){publish();return}
+const keys=Object.keys(looks);let look=keys.includes(q.get('look'))?q.get('look'):keys[2],view=Object.hasOwn(views,q.get('view'))?q.get('view'):'catalog';
+function add(el,key,title,on){const b=document.createElement('button');b.textContent=title;b.dataset.id=key;b.onclick=on;$(el).append(b)}
+for(const [k,l] of Object.entries(looks))add('sets',k,(k==='original'?'':k+' · ')+l,()=>{look=k;if(view==='catalog')view='route';show()});
+for(const [k,l] of Object.entries(views))add('views',k,l,()=>{view=k;show()});
+function show(held=false){
+ const a=held?'original':look;
+ for(const [el,key] of [['sets',view==='catalog'?null:a],['views',view]])for(const b of $(el).children)b.setAttribute('aria-pressed',b.dataset.id===key);
+ $('shot').src=view==='catalog'?'catalog.png':a+'-'+view+'.png';
+ $('shot').style.cursor=view==='catalog'?'zoom-in':'default';
+ $('before').hidden=view==='catalog';
+ const full=view==='all'||view==='clear';
+ $('play').href='../'+(full?'atlas':'trail')+'.html?save=on&qa=1&look='+look;
+ $('play').textContent=(look==='original'?'现行版':look+' 版')+'实机 ↗';
+ $('tip').textContent=view==='catalog'?'点任意图标，单独比较四版':(full?'全揭示试配　':'')+'0–3 切换　空格对照';
+}
+$('shot').onclick=e=>{
+ if(view!=='catalog')return;
+ const img=e.currentTarget,r=img.getBoundingClientRect(),scale=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight);
+ const x=(e.clientX-r.left-r.width/2)/scale+img.naturalWidth/2;
+ const y=(e.clientY-r.top-r.height/2)/scale+img.naturalHeight/2;
+ const key=data.roles[Math.floor((x-176)/131)];
+ if(!key||y<110)return;
+ $('subject').textContent=labels[key];
+ $('focus').querySelector('section').innerHTML=keys.map(k=>'<div><div class="inspect">'+src(k,key,data.ink?116:148)+'</div><div class="inspect mini">'+src(k,key,32)+'</div><p>'+(k==='original'?'':k+' · ')+looks[k]+'</p></div>').join('');
+ $('focus').showModal();
+};
+$('close').onclick=()=>$('focus').close();
+$('before').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);show(true)};
+$('before').onlostpointercapture=()=>show();
+window.onkeydown=e=>{if(e.repeat||$('focus').open)return;if(e.key===' '){e.preventDefault();show(true)}
+ else if(/^[0-3]$/.test(e.key)){look=keys[+e.key];if(view==='catalog')view='route';show()}};
+window.onkeyup=e=>{if(e.key===' ')show()};
+window.onblur=()=>show();
+show();document.body.dataset.ready='1';
+})()
+</script>
+</html>

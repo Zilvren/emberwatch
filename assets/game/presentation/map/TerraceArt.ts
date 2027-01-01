@@ -10,9 +10,13 @@ import {
     Sprite,
     SpriteFrame,
     Vec4,
+    view,
 } from 'cc';
 import layout from '../../../config/presentation/terrace.json';
+import { TerraceForest } from './TerraceForest';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
+import { terraceControlCuts } from './TerraceLayout';
+import { forestCuts } from './TerraceCanopy';
 import type { ExtractionNodeRole } from '../../core/content/ExtractionMap';
 
 export type Landmark = ExtractionNodeRole | 'hero' | 'gate' | 'hidden';
@@ -31,6 +35,7 @@ export type Glyph =
 const frames = new Map<string, SpriteFrame>();
 let ready: Promise<void> | undefined;
 let detail: EffectAsset | undefined;
+const forestFrames: SpriteFrame[] = [];
 function prepareDetail(): Promise<EffectAsset | null> {
     return new Promise((resolve) =>
         resources.load(layout.detailEffect, EffectAsset, (err, asset) => {
@@ -44,7 +49,14 @@ function prepareDetail(): Promise<EffectAsset | null> {
 export class TerrainFilter {
     private material?: Material;
     private readonly tuning = new Vec4();
-    bind(sprite: Sprite) {
+    private readonly motionQuery = typeof matchMedia === 'function'
+        ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+    private readonly clock = new Vec4(0, 1, 0, 0);
+    readonly forest = new TerraceForest();
+    private elapsed = 0;
+
+    bind(sprite: Sprite, width: number, height: number) {
+        this.forest.bind(sprite.node.parent!, width, height, forestFrames);
         if (!detail) return;
         if (!this.material) {
             this.material = new Material();
@@ -52,6 +64,9 @@ export class TerrainFilter {
             const { width, height } = sprite.spriteFrame!.texture;
             this.tuning.set(1 / width, 1 / height, layout.edgeGain, 0);
             this.material.setProperty('sampling', this.tuning);
+            const { grass, water, haze, motes } = layout.ambience;
+            this.material.setProperty('ambience', new Vec4(grass, water, haze, motes));
+            this.update(0); // Also write the static sentinel on a reduced-motion first frame.
         }
         sprite.customMaterial = this.material;
     }
@@ -61,9 +76,32 @@ export class TerrainFilter {
         if (this.tuning.w === ratio) return;
         this.tuning.w = ratio;
         this.material.setProperty('sampling', this.tuning);
+        // The high and low resolution paintings share the same map-space distances.
+        this.clock.y = 3840 / Math.max(1, screenWidth);
+    }
+
+    update(dt: number): void {
+        const { speed, trees, grass, water, haze, motes } = layout.ambience;
+        if (this.motionQuery?.matches || !speed || !(grass || trees || water || haze || motes)) {
+            this.forest.update(this.elapsed, 0);
+            if (this.clock.x < 0) return;
+            this.clock.x = -1;
+        } else {
+            // The water and grass repeat in 48 s. The forest keeps its own
+            // battle cadence across that boundary, with no phase reset.
+            this.elapsed += Math.min(dt, 0.1) * speed;
+            const phase = (this.elapsed % 48) * (Math.PI * 2 / 48);
+            this.clock.x = phase;
+            this.clock.z = Math.sin(phase * 2);
+            this.clock.w = Math.cos(phase * 3);
+            this.forest.update(this.elapsed, trees);
+        }
+        this.material?.setProperty('weatherClock', this.clock);
     }
     destroy() {
+        this.forest.destroy();
         this.material?.destroy();
+        this.material = undefined;
     }
 }
 
@@ -98,11 +136,14 @@ export function prepareTerrace(): Promise<void> {
             load(mapArtPath('fogWisp')),
             prepareDetail(),
             load(layout.relicSheet.resource),
-        ]).then(([painting, sheet, fog, effect, relics]) => {
+            load(layout.forest.atlas),
+        ]).then(([painting, sheet, fog, effect, relics, woodland]) => {
             if (effect) {
                 effect.addRef();
                 detail = effect;
             }
+            for (const [x, y, w, h] of forestCuts)
+                forestFrames.push(sliceAtlasFrame(woodland, x, y, w, h));
             frames.set('painting', painting);
             frames.set('mist', fog);
             const cuts = layout.relicSheet.frames;
@@ -111,6 +152,12 @@ export function prepareTerrace(): Promise<void> {
                 const frame = sliceAtlasFrame(relics, x, y, width, height);
                 frame.name = 'relic-' + key;
                 frames.set(key, frame);
+            }
+            for (const name of Object.keys(terraceControlCuts) as (keyof typeof terraceControlCuts)[]) {
+                const [x,y,w,h] = terraceControlCuts[name];
+                const frame = sliceAtlasFrame(sheet, x, y, w, h);
+                frame.name = 'terrace-' + name;
+                frames.set(name, frame);
             }
             const { columns, tile } = layout;
             layout.glyphs.forEach((key, i) => {
@@ -128,7 +175,7 @@ export function prepareTerrace(): Promise<void> {
     return ready;
 }
 export function terraceFrame(
-    key: Glyph | 'painting' | 'mist' | 'contact' | 'ember' | 'ice' | 'moon' | keyof typeof layout.relicSheet.frames
+    key: Glyph | keyof typeof terraceControlCuts | 'painting' | 'mist' | 'contact' | 'ember' | 'ice' | 'moon' | keyof typeof layout.relicSheet.frames
 ): SpriteFrame {
     return frames.get(key)!;
 }
@@ -154,24 +201,26 @@ export function placeGlyph(
 
 /** Shared between the map and the legend. */
 export function drawReachable(g: Graphics, x: number, y: number, r: number) {
-    g.lineWidth = 4.5;
-    g.strokeColor = hex('#17212b', 212);
-    g.circle(x, y, r);
-    g.stroke();
-    g.lineWidth = 2.3;
-    g.strokeColor = hex('#ffe1a0');
-    g.circle(x, y, r);
-    g.stroke();
-    g.fillColor = hex('#ffe4ab');
-    g.moveTo(x - 6, y + r + 7);
-    g.lineTo(x, y + r - 2);
-    g.lineTo(x + 6, y + r + 7);
-    g.close();
-    g.fill();
-    g.moveTo(x - 3, y - r);
-    g.lineTo(x, y - r + 3);
-    g.lineTo(x + 3, y - r);
-    g.lineTo(x, y - r - 3);
-    g.close();
-    g.fill();
+    for (const [width, tint, alpha] of [
+        [5.2, '#121621', 229], [3.4, '#b68044', 255], [2.1, '#ffe3a3', 255],
+    ] as const) {
+        g.lineWidth = width;
+        g.strokeColor = hex(tint, alpha);
+        g.circle(x,y,r);
+        g.stroke();
+    }
+    for (const [tint, half, height, lift] of [
+        ['#201b20', 10, 12, 8], ['#f4bb62', 8, 10, 7], ['#fff0c4', 7, 4.4, 7],
+    ] as const) {
+        g.fillColor = hex(tint);
+        g.moveTo(x - half, y + r + lift);
+        g.lineTo(x + half, y + r + lift);
+        g.lineTo(x, y + r + lift - height);
+        g.close();
+        g.fill();
+    }
+}
+
+export function compactTerrace(): boolean {
+    return view.getVisibleSize().height * view.getScaleY() / view.getDevicePixelRatio() < 560;
 }

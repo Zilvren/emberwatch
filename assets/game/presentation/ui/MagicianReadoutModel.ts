@@ -20,7 +20,8 @@ export const tiles = {
     current,
     expanded,
     singleChip,
-    total: singleChip + 1,
+    loss: singleChip + 1,
+    total: singleChip + 2,
 } as const;
 
 /** The closed die and its launch share the energy axis. Only opening the strip

@@ -1,7 +1,10 @@
 import { inkColor, pigment } from '../Palette';
-import { Button, Graphics, Label, Node, sys, UITransform, view } from 'cc';
+import { Button, Graphics, Label, Node, UITransform } from 'cc';
+import mapStyle from '../../../config/presentation/terrace.json';
+import { createStoneRail } from './StoneRail';
+import { hex } from '../map/MapGraphics';
 import type { GameReadModel } from '../../core/GameReadModel';
-import { placeGlyph, type Glyph } from '../map/TerraceArt';
+import { compactTerrace, placeGlyph, type Glyph } from '../map/TerraceArt';
 import { applySerifFont } from '../cards/CardFaceAssets';
 import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
@@ -18,9 +21,9 @@ export class ExpeditionBar {
     private readonly deck: Label;
     private readonly bag: Label;
     private readonly settings: Label;
-    private readonly paper: Graphics;
-    private readonly labels: { text: Label; width: number; fontSize: number }[] = [];
-    private textDensity = 0;
+    private readonly stone: Node | null;
+    private readonly fallback?: Graphics;
+
     constructor(parent: Node) {
         const node = (parent: Node, name: string, width: number) => {
             const n = new Node(name);
@@ -30,27 +33,33 @@ export class ExpeditionBar {
             return n;
         };
         this.bar = node(parent, 'ExpeditionStatus', 1440);
-        this.paper = this.bar.addComponent(Graphics);
-        const label = (name: string, glyph: Glyph, w: number, action?: string, fontSize = 22) => {
+        this.stone = createStoneRail(this.bar, 'TerraceStoneRail', mapStyle.interface.transparency);
+        if (!this.stone) this.fallback = this.bar.addComponent(Graphics);
+        const label = (name: string, glyph: Glyph, w: number, side: number, fontSize: number, valueWidth: number, action?: string) => {
             const control = node(this.bar, name, w);
+            control.getComponent(UITransform)!.setContentSize(w, 50);
             const icon = placeGlyph(
                 control,
                 glyph,
-                glyph === 'settings' ? 0 : -w / 2 + 20,
+                glyph === 'settings' ? 0 : -w / 2 + 18,
                 0,
-                glyph === 'settings' ? 31 : 28,
+                side,
                 name + 'Glyph'
             );
-            const digits = node(control, name + 'Value', w - 44);
-            digits.setPosition(21, 0);
+            const digits = node(control, name + 'Value', valueWidth * 3);
+            digits.getComponent(UITransform)!.setContentSize(valueWidth * 3, 126);
+            digits.setPosition(19, 0);
+            digits.setScale(1 / 3, 1 / 3, 1);
             const text = digits.addComponent(Label);
             applySerifFont(text);
-            text.fontSize = fontSize;
-            text.lineHeight = 28;
+            text.fontSize = fontSize * 3;
+            text.lineHeight = Math.ceil(fontSize * 3.6);
+            text.enableOutline = true;
+            text.outlineColor = hex('#0c101b', 228);
+            text.outlineWidth = 3.1;
             text.color = ink;
             text.overflow = Label.Overflow.SHRINK;
             text.enableWrapText = false;
-            this.labels.push({ text, width: w - 44, fontSize });
             if (action) {
                 control.addComponent(Button).transition = Button.Transition.NONE;
                 const command = control.addComponent(ButtonAction);
@@ -68,61 +77,39 @@ export class ExpeditionBar {
             }
             return text;
         };
-        this.hp = label('Health', 'hp', 135);
-        this.stock = label('Supplies', 'supplies', 106);
-        this.stage = label('Area', 'floor', 84, undefined, 26);
+        this.hp = label('Health', 'hp', 122, 33, 21, 84);
+        this.stock = label('Supplies', 'supplies', 88, 35, 21, 45);
+        this.stage = label('Area', 'floor', 72, 34, 23, 33);
         this.stage.color = brass;
-        this.deck = label('Deck', 'deck', 88, 'bag');
-        this.bag = label('Pack', 'bag', 132, 'supply-bag');
-        this.settings = label('Settings', 'settings', 62, 'settings');
+        this.deck = label('Deck', 'deck', 82, 39, 21, 41, 'bag');
+        this.bag = label('Pack', 'bag', 120, 39, 20, 78, 'supply-bag');
+        this.settings = label('Settings', 'settings', 58, 39, 20, 1, 'settings');
         this.settings.string = '';
         this.fit(1440, 900);
     }
+
     fit(width: number, height: number): void {
-        const scale = Math.min(width / 880, height / 735);
-        // Rasterize native digits near their displayed pixel size on large windows.
-        const density = sys.isNative ? Math.max(1, Math.ceil(scale * view.getScaleY())) : 1;
-        if (density !== this.textDensity) {
-            for (const { text, width, fontSize } of this.labels) {
-                text.fontSize = fontSize * density;
-                text.lineHeight = 28 * density;
-                text.node.getComponent(UITransform)!.setContentSize(width * density, 46 * density);
-                text.node.setScale(1 / density, 1 / density, 1);
-            }
-            this.textDensity = density;
-        }
+        const scale = Math.min(width / 680, height / 735 * (compactTerrace() ? 1.27 : .93));
         const edge = width / (2 * scale);
         this.bar.setScale(scale, scale, 1);
-        this.bar.setPosition(0, height / 2 - 26 * scale);
-        this.bar.getComponent(UITransform)!.setContentSize(2 * edge, 52);
-        this.hp.node.parent!.setPosition(-edge + 94, 0);
-        this.stock.node.parent!.setPosition(-edge + 226, 0);
+        this.bar.setPosition(0, height / 2 - 25 * scale);
+        this.bar.getComponent(UITransform)!.setContentSize(2 * edge, 50);
+        this.hp.node.parent!.setPosition(-edge + 80, 0);
+        this.stock.node.parent!.setPosition(-edge + 193, 0);
         this.stage.node.parent!.setPosition(0, 0);
-        this.deck.node.parent!.setPosition(edge - 266, 0);
-        this.bag.node.parent!.setPosition(edge - 143, 0);
-        this.settings.node.parent!.setPosition(edge - 40, 0);
-        const g = this.paper;
-        g.clear();
-        g.fillColor = inkColor(pigment.ExpeditionBar.backing);
-        g.rect(-edge, -26, 2 * edge, 60);
-        g.fill();
-        g.fillColor = inkColor(pigment.ExpeditionBar.stroke);
-        g.rect(-edge, -26, 2 * edge, 1.5);
-        g.fill();
-        for (const x of [edge - 71]) {
-            g.rect(x, -10, 1.2, 20);
+        this.deck.node.parent!.setPosition(edge - 232, 0);
+        this.bag.node.parent!.setPosition(edge - 128, 0);
+        this.settings.node.parent!.setPosition(edge - 37, 0);
+        if (this.stone) {
+            this.stone.getComponent(UITransform)!.setContentSize(2 * edge + 4, 66);
+            this.stone.setPosition(0,-8);
+        } else if (this.fallback) {
+            const g = this.fallback;
+            g.clear();
+            g.fillColor = inkColor(pigment.ExpeditionBar.backing);
+            g.rect(-edge, -25, 2 * edge, 50);
             g.fill();
         }
-        if (edge > 430)
-            for (const side of [-1, 1]) {
-                const end = Math.min(135, edge - 329);
-                g.moveTo(side * 54, 0);
-                g.lineTo(side * 62, 3);
-                g.lineTo(side * end, 0);
-                g.lineTo(side * 62, -3);
-                g.close();
-                g.fill();
-            }
     }
     render(game: GameReadModel, blocked: boolean): void {
         const map = game.extractionMap;

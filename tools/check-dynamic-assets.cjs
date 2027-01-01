@@ -39,7 +39,7 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail 
         const frame = sprite(paintings.directory + '/' + name);
         if (sheets.has(name) || !/^[a-z0-9-]+$/.test(name)) fail('Invalid or repeated card sheet ' + name);
         sheets.add(name);
-        if (!Number.isInteger(grid) || grid < 2 || slots.length !== grid * grid ||
+        if (!Number.isInteger(grid) || grid < 1 || slots.length !== grid * grid ||
             !Number.isInteger(targetSize) || targetSize % grid || !Number.isInteger(paintings.gutter) ||
             paintings.gutter < 0 || targetSize / grid <= 2 * paintings.gutter ||
             (frame && (frame.width !== frame.height || frame.width % grid || frame.width / grid <= 2 * paintings.gutter)))
@@ -79,6 +79,9 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail 
     const terrace = view('terrace');
     sprite(terrace.background, '.jpg');
     sprite(terrace.fallbackBackground, '.jpg');
+    const woodland = sprite(terrace.forest.atlas);
+    if (woodland && (woodland.width !== 1792 || woodland.height !== 1920))
+        fail(terrace.forest.atlas + ': invalid forest sprite sheet');
     sprite(terrace.atlas);
     const relics = sprite(terrace.relicSheet.resource);
     for (const [name, cut] of Object.entries(terrace.relicSheet.frames))
@@ -92,7 +95,9 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, fail 
         else region('relic ' + id, texture, frame.trimX, frame.trimY, frame.width, frame.height);
     }
     effect(terrace.detailEffect);
-    effect(view('shoulder-lighting').surface.effect);
+    const lighting = view('shoulder-lighting');
+    effect(lighting.surface.effect);
+    effect(lighting.magician.effect);
     effect(view('camp-presentation').breeze.effect);
     const { scenes, sheets: vegetation } = view('battle-breeze');
     for (const [name, cuts] of Object.entries(vegetation)) {

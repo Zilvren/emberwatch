@@ -33,7 +33,7 @@ for (const line of plan.split(/\r?\n/)) {
     assert.match(family,/^F[1-5](\/F[1-5])* · .+$/,id);
     assert.match(pose,/^(物件|瞬间|过程|展开|因果|场景)$/,id);
     assert.ok(subject && difference,id);
-    assert.match(status,/^(?:[1-9]|10)(?: · (?:待选|已接入))?$/,id);
+    assert.match(status,/^(?:[1-9]|10|11)(?: · (?:待选|已接入))?$/,id);
     const batch = Number.parseInt(status,10);
     if (batch === 2) samples.push(id);
     if (status.includes('已接入')) released.push(id);

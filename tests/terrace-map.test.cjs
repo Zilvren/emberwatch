@@ -17,16 +17,49 @@ function sample(seed) {
     };
 }
 const { mistPixels } = from('presentation/map/TerraceLayout');
+const { treeRigs, forestBands, forestCuts } = from('presentation/map/TerraceCanopy');
 const { expeditionPainting, EXPEDITION_PAINTINGS, surfaceBattleTitle } = from('presentation/IllustrationCatalog');
+
+test('M3 builds depth-sorted tree rigs with fixed trunks, separate crowns and opposing sprays', () => {
+    assert.deepEqual([...forestBands], ['far', 'middle', 'near']);
+    for (const band of forestBands) assert.ok(treeRigs.some(t => t.band === band));
+    for (const [x,y,w,h,ax,ay] of forestCuts) {
+        assert.ok(x >= 0 && y >= 0 && x+w <= 1792 && y+h <= 1920);
+        assert.ok(ax > 0 && ax < w && ay > 0 && ay < h);
+    }
+    let previous = -Infinity;
+    for (const t of treeRigs) {
+        assert.ok(t.foot >= previous);
+        previous = t.foot;
+        assert.equal(t.trunk.response, 0);
+        assert.equal(t.shadow.response, 0);
+        assert.ok(t.crown.response > 0 && t.crown.response < 1);
+        assert.ok(t.branches.some(b => b.response > 0) && t.branches.some(b => b.response < 0));
+        assert.ok(new Set(t.branches.map(b => b.phase)).size > 1);
+        for (const part of [t.shadow,t.trunk,t.crown,...t.branches])
+            assert.ok(forestCuts[part.tile] && part.w > 0 && part.h > 0);
+    }
+    assert.ok(treeRigs.some(t=>t.x===139 && t.foot===1801), 'The first grove stays on the slope');
+});
+
+test('the M3 tree sprites use the packed transparent sources and a dedicated atlas', () => {
+    const fs = require('node:fs');
+    const { pack } = require('../tools/pack-terrace-forest.cjs');
+    const { forest } = require('../assets/config/presentation/terrace.json');
+    const file = path.resolve(__dirname, '../assets/resources', forest.atlas + '.png');
+    assert.ok(pack().equals(fs.readFileSync(file)));
+    const frame = JSON.parse(fs.readFileSync(file + '.meta','utf8')).subMetas.f9941.userData;
+    assert.deepEqual([frame.width,frame.height,frame.trimType,frame.packable],[1792,1920,'none',false]);
+});
 
 test('M3 encounters and rewards use the same painted terrain, including both shorelines', () => {
     for (const [seed, id, expected] of [
         [17, 'b0-n7', 'surface'],
         [17, 'b1-n13', 'slate-shelf'],
         [17, 'b3-n11', '雾松北湖'],
-        [2, 'b1-n11', 'reed-bank'],
+        [4, 'b1-n9', 'reed-bank'],
         [2, 'b1-n12', '月白石滩'],
-        [2, 'b0-n3', '风过花坡'],
+        [2, 'b3-n6', '风过花坡'],
         [2, 'b2-n4', '夹岩隘口'],
         [2, 'b0-n0', '环台石阶'],
     ]) {
@@ -44,7 +77,8 @@ test('M3 encounters and rewards use the same painted terrain, including both sho
 });
 
 test('one M3 floor reaches every surface painting without changing saved coordinates', () => {
-    const game = sample(2);
+    // Seed 4 has combat on both lakeshores with the current chest distribution.
+    const game = sample(4);
     const ext = game.extractionMap;
     const before = JSON.stringify(ext.map);
     const found = new Set();

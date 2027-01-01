@@ -68,6 +68,76 @@ function statusBadgeArt(colors,variant,onlyCard=-1,singleChip=false) {
         }));
     });
 }
+// Alternative silhouettes at the same size and light direction as the live chip stack.
+// Transparent breaks remain visible at a 24 px gameplay scale.
+function lossBadgeArt(variant=2) {
+    return window.vitalsKit.statusStudy(({c,path,line,oval,group,v,base})=>{
+        c.lineJoin='round';
+        const rim=v(-10,9,'#fff1be','#f0a655','#c45d39');
+        const face=v(-9,7,'#ffc08c','#eb7859','#b54a46');
+        const side=v(-7,11,'#b25b45','#833842','#541e36');
+        const hi='#fff0bc',ink='#76333a';
+        const shard=(shape,shade=face)=>group(()=>{
+            c.translate(0,1.8);
+            base(shape,side);
+            c.translate(0,-1.8);
+            path(shape,shade);
+        });
+        if(variant===0){
+            c.rotate(-.33);
+            // One sheared-off wedge. The ragged inner corner reads as damage.
+            const body='M3 -8.6C-3 -11 -11 -7.3 -11 -.9C-11 4 -6 7 0 7C5 7 9.4 4 9.8 .3L4.7 -1.2L1 -.3L-1.6 -2.6L2.4 -4.5L.6 -5.3Z';
+            shard(body,rim);
+            group(()=>{
+                c.clip(new Path2D(body));
+                oval(-.5,-1,7.3,5.25,ink);
+                oval(-.5,-.65,6.15,4.45,face);
+                line('M-10.6 -2L-7 -1M-7 5L-4.3 2M2 6L1 3M-5 -8L-3.6 -5.9',hi,2.25);
+                line('M-9 -5Q-5 -9 0 -8.6',hi,1.1);
+            });
+            shard('M6.3 -10.7Q10 -9.5 12 -5.4L5.4 -5.8L6.8 -7.9L4.5 -8.2Z');
+            line('M6.3 -10L9.1 -8.3',hi,1);
+            path('M10 -3.1L13 -2.9L11.8 -.8Z',rim);
+        }else if(variant===1){
+            // Two unmatched red-gold crescents kick upwards from a diagonal fracture.
+            group(()=>{
+                c.rotate(-.45);
+                const p='M-10 -.8C-10 -8.5 .8 -11.7 7.6 -7L3.7 -4.2L5.3 -3.4L-1.1 -2.1L.1 -.7L-8.4 3.5Q-10.5 2.1 -10 -.8Z';
+                shard(p,face);
+                c.clip(new Path2D(p));
+                oval(-.2,-1.5,6.4,4.4,ink);
+                line('M-10.4 .8Q-11 -5.9 -2 -8Q3 -9 8 -6.7',rim,2.8);
+                line('M-9.3 -3.4L-6.2 -2.2M-3 -8L-1.6 -5.2M3 -8L2.4 -5.6',hi,1.8);
+            });
+            group(()=>{
+                c.translate(2.3,4.7);c.rotate(-.05);
+                const p='M-5.5 4.1L-2.1 -.2L.1 .1L1.3 -3.5L3.2 -2.7L6.3 -7.9C12.7 -2.1 6.3 6.4 -3 5.2Z';
+                shard(p,rim); c.clip(new Path2D(p));
+                oval(-.2,-2,5.6,4.6,ink);
+                line('M6.3 -2L9 -.8M.5 2L2 5',hi,1.9);
+                line('M-5.1 4.3L-1.9 .1L0 .5L1.5 -3.1L3 -2.2L6.3 -7.6',hi,1);
+            });
+            path('M-1 -3L2.2 -4.8L.1 -1Z M-4 8L-6 11L-8 9Z',rim);
+        }else {
+            // A collapsed stack in the silhouette of the normal wager badge.
+            c.rotate(-.23);
+            base('M-10.8 -.8L-7.6 -4.3L-5.2 -4.7L-3.6 -2.3L.2 -2L-1.8 0L3.7 3.6L2.2 8.1Q-5.7 9.2 -10.3 4.1Z',side);
+            path('M-10.8 .9L-5.5 3.1L2.8 4.3L1.1 6.6Q-6 7.1 -10.3 3.3Z',face);
+            const cap='M-10.8 -4.4C-10.8 -8.7 -.1 -12.1 7 -8.8L3.4 -6.2L4.1 -5.1L-1.8 -4L-.6 -2.1L-3.1 -.2Q-10.8 -1 -10.8 -4.4Z';
+            shard(cap,rim);
+            group(()=>{
+                c.clip(new Path2D(cap));
+                oval(-.5,-5,6.2,2.65,ink);
+                path('M-10 -5L-6 -5L-6 -3.2L-10 -3Z M-3.8 -9.3L-1.6 -9.3L-1.2 -7.3L-3.1 -7Z',hi);
+            });
+            shard('M3.6 -.6L7.7 -3.6L7 -6L10.8 -4.2Q12 1.8 6.4 3Z');
+            line('M7.7 -3.6L7 -6L10.4 -4.3',hi,1);
+            shard('M4.2 8.2L8.8 4.9L10.5 9.6Z',rim);
+            path('M-8.4 7.4L-5.2 9L-7.7 11Z',face);
+        }
+    });
+}
+
 // The two complementary masks share the exact crease of the approved 03 study.
 function tornStatusArt(colors,upper){
     const canvas=statusBadgeArt(colors,0);

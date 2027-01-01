@@ -75,6 +75,98 @@ async function run() {
                 .evaluateAll((rows) => rows.map((r) => r.value)),
             ['magician', 'warrior', 'shared']
         );
+        await open('03');
+        await tab('suitTab', 'numbers');
+        const limit = page.locator('[data-bind$=".cashLimit"]');
+        assert.equal(await limit.inputValue(), '8');
+        await limit.fill('6');
+        await limit.blur();
+        assert.match(await page.locator('#main-face .printed-rule').innerText(), /最多兑现6枚筹码/);
+        await open('11');
+        await tab('suitTab', 'numbers');
+        const lossStep = page.locator('[data-bind$=".lostChipsPerDamage"]');
+        assert.equal(await lossStep.inputValue(), '2');
+        await lossStep.fill('3');
+        await lossStep.blur();
+        for (const [side, damage] of [['plus', 16], ['base', 12]]) {
+            await tab('suitPrint', side);
+            const ink = await page.locator('#main-face .printed-rule').innerText();
+            assert.ok(ink.includes('造成' + damage + '点伤害'));
+            assert.match(ink, /每输3枚筹码，伤害增加1点。\s*打出后重置。/);
+        }
+        await open('20');
+        await tab('suitTab', 'numbers');
+        const lossGroup = page.locator('[data-bind$=".lossStep"]');
+        const lossLimit = page.locator('[data-bind$=".lossLimit"]');
+        assert.equal(await lossGroup.inputValue(), '2');
+        assert.equal(await lossLimit.inputValue(), '16');
+        assert.equal(await page.locator('[data-bind$=".chips.0"]').count(), 0);
+        await shot('loss-guard');
+        await lossLimit.fill('12');
+        await lossLimit.blur();
+        for (const [side, block] of [['plus', 8], ['base', 5]]) {
+            await tab('suitPrint', side);
+            const ink = await page.locator('#main-face .printed-rule').innerText();
+            assert.ok(ink.includes('获得' + block + '点格挡') && ink.includes('最多消耗12枚亏损筹码'));
+        }
+        await open('27');
+        await tab('suitTab', 'numbers');
+        assert.equal(await lossGroup.inputValue(), '4');
+        for (const [side, block] of [['plus', 2], ['base', 1]]) {
+            await tab('suitPrint', side);
+            const ink = await page.locator('#main-face .printed-rule').innerText();
+            assert.ok(ink.includes('每累计产生4枚亏损筹码') && ink.includes('获得' + block + '点格挡'));
+        }
+        await shot('loss-insurance');
+        await lossGroup.fill('3');
+        await lossGroup.blur();
+        for (const [side, block] of [['plus', 2], ['base', 1]]) {
+            await tab('suitPrint', side);
+            const ink = await page.locator('#main-face .printed-rule').innerText();
+            assert.ok(ink.includes('每累计产生3枚亏损筹码') && ink.includes('获得' + block + '点格挡'));
+        }
+        await open('23');
+        await tab('suitTab', 'numbers');
+        assert.equal(await limit.inputValue(), '6');
+        for (const [side, block] of [['plus', 7], ['base', 4]]) {
+            await tab('suitPrint', side);
+            const ink = await page.locator('#main-face .printed-rule').innerText();
+            assert.ok(ink.includes('获得' + block + '点格挡') && ink.includes('最多兑现6枚筹码'));
+        }
+        await limit.fill('5');
+        await limit.blur();
+        assert.match(await page.locator('#main-face .printed-rule').innerText(), /最多兑现5枚筹码/);
+        await open('73');
+        await tab('suitTab', 'numbers');
+        assert.equal(await limit.inputValue(), '4');
+        const perDraw = page.locator('[data-bind$=".chipsPerDraw"]');
+        assert.equal(await perDraw.inputValue(), '2');
+        await shot('chip-exchange');
+        await perDraw.fill('3');
+        await perDraw.blur();
+        for (const [side, count] of [['plus', 2], ['base', 1]]) {
+            await tab('suitPrint', side);
+            const ink = await page.locator('#main-face .printed-rule').innerText();
+            assert.ok(ink.includes('抽' + count + '张牌') && ink.includes('每兑现3枚'));
+        }
+        await open('74');
+        await tab('suitTab', 'numbers');
+        const singleEnergy = page.locator('[data-bind$=".singleWinEnergy"]');
+        const dualEnergy = page.locator('[data-bind$=".dualWinEnergy"]');
+        assert.equal(await singleEnergy.inputValue(), '2');
+        assert.equal(await dualEnergy.inputValue(), '1');
+        await shot('hot-streak');
+        await singleEnergy.fill('3');
+        await singleEnergy.blur();
+        await dualEnergy.fill('2');
+        await dualEnergy.blur();
+        for (const [side, count] of [['plus', 4], ['base', 2]]) {
+            await tab('suitPrint', side);
+            const ink = await page.locator('#main-face .printed-rule').innerText();
+            assert.ok(ink.includes('获得' + count + '枚筹码'));
+            assert.match(ink, /单押回复3点体力/);
+            assert.match(ink, /双押回复2点体力/);
+        }
         await open('59');
         await tab('suitTab', 'numbers');
         const ruleSize = page.locator('#inspector-content [data-bind$=".ruleFontSize"]');
@@ -103,6 +195,20 @@ async function run() {
             const amount = side === 'plus' ? 3 : read('four-suit-cards').find(c => c.code === '59').chips[0];
             assert.ok(ink.includes('获得' + amount + '枚筹码'));
             assert.doesNotMatch(ink, /押注|倍本金|押[12]种/);
+        }
+        await open('53');
+        await tab('suitTab', 'numbers');
+        const profitChips = page.locator('[data-bind$=".chips"]');
+        assert.equal(await profitChips.inputValue(), '6');
+        await profitChips.fill('7');
+        await profitChips.blur();
+        for (const [side, cost] of [['plus', 1], ['base', 2]]) {
+            await tab('suitPrint', side);
+            assert.equal(await page.locator('#main-face .badge').innerText(), String(cost));
+            const ink = await page.locator('#main-face .printed-rule').innerText();
+            assert.match(ink, /获得7枚筹码/);
+            assert.match(ink, /净赚筹码数/);
+            assert.match(ink, /消耗/);
         }
         await open('60');
         await tab('suitTab', 'numbers');
@@ -284,7 +390,16 @@ async function run() {
         const edited = read('four-suit-cards').find((c) => c.code === '59');
         assert.equal(edited.ruleFontSize, 10.5);
         assert.equal(edited.upRuleFontSize, 12);
+        assert.equal(read('four-suit-cards').find(c => c.code === '53').chips, 7);
         assert.deepEqual(read('four-suit-cards').find(c => c.code === '60').returnBonusPercent, [50, 85]);
+        assert.equal(read('four-suit-cards').find(c => c.code === '03').cashLimit, 6);
+        assert.equal(read('four-suit-cards').find(c => c.code === '11').lostChipsPerDamage, 3);
+        assert.equal(read('four-suit-cards').find(c => c.code === '20').lossLimit, 12);
+        assert.equal(read('four-suit-cards').find(c => c.code === '27').lossStep, 3);
+        assert.equal(read('four-suit-cards').find(c => c.code === '23').cashLimit, 5);
+        assert.equal(read('four-suit-cards').find(c => c.code === '73').chipsPerDraw, 3);
+        const streak = read('four-suit-cards').find(c => c.code === '74');
+        assert.deepEqual([streak.singleWinEnergy, streak.dualWinEnergy], [3, 2]);
         assert.equal(raw.cards.find((c) => c.id === 'double_slash').ruleFontSize, undefined);
         assert.equal(JSON.parse(disk()['classic-card-art.json']).double_slash.ruleFontSize, 11);
         assert.equal(read('four-suit-cards').find((c) => c.code === '19').profession, 'warrior');

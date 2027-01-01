@@ -345,6 +345,7 @@ export async function inspectDraft(input, title) {
         'theme.layers.TurnBanner',
         'texts.groups.TurnBanner',
         'battle-hud.frames.sword',
+        'shoulder-lighting.magician',
         'battle-hud.magician',
         'battle-hud.magician.badges',
         'battle-hud.magician.fullGlowResource',
@@ -396,6 +397,9 @@ export async function inspectDraft(input, title) {
         'encounters.weights',
         'extraction.placement',
         'terrace.relicSheet',
+        'terrace.forest',
+        'terrace.ambience',
+        'terrace.ambience.trees',
         'terrace.landmarks.size.relicChest',
         'extraction.legacy',
     ]) {

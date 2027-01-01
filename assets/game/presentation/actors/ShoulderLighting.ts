@@ -1,28 +1,71 @@
 import { Color, EffectAsset, Graphics, Material, resources, Sprite, UITransform, Vec4 } from 'cc';
 import lighting from '../../../config/presentation/shoulder-lighting.json';
 
-const { surface } = lighting;
+const { surface, magician } = lighting;
+const portraits: Readonly<Record<string, typeof magician.scenes.surface>> = magician.scenes;
 let effect: EffectAsset | undefined;
+let portraitEffect: EffectAsset | undefined;
 
-export function prepareSurfaceLight(): Promise<void> {
-    if (effect) return Promise.resolve();
+function loadEffect(path: string): Promise<EffectAsset | undefined> {
     return new Promise(resolve => {
-        resources.load(surface.effect, EffectAsset, (error, asset) => {
-            if (error || !asset) console.warn('[battle] Surface lighting unavailable', error);
-            else {
-                asset.addRef();
-                effect = asset;
+        resources.load(path, EffectAsset, (error, asset) => {
+            if (error || !asset) {
+                console.warn('[battle] Lighting unavailable', path, error);
+                resolve(undefined);
+                return;
             }
-            resolve();
+            asset.addRef();
+            resolve(asset);
         });
     });
+}
+
+export async function prepareSurfaceLight(): Promise<void> {
+    [effect, portraitEffect] = await Promise.all([
+        effect ?? loadEffect(surface.effect),
+        portraitEffect ?? loadEffect(magician.effect),
+    ]);
 }
 
 /** The same tile can appear at several sizes. Keep uniforms local to the sprite. */
 export class ShoulderLighting {
     private readonly materials = new Map<Sprite, Material>();
+    private portraitMaterial?: Material;
     private readonly soft = new Color(...surface.shadow.penumbra);
     private readonly dark = new Color(...surface.shadow.contact);
+
+    /** One painted hero per stage. A zero-strength preset keeps the original cel. */
+    applyPortrait(sprite: Sprite, room?: string): void {
+        const frame = sprite.spriteFrame;
+        const scene = room && portraits[room];
+        sprite.grayscale = false;
+        if (!portraitEffect || !frame || frame.rotated || !scene ||
+            !(scene.openSky[0] || scene.openSky[1] || scene.reflected[3] ||
+              scene.keyLight[3] || scene.edgeLight[3])) {
+            sprite.customMaterial = null;
+            return;
+        }
+        if (!this.portraitMaterial) {
+            this.portraitMaterial = new Material();
+            this.portraitMaterial.initialize({ effectAsset: portraitEffect });
+        }
+        const material = this.portraitMaterial;
+        const { rect, texture, offset, originalSize: size } = frame;
+        // Sample the current frame, but anchor the light to the untrimmed drawing.
+        material.setProperty('frameRect', new Vec4(
+            rect.x / texture.width, rect.y / texture.height,
+            rect.width / texture.width, rect.height / texture.height
+        ));
+        material.setProperty('cutRect', new Vec4(
+            ((size.width - rect.width) / 2 + offset.x) / size.width,
+            ((size.height - rect.height) / 2 - offset.y) / size.height,
+            rect.width / size.width, rect.height / size.height
+        ));
+        for (const name of ['openSky', 'reflected', 'keyLight', 'edgeLight'] as const) {
+            material.setProperty(name, new Vec4(...scene[name]));
+        }
+        if (sprite.customMaterial !== material) sprite.customMaterial = material;
+    }
 
     apply(sprite: Sprite, layer: 'room' | 'hero' | 'opponent'): void {
         const frame = sprite.spriteFrame;
@@ -61,6 +104,8 @@ export class ShoulderLighting {
     }
 
     dispose(): void {
+        this.portraitMaterial?.destroy();
+        this.portraitMaterial = undefined;
         for (const material of this.materials.values()) material.destroy();
         this.materials.clear();
     }

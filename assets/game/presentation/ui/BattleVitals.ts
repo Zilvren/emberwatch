@@ -366,7 +366,8 @@ export class BattleVitals {
                 .getComponent(UITransform)!
                 .setContentSize(Math.min(44, step) / scale, 36 / scale);
             slot.root.setPosition(pos?.x ?? first + index * step, pos?.y ?? -layout.statusOffset);
-            if (effect.icon === 'chips' || effect.icon === 'stake') applyWagerBadge(slot.sprite, effect.tile!);
+            if (effect.icon === 'chips' || effect.icon === 'stake' || effect.icon === 'loss')
+                applyWagerBadge(slot.sprite, effect.tile!);
             else applyBattleFrame(slot.sprite, effect.icon);
             slot.sprite.node.setScale(1.01, 1.01, 1);
             slot.amount.node.getComponent(UITransform)!.width = pos?.width === 2 ? 56 : 28;

@@ -121,10 +121,8 @@ export class SuitRuntime {
     deposit(amount: number): void {
         this.s.pot += amount;
     }
-    cashAll(): void {
-        const amount = this.s.pot;
-        if (!amount) return;
-        this.s.pot = 0;
+    redeemChips(amount: number): void {
+        this.s.pot -= amount;
         for (const kind of this.s.powers) {
             const d = suitCard(kind)!;
             if (d.code === '33') this.block(amount * d.block, kind);

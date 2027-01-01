@@ -232,11 +232,14 @@ test('破局 applies vulnerability between hits and each weakened attacker owns 
     assert.deepEqual(restored.lastCombatEvents, []);
 });
 test('a strength attack triggers the player, while power damage bypasses attack modifiers', () => {
-    const { cast } = encounter('warrior');
+    const { cast, game: warrior } = encounter('warrior');
+    const { suit_b1, whetstone_1, whetstone_2 } = warrior.content.cards;
     cast('whetstone_1');
     cast('whetstone_2');
+    const strength = whetstone_1.effect.amount + whetstone_2.effect.amount;
+    assert.equal(warrior.strength, strength);
     const [hit] = cast('suit_b1');
-    assert.equal(hit.loss, 8);
+    assert.equal(hit.loss, suit_b1.effect.amount + strength);
     assert.deepEqual(hit.uses, [{ slot: HERO, icon: 'strength' }]);
     const { game } = encounter();
     game.battle.vulnerable = 2;

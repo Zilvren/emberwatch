@@ -73,9 +73,11 @@ function validateSuitData(input, bindings = []) {
         'rank',
         ...stats,
     ]);
+    const expectedCodes = new Set(['B1', 'B2', 'B3', 'B4',
+        ...Array.from({ length: 74 }, (_, i) => String(i + 1).padStart(2, '0'))]);
     requireValue(
-        rows.length === 76 && new Set(rows.map((r) => r.code)).size === 76,
-        'four-suit-cards: 76 unique codes'
+        rows.length === expectedCodes.size && new Set(rows.map((r) => r.code)).size === rows.length,
+        'four-suit-cards: expected ' + expectedCodes.size + ' unique codes'
     );
     for (const row of rows) {
         const code = row.code;
@@ -84,7 +86,7 @@ function validateSuitData(input, bindings = []) {
             code + ' · 所属职业无效'
         );
         const starter = /^B[1-4]$/.test(code);
-        requireValue(starter || /^(0[1-9]|[1-6][0-9]|7[0-2])$/.test(code), 'code ' + code);
+        requireValue(expectedCodes.has(code), 'code ' + code);
         requireValue(
             starter ? row.rarity === 'basic' : ['common', 'rare', 'scarce'].includes(row.rarity),
             'rarity ' + code
@@ -174,7 +176,7 @@ function validateSuitData(input, bindings = []) {
                 requireValue(hasReward, name + ' · 奖励池需要至少一张可在搜刮时出现的战斗牌。');
             }
         }
-        requireValue(SUIT_CARDS.length === 152 && SUIT_POOL.length === 72, 'catalog count');
+        requireValue(SUIT_CARDS.length === 2 * rows.length && SUIT_POOL.length === rows.length - 4, 'catalog count');
         // Balance snapshots are asserted by the campaign tests. Authoring enforces playability.
         requireValue(
             Object.keys(SUIT_STARTER).length === 4 &&

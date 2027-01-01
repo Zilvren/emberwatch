@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星辉高台 · 地图界面选稿</title>
+<style>
+:root{color-scheme:dark;--metal:#daba84;--ink:#f3e9d4;--line:#38414c;--muted:#a2afbd}
+*{box-sizing:border-box} body{margin:0;background:#0c121c;color:var(--ink);font:16px "Noto Serif SC","Songti SC",SimSun,serif}
+main{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:12px 20px}
+header,footer,nav,.actions{display:flex;align-items:center;gap:9px}
+header,footer{justify-content:space-between;flex-wrap:wrap}nav,.actions{flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:20px;font-weight:600;letter-spacing:.07em}
+h1 span,small{font:12px Georgia,sans-serif;letter-spacing:.14em;color:var(--metal);margin-right:17px}
+button,a{font:inherit;font-size:15px;padding:8px 12px;cursor:pointer;color:var(--muted);border:0;border-bottom:2px solid transparent;background:none;text-decoration:none}
+button:hover,button:focus-visible,a:hover{color:var(--ink);background:#1c2b3d}
+[aria-pressed=true]{border-bottom-color:var(--metal);color:#ffe5b3}
+a{color:#fcdfa7;border:1px solid #8a7150;background:#261f1b}
+figure{margin:0;min-height:0;display:grid;place-items:center;background:#070d13}
+figure img{width:100%;height:100%;min-height:0;object-fit:contain;user-select:none}
+footer p{font-size:13px;color:var(--muted)}
+#board{display:none}
+.print main{display:none}.print #board{display:grid;grid-template-columns:repeat(2,1fr);width:2200px;padding:28px 34px 32px;gap:20px 26px;background:#0c121c}
+#board header{grid-column:1/-1;border-bottom:1px solid #54504a;padding-bottom:19px}
+#board h1{font-size:32px}#board h1 span{font-size:22px}
+#board header p{font-size:22px;color:#b2bfca}
+#board img{width:100%;display:block}
+#board h2{font-size:26px;line-height:1;letter-spacing:.03em;font-weight:500;margin:5px 0 12px}
+#board b{font:25px Georgia;color:var(--metal);margin-right:14px}
+#board article p{font-size:19px;line-height:26px;color:#afbdc9;float:right;padding-top:5px}
+@media(max-width:1000px){main{padding:5px;gap:4px}main h1,main footer p{display:none}main button,main a{padding:4px;font-size:13px}main nav{gap:2px}main footer{justify-content:center}}
+</style>
+<main>
+<header>
+<h1><span>THE END</span>星辉高台</h1>
+<nav id="looks" aria-label="布局"></nav>
+<div class="actions"><button id="compare">按住看原版</button><a id="live" target="_blank" rel="noopener">实机试用 ↗</a></div>
+</header>
+<figure><img id="scene" alt="星辉高台实机" draggable="false"></figure>
+<footer><nav id="angles" aria-label="查看范围"></nav><p>数字键 0–3 切换布局　按住空格对照原版</p></footer>
+</main>
+<section id="board"></section>
+<script>
+const id=s=>document.getElementById(s),q=new URLSearchParams(location.search);
+const looks={original:'现行版',A:'青石横栏',B:'双侧短栏',C:'无框视野'};
+const details={original:'整条深色底板，工具分置两角',A:'沿用战斗青石，工具留在两角',B:'上方分开，常用工具集中到底部',C:'保留边缘暗部，去掉固定底板'};
+const views={field:'100% 选路',overview:'67% 全图',close:'150% 近看',phone:'手机横屏',legend:'图例'};
+const online=location.protocol!=='file:';
+let choice=Object.hasOwn(looks,q.get('look'))?q.get('look'):'B';
+let angle=Object.hasOwn(views,q.get('view'))?q.get('view'):'field';
+function src(k,a){return (online?'/still/':'./')+k+'-'+a+'.png'}
+function group(el,labels,apply){
+ for(const [k,title] of Object.entries(labels)){
+  const b=document.createElement('button');b.textContent=(el==='looks'&&k!=='original'?k+' · ':'')+title;
+  b.dataset.value=k;b.onclick=()=>{apply(k);render()};id(el).append(b);
+ }
+}
+function render(hold=false){
+ const k=hold?'original':choice;
+ id('scene').src=src(k,angle);
+ id('scene').alt=looks[k]+' · '+views[angle];
+ for(const [key,val] of [['looks',k],['angles',angle]])
+    for(const b of id(key).children)b.setAttribute('aria-pressed',b.dataset.value===val);
+ id('live').hidden=!online;
+ id('live').href='/play.html?preview=map&save=off&seed=17&qa=1&look='+choice;
+}
+function board(){
+ document.body.classList.add('print');
+ id('board').innerHTML='<header><h1><span>THE END</span>星辉高台　·　地图界面</h1><p>'+views[angle]+'　　同一存档　/　同一机位</p></header>';
+ for(const [k,v] of Object.entries(looks)){
+   const a=document.createElement('article');
+   a.innerHTML='<p>'+details[k]+'</p><h2><b>'+(k==='original'?'00':k)+'</b>'+v+'</h2><img src="'+src(k,angle)+'" alt="'+v+'">';
+   id('board').append(a);
+ }
+}
+if(q.has('board'))board();
+else{
+ group('looks',looks,k=>choice=k);group('angles',views,k=>angle=k);
+ id('compare').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);render(true)};
+ id('compare').onlostpointercapture=()=>render();
+ window.onkeydown=e=>{if(e.repeat)return;if(e.key===' '){e.preventDefault();render(true)}
+ else if(/^[0-3]$/.test(e.key)){choice=Object.keys(looks)[+e.key];render()}};
+ window.onkeyup=e=>{if(e.key===' ')render()};
+ window.onblur=()=>render();
+ render();
+}
+</script>
+</html>
