@@ -640,7 +640,7 @@ const tokens = {
     drawZoomControls: '缩放控件',
     drawLegend: '图例',
     drawExitBar: '出口',
-    drawGatePopup: '石门弹窗',
+    drawGatePopup: '门锁弹窗',
     layoutSupplyBag: '物资格',
     moveHighlight: '换位',
     drawDust: '尘埃',
@@ -1000,7 +1000,7 @@ const controlNames = {
     'painted-close': '配方页关闭',
 };
 const iconCaptions = {
-    gate: '石门',
+    gate: '门锁',
     save: '存储',
     saved: '已保存',
     unsaved: '未保存',

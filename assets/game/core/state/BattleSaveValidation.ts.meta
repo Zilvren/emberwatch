@@ -1,9 +1,11 @@
 {
-  "ver": "4.0.24",
+  "ver": "4.0.25",
   "importer": "typescript",
   "imported": true,
   "uuid": "13210622-c541-46aa-889e-539d09eb0e41",
-  "files": [],
+  "files": [
+    ".json"
+  ],
   "subMetas": {},
   "userData": {}
 }

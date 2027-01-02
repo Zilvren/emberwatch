@@ -481,11 +481,13 @@ async function main() {
             results.push(await verifyCamp(browser, url));
         for (const [mode, profession, seed] of [
             ['floor', 'magician', 197],
-            ['desktop', 'magician', 29],
-            ['phone', 'warrior', 107],
-            ['pad', 'magician', 29],
-            ['portrait', 'warrior', 29],
-            ['stacked', 'magician', 29],
+            // These fixtures put a relic chest beyond an inner gate with an
+            // adjacent fight, and offer scale_shield under the current placement.
+            ['desktop', 'magician', 79],
+            ['phone', 'warrior', 41],
+            ['pad', 'magician', 79],
+            ['portrait', 'warrior', 79],
+            ['stacked', 'magician', 79],
         ]) {
             if (process.argv.length > 2 && !process.argv.includes(mode)) continue;
             const row = await verify(browser, url, mode, profession, seed);

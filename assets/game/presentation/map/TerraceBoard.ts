@@ -199,9 +199,14 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
                 kind === 'elite' || kind === 'gate' || kind === 'boss' || kind === 'rift'
                     ? radius[kind]
                     : radius.normal;
-            drawReachable(focus, x, y, r + (compact ? 3 : 0));
+            const clearance = Math.ceil(extent / 2) + 3;
+            drawReachable(focus, x, y, Math.max(clearance, r + (compact ? 3 : 0)));
         }
-        placeGlyph(sprites, faded && kind === 'relicChest' ? 'openedChest' : kind, x, y, extent, name, alpha);
+        // The raised lid fills the corners of the cell. Keep it within the
+        // reachable ring at the same reduced footprint as the approved study.
+        const opened = faded && kind === 'relicChest';
+        placeGlyph(sprites, opened ? 'openedChest' : kind, x, y,
+            opened ? extent * theme.landmarks.coverage : extent, name, alpha);
     };
     for (const n of m.nodes) {
         const { x, y, role } = n;

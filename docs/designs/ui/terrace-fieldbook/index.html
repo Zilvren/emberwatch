@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星辉高台 · 图标试配</title>
+<style>
+:root{color-scheme:dark;--iv:#efe7d6;--line:#354252;--gold:#eac78c;--smoke:#adbbc9}
+*{box-sizing:border-box}body{background:#0e1622;color:var(--iv);margin:0;font:16px "Source Han Serif SC",SimSun,serif}
+h1,h2,p{margin:0}header,nav,footer,aside,section{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between}h1{font-size:20px;letter-spacing:.08em}b,small{color:var(--gold);font:16px Georgia;letter-spacing:.11em}
+h1 small{margin-right:24px}svg,img{display:block}svg{overflow:hidden}a,button{text-decoration:none;color:var(--smoke);font:inherit;padding:8px 10px;border:0;border-bottom:1px solid transparent;cursor:pointer;background:transparent}
+button:hover,a:hover{background:#263343;color:white}button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+a{color:var(--gold);border:1px solid #887351}strong{color:var(--gold);font-weight:500}
+#app{display:grid;height:100dvh;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:12px 20px}
+#app header,nav,aside,footer{flex-wrap:wrap;gap:6px}
+#app main{display:grid;place-items:center;min-height:0;background:#070f19}
+#art{width:100%;height:100%;max-height:100%;object-fit:contain;min-height:0}
+#app footer p{color:#a3b5c5;font-size:13px}#app nav{gap:4px}
+#app #archive{font-size:14px;color:#aab4c2}
+.print #app{display:none}#sheet{display:none}.print #sheet{display:block;width:1540px;background:#101925;padding:24px 36px 32px}
+#sheet header{height:84px;padding-bottom:16px;border-bottom:1px solid #655543}
+#sheet h1{font-size:31px}#sheet small{font-size:20px}#sheet aside{font-size:19px;color:#a7b3bf;gap:18px}
+#sheet aside img{width:66px;height:66px;object-fit:contain}
+#sheet .legend,#sheet article{display:grid;grid-template-columns:160px repeat(3,212px) 1fr;place-items:center;border-bottom:1px solid var(--line)}
+#sheet .legend{height:58px;color:#bdc7d1;font-size:20px}#sheet h2{font:26px SimSun;line-height:1.5}
+#sheet article{padding:15px 0}#sheet article:last-child{border:0;padding-bottom:0}
+#sheet article b{display:block;font-size:27px;margin-bottom:2px}
+#sheet section{flex-direction:column;gap:8px}#sheet .unit{display:grid;place-items:center;height:160px}
+#sheet .mini{height:40px;display:grid;place-items:center}
+.crop{overflow:hidden;position:relative;width:642px;height:244px}
+.crop img{position:absolute;left:-319px;top:-64px;width:1440px;height:900px;max-width:none}
+#sheet .full{display:grid;grid-template-columns:repeat(4,1fr);gap:0 14px}
+#sheet .full>div{display:flex;align-items:center;justify-content:center;gap:19px;border-bottom:1px solid var(--line);height:244px}
+#sheet .full>div:nth-child(n+9){border:none}#sheet .full .large{width:182px;display:grid;place-items:center}
+#sheet .full section{gap:18px;width:95px;font-size:18px;color:#cccec6}
+#sheet .row{display:grid;grid-template-columns:126px repeat(12,1fr);align-items:center;min-height:134px;border-bottom:1px solid var(--line)}
+#sheet .row>div{display:grid;place-items:center}#sheet .row h2{font-size:21px}
+#sheet .row.head{min-height:60px;color:var(--smoke);font-size:17px}
+#sheet .row>div:nth-child(6),#sheet .row>div:nth-child(10){border-left:1px solid var(--line)}
+#sheet .zooms{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+#sheet .zooms div{position:relative;width:100%;height:350px;overflow:hidden}
+#sheet .zooms img{position:absolute;width:1440px;height:900px}
+#sheet .zooms h2{font-size:23px;line-height:2}
+#sheet .last{display:flex;justify-content:space-between;padding:16px 0 0;color:#bcc5d2}
+@media(max-width:1150px){#app{padding:5px;gap:4px}#app h1,#app footer p{display:none}#app button,#app a{padding:5px;font-size:14px}#app footer{justify-content:center}}
+</style>
+<div id="app">
+<header><h1>星辉高台　·　地图节点</h1><nav id="palette"></nav><aside><button id="compare">按住看 04 原稿</button><a id="play" target="_blank" rel="noopener">实机试用 ↗</a></aside></header>
+<main><img id="art" alt="地图方案对照" draggable="false"></main>
+<footer><nav id="modes"></nav><aside><p id="hint"></p><button id="archive">前期画法对照</button></aside></footer>
+</div>
+<div id="sheet"></div>
+<script>
+(async()=>{
+const [S,M]=await Promise.all(['study','regions'].map(n=>fetch(n+'.json').then(r=>r.json())));
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search);
+const title=k=>S.title[S.order.indexOf(k)];
+const letter=k=>String.fromCharCode(65+S.refined.indexOf(k));
+const glyph=(key,role,size)=>{
+ const src=S.refined.includes(key)&&!S.caseKeys.includes(role)?S.fixedSource:key;
+ const sheet=M.sheets[src],r=sheet.rects[role];
+ const scale=size/Math.max(r[2],r[3]);
+ return '<svg width="'+(r[2]*scale)+'" height="'+(r[3]*scale)+'" viewBox="'+r.join(' ')+'"><image href="'+src+'.png" width="'+sheet.w+'" height="'+sheet.h+'"/></svg>';
+};
+const ref=()=>'<aside>正式控件　'+S.controls.map(id=>'<img src="'+id+'.png" alt="">').join('')+'</aside>';
+const header=text=>'<header><h1><small>THE END</small>'+text+'</h1>'+ref()+'</header>';
+const group=(role,v)=>'<section><div class="unit">'+glyph(v,role,164)+'</div><div class="mini">'+glyph(v,role,32)+'</div></section>';
+function board(style){
+ document.body.className='print';
+ const output=$('sheet');
+ if(style==='cases'){
+    output.innerHTML=header('星辉高台　/　旅行箱配色')+
+       '<div class="legend"><span>方案</span><span>物资箱</span><span>遗物箱</span><span>已领取</span><span>游戏内对照　·　同一机位</span></div>'+
+       S.refined.map(k=>'<article><h2><b>'+letter(k)+'</b>'+title(k)+'</h2>'+S.caseKeys.map(r=>group(r,k)).join('')+
+       '<div class="crop"><img src="'+k+'-focus.png"></div></article>').join('');
+ }else if(style==='styles'){
+    output.innerHTML=header('前期画法试验　/　04 – 08')+
+      '<div class="row head"><span>早期稿</span>'+S.labels.map(t=>'<div>'+t+'</div>').join('')+'</div>'+
+      S.directions.slice(1,-1).map((k,i)=>'<div class="row"><h2><b>0'+(i+4)+'</b>'+title(k)+'</h2>'+S.roles.map(r=>'<div>'+glyph(k,r,91)+'</div>').join('')+'</div>').join('')+
+      '<div class="last">历史选稿　·　04 定轮廓，后续材质与箱色以新版为准</div>';
+ }else if(style==='zoom'){
+    const shots=[['wide','67%　全图',-5,-355],['standard','100%　常态',-68,-307],['near','150%　近看',-238,-239]];
+    output.innerHTML=header('09　/　按缩放切换细节')+'<div class="zooms">'+shots.map(([n,t,x,y])=>'<section><h2>'+t+'</h2><div><img src="zoom-'+n+'.png" style="left:'+x+'px;top:'+y+'px"></div></section>').join('')+'</div><div class="last">同一出发点　·　局部实机截图　　轮廓简化 → 旅行箱与旗帜 → 皮面、束带及金属受光</div>';
+ }else{
+    const k=S.refined.includes(style)?style:'cognac';
+    output.innerHTML=header('04　/　'+letter(k)+'　'+title(k)+'旅行箱')+
+       '<div class="full">'+S.roles.map((role,i)=>'<div><div class="large">'+glyph(k,role,180)+'</div><section>'+S.labels[i]+glyph(k,role,32)+'</section></div>').join('')+'</div>';
+ }
+ document.body.dataset.ready='1';
+}
+if(q.has('board')){board(q.get('board'));return}
+let selected=S.refined.includes(q.get('tone'))?q.get('tone'):'cognac',legacy=q.has('archive'),old='notes';
+let mode=q.get('view')||'cases';
+const modern={cases:'箱色对照',sheet:'整套',route:'开局',focus:'高台',all:'全图',close:'放大',key:'图例',phone:'横屏',narrow:'窄窗',zoom:'分层'};
+function button(root,text,key,fn){
+ const b=document.createElement('button');b.type='button';b.textContent=text;b.dataset.key=key;b.onclick=fn;$(root).append(b);
+}
+function build(){
+ for(const area of ['palette','modes'])$(area).replaceChildren();
+ const versions=legacy?S.directions.slice(1):S.refined;
+ for(const k of versions){
+    button('palette',(legacy?'0'+S.keys[S.order.indexOf(k)]:letter(k))+' · '+title(k),k,()=>{
+       if(legacy)old=k;else selected=k;
+       if(mode==='cases')mode='sheet';else if(mode==='styles')mode='focus';
+       if(mode==='zoom'&&legacy&&k!=='adaptive')mode='focus';
+       show();
+    });
+ }
+ const menu=legacy?{styles:'画法对照',route:'开局',focus:'高台',overview:'迷雾全图',all:'全揭示',close:'近看',phone:'横屏',narrow:'窄窗',key:'图例'}:modern;
+ for(const [key,text] of Object.entries(menu))button('modes',text,key,()=>{mode=key;show()});
+ $('archive').textContent=legacy?'返回新版':'前期画法对照';
+ show();
+}
+function show(held=false){
+ const key=legacy?old:selected;
+ const frame=held?'notes':key;
+ const standalone=mode==='cases'||mode==='styles'||mode==='sheet'||mode==='zoom';
+ const src=mode==='sheet'?selected+'-sheet.png':standalone?mode+'.png':frame+'-'+mode+'.png';
+ $('art').src=src;
+ $('art').alt=title(frame)+'　'+mode;
+ $('compare').hidden=standalone||legacy;
+ for(const b of $('palette').children)b.setAttribute('aria-pressed',String(b.dataset.key===key&&mode!=='styles'&&mode!=='cases'));
+ for(const b of $('modes').children)b.setAttribute('aria-pressed',String(b.dataset.key===mode));
+ const full=['focus','all','phone','narrow','key'].includes(mode);
+ const live=mode==='zoom'?'adaptive':key;
+ $('play').href='../'+(full?'summit':'start')+'.html?save=on&qa=1&look='+live+'&tone='+selected;
+ $('play').textContent=(live==='adaptive'?'09 分层':title(live))+'实机 ↗';
+ $('hint').textContent=legacy?'04–08 为初稿　·　09 已用新版素材':mode==='zoom'?'点击右上方实机查看连续缩放':'1–3 键换色';
+}
+$('archive').onclick=()=>{legacy=!legacy;mode=legacy?'styles':'cases';build()};
+$('compare').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);show(true)};
+$('compare').onlostpointercapture=()=>show();
+window.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.metaKey)return;
+ if(!legacy&&/^[123]$/.test(e.key)){selected=S.refined[+e.key-1];if(mode==='cases')mode='sheet';show()}
+ if(e.key===' '&&!$('compare').hidden){e.preventDefault();show(true)}
+});
+window.addEventListener('keyup',e=>{if(e.key===' ')show()});window.onblur=()=>show();
+build();document.body.dataset.ready='1';
+})();
+</script>
+</html>

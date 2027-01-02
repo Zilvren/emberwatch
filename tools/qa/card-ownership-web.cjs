@@ -92,7 +92,26 @@ async function run() {
             await tab('suitPrint', side);
             const ink = await page.locator('#main-face .printed-rule').innerText();
             assert.ok(ink.includes('造成' + damage + '点伤害'));
-            assert.match(ink, /每输3枚筹码，伤害增加1点。\s*打出后重置。/);
+            assert.match(ink.replace(/\s/g, ''), /每有3枚亏损筹码，伤害增加1点。打出后重置。/);
+        }
+        await open('15');
+        await tab('suitTab', 'numbers');
+        assert.equal(await page.locator('[data-bind$=".damage.0"]').inputValue(), '14');
+        assert.equal(await page.locator('[data-bind$=".damage.1"]').inputValue(), '16');
+        for (const [side, damage, perChip] of [['plus', 16, 2], ['base', 14, 1]]) {
+            await tab('suitPrint', side);
+            const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+            assert.ok(ink.includes('对所有敌人造成' + damage + '点伤害'));
+            assert.ok(ink.includes('兑现全部筹码。每兑现1枚，伤害增加' + perChip + '点。'));
+        }
+        await open('39');
+        await tab('suitTab', 'numbers');
+        assert.equal(await page.locator('[data-bind$=".draw"]').inputValue(), '1');
+        for (const [side, block] of [['plus', 6], ['base', 4]]) {
+            await tab('suitPrint', side);
+            const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+            assert.ok(ink.includes('抽1张牌，获得' + block + '点格挡'));
+            assert.ok(ink.includes('下次开奖若没押中，自动补掷1次。'));
         }
         await open('20');
         await tab('suitTab', 'numbers');
@@ -394,6 +413,8 @@ async function run() {
         assert.deepEqual(read('four-suit-cards').find(c => c.code === '60').returnBonusPercent, [50, 85]);
         assert.equal(read('four-suit-cards').find(c => c.code === '03').cashLimit, 6);
         assert.equal(read('four-suit-cards').find(c => c.code === '11').lostChipsPerDamage, 3);
+        assert.deepEqual(read('four-suit-cards').find(c => c.code === '15').damage, [14, 16]);
+        assert.equal(read('four-suit-cards').find(c => c.code === '39').draw, 1);
         assert.equal(read('four-suit-cards').find(c => c.code === '20').lossLimit, 12);
         assert.equal(read('four-suit-cards').find(c => c.code === '27').lossStep, 3);
         assert.equal(read('four-suit-cards').find(c => c.code === '23').cashLimit, 5);

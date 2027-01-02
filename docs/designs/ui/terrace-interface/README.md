@@ -1,6 +1,6 @@
 # The end · 星辉高台地图界面
 
-2027-01-01 · A 青石横栏已选定并接入正式 Web Desktop。方向变更与实机证据见[验收手册](../../../art-validation.md#terrace-rail)。现行地图不因窗口高于宽度切回旧羊皮卷。
+2027-01-02 · 星辉高台沿用 A 青石横栏。楼层和背包容量已从顶栏移除，保留牌组张数与背包入口。全图与战斗地图共用卷轴，图例使用 A 版索引页。见[实机验收](../../../art-validation.md#terrace-index)。现行地图不因窗口高于宽度切回旧羊皮卷。
 
 正式入口在 `assets/game/presentation/map/` 及 `ui/ExpeditionBar.ts`。地图的地标、迷雾、线条与青石透明度配置见 `assets/config/presentation/terrace.json`。窗口只改变取景和控件比例，战斗查看地图仍为只读。通过 `npm run build:web` 导出，再用 `node tools/qa/terrace-motion.cjs` 检查切换窗口、环境动效和战斗查看地图。
 

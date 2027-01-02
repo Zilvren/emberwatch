@@ -8,8 +8,8 @@ const {from,seed}=require(path.join(root,'tools/qa/magician-choices-fixture.cjs'
 const {GameSession}=from('application/GameSession');
 const directory=process.env.THE_END_QA_WEB_DIR||path.join(root,'build/web-desktop');
 const source=fs.readFileSync(path.join(directory,'index.html'),'utf8');
-const ink=process.argv.includes('--ink');
-const dest=ink?'finish-':'';
+const forms=process.argv.includes('--forms'), ink=forms||process.argv.includes('--ink');
+const dest=forms?'forms-':ink?'finish-':'';
 const files=new Map();
 for(const full of [false,true]){
     const game=new GameSession(17).game;
@@ -43,14 +43,23 @@ if(ink){
     for(const asset of ['D-arms.png','D-trail.png','D-cases.png','ink.js','D1.png','D2.png','D3.png']){
         files.set('/signs/'+asset,file(asset));
     }
+    if(forms){
+        for(const key of ['E','F','G']){
+            files.set('/signs/map-'+key+'.png', file('map-'+key+'.png'));
+            files.set('/signs/'+key+'.png',file(key+'.png'));
+        }
+        for(const key of ['draw-sword','discard-broken-sword','stamina-seal']){
+            files.set('/signs/'+key+'.png',path.join(root,'assets/ashen-labyrinth/interface',key+'.png'));
+        }
+    }
     files.set('/signs/outline.js',path.join(__dirname,'../battle-rail/navigation/outline.js'));
-    files.set('/signs/regions.json',file('finish-regions.json'));
-    files.set('/signs/catalog.png',file('finish-catalog.png'));
-    files.set('/signs/pair.png',file('finish-pair.png'));
+    files.set('/signs/regions.json',file(dest+'regions.json'));
+    files.set('/signs/catalog.png',file(dest+'catalog.png'));
+    files.set('/signs/pair.png',file(dest+'pair.png'));
 }
 files.set('/signs/terrace-icons.png',path.join(root,'assets/resources/art/onion-map/terrace-icons.png'));
 files.set('/signs/treasure.png',path.join(root,'assets/resources/art/遗物宝箱.png'));
-for(const v of ['original','A','B','C','D1','D2','D3'])for(const scene of ['near','clear','route','all','narrow','key','phone']){
+for(const v of ['original','A','B','C','D1','D2','D3','E','F','G'])for(const scene of ['near','clear','route','all','narrow','key','phone']){
     const f=v+'-'+scene+'.png';
     files.set('/signs/'+f,file(f));
 }

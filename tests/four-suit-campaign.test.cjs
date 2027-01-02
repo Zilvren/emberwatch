@@ -151,6 +151,34 @@ test('27 carries newly lost chips across saves and pays at the next natural loss
     assert.deepEqual(restore(restored).battle.suit.insuranceProgress, [1]);
 });
 
+test('pre-tuning trips keep dealt hands and pending rescues, then use the new 39+ and 15 values', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start();
+    const kinds = ['suit_39_plus', 'suit_15'];
+    kinds.forEach((kind, i) => g.cards[i].kind = kind);
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle, cards = [...b.hand, ...b.draw];
+    b.hand = kinds.map(kind => cards.splice(cards.findIndex(c => c.kind === kind), 1)[0]);
+    b.draw = cards;
+    b.suit.pot = 8;
+    b.suit.preparedWager = { riders: [], rescues: 1 };
+    const previous = new RunSaveCodec(g.content, false, undefined, 'before-15-39-tuning');
+    const current = new RunSaveCodec(g.content);
+    const resumed = SurvivalGame.fromState(current.decode(previous.encode(g.exportState(), '2027-01-01')));
+    const battle = resumed.battle;
+    assert.deepEqual(battle.hand, b.hand);
+    assert.equal(battle.suit.preparedWager.rescues, 1);
+    ok(resumed.play(battle.hand[0].id));
+    assert.equal(battle.hand.length, 2);
+    assert.equal(battle.block, 6);
+    assert.equal(battle.suit.preparedWager.rescues, 2);
+    const hp = battle.hp;
+    ok(resumed.play(battle.hand[0].id));
+    assert.equal(battle.hp, hp - 22);
+    assert.equal(battle.suit.pot, 0);
+    assert.deepEqual(current.decode(current.encode(resumed.exportState(), '2027-01-02')).battle.hand, battle.hand);
+});
+
 test('a pre-cap save keeps its chips and uses the new shield limit only on play', () => {
     const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
     const g = start();

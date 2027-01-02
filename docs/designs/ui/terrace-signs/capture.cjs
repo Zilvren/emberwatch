@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'../../../..'),file=n=>path.join(__dirname,n);
 require(path.join(root,'tools/stage-art-review.cjs')).runReview(__filename);
 const {chromium}=require('playwright');
-const ink=process.argv.includes('--ink'), prefix=ink?'finish-':'';
+const forms=process.argv.includes('--forms'),ink=process.argv.includes('--ink'),prefix=forms?'forms-':ink?'finish-':'';
 const origin=fs.readFileSync(file(prefix+'origin.txt'),'utf8').trim(),report={seed:17,samples:[],errors:[]};
 const wait=p=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done)))));
 async function run(browser,full){
@@ -27,7 +27,7 @@ async function run(browser,full){
             }
             await p.evaluate(n=>terraceSigns.camera(n),name);await wait(p);
             let baseline,geometry;
-            for(const look of ink?['original','D1','D2','D3']:['original','A','B','C']){
+            for(const look of forms?['original','E','F','G']:ink?['original','D1','D2','D3']:['original','A','B','C']){
                 await p.evaluate(v=>terraceSigns.set(v),look);await wait(p);
                 const snap=await p.evaluate(()=>{
                     const m=terraceSigns.map(),world=m.terrain.getChildByName('Landmarks'),legend=m.legendRoot.getChildByName('Key');
@@ -65,7 +65,7 @@ async function run(browser,full){
         if(!full){
             await p.keyboard.press('2');
             await wait(p);
-            assert.equal(await p.evaluate(()=>terraceSigns.mode()),ink?'D2':'B');
+            assert.equal(await p.evaluate(()=>terraceSigns.mode()),forms?'F':ink?'D2':'B');
             const hit=await p.evaluate(()=>{
                 const m=terraceSigns.map(),n=m.model.nodes.find(n=>n.reachable);
                 const mark=m.terrain.getChildByName('Landmarks').getChildByName('node-'+n.id);

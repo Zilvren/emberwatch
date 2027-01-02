@@ -185,6 +185,9 @@ test('11 migrates the former per-turn wording on draft recovery without overwrit
     card.damage = [10, 17];
     upgradeChipCards(draft, current);
     assert.deepEqual(card, { ...printed, lostChipsPerDamage: [3, 2], upText: '自定义升级文案', damage: [10, 17] });
+    card.text = '造成{damage}点伤害。\n每输{lostChipsPerDamage}枚筹码，伤害增加1点。\n打出后重置。';
+    upgradeChipCards(draft, current);
+    assert.deepEqual(card, { ...printed, lostChipsPerDamage: [3, 2], upText: '自定义升级文案', damage: [10, 17] });
 });
 
 test('old workshop drafts keep edited stats and use current wording for retired 05, 11 and 54 conditions', () => {

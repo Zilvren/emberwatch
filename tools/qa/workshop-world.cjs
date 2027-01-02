@@ -336,8 +336,10 @@ async function main() {
             read('terrace').glyphs.length
         );
         const navAtlas = read('terrace');
-        for (const key of ['deck', 'bag', 'settings']) {
+        assert.ok(!navAtlas.glyphs.includes('floor'));
+        for (const key of ['deck', 'bag', 'settings', 'overview', 'locate', 'legend']) {
             const slot = navAtlas.glyphs.indexOf(key);
+            assert.ok(slot >= 0, 'Missing map control ' + key);
             const { tile, columns } = navAtlas;
             const icon = page.locator('[data-kind="icon"][data-key="' + key + '"] .terrace-icon');
             assert.equal(await icon.getAttribute('viewBox'), [

@@ -23,6 +23,13 @@ export function terraceGap(margin: number, next?: boolean) {
     return next ? Math.max(36, margin) : margin < 15 ? margin : margin * 1.08;
 }
 
+/** The twelve paintings use the same gutter, including both relic chest states.
+ * UI controls, shadows and anonymous fog marks already have their own padding. */
+export function terracePaintSize(role: string, extent: number) {
+    const painted = role === 'openedChest' || (role !== 'hidden' && role in config.landmarks.size);
+    return painted ? extent / config.landmarks.coverage : extent;
+}
+
 export interface TerraceZone {
     id: string;
     danger: 'low' | 'high' | 'core';

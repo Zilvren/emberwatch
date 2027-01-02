@@ -179,7 +179,9 @@ test('only the relevant terms are explained and a plain attack has no popup', ()
     assert.match(print('06').tooltips[0].body, /攻击伤害增加50%/);
     assert.match(print('55').tooltips[0].body, /攻击.*减少25%/);
     for (const code of ['11', '11_plus']) {
-        assert.equal(print(code).description, '每输2枚筹码，伤害增加1点。\n打出后重置。');
+        assert.equal(print(code).description, '每有2枚亏损筹码，\n伤害增加1点。\n打出后重置。');
+        assert.ok(print(code).keywords.includes('亏损筹码'));
+        assertFits(print(code));
         assert.doesNotMatch(print(code).description, /上次开奖|仅限|兑现|清池|首张|多打/);
     }
     for (const code of ['54', '54_plus']) {
@@ -286,6 +288,8 @@ test('wager cards show their actual effects and only explain mechanics relevant 
             }
             if (code === '10') assert.match(card.text, /下次押中时.*所有敌人/);
             if (code === '39') {
+                assert.equal(card.draw, 1);
+                assert.equal(card.block, plus ? 6 : 4);
                 assert.match(card.text, /下次开奖若没押中/);
                 assert.match(card.text, /自动补掷1次/);
                 assert.ok(entry.keywords.includes('补掷'));
@@ -510,7 +514,7 @@ test('dye, play counts and chip balance affect combat, never the hand’s rules'
     assert.equal(g.combat.preview(finish).damage, 11);
     assert.equal(g.model(finish).effect, '对所有敌人造成5点伤害');
     assert.equal(g.model(finish).description, original[1].description);
-    for (const code of ['03','23','15_plus','73','73_plus']) {
+    for (const code of ['03','23','15','15_plus','73','73_plus']) {
         const c = card(code);
         const hand = table([c]);
         const plain = hand.model(c);

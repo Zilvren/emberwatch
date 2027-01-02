@@ -50,14 +50,20 @@ const printedSuitRules = SUIT_CARDS.map(({ id }) => {
     return rules;
 });
 // Names, descriptions and action labels may be edited without invalidating the trip.
-type PriorPrints = 'before-exchange' | 'before-hot-streak' | 'before-shield-cap' | 'before-profit-chips' | 'before-loss-pairs' | 'before-loss-guard';
+type PriorPrints = 'before-exchange' | 'before-hot-streak' | 'before-shield-cap' | 'before-profit-chips'
+    | 'before-loss-pairs' | 'before-loss-guard' | 'before-15-39-tuning';
 function suitIdentity(previous?: PriorRoster, edition?: PriorPrints) {
     // Project the exact fields present in each earlier v6 catalog. All other stats
     // still participate, including any authored overrides on existing cards.
     const cards = !edition ? printedSuitRules : printedSuitRules
         .filter(c => !(edition === 'before-exchange' && c.code === '73') &&
             !((edition === 'before-exchange' || edition === 'before-hot-streak') && c.code === '74'))
-        .map(({ lossStep, lossLimit, ...old }) => {
+        .map(print => {
+            // Only the normal 15 and upgraded 39 changed stats in this release.
+            const prior = print.code === '15' && !print.upgraded ? { ...print, damage: 12 }
+                : print.code === '39' && print.upgraded ? { ...print, draw: 2 } : print;
+            if (edition === 'before-15-39-tuning') return prior;
+            const { lossStep, lossLimit, ...old } = prior;
             // Previous 守本 printed a deferred 3/4-chip award. Pending awards live on the turn.
             const beforeGuard = old.code === '20' ? { ...old, chips: old.upgraded ? 4 : 3 } : old;
             if (edition === 'before-loss-guard') return beforeGuard;
@@ -431,7 +437,8 @@ export class RunSaveCodec {
                 state.cards.some(c => suitCard(c.kind)?.code === code);
             const check = (edition: PriorPrints) =>
                 matches(new RunSaveCodec(this.content, false, previous, edition).fingerprints(state));
-            return check('before-loss-guard') || check('before-loss-pairs') || check('before-profit-chips') || check('before-shield-cap') ||
+            return check('before-15-39-tuning') || check('before-loss-guard') || check('before-loss-pairs') ||
+                check('before-profit-chips') || check('before-shield-cap') ||
                 (!references('74') && (check('before-hot-streak') || (!references('73') && check('before-exchange'))));
         };
         if (!compatible) compatible = matchesPriorPrints();

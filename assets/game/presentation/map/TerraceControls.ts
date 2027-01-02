@@ -7,6 +7,7 @@ import { RELIC_CHEST } from '../../core/content/ExpeditionRelics';
 import { phrases } from '../InterfaceText';
 
 const say = phrases('TerraceControls');
+const mapLabel = phrases('ParchmentOnionMap');
 
 const ink = '#f5e8d0',
     gold = '#e5bf85';
@@ -64,12 +65,12 @@ export function terraceControls(
     const value = caption(left, 'ZoomReadout', Math.round(zoom * 100) + '%', 19, ink, 65);
     value.node.setPosition(-59, 0);
     button(left, 'ZoomInBtn', 'plus', -4, 48, 26, () => actions.step(1));
-    button(left, 'ZoomOverviewBtn', 'overview', 55, 51, 39, actions.overview);
+    button(left, 'ZoomOverviewBtn', 'overview', 55, 51, 44, actions.overview);
     button(left, 'ZoomLocateBtn', 'locate', 111, 53, 48, actions.locate);
     const right = makeNode(root, 'LegendToggle', 58, 58);
     right.setPosition(half - 46, 0);
     makeSprite(right, 'LegendPlate', terraceFrame('legendPlate'), 64, 59);
-    button(right, 'ZoomLegendBtn', open ? '×' : 'legend', 0, 58, 40, actions.legend);
+    button(right, 'ZoomLegendBtn', open ? '×' : 'legend', 0, 58, 43, actions.legend);
     return value;
 }
 
@@ -102,12 +103,12 @@ export function terraceLegend(root: Node, model: Model, close: () => void) {
         ['monster', '普通战斗'],
         ['elite', '精英战斗'],
         ['boss', '中心首领'],
-        ['chest', '古石匣'],
+        ['chest', mapLabel('chest')],
         ['relicChest', RELIC_CHEST.title],
         ['campfire', '营火'],
         ['unknown', '未知事件'],
         ['rift', '折光裂隙'],
-        ['gate', '区域石门'],
+        ['gate', mapLabel('gate')],
         ['hidden', '未揭示节点'],
         ['start', '出发点'],
     ];

@@ -27,8 +27,8 @@ body:not(.print) #catalog{display:none}
 .strip>div:nth-child(6),.strip>div:nth-child(10){border-left:1px solid var(--line)}
 .strip h2{font:22px SimSun,serif;color:#f7e9cc;line-height:1.4}
 .strip h2 strong{display:block;font:30px Georgia;color:var(--gold);margin-bottom:6px}
-.strip .small{height:44px;display:grid;place-items:center;margin-top:10px}
-.strip .large{height:108px;display:grid;place-items:center}
+.strip .small{height:44px;display:grid;place-items:center;margin-top:5px}
+.strip .large{height:118px;display:grid;place-items:center;align-content:center;justify-content:center}
 .strip.title{height:63px;font-size:19px;color:#acbdce;border-bottom:1px solid #4c5561}
 .strip.title>div:first-child{text-align:left;font:18px Georgia;letter-spacing:.05em}
 svg{display:block;overflow:hidden}
@@ -48,7 +48,7 @@ dialog p{font-size:15px;text-align:center;color:var(--soft)}dialog .inspect.mini
 @media(max-width:1050px){body:not(.print){gap:6px;padding:6px}body>header h1,footer p{display:none}nav,aside{gap:3px}button,a{font-size:14px;padding:5px 7px}footer{justify-content:center}}
 </style>
 <header><h1><span>THE END</span>星辉高台</h1><nav id="sets" aria-label="选择画法"></nav>
-<aside><button id="before">按住看原稿</button><a id="play" target="_blank" rel="noopener">实机试用 ↗</a></aside></header>
+<aside><a id="blend" target="_blank" rel="noopener">混搭实机 ↗</a><button id="before">按住看原稿</button><a id="play" target="_blank" rel="noopener">实机试用 ↗</a></aside></header>
 <main><img id="shot" alt="地图节点" draggable="false"></main>
 <footer><nav id="views" aria-label="查看机位"></nav><p id="tip"></p></footer>
 <div id="catalog"></div><div id="pair"></div>
@@ -58,10 +58,11 @@ dialog p{font-size:15px;text-align:center;color:var(--soft)}dialog .inspect.mini
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search);
 const data=await fetch('regions.json').then(r=>r.json());
 const labels={hero:'当前位置',monster:'普通战斗',elite:'精英',boss:'首领',chest:'普通箱',campfire:'营火',unknown:'未知事件',rift:'折光裂隙',gate:'区域锁',start:'出发点',relicChest:'遗物箱',openedChest:'已打开'};
-const looks=data.ink?{original:'现行版',D1:'轻描边',D2:'同款描边',D3:'加深描边'}:{original:'现行版',A:'简洁切面',B:'手绘行装',C:'精工细节'};
+const forms=data.round==='forms';
+const looks=forms?{original:'现行版',E:'行旅装备',F:'荒野兽迹',G:'迷宫机关'}:data.ink?{original:'现行版',D1:'轻描边',D2:'同款描边',D3:'加深描边'}:{original:'现行版',A:'简洁切面',B:'手绘行装',C:'精工细节'};
 const views={catalog:'整套图标',route:'开局',near:'近看',clear:'中心高台',all:'全揭示',key:'图例',narrow:'窄窗',phone:'手机横屏'};
 const src=(v,role,size)=>{
- if(v.startsWith('D'))size*=data.ink.factor;
+ if(data.ink&&v!=='original'&&v!=='B')size*=data.ink.factor;
  const sheet=data.sheets[v],box=sheet.rects[role];
  const treasure=v==='original'&&['relicChest','openedChest'].includes(role);
  const file=v!=='original'?v+'.png':treasure?'treasure.png':'terrace-icons.png';
@@ -70,14 +71,14 @@ const src=(v,role,size)=>{
 };
 function publish(){
  document.body.className='print'+(q.has('pair')?' pair':'');
- const head='<header><h1><span>THE END</span>星辉高台　/　地图节点</h1><aside class="ref">画风参照　'+src('original','deck',66)+src('original','bag',66)+'</aside></header>';
+ const head='<header><h1><span>THE END</span>星辉高台　/　地图节点</h1><aside class="ref">画风参照　'+src('original','deck',66)+src('original','bag',66)+(forms?['draw-sword','discard-broken-sword','stamina-seal'].map(v=>'<img width="58" height="58" src="'+v+'.png" alt="">').join(''):'')+'</aside></header>';
  $('catalog').innerHTML=head+'<div class="strip title"><div>104 / 32 PX</div>'+data.roles.map(k=>'<div>'+labels[k]+'</div>').join('')+'</div>'+
- Object.entries(data.ink?{original:'现行版',B:'上轮 B',D1:'轻描边',D2:'同款描边',D3:'加深描边'}:looks).map(([v,label])=>'<div class="strip"><h2><strong>'+(v==='original'?'00':v)+'</strong>'+label+'</h2>'+data.roles.map(k=>'<div><div class="large">'+src(v,k,104)+'</div><div class="small">'+src(v,k,32)+'</div></div>').join('')+'</div>').join('');
+ Object.entries(data.ink&&!forms?{original:'现行版',B:'上轮 B',D1:'轻描边',D2:'同款描边',D3:'加深描边'}:looks).map(([v,label])=>'<div class="strip"><h2><strong>'+(v==='original'?'00':v)+'</strong>'+label+'</h2>'+data.roles.map(k=>'<div><div class="large">'+src(v,k,104)+'</div><div class="small">'+src(v,k,32)+'</div></div>').join('')+'</div>').join('');
  if(q.has('pair'))$('pair').innerHTML='<header><h1>星辉高台　/　实机局部</h1><p>出发坡地　·　中心高台　　相同种子与视角</p></header>'+Object.entries(looks).map(([v,label])=>'<div class="samples"><h2><b>'+(v==='original'?'00':v)+'</b>'+label+'</h2><div class="window"><img style="left:-120px;top:-320px" src="'+v+'-near.png"></div><div class="window"><img style="left:-363px;top:-210px" src="'+v+'-clear.png"></div></div>').join('');
  document.body.dataset.ready='1';
 }
 if(q.has('board')){publish();return}
-const keys=Object.keys(looks);let look=keys.includes(q.get('look'))?q.get('look'):keys[2],view=Object.hasOwn(views,q.get('view'))?q.get('view'):'catalog';
+const mix={...data.mix}; const keys=Object.keys(looks);let look=keys.includes(q.get('look'))?q.get('look'):keys[2],view=Object.hasOwn(views,q.get('view'))?q.get('view'):'catalog';
 function add(el,key,title,on){const b=document.createElement('button');b.textContent=title;b.dataset.id=key;b.onclick=on;$(el).append(b)}
 for(const [k,l] of Object.entries(looks))add('sets',k,(k==='original'?'':k+' · ')+l,()=>{look=k;if(view==='catalog')view='route';show()});
 for(const [k,l] of Object.entries(views))add('views',k,l,()=>{view=k;show()});
@@ -89,8 +90,10 @@ function show(held=false){
  $('before').hidden=view==='catalog';
  const full=view==='all'||view==='clear';
  $('play').href='../'+(full?'atlas':'trail')+'.html?save=on&qa=1&look='+look;
+ $('blend').hidden=!forms;
+ if(forms)$('blend').href='../'+(full?'atlas':'trail')+'.html?save=on&qa=1&look=mix&mix='+data.roles.map(k=>mix[k]).join('');
  $('play').textContent=(look==='original'?'现行版':look+' 版')+'实机 ↗';
- $('tip').textContent=view==='catalog'?'点任意图标，单独比较四版':(full?'全揭示试配　':'')+'0–3 切换　空格对照';
+ $('tip').textContent=view==='catalog'?(forms?'点图标自选混搭　•　遗物箱开合同步':'点任意图标，单独比较四版'):(full?'全揭示试配　':'')+'0–3 切换　空格对照';
 }
 $('shot').onclick=e=>{
  if(view!=='catalog')return;
@@ -101,6 +104,21 @@ $('shot').onclick=e=>{
  if(!key||y<110)return;
  $('subject').textContent=labels[key];
  $('focus').querySelector('section').innerHTML=keys.map(k=>'<div><div class="inspect">'+src(k,key,data.ink?116:148)+'</div><div class="inspect mini">'+src(k,key,32)+'</div><p>'+(k==='original'?'':k+' · ')+looks[k]+'</p></div>').join('');
+ if(forms){
+    const box=$('focus').querySelector('section');
+    for(const [index,el] of [...box.children].entries()){
+        if(!index)continue;
+        const k=keys[index],button=document.createElement('button');
+        button.type='button';button.textContent=k===mix[key]?'已用于混搭':'用于混搭';
+        button.setAttribute('aria-pressed',String(k===mix[key]));
+        button.onclick=()=>{
+            mix[key]=k;
+            if(key==='relicChest'||key==='openedChest')mix.relicChest=mix.openedChest=k;
+            show();$('focus').close();
+        };
+        el.appendChild(button);
+    }
+ }
  $('focus').showModal();
 };
 $('close').onclick=()=>$('focus').close();

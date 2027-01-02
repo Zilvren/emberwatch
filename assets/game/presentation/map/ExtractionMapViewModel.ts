@@ -1,5 +1,5 @@
 import type { GameReadModel } from '../../core/GameReadModel';
-import { terraceLayout, terraceZones, type TerraceZone } from './TerraceLayout';
+import { terraceGlyphSize, terraceLayout, terraceZones, type TerraceZone } from './TerraceLayout';
 import { isSuitScenario } from '../../core/content/SuitExpedition';
 import { portraitMapLayout, type PortraitMapLayout } from './PortraitMapLayout';
 import {
@@ -179,7 +179,10 @@ function nodeDashMargin(role: ExtractionNodeRole, hidden = false): number {
             return 44;
         case 'rift':
             return 34;
+        case 'monster':
         case 'elite':
+            // Keep paths out of the enlarged hilts without revealing fogged ranks.
+            return hidden ? 9 : Math.max(23, Math.ceil(terraceGlyphSize(role, false, true) / 2));
         case 'relicChest':
             return hidden ? 9 : 25;
         default:

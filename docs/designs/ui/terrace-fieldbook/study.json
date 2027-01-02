@@ -1,0 +1,123 @@
+{
+  "order": [
+    "original",
+    "notes",
+    "print",
+    "shadows",
+    "guide",
+    "brush",
+    "adaptive",
+    "cognac",
+    "petrol",
+    "wine"
+  ],
+  "title": [
+    "现行版",
+    "手绘批注",
+    "古典版画",
+    "剪影叙事",
+    "冒险图鉴",
+    "墨迹留白",
+    "分层试用",
+    "栗棕",
+    "深青",
+    "酒红"
+  ],
+  "keys": [
+    "0",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "1",
+    "2",
+    "3"
+  ],
+  "roles": [
+    "hero",
+    "monster",
+    "elite",
+    "boss",
+    "chest",
+    "campfire",
+    "unknown",
+    "rift",
+    "gate",
+    "start",
+    "relicChest",
+    "openedChest"
+  ],
+  "labels": [
+    "当前位置",
+    "普通战斗",
+    "精英",
+    "首领",
+    "物资箱",
+    "营火",
+    "未知事件",
+    "折光裂隙",
+    "区域门锁",
+    "出发点",
+    "遗物箱",
+    "已打开"
+  ],
+  "cameras": {
+    "focus": "中心高台",
+    "all": "全揭示",
+    "route": "开局选路",
+    "overview": "带雾全图",
+    "close": "放大选路",
+    "key": "图例",
+    "phone": "手机横屏",
+    "narrow": "窄窗"
+  },
+  "lod": {
+    "wide": 0.8,
+    "standard": 0.98,
+    "nearStart": 1.25,
+    "near": 1.47,
+    "hoverGain": 0.11
+  },
+  "refined": [
+    "cognac",
+    "petrol",
+    "wine"
+  ],
+  "directions": [
+    "original",
+    "notes",
+    "print",
+    "shadows",
+    "guide",
+    "brush",
+    "adaptive"
+  ],
+  "controls": [
+    "sword-deck",
+    "traveler-pack",
+    "parchment-map",
+    "settings-gear"
+  ],
+  "caseKeys": [
+    "chest",
+    "relicChest",
+    "openedChest"
+  ],
+  "fixedSource": "cognac",
+  "chestTones": {
+    "cognac": [
+      "#ca8053",
+      "#91492f"
+    ],
+    "petrol": [
+      "#34848c",
+      "#17505d"
+    ],
+    "wine": [
+      "#be5049",
+      "#7b2735"
+    ]
+  }
+}

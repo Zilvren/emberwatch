@@ -17,6 +17,7 @@ import {
 } from '../../core/content/ExpeditionRelics';
 import { hex, makeLabel, makeNode, makeSprite } from '../map/MapGraphics';
 import { terraceFrame } from '../map/TerraceArt';
+import { terracePaintSize } from '../map/TerraceLayout';
 import { phrases } from '../InterfaceText';
 import { ButtonAction } from './ButtonAction';
 import { ButtonPresentation } from './ButtonPresentation';
@@ -215,7 +216,8 @@ export class RelicChestPanel {
         this.root.addComponent(BlockInputEvents);
         this.root.addComponent(Graphics);
         this.table = makeNode(this.root, 'Relics');
-        this.chest = makeSprite(this.table, 'OpenChest', terraceFrame('openedChest'), 88, 88);
+        const chestSize = terracePaintSize('openedChest', 88);
+        this.chest = makeSprite(this.table, 'OpenChest', terraceFrame('openedChest'), chestSize, chestSize);
         this.heading = label(this.table, 'Title', RELIC_CHEST.title, 44, ivory, 360, 72);
         this.hint = label(this.table, 'Hint', say('hint'), 22, muted, 660, 45);
         for (let i = 0; i < RELIC_CHEST_CHOICES; i++) this.choices.push(new Choice(this.table));

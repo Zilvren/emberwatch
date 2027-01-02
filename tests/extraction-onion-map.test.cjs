@@ -509,7 +509,7 @@ test('GameSession end-to-end: v4 70-node map persists, pass-through Boss challen
     // ViewModel shows zero-erosion danger-tier preview popup before opening the gate.
     const previewView = buildParchmentMapView(session.view, gate.id, 1440, 900, false);
     assert.ok(previewView.previewPopup);
-    assert.equal(previewView.previewPopup.title, '开启区域石门');
+    assert.equal(previewView.previewPopup.title, '开启区域门锁');
     assert.equal(previewView.previewPopup.confirmActionId, `gate-breach-${gate.id}`);
 
     // Open gate, reload from SaveRepository and verify progress and battlesCompleted persist identically.

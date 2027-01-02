@@ -1,6 +1,6 @@
 # The end 素材生产与原生接入规格
 
-2027-01-01 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
+2027-01-02 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
 
 ## 资源目录与评审输出
 
@@ -89,13 +89,14 @@
 
 **The end · 已接入，原生资源由同一份图集配置驱动。** 生产母版及提示保存在 `art-source/ashen-labyrinth/遗物宝箱/`。九件遗物的母版为 1254 × 1254 透明 PNG。保留原生 `assets/ashen-labyrinth/interface/relic-objects.png` 与同名 `.plist` 的既有标识，按实际轮廓设置九块正方形裁区。商店、仓库、三选一和战斗栏均读取 `assets/config/presentation/artwork.json` 的 `relicFrames`。编辑器解析同一份 plist，修改时须复核原生导入结果。
 
-`assets/resources/art/遗物宝箱.png` 为 1774 × 887 透明 PNG，闭箱与开箱分别对应 `assets/config/presentation/terrace.json` 下 `relicSheet.frames.relicChest` 和 `openedChest`。使用原始像素坐标、关闭自动裁切和动态合图，开启线性缩小采样。该图独立于既有 24 格地图图集。地标尺寸由 `landmarks.size.relicChest` 决定。资源检查入口为 `tools/check-dynamic-assets.cjs` 和 `tools/qa/relic-chest.cjs`。
+`assets/resources/art/遗物宝箱.png` 为 776 × 388 透明 PNG，闭箱与开箱分别对应 `assets/config/presentation/terrace.json` 下 `relicSheet.frames.relicChest` 和 `openedChest`。使用原始像素坐标、关闭自动裁切和动态合图，开启线性缩小采样。该图独立于地图导航和地标图集。地标尺寸由 `landmarks.size.relicChest` 决定。资源检查入口为 `tools/check-dynamic-assets.cjs` 和 `tools/qa/relic-chest.cjs`。
 
 ## 地图与战斗背景
 
 - [RouteMap](../../assets/game/presentation/map/RouteMap.ts) 分派地图。2027-01-01 起，星辉高台探索与战斗只读地图在横屏、窄窗及竖屏均使用 M3，镜头按窗口比例取景。ParchmentOnionMap 负责相机、动作与模式切换，ExtractionMapViewModel 提供位置与可用动作。
 - [terrace.json](../../assets/config/presentation/terrace.json) 配置底图、图集、短划虚线、雾色与地标显示参数。TerraceLayout 计算分区，TerraceBoard 根据揭示状态绘制雾、连线和地标。地图与图例共用 TerraceArt 的图块和可达提示。保留 [M3](../../assets/resources/art/onion-map/terrace-m3.jpg) 的原始无路线底图，底图和交互跟随同一相机。
-- 星辉高台 B「手绘信物」的[绘制母版](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.png)与[切片坐标](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.json)按节点类型对应。修改源图、切片、图集顺序或覆盖比例后运行 `node tools/author-terrace-icons.cjs`，生成[游戏图集](../../assets/resources/art/onion-map/terrace-icons.png)。透明留边与显示尺寸分开管理，24 格的最后四格用于投影、火光、晶光与可达光晕。A 版操作栏、图例和加减号另排在同一张 784 × 2008 图集下方。离线源见 `art-source/ashen-labyrinth/route-map/terrace-interface.js`，矩形统一读取 `TerraceLayout.ts` 的 `terraceControlCuts`。地图和战斗通过 `StoneRail.ts` 复用一份青石贴图，透明度分别读取各自的配置。普通构建直接使用游戏图集。
+- 星辉高台 04 轮廓、A 栗棕版的[绘制母版](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.png)与[切片坐标](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.json)按节点类型对应。`monster` 取母版第一排第二格，保持原比例，剑尖两侧草叶随剑一起裁入。显示高度由 `terrace.json` 的 `landmarks.size.monster` 控制。定位按钮单独读取同目录的 `terrace-locator.png`。修改源图、切片、图集顺序或覆盖比例后运行 `node tools/author-terrace-icons.cjs`，生成[游戏图集](../../assets/resources/art/onion-map/terrace-icons.png)。透明留边与显示尺寸分开管理，按 `terrace.json` 的 `glyphs` 顺序读取 23 枚图标，末尾四枚用于投影、火光、晶光与可达光晕。A 版操作栏、图例和加减号另排在同一张 784 × 2008 图集下方。离线源见 `art-source/ashen-labyrinth/route-map/terrace-interface.js`，矩形统一读取 `TerraceLayout.ts` 的 `terraceControlCuts`。地图和战斗通过 `StoneRail.ts` 复用一份青石贴图，透明度分别读取各自的配置。普通构建直接使用游戏图集。
+- 地图操作图标（2027-01-02 已接入）。全图和战斗地图通过 `tools/navigation-art.cjs` 读取同一张 `interface/navigation/parchment-map.png`。A 版图例源为 `art-source/ashen-labyrinth/route-map/terrace-legend.png`，由 imagegen 按项目导航原图绘制，等比裁入 210 × 210 透明画布。两枚图标在 `terrace-icons.png` 中各占 192 × 192 有效像素，居中显示。更新战斗导航后同步执行 `node tools/author-terrace-icons.cjs --navigation-only`。
 - [M3 无损母图](../../art-source/ashen-labyrinth/route-map/terrace-m3-4k.png)由九幅重叠区域补画后拼合，以原图校准整体明暗和色调。[默认资源](../../assets/resources/art/onion-map/terrace-m3-4k.jpg)为 3840 × 2160、JPEG 质量 94、4:4:4，关闭裁切和合图，启用线性多级纹理过滤。[TerraceArt](../../assets/game/presentation/map/TerraceArt.ts)按设备纹理上限选择资源，尺寸不足或加载失败时用原版 1344 × 756。替换时同步维护配置中的底图宽度和导入尺寸。
 - [地形材质](../../assets/resources/art/onion-map/terrace-detail.effect)按实际像素放大比调节 Catmull-Rom 插值与受限的亮度细节增强，仅作用于地图底图。构图、坐标、最大倍率不随源图分辨率变化。见[同位置实机对照](ui/terrace-4k/index.html)。
 - **2027-01-01 · 星辉高台环境动效已接入。** `TerraceBoard.ts` 在地形与探索迷雾之间挂接 `TerraceForest.ts`。`TerraceCanopy.ts` 提供 3840 × 2160 坐标、分带、切片与支点，工坊从同一模块生成静态预览。`BranchWind.ts` 与林间空地战斗共用风速和阵风参数。固定主干与投影，树冠绕树心旋转，侧枝独立挂接。地图重绘复用树林节点。`terrace-detail.effect` 仅处理原有地形采样、草地、水、岸雾与流萤。`terrace.json` 的 `forest` 控制图集与各层显隐，`ambience.trees` 控制摆幅。减少动态效果或速度为零时保留静态树木。

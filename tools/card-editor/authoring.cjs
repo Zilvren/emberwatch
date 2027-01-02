@@ -318,7 +318,7 @@ for (const kind of ['tap', 'attack', 'block', 'heal', 'loot', 'enemy'])
         attack: ['起音', 0.001, 0.3, 0.001, '秒'],
     });
 group('extraction.config', {
-    chestPercent: ['古石匣占比', 0, 100, 1, '%'],
+    chestPercent: ['物资箱占比', 0, 100, 1, '%'],
     relicChestPercent: ['遗物宝箱占比', 0, 100, 1, '%'],
 });
 group('extraction.placement', {
@@ -326,7 +326,7 @@ group('extraction.placement', {
     highMinimum: ['高危区保底', 2, 7],
     elitePerHigh: ['每个高危区精英数', 0, 4],
     startBattles: ['起始主路战斗数', 1, 6],
-    startChests: ['起始支路优先保留古石匣', 0, 6],
+    startChests: ['起始支路优先保留物资箱', 0, 6],
     innerShare: ['内环节点占比', 0.15, 0.6, 0.01],
     rotationDegrees: ['全图随机旋转', 0, 45, 1, '°'],
     branchChance: ['支路分叉概率', 0, 1, 0.01],

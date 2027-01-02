@@ -55,6 +55,30 @@ async function press(page, action) {
     await page.mouse.click(x,y);
 }
 
+async function checkMapControls(page) {
+    const controls = await page.evaluate(() => {
+        const scene = cc.director.getScene();
+        const rail = scene.getComponentInChildren('GameDirector').mapBar.bar;
+        const pack = rail.getChildByName('Pack');
+        const map = scene.getComponentsInChildren('ParchmentOnionMap').find(m => m.node.activeInHierarchy);
+        const glyph = name => map.zoomBarRoot.getComponentsInChildren(cc.Button)
+            .find(b => b.node.name === name)?.node.getChildByName('Icon')?.getComponent(cc.Sprite).spriteFrame?.name;
+        return {
+            labels: rail.getComponentsInChildren(cc.Label).map(l => l.node.name).sort(),
+            area: !!rail.getChildByName('Area'),
+            packAction: pack.getComponent('ButtonAction').actionId,
+            packOffset: pack.getChildByName('PackGlyph').position.x,
+            overview: glyph('ZoomOverviewBtn'),
+            legend: glyph('ZoomLegendBtn'),
+        };
+    });
+    assert.deepEqual(controls, {
+        labels: ['DeckValue', 'HealthValue', 'SuppliesValue'],
+        area: false, packAction: 'supply-bag', packOffset: 0,
+        overview: 'terrace-overview', legend: 'terrace-legend',
+    });
+}
+
 // Exercise the actual scene hierarchy with all unrelated animation paused.
 // A hidden forest must reveal a complete static painting, and switching off
 // the terrain must leave all tree sprites independently visible.
@@ -117,6 +141,7 @@ async function verify(page, origin) {
     const capture = name => page.screenshot({path: path.join(output, name + '.png')});
     await page.goto(origin + '/?save=off&preview=map&seed=17');
     await waitReady(page, 'map');
+    await checkMapControls(page);
     const before = await state();
     const first = await page.evaluate(readMap);
     assert.equal(first.context.mode, 'star-terrace');
@@ -176,6 +201,7 @@ async function verify(page, origin) {
     await page.setViewportSize({width:844, height:390});
     await page.waitForTimeout(440);
     const phone = await page.evaluate(readMap);
+    await checkMapControls(page);
     assert.equal(phone.phase >= 0, active);
     await capture('phone');
     await page.setViewportSize({width:390, height:844});

@@ -13,8 +13,8 @@
     "relicSheet": {
         "resource": "art/遗物宝箱",
         "frames": {
-            "relicChest": [165, 180, 634, 634],
-            "openedChest": [974, 86, 680, 680]
+            "relicChest": [2, 2, 384, 384],
+            "openedChest": [390, 2, 384, 384]
         }
     },
     "tile": 196,
@@ -24,18 +24,18 @@
         "chest", "campfire", "unknown", "rift",
         "gate", "hidden", "start", "hp",
         "supplies", "deck", "bag", "settings",
-        "floor", "overview", "locate", "legend",
+        "overview", "locate", "legend",
         "contact", "ember", "ice", "moon"
     ],
     "landmarks": {
         "size": {
-            "hero": 56, "monster": 36, "elite": 44, "boss": 60, "chest": 38, "relicChest": 49,
+            "hero": 56, "monster": 48, "elite": 50, "boss": 60, "chest": 38, "relicChest": 49,
             "campfire": 39, "unknown": 36, "rift": 53, "gate": 29, "start": 42, "hidden": 13
         },
         "coverage": 0.75,
         "offsetHero": { "size": 40, "x": -0.55, "y": -0.35 },
         "radius": { "normal": 28, "elite": 32, "boss": 45, "rift": 35, "gate": 26 },
-        "coolTint": "#e1e7ef",
+        "coolTint": "#ffffff",
         "clearedAlpha": 145,
         "risk": { "background": "#101d28", "high": "#ffb09d", "low": "#a3e0d1" }
     },

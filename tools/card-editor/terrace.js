@@ -5,7 +5,7 @@ import {
 } from '/shared/extraction-map.js';
 import { createExtractionProgress } from '/shared/map-state.js';
 import { buildParchmentMapView } from '/shared/terrace-model.js';
-import { mistPixels, terraceGap, terraceGlyphSize } from '/shared/terrace-layout.js';
+import { mistPixels, terraceGap, terraceGlyphSize, terracePaintSize } from '/shared/terrace-layout.js';
 import { treeRigs, forestBands, forestCuts, forestTints } from '/shared/terrace-canopy.js';
 import { SUIT_VERSION } from '/shared/suit-expedition-rules.js';
 import { expeditionPainting } from '/shared/illustration-catalog.js';
@@ -18,13 +18,13 @@ export const glyphs = {
     monster: '普通战斗',
     elite: '精英',
     boss: '首领',
-    chest: '古石匣',
+    get chest() { return work.data.texts.groups.ParchmentOnionMap.chest; },
     get relicChest() { return work.data.extraction.relicChest.title; },
     openedChest: '已开启的宝箱',
     campfire: '营火',
     unknown: '未知地点',
     rift: '裂隙',
-    gate: '石门',
+    get gate() { return work.data.texts.groups.ParchmentOnionMap.gate; },
     hidden: '未揭示',
     start: '起点',
     hp: '生命',
@@ -32,7 +32,6 @@ export const glyphs = {
     deck: '牌组',
     bag: '背包',
     settings: '设置',
-    floor: '层数',
     overview: '全图',
     locate: '定位',
     legend: '图例',
@@ -308,7 +307,7 @@ export function regionOverlay(active = '', withLabels = false) {
 export function mapArt(m, mode, interactive = true) {
     const { worldHalfWidth: hw, worldHalfHeight: hh } = m,
         data = terrain();
-    const { size, radius, risk, coverage } = data.landmarks;
+    const { size, radius, risk } = data.landmarks;
     const glyph = (role, x, y, w, h = w, alpha = 1) =>
         crop(
             glyphSheet(role),
@@ -318,7 +317,7 @@ export function mapArt(m, mode, interactive = true) {
         );
     function marker(role, x, y, available) {
         const extent = terraceGlyphSize(role, available, false),
-            side = ['hidden','start','relicChest'].includes(role) ? extent : extent / coverage;
+            side = terracePaintSize(role, extent);
         const shadow =
             role === 'hidden'
                 ? ''
@@ -338,7 +337,7 @@ export function mapArt(m, mode, interactive = true) {
                   : role === 'boss' || available
                     ? glyph('moon', x, y + 2, extent * 1.83, extent * 1.46)
                     : '';
-        const r = radius[role] || radius.normal;
+        const r = Math.max(radius[role] || radius.normal, Math.ceil(extent / 2) + 3);
         return (
             shadow +
             (role === 'relicChest' ? glyph('moon',x,y,80,60) : '') +

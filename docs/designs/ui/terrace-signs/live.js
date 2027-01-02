@@ -6,9 +6,15 @@
         .find(h=>h.node.activeInHierarchy && h.model?.zones && h.terrain?.getChildByName('Landmarks'));
     while(!find())await new Promise(r=>requestAnimationFrame(r));
     const {Sprite,Color,SpriteFrame,Texture2D,ImageAsset,director,Director}=cc;
-    const options=data.ink ? ['original','D1','D2','D3'] : ['original','A','B','C'];
-    let mode=new URLSearchParams(location.search).get('look');
-    if(!options.includes(mode))mode=options[2];
+    const options=data.variants??(data.round==='forms'?['original','E','F','G']:data.ink ? ['original','D1','D2','D3'] : ['original','A','B','C']);
+    const query=new URLSearchParams(location.search);
+    const combo={...data.mix};
+    if(data.mix&&/^[EFG]{12}$/.test(query.get('mix')||'')){
+        data.roles.forEach((name,i)=>combo[name]=query.get('mix')[i]);
+        combo.openedChest=combo.relicChest;
+    }
+    let mode=query.get('look');
+    if(!options.includes(mode)&&!(data.mix&&mode==='mix'))mode=options[2];
     const sets={}, saved=new WeakMap();
     const sample=find().terrain.getChildByName('Landmarks').children[0].getComponent(Sprite).spriteFrame;
     const Rect=sample.rect.constructor, Size=sample.originalSize.constructor, Vec2=sample.offset.constructor;
@@ -23,6 +29,7 @@
             frames[role]={frame,w,h};
         }
     }));
+    if(data.mix)options.push('mix');
     function apply(node){
         const sp=node.getComponent(Sprite);
         if(!sp)return;
@@ -40,7 +47,7 @@
             t.setContentSize(orig.w,orig.h);sp.color=orig.color;
             return;
         }
-        const next=sets[mode][orig.key];
+        const next=sets[mode==='mix'?combo[orig.key]:mode][orig.key];
         const extent=orig.w*(orig.key==='relicChest'||orig.key==='start' ? 1 : data.coverage);
         const scale=extent*(data.ink?data.ink.factor:1)/Math.max(next.w,next.h);
         sp.spriteFrame=next.frame;
@@ -77,7 +84,7 @@
         update(true);
     };
     window.addEventListener('keydown',e=>{
-        if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&/^[0-3]$/.test(e.key))api.set(options[+e.key]);
+        if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&/^[0-4]$/.test(e.key)&&options[+e.key])api.set(options[+e.key]);
     });
     director.on(Director.EVENT_BEFORE_DRAW,()=>update());
     update(true);

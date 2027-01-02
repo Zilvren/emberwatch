@@ -1,7 +1,7 @@
 // Same contour creation and downsampling as E3 / T2. Generated sprites remain untouched.
 // Three in-memory Cocos review treatments, normalized to the same projected size.
 import {outlines} from './outline.js';
-export async function renderInk(data){
+export async function renderInk(data,variants=['D1','D2','D3']){
     const roles=data.roles;
     const items={};
     await Promise.all(Object.entries(data.masters).map(async ([name,sheet])=>{
@@ -20,7 +20,7 @@ export async function renderInk(data){
     });
     const levels=outlines(art);
     const frames={};
-    for(const [i,name] of ['D1','D2','D3'].entries()){
+    for(const [i,name] of variants.entries()){
         const canvas=document.createElement('canvas');canvas.width=side*4;canvas.height=side*3;
         const ctx=canvas.getContext('2d'),rects={};
         for(const [index,role] of roles.entries()){

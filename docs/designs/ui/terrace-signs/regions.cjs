@@ -70,4 +70,12 @@ for(const [name,ids] of Object.entries({
     const s=inspect(key,ids,2,2);data.masters[key]=s;
     console.log(key,s.w,s.h,JSON.stringify(s.rects));
 }
+data.forms={};
+for(const v of ['E','F','G']){
+    const key='map-'+v;
+    if(!fs.existsSync(file(key)))continue;
+    const sheet=inspect(key);
+    data.forms[key]=sheet;
+    console.log(key,sheet.w,sheet.h,JSON.stringify(sheet.rects));
+}
 fs.writeFileSync(path.join(__dirname,'regions.json'),JSON.stringify(data,null,2));

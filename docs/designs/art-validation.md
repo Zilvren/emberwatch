@@ -1,5 +1,23 @@
 # The end 美术验收手册
 
+<a id="terrace-index"></a>
+## 2027-01-02 · 地图顶栏与索引页
+
+The end · 用户选定 A 图例，已接入。[实机地图](../../output/verification/terrace-map-controls/legend-index/desktop-map.png) · [图例展开](../../output/verification/terrace-map-controls/legend-index/desktop-legend.png) · [手机横屏模拟](../../output/verification/terrace-map-controls/legend-index/phone-map.png) · [窄窗口](../../output/verification/terrace-map-controls/legend-index/narrow-map.png) · [图例小尺寸对照](../../output/verification/terrace-map-controls/legend-index/legend-scale.png)
+
+用种子 17 在 Web Desktop 检查 1440 × 900、844 × 390 触屏模拟和 896 × 1202 窄窗口。地图顶栏只创建生命、物资和牌组三个读数。已点按全图、定位、图例、背包、牌组与设置，核对触点边界和覆盖层，关闭后导出进度保持一致。战斗只读地图仍不能选路。
+
+全图和战斗导航共享同一张卷轴源图。按名称比较图集，移除楼层并替换全图、图例，其他 21 枚图标与底板像素保持一致。工坊能读取新图标位置。见[资源清单](../../output/verification/terrace-map-controls/legend-index/asset-manifest.json)和[操作检查](../../output/verification/terrace-map-controls/legend-index/qa.json)。
+
+<a id="terrace-sword-grass"></a>
+## 2027-01-02 · 星辉高台普通战斗斜剑
+
+The end · 已按指定姿势接入，视觉验收待确认。[三种战斗节点](../../output/verification/terrace-sword-grass/lineup.png) · [初始视野](../../output/verification/terrace-sword-grass/route.png) · [全图](../../output/verification/terrace-sword-grass/all.png) · [图例](../../output/verification/terrace-sword-grass/key.png) · [横屏模拟](../../output/verification/terrace-sword-grass/phone.png)
+
+用种子 17 检查 Web Desktop 的初始视野、全图、近景和图例。剑柄在右上，剑尖落向左下。近景能分辨落点两侧的草叶，全图下草叶较细。只改了 `terrace-icons.png` 的普通战斗格，其余像素逐一比对一致。两份测试进度在切换视图前后均未改变。
+
+项目默认脚本调用的旧引擎与本机更新后的 PinK 不兼容。本轮在隔离目录用 Node 22.17.0 和 PinK 随附的 CLI 导出 Cocos 4.0.0-beta.5，套用仓库的 `build-templates/web-desktop/index.ejs`，通过 `postbuild:web` 后在 `build/web-desktop` 复测。
+
 <a id="terrace-rail"></a>
 ## 2027-01-01 · 星辉高台 A 版与窄窗口
 

@@ -17,7 +17,7 @@ import {
     disabled,
 } from './forms.js';
 
-const marks = { monster: '普通战斗', chest: '古石匣', unknown: '未知地点' };
+const marks = { monster: '普通战斗', chest: '物资箱', unknown: '未知地点' };
 export function parameter(path, extra = {}) {
     const { label, min, max, step, unit } = ui.authoring.parameters[path];
     return num(label, path, min, max, { step, meta: unit, ...extra });
@@ -66,7 +66,7 @@ export function placement() {
             );
     if (tab === 'cycles')
         body =
-            note('先分配首领、裂隙、精英和营火，再按列表顺序循环填充。古石匣在此表示候选位置，生成参数中的两项占比决定最终数量。') +
+            note('先分配首领、裂隙、精英和营火，再按列表顺序循环填充。物资箱在此表示候选位置，生成参数中的两项占比决定最终数量。') +
             [
                 ['高危区叶端', 'highLeaves'],
                 ['起始区支路', 'startSide'],

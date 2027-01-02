@@ -15,7 +15,7 @@ import {
 import layout from '../../../config/presentation/terrace.json';
 import { TerraceForest } from './TerraceForest';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
-import { terraceControlCuts } from './TerraceLayout';
+import { terraceControlCuts, terracePaintSize } from './TerraceLayout';
 import { forestCuts } from './TerraceCanopy';
 import type { ExtractionNodeRole } from '../../core/content/ExtractionMap';
 
@@ -28,7 +28,6 @@ export type Glyph =
     | 'deck'
     | 'bag'
     | 'settings'
-    | 'floor'
     | 'overview'
     | 'locate'
     | 'legend';
@@ -190,8 +189,7 @@ export function placeGlyph(
     alpha = 255
 ) {
     // Size describes the visible mark, excluding the painted tile's transparent padding.
-    const painted = key in layout.landmarks.size && key !== 'hidden' && key !== 'start' && key !== 'relicChest';
-    const side = painted ? size / layout.landmarks.coverage : size;
+    const side = terracePaintSize(key, size);
     const cool = key === 'monster' || key === 'chest' || key === 'unknown';
     const tint = cool ? layout.landmarks.coolTint : '#ffffff';
     const sp = makeSprite(parent, name, terraceFrame(key), side, side, hex(tint, alpha));

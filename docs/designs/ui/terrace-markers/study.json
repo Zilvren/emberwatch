@@ -1,0 +1,41 @@
+{
+  "roles": [
+    "monster",
+    "elite",
+    "boss"
+  ],
+  "tiers": [
+    "普通战斗",
+    "精英战斗",
+    "首领战斗"
+  ],
+  "sets": {
+    "original": {
+      "name": "现行版",
+      "caption": "双剑  /  兽面  /  翼盔"
+    },
+    "A": {
+      "name": "锋刃",
+      "source": "blades",
+      "caption": "单刃　→　双刃　→　三刃"
+    },
+    "B": {
+      "name": "战斧",
+      "source": "axes",
+      "caption": "单面斧　→　双面斧　→　长锋战戟"
+    },
+    "C": {
+      "name": "军旗",
+      "source": "standards",
+      "caption": "单尾旗　→　双尾旗　→　横梁主旗"
+    }
+  },
+  "cameras": {
+    "clear": "中心高台",
+    "all": "全图",
+    "route": "开局",
+    "key": "图例",
+    "phone": "手机横屏",
+    "narrow": "窄窗"
+  }
+}

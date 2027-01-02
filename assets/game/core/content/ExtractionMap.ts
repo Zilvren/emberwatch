@@ -640,7 +640,7 @@ function allocateChestSlots(
                 (n) => !kept.has(n) && (role === 'chest' || n.sectorId !== start)
             );
             if (!free.length)
-                throw new Error('古石匣和遗物宝箱超过可用位置，请降低占比或调整投放序列。');
+                throw new Error('物资箱和遗物宝箱超过可用位置，请降低占比或调整投放序列。');
             const spread = free.filter((n) => !occupied.has(n.sectorId));
             const pool = spread.length ? spread : free;
             const preferred = pool.filter(n => n.ring === ring);

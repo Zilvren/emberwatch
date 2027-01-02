@@ -429,20 +429,22 @@ test('56 counts itself when on suit, and 12 only counts earlier manual plays', (
 });
 
 test('15 immediately spends the whole live balance for each print and respects the vault', () => {
-    for (const name of ['15', '15+']) {
-        const d = suitCard(kind(name));
-        for (const pot of [0, 1, 9]) {
+    for (const [name, base, perChip] of [['15', 14, 1], ['15+', 16, 2]]) {
+        for (const pot of [0, 1, 7, 8, 9, 16]) {
             const g = game([name], { pot, powers: ['33+'], enemies: 2 });
             const view = g.preview(name);
+            const hit = base + perChip * pot;
+            assert.equal(view.damage, hit);
+            assert.equal(view.all, true);
+            assert.equal(view.cost, 2);
             assert.equal(view.chipCost ?? 0, pot);
             g.play(name);
             assert.equal(g.s.choice, undefined);
             assert.equal(g.events.some(e => e.type === 'card-choice-opened'), false);
             assertMoney(g, 0);
             assert.equal(g.b.block, 2 * pot);
-            const hit = d.damage + d.boost * pot;
             assert.equal(g.b.hp, 5000 - hit);
-            assert.equal(g.b.companions[0].hp, 5000 - (d.all ? hit : 0));
+            assert.equal(g.b.companions[0].hp, 5000 - hit);
         }
     }
 });
@@ -857,23 +859,22 @@ test('59 starts from zero, 39 protects the funded ticket and 10 adds direct grou
     assert.equal(g.s.lastWager.outcome, 'win');
     assert.equal(g.b.hp, 4978);
     assert.equal(g.b.companions[0].hp, 4988);
-    assert.equal(
-        g.events.filter((e) => e.type === 'draw-cards').reduce((n, e) => n + e.drawn, 0),
-        suitCard(kind('39+')).draw
-    );
+    assert.equal(g.events.filter((e) => e.type === 'draw-cards').reduce((n, e) => n + e.drawn, 0), 1);
     assert.equal(g.b.block, 14 + suitCard(kind('46+')).block);
 });
 
 test('39 draws and blocks outright, 10 prepares a hit and a restored rescue refunds only the original stake', () => {
     const blank = game(['39+', '10+'], { draw: ['b1', 'b2'] });
     assert.equal(blank.preview('39+').block, 6);
+    assert.equal(blank.preview('39+').draw, 1);
     blank.play('39+');
     assert.deepEqual(blank.events.filter(e => e.type === 'draw-cards' || e.type === 'gain-block')
         .map(e => e.type), ['draw-cards', 'gain-block']);
     blank.play('10+');
     assertMoney(blank, 0);
     assert.equal(blank.b.block, 6);
-    assert.equal(blank.b.hand.length, 2);
+    assert.deepEqual(blank.b.hand.map(c => c.kind), [kind('b1')]);
+    assert.deepEqual(blank.b.draw.map(c => c.kind), [kind('b2')]);
     assert.equal(blank.s.preparedWager.rescues, 1);
     assert.equal(blank.s.preparedWager.riders[0].damage, 12);
     const g = game(['59+', '39+', '10+', '46+'], {

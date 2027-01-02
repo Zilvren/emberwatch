@@ -1,0 +1,95 @@
+{
+  "roles": [
+    "monster",
+    "elite",
+    "boss",
+    "chest",
+    "relicChest",
+    "openedChest",
+    "campfire",
+    "unknown",
+    "start",
+    "gate",
+    "rift",
+    "hero"
+  ],
+  "tiers": [
+    "普通战斗",
+    "精英",
+    "首领",
+    "古石匣",
+    "遗物宝箱",
+    "已领取",
+    "营火",
+    "未知事件",
+    "出发点",
+    "区域石门",
+    "折光裂隙",
+    "当前位置"
+  ],
+  "sets": {
+    "original": {
+      "name": "现行物件",
+      "caption": "双剑、兽面、翼盔"
+    },
+    "A": {
+      "name": "月蚀",
+      "caption": "一道切痕，月弧逐渐合拢"
+    },
+    "B": {
+      "name": "回纹",
+      "caption": "一道切痕，墙线逐渐向内折返"
+    },
+    "C": {
+      "name": "门隙",
+      "caption": "一道切痕，门洞逐渐加深"
+    }
+  },
+  "cameras": {
+    "clear": "中心高台",
+    "all": "全图",
+    "route": "开局",
+    "key": "图例",
+    "phone": "手机横屏",
+    "narrow": "窄窗"
+  },
+  "palette": {
+    "monster": [
+      "#f2ebd9",
+      "#c6bdaa"
+    ],
+    "elite": [
+      "#f5ba95",
+      "#ca775f"
+    ],
+    "boss": [
+      "#ffe4a3",
+      "#d2a765"
+    ],
+    "chest": [
+      "#f3dfb7",
+      "#c9ac7a"
+    ],
+    "relicChest": [
+      "#b1e9dc",
+      "#71beb8"
+    ],
+    "campfire": [
+      "#ffde91",
+      "#da9761"
+    ],
+    "hero": [
+      "#cefff2",
+      "#66cbbc"
+    ],
+    "rift": [
+      "#aff2ed",
+      "#69bac4"
+    ],
+    "ink": "#101c25",
+    "other": [
+      "#e6e0d2",
+      "#c3bcaf"
+    ]
+  }
+}

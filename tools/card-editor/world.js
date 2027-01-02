@@ -46,7 +46,7 @@ const roles = {
     boss: '首领',
     monster: '普通战斗',
     elite: '精英',
-    chest: '古石匣',
+    chest: '物资箱',
     campfire: '营火',
     unknown: '未知地点',
     rift: '裂隙',
@@ -269,7 +269,7 @@ function roomPanel() {
         room.type === 'battle'
             ? '地图根据进度、精英与首领节点从遭遇池抽取怪物。'
             : room.type === 'scavenge'
-              ? '古石匣与未知地点只提供物资卡。'
+              ? '物资箱与未知地点只提供物资卡。'
               : '所有营火共用，实际恢复量不超过生命上限。';
     const roomIcons =
         room.type === 'battle'
@@ -411,7 +411,7 @@ function mapControls() {
             parameter(p + 'relicChestPercent')
         )}
         ${note('两类宝箱按整层节点数分别四舍五入，空出的位置转为普通战斗。第一只遗物宝箱优先放在起始分支内圈，其余按沿途战斗场次分散投放，优先为高危外圈留一箱。')}
-        ${note('每层含一个主裂隙。内圈相邻区域由石门直接相连。营火优先分散在低危区支路尽头，数量受可用区域限制，踏入后须恢复或升级才能继续。')}
+        ${note('每层含一个主裂隙。内圈相邻区域由上锁的通道相连。营火优先分散在低危区支路尽头，数量受可用区域限制，踏入后须恢复或升级才能继续。')}
         ${sect(
             '预览设置',
             `<div class="stack"><div class="seed-controls">
