@@ -14,6 +14,7 @@ cc_windows_before_target(${EXECUTABLE_NAME})
 add_executable(${EXECUTABLE_NAME}
     ${CC_ALL_SOURCES}
     WindowsDisplay.cpp
+    WindowsStorage.cpp
     the-end.manifest
 )
 cc_windows_after_target(${EXECUTABLE_NAME})

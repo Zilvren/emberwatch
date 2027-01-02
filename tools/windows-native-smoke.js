@@ -79,7 +79,12 @@
         }
         const presets = choices.filter(button => button.enabled);
         const original = presets.find(button => button.node.getChildByPath('ButtonSurface/Selected').active);
-        const candidates = new Set(presets.length ? [presets[0], presets[presets.length - 1]] : []);
+        const largest = presets.reduce((best, button) => {
+            const [bw, bh] = best.payload.split('x').map(Number);
+            const [w, h] = button.payload.split('x').map(Number);
+            return w * h > bw * bh ? button : best;
+        }, presets[0]);
+        const candidates = new Set(presets.length ? [presets[0], largest] : []);
         const resized = [];
         for (const button of candidates) {
             const id = button.payload;
@@ -93,18 +98,37 @@
                 cc.sys.localStorage.getItem('the-end.display.resolution') !== id) {
                 throw new Error('The native display preset was not selected and saved: ' + id);
             }
-            resized.push(checkWindowSize(cc));
+            resized.push({
+                ...checkWindowSize(cc),
+                borderless: globalThis.theEndWindowIsBorderless?.() ?? null,
+            });
         }
+        let restored = null;
         if (original) {
+            const [origW, origH] = original.payload.split('x').map(Number);
             original.activate();
-            await waitFor(() => original.node.getChildByPath('ButtonSurface/Selected').active &&
-                cc.sys.localStorage.getItem('the-end.display.resolution') === original.payload,
-                5000, 'restoring selected display preset');
+            await waitFor(() => {
+                const current = cc.screen.windowSize;
+                return current.width === origW && current.height === origH &&
+                    original.node.getChildByPath('ButtonSurface/Selected').active &&
+                    cc.sys.localStorage.getItem('the-end.display.resolution') === original.payload;
+            }, 5000, 'restoring selected display preset');
+            restored = {
+                ...checkWindowSize(cc),
+                borderless: globalThis.theEndWindowIsBorderless?.() ?? null,
+            };
         }
         buttons.find(button => button.actionId === 'modal-close').activate();
         await waitFor(() => !settings.activeInHierarchy, 3000, 'closing display settings');
         const health = status.getChildByPath('Health/HealthValue');
-        return { limit, resized, healthText: { fontSize: health.getComponent(cc.Label).fontSize, scale: health.scale.x } };
+        return {
+            limit,
+            refreshRate: globalThis.theEndMonitorRefreshRate?.() ?? null,
+            frameRate: cc.game.frameRate,
+            resized,
+            restored,
+            healthText: { fontSize: health.getComponent(cc.Label).fontSize, scale: health.scale.x },
+        };
     }
 
     // Render the actual Canvas camera to a native render texture in the test process.
@@ -148,8 +172,27 @@
         System.import('cc').then(async cc => {
             const director = await waitFor(() => {
                 const candidate = currentDirector(cc);
+                if (!candidate) return null;
+                if (candidate.title) return candidate;
                 const view = state(candidate);
                 return view.session && view.activeScreens.indexOf('camp') >= 0 ? candidate : null;
+            }, 25000, 'title screen or initial camp');
+            let titleFrame = null;
+            if (director.title) {
+                await waitFor(() => {
+                    const desk = director.title && director.title.root && director.title.root.getChildByName('Desk');
+                    return !!(desk && desk.getComponent(cc.Sprite) && desk.getComponent(cc.Sprite).customMaterial);
+                }, 10000, 'title screen desk material');
+                checkWindowSize(cc);
+                titleFrame = await capture(cc, 'title');
+                trace('Title ready.');
+                const startChoice = director.title.root.getChildByPath('Column/Choice1');
+                if (!startChoice) throw new Error('Title screen new journey choice is missing.');
+                startChoice.emit(cc.Button.EventType.CLICK);
+            }
+            await waitFor(() => {
+                const view = state(director);
+                return !director.title && view.session && view.activeScreens.indexOf('camp') >= 0 ? view : null;
             }, 25000, 'game session and initial camp');
             const camp = state(director);
             const windowSize = checkWindowSize(cc);
@@ -166,10 +209,14 @@
             const display = await checkResolutionSettings(cc, director);
             trace('Display settings: ' + JSON.stringify(display));
             const mapFrame = await capture(cc, 'map');
+            if (typeof globalThis.theEndEnableAsyncLocalStorage !== 'function') {
+                throw new Error('The native async storage bridge is unavailable.');
+            }
+            globalThis.theEndFlushStorage?.();
             if (errors.length) {
                 throw new Error('Native game reported errors during startup and rendering: ' + errors[0]);
             }
-            const result = { passed: true, windowSize, display, camp, campFrame, map, mapFrame, errors };
+            const result = { passed: true, windowSize, display, titleFrame, camp, campFrame, map, mapFrame, errors };
             save('native-smoke.json', JSON.stringify(result, null, 2));
         }).catch(error => {
             trace('Smoke failed: ' + (error.stack || error));

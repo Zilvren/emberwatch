@@ -127,6 +127,11 @@ import { installInterfaceText } from './platform/InterfaceTextRenderer';
 const say = phrases('GameDirector');
 const titleText = phrases('TitleScreen');
 const soundPreference = 'the-end.audio.muted';
+const nativeRuntime = globalThis as typeof globalThis & {
+    theEndMonitorRefreshRate?: () => number;
+    theEndEnableAsyncLocalStorage?: (storage: Storage) => boolean;
+    theEndFlushStorage?: () => void;
+};
 const { ccclass, property } = _decorator;
 
 /** Scene controller. All fixed layout, art, controls and clips live in native assets. */
@@ -286,12 +291,13 @@ export class GameDirector extends Component {
     };
     private hand: HandPresentation | null = null;
     onLoad(): void {
+        if (sys.isNative) nativeRuntime.theEndEnableAsyncLocalStorage?.(sys.localStorage);
         try { this.audio.muted = sys.localStorage.getItem(soundPreference) === '1'; }
         catch { /* Audio remains available when platform preferences are disabled. */ }
         this.audio.listenForActivation();
         this.message(say('loading'));
         this.motionQuery = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)');
-        if (sys.isBrowser && !this.motionQuery?.matches) warmGuardStencil(this.node);
+        if (!this.motionQuery?.matches) warmGuardStencil(this.node);
         void this.initialize().catch((error) => {
             this.title?.dispose();
             this.title = undefined;
@@ -315,7 +321,11 @@ export class GameDirector extends Component {
                 display,
                 reduced: () => this.motionQuery?.matches ?? false,
                 slots: () => slots.list(),
-                start: (id, action) => resolve(slots.open(id, action)),
+                start: (id, action) => {
+                    const session = slots.open(id, action);
+                    nativeRuntime.theEndFlushStorage?.();
+                    resolve(session);
+                },
                 muted: () => this.audio.muted,
                 toggleAudio: () => this.toggleAudio(),
                 tap: () => this.audio.play('tap'),
@@ -332,6 +342,7 @@ export class GameDirector extends Component {
             this.message(this.session.saveWarning);
             return;
         }
+        nativeRuntime.theEndFlushStorage?.();
         this.ui.busy = true;
         const failed = () => {
             this.ui.busy = false;
@@ -391,9 +402,16 @@ export class GameDirector extends Component {
         if (!this.isValid) return;
         this.ui.reduced = this.motionQuery?.matches ?? false;
         this.motionQuery?.addEventListener('change', this.motionChanged);
-        // Desktop Web Pacer samples requestAnimationFrame. Leave headroom for 144/165 Hz
-        // displays so the pacer doesn't alternate between one and two refresh intervals.
-        engine.frameRate = sys.isBrowser && !sys.isMobile ? 240 : 120;
+        // Desktop displays use VSync / rAF pacing. Keep the software frame cap above
+        // the monitor refresh rate so engine sleep loops don't fight swapchain VSync.
+        if (sys.isBrowser && !sys.isMobile) {
+            engine.frameRate = 240;
+        } else if (sys.isNative && !sys.isMobile) {
+            const hz = nativeRuntime.theEndMonitorRefreshRate?.() ?? 0;
+            engine.frameRate = hz > 0 ? Math.min(360, Math.max(240, Math.ceil(hz * 1.25))) : 240;
+        } else {
+            engine.frameRate = 120;
+        }
         this.scene = bindScene(this.hud, this.screenRoots, this.popupRoots, this.game.scenario);
         const picker = this.scene.popups.settings.getComponentInChildren(ResolutionPicker)!;
         picker.bind(viewport);
@@ -408,6 +426,7 @@ export class GameDirector extends Component {
         this.cardTooltip = new CardHoverTooltip(this.node, paper);
         this.targetArrow = new CardTargetArrowLayer(this.dragLayer ?? this.node);
         this.resolveShowcase = new CardResolveShowcase(this.dragLayer ?? this.node);
+        if (this.floatTemplate) this.damageNumbers.warm(this.floatTemplate, 4);
         if (this.interfaceTheme) {
             // Reuse the native shared JsonAsset. Workshop supplies this exact module for the current run.
             this.interfaceTheme.json = interfaceStyle;
@@ -539,7 +558,7 @@ export class GameDirector extends Component {
         this.targetArrow?.dispose();
         this.pendingPlayImpact = null;
         this.vitalTimeline.clear();
-        this.damageNumbers.clear();
+        this.damageNumbers.dispose();
         this.strikeFlash.clear();
         this.resolveShowcase?.dispose();
         this.motionQuery?.removeEventListener('change', this.motionChanged);
@@ -1295,7 +1314,7 @@ export class GameDirector extends Component {
         const anchor = actor.impactAnchor ?? actor.node;
         const bounds = this.effectsRoot.getComponent(UITransform)!;
         const position = bounds.convertToNodeSpaceAR(anchor.worldPosition);
-        const floating = instantiate(this.floatTemplate);
+        const floating = hit ? this.damageNumbers.acquire(this.floatTemplate) : instantiate(this.floatTemplate);
         const number = floating.getComponentInChildren(Label)!;
         number.string = text;
         if (hit) this.damageNumbers.show(floating, number, hit, position, bounds, this.ui.reduced);

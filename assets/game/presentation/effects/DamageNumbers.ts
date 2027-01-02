@@ -1,4 +1,4 @@
-import { Label, Node, UIOpacity, UITransform, Vec3 } from 'cc';
+import { instantiate, Label, Node, Prefab, UIOpacity, UITransform, Vec3 } from 'cc';
 import config from '../../../config/presentation/motion.json';
 import { pigment, inkColor } from '../Palette';
 import { EffectPresentation } from './EffectPresentation';
@@ -20,6 +20,29 @@ interface Readout {
 /** Hit numbers share the native text prefab but have independent timing per recipient. */
 export class DamageNumbers {
     private readonly active: Readout[] = [];
+    private readonly pool: Node[] = [];
+
+    warm(template: Prefab, count = 4): void {
+        while (this.pool.length < count) {
+            const node = instantiate(template);
+            node.getComponent(EffectPresentation)!.clip = null;
+            node.active = false;
+            this.pool.push(node);
+        }
+    }
+
+    acquire(template: Prefab): Node {
+        while (this.pool.length) {
+            const node = this.pool.pop()!;
+            if (node.isValid) {
+                node.active = true;
+                return node;
+            }
+        }
+        const node = instantiate(template);
+        node.getComponent(EffectPresentation)!.clip = null;
+        return node;
+    }
 
     show(
         root: Node,
@@ -71,12 +94,21 @@ export class DamageNumbers {
         while (this.active.length) this.remove(this.active.length - 1);
     }
 
+    dispose(): void {
+        this.clear();
+        while (this.pool.length) {
+            const node = this.pool.pop()!;
+            if (node.isValid) node.destroy();
+        }
+    }
+
     private remove(index: number): void {
         const [item] = this.active.splice(index, 1);
-        if (item.root.isValid) {
-            item.root.active = false;
-            item.root.destroy();
-        }
+        if (!item.root.isValid) return;
+        item.root.active = false;
+        item.root.removeFromParent();
+        if (this.pool.length < 8) this.pool.push(item.root);
+        else item.root.destroy();
     }
 
     private paint(item: Readout, reduced: boolean): void {

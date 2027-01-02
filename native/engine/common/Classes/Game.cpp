@@ -27,6 +27,8 @@
 
 #ifdef _WIN32
 void registerWindowsDisplay();
+void registerWindowsStorage();
+void flushWindowsStorage();
 #endif
 
 #ifndef GAME_NAME
@@ -58,6 +60,7 @@ int Game::init() {
 
 #ifdef _WIN32
   registerWindowsDisplay();
+  registerWindowsStorage();
 #endif
   BaseGame::init();
 #ifdef _WIN32
@@ -66,10 +69,20 @@ int Game::init() {
   return 0;
 }
 
-void Game::onPause() { BaseGame::onPause(); }
+void Game::onPause() {
+#ifdef _WIN32
+  flushWindowsStorage();
+#endif
+  BaseGame::onPause();
+}
 
 void Game::onResume() { BaseGame::onResume(); }
 
-void Game::onClose() { BaseGame::onClose(); }
+void Game::onClose() {
+#ifdef _WIN32
+  flushWindowsStorage();
+#endif
+  BaseGame::onClose();
+}
 
 CC_REGISTER_APPLICATION(Game);

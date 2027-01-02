@@ -127,6 +127,7 @@ export class TitleScreen {
         const text = Math.min((w / 1440) * (compact ? 1.23 : 1), h / 630);
         this.column.setScale(text, text, 1);
         this.column.setPosition(-w * 0.445, 0);
+        if (this.settingsOpen) this.settings(this.selected);
     }
 
     // A freshly loaded canvas does not own keyboard focus until the first pointer press.

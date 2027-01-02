@@ -1,4 +1,4 @@
-param([string]$ReleaseName = ('The-end-Windows-x64-' + (Get-Date -Format 'yyyyMMdd-HHmmss')))
+﻿param([string]$ReleaseName = ('The-end-Windows-x64-' + (Get-Date -Format 'yyyyMMdd-HHmmss')))
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 if ($ReleaseName -notmatch '^[A-Za-z0-9_-]+$') { throw 'Use letters, digits, underscores or hyphens in the release name.' }
@@ -66,8 +66,16 @@ Get-ChildItem -LiteralPath $redist -File -Filter '*.dll' | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination $stage -Force
 }
 
-$version = (Get-Content -Raw -LiteralPath (Join-Path $root '.pink/settings.json') | ConvertFrom-Json).'cocos.engine.version'
-$engine = Join-Path $env:APPDATA "cocos-default/cocos-$version/packages/engine"
+$version = if ($settings.CocosEngine) {
+    $settings.CocosEngine
+} else {
+    (Get-Content -Raw -LiteralPath (Join-Path $root '.pink/settings.json') | ConvertFrom-Json).'cocos.engine.version'
+}
+$engine = @(
+    (Join-Path $env:APPDATA "cocos-default/engines/$version"),
+    (Join-Path $env:APPDATA "cocos-default/cocos-$version/packages/engine")
+) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (!$engine) { throw "Cocos engine directory for $version was not found under $env:APPDATA/cocos-default." }
 $notices = New-Item -ItemType Directory -Path (Join-Path $stage 'licenses')
 Get-ChildItem -LiteralPath (Join-Path $engine 'licenses') -File -Filter 'LICENSE*' | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination $notices.FullName

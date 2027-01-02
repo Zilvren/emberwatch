@@ -5,6 +5,11 @@
   "outputName": "windows-release",
   "buildMode": "normal",
   "mainBundleCompressionType": "merge_dep",
+  "overwriteProjectSettings": {
+    "includeModules": {
+      "spine-3.8": "on"
+    }
+  },
   "designResolution": {
     "width": 1440,
     "height": 900,
