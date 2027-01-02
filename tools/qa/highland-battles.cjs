@@ -119,7 +119,10 @@ async function finishFight(page, key, shot) {
                 page.evaluate((key) => {
                     const d = cc.director.getScene().getComponentInChildren('GameDirector');
                     const p = d.hand.getCard(key).titleLabel.node.worldPosition;
-                    return [p.x, 900 - p.y];
+                    const box = cc.game.canvas.getBoundingClientRect();
+                    const k = Math.min(box.width / 1440, box.height / 900);
+                    return [box.left + box.width / 2 + (p.x - d.node.worldPosition.x) * k,
+                        box.top + box.height / 2 - (p.y - d.node.worldPosition.y) * k];
                 }, id);
             await page.mouse.move(...(await point()));
             await page.waitForFunction(

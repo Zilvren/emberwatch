@@ -8,8 +8,7 @@ import { goldTrails } from './gold-trails.js';
 import { moonlight } from './blue-light.js';
 import { scarlet } from './red-light.js';
 
-// Off-line adapter for the original layer and mesh drawings. The shipping
-// player only needs ordinary Cocos sprite frames, including on native builds.
+// Off-line adapter for the backpack, static halos and fallback sprite sheets.
 function stage() {
   const layers = [];
   const group = () => ({
@@ -46,7 +45,8 @@ function stage() {
   return { layers, grid, group, sprite };
 }
 
-async function backpack(clip, w, h) {
+async function backpack(clip) {
+  const { width: w, height: h } = clip.raster;
   const scene = stage(), sheet = await load(reclining.image);
   shade(scene, null, { x: 0, y: 0, scale: 1 }, sheet, reclining);
   const bag = travelBag(scene, null, sheet, reclining);
@@ -113,15 +113,24 @@ async function backpack(clip, w, h) {
   };
 }
 
-function light(id, clip, w, h) {
+function lightLayers(id) {
   const scene = stage(), root = scene.group();
   const draw = id === 'rare' ? moonlight(scene, root, gold.lightMap)
     : id === 'scarce' ? goldTrails(scene, root, gold) : scarlet(scene, root, gold.lightMap);
+  return { layers: scene.layers, draw };
+}
+
+export function halo(id) {
+  return lightLayers(id).layers[0].image;
+}
+
+function light(id, clip, w, h) {
+  const { layers, draw } = lightLayers(id);
   return (ctx, t) => {
-    draw(t + (id === 'rare' ? .68 : id === 'scarce' ? .1 : 0));
+    draw(t + clip.offset);
     ctx.translate(w / 2, h / 2);
     ctx.scale(w / clip.width, h / clip.height);
-    for (const { node, image, color } of scene.layers) {
+    for (const { node, image, color } of layers) {
       if (!node.active) continue;
       ctx.save();
       ctx.scale(node.scale.x, node.scale.y);
@@ -134,8 +143,8 @@ function light(id, clip, w, h) {
 
 export async function bake(id, clip) {
   if (id === 'closed' || id === 'opened') {
-    const draw = await backpack(clip, 640, 512);
-    return surface(640, 512, ctx => draw(ctx, id === 'closed' ? 0 : clip.duration));
+    const draw = await backpack(clip);
+    return surface(clip.raster.width, clip.raster.height, ctx => draw(ctx, id === 'closed' ? 0 : clip.duration));
   }
   if (!clip) {
     const scene = stage();
@@ -163,14 +172,16 @@ export async function bake(id, clip) {
       draw(ctx, art);
     });
   }
-  const [w, h] = { pack: [640, 512], rare: [216, 303], scarce: [264, 300], red: [264, 296] }[id];
-  const draw = id === 'pack' ? await backpack(clip, w, h) : light(id, clip, w, h);
+  const [w, h] = id === 'pack' ? [clip.raster.cellWidth, clip.raster.cellHeight]
+    : { rare: [216, 303], scarce: [264, 300], red: [264, 296] }[id];
+  const draw = id === 'pack' ? await backpack(clip) : light(id, clip, w, h);
   const { columns, frames, duration } = clip;
   return surface(columns * w, Math.ceil(frames / columns) * h, ctx => {
     for (let i = 0; i < frames; i++) {
       ctx.save();
       ctx.translate(i % columns * w, Math.floor(i / columns) * h);
       ctx.clip(new Path2D(`M0 0 H${w} V${h} H0Z`));
+      if (id === 'pack') ctx.translate((w - clip.raster.width) / 2, (h - clip.raster.height) / 2);
       draw(ctx, duration * i / (id === 'pack' ? frames - 1 : frames));
       ctx.restore();
     }

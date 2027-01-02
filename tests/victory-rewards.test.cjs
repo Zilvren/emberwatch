@@ -12,6 +12,87 @@ const { isVictory, isScavenge, victoryOffers } = source('presentation/cards/Vict
 const { victoryLayout, cardPose, advanceHighlight, board, boardLayout, lootRow, lootLayout, lootPose, lootFocus } =
     source('presentation/effects/VictoryMotion');
 const settings = require('../assets/config/presentation/motion.json').victory;
+
+test('the three hybrid lights keep the approved clocks and reuse a single moving surface per grade', () => {
+    const { RewardGlow } = source('presentation/effects/RewardGlow');
+    const { rewardClips } = source('presentation/effects/RewardArt');
+    let bytes = 0;
+    for (const [grade, width, height, frames, duration] of [
+        ['rare', 288, 404, 72, 3], ['scarce', 816, 912, 120, 4.8], ['red', 816, 912, 144, 6],
+    ]) {
+        const glow = new RewardGlow(grade), clip = rewardClips[grade];
+        assert.deepEqual([glow.brush.width, glow.brush.height, clip.frames, clip.duration],
+            [width, height, frames, duration]);
+        const pixels = glow.brush.pixels;
+        bytes += pixels.byteLength + clip.haloWidth * clip.height * 4;
+        assert.ok(glow.sample(0));
+        const initial = Buffer.from(pixels);
+        assert.ok(initial.some((value, i) => i % 4 === 3 && value > 128));
+        assert.ok(!glow.sample(0));
+        assert.ok(!glow.sample(.99 * duration / frames));
+        assert.ok(glow.sample(duration * .5));
+        assert.equal(glow.index, frames / 2);
+        assert.equal(glow.brush.pixels, pixels);
+        assert.equal(initial.equals(Buffer.from(pixels.buffer)), false);
+        assert.ok(glow.sample(duration));
+        assert.equal(glow.index, 0);
+        assert.ok(initial.equals(Buffer.from(pixels.buffer)));
+    }
+    assert.ok(bytes < 8 * 1024 * 1024, '2K halo and detail textures must stay under 8 MiB');
+});
+
+test('the blue reflection travels up the right bevel, goes dark and restarts without a stale glint', () => {
+    const { RewardGlow } = source('presentation/effects/RewardGlow');
+    const glow = new RewardGlow('rare');
+    const { width, height, pixels } = glow.brush;
+    const location = t => {
+        glow.sample(t);
+        let sum = 0, peak = 0;
+        for (let i = 3; i < pixels.length; i += 4) {
+            if (!pixels[i]) continue;
+            const pixel = (i - 3) / 4;
+            assert.ok(pixel % width > width / 2);
+            peak += Math.floor(pixel / width) * pixels[i];
+            sum += pixels[i];
+        }
+        return sum ? peak / sum : null;
+    };
+    assert.ok(location(0) > height / 2);
+    assert.ok(location(1.4) < height / 3);
+    assert.equal(location(2.2), null);
+    assert.equal(location(3), location(0));
+});
+
+test('travel bag animation preserves both full-resolution poses and clear frame edges', () => {
+    const { readFileSync } = require('node:fs');
+    const { PNG } = require('../tools/spine/bestiary-assets.cjs');
+    const { rewardClips, rewardImages, clipIndex } = source('presentation/effects/RewardArt');
+    const read = name => PNG.sync.read(readFileSync(path.join(__dirname, '../assets/resources/art/scavenge', name + '.png')));
+    const { name, frames, columns, duration, raster } = rewardClips.pack;
+    const { width, height, cellWidth: w, cellHeight: h } = raster;
+    const sheet = read(name);
+    assert.deepEqual([width, height, frames, duration], [1000, 800, 24, 0.75]);
+    assert.deepEqual([sheet.width, sheet.height], [columns * w, Math.ceil(frames / columns) * h]);
+    for (let i = 0; i < frames; i++) {
+        assert.equal(clipIndex('pack', duration * i / (frames - 1)), i);
+        const x = (i % columns) * w, y = Math.floor(i / columns) * h;
+        const alpha = (u, v) => sheet.data[4 * ((y + v) * sheet.width + x + u) + 3];
+        for (let u = 0; u < w; u++) assert.equal(alpha(u, 0) + alpha(u, h - 1), 0);
+        for (let v = 0; v < h; v++) assert.equal(alpha(0, v) + alpha(w - 1, v), 0);
+        assert.ok(alpha(w / 2, h * 2 / 3) > 200, 'missing bag in frame ' + i);
+        if (i !== 0 && i !== frames - 1) continue;
+        const pose = read(i === 0 ? rewardImages.closed : rewardImages.opened);
+        assert.deepEqual([pose.width, pose.height], [width, height]);
+        const restored = Buffer.alloc(width * height * 4);
+        for (let v = 0; v < h; v++) {
+            const from = 4 * ((y + v) * sheet.width + x);
+            const to = 4 * ((v + (height - h) / 2) * width + (width - w) / 2);
+            sheet.data.copy(restored, to, from, from + w * 4);
+        }
+        assert.ok(restored.equals(pose.data), 'pose does not match frame ' + i);
+    }
+});
+
 test('Loot starts at the top, and the board and proceed button keep their size even when empty', () => {
     const two = lootLayout(2, settings),
         one = lootLayout(1, settings);

@@ -61,6 +61,18 @@ async function run() {
         });
         await page.goto('http://art.local/');
         for (const [id, spec] of Object.entries({ ...rewardImages, ...rewardClips })) {
+            if (spec.halo && (process.argv.length === 2 || process.argv.includes('halos'))) {
+                const file = path.join(dest, spec.halo + '.png');
+                const bytes = Buffer.from(await page.evaluate(async id => {
+                    const { halo } = await import('./bake.js');
+                    return halo(id).toDataURL().split(',')[1];
+                }, id), 'base64');
+                const size = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+                if (size[0] !== spec.haloWidth || size[1] !== spec.height) throw Error(spec.halo);
+                fs.writeFileSync(file, bytes);
+                metadata(file, path.resolve(dest, '../shoulder/surface.png'), size);
+                console.log(spec.halo, size.join('x'), bytes.length);
+            }
             if (process.argv.length > 2 && !process.argv.includes(id)) continue;
             const name = (spec.name || spec) + '.png';
             const file = path.join(dest, name);

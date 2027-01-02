@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>漫山遍野 · 2K 品质光效对比</title>
+<style>
+  * { box-sizing: border-box; letter-spacing: 0 }
+  body { margin: 0; background: #090d12; color: #ede4d2; font: 15px "Microsoft YaHei", sans-serif }
+  main { display: grid; height: 100vh; height: 100dvh; grid-template-rows: auto minmax(0, 1fr) }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 10px 28px; padding: 10px 24px; background: #10161d; border-bottom: 1px solid #30343a }
+  h1 { font: bold 21px STZhongsong, SimSun, serif; margin: 0 }
+  small { font: 13px Georgia, serif; margin-left: 16px; color: #b9b4ab }
+  nav { display: flex; padding: 3px; background: #080c11; border-radius: 6px }
+  label { flex: 1; cursor: pointer; position: relative }
+  input { position: absolute; opacity: 0 }
+  span { display: block; text-align: center; padding: 9px 22px; white-space: nowrap;
+    color: #bdbfc1; border-radius: 4px }
+  input:checked + span { background: #374451; color: #ffdf9d }
+  input:focus-visible + span { outline: 2px solid #ffdf9d }
+  label:hover span { color: white }
+  video { width: 100%; height: 100%; object-fit: contain; max-width: 2560px; max-height: 1440px;
+    min-height: 0; place-self: center; grid-area: 2 / 1 }
+  @media (max-width: 700px) {
+    header { padding: 12px; justify-content: center }
+    nav { width: 100% }
+    span { padding: 9px 4px; font-size: 14px }
+    main { height: auto }
+    video { aspect-ratio: 16/9; height: auto }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    main { height: 100dvh }
+    header { padding: 4px; justify-content: center }
+    h1 { display: none }
+    nav { width: auto }
+    span { padding: 6px 16px }
+    video { height: 100% }
+  }
+</style>
+<main>
+  <header>
+    <h1>漫山遍野<small>2560 × 1440</small></h1>
+    <nav aria-label="对比视图">
+      <label><input type="radio" name="mode" value="compare" checked><span>左右对比</span></label>
+      <label><input type="radio" name="mode" value="old"><span>旧版全景</span></label>
+      <label><input type="radio" name="mode" value="hybrid"><span>新版全景</span></label>
+    </nav>
+  </header>
+  <video id="compare" src="compare.mp4" aria-label="蓝金红左右对比" muted loop playsinline controls autoplay></video>
+  <video id="old" src="old.mp4" aria-label="旧版全景" muted loop playsinline controls preload="auto" hidden></video>
+  <video id="hybrid" src="hybrid.mp4" aria-label="新版全景" muted loop playsinline controls preload="auto" hidden></video>
+</main>
+<script>
+  let active = document.querySelector('video');
+  document.querySelector('nav').addEventListener('change', event => {
+    const target = document.getElementById(event.target.value);
+    const playing = !active.paused;
+    active.pause();
+    target.playbackRate = active.playbackRate;
+    target.currentTime = active.currentTime;
+    active.hidden = true;
+    target.hidden = false;
+    active = target;
+    if (playing) active.play().catch(error => {
+      if (error.name !== 'AbortError') console.warn(error);
+    });
+  });
+</script>
+</html>

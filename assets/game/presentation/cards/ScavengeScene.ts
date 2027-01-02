@@ -27,6 +27,8 @@ class TravelBag {
         const { width, height } = rewardClips.pack;
         const body = image(parent, 'closed', width, height);
         this.frame = body.getComponent(Sprite)!;
+        // Restore the sheet's transparent margins to match the two still poses.
+        this.frame.trim = false;
         this.hit = button(parent, 'victory-pack', 948, 638, value => { this.focused = value; });
         this.hit.setPosition(-75, 14);
         this.spark = image(parent, 'glint', 116, 116);

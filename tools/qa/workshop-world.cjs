@@ -700,7 +700,13 @@ async function main() {
         });
         await page.waitForFunction(()=>document.querySelector('#victory-demo[data-mode="scavenge"] [data-list]')?.style.opacity>0.9);
         assert.ok((await page.locator('#victory-demo [data-list]').textContent()).includes(read('texts').groups.Victory.scavenge));
-        assert.equal(await page.locator('#victory-demo [data-clip="pack"]').count(),1);
+        const bag = page.locator('#victory-demo [data-clip="pack"]');
+        const { pack } = from('presentation/effects/RewardArt').rewardClips;
+        const { cellWidth, cellHeight } = pack.raster;
+        const bagRatio = await bag.evaluate(node => node.getBoundingClientRect().width / node.getBoundingClientRect().height);
+        assert.ok(Math.abs(bagRatio - cellWidth / cellHeight) < 0.01);
+        assert.equal(await bag.evaluate(node => node.style.backgroundSize),
+            `${pack.columns * 100}% ${Math.ceil(pack.frames / pack.columns) * 100}%`);
         await shot('scavenge-list');
         await click('[data-action="auth-motion"][data-key="hover"]');
         await page.waitForFunction(()=>document.querySelectorAll('#victory-demo[data-mode="hover"] [data-offer] .face').length===3);
@@ -709,6 +715,22 @@ async function main() {
         await click('[data-action="auth-motion"][data-key="supply"]');
         await page.waitForFunction(()=>document.querySelectorAll('#victory-demo[data-mode="supply"] [data-offer] [data-template="supply"]').length===3);
         assert.deepEqual(await page.locator('#victory-demo [data-clip]').evaluateAll(nodes=>nodes.map(n=>n.dataset.clip)),['rare','scarce','red']);
+        await page.waitForFunction(() => {
+            const layers = document.querySelectorAll('#victory-demo reward-light');
+            return layers.length === 3 && Array.from(layers).every(n => {
+                if (!n.halo?.naturalWidth || n.index < 0) return false;
+                if (n.firstSample === undefined) n.firstSample = n.index;
+                if (n.index === n.firstSample) return false;
+                // The blue reflection has a short blank interval between passes.
+                const [canvas] = n.querySelectorAll('canvas');
+                const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+                return data.some((value, i) => i % 4 === 3 && value > 80);
+            });
+        });
+        assert.deepEqual(await page.locator('#victory-demo reward-light').evaluateAll(nodes => nodes.map(n => {
+            const [canvas] = n.querySelectorAll('canvas');
+            return [n.halo.naturalWidth, canvas.width, canvas.height, n.layers.length];
+        })), [[288,288,404,2], [336,816,912,1], [408,816,912,1]]);
         assert.equal(await page.locator('#victory-demo [data-foot]').textContent(),read('texts').groups.Victory.skip);
         await shot('victory-supply');
         await tab('motionTab','defeat');

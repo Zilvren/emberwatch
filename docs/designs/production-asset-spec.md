@@ -1,12 +1,24 @@
 # The end 素材生产与原生接入规格
 
-2027-01-02 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
+2027-01-03 · 现行制作与交付。画风和功能语义见[美术规范](art-bible.md)，验收与试配见[验收手册](art-validation.md)，旧版资源参数及导入记录见[历史技术附录](art-decision-log.md#assets-history)。所有路径以项目根目录为准，链接可直接查看对应的配置或实现。
 
 ## 资源目录与评审输出
 
 - `assets/` 保存游戏实际使用的原生素材与导入配置，`art-source/` 保存正式素材生产源文件，`docs/` 保存设计文档、正式定标图和可复用的评审源代码。
 - 临时出图、候选稿、对比图、截图、演示视频统一进入 `output/`。已有评审档案按原相对目录结构迁至 `output/designs/ui/`，其他旧评审媒体使用 `output/designs/` 或 `output/art-source/`。本地打开评审页前可运行 `node tools/stage-art-review.cjs`；既有 UI 评审脚本直接执行时会自动切换至该输出树。
 - OpenViking 中已有评审资料的 URI 保留原地址。版本库只跟踪正式资料与源代码，需找回本地旧评审媒体时使用对应 OpenViking 档案。
+
+## 2027-01-02 · 旅行背包（仰倒）高清导出
+
+- The End 正式搜刮场景，规格已确认，观感待验收。用 `node tools/author-scavenge.cjs closed opened pack` 从 `art-source/ashen-labyrinth/scavenge/backpack/` 的分层原图和动作重新绘制，保留三个运行资源的 UUID。普通构建不生成素材。
+- [RewardArt.ts](../../assets/game/presentation/effects/RewardArt.ts) 的 `pack.raster` 是像素规格。闭合、打开和开包的 24 帧均按 1000 × 800 渲染，逻辑画幅保留 1600 × 1280，动作仍为 0.75 秒。仅动画收去左右各 48、上下各 64 像素透明边，每格 904 × 672，4 列 6 行，图集 3616 × 4032。
+- `RewardSprites.ts` 切片时恢复原始画幅，`ScavengeScene.ts` 保持中心对齐，`tools/card-editor/victory-preview.js` 按相同比例预览。换姿态后重新检查全部帧的透明边，以及开头和结尾与静态图的对齐，见 `tests/victory-rewards.test.cjs`。
+
+## 2027-01-03 · 三选一奖励光效混合渲染
+
+- The End 战斗和搜刮共用，用户确认 2K 试配方案。`node tools/author-scavenge.cjs halos` 从 `art-source/ashen-labyrinth/scavenge/` 的定稿导出三张独立底光，保留透明边、居中、线性过滤，不进动态图集。普通构建不运行导出工具。
+- [RewardArt.ts](../../assets/game/presentation/effects/RewardArt.ts) 约定原有逻辑尺寸与播放时钟。月潮底光和细节均为 288 × 404，右侧向上、左侧旋转 180° 复用。碎金隐纹底光 336 × 464，绯光开幕底光 408 × 456，二者细节均为 816 × 912。白卡不挂品质光，闪卡仍用原有转动和闪面。
+- [RewardGlow.ts](../../assets/game/presentation/effects/RewardGlow.ts) 与 `tools/card-editor/victory-preview.js` 共用动态绘制。`RewardSprites.ts` 按奖励会话和品质共享，跨到下一采样帧才更新；底光或动态纹理异常时按品质回退旧图集。`RewardLight.ts` 让底光和细节跟随牌面。评审用 `node docs/designs/ui/reward-light-2k/capture.cjs --verify`，同帧对照输出至 `output/designs/ui/reward-light-2k/`，不替换游戏插画。
 
 ## 2026-12-25 · 运行资源和描述文件
 

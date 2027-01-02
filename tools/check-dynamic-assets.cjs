@@ -100,11 +100,26 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, rewar
     const plate = sprite(meadow);
     if (plate && (plate.width !== 2560 || plate.height !== 1440 || plate.packable))
         fail(meadow + ': expected a full 2560x1440 unatlased background');
-    for (const { name, frames, columns } of Object.values(rewards.rewardClips)) {
+    const pack = rewards.rewardClips.pack;
+    const { width, height, cellWidth, cellHeight } = pack.raster;
+    for (const pose of ['closed', 'opened']) {
+        const frame = sprite('art/scavenge/' + rewards.rewardImages[pose]);
+        if (frame && (frame.width !== width || frame.height !== height || frame.packable))
+            fail(pose + ': invalid travel bag pose size');
+    }
+    for (const { name, frames, columns, raster, halo, haloWidth, height: h } of Object.values(rewards.rewardClips)) {
+        if (halo) {
+            const base = sprite('art/scavenge/' + halo);
+            if (base && (base.width !== haloWidth || base.height !== h || base.packable ||
+                base.rawWidth !== haloWidth || base.rawHeight !== h)) fail(halo + ': invalid reward halo');
+        }
         const frame = sprite('art/scavenge/' + name);
         if (frame && (frame.width % columns || frame.height % Math.ceil(frames / columns) ||
             frame.width !== frame.rawWidth || frame.height !== frame.rawHeight || frame.packable))
             fail(name + ': invalid reward sheet grid');
+        if (frame && raster && (frame.width !== columns * cellWidth ||
+            frame.height !== Math.ceil(frames / columns) * cellHeight || Math.max(frame.width, frame.height) > 4096))
+            fail(name + ': invalid travel bag atlas size');
     }
     const lighting = view('shoulder-lighting');
     effect(lighting.surface.effect);

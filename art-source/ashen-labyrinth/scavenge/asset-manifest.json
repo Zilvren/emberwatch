@@ -89,6 +89,180 @@
         "technical_checks_passed": true,
         "approved_by": null
       }
+    },
+    {
+      "id": "scavenge.pack.closed",
+      "role": "旅行背包 · 仰倒闭合",
+      "path": "assets/resources/art/scavenge/旅行背包-闭合.png",
+      "status": "pending visual review",
+      "technical": {
+        "dimensions": [1000, 800],
+        "alpha": true,
+        "anchor": "center, 1600 x 1280 scene units before placement",
+        "frames": 1,
+        "filtering": "linear, no dynamic atlas"
+      },
+      "visual_locks": ["仰倒姿态和双肩带", "与开包首帧重合"],
+      "source": {
+        "kind": "derived",
+        "url_or_tool": "node tools/author-scavenge.cjs closed",
+        "creator": "The End project",
+        "created_at": "2027-01-02",
+        "license": "Same terms as project source artwork",
+        "attribution": "art-source/ashen-labyrinth/scavenge/backpack/旅行背包-仰倒.png",
+        "prompt_or_source_record": "art-source/ashen-labyrinth/scavenge/bake.js: backpack at 0 s"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": null
+      }
+    },
+    {
+      "id": "scavenge.pack.opened",
+      "role": "旅行背包 · 仰倒打开",
+      "path": "assets/resources/art/scavenge/旅行背包-打开.png",
+      "status": "pending visual review",
+      "technical": {
+        "dimensions": [1000, 800],
+        "alpha": true,
+        "anchor": "center, 1600 x 1280 scene units before placement",
+        "frames": 1,
+        "filtering": "linear, no dynamic atlas"
+      },
+      "visual_locks": ["包盖停在接近竖直处", "与开包末帧重合"],
+      "source": {
+        "kind": "derived",
+        "url_or_tool": "node tools/author-scavenge.cjs opened",
+        "creator": "The End project",
+        "created_at": "2027-01-02",
+        "license": "Same terms as project source artwork",
+        "attribution": "art-source/ashen-labyrinth/scavenge/backpack/旅行背包-仰倒.png",
+        "prompt_or_source_record": "art-source/ashen-labyrinth/scavenge/bake.js: backpack at 0.75 s"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": null
+      }
+    },
+    {
+      "id": "scavenge.pack",
+      "role": "旅行背包 · 仰倒开包动画",
+      "path": "assets/resources/art/scavenge/旅行背包-仰倒.png",
+      "status": "pending visual review",
+      "technical": {
+        "dimensions": [3616, 4032],
+        "alpha": true,
+        "anchor": "center of each 1000 x 800 pose, packed as 904 x 672 cells in a 4 x 6 grid",
+        "frames": 24,
+        "filtering": "linear, no dynamic atlas"
+      },
+      "visual_locks": ["0.75 秒开盖", "仅收去透明边", "包身和双肩带不移位"],
+      "source": {
+        "kind": "derived",
+        "url_or_tool": "node tools/author-scavenge.cjs pack",
+        "creator": "The End project",
+        "created_at": "2027-01-02",
+        "license": "Same terms as project source artwork",
+        "attribution": "art-source/ashen-labyrinth/scavenge/backpack/旅行背包-仰倒.png",
+        "prompt_or_source_record": "art-source/ashen-labyrinth/scavenge/bake.js: backpack using rewardClips.pack in RewardArt.ts"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": null
+      }
+    },
+    {
+      "id": "reward.rare.halo",
+      "role": "月潮 · 蓝卡底光",
+      "path": "assets/resources/art/scavenge/月潮-底光.png",
+      "status": "approved design, integrated",
+      "technical": {
+        "dimensions": [288, 404],
+        "alpha": true,
+        "anchor": "card center",
+        "frames": 1,
+        "filtering": "linear, no dynamic atlas"
+      },
+      "visual_locks": ["双向月潮", "右升左降同步，扫光单独绘制"],
+      "source": {
+        "kind": "derived",
+        "url_or_tool": "node tools/author-scavenge.cjs halos",
+        "creator": "The End project",
+        "created_at": "2027-01-03",
+        "license": "Same terms as project source artwork",
+        "attribution": "art-source/ashen-labyrinth/scavenge/blue-light.js",
+        "prompt_or_source_record": "art-source/ashen-labyrinth/scavenge/bake.js: halo('rare')"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "user (2K hybrid preview)"
+      }
+    },
+    {
+      "id": "reward.scarce.halo",
+      "role": "碎金隐纹 · 金卡底光",
+      "path": "assets/resources/art/scavenge/碎金隐纹-底光.png",
+      "status": "approved design, integrated",
+      "technical": {
+        "dimensions": [336, 464],
+        "alpha": true,
+        "anchor": "card center",
+        "frames": 1,
+        "filtering": "linear, no dynamic atlas"
+      },
+      "visual_locks": ["保留暖金边光呼吸", "碎金拖尾与隐纹单独绘制"],
+      "source": {
+        "kind": "derived",
+        "url_or_tool": "node tools/author-scavenge.cjs halos",
+        "creator": "The End project",
+        "created_at": "2027-01-03",
+        "license": "Same terms as project source artwork",
+        "attribution": "art-source/ashen-labyrinth/scavenge/gold-light.js",
+        "prompt_or_source_record": "art-source/ashen-labyrinth/scavenge/bake.js: halo('scarce')"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "user (2K hybrid preview)"
+      }
+    },
+    {
+      "id": "reward.red.halo",
+      "role": "绯光开幕 · 红卡底光",
+      "path": "assets/resources/art/scavenge/绯光开幕-底光.png",
+      "status": "approved design, integrated",
+      "technical": {
+        "dimensions": [408, 456],
+        "alpha": true,
+        "anchor": "card center",
+        "frames": 1,
+        "filtering": "linear, no dynamic atlas"
+      },
+      "visual_locks": ["保留底角能量", "光幕和星芒单独绘制，跟随闪卡转动"],
+      "source": {
+        "kind": "derived",
+        "url_or_tool": "node tools/author-scavenge.cjs halos",
+        "creator": "The End project",
+        "created_at": "2027-01-03",
+        "license": "Same terms as project source artwork",
+        "attribution": "art-source/ashen-labyrinth/scavenge/red-light.js",
+        "prompt_or_source_record": "art-source/ashen-labyrinth/scavenge/bake.js: halo('red')"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": "user (2K hybrid preview)"
+      }
     }
   ]
 }

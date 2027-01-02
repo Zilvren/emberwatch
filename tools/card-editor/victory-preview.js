@@ -2,6 +2,7 @@ import { esc, note } from './forms.js';
 import { assetUrl } from './terrace.js';
 import { face, professionCards } from './faces.js';
 import { clipIndex, rewardClips, rewardImages } from '/shared/reward-art.js';
+import { RewardGlow } from '/shared/reward-glow.js';
 import { bloomRig, BranchWind } from '/shared/branch-wind.js';
 import {
     board, boardLayout,
@@ -55,18 +56,71 @@ function drawBlooms(root, tables, t) {
     ctx.resetTransform();
 }
 
+// Preview HTML is serialized before insertion. Populate the actual canvases only
+// after connection, including the non-playing snapshot on the theme page.
+const lightPreviews = new WeakMap();
+customElements.define('reward-light', class extends HTMLElement {
+    connectedCallback() {
+        const grade = this.dataset.clip;
+        const clip = rewardClips[grade];
+        const root = this.closest('[data-mode]') ?? this;
+        if (!lightPreviews.has(root)) lightPreviews.set(root, new Map());
+        const cache = lightPreviews.get(root);
+        if (!cache.has(grade)) {
+            const motion = new RewardGlow(grade);
+            const { pixels, width, height } = motion.brush;
+            cache.set(grade, { motion, image: new ImageData(pixels, width, height) });
+        }
+        this.light = cache.get(grade);
+        const place = (w, h) => `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+            width:${100*w/224}%;height:${100*h/340}%`;
+        this.halo = new Image();
+        this.halo.src = art(clip.halo);
+        this.halo.style.cssText = place(clip.haloWidth, clip.height);
+        this.replaceChildren(this.halo);
+        this.layers = Array.from({ length: grade === 'rare' ? 2 : 1 }, (_, i) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = this.light.image.width;
+            canvas.height = this.light.image.height;
+            canvas.style.cssText = place(clip.width, clip.detailHeight);
+            if (i) canvas.style.transform += ' rotate(180deg)';
+            this.append(canvas);
+            return canvas.getContext('2d');
+        });
+        this.index = -1;
+        this.sample(Number(this.dataset.time ?? 0));
+    }
+    sample(t) {
+        const { motion, image } = this.light;
+        motion.sample(t);
+        if (this.index === motion.index) return;
+        this.index = motion.index;
+        this.halo.style.opacity = motion.alpha / 255;
+        for (const ctx of this.layers) ctx.putImageData(image, 0, 0);
+    }
+});
+
 function sheet(id) {
     const clip = rewardClips[id];
     if (!clip) return '';
+    if (clip.halo) return `<reward-light data-clip="${id}" style="position:absolute;inset:0;
+        pointer-events:none;z-index:${id === 'rare' ? 1 : -1}"></reward-light>`;
     const { name, columns, frames, width: w, height: h } = clip;
+    const sx = clip.raster ? clip.raster.cellWidth / clip.raster.width : 1;
+    const sy = clip.raster ? clip.raster.cellHeight / clip.raster.height : 1;
     return `<div data-clip="${id}" style="position:absolute;pointer-events:none;left:50%;top:50%;
-        transform:translate(-50%,-50%);width:${100*w/224}%;height:${100*h/340}%;
+        transform:translate(-50%,-50%);width:${100*w*sx/224}%;height:${100*h*sy/340}%;
         background-image:url('${art(name)}');background-size:${columns*100}% ${Math.ceil(frames/columns)*100}%;
-        z-index:${id === 'rare' ? 1 : -1}"></div>`;
+        z-index:-1"></div>`;
 }
 
 function frame(node, t) {
     const id = node.dataset.clip;
+    if (rewardClips[id].halo) {
+        if (node.isConnected) node.sample(t);
+        else node.dataset.time = t;
+        return;
+    }
     const { columns, frames } = rewardClips[id], index = clipIndex(id, t);
     node.style.backgroundPosition = `${100 * (index % columns) / (columns - 1)}% ${100 * Math.floor(index / columns) / (Math.ceil(frames / columns) - 1)}%`;
 }

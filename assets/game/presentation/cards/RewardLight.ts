@@ -1,4 +1,4 @@
-import { Camera, Node, Rect, Sprite, UITransform } from 'cc';
+import { Camera, Color, Node, Rect, Sprite, UITransform } from 'cc';
 import type { CardRarity } from '../../core/content/CardCatalog';
 import { rewardClips } from '../effects/RewardArt';
 import { part } from './RewardElements';
@@ -57,7 +57,11 @@ class FoilView {
 
 export class RewardLight {
     private readonly pivot: Node;
+    private readonly layers: Node;
     private readonly light: Sprite;
+    private readonly detail: Sprite;
+    private readonly reflection: Sprite;
+    private readonly tint = new Color();
     private lens?: FoilView;
     private foil = false;
     private scale = 1;
@@ -68,19 +72,30 @@ export class RewardLight {
         private readonly slot: number, private readonly sheets: RewardSheets
     ) {
         this.pivot = visual.parent!;
-        this.light = part(this.pivot, 'QualityLight', 1, 1).addComponent(Sprite);
-        this.light.sizeMode = Sprite.SizeMode.CUSTOM;
-        this.light.node.active = false;
+        this.layers = part(this.pivot, 'QualityLayers', 1, 1);
+        const layer = (name: string) => {
+            const sprite = part(this.layers, name, 1, 1).addComponent(Sprite);
+            sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+            return sprite;
+        };
+        this.light = layer('QualityLight');
+        this.detail = layer('QualityDetail');
+        this.reflection = layer('DescendingReflection');
+        this.reflection.node.setScale(-1, -1, 1);
+        this.layers.active = false;
     }
     bind(grade: CardRarity, foil: boolean) {
         this.reset();
         this.grade = grade;
         this.scale = this.visual.getComponent(UITransform)!.height / 340;
         if (grade !== 'common') {
-            const { width, height } = rewardClips[grade];
+            const { width, height, detailHeight } = rewardClips[grade];
+            this.sheets.request(grade);
             this.light.node.getComponent(UITransform)!.setContentSize(width * this.scale, height * this.scale);
-            this.light.node.setSiblingIndex(grade === 'rare' ? this.pivot.children.length - 1 : 0);
-            this.light.node.active = true;
+            for (const view of [this.detail, this.reflection])
+                view.node.getComponent(UITransform)!.setContentSize(width * this.scale, detailHeight * this.scale);
+            this.layers.setSiblingIndex(grade === 'rare' ? this.pivot.children.length - 1 : 0);
+            this.layers.active = true;
         }
         this.foil = foil;
         if (!foil) return;
@@ -92,8 +107,26 @@ export class RewardLight {
     }
     tick(t: number) {
         if (this.grade !== 'common') {
-            const frame = this.sheets.frame(this.grade, t);
-            if (frame !== this.light.spriteFrame) this.light.spriteFrame = frame;
+            const detail = this.sheets.glow(this.grade, t);
+            if (detail) {
+                if (this.detail.spriteFrame !== detail.frame) {
+                    const { haloWidth, height } = rewardClips[this.grade];
+                    this.light.node.getComponent(UITransform)!.setContentSize(haloWidth * this.scale, height * this.scale);
+                    this.light.spriteFrame = this.sheets.halo(this.grade);
+                    this.detail.spriteFrame = detail.frame;
+                    if (this.grade === 'rare') this.reflection.spriteFrame = detail.frame;
+                }
+                if (this.light.color.a !== detail.motion.alpha)
+                    this.light.color = this.tint.set(255, 255, 255, detail.motion.alpha);
+            } else {
+                if (this.detail.spriteFrame) {
+                    this.clearDetail();
+                    const { width, height } = rewardClips[this.grade];
+                    this.light.node.getComponent(UITransform)!.setContentSize(width * this.scale, height * this.scale);
+                }
+                const frame = this.sheets.frame(this.grade, t);
+                if (frame !== this.light.spriteFrame) this.light.spriteFrame = frame;
+            }
         }
         if (!this.foil) return;
         const phase = t * Math.PI / 4;
@@ -103,8 +136,14 @@ export class RewardLight {
         this.pivot.setRotationFromEuler(.14 * y * deg, .199 * x * deg, -.012 * x * y * deg);
         this.lens?.fit(this.scale);
     }
+    private clearDetail() {
+        this.detail.spriteFrame = null;
+        this.reflection.spriteFrame = null;
+        this.light.color = Color.WHITE;
+    }
     reset() {
-        this.light.node.active = false;
+        this.layers.active = false;
+        this.clearDetail();
         this.light.spriteFrame = null;
         this.grade = 'common';
         if (this.foil) {
@@ -116,6 +155,6 @@ export class RewardLight {
     dispose() {
         this.reset();
         this.lens?.dispose();
-        this.light.node.destroy();
+        this.layers.destroy();
     }
 }

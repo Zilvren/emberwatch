@@ -85,7 +85,7 @@ async function run(browser, origin, mobile) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.stack));
     page.on('console', m => {
-        if (m.type() === 'error' || /Reward clip unavailable|Reward background kept sharp/.test(m.text()))
+        if (m.type() === 'error' || /Reward clip unavailable|Reward light using atlas|Reward background kept sharp/.test(m.text()))
             errors.push(m.text().slice(0, 560));
     });
     page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
@@ -157,27 +157,55 @@ async function run(browser, origin, mobile) {
                 const screen = cc.director.getScene().getComponentInChildren('GameDirector').scene.screens.rewards;
                 const lights = screen.getComponentsInChildren(cc.Sprite)
                     .filter(s => s.node.name === 'QualityLight' && s.node.activeInHierarchy && s.spriteFrame);
-                return lights.length === 3;
+                return lights.length === 3 && screen.getComponentsInChildren(cc.Sprite)
+                    .filter(s => s.node.name === 'QualityDetail' && s.node.activeInHierarchy && s.spriteFrame).length === 3;
             });
             await page.mouse.move(5, 5);
             await page.waitForTimeout(730);
             const pose = () => page.evaluate(() => {
                 const d = cc.director.getScene().getComponentInChildren('GameDirector');
-                return d.scene.screens.rewards.getComponent('RewardSelection').cardHolders.map(holder => {
-                    const pivot = holder.getComponentInChildren('SelectableCard').card.visualRoot.parent;
-                    const frame = pivot.getChildByName('QualityLight').getComponent(cc.Sprite).spriteFrame;
-                    return [pivot.eulerAngles.y, frame.rect.x, frame.rect.y];
+                const { sheets, slots } = d.renderer.rewards.victory;
+                return slots.map(({ light }) => {
+                    const frame = light.detail.spriteFrame;
+                    const { index } = sheets.details.get(light.grade).motion;
+                    return { index, angle: light.pivot.eulerAngles.y, size: [frame.texture.width, frame.texture.height],
+                        mirrored: light.reflection.spriteFrame === frame, atlas: sheets.bases.has(light.grade) };
                 });
             });
             const before = await pose();
+            assert.deepEqual(before.map(p => p.size), [[288,404], [816,912], [816,912]]);
+            assert.deepEqual(before.map(p => p.mirrored), [true,false,false]);
+            assert.ok(before.every(p => !p.atlas));
             await shot('rarity');
             await page.waitForTimeout(820);
             const after = await pose();
             for (let i = 0; i < 3; i++) {
-                assert.notDeepEqual(before[i].slice(1), after[i].slice(1));
-                assert.equal(before[i][0] === after[i][0], i !== 2);
+                assert.notEqual(before[i].index, after[i].index);
+                assert.equal(before[i].angle === after[i].angle, i !== 2);
             }
             await shot('rarity-later');
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await page.waitForFunction(() => __emberUI.snapshot().reducedMotion);
+            await page.waitForTimeout(220);
+            assert.ok((await pose()).every(p => p.index === 0 && p.angle === 0));
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            await page.waitForFunction(() => !__emberUI.snapshot().reducedMotion);
+            const sharing = await page.evaluate(() => {
+                const g = __survivalGame, d = cc.director.getScene().getComponentInChildren('GameDirector');
+                const { cards, supplyFoils } = g.rewards;
+                const white = g.content.supplyPool.find(id => (g.content.cards[id].rarity ?? 'common') === 'common');
+                g.rewards.cards = [cards[1], cards[1], white];
+                g.rewards.supplyFoils = [false, false, false];
+                d.refresh();
+                const [a, b, c] = d.renderer.rewards.victory.slots.map(slot => slot.light);
+                const result = [!!a.detail.spriteFrame && a.detail.spriteFrame === b.detail.spriteFrame,
+                    !c.layers.active && !c.detail.spriteFrame && !c.light.spriteFrame];
+                g.rewards.cards = cards;
+                g.rewards.supplyFoils = supplyFoils;
+                d.refresh();
+                return result;
+            });
+            assert.deepEqual(sharing, [true, true]);
             await click('supply-bag');
             await click('modal-close');
             await wait('reward-select-2');
@@ -192,6 +220,9 @@ async function run(browser, origin, mobile) {
         assert.equal(empty.cards.at(-1).kind, offer.rewards.cards[2]);
         assert.equal(!!empty.cards.at(-1).foil, !!offer.rewards.supplyFoils?.[2]);
         assert.deepEqual(empty.rewards.cards, []);
+        assert.equal(await page.evaluate(() => cc.director.getScene().getComponentInChildren('GameDirector')
+            .scene.screens.rewards.getComponentsInChildren(cc.Sprite)
+            .filter(s => s.node.name === 'QualityDetail' && s.spriteFrame).length), 0);
         await shot('claimed');
         await click('victory-continue');
         await page.waitForFunction(() => __survivalGame.phase === 'map');
