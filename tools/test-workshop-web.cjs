@@ -83,7 +83,8 @@ async function run() {
             );
             await click('#save:enabled');
             const response = await done;
-            assert.equal(response.status(), 200, (await response.text()).slice(0, 200));
+            // Chromium may evict a successful response body after the draft reload.
+            if (response.status() !== 200) assert.fail(response.status() + ' ' + (await response.text()).slice(0, 200));
             await clean();
         };
         await page.goto(origin + '/');

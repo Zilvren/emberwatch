@@ -15,6 +15,7 @@ import {
     refreshTheme,
     visualEdit,
     playMotion,
+    previewDesk,
     stopMotion,
 } from './visuals.js';
 
@@ -160,6 +161,7 @@ export function preparePreview() {
     styleFace(document.documentElement, work.data.theme);
 }
 export function afterRender() {
+    if (ui.page === 'motion' && ui.motionTab === 'title') previewDesk();
     // Align only the tab strip. Calling scrollIntoView here also scrolls the inspector.
     for (const strip of document.querySelectorAll('#main [data-tab-group]')) {
         if (strip.scrollWidth <= strip.clientWidth) continue;

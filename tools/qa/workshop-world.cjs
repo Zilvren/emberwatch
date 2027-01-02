@@ -73,7 +73,7 @@ async function main() {
         );
         await click('#save:enabled');
         const response = await res;
-        assert.equal(response.status(), 200, (await response.text()).slice(0, 250));
+        if (response.status() !== 200) assert.fail(response.status() + ' ' + (await response.text()).slice(0, 250));
         await page.waitForFunction(() =>
             document.querySelector('#save-state').innerText.includes('无待保存')
         );
@@ -374,6 +374,17 @@ async function main() {
         await shot('actors');
         await tab('artworkTab', 'camp');
         await checkMagicianArt();
+        const desk = page.locator('[data-key="行者桌案.png"] img');
+        await desk.scrollIntoViewIfNeeded();
+        assert.deepEqual(await desk.evaluate(async img => {
+            await img.decode();
+            return [img.naturalWidth,img.naturalHeight];
+        }), [2560,1440]);
+        const copy = read('texts').groups.TitleScreen;
+        for (const id of ['continue','new','settings','quit'])
+            assert.equal(await page.locator('[data-bind="texts.groups.TitleScreen.' + id + '"]').inputValue(), copy[id]);
+        await page.fill('[data-bind="texts.groups.TitleScreen.continue"]', '继续上次旅程');
+        check('Title screen shares the 2K desk and all four menu captions with the workshop');
         await select('camp-presentation.lighting', 'night');
         assert.match(await page.locator('#camp-illustration img').getAttribute('src'), /night/);
         await shot('camp');
@@ -455,6 +466,7 @@ async function main() {
         await click('[data-bind="@arrival.s01"]');
         await shot('arrivals');
         await save();
+        assert.equal(read('texts').groups.TitleScreen.continue, '继续上次旅程');
         assert.deepEqual(read('terrace').ambience, ambience);
         assert.deepEqual(read('terrace').forest, forest);
         assert.deepEqual(read('terrace').interface, mapUI);
@@ -498,6 +510,27 @@ async function main() {
             .evaluate((e) => e.style.getPropertyValue('--pos'));
         assert.ok(pos.startsWith('100%'), pos);
         await go('motion');
+        await tab('motionTab', 'title');
+        const titleMotion = read('motion').title;
+        assert.equal(await page.locator('[data-bind^="motion.title."]').count(), Object.keys(titleMotion).length);
+        const travel = titleMotion.wallTravel === 28 ? 32 : 28;
+        await page.fill('[data-bind="motion.title.wallTravel"]',String(travel));
+        const mistSpeed = titleMotion.mistSpeed === 10 ? 8 : 10;
+        const twinkle = titleMotion.twinkleStrength === 0.8 ? 1 : 0.8;
+        await page.fill('[data-bind="motion.title.mistSpeed"]',String(mistSpeed));
+        await page.fill('[data-bind="motion.title.twinkleStrength"]',String(twinkle));
+        await click('[data-action="auth-motion"][data-key="ambient"]');
+        const deskPreview = page.locator('#desk-atmosphere');
+        await deskPreview.hover({position:{x:50,y:50}});
+        await page.waitForFunction(() => {
+            const c = document.querySelector('#desk-atmosphere');
+            const ctx = c.getContext('2d');
+            return c.parentElement.style.transform && ctx.getImageData(1308,626,1,1).data[3] > 0 &&
+                ctx.getImageData(1016,206,1,1).data[3] > 0;
+        });
+        await shot('title-motion');
+        await click('[data-action="auth-motion"][data-key="static"]');
+        assert.equal(await deskPreview.evaluate(c => c.getContext('2d').getImageData(1308,626,1,1).data[3]), 0);
         await tab('motionTab', 'camera');
         assert.ok(await page.locator('#zoom-mini .terrace-graph').count());
         await tab('motionTab', 'dye');
@@ -934,6 +967,11 @@ async function main() {
         assert.equal(read('motion').cards.tooltipBodySize, notesSize);
         check('Independent card notes use the shared text, editable font size and palette after save');
         assert.equal(read('motion').dye.duration, inkTime);
+        assert.equal(read('motion').title.wallTravel, travel);
+        assert.equal(read('motion').title.mistSpeed, mistSpeed);
+        assert.equal(read('motion').title.twinkleStrength, twinkle);
+        check('Title window uses the native night shader and saves fog and star settings independently');
+        check('Title light, painted dust, static comparison and edited travel survive a workshop save');
         assert.equal(read('theme').card.suitHandSize, editedSize);
         assert.equal(read('theme').card.suitHandStep, editedStep);
         assert.equal(read('theme').warriorLayout.titleY, 230);

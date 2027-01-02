@@ -408,6 +408,8 @@ function campAssets() {
         <div id="camp-illustration">${campPainting()}</div>
         ${note('框线表示横屏交互范围。点击一处调整它的位置与标牌。立绘、摆件和其他画幅由原生节点合成。')}
         <div class="resource-grid field-gallery">${[
+            ['行者桌案.png', '初始界面 · 测绘包'],
+            ['回环字标.png', '初始界面 · 回环字标'],
             ['camp-arches-day.png', '白天'],
             ['camp-arches-night.png', '夜晚'],
             ['camp-storehouse.jpg', '仓库'],
@@ -434,7 +436,11 @@ function campAssets() {
                 link('桌面物件', 'config', 'camp-presentation.instruments')
             )
         )}
-        ${sheet(sect('选人立绘', magicianPortrait(), link('角色资料', 'journey', 'magician')))}</div></div>`;
+        ${sheet(sect('选人立绘', magicianPortrait(), link('角色资料', 'journey', 'magician')))}
+        ${sheet(sect('初始界面', ['continue','new','settings','quit'].map((id,i) =>
+            textField('菜单 ' + (i+1), 'texts.groups.TitleScreen.' + id)).join(''),
+            link('桌案动效', 'motion', 'motion.title.crystalLight') +
+            link('存档与提示', 'config', 'texts.groups.TitleScreen')))}</div></div>`;
 }
 function suitPickerSample() {
     const marks = data()['battle-hud'].magician;

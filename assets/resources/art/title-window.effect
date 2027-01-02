@@ -1,0 +1,118 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: desk-window-vs:vert
+      frag: desk-window-fs:frag
+      depthStencilState: { depthTest: false, depthWrite: false }
+      rasterizerState: { cullMode: none }
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      properties:
+        night: { value: [0, 0, 0, 0] }
+}%
+
+CCProgram desk-window-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+  out vec2 vUV;
+  out vec4 tint;
+  vec4 vert () {
+    vUV = a_texCoord;
+    tint = a_color;
+    vec4 position = vec4(a_position, 1.0);
+    #if USE_LOCAL
+      position = cc_matWorld * position;
+    #endif
+    return cc_matViewProj * position;
+  }
+}%
+
+CCProgram desk-window-fs %{
+  precision highp float;
+  #include <builtin/internal/embedded-alpha>
+  in vec2 vUV;
+  in vec4 tint;
+  #pragma builtin(local)
+  layout(set = 2, binding = 12) uniform sampler2D cc_spriteTexture;
+  uniform NightWindow {
+    vec4 night; // travel in source pixels, extinction change, star clock, twinkle strength
+  };
+
+  // Shared with the workshop. All coordinates are on the unscaled 2560 x 1440 painting.
+  float skySeed(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * vec3(.1031,.11369,.13787));
+    q += dot(q,q.yzx+19.19);
+    return fract((q.x+q.y)*q.z);
+  }
+
+  float skyNoise(vec2 p) {
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+    f = f*f*(3.0-2.0*f);
+    return mix(mix(skySeed(cell),skySeed(cell+vec2(1.,0.)),f.x),
+               mix(skySeed(cell+vec2(0.,1.)),skySeed(cell+vec2(1.)),f.x),f.y);
+  }
+
+  // Drift is along a valley floor. A slower current shears the wisps at the edge.
+  float bank(vec2 path, float travel) {
+    vec2 p = vec2(path.x-travel, path.y);
+    float eddy = skyNoise(vec2((p.x+.33*travel)*.009, p.y*.038));
+    p.y += 13.0*(eddy-.5);
+    float mass = skyNoise(p*vec2(.014,.061));
+    float veil = skyNoise((p-vec2(.18*travel,0.))*vec2(.031,.134));
+    return .64*mass + .26*veil + .1*eddy - .50;
+  }
+
+  vec3 titleWindow(vec3 base, vec2 uv, vec4 motion) {
+    vec2 p = uv*vec2(2560.,1440.)-vec2(1500.,0.);
+    if (p.x<16. || p.x>786. || p.y>458.) return base;
+    if (p.y<190.) {
+      // Use the painted stars themselves. Low red levels belong to the blue sky.
+      float mask = smoothstep(.17,.46,base.r) * (1.-smoothstep(163.,190.,p.y));
+      mask *= smoothstep(16.,28.,p.x) * (1.-smoothstep(775.,786.,p.x));
+      if (mask<.001 || motion.w<=0.) return base;
+      float phase = dot(p,vec2(.077,.102)) + 6.*skyNoise(p*.021);
+      float t = motion.z;
+      float shine = .68*sin(phase+1.34*t)+.32*sin(phase*1.63-2.15*t);
+      float change = (.38*shine-.12) * motion.w * mask;
+      return clamp(base + change*max(base-vec3(.05,.14,.24),vec3(0.)),0.,1.);
+    }
+    if (p.y<241. || p.x<102. || p.x>704. || motion.y<=0.) return base;
+    // Dark pine silhouettes and the ridgelines hold out the drifting haze.
+    float mist = smoothstep(.24,.46,base.g)*smoothstep(.075,.23,base.r);
+    mist *= smoothstep(241.,272.,p.y)*(1.-smoothstep(427.,458.,p.y));
+    mist *= smoothstep(102.,200.,p.x)*(1.-smoothstep(637.,704.,p.x));
+    if (mist<.001) return base;
+    float x = p.x;
+    // Far fork behind the wooded ridge, curved central channel and near hollow.
+    float farY = p.y-(292.+.28*(x-481.));
+    float midY = p.y-(376.-.365*length(vec2(x-305.,32.)));
+    float nearY = p.y-(406.-.37*(x-510.));
+    float farWeight = (1.-smoothstep(5.,36.,abs(farY))) * (1.-smoothstep(498.,555.,x));
+    float midWeight = (1.-smoothstep(12.,54.,abs(midY)));
+    float nearWeight = (1.-smoothstep(10.,55.,abs(nearY))) * smoothstep(356.,445.,x);
+    float blend = 0.;
+    if (farWeight>.001) blend += .69*farWeight*bank(vec2(x+74.,farY),motion.x*.54);
+    if (midWeight>.001) blend += midWeight*bank(vec2(x,midY+97.),motion.x);
+    if (nearWeight>.001) blend += nearWeight*bank(vec2(x-141.,nearY-87.),motion.x*1.19);
+    // Vary optical thickness; never displace the scenery or resample its silhouette.
+    float depth = clamp(blend*mist*motion.y*1.46,-.55,.55);
+    vec3 scatter = depth>0. ? vec3(.69,.82,.94)-base : base-vec3(.045,.12,.195);
+    return clamp(base + depth*max(scatter,vec3(0.)),0.,1.);
+  }
+
+  vec4 frag() {
+    vec4 col = CCSampleWithAlphaSeparated(cc_spriteTexture,vUV);
+    return vec4(titleWindow(col.rgb,vUV,night),col.a)*tint;
+  }
+}%

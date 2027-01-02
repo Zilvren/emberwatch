@@ -434,6 +434,7 @@ function validatePresentation(t, assets, check) {
         light.effect,
         magician.effect,
         camp.breeze.effect,
+        'art/title-window',
         ...Object.values(breeze.scenes).map((s) => s.effect),
     ])
         check(resourceFile(name, ['effect']), '未找到原生特效 ' + name);

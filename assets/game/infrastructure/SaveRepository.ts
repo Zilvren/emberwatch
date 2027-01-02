@@ -17,6 +17,8 @@ export class SaveRepository implements RunPersistence {
     private readonly codec = new RunSaveCodec(this.content);
     // Back up the previous bytes only if validated. Avoid re-parsing the last successful write.
     private verifiedPrimary: string | null = null;
+    private observedPrimary: string | null | undefined;
+    savedAt = 0;
     private blocked = false;
     status = say('auto');
     indicator: SaveIndicator = 'normal';
@@ -29,9 +31,11 @@ export class SaveRepository implements RunPersistence {
         const result: SaveLoad = { state: null, recovered: false, warning: '' };
         try {
             const primary = this.storage.getItem(this.key);
+            this.observedPrimary = primary;
             if (primary !== null) {
                 try {
                     result.state = this.codec.decode(primary);
+                    this.savedAt = Date.parse(JSON.parse(primary).savedAt) || 0;
                     this.verifiedPrimary = primary;
                     this.status = say('loaded');
                     this.indicator = 'normal';
@@ -43,6 +47,7 @@ export class SaveRepository implements RunPersistence {
             const backup = this.storage.getItem(this.key + '.backup');
             if (backup !== null) {
                 result.state = this.codec.decode(backup);
+                this.savedAt = Date.parse(JSON.parse(backup).savedAt) || 0;
                 result.recovered = true;
                 this.status = say('restored');
                 this.indicator = 'warning';
@@ -50,8 +55,7 @@ export class SaveRepository implements RunPersistence {
                 this.warning = result.warning;
                 return result;
             }
-            if (primary !== null)
-                throw new Error(say('corrupt'));
+            if (primary !== null) throw new Error(say('corrupt'));
         } catch (error) {
             this.blocked = true;
             this.status = say('preserved');
@@ -65,11 +69,13 @@ export class SaveRepository implements RunPersistence {
         this.blocked = false;
         this.warning = '';
     }
-    save(state: GameState): void {
+    save(state: GameState, checkpoint = false): void {
         if (this.blocked) return;
         try {
             const encoded = this.codec.encode(state, new Date().toISOString());
             const previous = this.storage.getItem(this.key);
+            if (this.observedPrimary !== undefined && previous !== this.observedPrimary)
+                throw new Error(say('changedElsewhere'));
             if (previous !== null) {
                 let valid = false;
                 try {
@@ -78,9 +84,17 @@ export class SaveRepository implements RunPersistence {
                 } catch {
                     /* Never replace a valid backup with corrupt data. */
                 }
-                if (valid) this.storage.setItem(this.key + '.backup', previous);
+                // Returning to the title usually follows a successful autosave. Keep the
+                // preceding, different checkpoint available for recovery in that case.
+                const same =
+                    checkpoint &&
+                    valid &&
+                    JSON.stringify(JSON.parse(previous).state) ===
+                        JSON.stringify(JSON.parse(encoded).state);
+                if (valid && !same) this.write(this.key + '.backup', previous);
             }
-            this.storage.setItem(this.key, encoded);
+            this.write(this.key, encoded);
+            this.observedPrimary = encoded;
             this.verifiedPrimary = encoded;
             this.status = say('saved');
             this.indicator = 'normal';
@@ -90,5 +104,9 @@ export class SaveRepository implements RunPersistence {
             this.indicator = 'danger';
             this.warning = say('reason', error instanceof Error ? error.message : String(error));
         }
+    }
+    private write(key: string, value: string): void {
+        this.storage.setItem(key, value);
+        if (this.storage.getItem(key) !== value) throw new Error(say('verifyFailed'));
     }
 }

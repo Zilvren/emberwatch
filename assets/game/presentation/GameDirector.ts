@@ -8,6 +8,7 @@ import {
     _decorator,
     Color,
     Component,
+    director,
     EventMouse,
     game as engine,
     Graphics,
@@ -99,7 +100,7 @@ import { prepareRewardArt } from './cards/RewardSprites';
 import { prepareSurfaceLight } from './actors/ShoulderLighting';
 import { FOUR_SUIT_SCENARIO } from '../core/content/GameScenario';
 import { suitCard } from '../core/content/SuitCards';
-import { FourSuitSaves } from '../infrastructure/FourSuitSaves';
+import { FourSuitSaves, JourneySlots } from '../infrastructure/FourSuitSaves';
 import { previewSuitCard } from './dev/EncounterPreview';
 import { RouteMap } from './map/RouteMap';
 import { ParchmentOnionMap } from './map/ParchmentOnionMap';
@@ -120,13 +121,18 @@ import {
 } from './ui/UIEvents';
 import { initialUiState } from './ui/UiState';
 import { phrases } from './InterfaceText';
+import { TitleScreen, addSaveAndReturn } from './ui/TitleScreen';
 const say = phrases('GameDirector');
+const titleText = phrases('TitleScreen');
+const soundPreference = 'the-end.audio.muted';
 const { ccclass, property } = _decorator;
 
 /** Scene controller. All fixed layout, art, controls and clips live in native assets. */
 
 @ccclass('GameDirector')
 export class GameDirector extends Component {
+    @property(Prefab) titleTemplate: Prefab = null!;
+    private title?: TitleScreen;
     private readonly ui = initialUiState();
     private renderer!: GameRenderer;
     private campLayout!: GateCampLayout;
@@ -276,15 +282,60 @@ export class GameDirector extends Component {
     };
     private hand: HandPresentation | null = null;
     onLoad(): void {
+        try { this.audio.muted = sys.localStorage.getItem(soundPreference) === '1'; }
+        catch { /* Audio remains available when platform preferences are disabled. */ }
         this.audio.listenForActivation();
         this.message(say('loading'));
         this.motionQuery = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)');
         if (sys.isBrowser && !this.motionQuery?.matches) warmGuardStencil(this.node);
         void this.initialize().catch((error) => {
+            this.title?.dispose();
+            this.title = undefined;
             this.message(say('initialization', String(error)));
             this.toastTime = 0;
             console.error('[the end] initialization', error);
         });
+    }
+    private toggleAudio(): void {
+        this.audio.muted = !this.audio.muted;
+        try { sys.localStorage.setItem(soundPreference, this.audio.muted ? '1' : '0'); }
+        catch { /* Keep the current session's volume preference. */ }
+    }
+    private chooseJourney(display: WebViewport): Promise<GameSession> {
+        const slots = new JourneySlots(sys.localStorage);
+        this.message('');
+        const root = instantiate(this.titleTemplate);
+        this.node.addChild(root);
+        return new Promise(resolve => {
+            this.title = new TitleScreen(root, {
+                display,
+                reduced: () => this.motionQuery?.matches ?? false,
+                slots: () => slots.list(),
+                start: (id, action) => resolve(slots.open(id, action)),
+                muted: () => this.audio.muted,
+                toggleAudio: () => this.toggleAudio(),
+                tap: () => this.audio.play('tap'),
+                resolution: id => {
+                    if (display.setResolution(id) && !saveResolution(sys.localStorage,id))
+                        throw new Error(say('resolutionUnsaved'));
+                },
+            });
+        });
+    }
+    private saveAndReturn(): void {
+        if (this.ui.busy || this.ui.overlay !== 'settings') return;
+        if (!this.session.checkpoint()) {
+            this.message(this.session.saveWarning);
+            return;
+        }
+        this.ui.busy = true;
+        const failed = () => {
+            this.ui.busy = false;
+            this.message(titleText('returnFailed'));
+        };
+        if (!director.loadScene(this.node.scene!.name, error => {
+            if (error && this.isValid) failed();
+        })) failed();
     }
     private async initialize(): Promise<void> {
         const query =
@@ -303,7 +354,11 @@ export class GameDirector extends Component {
             (seed === null || query?.get('save') === 'on');
         const trial = studio && seed !== null && query.get('preview') === 'encounter'
             ? query.get('trialCard') : null;
-        this.session = new GameSession(
+        const viewport = this.getComponent(WebViewport)!;
+        viewport.restoreResolution(readResolution(sys.localStorage));
+        // Explicit seed / save overrides are used by isolated authoring and replay tools.
+        const normalLaunch = saving && seed === null && !query?.has('save');
+        this.session = normalLaunch ? await this.chooseJourney(viewport) : new GameSession(
             seed === null ? undefined : Number(seed),
             saving ? new FourSuitSaves(sys.localStorage) : undefined,
             FOUR_SUIT_SCENARIO,
@@ -332,14 +387,13 @@ export class GameDirector extends Component {
         // Desktop Web Pacer samples requestAnimationFrame. Leave headroom for 144/165 Hz
         // displays so the pacer doesn't alternate between one and two refresh intervals.
         engine.frameRate = sys.isBrowser && !sys.isMobile ? 240 : 120;
-        const viewport = this.getComponent(WebViewport)!;
-        viewport.restoreResolution(readResolution(sys.localStorage));
         this.scene = bindScene(this.hud, this.screenRoots, this.popupRoots, this.game.scenario);
         const picker = this.scene.popups.settings.getComponentInChildren(ResolutionPicker)!;
         picker.bind(viewport);
         this.browseTemplate = this.scene.popups.inventory.getComponent(InventoryGrid)!.cardPrefab!;
         this.scene.screens.rewards.getComponent(RewardSelection)!.browseTemplate = this.browseTemplate;
         installScreenText(this.scene, this.defeatTransition);
+        if (normalLaunch) addSaveAndReturn(this.scene.popups.settings);
         const lighting = query?.get('campLight') ?? campArt.lighting;
         this.campLayout = new GateCampLayout(this.scene.screens.camp, lighting === 'night');
         if (this.controlIcons) this.controls = new PlayerControls(this.node, this.controlIcons);
@@ -387,9 +441,8 @@ export class GameDirector extends Component {
             enemyTurn: () => this.enemyTurn(),
             message: (text, routine) => this.message(text, routine),
             sound: (name) => this.audio.play(name),
-            toggleAudio: () => {
-                this.audio.muted = !this.audio.muted;
-            },
+            toggleAudio: () => this.toggleAudio(),
+            saveAndReturn: () => this.saveAndReturn(),
             setResolution: (id) => {
                 if (!viewport.setResolution(id)) return;
                 if (!saveResolution(sys.localStorage, id)) this.message(say('resolutionUnsaved'));
@@ -441,6 +494,15 @@ export class GameDirector extends Component {
         if(this.toastLabel?.string===say('loading'))this.message('');
         this.refresh(this.session.restored);
         this.fitHudToWindow();
+        if (this.title) {
+            const title = this.title;
+            const finish = () => {
+                title.dispose();
+                this.title = undefined;
+            };
+            if (this.ui.reduced) finish();
+            else tween(title.root.getComponent(UIOpacity)!).to(0.24, { opacity: 0 }).call(finish).start();
+        }
         if (this.game.battle?.pendingEnemy !== undefined) this.enemyTurn();
         view.on('canvas-resize', this.fitHudToWindow, this);
         if (!this.scene.screens.camp.active && !this.defeatTransition.active && this.session.saveWarning)
@@ -448,6 +510,7 @@ export class GameDirector extends Component {
         this.releaseDiagnostics = exposeSessionDiagnostics(query, this.game, () => this.snapshot());
     }
     onDestroy(): void {
+        this.title?.dispose();
         this.renderer?.releaseRewards();
         this.gamepad?.dispose();
         this.releaseDiagnostics?.();
@@ -559,6 +622,7 @@ export class GameDirector extends Component {
         this.turnBanner.tick(dt, battle.turn, this.ui.busy);
     }
     update(dt: number): void {
+        this.title?.update(dt);
         if (!this.renderer) return;
         if (this.journey && this.journey(dt, this.ui.reduced)) {
             this.journey = undefined;

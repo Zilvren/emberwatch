@@ -40,6 +40,8 @@ const modules = {
     'guard-motion': '../../presentation/effects/GuardMotion',
     'intent-motion': '../../presentation/effects/IntentMotion',
     'turn-banner-motion': '../../presentation/effects/TurnBannerMotion',
+    'title-motion': '../../presentation/effects/TitleMotion',
+    'title-dust-atlas': '../../presentation/effects/TitleDust',
     'victory-motion': '../../presentation/effects/VictoryMotion',
     'reward-art': '../../presentation/effects/RewardArt',
     'defeat-motion': '../../presentation/effects/DefeatMotion',
@@ -80,6 +82,7 @@ for (const [name, group] of Object.entries({
     'shoulder-composition': 'presentation',
     'battle-hud': 'presentation',
     'actor-atlases': 'catalogs',
+    'title-dust': 'catalogs',
     'media-directories': 'catalogs',
 })) {
     const url = '/shared/' + name + '.js';
@@ -101,6 +104,13 @@ urls.set(suitTable, suitUrl);
 
 // Transpile only explicitly shared sources. Resolve relative imports after type erasure.
 function sharedSource(url, resources) {
+    if (url === '/shared/title-window-shader.js') {
+        // Reuse the native fragment functions, leaving Cocos inputs and uniforms to the host.
+        const effect = fs.readFileSync(path.resolve(game, '../resources/art/title-window.effect'), 'utf8');
+        const code = effect.match(/float skySeed\([\s\S]+?(?=vec4 frag\(\))/);
+        if (!code || !code[0].includes('vec3 titleWindow(')) throw Error('缺少标题窗景着色器');
+        return 'export default ' + JSON.stringify(code[0]) + ';';
+    }
     if (appearances.has(url))
         return (
             'export default ' +

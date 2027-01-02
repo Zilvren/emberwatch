@@ -7,6 +7,9 @@ import { strikeStage, strikePreviewFrame } from './strike-preview.js';
 import { guardStage, guardPreviewFrame } from './guard-preview.js';
 import { intentStage, intentPreviewFrame } from './intent-preview.js';
 import { bannerStage, bannerPreviewFrame } from './turn-banner-preview.js';
+import { DESK_HEIGHT, DESK_WIDTH, TitleMotion, dustOrigins, dustSize } from '/shared/title-motion.js';
+import { dustSide, titleDustAtlas } from '/shared/title-dust-atlas.js';
+import { drawTitleWindow } from './title-window-preview.js';
 import { victoryStage, victoryPreviewFrame } from './victory-preview.js';
 import { defeatStage, defeatPreviewFrame } from './defeat-preview.js';
 import { healingStage, healingPreviewFrame } from './healing-preview.js';
@@ -125,6 +128,7 @@ export function artworkPage() {
 }
 const categories = {
     cards: '手牌与悬停',
+    title: '初始界面',
     dye: '手牌染色',
     flight: '抽弃牌',
     resolve: '出牌展示',
@@ -145,6 +149,70 @@ const categories = {
 let raf = 0;
 export function stopMotion() {
     cancelAnimationFrame(raf);
+}
+export function previewDesk(manual = false) {
+    const canvas = $('#desk-atmosphere');
+    if (!canvas || (!manual && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const settings = base().motion.title;
+    if (Object.entries(settings).some(([name,value]) => {
+        const {min,max} = ui.authoring.parameters['motion.title.' + name];
+        return !Number.isFinite(value) || value < min || value > max;
+    })) return;
+    const scene = new TitleMotion(settings);
+    const plate = canvas.parentElement;
+    const context = canvas.getContext('2d');
+    const painting = plate.querySelector('img');
+    const atlas = titleDustAtlas();
+    const tiles = document.createElement('canvas');
+    tiles.width = atlas.width;
+    tiles.height = atlas.height;
+    tiles.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(atlas.data.buffer),atlas.width,atlas.height),0,0);
+    const drawTile = (p,i,moving) => {
+        const rect = atlas.frames[i];
+        context.globalAlpha = moving ? p.alpha : 1;
+        context.drawImage(tiles,rect.x,moving ? rect.movingY : rect.y,dustSide,dustSide,
+            p.x-dustSize/2,p.y-dustSize/2,dustSize,dustSize);
+    };
+    const lights = scene.lights.map(light => {
+        const dot = document.createElement('canvas');
+        const radius = Math.ceil(light.radius);
+        dot.width = dot.height = radius * 2;
+        const ctx = dot.getContext('2d');
+        const gradient = ctx.createRadialGradient(radius, radius, 0, radius, radius, radius);
+        for (let i = 0; i <= 12; ++i) {
+            const t = i / 12;
+            gradient.addColorStop(t, 'rgba(' + [light.r,light.g,light.b,(1-t*t)**3].join(',') + ')');
+        }
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0,0,dot.width,dot.height);
+        return dot;
+    });
+    const bed = plate.parentElement;
+    bed.onpointermove = event => {
+        const r = bed.getBoundingClientRect();
+        scene.point((event.clientX-r.left)/r.width,(event.clientY-r.top)/r.height);
+    };
+    bed.onpointerleave = () => scene.point();
+    let last = performance.now();
+    function frame(now) {
+        if (!canvas.isConnected) return;
+        scene.advance((now-last)/1000);
+        last = now;
+        plate.style.transform = 'translate(' + scene.x*100/DESK_WIDTH + '%, ' +
+            scene.y*100/DESK_HEIGHT + '%) scale(' + scene.overscan + ')';
+        context.clearRect(0,0,DESK_WIDTH,DESK_HEIGHT);
+        context.globalAlpha = 1;
+        drawTitleWindow(context, painting, scene.night);
+        scene.lights.forEach(({x,y,radius,alpha},i) => {
+            context.globalAlpha = alpha;
+            context.drawImage(lights[i],x-radius,y-radius,2*radius,2*radius);
+        });
+        dustOrigins.forEach((p,i) => drawTile(p,i,false));
+        scene.dust.forEach((p,i) => drawTile(p,i,true));
+        raf = requestAnimationFrame(frame);
+    }
+    stopMotion();
+    raf = requestAnimationFrame(frame);
 }
 function motionParams() {
     const key = 'motion.' + ui.motionTab;
@@ -195,6 +263,13 @@ function cardNotes() {
 function fan() {
     const { cards, flight, resolve, camera, feedback } = base().motion;
     const mode = ui.motionTab;
+    if (mode === 'title')
+        return `<div style="width:100%;aspect-ratio:16/9;overflow:hidden">
+          <div style="position:relative;width:100%;height:100%">
+            <img src="/studio-interface/行者桌案.png" style="display:block;width:100%" alt="行者桌案">
+            <canvas id="desk-atmosphere" width="${DESK_WIDTH}" height="${DESK_HEIGHT}" style="position:absolute;inset:0;width:100%"></canvas>
+            <img src="/studio-interface/桌案暗角.png" alt="" style="position:absolute;inset:0;width:100%;pointer-events:none">
+          </div></div>`;
     if (mode === 'dye') return dyeStage(base());
     if (mode === 'vitals') return vitalStage(base());
     if (mode === 'numbers') return numberStage(base());
@@ -249,6 +324,7 @@ export function motionPreview() {
     const { cards, flight, resolve, feedback, camera } = base().motion;
     const mode = ui.motionTab;
     const actions = {
+        title: [['ambient', '播放'], ['static', '静态对照']],
         cards: [['drag', '非指向牌拖动'], ['notes', '悬停说明']],
         dye: [['♠', '黑桃'], ['♦', '方片'], ['♣', '梅花'], ['♥', '红桃'], ['inspect', '红桃慢放']],
         flight: [
@@ -281,6 +357,7 @@ export function motionPreview() {
         feedback: [['defeat', '过场']],
     }[mode];
     const message = {
+        title: '移动鼠标查看桌案跟随。山谷雾分层流动，星光在原位闪烁。石墙和窗台的光尘沿用原画亮点。将速度设为零可单独关闭对应动效。',
         cards: `悬停 ${cards.tooltipDelay} 秒后最多显示 ${cards.tooltipCount} 个说明框。指向牌留在原位瞄准。非指向牌单击不出牌，向上拖至少 ${cards.dragPlayRise} px 且牌顶进入战场后松手出牌，拖回取消。`,
         flight: `连续四张 · 抽牌 ${(flight.drawTime + flight.drawSpacing * 3).toFixed(2)} 秒 · 弃牌 ${(flight.discardTime + flight.discardSpacing * 3).toFixed(2)} 秒`,
         dye: `墨滴在第 ${Math.round(base().motion.dye.duration * base().motion.dye.pulse * 1000)} 毫秒落印。墨色可在「界面主题」的手牌染色分组调整。`,
@@ -318,6 +395,10 @@ export function playMotion(which) {
     preview.innerHTML = motionPreview();
     const mode = ui.motionTab,
         start = performance.now();
+    if (mode === 'title') {
+        if (which === 'ambient') previewDesk(true);
+        return;
+    }
     if (mode === 'cards' && which === 'notes') {
         $('.motion-bed', preview).innerHTML = cardNotes();
         return;
@@ -472,6 +553,7 @@ export function refreshVisual() {
         const notes = ui.motionTab === 'cards' && !!$('#motion-preview .card-note-stack');
         stopMotion();
         $('#motion-preview').innerHTML = motionPreview();
+        if (ui.motionTab === 'title') previewDesk();
         if (notes) $('#motion-preview .motion-bed').innerHTML = cardNotes();
     }
     if (ui.page === 'artwork' && $('#art-aliases')) $('#art-aliases').innerHTML = cardBindings();

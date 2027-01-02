@@ -1,5 +1,26 @@
 # The end 美术验收手册
 
+<a id="title-desk-20270102"></a>
+## 2027-01-02 · 行者桌案与本地存档
+
+**星夜雾谷。** The end / Loop Maze，2027-01-02。用户要求窗外雾缓慢流动，并让星星动起来。Pink 编辑器预览与 2560 × 1440 Web 实机观察到星光错开闪烁、雾带浓淡沿谷地移动。Web 验收在 `tools/qa/title-screen.cjs` 中固定视角、月光与室内光尘，分别推进雾和星光的时间。中央与近处雾带有变化，同一组帧中存在同时增亮和变暗的星点像素。山脊、前景松树、右侧石墙与窗台抽样区未随对应效果变化。减少动态、返回标题、存档与横屏模拟触控通过。工坊复用 `assets/resources/art/title-window.effect` 的窗景计算，测试独立修改和回读雾速与星光强度。默认节奏为试配，视觉效果待用户验收，未做真机测试。
+
+[固定窗景特写](../../output/verification/title-night-20270102/星夜雾谷-窗景特写.mp4) · [完整 2K 录屏](../../output/verification/title-night-20270102/行者桌案-星夜雾谷2K.mp4) · [通道独立检查](../../output/verification/title-night-20270102/flow.log)
+
+**光束里的原画亮点。** The end / Loop Maze，2027-01-02。用户指出上一版的额外光尘在动，画里的亮点留在原地。上一版的区域帧差只能说明局部在变化。现按原画取样，取消额外发射。以固定机位在 2560 × 1440 画布检查原画、表面和动态三种显示。取约 2.86 秒的一帧，58 处原位的绿色通道局部峰值均下降，58 个移动目标附近均能测得亮点相对表面的逐像素增量。可见光点强度及轨迹待用户确认。
+
+Pink 编辑器和 Web Desktop 已检查实景显示。Web 端通过 `tools/qa/title-screen.cjs` 核对光尘数量与取样一一对应、两束光各自变化、菜单稳定、减少动态、返回标题和模拟触控。工坊可播放、切换静态对照、按光束调节漂移范围并保存回读。未做真机验收。
+
+[固定镜头特写](../../output/verification/title-light-dust-20270102/光尘-固定镜头特写.mp4) · [完整 2K 实机画面](../../output/verification/title-light-dust-20270102/行者桌案-光尘2K.mp4) · [逐点测量](../../output/verification/title-light-dust-20270102/registration.json) · [Web 逐帧检查](../../output/verification/title-screen-20270102/web-motion.json)
+
+The end / Loop Maze。用户选择物件 C 与菜单 B。下列记录为技术核对和视觉观察，分区重绘稿、字标与实际游戏效果待用户验收。入口见 `assets/TheEnd.scene`、`assets/prefabs/ui/TitleScreen.prefab` 和 `assets/game/presentation/ui/TitleScreen.ts`。
+
+- 原底图 1344 × 756，测绘包参考稿和第一张重绘整图均为 1672 × 941。第一次仅放大整幅图，未增加可见细节。第二次使用内置 ImageGen 分别重绘地图与测绘包、窗外林海、日志与罗盘，保留左侧暗部，按原位置合成为 2560 × 1440 无字底图。可见高台排线、针叶林轮廓和罗盘刻度发生变化。运行时另叠字标、暗角和菜单。
+- Pink 编辑器及 Web Desktop 导出均用隔离的浏览器资料验证。无存档首屏、键盘设置、创建初始营地、战士出发、地图存盘返标题、单档继续、取消覆盖、第二档独立开局和多档选回第一档通过。844 × 390 使用模拟触控。普通启动地址以 2560 × 1440 渲染，标题停留时没有创建游戏会话。载入种子 17 的双敌战斗样例，恢复的游戏状态与保存前逐项一致。未做真机、原生退出与手柄验收。
+- 工坊检查共 32 张表，11,261 个字段。标题使用工坊同一份文案，底图和回环字标来自原生资源。测试见 `tools/qa/title-screen.cjs`、`tests/title-saves.test.cjs`、`tools/qa/workshop-world.cjs`。扩大回归 127 项，125 项通过，遗物箱路线两项在未改动的 b7d4d19 也以相同断言失败。旧版 Pink 脚本的原生模块与当前运行时不匹配，本次由配套 CLI 0.2.0-beta.5、SDK 4.0.0-beta.5 和 Node 22 在独立副本构建。已核对副本资源与源目录、同步 Web 导出并回读工坊构建状态。
+
+[2K 底图](../../output/designs/ui/title-desk-20270102/行者桌案.png) · [局部细节对照](../../output/designs/ui/title-desk-20270102/局部对照.jpg) · [生成提示词](../../output/designs/ui/title-desk-20270102/prompt.txt) · [实机标题](../../output/verification/title-screen-20270102/title-2k.jpg) · [选档](../../output/verification/title-screen-20270102/choose.jpg) · [战斗恢复](../../output/verification/title-screen-20270102/battle-2k.json)
+
 <a id="terrace-direct-unlock"></a>
 ## 2027-01-02 · 原地开锁
 

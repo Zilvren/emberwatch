@@ -1,5 +1,19 @@
 {
     "version": 1,
+    "title": {
+        "parallaxX": 13,
+        "parallaxY": 8,
+        "follow": 4.8,
+        "crystalLight": 1,
+        "moonlight": 1,
+        "mistSpeed": 8,
+        "mistStrength": 1,
+        "twinkleRate": 1,
+        "twinkleStrength": 1,
+        "wallTravel": 32,
+        "sillTravel": 24,
+        "drift": 1
+    },
     "cards": {
         "tooltipDelay": 0.3,
         "tooltipCount": 4,

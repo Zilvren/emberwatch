@@ -85,6 +85,7 @@
         "help": "help",
         "rules-help": "info",
         "restart": "restart",
+        "save-title": "back",
         "map": "native",
         "bag": "native",
         "supply-bag": "native",

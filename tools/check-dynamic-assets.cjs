@@ -107,6 +107,7 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, rewar
     effect(lighting.surface.effect);
     effect(lighting.magician.effect);
     effect(view('camp-presentation').breeze.effect);
+    effect('art/title-window');
     const { scenes, sheets: vegetation } = view('battle-breeze');
     for (const [name, cuts] of Object.entries(vegetation)) {
         const frame = sprite(name);

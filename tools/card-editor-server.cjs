@@ -160,6 +160,7 @@ for (const file of [
     'guard-preview.js',
     'intent-preview.js',
     'turn-banner-preview.js',
+    'title-window-preview.js',
     'victory-preview.js',
     'defeat-preview.js',
     'healing-preview.js',

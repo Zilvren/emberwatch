@@ -1,9 +1,9 @@
 # Loop Maze · 初始界面与同空间室内营地设计方案
 
 - **适用项目**：Loop Maze（底层工程标识、场景 `TheEnd.scene` 与存档路径 `%LOCALAPPDATA%\the-end` 保持兼容）
-- **日期**：2026-12-29
-- 当前为草案。行者桌案与三个营地方向已进入静态评审，候选画面、转场和正式接入分别验收。
-- OpenViking 归档位置为 `viking://~/resources/projects/the-end/designs/loop-maze-title-and-camp.md`。
+- **日期**：2026-12-29 起，2027-01-02 更新
+- 用户选定标题物件 C 和菜单 B。标题与本地存档已接入主场景。重绘效果、回环字标和三档交互待用户验收。同空间室内营地与镜头拉远保留为草案。
+- OpenViking 归档位置为 `viking://~/resources/projects/the-end/designs/loop-maze-title-and-camp.md/loop-maze-title-and-camp.md`。
 - **关联代码与评审**：
   - 现役营地实现：`assets/game/presentation/ui/GateCampLayout.ts`、`CampFraming.ts`、`UiState.ts`、`UiActionRouter.ts`、`assets/config/presentation/camp-presentation.json`、`assets/prefabs/screens/GateCampScreen.prefab`
   - 玩家可见名入口：`package.json`、`build-templates/web-desktop/index.ejs`、`native/engine/common/Classes/Game.cpp`、`tools/card-editor/index.html`、`tools/card-editor/editor.js`
@@ -23,7 +23,7 @@
 
 ## 2. 初始界面「02 行者桌案」候选评审
 
-2026-12-29 的评审范围是减轻开场阅读负担，保留 Gemini 初稿丰富的旅行桌案，用其他旅行物件替换牌和骰子。保留 `output/designs/ui/camp-fresh-directions/art/dir2-table.jpg` 的斜俯视角、冷暖光与左侧暗石留白。未选定最终物件、菜单或字标，未接入正式资源。
+2026-12-29 的评审范围是减轻开场阅读负担，保留 Gemini 初稿丰富的旅行桌案，用其他旅行物件替换牌和骰子。保留 `output/designs/ui/camp-fresh-directions/art/dir2-table.jpg` 的斜俯视角、冷暖光与左侧暗石留白。当时为候选评审。2027-01-02 的选稿与实现见下。
 
 ### 2.1 画面构成与局部替换
 
@@ -46,6 +46,22 @@
 | C 短菜单 | 继续、新游戏、设置、退出 | 更短的常用菜单用词是否清晰 |
 
 [单文件评审页](../../output/designs/ui/camp-redesign-v2/standalone.html)暂用测绘包、B 和回环字标。评审时可用鼠标或上下键选择，回车确认。只有继续操作进入营地预览，其他动作给出预览提示。页面不读取或写入存档。键位和对照方法见[评审说明](ui/camp-redesign-v2/README.md)。正式平台是否显示退出、手柄支持及后续制作另行验收。
+
+### 2.3 标题页与本地存档 · 2027-01-02
+
+**窗外雾与星光。** 2027-01-02，The end / Loop Maze。沿用 2K 原图的雾带、星点和窗景构图。用 `assets/resources/art/title-window.effect` 改变远处山谷、中央谷地和近景林间雾的局部浓淡。以中央雾带每秒移动 8 个原画像素试配，远处乘 0.54，近处乘 1.19。星光在原位错开闪烁。雾速、雾气浓淡变化、星光闪烁速度和明暗变化取自 `assets/config/presentation/motion.json` 的 `title` 组，设置速度为零可单独停用。游戏由 `TitleAtmosphere.ts` 绑定，工坊在「动效 → 初始界面」预览，`tools/card-editor/title-window-preview.js` 与原生材质共用着色函数。系统减少动态时显示原图，退出标题时释放材质。
+
+**初始界面背景动效。** 2027-01-02 用户确认应让底图光束中的颗粒移动。撤下原先额外生成的 38 粒。当前底图标定石墙 22 处、窗台及下方桌沿 36 处。保留 2K 原图，`tools/measure-title-dust.cjs` 从画中测量光点轮廓、色调和邻近表面，写入只读 `assets/config/catalogs/title-dust.json`。换画后需核对并重新标定。运行时 `TitleDust.ts` 提供原位表面和可移动的光点。每颗从原画坐标出发，默认漂移范围分别为原画的 32 和 24 像素。光点数量由原画决定。矿晶、窗光与鼠标跟随保留，字标及菜单固定。系统减少动态时直接显示静态原图。
+
+运行与工坊共用 `assets/game/presentation/effects/TitleMotion.ts` 和 `assets/config/presentation/motion.json` 的 `title` 参数，`TitleAtmosphere.ts` 负责原生图层及资源释放。工坊「动效 → 初始界面」可调整漂移范围、速度和光照。未实现第 7 节设想的多层景深。
+
+The end / Loop Maze 当前实施记录。物件 C 与菜单 B 已选定，美术以[全项目美术规范](art-bible.md)为准。三个本地存档位、确认覆盖、返回方式和回环字标是本轮的实现选择。原单文件评审页保留作为旧稿对照，不能读写存档。
+
+- 正常启动从 `assets/TheEnd.scene` 加载 `assets/prefabs/ui/TitleScreen.prefab`。桌面、暗角、字标和动态菜单独立。首次选中「新的旅程」，「继续探索」在无可用进度时置灰。标题停留期间不创建运行中的游戏，不推进地图时间或敌人行动。鼠标、触控、键盘和手柄输入汇入 `TitleScreen.ts`。设置沿用分辨率预设，音量开关跨启动保留。退出在原生端二次确认，浏览器提示关闭标签页。
+- 首次开始在第 1 位保存初始营地。已有存档时新开先选位置，优先空位。覆盖有效进度需再次确认，默认选中取消。单份正常存档可直接继续，多份时列出日期、天数、阶段及探索职业。只有备份可用也要先提示来源。读档从现有营地、地图、战斗或结算等真实状态恢复。设置里的「保存并返回标题」在保存失败时停留原处，允许重试。
+- 第 1 位沿用 `the-end.run.four-suit.v6`，另外两位追加 `.slot2`、`.slot3`。每位独立保留 `.backup`，沿用 `RunSaveCodec.ts` 的状态格式和兼容性校验。选择界面只读，遇到损坏且无可用备份、版本过新或内容不兼容的存档会保护该位。自动保存沿用 `GameSession.ts` 的规则进度变更时机，`SaveRepository.ts` 写后回读。其他窗口更新主档时拒绝用旧进度覆盖。浏览器存档属于当前站点与浏览器资料，未接入跨设备同步。
+- `GameDirector.ts` 负责启动、恢复与场景切换，`FourSuitSaves.ts` 负责存档位。显式种子和存档参数保留原有调试直达流程，工坊试跑继续隔离。菜单与提示在 `assets/config/text/texts.json`，工坊「资源映射」营地页同步显示原画、字标与四项文案。标题和地图间使用短淡出，减少动态时直接切换。
+- 底图由 `art-source/ashen-labyrinth/interface/行者桌案/` 的全图及三个独立细节稿合成。运行底图为 2560 × 1440。总稿为 1672 × 941，局部按各自出图尺寸采样。显式执行 `node tools/pack-title-desk.cjs` 可在 `output/designs/ui/title-desk-20270102/` 复现评审输出，常规构建不执行。原生组件与存档检查见 `tests/title-saves.test.cjs`、`tools/qa/title-screen.cjs` 及[验收记录](art-validation.md#title-desk-20270102)。
 
 ---
 

@@ -23,6 +23,7 @@ export interface UiActions {
     message(text: string, routine?: boolean): void;
     sound(name: UiSound): void;
     toggleAudio(): void;
+    saveAndReturn?(): void;
     setResolution(id: ResolutionId): void;
 }
 /** Routes UI intent to application commands and presentation callbacks. No engine dependency. */
@@ -118,6 +119,7 @@ export class UiActionRouter {
             return;
         }
         if (this.ui.overlay === 'settings') {
+            if (id === 'save-title') return this.actions.saveAndReturn?.();
             if (id === 'audio') this.actions.toggleAudio();
             else if (id === 'resolution' && isResolution(event.payload)) {
                 this.actions.setResolution(event.payload);

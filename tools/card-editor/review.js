@@ -292,6 +292,10 @@ export async function inspectDraft(input, title) {
     }
     // Older drafts could move the card while aiming. Targeted faces now stay in their slots.
     if (input.motion?.cards) delete input.motion.cards.aimFollow;
+    if (input.motion?.title) {
+        delete input.motion.title.warmMotes;
+        delete input.motion.title.coolMotes;
+    }
     if (input['battle-hud']?.magician) {
         delete input['battle-hud'].magician.barGap;
         delete input['battle-hud'].magician.rowGap;
@@ -331,11 +335,21 @@ export async function inspectDraft(input, title) {
         'motion.status.tearDrift',
         'motion.status.tearDrop',
         'motion.turnBanner',
+        'motion.title',
+        'motion.title.mistSpeed',
+        'motion.title.mistStrength',
+        'motion.title.twinkleRate',
+        'motion.title.twinkleStrength',
+        'motion.title.wallTravel',
+        'motion.title.sillTravel',
+        'title-dust',
         'motion.victory',
         'motion.defeat',
         'theme.layers.Defeat',
         'theme.layers.CardDye',
         'texts.groups.Defeat',
+        'texts.groups.TitleScreen',
+        'texts.groups.SaveRepository',
         'texts.groups.CardBrowserPage',
         'theme.layers.Victory',
         'texts.groups.Victory',

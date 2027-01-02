@@ -68,10 +68,11 @@ export class GameSession {
         private readonly saves?: RunPersistence,
         private readonly defaultScenario: GameScenario = FOUR_SUIT_SCENARIO,
         private readonly mapSynthesisUnlocked = false,
-        unsavedContent?: GameContent
+        unsavedContent?: GameContent,
+        initial: 'restore' | 'new' = 'restore'
     ) {
         this.defaultScenario = scenarioSnapshot(defaultScenario);
-        const loaded = saves?.load();
+        const loaded = initial === 'restore' ? saves?.load() : undefined;
         this.game = loaded?.state
             ? SurvivalGame.fromState(loaded.state, saves?.content)
             : new SurvivalGame(
@@ -92,6 +93,12 @@ export class GameSession {
     }
     get saveWarning(): string {
         return this.saves?.warning ?? '';
+    }
+    /** Commit the starting camp or retry a failed autosave before leaving play. */
+    checkpoint(): boolean {
+        if (!this.saves) return false;
+        this.saves.save(this.game.exportState(), true);
+        return this.saves.indicator === 'normal';
     }
     get synthesisBlocked(): string {
         return this.game.synthesis.blocked(this.mapSynthesisUnlocked);

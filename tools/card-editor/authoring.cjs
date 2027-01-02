@@ -15,6 +15,20 @@ function group(base, fields) {
 }
 const seconds = (label, max = 3, min = 0) => [label, min, max, 0.01, '秒'];
 const volume = (label) => [label, 0, 1, 0.001];
+group('motion.title', {
+    parallaxX: ['横向移动总幅度', 0, 40, 1, 'px'],
+    parallaxY: ['纵向移动总幅度', 0, 24, 1, 'px'],
+    follow: ['跟随速度', 1, 12, 0.1],
+    crystalLight: ['矿晶暖光强度', 0, 2, 0.05],
+    moonlight: ['窗边月光强度', 0, 2, 0.05],
+    mistSpeed: ['山谷雾流速', 0, 24, 0.5, 'px/秒'],
+    mistStrength: ['雾气浓淡变化', 0, 2, 0.05],
+    twinkleRate: ['星光闪烁速度', 0, 3, 0.05, '倍'],
+    twinkleStrength: ['星光明暗变化', 0, 1.6, 0.05],
+    wallTravel: ['石墙光尘漂移范围', 0, 64, 1, 'px'],
+    sillTravel: ['窗台光尘漂移范围', 0, 48, 1, 'px'],
+    drift: ['浮尘速度', 0, 3, 0.05, '倍'],
+});
 group('motion.cards', {
     dragThreshold: ['手牌起拖距离', 1, 48, 1, 'px'],
     dragLift: ['非指向牌拖动上移', 0, 120, 1, 'px'],
@@ -608,7 +622,7 @@ function validateAuthored(tables, assets, check) {
         check(theme[key].titleY < theme[key].typeY, 'theme.' + key + '.titleY · 卡名需要位于类型上方');
     check(theme.hud.compactMin < theme.hud.wideMin, 'theme.hud · 紧凑断点应小于宽屏断点');
     check(theme.panel.bodySize <= theme.panel.lineHeight, 'theme.panel · 行高不能小于正文字号');
-    const motionGroups = ['cards', 'dye', 'flight', 'resolve', 'camera', 'feedback', 'vitals', 'numbers', 'status', 'guard', 'strike', 'healing', 'breakthrough', 'intent', 'turnBanner', 'victory', 'defeat'];
+    const motionGroups = ['title', 'cards', 'dye', 'flight', 'resolve', 'camera', 'feedback', 'vitals', 'numbers', 'status', 'guard', 'strike', 'healing', 'breakthrough', 'intent', 'turnBanner', 'victory', 'defeat'];
     fields(motion, 'version ' + motionGroups.join(' '), 'motion');
     const victory = motion.victory;
     check(victory && victory.spacing >= 140 * victory.scale * (victory.zoom + 1),
