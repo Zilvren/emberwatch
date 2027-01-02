@@ -1,9 +1,0 @@
-{
-    "engineSdk": {
-		"path": "C:\\Users\\13459\\AppData\\Roaming\\cocos-default\\engines\\4.0.0-beta.5",
-		"version": "4.0.0-beta.5",
-		"revision": "sha256:6aa7acf9589da48eba669ad456bca90bfd9877a4a82d9a59f129a7df8c1e16fc"
-	},
-    "version": "1.0.0",
-    "$schema": "../temp/cocos.config.schema.json"
-}

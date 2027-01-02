@@ -8,6 +8,7 @@
 /local/
 /build/
 /profiles/
+/settings/cocos.config.json
 /native/engine/android/**/*/assets
 
 # Local game saves, slot exports and Pink/Cocos storage
