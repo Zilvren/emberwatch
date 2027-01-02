@@ -2069,6 +2069,32 @@ test('18 keeps historical hand and hit counts, respects current armor, then redi
     assert.equal(g.events.filter((e) => e.type === 'enemy-defeated').length, 1);
 });
 
+test('09 previews and lands the second hit only when its advance can complete a wheel', () => {
+    for (const [name, damage] of [['09', 7], ['09+', 10]]) {
+        for (const [lit, locked, ready] of [
+            [['♥', '♠', '♣'], false, false],
+            [['♦', '♣', '♠', '♥'], false, true],
+            [SUITS, true, false],
+        ]) {
+            const g = game([name], { face: '♥', lit, stamina: 1, draw: ['b2'], hp: 37 });
+            g.s.turn.locked = locked;
+            const p = g.preview(name);
+            assert.equal(p.onSuit, false);
+            assert.equal(p.onSuitEffect, ready);
+            assert.equal(p.hits, ready ? 2 : 1);
+            assert.equal(p.totalDamage, damage * p.hits);
+            g.play(name);
+            const hits = g.events.filter(e => e.type === 'damage-enemy');
+            assert.deepEqual(hits.map(e => e.amount), ready ? [damage, damage] : [damage]);
+            assert.equal(g.b.hp, 37 - p.totalDamage);
+            assert.equal(g.s.rounds, ready ? 1 : 0);
+            assert.equal(g.s.lit.length, ready ? 1 : lit.length);
+            assert.equal(g.b.stamina, ready ? 1 : 0);
+            assert.equal(g.b.hand.length, ready ? 1 : 0);
+        }
+    }
+});
+
 test('copied 09 checks the current lights anew; a historical directed move replays without a prompt', () => {
     const g = game(['09', 'b4', '18'], { lit: SUITS, stamina: 6 });
     g.s.turn.attackCopies = 1;

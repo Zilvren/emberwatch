@@ -19,9 +19,16 @@ async function verify(page, url, highDensity = false) {
     page.on('pageerror', e => report.errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error') report.errors.push(m.text()); });
     const ready = async () => {
+        if (await page.evaluate(() => !window.__emberUI)) {
+            await page.waitForFunction(() => window.__emberUI ||
+                window.cc?.director?.getScene()?.getComponentInChildren('GameDirector')?.title,
+                null, { timeout: 45000 });
+            if (!await page.evaluate(() => !!window.__emberUI)) await page.keyboard.press('Enter');
+        }
         await page.waitForFunction(() => {
             const s = globalThis.__emberUI?.snapshot();
-            return s?.ready && !s.busy && !s.handMotion?.dealing;
+            return s?.ready && !s.busy && !s.handMotion?.dealing &&
+                !cc.director.getScene().getComponentInChildren('GameDirector').title;
         }, null, { timeout: 45000 });
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     };
@@ -49,6 +56,8 @@ async function verify(page, url, highDensity = false) {
             const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
             const render = cc.director.root.mainWindow;
             const picker = cc.director.getScene().getComponentInChildren('ResolutionPicker');
+            const game = cc.director.getScene().getComponentInChildren('GameDirector');
+            const title = picker.node.getChildByName('Title').getComponent(cc.Label);
             const footerGaps = ['audio', 'help', 'restart'].map(id => {
                 const item = picker.node.getChildByName(id);
                 const box = name => item.getChildByName(name).getComponent('cc.UITransform').getBoundingBoxToWorld();
@@ -58,6 +67,8 @@ async function verify(page, url, highDensity = false) {
             const selected = choices.filter(b => b.node.getChildByPath('ButtonSurface/Selected').active);
             return {
                 choices: choices.map(b => b.payload),
+                textWidth: title.ttfSpriteFrame.texture.width,
+                textMaterial: title.customMaterial?.effectAsset === game.interfaceTextEffect,
                 phase: __emberUI.snapshot().phase, overlay: __emberUI.snapshot().overlay,
                 window: [innerWidth, innerHeight], dpr: cc.screen.devicePixelRatio,
                 screen: { width: cc.screen.windowSize.width, height: cc.screen.windowSize.height },
@@ -76,6 +87,8 @@ async function verify(page, url, highDensity = false) {
         assert.deepEqual(result.choices, RESOLUTION_ROWS.flat());
         assert.ok(Math.max(...pixels) <= result.maxTextureSize, 'QA device cannot render this preset');
         assert.equal(result.overlay, 'settings');
+        assert.ok(result.textMaterial, 'Settings title uses interface sampling after resizing');
+        assert.ok(result.textWidth > 0 && result.textWidth <= 2048);
         assert.deepEqual(result.selection, [id]);
         assert.deepEqual(result.pixels, pixels);
         assert.deepEqual(result.render, pixels);

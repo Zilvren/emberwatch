@@ -12,7 +12,7 @@ const results = [];
 (async () => {
     const server = servePreview({
         port: 0,
-        directory: path.join(root, 'build/web-desktop'),
+        directory: process.env.THE_END_QA_WEB_DIR ?? path.join(root, 'build/web-desktop'),
         label: 'Card scroll',
     });
     await once(server, 'listening');
@@ -35,6 +35,12 @@ const results = [];
             null,
             { timeout: 20000 }
         );
+    const screenPoint = async (x, y) => {
+        const frame = await p.locator('#GameCanvas').boundingBox();
+        const k = Math.min(frame.width / 1440, frame.height / 900);
+        return [frame.x + frame.width / 2 + (x - 720) * k,
+            frame.y + frame.height / 2 + (y - 450) * k];
+    };
     const click = async (id, idx = 0) => {
         await ready();
         const f = (await ui()).hits.filter((h) => h.enabled && h.id === id)[idx];
@@ -48,7 +54,7 @@ const results = [];
                         .slice(0, 28)
                         .map((x) => x.id)
             );
-        await p.mouse.click(f.x + f.width / 2, f.y + f.height / 2);
+        await p.mouse.click(...await screenPoint(f.x + f.width / 2, f.y + f.height / 2));
         await p.mouse.move(10, 45);
         await p.waitForTimeout(290);
     };
@@ -112,8 +118,10 @@ const results = [];
         const pos = await get(name);
         await shot(prefix + '-start');
         if (pos.max > 1) {
-            await p.mouse.move(pos.x, pos.y);
-            for (let j = 0; j < 5; j++) {
+            await p.mouse.move(...await screenPoint(pos.x, pos.y));
+            // A stocked warehouse can be several screens longer than a deck.
+            for (let j = 0; j < Math.ceil(pos.max / 300) + 2; j++) {
+                if ((await get(name)).top >= pos.max - 1) break;
                 await p.mouse.wheel(0, 720);
                 await p.waitForTimeout(90);
             }
@@ -198,8 +206,8 @@ const results = [];
                         d.refresh();
                     });
                     await click('camp-warehouse');
-                    await roll('CardScroll', mode);
-                    await click('camp-stock-inspect');
+                    const last = await roll('CardScroll', mode);
+                    await click('camp-stock-inspect', last.count - 1);
                     await shot('warehouse-reader');
                     assert((await ui()).hits.some((h) => h.id === 'camp-stock-sell' && h.enabled));
                     await click('camp-stock-close');

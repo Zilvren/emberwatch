@@ -22,12 +22,16 @@ async function verifyMotion(page, editor) {
             const desk = director.title.root.getChildByName('Desk');
             const layer = desk.getChildByName('DeskLight');
             const column = director.title.root.getChildByName('Column');
+            const captions = column.getComponentsInChildren(cc.Label)
+                .filter(label => label.enabledInHierarchy && label.string);
             const colors = layer.children.slice(0, 2).map((n) => n.getComponent(cc.Sprite).color.a);
             return {
                 desk: [desk.position.x, desk.position.y],
                 menu: [column.worldPosition.x, column.worldPosition.y],
                 lights: colors,
                 windowActive: !!desk.getComponent(cc.Sprite).customMaterial,
+                menuInk: captions.length > 0 && captions.every(label =>
+                    label.customMaterial?.effectAsset === director.interfaceTextEffect),
                 dust: layer.children.filter((n) => n.name === 'Dust').length,
                 surfaces: layer.children.filter((n) => n.name === 'Surface').length,
                 active: layer.active,
@@ -55,9 +59,17 @@ async function verifyMotion(page, editor) {
     const start = await read(),
         first = await capture();
     assert.equal(start.running, false);
+    assert.ok(start.menuInk, 'Title labels use the game text material before the session starts');
     assert.equal(start.dust, samples.motes.length);
     assert.equal(start.surfaces, start.dust);
     await page.waitForTimeout(1700);
+    // Two points on opposite sides of the pulse peak can have identical alpha.
+    // Require real motion before checking the pixels as well.
+    await page.waitForFunction(firstAlpha => {
+        const desk = cc.director.getScene().getComponentInChildren('GameDirector').title.root.getChildByName('Desk');
+        const alpha = desk.getChildByPath('DeskLight/Crystal').getComponent(cc.Sprite).color.a;
+        return Math.abs(alpha - firstAlpha) >= 5;
+    }, start.lights[0], {timeout: 8000});
     const second = await capture();
     const changes = {
         window: diff(first, second, 875, 20, 355, 234),
@@ -247,6 +259,11 @@ async function run() {
         const trip = JSON.parse(await bytes()).state;
         assert.equal(trip.profession, 'warrior');
         await saveTitle();
+        assert.ok(await p.evaluate(() => {
+            const d = cc.director.getScene().getComponentInChildren('GameDirector');
+            return d.title.root.getChildByPath('Column/Choice1/Option1').getComponent(cc.Label)
+                .customMaterial?.effectAsset === d.interfaceTextEffect;
+        }), 'The reloaded title owns a live scene text material');
         assert.equal(
             await p.evaluate(
                 () =>

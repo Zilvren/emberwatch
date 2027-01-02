@@ -152,6 +152,28 @@ The end · Web Desktop 已修复，视觉感受待玩家复核。[正常掷骰](
 早期 L2 版本在 1.35 秒投掷的最后 0.216 秒仍在换面，以下资料保留作修复前对照。[分帧记录](../../output/verification/die-l2/landing.json) · [图集与构建对照](../../output/verification/die-l2/pixels.json)
 
 
+<a id="interface-text-20270102"></a>
+## 2027-01-02 · 全游戏界面文字清晰度
+
+**The end / Loop Maze · 已接入，最终观感待用户验收。** 用户将优化范围扩大到全游戏。沿用手牌的四点采样着色器，按实际渲染分辨率提高普通界面文字的绘制精度，保留字体、排版、交互区和图案。原有手牌走独立路径，已有高密度的牌面、地图计数、标题菜单和提示不再重复放大。固定框的大标题先按实际像素绘制，再按原来的尺寸摆放。长文字按纹理尺寸和面积限制新增的采样量，最高加密至 4 倍、单边 2048、面积 1048576 像素，不主动降低引擎原有精度。
+
+- 入口为 `assets/TheEnd.scene`、`assets/game/presentation/GameDirector.ts`、`platform/InterfaceTextRenderer.ts` 和 `platform/InterfaceTextScale.ts`。只在游戏场景内扩展 Pink 4 的系统文字绘制，退出时还原。复用 `assets/resources/art/hand-text.effect`，没有增加可编辑配置。WebGL 1、GLES 2、位图字体、字符图集、专用材质以及不支持该扩展的绘制器沿用原路径。升级引擎时复核文字组装器的 `updateProcessingData` 和 `generateVertexData` 接口。
+- Web Desktop 在 2560 × 1440 下检查了营地、设置、手册、日志、技能、商店、仓库、选人、出发准备、地图、牌组、战斗、悬停提示与抽牌堆，共 316 条可见标签记录，跨页面重复项计入。七组相同状态下的 157 条前后记录中，文字和设定字号相同，显示框差异均未超过 1 像素。标题菜单和存档返回单独通过 `tools/qa/title-screen.cjs`。
+- 62 项相关测试、10 档分辨率的 32 项浏览器检查、WebGL 1 回退、工坊检查及工坊浏览器回归通过。修正测试对标题页、渲染区域和仓库长度的旧假设。牌组与 73 项物资仓库的滚动到底、末项阅读已检查。编辑器与 Web 观察不代替原生端真机和显存验收。
+
+[2K 原尺寸前后对照](../../output/playwright/interface-type-20270102/全游戏文字-实机对照.png) · [选人](../../output/playwright/interface-type-20270102/actual-class.jpg) · [日志](../../output/playwright/interface-type-20270102/actual-journal.jpg) · [牌组](../../output/playwright/interface-type-20270102/actual-bag.jpg) · [战斗](../../output/playwright/interface-type-20270102/actual-battle.jpg) · [标签统计](../../output/playwright/interface-type-20270102/actual-report.json) · [分辨率检查](../../output/playwright/interface-type-20270102/resolution-settings/report.json)
+
+<a id="hand-text-20270102"></a>
+## 2027-01-02 · 战斗手牌文字清晰度
+
+**The end · 已接入，观感待用户确认。** 用户指出 2560 × 1440 下的牌名、费用与效果文字偏软。以种子 17 的六张手牌复现，画布与 WebGL 绘图缓冲均为 2560 × 1440。首张牌名纹理为 467 × 75，显示宽度约 221 像素。直接停用 Mipmap 后斜线出现锯齿。保留原双倍文字纹理、字体、描边、阴影与各档实际输出尺寸，用沿屏幕像素方向的四次采样保留细笔画，按透明度合并颜色。只应用于战斗手牌组件生成的卡，包括复用的手牌与物资牌。WebGL 1 和 GLES 2 保留引擎原有渲染。
+
+- 原生绑定见 `assets/prefabs/screens/BattleScreen.prefab`、`assets/resources/art/hand-text.effect`、`assets/game/presentation/cards/HandPresentation.ts` 和 `CardPresentation.ts`。只共享一个文字材质，无新增工坊配置。原有手牌模板、单牌字号、布局和插画不变。
+- 同一手牌常态和悬停分别核对 25 个可见文字标签，内容、字号、行距、纹理尺寸、手牌位置和角度均相同。手牌中的「防御」「打击」笔画、费用轮廓和伤害行边缘更分明。另检查十张混排，原有扇形造成的底部裁切保持原状。
+- `node tools/qa/card-rendering.cjs --quick --2k` 检查 WebGL 2 实际材质、Mipmap、连续 120 帧悬停与 381 帧出牌、抽牌。悬停期间不含提示框的手牌文字重绘为零，出牌抽牌期间有 3 帧间隔超过 34 毫秒，单轮观察不足以判断性能变化。1080p 和 WebGL 1 回退也已核对。工坊检查和浏览器整套测试通过。93 项相关回归中 92 项通过，旧提示框「投石」标题断言在改动前的 2d895b4 也同样失败。未验收原生客户端或手机真机。
+
+[原尺寸对照](../../output/playwright/hand-clarity-20270102/手牌文字-原尺寸.png) · [放大对照](../../output/playwright/hand-clarity-20270102/手牌文字-放大.png) · [六张手牌](../../output/playwright/hand-clarity-20270102/hand-after.png) · [悬停](../../output/playwright/hand-clarity-20270102/hand-hover-after.png) · [十张混排](../../output/playwright/hand-clarity-20270102/hand-ten.png) · [2K 渲染检查](../../output/playwright/hand-clarity-20270102/after/report.json) · [兼容检查](../../output/playwright/hand-clarity-20270102/fallback/report.json)
+
 <a id="hand-size-20261231"></a>
 ## 2026-12-31 · 战斗手牌整体放大
 

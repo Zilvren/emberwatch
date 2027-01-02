@@ -9,6 +9,7 @@ import {
     Color,
     Component,
     director,
+    EffectAsset,
     EventMouse,
     game as engine,
     Graphics,
@@ -122,6 +123,7 @@ import {
 import { initialUiState } from './ui/UiState';
 import { phrases } from './InterfaceText';
 import { TitleScreen, addSaveAndReturn } from './ui/TitleScreen';
+import { installInterfaceText } from './platform/InterfaceTextRenderer';
 const say = phrases('GameDirector');
 const titleText = phrases('TitleScreen');
 const soundPreference = 'the-end.audio.muted';
@@ -132,6 +134,8 @@ const { ccclass, property } = _decorator;
 @ccclass('GameDirector')
 export class GameDirector extends Component {
     @property(Prefab) titleTemplate: Prefab = null!;
+    @property(EffectAsset) interfaceTextEffect: EffectAsset | null = null;
+    private releaseInterfaceText?: () => void;
     private title?: TitleScreen;
     private readonly ui = initialUiState();
     private renderer!: GameRenderer;
@@ -356,6 +360,9 @@ export class GameDirector extends Component {
             ? query.get('trialCard') : null;
         const viewport = this.getComponent(WebViewport)!;
         viewport.restoreResolution(readResolution(sys.localStorage));
+        this.releaseInterfaceText = installInterfaceText(
+            this.node, this.interfaceTextEffect, this.screensRoot?.getComponentInChildren(HandPresentation)?.node
+        );
         // Explicit seed / save overrides are used by isolated authoring and replay tools.
         const normalLaunch = saving && seed === null && !query?.has('save');
         this.session = normalLaunch ? await this.chooseJourney(viewport) : new GameSession(
@@ -510,6 +517,7 @@ export class GameDirector extends Component {
         this.releaseDiagnostics = exposeSessionDiagnostics(query, this.game, () => this.snapshot());
     }
     onDestroy(): void {
+        this.releaseInterfaceText?.();
         this.title?.dispose();
         this.renderer?.releaseRewards();
         this.gamepad?.dispose();

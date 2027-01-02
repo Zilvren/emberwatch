@@ -422,6 +422,24 @@ test('22 keeps base and bonus printed separately when an earlier color turns on 
     }
 });
 
+test('09 lights on the fourth suit and goes dark when another copy starts a new wheel', () => {
+    const cut = card('09'), plus = card('09_plus'), advance = card('b4');
+    const g = table([cut, plus, advance]);
+    g.s.face = '♠';
+    g.s.lit = ['♠', '♦', '♣'];
+    assert.equal(g.model(cut).suitMark.onSuit, true);
+    assert.equal(g.model(cut).conditionState, 'unmet');
+    assert.equal(g.combat.play(advance.id).ok, true);
+    assert.equal(g.s.face, '♥');
+    for (const c of [cut, plus]) {
+        assert.equal(g.model(c).suitMark.onSuit, false);
+        assert.equal(g.model(c).conditionState, 'ready');
+    }
+    assert.equal(g.combat.play(cut.id).ok, true);
+    assert.equal(g.model(plus).conditionState, 'unmet');
+    assert.equal(g.combat.preview(plus).hits, 1);
+});
+
 test('a single final exhaust line follows the actual flag, including legacy workshop templates', () => {
     const { printSuitCard } = core('content/SuitCards');
     const { suitFace } = face('SuitFace');
@@ -657,7 +675,7 @@ test('the docked fan keeps status marks clear of the next tilted card, including
 });
 
 test('all rules stay identical to their prints across targets, dye, bonuses, costs and die lock', () => {
-    const personal = new Set('B3 05 21 22 28 36 37 38 42 43 56 57 64'.split(' '));
+    const personal = new Set('B3 05 09 21 22 28 36 37 38 42 43 56 57 64'.split(' '));
     for (const d of SUIT_CARDS) {
         const printed = cardViewModel(d, definitions, '体力', { profession: 'magician' });
         const subject = card(d.id.slice(5), 0, true);

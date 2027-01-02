@@ -165,6 +165,8 @@ export class CardPresentation extends Component {
         tooltip: 'Battle hand: emphasize cost, title and effect; full metadata stays in readers.',
     })
     compact = false;
+    /** Borrowed only by cards created by a battle hand, including recycled cards. */
+    handTextMaterial?: Material;
     @property({
         type: [SpriteFrame],
         tooltip: '基础攻击、基础躲避、菜刀、强化躲避、修复、重击、挥砍、现金',
@@ -242,25 +244,30 @@ export class CardPresentation extends Component {
     lateUpdate(dt: number): void {
         if (this.dyeEffect?.tick(dt)) this.finishDye();
         if (!this.textSamplingPending || !this.labyrinthTheme) return;
+        const sample = (label: Label | null, reinforce = false) => {
+            if (this.handTextMaterial && label && !label.customMaterial)
+                label.customMaterial = this.handTextMaterial;
+            return prepareCardTextSampling(label, reinforce);
+        };
         const results = [
-            prepareCardTextSampling(this.titleLabel),
-            prepareCardTextSampling(this.typeLabel, true),
-            prepareCardTextSampling(this.effectLabel, true),
-            prepareCardTextSampling(this.descriptionLabel, true),
-            prepareCardTextSampling(this.exhaustLabel, true),
-            prepareCardTextSampling(this.costLabel),
-            prepareCardTextSampling(this.statusLabel),
+            sample(this.titleLabel),
+            sample(this.typeLabel, true),
+            sample(this.effectLabel, true),
+            sample(this.descriptionLabel, true),
+            sample(this.exhaustLabel, true),
+            sample(this.costLabel),
+            sample(this.statusLabel),
         ];
         if (this.supplyFace?.node.activeInHierarchy) {
             const supply = this.supplyFace;
             results.push(
-                prepareCardTextSampling(supply.nameLabel),
-                prepareCardTextSampling(supply.category),
-                prepareCardTextSampling(supply.valueLabel),
-                prepareCardTextSampling(supply.unit),
-                prepareCardTextSampling(supply.description),
-                prepareCardTextSampling(supply.weight),
-                prepareCardTextSampling(supply.status)
+                sample(supply.nameLabel),
+                sample(supply.category),
+                sample(supply.valueLabel),
+                sample(supply.unit),
+                sample(supply.description),
+                sample(supply.weight),
+                sample(supply.status)
             );
         }
         this.textSamplingPending = results.some(result => !result);

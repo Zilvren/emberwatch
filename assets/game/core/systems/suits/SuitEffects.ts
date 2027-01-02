@@ -1,5 +1,5 @@
 import { SUITS, suitCard } from '../../content/SuitCards';
-import { allTargets, amounts, effectiveSuit, fourSuitsLit } from '../../queries/SuitQueries';
+import { allTargets, amounts, canAdvanceToFullWheel, effectiveSuit, fourSuitsLit } from '../../queries/SuitQueries';
 import type { EffectMode, SuitEffect, SuitPlay } from '../../state/SuitState';
 import type { SuitRuntime } from './SuitRuntime';
 import { nextWagerEffects, rollAndSettle } from './SuitWagers';
@@ -90,7 +90,7 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             r.deposit(d.chips);
             break;
         case '09':
-            if (s.lit.length === SUITS.length && r.advance().full)
+            if (canAdvanceToFullWheel(s) && r.advance().full)
                 r.damage(slot, damage, d.id, mode);
             break;
         case '10':

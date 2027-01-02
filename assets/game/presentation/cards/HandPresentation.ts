@@ -4,9 +4,13 @@ import { chargesRage } from '../../core/content/CardCatalog';
 import {
     _decorator,
     Component,
+    director,
+    EffectAsset,
     EventMouse,
     game as engine,
+    gfx,
     instantiate,
+    Material,
     Node,
     Prefab,
     Tween,
@@ -109,6 +113,8 @@ interface ScheduledPulse {
 @ccclass('HandPresentation')
 export class HandPresentation extends Component {
     @property(Prefab) cardTemplate: Prefab | null = null;
+    @property(EffectAsset) handTextEffect: EffectAsset | null = null;
+    private handTextMaterial?: Material;
     @property(Node) dragLayer: Node | null = null;
     @property spacing = motion.cards.spacing;
     @property fanCurve = motion.cards.fanCurve;
@@ -194,6 +200,8 @@ export class HandPresentation extends Component {
         this.beamLayer = null;
         this.paper?.destroy();
         this.paper = undefined;
+        this.handTextMaterial?.destroy();
+        this.handTextMaterial = undefined;
     }
 
     update(dt: number): void {
@@ -1122,6 +1130,16 @@ export class HandPresentation extends Component {
             const node = instantiate(this.cardTemplate);
             this.node.addChild(node);
             card = node.getComponent(CardPresentation)!;
+            // The entire hand shares one shader. Older backends keep the regular
+            // label sampler, which does not require screen-space derivatives.
+            const api = director.root?.device.gfxAPI;
+            if (this.handTextEffect && api && api !== gfx.API.WEBGL && api !== gfx.API.GLES2) {
+                if (!this.handTextMaterial) {
+                    this.handTextMaterial = new Material();
+                    this.handTextMaterial.initialize({ effectAsset: this.handTextEffect });
+                }
+                card.handTextMaterial = this.handTextMaterial;
+            }
             this.instantiatedCount += 1;
         }
         if (card.node.parent !== this.node) {

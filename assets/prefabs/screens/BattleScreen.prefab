@@ -10143,6 +10143,10 @@
       "__uuid__": "4f54bd4f-b5d2-4896-ad30-d119e062dcef",
       "__expectedType__": "cc.Prefab"
     },
+    "handTextEffect": {
+      "__uuid__": "f37d3378-4268-4e8c-aee5-80c57ef85905",
+      "__expectedType__": "cc.EffectAsset"
+    },
     "dragLayer": null,
     "spacing": -12,
     "fanCurve": 54,

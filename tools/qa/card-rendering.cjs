@@ -11,6 +11,9 @@ const { servePreview } = require('../serve-preview.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const fallback = process.argv.includes('--webgl1');
+const qhd = process.argv.includes('--2k');
+const captureSize = qhd ? {width:2560,height:1440} : {width:1920,height:1080};
+const setResolution = () => localStorage.setItem('the-end.display.resolution','2560x1440');
 const mode = process.argv.includes('--before') ? 'before' : fallback ? 'fallback' : 'after';
 const output = path.resolve(root, process.env.PLAYWRIGHT_EVIDENCE_DIR ??
     'output/playwright/card-rendering', mode);
@@ -59,6 +62,7 @@ async function ready(page) {
 }
 
 async function capture(page, url) {
+    if (qhd) await page.addInitScript(setResolution);
     await page.goto(url + '/?seed=17&save=off&preview=encounter&enemy=s04&partner=s05');
     await ready(page);
     await page.mouse.move(5, 5);
@@ -87,6 +91,8 @@ async function capture(page, url) {
         const label = l => ({
             text: l.string, font: l.fontSize, lineHeight: l.lineHeight,
             active: l.enabledInHierarchy,
+            handInk: !!l.customMaterial && l.customMaterial === hand.handTextMaterial &&
+                l.customMaterial.effectAsset === hand.handTextEffect,
             localScale: l.node.scale.x, worldScale: l.node.worldScale.x,
             width: l.node.getComponent('cc.UITransform').width * l.node.scale.x,
             height: l.node.getComponent('cc.UITransform').height * l.node.scale.y,
@@ -110,7 +116,9 @@ async function capture(page, url) {
     });
     assert.deepEqual(await page.evaluate(() => __survivalGame.exportState()), before);
     await page.screenshot({ path: path.join(output, 'battle.png') });
-    await page.screenshot({ path: path.join(output, 'hand.png'), clip: { x: 450, y: 915, width: 1020, height: 165 } });
+    if (qhd) assert.deepEqual(data.canvas, [2560,1440]);
+    const clip = qhd ? {x:500,y:960,width:1560,height:480} : {x:450,y:915,width:1020,height:165};
+    await page.screenshot({ path: path.join(output, 'hand.png'), clip });
     fs.writeFileSync(path.join(output, 'capture.json'), JSON.stringify(data, null, 2));
     if (mode !== 'before') {
         assert.match(data.graphicsAPI, fallback ? /WebGL 1\.0/ : /WebGL 2\.0/);
@@ -119,6 +127,7 @@ async function capture(page, url) {
                 assert.equal(label.localScale, .5);
                 if (!label.active || !label.text) continue;
                 assert.ok(label.texture, 'visible label has its own texture');
+                assert.equal(label.handInk, !fallback, 'shared hand text material, built-in sampler on WebGL 1');
                 assert.equal(label.texture.filters[2], fallback ? 0 : 2, 'label mip filter');
                 if (!fallback) assert.ok(label.texture.gpuLevels > 1, 'visible label has GPU mipmaps');
             }
@@ -155,6 +164,7 @@ async function capture(page, url) {
 }
 
 async function measure(page, url) {
+    if (qhd) await page.addInitScript(setResolution);
     await page.goto(url + '/?seed=17&save=on');
     await ready(page);
     await page.waitForTimeout(2700);
@@ -247,7 +257,7 @@ async function measure(page, url) {
         if (fallback) args.push('--disable-webgl2');
         browser = await chromium.launch({ executablePath, headless: true, args });
         const url = 'http://127.0.0.1:' + server.address().port;
-        const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' });
+        const context = await browser.newContext({ viewport: captureSize, reducedMotion: 'reduce' });
         const page = await context.newPage();
         const errors = [];
         const fallbackDiagnostics = [];
@@ -267,7 +277,7 @@ async function measure(page, url) {
         await context.close();
         const trials = [];
         for (let i = 0; i < trialCount; i++) {
-            const trial = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+            const trial = await browser.newContext({ viewport: qhd ? captureSize : { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
             await trial.addInitScript(({ key, body }) => localStorage.setItem(key, body), fixture());
             const gamePage = await trial.newPage();
             observe(gamePage);

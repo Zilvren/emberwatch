@@ -366,11 +366,18 @@ export function fourSuitsLit(s: Pick<SuitBattleState, 'lit'>): boolean {
     return SUITS.every(suit => s.lit.indexOf(suit) >= 0);
 }
 
+/** 09 needs a legal forward step as well as four lights, regardless of the current suit. */
+export function canAdvanceToFullWheel(s: SuitBattleState): boolean {
+    return !s.turn.locked && fourSuitsLit(s);
+}
+
 function onSuitEffect(s: SuitBattleState, d: SuitCard, shot: SuitSnapshot): boolean | undefined {
     switch (d.code) {
         case '05':
         case '22':
             return shot.different;
+        case '09':
+            return canAdvanceToFullWheel(s);
         case '36':
             return fourSuitsLit(s);
         case '42':
@@ -409,8 +416,9 @@ export function suitPreview(
     const damage = attackValue(b, enemy, card.kind, values.damage, modifiers);
     // A follow-up benefits from vulnerability the card itself applies even without an aimed victim.
     let nextDamage = attackValue(b, enemy, card.kind, values.follow, undefined, def.code === '06' && def.vulnerable > 0);
+    const condition = onSuitEffect(s, def, shot);
     let { draw, hits } = values;
-    if (def.code === '09' && s.lit.length === 4 && !s.turn.locked) hits++;
+    if (def.code === '09' && condition) hits++;
     if (def.code === '61' && enemy?.weak) {
         hits += enemy.weak;
         nextDamage = attackValue(b, enemy, card.kind, def.boost);
@@ -439,7 +447,7 @@ export function suitPreview(
         suit: shot.suit,
         original: def.suit,
         onSuit: shot.onSuit,
-        onSuitEffect: onSuitEffect(s, def, shot),
+        onSuitEffect: condition,
         cost,
         damage,
         nextDamage,
