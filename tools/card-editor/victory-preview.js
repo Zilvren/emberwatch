@@ -2,6 +2,7 @@ import { esc, note } from './forms.js';
 import { assetUrl } from './terrace.js';
 import { face, professionCards } from './faces.js';
 import { clipIndex, rewardClips, rewardImages } from '/shared/reward-art.js';
+import { bloomRig, BranchWind } from '/shared/branch-wind.js';
 import {
     board, boardLayout,
     lootRow,
@@ -20,6 +21,39 @@ const width = 1408,
     height = 880;
 const isList = (mode) => mode === 'list' || mode === 'single' || mode === 'scavenge';
 const art = name => assetUrl('art/scavenge/' + name);
+const meadowHold = 2;
+
+const bloomPreviews = new WeakMap();
+function drawBlooms(root, tables, t) {
+    if (!root.isConnected) return;
+    const canvas = root.querySelector('[data-blooms]');
+    const samples = tables['meadow-blooms'];
+    const { width, height, scavenge } = tables['battle-breeze'];
+    let rig = bloomPreviews.get(canvas);
+    if (!rig) {
+        canvas.width = samples.width;
+        canvas.height = samples.height;
+        const image = new Image();
+        image.src = assetUrl(scavenge.atlas);
+        rig = { ...bloomRig(samples), image };
+        bloomPreviews.set(canvas, rig);
+    }
+    if (!rig.image.naturalWidth) return;
+    const ctx = canvas.getContext('2d');
+    const bed = samples.height - samples.top;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(rig.image, 0, 0, canvas.width, bed, 0, samples.top, canvas.width, bed);
+    const wind = new BranchWind(scavenge);
+    wind.sample(t);
+    for (const b of rig.branches) {
+        const [u, v, w, h, ox, oy] = rig.cuts[b.tile];
+        const a = -wind.angle(b) * Math.PI / 180;
+        const c = Math.cos(a), s = Math.sin(a);
+        ctx.setTransform(c, s, -s, c, b.x * canvas.width / width, b.y * canvas.height / height);
+        ctx.drawImage(rig.image, u, v, w, h, -ox, -oy, w, h);
+    }
+    ctx.resetTransform();
+}
 
 function sheet(id) {
     const clip = rewardClips[id];
@@ -99,7 +133,9 @@ export function victoryStage(tables, mode = 'picker', id = 'victory-demo') {
         'position:relative;container-type:inline-size;overflow:hidden;width:100%;aspect-ratio:1.6;font-family:var(--serif);text-align:center;color:' +
         colors.title;
     root.innerHTML = `
-   <div data-world style="position:absolute;inset:-2%;background-size:cover;background-position:center"></div>
+   <div data-world style="position:absolute;inset:-2%;background-size:cover;background-position:center">
+       ${mode === 'scavenge' ? '<canvas data-blooms style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></canvas>' : ''}
+   </div>
    ${mode === 'scavenge' ? `<div style="position:absolute;left:69%;top:69%;width:4.8%;aspect-ratio:224/340;transform:translate(-50%,-50%)">${sheet('pack')}</div>` : ''}
    <div data-shade style="position:absolute;inset:0;background:${colors.veil}"></div>
    <div data-heading ${list ? 'hidden' : ''} style="position:absolute;width:100%;font-weight:bold;transform:translateY(-50%)">${esc(words.title)}</div>
@@ -132,8 +168,10 @@ function draw(root, tables, mode, t) {
     const list = isList(mode),
         title = root.querySelector('[data-heading]');
     const u = easeOut(t / s.titleTime);
-    const age = mode === 'scavenge' ? Math.max(0, t - rewardClips.pack.duration) : t;
-    root.querySelectorAll('[data-clip]').forEach(node => frame(node, t));
+    const opening = mode === 'scavenge' ? meadowHold + rewardClips.pack.duration : 0;
+    const age = Math.max(0, t - opening);
+    if (mode === 'scavenge') drawBlooms(root, tables, t);
+    root.querySelectorAll('[data-clip]').forEach(node => frame(node, opening ? Math.max(0, t - meadowHold) : t));
     title.style.top = 50 - (100 * (layout.top - 70 * (1 - u))) / height + '%';
     title.style.fontSize = (s.titleSize * (list ? 0.84 : 1) * 100) / width + 'cqw';
     title.style.opacity = fade(t / 0.25);
@@ -142,7 +180,7 @@ function draw(root, tables, mode, t) {
     if (list) {
         const pose = lootPose(age, s);
         root.querySelector('[data-shade]').style.opacity = pose.shade;
-        return drawLoot(root, s, pose, age) + (mode === 'scavenge' ? rewardClips.pack.duration : 0);
+        return drawLoot(root, s, pose, age) + opening;
     }
     root.querySelector('[data-shade]').style.opacity = s.veil * (0.25 + 0.75 * easeOut(t / 0.5));
     root.querySelector('[data-foot]').style.top = 50 - (layout.foot * 100) / height + '%';

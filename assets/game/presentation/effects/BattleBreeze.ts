@@ -65,8 +65,8 @@ export class BattleBreeze {
     private elapsed = 0;
     private failed = false;
 
-    bind(painting: string | undefined, backdrop: Sprite | undefined): void {
-        const next = painting ? scenes[painting] : undefined;
+    bind(painting: string | WindSpec | undefined, backdrop: Sprite | undefined): void {
+        const next = typeof painting === 'string' ? scenes[painting] : painting;
         if (!backdrop?.isValid || !next) {
             this.clear();
             return;

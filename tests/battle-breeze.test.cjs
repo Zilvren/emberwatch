@@ -6,6 +6,7 @@ const { PNG } = require('../tools/spine/bestiary-assets.cjs');
 const { pack } = require('../tools/pack-lake-sprigs.cjs');
 const {
     scenes,
+    scavenge,
     sheets,
     width,
     height,
@@ -78,6 +79,44 @@ test('only M3 surface paintings have a breeze and native sheets cover the artboa
         for (const [, , , , , count] of spec.beds) assert.ok(count > 0 && Number.isInteger(count));
         for (const [, , span, , , , period] of spec.fall) assert.ok(span > 0 && period > span);
     }
+});
+
+test('the meadow moves flowers cut from its own 2K plate, without battle grass', () => {
+    const battle = scenes['风过花坡'];
+    assert.equal(scavenge.effect, battle.effect);
+    assert.notEqual(scavenge.atlas, battle.atlas);
+    assert.equal(scavenge.terrain.water, 0);
+    assert.deepEqual(scavenge.branches, []);
+    assert.deepEqual(scavenge.beds, []);
+    assert.equal(scavenge.grass, 0);
+    assert.deepEqual(scavenge.planes, ['art/scavenge/漫山遍野']);
+    const png = fs.readFileSync(asset(scavenge.planes[0] + '.png'));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [2560, 1440]);
+    const { atlas, catalog } = require('../tools/pack-meadow-blooms.cjs').pack(png);
+    assert.deepEqual(catalog, require('../assets/config/catalogs/meadow-blooms.json'));
+    assert.ok(atlas.data.equals(PNG.sync.read(fs.readFileSync(asset(scavenge.atlas + '.png'))).data));
+    // These painted blue, pink and white flowers must move, unlike the occluding bank.
+    const coverage = (x, y) => atlas.data[((y - catalog.top) * atlas.width + x) * 4 + 3];
+    for (const [x, y] of [[1177, 1320], [706, 855], [1049, 1127]]) assert.equal(coverage(x, y), 255);
+    assert.equal(coverage(1775, 1140), 0);
+    const load = require('../tools/load-ts.cjs').createGameLoader();
+    const { bloomRig, BranchWind } = load(path.resolve(__dirname, '../assets/game/presentation/effects/BranchWind.ts'));
+    const { cuts, branches } = bloomRig(catalog);
+    const wind = new BranchWind(scavenge);
+    wind.sample(1.8);
+    const drift = [];
+    for (const b of branches) {
+        const [, , w, h, ox, oy] = cuts[b.tile];
+        const [, , , , x, y] = catalog.clusters[b.tile];
+        assert.equal(Math.round(b.x * catalog.width / width - ox), x);
+        assert.equal(Math.round(b.y * catalog.height / height - oy), y);
+        assert.ok(oy > h / 2 && ox < w / 2);
+        const distance = Math.abs(Math.sin(wind.angle(b) * Math.PI / 180) * (oy - h / 2));
+        assert.ok(distance < 13);
+        if (y > 1100 || y < 650) drift.push({ y, distance });
+    }
+    const peak = near => Math.max(...drift.filter(d => (d.y > 1100) === near).map(d => d.distance));
+    assert.ok(peak(false) > 0 && peak(true) > peak(false) * 2);
 });
 
 test('all animated sprites have visible pixels and clean gutters around their anchors', () => {
@@ -253,6 +292,22 @@ function windFixture() {
     };
 }
 const host = () => ({ enabled: true, isValid: true, node: { activeInHierarchy: true, layer: 1 } });
+
+test('a scavenging backdrop uses a still frame when motion is reduced and releases on exit', async () => {
+    const f = windFixture(), b = f.breeze, plate = host();
+    b.bind(scavenge, plate);
+    b.update(0.05, true);
+    assert.equal(f.pending.length, 0);
+    b.update(0.05, false);
+    await f.flush();
+    b.update(0.05, false);
+    assert.equal(plate.enabled, false);
+    assert.equal(f.live.size, 1);
+    b.update(0.05, true);
+    assert.equal(plate.enabled, true);
+    b.clear();
+    f.released();
+});
 
 test('reward handoff reuses time and resources, reduce suspends and the map releases', async () => {
     const f = windFixture(),

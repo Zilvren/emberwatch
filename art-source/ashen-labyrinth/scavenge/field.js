@@ -26,32 +26,28 @@ export function foreground(stage, world, plate) {
   const edge = [[916, 724], [954, 721], [966, 733], [996, 728], [1027, 735],
     [1065, 747], [1107, 750], [1144, 755], [1189, 750], [1223, 736],
     [1251, 748], [1277, 741], [1318, 727], [1344, 715], [1371, 716], [1396, 734]];
-  const patch = surface(480, 134, (ctx, w, h) => {
-    ctx.drawImage(plate, 916, 672, w, h, 0, 0, w, h);
+  // The contour is authored in scene units. Sample the new plate at its native density.
+  const sx = plate.width / 1672, sy = plate.height / 941;
+  const patch = surface(Math.round(480 * sx), Math.round(134 * sy), (ctx, w, h) => {
+    ctx.drawImage(plate, 916 * sx, 672 * sy, 480 * sx, 134 * sy, 0, 0, w, h);
     const sample = ctx.getImageData(0, 0, w, h);
     for (let x = 0, n = 0; x < w; x++) {
-      const px = x + 916;
+      const u = (x + .5) * 480 / w, px = u + 916;
       while (px > edge[n + 1][0]) n++;
       const [x0, y0] = edge[n], [x1, y1] = edge[n + 1];
       const ground = y0 + (y1 - y0) * (px - x0) / (x1 - x0);
       for (let y = 0; y < h; y++) {
-        const p = 4 * (y * w + x);
+        const v = (y + .5) * 134 / h, p = 4 * (y * w + x);
         const light = ease(120, 190, sample.data[p + 1]);
-        const tip = Math.sin(.16 * x + .075 * y) + Math.sin(.31 * x + .18 * y);
-        const mask = ease(-8, 7, y + 669 - ground + tip * 3 + 15 * light);
-        sample.data[p + 3] = 255 * mask * ease(0, 38, x) * ease(w, w - 38, x) * ease(h, h - 29, y);
+        const tip = Math.sin(.16 * u + .075 * v) + Math.sin(.31 * u + .18 * v);
+        const mask = ease(-8, 7, v + 669 - ground + tip * 3 + 15 * light);
+        sample.data[p + 3] = 255 * mask * ease(0, 38, u) * ease(480, 442, u) * ease(134, 105, v);
       }
     }
     ctx.putImageData(sample, 0, 0);
   });
   const rim = stage.sprite(world, 'ForegroundBlooms', patch);
   rim.node.setPosition(1156, -739);
-  let time = 0;
-  stage.grid(rim, 24, 8, ({ x, y }, out) => {
-    out.x += (1.2 + .9 * Math.sin(x / 47 - time)) * Math.sin(x / 31 + y / 21 - time * 1.7);
-    out.y += .44 * Math.sin(x / 42 + y / 17 - time * 1.7);
-  });
-  return seconds => { time = seconds; };
 }
 
 export function petals(stage, world) {

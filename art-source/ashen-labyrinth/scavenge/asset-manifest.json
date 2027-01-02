@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "art_direction_brief": "docs/designs/art-bible.md",
+  "assets": [
+    {
+      "id": "scavenge.meadow",
+      "role": "漫山遍野 · 搜刮场景静态底画",
+      "path": "assets/resources/art/scavenge/漫山遍野.png",
+      "status": "pending visual review",
+      "technical": {
+        "dimensions": [2560, 1440],
+        "alpha": false,
+        "anchor": "center, 1672 x 941 authored scene units",
+        "frames": 1,
+        "filtering": "linear, no atlas"
+      },
+      "visual_locks": ["第十稿构图", "开阔蓝色花坡", "远处台地", "花丛连续，背包独立"],
+      "source": {
+        "kind": "generated edit of project artwork",
+        "url_or_tool": "image_gen.imagegen",
+        "creator": "The End project / OpenAI image edit",
+        "created_at": "2027-01-02",
+        "license": "Original project artwork terms apply. No third-party stock.",
+        "attribution": "art-source/ashen-labyrinth/scavenge/漫山遍野.png at 2d895b4",
+        "prompt_or_source_record": "Use case: precise-object-edit. Input image 1: exact edit target, the shipped painted landscape of an original game. Output ONE high-resolution 16:9 game background texture at 2560 x 1440 pixels, maximum native resolution. This is a faithful high-definition restoration of the provided image, not a reinterpretation. Please preserve this image's EXACT crop, layout, horizon, silhouettes, color, luminous blue tones, relative sizes and density, including the very same windblown white-tipped rolling ribbons of tiny white, blue and occasional pink flowers, flat-topped green terraced plateau slightly left of center, cloud brush strokes, layered mountains and starry blue sky. Preserve the original hand-painted illustration style. Improve only the edge definition and resolved fine detail at high resolution: finely articulate the individual little flower petals, centers, sharp elegant grass blades, stalks and soft grass seed heads in the foreground; crisp painted brushwork throughout without halos or photographic noise. Preserve distant scale and atmospheric perspective. Don't enlarge the blossoms. Keep an unbroken meadow of flowers all the way across, including lower right, no empty patch. No backpack, props, characters, moon, buildings, paths, text, graphics, UI, watermark, new elements or borders. No blur, no added glow or effects, no shift of color palette, time of day, scale or framing.",
+        "processing": "1672 x 941 edit resized with Lanczos3 to 2560 x 1440, sharp sharpen({sigma:0.72,m1:0.24,m2:0.68,x1:2,y2:6,y3:8}), RGB PNG. Runtime export: node tools/author-scavenge.cjs meadow flowers"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": null
+      }
+    },
+    {
+      "id": "scavenge.flowers",
+      "role": "漫山遍野 · 背包前沿遮挡",
+      "path": "assets/resources/art/scavenge/漫山遍野-近景.png",
+      "status": "pending visual review",
+      "technical": {
+        "dimensions": [735, 205],
+        "alpha": true,
+        "anchor": "center at (1156, 739) in meadow coordinates, 480 x 134 units",
+        "frames": 1,
+        "filtering": "linear, no atlas"
+      },
+      "visual_locks": ["与底画花朵对齐", "不随背包缩放或晃动"],
+      "source": {
+        "kind": "derived",
+        "url_or_tool": "node tools/author-scavenge.cjs flowers",
+        "creator": "The End project",
+        "created_at": "2027-01-02",
+        "license": "Same as scavenge.meadow",
+        "attribution": "scavenge.meadow",
+        "prompt_or_source_record": "art-source/ashen-labyrinth/scavenge/field.js: foreground"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": null
+      }
+    },
+    {
+      "id": "scavenge.blooms",
+      "role": "漫山遍野 · 花簇风动与原位补底",
+      "path": "assets/resources/art/scavenge/漫山遍野-花簇.png",
+      "status": "pending visual review",
+      "technical": {
+        "dimensions": [2560, 1464],
+        "alpha": true,
+        "anchor": "assets/config/catalogs/meadow-blooms.json in plate pixels; stem pivots in BranchWind.ts",
+        "frames": 393,
+        "filtering": "linear, no dynamic atlas"
+      },
+      "visual_locks": ["花瓣来自同一张底画", "保留原位和花色", "背包前沿固定", "不叠加战场植被"],
+      "source": {
+        "kind": "derived",
+        "url_or_tool": "node tools/author-scavenge.cjs blooms",
+        "creator": "The End project",
+        "created_at": "2027-01-02",
+        "license": "Same as scavenge.meadow",
+        "attribution": "scavenge.meadow",
+        "prompt_or_source_record": "tools/pack-meadow-blooms.cjs: sample painted flower heads and extend adjacent leaf colours under them"
+      },
+      "verification": {
+        "native_scale_reviewed": true,
+        "in_engine_reviewed": true,
+        "technical_checks_passed": true,
+        "approved_by": null
+      }
+    }
+  ]
+}

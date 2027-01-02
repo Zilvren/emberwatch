@@ -279,7 +279,8 @@ async function verify(browser, url, [slug, key, id], phone) {
         await page.addInitScript(({ key, text }) => {
             if (!localStorage.getItem(key)) localStorage.setItem(key, text);
         }, save);
-        await page.goto(url + '?qa=1');
+        // Load the isolated fixture directly instead of entering the title's slot picker.
+        await page.goto(url + '?qa=1&save=on');
         await ready(page, 'map');
         const initial = await state(page);
         assert.equal(initial.extractionMap.currentNodeId, save.from);

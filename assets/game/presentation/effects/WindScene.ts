@@ -10,9 +10,10 @@ import {
     Vec4,
 } from 'cc';
 import layout from '../../../config/presentation/battle-breeze.json';
+import samples from '../../../config/catalogs/meadow-blooms.json';
 import { sliceAtlasFrame } from '../cards/CardFaceAssets';
 import { WindDetails, type WindSpec } from './WindDetails';
-import { BranchWind } from './BranchWind';
+import { bloomRig, BranchWind } from './BranchWind';
 
 const { width, height } = layout;
 const sheets: Readonly<Record<string, readonly number[][]>> = layout.sheets;
@@ -63,7 +64,10 @@ export class WindScene {
                 throw new Error('Missing battle material pass: ' + spec.effect);
             if (spec.terrain) this.configureTerrain(spec.terrain);
             const atlas = frames.get(spec.atlas)!;
-            const cuts = sheets[spec.atlas];
+            const meadow = spec.atlas === layout.scavenge.atlas;
+            const { cuts, branches } = meadow
+                ? bloomRig(samples)
+                : { cuts: sheets[spec.atlas], branches: spec.branches };
             for (const [x, y, w, h] of cuts) {
                 if (
                     x < 0 ||
@@ -79,14 +83,22 @@ export class WindScene {
             for (const key of spec.planes)
                 this.paint(key, frames.get(key)!, width, height, this.light);
             for (const key of spec.still) this.paint(key, frames.get(key)!, width, height);
-            for (const b of spec.branches) {
+            if (meadow) {
+                // Hide only the original, stationary copies of the moving blooms.
+                const h = samples.height - samples.top;
+                const bed = sliceAtlasFrame(atlas, 0, 0, samples.width, h);
+                this.tiles.push(bed);
+                const cover = this.paint('FlowerBed', bed, width, h * height / samples.height, this.foliage);
+                cover.setPosition(0, -samples.top * height / (2 * samples.height));
+            }
+            for (const b of branches) {
                 const [, , w, h, ox, oy] = cuts[b.tile];
                 const span = Math.abs(b.span);
                 const node = this.paint(
                     b.label,
                     this.tiles[b.tile],
                     span,
-                    (h * span) / w,
+                    meadow ? h * height / samples.height : (h * span) / w,
                     this.foliage,
                     'opacity' in b ? b.opacity : 1
                 );
@@ -175,10 +187,7 @@ export class WindScene {
             this.opacity.opacity = Math.round(255 * a * a * (3 - 2 * a));
             this.source.enabled = a < 1;
         }
-        for (const b of this.branches) {
-            b.node.angle =
-                -b.angle + this.breeze.swing(b.x, b.span, b.phase) * Math.sign(b.span) * b.response;
-        }
+        for (const b of this.branches) b.node.angle = this.breeze.angle(b);
         this.light.setProperty('air', this.air.set(t, p.light, p.mist, p.glint));
         this.light.setProperty(
             'wind',

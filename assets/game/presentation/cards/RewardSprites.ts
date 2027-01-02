@@ -1,11 +1,10 @@
-import { EffectAsset, Material, Node, resources, Sprite, SpriteFrame, warn } from 'cc';
+import { Node, resources, Sprite, SpriteFrame, warn } from 'cc';
 import { clipIndex, rewardClips, rewardImages, type ClipId } from '../effects/RewardArt';
 import { sliceAtlasFrame } from './CardFaceAssets';
 import { part } from './RewardElements';
 
 const directory = 'art/scavenge/';
 const images = new Map<string, SpriteFrame>();
-let wind: EffectAsset;
 let loading: Promise<void> | undefined;
 
 function load(name: string) {
@@ -21,26 +20,10 @@ function load(name: string) {
 }
 
 export function prepareRewardArt() {
-    return loading ??= Promise.all([
-        ...Object.keys(rewardImages).map(async key => {
-            const name = rewardImages[key as keyof typeof rewardImages];
-            images.set(name, await load(name));
-        }),
-        new Promise<void>((resolve, reject) =>
-            resources.load(directory + 'meadow-wind', EffectAsset, (error, effect) => {
-                if (error || !effect) return reject(error ?? new Error('meadow-wind'));
-                effect.addRef();
-                wind = effect;
-                resolve();
-            })
-        ),
-    ]).then(() => {});
-}
-
-export function meadowMaterial() {
-    const material = new Material();
-    material.initialize({ effectAsset: wind });
-    return material;
+    return loading ??= Promise.all(Object.keys(rewardImages).map(async key => {
+        const name = rewardImages[key as keyof typeof rewardImages];
+        images.set(name, await load(name));
+    })).then(() => {});
 }
 
 export function rewardFrame(id: keyof typeof rewardImages) {

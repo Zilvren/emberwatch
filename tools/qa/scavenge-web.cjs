@@ -6,18 +6,82 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { once } = require('node:events');
 const { chromium } = require('playwright');
+const { PNG } = require('playwright-core/lib/utilsBundle');
+const { clusters } = require('../../assets/config/catalogs/meadow-blooms.json');
 const { servePreview } = require('../serve-preview.cjs');
 const { seed, discovery } = require('./plateau-opening.cjs');
 const root = path.resolve(__dirname, '../..');
 const out = path.join(root, 'output/playwright/scavenge/player');
 fs.mkdirSync(out, { recursive: true });
 
+async function checkMeadow(page, mobile, shot) {
+    await page.waitForFunction(() => {
+        const screen = cc.director.getScene().getComponentInChildren('GameDirector').scene.screens.rewards;
+        const plate = screen.getChildByName('FlowerSlope').getChildByName('meadow');
+        return !screen.getChildByName('Location').active && !plate.getComponent(cc.Sprite).enabled;
+    });
+    const read = () => page.evaluate(() => {
+        const world = cc.director.getScene().getComponentInChildren('GameDirector')
+            .scene.screens.rewards.getChildByName('FlowerSlope');
+        const meadow = world.getChildByName('meadow');
+        const wind = meadow.getChildByName('BattleBreeze');
+        const branches = wind.children.filter(n => n.name.startsWith('Bloom'));
+        const texture = meadow.getComponent(cc.Sprite).spriteFrame.texture;
+        const canvas = document.querySelector('#GameCanvas');
+        return {
+            canvas: [canvas.width, canvas.height],
+            texture: [texture.width, texture.height],
+            positions: [meadow, world.getChildByName('flowers'), world.getChildByName('RestingPlace'), ...branches]
+                .map(n => [n.worldPosition.x, n.worldPosition.y]),
+            angles: branches.map(n => n.angle),
+        };
+    });
+    const a = await read();
+    assert.equal(a.angles.length, clusters.length);
+    assert.deepEqual(a.texture, [2560, 1440]);
+    if (!mobile) assert.deepEqual(a.canvas, a.texture);
+    const first = await shot('field');
+    await page.waitForTimeout(1100);
+    const b = await read();
+    assert.deepEqual(b.positions, a.positions);
+    assert.ok(b.angles.filter((angle, i) => Math.abs(angle - a.angles[i]) > 0.5).length > clusters.length / 2);
+    if (mobile) return;
+
+    const before = PNG.sync.read(first), after = PNG.sync.read(await shot('breeze'));
+    let changed = 0;
+    // Large displacements of the painted flower bed would change most of the lower half.
+    const half = before.data.length / 2;
+    for (let i = half; i < before.data.length; i += 4)
+        if (Math.abs(before.data[i + 1] - after.data[i + 1]) > 8) changed++;
+    const fraction = changed / (half / 4);
+    const flowers = [[1177, 1320], [706, 855], [1049, 1127]].map(([cx, cy]) => {
+        let pixels = 0;
+        for (let y = cy - 20; y < cy + 20; ++y)
+            for (let x = cx - 20; x < cx + 20; ++x) {
+                const k = (y * before.width + x) * 4;
+                if (Math.abs(before.data[k] - after.data[k]) > 8) pixels++;
+            }
+        return pixels;
+    });
+    console.log('Meadow', a.texture, 'canvas', a.canvas, 'changed foreground fraction', fraction, 'flowers', flowers);
+    assert.ok(flowers.filter(count => count > 50).length >= 2);
+    assert.ok(fraction > 0.025 && fraction < 0.3);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => {
+        const meadow = cc.director.getScene().getComponentInChildren('GameDirector')
+            .scene.screens.rewards.getChildByName('FlowerSlope').getChildByName('meadow');
+        return meadow.getComponent(cc.Sprite).enabled && !meadow.getChildByName('BattleBreeze');
+    });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+}
+
 async function run(browser, origin, mobile) {
     const name = mobile ? 'touch' : 'desktop';
     const page = await browser.newPage({
-        viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+        viewport: mobile ? { width: 390, height: 844 } : { width: 2560, height: 1440 },
         hasTouch: mobile,
     });
+    if (!mobile) await page.addInitScript(() => localStorage.setItem('the-end.display.resolution', '2560x1440'));
     const errors = [];
     page.on('pageerror', e => errors.push(e.stack));
     page.on('console', m => {
@@ -26,8 +90,9 @@ async function run(browser, origin, mobile) {
     });
     page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
     const shot = async key => {
-        await page.screenshot({ path: path.join(out, `${name}-${key}.png`) });
+        const frame = await page.screenshot({ path: path.join(out, `${name}-${key}.png`) });
         console.log(name, key);
+        return frame;
     };
     const state = () => page.evaluate(() => __survivalGame.exportState());
     const wait = id => page.waitForFunction(id => {
@@ -41,7 +106,7 @@ async function run(browser, origin, mobile) {
         const k = Math.min(box.width / 1440, box.height / 900);
         const x = box.x + box.width / 2 + (h.x + h.width / 2 - 720) * k;
         const y = box.y + box.height / 2 + (h.y + h.height / 2 - 450) * k;
-        assert.ok(x > 0 && x < box.width && y > 0 && y < box.height, `${id} off-screen ${x},${y}`);
+        assert.ok(x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height, `${id} off-screen ${x},${y}`);
         if (mobile) await page.touchscreen.tap(x, y);
         else await page.mouse.click(x, y, { clickCount: repeat ? 2 : 1 });
     };
@@ -58,8 +123,7 @@ async function run(browser, origin, mobile) {
         assert.equal(found.rewards.nextCards, undefined);
         await page.waitForTimeout(1350);
         await shot('arrival');
-        await page.waitForTimeout(1900);
-        await shot('field');
+        await checkMeadow(page, mobile, shot);
         await click('victory-pack');
         await page.waitForTimeout(450);
         await shot('opening');
