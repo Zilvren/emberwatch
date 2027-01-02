@@ -1,15 +1,18 @@
-import { Color, Graphics, Material, Node, Sprite, UITransform, Vec4 } from 'cc';
+import { Color, Graphics, Node, Sprite, UITransform } from 'cc';
+import landscape from '../../../config/presentation/battle-breeze.json';
+import { BattleBreeze } from '../effects/BattleBreeze';
 import { fade } from '../effects/VictoryMotion';
 import { rewardClips } from '../effects/RewardArt';
 import { phrases } from '../InterfaceText';
 import { alpha, button, lettering, part } from './RewardElements';
-import { image, meadowMaterial, rewardFrame, RewardSheets } from './RewardSprites';
+import { image, rewardFrame, RewardSheets } from './RewardSprites';
 
 const say = phrases('Victory');
 const ease = (a: number, b: number, t: number) => fade((t - a) / (b - a));
 const mix = (a: number, b: number, t: number) => a + t * (b - a);
 const placement = { x: 1152, y: 654, scale: .322 };
-const sky = [[140, 21], [306, 15], [457, 33], [737, 70], [1155, 36], [1630, 66]];
+// The battle artboard is also the coordinate system for the pack and its occlusion mask.
+const { width: sceneWidth, height: sceneHeight } = landscape;
 
 /** The hit area, clasp and animation are local to the bag, not to a particular landscape. */
 class TravelBag {
@@ -49,12 +52,9 @@ export class ScavengeScene {
     private readonly title: Node;
     private readonly rule: Node;
     private readonly harvest: Node;
-    private readonly wind: Material;
-    private readonly air = new Vec4();
+    private readonly wind = new BattleBreeze();
     private readonly patch: Node;
     private readonly bag: TravelBag;
-    private readonly flowers: Node;
-    private readonly stars: Node[];
     private readonly petals: Node[];
     private age = 0;
     private opening = -1;
@@ -64,23 +64,16 @@ export class ScavengeScene {
         else sheets.request('pack');
         const world = this.world = part(screen, 'FlowerSlope', 1, 1);
         world.setSiblingIndex(0);
-        const meadow = image(world, 'meadow', 1672, 941);
-        meadow.setPosition(836, -470.5);
-        this.wind = meadowMaterial();
-        meadow.getComponent(Sprite)!.customMaterial = this.wind;
-        this.stars = sky.map(([x, y]) => {
-            const star = image(world, 'glint', 48, 48);
-            star.setPosition(x, -y);
-            star.angle = 14;
-            return star;
-        });
+        const meadow = image(world, 'meadow', sceneWidth, sceneHeight);
+        meadow.setPosition(sceneWidth / 2, -sceneHeight / 2);
+        this.wind.bind(landscape.scavenge, meadow.getComponent(Sprite)!);
         this.patch = part(world, 'RestingPlace', 1, 1);
         this.patch.setPosition(placement.x, -placement.y);
         const bag = part(this.patch, 'TravelBag', 1, 1);
         bag.setScale(placement.scale, placement.scale, 1);
         this.bag = new TravelBag(bag, sheets);
-        this.flowers = image(this.patch, 'flowers', 480, 134);
-        this.petals = Array.from({ length: 21 }, () => image(world, 'petal', 40, 24));
+        image(world, 'flowers', 480, 134).setPosition(1156, -739);
+        this.petals = Array.from({ length: 10 }, () => image(world, 'petal', 40, 24));
         this.title = part(screen, 'Location', 1, 1);
         const place = lettering(this.title, 'Place', say('meadow'), 54, 340);
         const harvest = lettering(this.title, 'Harvest', say('harvest'), 23, 300);
@@ -104,9 +97,9 @@ export class ScavengeScene {
         const narrow = 1 - ease(.78, 1.64, aspect), wide = ease(1.93, 3.25, aspect);
         const enter = reduced ? 0 : 1 - ease(0, 2.52, this.age);
         const open = reduced ? 0 : ease(0, 1.04, this.opening);
-        const scale = Math.max(width / 1672, height / 941) *
+        const scale = Math.max(width / sceneWidth, height / sceneHeight) *
             (1.002 + (.17 - .11 * narrow) * enter + (.24 - .13 * narrow) * open);
-        const maxX = 1672 - width / scale, maxY = 941 - height / scale;
+        const maxX = sceneWidth - width / scale, maxY = sceneHeight - height / scale;
         const room = .06 * ease(.95, 1.52, aspect);
         const tx = placement.x - width / scale * (.69 - .155 * narrow - (.09 - .06 * narrow - room) * open);
         const ty = placement.y - height / scale * (.69 - wide * .08 - open * .09);
@@ -119,16 +112,10 @@ export class ScavengeScene {
         this.patch.setScale(prop, prop, 1);
     }
 
-    private breeze(t: number) {
-        this.air.x = t;
-        this.wind.setProperty('wind', this.air);
-        this.flowers.setPosition(4 + 1.4 * Math.sin(t * 1.7), -85 + .44 * Math.cos(t * 1.7));
-        this.stars.forEach((star, i) => {
-            const glow = (.5 + .5 * Math.sin(t * (1 + .09 * i) + i * 17)) ** 6;
-            star.setScale(.19 + .32 * glow, .23 + .34 * glow, 1);
-            alpha(star, .08 + .77 * glow);
-        });
+    private drift(t: number, reduced: boolean) {
         this.petals.forEach((petal, i) => {
+            petal.active = !reduced;
+            if (reduced) return;
             const d = ((i * 19 + 3) % 23) / 23;
             const phase = t * (1.3 + d) + i * 17;
             const x = (i * 461 + t * (43 + 91 * d * d)) % 1842 - 75 + Math.sin(phase) * 8;
@@ -147,7 +134,8 @@ export class ScavengeScene {
         const { width, height } = this.screen.getComponent(UITransform)!;
         this.camera(width, height, reduced);
         this.bag.sample(this.opening, this.age, reduced, overlay);
-        this.breeze(reduced ? 0 : this.age);
+        this.wind.update(dt, reduced);
+        this.drift(this.age, reduced);
         this.title.active = this.age < 3.14 && this.opening < .28 && !overlay;
         if (this.title.active) {
             const compact = width < height * 1.25;
@@ -164,10 +152,10 @@ export class ScavengeScene {
     }
 
     dispose() {
+        this.wind.clear();
         for (const node of [this.title, this.world]) {
             node.active = false;
             node.destroy();
         }
-        this.wind.destroy();
     }
 }

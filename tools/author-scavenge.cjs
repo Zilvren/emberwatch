@@ -28,9 +28,27 @@ function metadata(file, template, size) {
     fs.writeFileSync(target, JSON.stringify(data, null, 2) + '\n');
 }
 
+function bakeBlooms() {
+    const { scavenge } = require('../assets/config/presentation/battle-breeze.json');
+    const { pack } = require('./pack-meadow-blooms.cjs');
+    const { PNG } = require('./spine/bestiary-assets.cjs');
+    const { atlas, catalog } = pack(fs.readFileSync(path.join(source, rewardImages.meadow + '.png')));
+    const file = path.resolve(__dirname, '../assets/resources', scavenge.atlas + '.png');
+    fs.writeFileSync(file, PNG.sync.write(atlas));
+    metadata(file, path.resolve(dest, '../shoulder/surface.png'), [atlas.width, atlas.height]);
+    const table = path.resolve(__dirname, '../assets/config/catalogs/meadow-blooms.json');
+    const rows = catalog.clusters.map(c => '        ' + JSON.stringify(c)).join(',\n');
+    const json = JSON.stringify({ ...catalog, clusters: [] }, null, 4);
+    fs.writeFileSync(table, json.replace('[]', `[\n${rows}\n    ]`) + '\n');
+    metadata(table, path.resolve(__dirname, '../assets/config/catalogs/title-dust.json'));
+    console.log(scavenge.atlas, atlas.width, atlas.height, catalog.clusters.length, 'clusters');
+}
+
 async function run() {
     fs.mkdirSync(dest, { recursive: true });
     metadata(dest, path.resolve(dest, '../shoulder'));
+    if (process.argv.length === 2 || process.argv.includes('blooms') || process.argv.includes('meadow')) bakeBlooms();
+    if (process.argv.length === 3 && process.argv[2] === 'blooms') return;
     const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     try {
         const page = await browser.newPage();

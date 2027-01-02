@@ -95,8 +95,11 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, rewar
         else region('relic ' + id, texture, frame.trimX, frame.trimY, frame.width, frame.height);
     }
     effect(terrace.detailEffect);
-    effect('art/scavenge/meadow-wind');
     for (const name of Object.values(rewards.rewardImages)) sprite('art/scavenge/' + name);
+    const meadow = 'art/scavenge/' + rewards.rewardImages.meadow;
+    const plate = sprite(meadow);
+    if (plate && (plate.width !== 2560 || plate.height !== 1440 || plate.packable))
+        fail(meadow + ': expected a full 2560x1440 unatlased background');
     for (const { name, frames, columns } of Object.values(rewards.rewardClips)) {
         const frame = sprite('art/scavenge/' + name);
         if (frame && (frame.width % columns || frame.height % Math.ceil(frames / columns) ||
@@ -108,7 +111,9 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, rewar
     effect(lighting.magician.effect);
     effect(view('camp-presentation').breeze.effect);
     effect('art/title-window');
-    const { scenes, sheets: vegetation } = view('battle-breeze');
+    const { scenes, scavenge, sheets: vegetation } = view('battle-breeze');
+    if (scavenge.planes.length !== 1 || scavenge.planes[0] !== meadow)
+        fail('Scavenging breeze must use the reward background');
     for (const [name, cuts] of Object.entries(vegetation)) {
         const frame = sprite(name);
         for (const [x, y, w, h, ox, oy] of cuts) {
@@ -116,11 +121,21 @@ function checkDynamicAssets({ read, indexed, illustrations, magicianTiles, rewar
             if (!(ox >= 0 && ox < w && oy >= 0 && oy < h)) fail(name + ': invalid sprig pivot');
         }
     }
-    for (const name of EXPEDITION_PAINTINGS.filter(key => key !== 'depths')) {
-        const scene = scenes[name];
+    for (const name of [...EXPEDITION_PAINTINGS.filter(key => key !== 'depths'), 'scavenge']) {
+        const scene = name === 'scavenge' ? scavenge : scenes[name];
         if (!scene) { fail('Missing breeze scene for ' + name); continue; }
         const cuts = vegetation[scene.atlas];
-        if (!cuts || scene.branches.some(branch => !Number.isInteger(branch.tile) || !cuts[branch.tile]))
+        if (name === 'scavenge') {
+            const { width, height, top, clusters } = read('assets/config/catalogs/meadow-blooms.json');
+            const frame = sprite(scene.atlas);
+            if (cuts || !clusters.length || scene.branches.length || scene.beds.length || scene.grass || scene.bladeOpacity)
+                fail(name + ': expected only the original flower clusters');
+            region(name, frame, 0, 0, width, height - top);
+            for (const [u, v, w, h, x, y] of clusters) {
+                region(name, frame, u, v, w, h);
+                region(name, plate, x, y, w, h);
+            }
+        } else if (!cuts || scene.branches.some(branch => !Number.isInteger(branch.tile) || !cuts[branch.tile]))
             fail(name + ': missing sprig in ' + scene.atlas);
         effect(scene.effect);
         for (const layer of [...scene.planes, ...scene.still, ...scene.foreground, scene.atlas])

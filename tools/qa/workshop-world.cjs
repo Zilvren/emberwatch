@@ -686,7 +686,18 @@ async function main() {
         await page.waitForFunction(()=>document.querySelector('#victory-demo')?.dataset.mode==='single');
         assert.equal(await rows.count(),1);
         assert.equal(await rows.first().getAttribute('transform'),topRow);
+        const meadow=read('battle-breeze').scavenge;
+        const windSpeed=meadow.windSpeed===0.8 ? 1 : 0.8;
+        await page.fill('[data-bind="battle-breeze.scavenge.windSpeed"]',String(windSpeed));
         await click('[data-action="auth-motion"][data-key="scavenge"]');
+        await page.waitForFunction(()=>{
+            const canvas=document.querySelector('#victory-demo [data-blooms]');
+            if (!canvas) return false;
+            const patch=canvas.getContext('2d').getImageData(1145,1292,80,50).data;
+            if (!patch.some(channel=>channel>200)) return false;
+            if (!canvas.firstPatch) canvas.firstPatch=patch;
+            return patch.some((channel,i)=>Math.abs(channel-canvas.firstPatch[i])>18);
+        });
         await page.waitForFunction(()=>document.querySelector('#victory-demo[data-mode="scavenge"] [data-list]')?.style.opacity>0.9);
         assert.ok((await page.locator('#victory-demo [data-list]').textContent()).includes(read('texts').groups.Victory.scavenge));
         assert.equal(await page.locator('#victory-demo [data-clip="pack"]').count(),1);
@@ -995,6 +1006,7 @@ async function main() {
         assert.equal(read('motion').turnBanner.reach,bannerReach);
         assert.equal(read('motion').victory.veil,veil);
         assert.equal(read('motion').victory.listGap,listGap);
+        assert.equal(read('battle-breeze').scavenge.windSpeed,windSpeed);
         assert.equal(read('motion').defeat.stackOffset,stack);
         assert.equal(read('motion').healing.pulse,pulse);
         check(

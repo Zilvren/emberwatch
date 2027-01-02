@@ -28,6 +28,7 @@ import {
     btn,
     action,
     link,
+    num,
     select,
     tabs,
     note,
@@ -217,7 +218,12 @@ export function previewDesk(manual = false) {
 function motionParams() {
     const key = 'motion.' + ui.motionTab;
     const names = Object.keys(at(key));
-    return `<div class="fields">${names.map((k) => parameter(key + '.' + k)).join('')}</div>`;
+    const fields = `<div class="fields">${names.map((k) => parameter(key + '.' + k)).join('')}</div>`;
+    if (ui.motionTab !== 'victory') return fields;
+    const opts = { step: 0.01, plain: true };
+    return `${fields}<div class="section-head"><h3>漫山遍野</h3>${link('全部风动参数', 'config', 'battle-breeze.scavenge.windSpeed')}</div>
+        <div class="fields">${num('风速', 'battle-breeze.scavenge.windSpeed', 0, 3, opts)}
+        ${num('花簇摆幅', 'battle-breeze.scavenge.sway', 0, 3, opts)}</div>`;
 }
 function cardNotes() {
     const data = base();

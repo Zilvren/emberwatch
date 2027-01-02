@@ -173,6 +173,8 @@ test('invalid roster, art, mechanism and template edits fail before touching any
         ['shoulder-lighting', (v) => v.magician.scenes.surface.keyLight.pop()],
         ['shoulder-lighting', (v) => delete v.magician.scenes.surface],
         ['battle-breeze', (v) => (v.scenes.surface.gustPeriod = 0)],
+        ['battle-breeze', (v) => (v.scavenge.gustTravel = 0)],
+        ['battle-breeze', (v) => (v.scavenge.atlas = v.scenes['风过花坡'].atlas)],
         ['terrace', (v) => (v.forest.atlas = v.atlas)],
         ['terrace', (v) => (v.forest.near = 1)],
         ['terrace', (v) => (v.interface.transparency = 101)],

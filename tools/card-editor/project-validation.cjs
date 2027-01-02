@@ -429,27 +429,46 @@ function validatePresentation(t, assets, check) {
                 ' · ' + label + ' 须在 ' + min + ' 至 ' + max + ' 之间');
         }
     }
+    const windScenes = { ...breeze.scenes, scavenge: breeze.scavenge };
     for (const name of [
         map.detailEffect,
         light.effect,
         magician.effect,
         camp.breeze.effect,
         'art/title-window',
-        ...Object.values(breeze.scenes).map((s) => s.effect),
+        ...Object.values(windScenes).map((s) => s.effect),
     ])
         check(resourceFile(name, ['effect']), '未找到原生特效 ' + name);
     for (const [name, frames] of Object.entries(breeze.sheets))
         for (const frame of frames) rect(name, frame, 'battle-breeze.sheets');
-    for (const [name, scene] of Object.entries(breeze.scenes)) {
+    for (const [name, scene] of Object.entries(windScenes)) {
         for (const layer of [...scene.planes, ...scene.still, ...scene.foreground]) png(layer);
+        const prefix = name === 'scavenge' ? 'battle-breeze.scavenge' : 'battle-breeze.scenes.' + name;
+        if (name === 'scavenge') {
+            const { width, height, top, clusters } = t['meadow-blooms'];
+            check(!scene.branches.length && !scene.beds.length && !scene.grass && !scene.bladeOpacity &&
+                !Object.hasOwn(breeze.sheets, scene.atlas) && clusters.length > 0,
+                prefix + ' · 搜刮场景仅使用原画花簇');
+            rect(scene.atlas, [0, 0, width, height - top], 'meadow-blooms');
+            for (const [u, v, w, h, x, y] of clusters) {
+                rect(scene.atlas, [u, v, w, h], 'meadow-blooms');
+                rect(scene.planes[0], [x, y, w, h], 'meadow-blooms');
+            }
+        } else {
+            check(Object.hasOwn(breeze.sheets, scene.atlas) &&
+                scene.branches.every((b) => Number.isInteger(b.tile) && breeze.sheets[scene.atlas][b.tile]),
+                prefix + ' · 枝叶图集不符');
+        }
         check(
-            Object.hasOwn(breeze.sheets, scene.atlas) &&
+            scene.windSpeed >= 0 &&
+                scene.sway >= 0 &&
+                scene.gustTravel > 0 &&
                 scene.gustPeriod > 0 &&
                 scene.gustDuration > 0 &&
                 Number.isInteger(scene.motes) &&
                 scene.motes >= 0 &&
                 scene.motes <= 1000,
-            'battle-breeze.scenes.' + name + ' · 图集、周期或数量不符'
+            prefix + ' · 图集、风速、摆幅、周期或数量不符'
         );
     }
     const camera = t['shoulder-composition'];

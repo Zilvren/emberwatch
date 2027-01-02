@@ -33,7 +33,8 @@ export class RewardFocus {
     ) {}
 
     private attach(node: Node): void {
-        if (!this.masks.has(node)) this.masks.set(node, node.layer);
+        if (!this.masks.has(node))
+            this.masks.set(node, node.layer === layers[0] ? this.screen.layer : node.layer);
         node.layer = layers[0];
         for (const sub of node.children) this.attach(sub);
     }
@@ -138,8 +139,9 @@ export class RewardFocus {
             if (!this.root) this.setup();
             const { width, height } = this.screen.getComponent(UITransform)!;
             if (width !== this.width || height !== this.height) this.resize(width, height);
-            // Async scenery can replace the static fallback after restoring a reward save.
-            if (!this.masks.has(this.stage) || this.stage.children.some((n) => !this.masks.has(n)))
+            // A restored landscape loads under the stage in battle, under the meadow in a search.
+            if (!this.masks.has(this.stage) || this.stage.children.some((n) =>
+                !this.masks.has(n) || n.children.some((child) => !this.masks.has(child))))
                 this.attach(this.stage);
             if (!this.root!.active) this.root!.active = true;
             for (const p of this.passes) if (!p.camera.enabled) p.camera.enabled = true;

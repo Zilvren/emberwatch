@@ -91,6 +91,7 @@ const labels = {
     plate: '营地底图与交互区',
     instruments: '营地物件',
     breeze: '微风与环境动效',
+    scavenge: '漫山遍野 · 搜刮风动',
     faces: '花色顺序',
     resource: '资源路径',
     four_suit_die: '四面骰',
@@ -226,6 +227,7 @@ const keyName = (id, parent) => labels[id] || parent?.[id]?.name || parent?.[id]
 const editable = (path) =>
     path !== 'shoulder-lighting.magician.effect' &&
     path !== 'battle-hud.navigation.stoneRail' &&
+    !/^battle-breeze\.scavenge\.(planes|effect|atlas|grass|bladeOpacity)(\.|$)/.test(path) &&
     !/^battle-hud\.magician\.(resource|density|cellSize|columns|badges|fullGlowResource|fullGlowCell|picker)(\.|$)/.test(path) &&
     !work.locked.includes(path.split('.')[0]) &&
     !/(^|\.)(version|id|code)$/.test(path) &&

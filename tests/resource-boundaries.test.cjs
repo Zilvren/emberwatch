@@ -81,7 +81,8 @@ test('dynamic audit catches a missing startup dependency even when its meta is a
         read('assets/config/presentation/terrace.json').forest.atlas + '.png',
         'art/shoulder/surface-light.effect', 'art/shoulder/portrait-light.effect',
         'art/onion-map/terrace-detail.effect',
-        'art/scavenge/meadow-wind.effect', 'art/scavenge/' + rewards.rewardClips.pack.name + '.png',
+        'art/scavenge/' + rewards.rewardImages.meadow + '.png', 'art/scavenge/' + rewards.rewardClips.pack.name + '.png',
+        read('assets/config/presentation/battle-breeze.json').scavenge.atlas + '.png',
         'audio/campfire.wav', 'audio/labyrinth-battle.ogg', 'data/cards.json', 'data/enemies.json',
         ...[actors.player, ...Object.values(actors.tiles).map(t => t[0])].map(n => actors.directory + '/' + n + '.png'),
     ].map(name => 'assets/resources/' + name));

@@ -27,6 +27,34 @@
             [1202, 368, 393, 518, 91, 482]
         ]
     },
+    "scavenge": {
+        "effect": "art/battle-breeze/terrace-breeze",
+        "planes": ["art/scavenge/漫山遍野"],
+        "still": [],
+        "foreground": [],
+        "atlas": "art/scavenge/漫山遍野-花簇",
+        "terrain": {
+            "shore": false, "water": 0, "clouds": 0.13,
+            "sky": [834, 65, 956, 161], "valley": [706, 306, 556, 58]
+        },
+        "windSpeed": 0.93,
+        "mistSpeed": 0.68,
+        "gustPeriod": 8.32,
+        "gustDuration": 5.72,
+        "gustTravel": 3.12,
+        "motes": 6,
+        "grass": 0,
+        "bladeOpacity": 0,
+        "light": 0,
+        "mist": 0.14,
+        "glint": 0.38,
+        "sway": 1,
+        "gust": 0.33,
+        "branches": [],
+        "stars": [[140,21],[306,15],[457,33],[737,70],[1155,36],[1630,66]],
+        "beds": [],
+        "fall": []
+    },
     "scenes": {
         "surface": {
             "effect": "art/battle-breeze/pine-wind",
