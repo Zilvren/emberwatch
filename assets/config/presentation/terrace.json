@@ -25,26 +25,31 @@
         "gate", "hidden", "start", "hp",
         "supplies", "deck", "bag", "settings",
         "overview", "locate", "legend",
-        "contact", "ember", "ice", "moon"
+        "contact", "ember", "ice", "moon", "gateHigh"
     ],
     "landmarks": {
         "size": {
             "hero": 56, "monster": 48, "elite": 50, "boss": 60, "chest": 38, "relicChest": 49,
-            "campfire": 39, "unknown": 36, "rift": 53, "gate": 29, "start": 42, "hidden": 13
+            "campfire": 39, "unknown": 36, "rift": 53, "gate": 36, "start": 42, "hidden": 13
         },
         "coverage": 0.75,
         "offsetHero": { "size": 40, "x": -0.55, "y": -0.35 },
-        "radius": { "normal": 28, "elite": 32, "boss": 45, "rift": 35, "gate": 26 },
         "coolTint": "#ffffff",
-        "clearedAlpha": 145,
-        "risk": { "background": "#101d28", "high": "#ffb09d", "low": "#a3e0d1" }
+        "clearedAlpha": 145
     },
     "interface": {
         "transparency": 40,
         "mistAlpha": 178,
         "hiddenAlpha": 216,
         "reachableScale": 1.1,
-        "compactScale": 1.19
+        "compactScale": 1.19,
+        "reachLight": 165,
+        "hoverScale": 1.12,
+        "flagWind": 1,
+        "travelSeconds": 0.46,
+        "unlockSeconds": 0.42,
+        "revealSeconds": 0.76,
+        "paperBrightness": 89
     },
     "overview": 0.6666666666666666,
     "radii": [0.426, 0.372],

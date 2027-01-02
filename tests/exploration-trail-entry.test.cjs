@@ -41,7 +41,7 @@ test('a normal departure generates the 70-node extraction map with inner passage
     const game = SurvivalGame.fromState(fresh);
     assert.deepEqual(game.exportState(), fresh);
 
-    const view = buildParchmentMapView(game, '', 1440, 900, false);
+    const view = buildParchmentMapView(game, 1440, 900, false);
     assert.ok(view);
     assert.equal(view.nodes.length, fresh.extractionMap.map.nodes.length);
     const expectedFogCount = fresh.extractionMap.map.bossDegree === 3 ? 9 : 8;

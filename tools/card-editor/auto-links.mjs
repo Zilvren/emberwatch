@@ -170,7 +170,10 @@ const formerMonsterRules = {
 };
 
 // Match only the former defaults. Names, rules and upgrade overrides are edited independently.
+const previousBeat = "打出当令牌时，若它和本回合\n上一张当令牌花色不同，\n生命最低的敌人受到{damage}点伤害。\n满轮时所有敌人受到{boost}点伤害。";
 const formerSuitCopy = [
+    ["13", null, previousBeat],
+    ["50", null, "每主动打出1张当令牌，\n生命最低的敌人受到{damage}点伤害。\n若打出的是技能牌，抽{draw}张牌。"],
     ["B3", null, "造成{damage}点伤害。\n当令时，改为造成{boost}点伤害。"],
     ["03", null, "造成{damage}点伤害。\n可兑现全部筹码。\n每兑现1枚，伤害增加{boost}点。"],
     ["03", null, "造成{damage}点伤害。\n兑现全部筹码。\n每兑现1枚，伤害增加{boost}点。"],
@@ -196,6 +199,9 @@ const formerSuitCopy = [
     ["57", null, "造成{damage}点伤害。\n骰子随机前进一步。\n若打出这张牌时当令，\n给予所有敌人{weak}层虚弱。"],
     ["58", null, "选择1种花色，\n将{dye}张手牌染成该花色。\n当令时，抽{draw}张牌。\n消耗"],
     ["58", null, "选择1种花色，\n将{dye}张手牌都染成该花色。\n当令时，抽{draw}张牌。\n消耗"],
+    ["58", null, "选择1种花色，\n将{dye}张手牌染成该花色。\n当令：抽{draw}张牌。\n消耗"],
+    ["58", null, "选择1种花色，\n将{dye}张手牌都染成该花色。\n当令：抽{draw}张牌。\n消耗"],
+    ["66", null, "每回合发完牌后，随机将\n{dye}张与骰面花色不同的手牌\n染成骰面花色。无花色的牌\n也能被选中。"],
     ["64", null, "抽{draw}张牌。\n本回合你主动打出的下一张\n当令攻击牌额外生效1次。\n当令时，额外回复{energy}点体力。"],
     ["04", "同频刺击", "造成{damage}点伤害。\n其余手牌中，每有1张牌\n与骰面同花色，伤害增加{boost}点。"],
     ["12", "纯色齐射", "对所有敌人造成{damage}点伤害。\n本回合每主动打出过1张\n已染色的当令牌，\n伤害增加{boost}点。"],
@@ -203,10 +209,12 @@ const formerSuitCopy = [
     ["26", "纯色壁垒", "获得{block}点格挡。\n剩余手牌中每有1张与骰面\n同花色的牌，下回合开始时\n获得{next}点格挡。"],
     ["31", "同色固守", "每当你主动打出1张\n已染色的当令牌，\n获得{block}点格挡。"],
     ["45", "顺水推舟", "抽{draw}张牌。\n若抽牌后至少有3张手牌\n和骰面同花色，回复{energy}点体力。"],
+    ["45", null, "抽{draw}张牌。\n抽完后，若至少有3张手牌\n与骰面同色，回复{energy}点体力。"],
     ["50", "顺风惯性", "每当你主动打出1张\n已染色的当令牌时，对生命值\n最低的敌人造成{damage}点伤害。\n若打出的是技能牌，抽{draw}张牌。"],
     ["54", null, "本回合，每打出1张当令牌，\n骰子随机前进1次。\n消耗"],
     ["12", "染色齐射", "对所有敌人造成{damage}点伤害。\n本回合你主动打出的牌中，\n每有1张已染色且当令，\n伤害增加{boost}点。"],
     ["16", "染色绝杀", "造成{damage}点伤害{hits}次。\n本场战斗你主动打出的牌中，\n每有1张已染色且当令，\n额外攻击1次。"],
+    ["16", null, "造成{damage}点伤害{hits}次。\n本场战斗已主动打出的\n每张当令牌让你额外攻击1次。"],
     ["21", null, "获得{block}点格挡。\n若这张牌已染色，\n额外获得{boost}点格挡。"],
     ["31", "染色固守", "每主动打出1张\n已染色且当令的牌，\n获得{block}点格挡。"],
     ["50", "染色追击", "每主动打出1张\n已染色且当令的牌，\n生命最低的敌人受到{damage}点伤害。\n若打出的是技能牌，抽{draw}张牌。"],
@@ -223,14 +231,13 @@ function upgradeSuitCopy(prints, current) {
     }
 }
 
-// Old exports predate the block on 40/46 and the chip income on 48. Do not
+// Old exports predate the block on 40/46. Do not
 // treat an edited cost on a current print as evidence of an old draft.
 function upgradeBuildCards(prints, current) {
     let previousBuild = false;
     for (const [code, added, removed] of [
         ['40', 'block', ['dye']],
         ['46', 'block', ['draw', 'boost']],
-        ['48', 'chips', []],
     ]) {
         const row = prints.find(c => c?.code === code);
         const active = current?.find(c => c?.code === code);
@@ -314,10 +321,80 @@ export function upgradeChipCards(input, current) {
     }
 }
 
+// The former 45 refunded energy. Its retired field identifies a pre-discount table.
+function upgradeMatchingHand(cards, active) {
+    const draw = cards.find(c => c?.code === '45');
+    const source = active.find(c => c.code === '45');
+    if (!draw || source?.matchThreshold === undefined) return;
+    if (Object.hasOwn(draw, 'energy') && !Object.hasOwn(draw, 'matchThreshold')) {
+        draw.matchThreshold = structuredClone(source.matchThreshold);
+        draw.matchDiscount ??= structuredClone(draw.energy === 1 ? source.matchDiscount : draw.energy);
+        delete draw.energy;
+        const guard = cards.find(c => c?.code === '26');
+        const printed = active.find(c => c.code === '26');
+        if (guard && printed) {
+            if (guard.cost === 2) guard.cost = structuredClone(printed.cost);
+            if (Array.isArray(guard.block) && guard.block.length === 2 && guard.block[0] === 10 && guard.block[1] === 14)
+                guard.block = structuredClone(printed.block);
+        }
+    }
+    upgradeSuitCopy(cards.filter(c => c?.code === '26' || c?.code === '45'), active);
+}
+
+// Recover pre-change exports without overwriting custom draw counts or unrelated text.
+function upgradeFlywheel(cards, active) {
+    const row = cards.find(c => c?.code === '48');
+    const current = active.find(c => c.code === '48');
+    if (!row || !current || Object.hasOwn(current, 'chips')) return;
+    if (Object.hasOwn(row, 'chips')) {
+        delete row.chips;
+        if (row.cost === 1) row.cost = structuredClone(current.cost);
+        if (Array.isArray(row.draw) && row.draw.length === 2 && row.draw[0] === 1 && row.draw[1] === 2)
+            row.draw = structuredClone(current.draw);
+    }
+    for (const key of ['text', 'upText']) {
+        if (row[key]?.includes('{chips}') || row[key] === '满轮时抽{draw}张牌。')
+            row[key] = current[key] ?? current.text;
+    }
+}
+
+// Shared by local draft recovery and imports. Only the old layout identifies stock stats.
+export function upgradeSuitDraft(input, current) {
+    upgradeChipCards(input, current);
+    const cards = input?.['four-suit-cards'], active = current['four-suit-cards'];
+    if (!Array.isArray(cards) || !Array.isArray(active)) return;
+    upgradeMatchingHand(cards, active);
+    upgradeFlywheel(cards, active);
+    const beat = cards.find(c => c?.code === '13');
+    const currentBeat = active.find(c => c.code === '13');
+    if (beat?.text === previousBeat && currentBeat) {
+        if (beat.cost === 2) beat.cost = structuredClone(currentBeat.cost);
+        for (const [key, base, plus] of [['damage', 3, 5], ['boost', 5, 8]]) {
+            const pair = beat[key];
+            if (Array.isArray(pair) && pair.length === 2 && pair[0] === base && pair[1] === plus)
+                beat[key] = structuredClone(currentBeat[key]);
+        }
+    }
+    upgradeSuitCopy(cards.filter(c => ['13', '50', '58', '66'].includes(c?.code)), active);
+    const finisher = cards.find(c => c?.code === '16');
+    const source = active.find(c => c.code === '16');
+    if (!finisher || source?.onSuitPlaysPerHit === undefined) return;
+    if (!Object.hasOwn(finisher, 'onSuitPlaysPerHit')) {
+        finisher.onSuitPlaysPerHit = structuredClone(source.onSuitPlaysPerHit);
+        if (finisher.hits === 2) finisher.hits = structuredClone(source.hits);
+        const wheel = cards.find(c => c?.code === '17');
+        const printed = active.find(c => c.code === '17');
+        if (printed && Array.isArray(wheel?.damage) && wheel.damage.length === 2 &&
+            wheel.damage[0] === 6 && wheel.damage[1] === 8)
+            wheel.damage = structuredClone(printed.damage);
+    }
+    upgradeSuitCopy([finisher], active);
+}
+
 // Older full exports keep their authored prose. Migrate only the phrases that now
 // receive positional values from the engine and fill the previously absent groups.
 export function upgradeWording(input, current) {
-    upgradeChipCards(input, current);
+    upgradeSuitDraft(input, current);
     const role = input['camp-presentation']?.magician;
     const die = input['starting-relics']?.fourSuit?.four_suit_die;
     if (role?.relicSummary === "每回合掷骰定花色。\n同花色的牌可触发当令效果。")

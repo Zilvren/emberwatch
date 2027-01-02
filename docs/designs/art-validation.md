@@ -1,5 +1,23 @@
 # The end 美术验收手册
 
+<a id="terrace-direct-unlock"></a>
+## 2027-01-02 · 原地开锁
+
+The end · 已确认并接入，取代此前的门锁确认页。种子 17 的 Web Desktop 测试进度中，鼠标悬停、手柄聚焦和拖动均不改变开锁次数。单击、横屏轻触或按一次手柄确认后，开锁次数从零变为一，玩家停在 b0-n6，刷新后保持已揭示区域且不重播。触屏和手柄使用浏览器模拟。入口见 `ExtractionMapViewModel.ts`、`GamepadNavigation.ts`。
+
+[单次开锁录像](../../output/verification/direct-unlock/direct.mp4) · [悬停说明](../../output/verification/direct-unlock/hover.png) · [横屏](../../output/verification/direct-unlock/touch.png) · [手柄焦点](../../output/verification/direct-unlock/pad-focus.png)
+
+<a id="terrace-journey"></a>
+## 2027-01-02 · 星辉高台行路与随身图鉴
+
+The end · 用户选择 BC 行路引导和折角图鉴，已接入。图例纸面调到 89%，图标尺寸在桌面和横屏分别为 26 和 38 设计单位，地图地标不随图例缩小。[实机地图](../../output/verification/terrace-journey/journey/live-desktop-map.png) · [折角图鉴](../../output/verification/terrace-journey/journey/live-desktop-legend.png) · [横屏模拟](../../output/verification/terrace-journey/journey/live-phone-legend.png) · [窄窗口](../../output/verification/terrace-journey/journey/live-narrow-legend.png) · [纸面亮度](../../output/verification/terrace-journey/journey/paper-proof.png) · [剑脊轴线](../../output/verification/terrace-journey/journey/blade-compare.png) · [行路对照](../../output/verification/terrace-journey/journey/directions.png)
+
+采用 Web Desktop 的临时进度和原生地图控件。种子 2 的分岔口复测悬停、切换、移开、重复点击、青旗与小叠牌回领、离开后失效。种子 17 检查开锁取消、确认、原地揭示及重读存档。100% 与全图拖动均未触发进入，松开后仍可点击。动效录像用原生渲染时钟逐帧采集。[悬停](../../output/verification/terrace-journey/journey/hover.mp4) · [旗布](../../output/verification/terrace-journey/journey/flag.mp4) · [行进](../../output/verification/terrace-journey/journey/move.mp4) · [待领战利品](../../output/verification/terrace-journey/journey/parked-tip.png) · [开锁与散雾](../../output/verification/terrace-journey/journey/unseal.mp4)
+
+桌面 1440 × 900、横屏 844 × 390 和窄窗口 896 × 1202 均核对 18 条图例、全图、定位、背包、牌组和设置，横屏用浏览器触控模拟。工坊检查上述地图参数的检索、编辑、保存与回读。见[操作检查](../../output/verification/terrace-journey/journey/qa.json)及[资源记录](../../output/verification/terrace-journey/journey/asset-manifest.json)。
+
+本轮 38 项地图、奖励、工坊和资源回归通过。另在 `tests/extraction-onion-map.test.cjs` 复现 4 项宝箱数量预期不符，`34bf2d9` 的独立基线结果相同。普通浏览器下，减少动态效果的截图偶有少量像素相差一级，旧导出也观察到同量级差异。使用固定渲染参数，等待实际天气时钟及旗帜切换后，	ools/qa/terrace-motion.cjs 的逐像素比对、树冠动效、视口切换与战斗只读地图均通过。
+
 <a id="terrace-index"></a>
 ## 2027-01-02 · 地图顶栏与索引页
 
@@ -568,7 +586,23 @@ Web Desktop 构建后运行 `node docs/designs/ui/card-wave3a-live/capture.cjs`�
 
 **技术验证。** Web Desktop 构建、类型和资源检查、三项分辨率逻辑测试通过。浏览器确认 1920 × 1080 显示对应实际 GPU 帧缓冲 3840 × 2160，1920 × 1200 对应 3840 × 2400。核对 1440 档切换回来和 1280 档保持原尺寸，手牌悬停命中目标、设置切换和返回战斗均正常，对局状态一致。两倍宽高意味着四倍渲染像素，用户选择优先画质。手机默认渲染策略保留；未做长期性能基准、整局或手机真机回归。
 
-## 30. 统一桌面超采样 · 2026-12-23
+## 2027-01-02 · 移除自动分辨率档位
+
+**The end · 用户确认只保留固定档，已接入。** 覆盖下方记录中的自动档规则。实现见 [设置面板](ui/panel-component.md)、[分辨率读取](../../assets/game/presentation/platform/DisplayResolution.ts)和 [WebViewport](../../assets/game/presentation/platform/WebViewport.ts)。首次启动与旧自动档的默认值由本次实现选为 1920 × 1080。
+
+**技术核对。** [Web Desktop 的 32 项设置检查](../../output/playwright/fixed-resolution-20270102/resolution-settings/report.json)逐次确认只有十个固定选项，勾选项、渲染窗口、画布和 GPU 绘图缓冲一致。核对首次打开、全部档位、固定偏好重载、旧自动值及异常值迁移、键盘切换、横竖屏、高像素比、营地、地图和战斗。另在 [Pink 预览](../../output/playwright/fixed-resolution-20270102/pink.json)的战斗中切至 1440 × 900，调整窗口后该档位与像素尺寸保持不变。46 项相关测试和类型、架构、资源、内容与工坊配置检查通过。未进行 Windows 独立包或手机真机验收。
+
+**视觉核对。** [营地设置](../../output/playwright/fixed-resolution-20270102/resolution-settings/default.png)的两列各五档，标题、底部分隔线和操作按钮随面板缩短重新对齐，无空白选项。玩家最终观感待确认。
+
+## 2027-01-02 · 按游戏设置渲染（历史记录）
+
+**The end · 用户确认规则，技术验证通过。** 本条取代第 29、30 节的桌面双倍超采样策略。固定档使用档位本身的像素尺寸，自动档使用引擎报告的实际窗口像素，只有设备纹理尺寸不足时才等比缩小。详见 [DisplayResolution.ts](../../assets/game/presentation/platform/DisplayResolution.ts) 与 [WebViewport.ts](../../assets/game/presentation/platform/WebViewport.ts)。UI 设计坐标、等比居中、指针映射和偏好存储均保留。
+
+**验证。** Web Desktop 的 [30 项设置检查](../../output/playwright/resolution-match-20270102/resolution-settings/report.json)覆盖全部十档、自动跟随、调整窗口、存储恢复、键盘选择、营地、地图和战斗。设置文字、画布、WebGL 绘图缓冲和引擎渲染窗口的尺寸一致。设备像素比为 2 时，1150 × 688 的窗口在自动档绘制 2300 × 1376，固定 1920 × 1080 时仍绘制 1920 × 1080。[Pink 预览](../../output/playwright/resolution-match-20270102/pink.json)在独立战斗中核对自动档及 720p、1080p、1440p、2160p，切换前后游戏状态一致。WebGL 2 实测保留 4 倍多重采样和双倍精度卡面文字。32 项相关单测、类型、架构、资源及工坊配置检查通过。未做手机真机和 Windows 独立包验证。
+
+**视觉观察。** [小窗口下的 1080p 设置](../../output/playwright/resolution-match-20270102/resolution-settings/small-1080p.png)选中项与实际渲染尺寸相符，画面等比居中，留边和按钮显示正常。最终画质及手感待玩家体验。
+
+## 30. 统一桌面超采样（历史方案） · 2026-12-23
 
 **The end · 用户确认，已接入。** 将上述 1920 特例收口到全部桌面显示选项，统一尽量采用两倍宽高超采样，并按显示比例限制内部渲染尺寸为不超过 3840 × 2400。自动模式同样适用，移动端维持原策略。实现与上限集中在 [DisplayResolution](../../assets/game/presentation/platform/DisplayResolution.ts)。
 
@@ -1070,6 +1104,8 @@ Web Desktop 构建、类型、架构、资源和工坊检查通过。全量测�
 **《The end》 · [选稿记录](art-bible.md#lost-chips-20270101) · Web Desktop 已接入。** [三版对照](../../output/designs/ui/lost-chip-guard-20270101/loss-designs.png)保留独立试配。正式图集逐像素对比仅第 88 号格发生变化。[桌面 1440 × 900](../../output/playwright/lost-chip-status/desktop-details.png)中可用 3 枚、已押 8 枚、亏损 19 枚分列显示。[横屏触摸模拟 844 × 390](../../output/playwright/lost-chip-status/touch-details.png)中可用余额归零，亏损仍可查看。悬停和按住均能显示详情，点击不押注。未在实体手机上验收。
 
 **结算核对 · 2027-01-01 · 止损保险改为新增亏损触发后已复测。** `tools/qa/lost-chip-status.cjs` 使用独立的测试对局。提前开奖提供 6 点格挡。押输 19 枚时升级保险立即给 8 点，合计 14 点，保险进度为 3／4。随后普通守本消耗 16 枚，获得 13 点格挡，合计 27 点。剩余亏损 3 枚，保险进度、可用余额和赌单均不变。[出牌后](../../output/playwright/lost-chip-status/desktop-spent.png) · [节点和读数](../../output/playwright/lost-chip-status/report.json) · [保险工坊牌面](../../output/designs/ui/loss-insurance-20270101/card-prints.png)
+
+**《The end》 · 2027-01-02 · 已验证初始牌组的亏损显示。** `tools/qa/lost-chip-status.cjs` 保留默认牌组，在独立测试局中押输 1 枚，可用筹码为 0。主角血条下单独显示红色散筹和数字 1。[桌面悬停](../../output/playwright/lost-chip-status/starter-desktop-details.png)和[横屏模拟按住](../../output/playwright/lost-chip-status/starter-touch-details.png)都只显示枚数和基础说明，查看前后对局状态一致。带相关牌时仍可查看收益和保险进度，守本将 19 枚扣至 3 枚后图标保留。`tests/magician-readout.test.cjs` 验证亏损用尽时图标隐藏。未在实体手机上测试。
 
 <a id="gambler-wardrobe"></a>
 ## 81. 青年赌徒 · 穿着与随身特征 · 2026-12-27

@@ -14,6 +14,19 @@ const { FourSuitSaves } = source('infrastructure/FourSuitSaves');
 const { tiles } = source('presentation/ui/MagicianReadoutModel');
 const out = path.join(root, 'output/playwright/lost-chip-status');
 
+function starterFixture() {
+    const game = new GameSession(17).game;
+    assert.ok(game.start().ok);
+    assert.ok(game.startPreviewEncounter('s05').ok);
+    game.battle.suit.pot = 1;
+    assert.ok(game.wager().ok);
+    assert.ok(game.resolveCombatChoice('colors:♥').ok);
+    game.battle.suit.rng.roll = 1;
+    assert.ok(game.endTurn().ok);
+    assert.equal(game.battle.suit.pendingLoss, 1);
+    return saveRows(game);
+}
+
 function fixture(withTicket) {
     const game = new GameSession(17).game;
     assert.ok(game.start().ok);
@@ -39,6 +52,10 @@ function fixture(withTicket) {
         assert.ok(game.resolveCombatChoice('colors:♠♦').ok);
         b.suit.pot = 3;
     }
+    return saveRows(game);
+}
+
+function saveRows(game) {
     const db = new Map();
     const saves = new FourSuitSaves({ getItem: k => db.get(k) ?? null, setItem: (k, v) => db.set(k, v) });
     saves.save(game.exportState());
@@ -46,8 +63,8 @@ function fixture(withTicket) {
     return [...db];
 }
 
-async function inspect(browser, origin, phone) {
-    const name = phone ? 'touch' : 'desktop';
+async function inspect(browser, origin, phone, starter = false) {
+    const name = (starter ? 'starter-' : '') + (phone ? 'touch' : 'desktop');
     const page = await browser.newPage({
         viewport: phone ? { width: 844, height: 390 } : { width: 1440, height: 900 },
         deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone,
@@ -77,16 +94,17 @@ async function inspect(browser, origin, phone) {
         };
     });
     try {
-        await page.addInitScript(rows => { for (const [k, v] of rows) localStorage.setItem(k, v); }, fixture(!phone));
+        const rows = starter ? starterFixture() : fixture(!phone);
+        await page.addInitScript(rows => { for (const [k, v] of rows) localStorage.setItem(k, v); }, rows);
         await page.goto(origin + '/?qa=1&save=on');
         await idle();
         await page.waitForTimeout(500);
         const initial = await read();
-        assert.equal(initial.block, 14);
+        if (!starter) assert.equal(initial.block, 14);
         const badge = initial.badges.find(b => b.icon === 'loss');
         assert.equal(badge?.art, 'magician-mark-' + tiles.loss);
-        assert.equal(badge.amount, 19);
-        assert.deepEqual(initial.badges.map(b => b.icon), phone ? ['loss'] : ['chips','stake','loss']);
+        assert.equal(badge.amount, starter ? 1 : 19);
+        assert.deepEqual(initial.badges.map(b => b.icon), starter || phone ? ['loss'] : ['chips','stake','loss']);
         await shot('strip');
         const old = await state();
         const box = await page.locator('#GameCanvas').boundingBox();
@@ -98,10 +116,14 @@ async function inspect(browser, origin, phone) {
         else await page.mouse.move(x, y);
         await page.waitForTimeout(240);
         const details = await read();
-        assert.match(details.hint?.[0] ?? '', /亏损筹码.*19/);
-        assert.match(details.hint[1], /守本.*格挡\+8/);
-        assert.match(details.hint[1], /败局反扑.*伤害\+9/);
-        assert.match(details.hint[1], /止损保险\+.*3\/4/);
+        assert.match(details.hint?.[0] ?? '', starter ? /亏损筹码.*1 枚/ : /亏损筹码.*19 枚/);
+        if (starter) {
+            assert.equal(details.hint[1], '跨回合保留，不能押注。');
+        } else {
+            assert.match(details.hint[1], /守本.*格挡\+8/);
+            assert.match(details.hint[1], /败局反扑.*伤害\+9/);
+            assert.match(details.hint[1], /止损保险\+.*3\/4/);
+        }
         await shot('details');
         if (phone) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         else {
@@ -111,6 +133,10 @@ async function inspect(browser, origin, phone) {
         await page.waitForTimeout(230);
         assert.equal((await read()).hint, null);
         assert.equal(await state(), old, 'inspecting loss must not wager or follow a ticket');
+        if (starter) {
+            assert.deepEqual(errors, []);
+            return { name, initial, details };
+        }
         await page.evaluate(() => {
             const d = cc.director.getScene().getComponentInChildren('GameDirector');
             d.playCard(d.game.battle.hand.find(c => c.kind === 'suit_20').id);
@@ -141,10 +167,12 @@ async function run() {
     const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
     try {
         const results = [];
-        for (const phone of [false, true])
+        for (const phone of [false, true]) {
             results.push(await inspect(browser, 'http://127.0.0.1:' + server.address().port, phone));
+            results.push(await inspect(browser, 'http://127.0.0.1:' + server.address().port, phone, true));
+        }
         fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(results, null, 2));
-        console.log('Loss badge, mouse, touch, wager isolation and 19→3 spend verified.');
+        console.log('Starter loss badge, mouse, touch, wager isolation and 19→3 spend verified.');
     } finally {
         await browser.close();
         server.close();

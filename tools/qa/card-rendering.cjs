@@ -165,11 +165,15 @@ async function measure(page, url) {
         const gl = cc.game.canvas.getContext('webgl2') || cc.game.canvas.getContext('webgl');
         const actions = { 36: '65', 77: '32', 112: '25', 147: '47', 212: '45', 288: '45' };
         const rows = [];
-        let paints = 0;
+        // A 20-tick dwell also opens the keyword tooltip. Attribute just its own
+        // canvases separately, even if the engine recycles one between labels.
+        const tooltipLabels = d.cardTooltip.layer.getComponentsInChildren(cc.Label);
+        let paints = 0, tooltipPaints = 0;
         const canvas = CanvasRenderingContext2D.prototype;
         const original = canvas.fillText;
         canvas.fillText = function (...args) {
             paints++;
+            if (tooltipLabels.some(label => label.assemblerData?.context === this)) tooltipPaints++;
             return original.apply(this, args);
         };
         const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -182,7 +186,7 @@ async function measure(page, url) {
             // Warm the five-card fan, then move the cursor along actual title positions.
             for (let i = -120; i <= 380; i++) {
                 const timestamp = await frame();
-                const start = performance.now(), paintStart = paints;
+                const start = performance.now(), paintStart = paints, tooltipStart = tooltipPaints;
                 if (i < 0 && i % 20 === 0) {
                     const cards = hand.entries();
                     const p = cards[(-i / 20) % cards.length].titleLabel.node.worldPosition;
@@ -200,7 +204,7 @@ async function measure(page, url) {
                 rows.push({
                     frame: i, interval: timestamp - previous,
                     ms: performance.now() - tickStart, actionMs,
-                    paints: paints - paintStart,
+                    paints: paints - paintStart, tooltipPaints: tooltipPaints - tooltipStart,
                     cards: d.game.battle.hand.length,
                     dealing: hand.inspectMotion().dealing,
                     action: actions[i] ?? null,
@@ -217,6 +221,7 @@ async function measure(page, url) {
                     frames: frames.length, intervalMs: stats('interval'), tickMs: stats('ms'),
                     actionMs: stats('actionMs'), missed33ms: frames.filter(r => r.interval > 34).length,
                     textPaints: frames.reduce((sum, r) => sum + r.paints, 0),
+                    tooltipPaints: frames.reduce((sum, r) => sum + r.tooltipPaints, 0),
                 };
             };
             return {
@@ -269,7 +274,8 @@ async function measure(page, url) {
             const result = await measure(gamePage, url);
             assert.deepEqual(result.input, [4, 3, 2, 1, 4, 7]);
             assert.equal(result.glError, 0);
-            assert.equal(result.hover.textPaints, 0, 'hovering a warm hand must reuse its text');
+            assert.equal(result.hover.textPaints - result.hover.tooltipPaints, 0,
+                'hovering a warm hand must reuse all text outside the keyword tooltip');
             trials.push(result);
             console.log(mode, 'trial', i + 1, JSON.stringify({ hover: result.hover, play: result.play }));
             await trial.close();

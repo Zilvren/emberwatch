@@ -13,6 +13,9 @@ export const SUIT_STATS = [
     'cost',
     'damage',
     'hits',
+    'onSuitPlaysPerHit',
+    'matchThreshold',
+    'matchDiscount',
     'block',
     'draw',
     'boost',
@@ -151,6 +154,10 @@ export function printSuitCard(entry: Entry, upgraded: boolean): SuitCard {
         throw new Error(code + ' · 兑现上限至少为 1 枚');
     if (code === '11' && values.lostChipsPerDamage < 1)
         throw new Error(code + ' · 每点增伤所需的亏损至少为 1 枚筹码');
+    if (code === '16' && values.onSuitPlaysPerHit < 1)
+        throw new Error(code + ' · 每次额外攻击所需的主动当令牌至少为 1 张');
+    if (code === '45' && (values.matchThreshold < 1 || values.matchDiscount < 1))
+        throw new Error(code + ' · 同色手牌门槛和减费值都须至少为 1');
     if ((code === '20' || code === '27') && values.lossStep < 1)
         throw new Error(code + ' · 每组亏损筹码至少为 1 枚');
     if (code === '20' && (values.lossLimit < values.lossStep || values.lossLimit % values.lossStep !== 0))

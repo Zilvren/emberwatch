@@ -23,6 +23,16 @@ test('the workshop checks card identity, all four distributions and progression 
     const invalidReprisal = structuredClone(data);
     invalidReprisal['four-suit-cards'].find(row => row.code === '11').lostChipsPerDamage = [2, 0];
     assert.ok(validateSuitData(invalidReprisal).some(reason => reason.includes('每点增伤')));
+    for (const [key, value] of [['matchThreshold', 0], ['matchThreshold', [2, 0]], ['matchDiscount', [0, 1]]]) {
+        const invalid = structuredClone(data);
+        invalid['four-suit-cards'].find(c => c.code === '45')[key] = value;
+        assert.ok(validateSuitData(invalid).some(reason => reason.includes('同色手牌门槛')));
+    }
+    for (const threshold of [0, [2, 0], [0, 2], undefined]) {
+        const invalid = structuredClone(data);
+        invalid['four-suit-cards'].find(row => row.code === '16').onSuitPlaysPerHit = threshold;
+        assert.ok(validateSuitData(invalid).some(reason => reason.includes('所需的主动当令牌')));
+    }
     for (const [code, key, value] of [['20', 'lossLimit', 15], ['20', 'lossStep', 0], ['27', 'lossStep', [4, 0]]]) {
         const invalid = structuredClone(data);
         invalid['four-suit-cards'].find(row => row.code === code)[key] = value;

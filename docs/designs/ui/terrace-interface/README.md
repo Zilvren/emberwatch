@@ -1,8 +1,16 @@
 # The end · 星辉高台地图界面
 
-2027-01-02 · 星辉高台沿用 A 青石横栏。楼层和背包容量已从顶栏移除，保留牌组张数与背包入口。全图与战斗地图共用卷轴，图例使用 A 版索引页。见[实机验收](../../../art-validation.md#terrace-index)。现行地图不因窗口高于宽度切回旧羊皮卷。
+2027-01-02 · 星辉高台沿用 A 青石横栏。楼层和背包容量已从顶栏移除，保留牌组张数与背包入口。全图与战斗地图共用卷轴，图例按钮使用 A 版索引页，展开为压暗的折角图鉴。可前往目标采用 BC 金色虚线与轻微地面映光。见[行路与图鉴验收](../../../art-validation.md#terrace-journey)。现行地图不因窗口高于宽度切回旧羊皮卷。
 
 正式入口在 `assets/game/presentation/map/` 及 `ui/ExpeditionBar.ts`。地图的地标、迷雾、线条与青石透明度配置见 `assets/config/presentation/terrace.json`。窗口只改变取景和控件比例，战斗查看地图仍为只读。通过 `npm run build:web` 导出，再用 `node tools/qa/terrace-motion.cjs` 检查切换窗口、环境动效和战斗查看地图。
+
+## 2027-01-02 · 单次开锁已接入
+
+地图节点只对相邻门锁提供开锁操作。鼠标单击、触屏轻触、手柄聚焦后按一次确认，直接执行 `gate-breach-<edgeId>`。风险说明由 `TerraceFeedback.ts` 显示。拖动地图、只读查看和选中焦点均不会开锁。规则仍由 `ExtractionMapState.ts` 校验，开锁不移动玩家。
+
+## 2027-01-02 · 行路反馈已接入
+
+`TerraceFeedback.ts` 负责悬停、按压与提示。`TerraceFlag.ts` 和树冠取样同一阵风。`GameDirector.ts` 在命令成功后播放 `TerraceJourney.ts` 的行进或开锁动作，不重复结算。只有主动开锁才启动 `TerraceMist.ts` 的消雾过程。暂留奖励从既有进度恢复，入口仍为当前节点。
 
 ## 历史对照
 

@@ -74,6 +74,11 @@ export class TerraceForest {
         }
     }
 
+    /** Sample the canopy's local gust at a normalized map longitude. */
+    gustAt(u: number) {
+        return this.breeze.swing(u * wind.width, 60, 0) * layout.ambience.trees;
+    }
+
     detach() {
         this.root?.removeFromParent();
     }

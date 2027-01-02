@@ -18,10 +18,7 @@ import {
     isNodeCleared,
     isNodeExplored,
     isSectorRevealed,
-    previewGateBreach,
 } from '../../core/queries/ExplorationQueries';
-import { phrases } from '../InterfaceText';
-const say = phrases('ExtractionMapViewModel');
 
 export interface ParchmentNodeView {
     readonly id: string;
@@ -35,6 +32,7 @@ export interface ParchmentNodeView {
     readonly current: boolean;
     readonly explored: boolean;
     readonly cleared: boolean;
+    readonly pendingLoot?: boolean;
     readonly reachable: boolean;
     readonly warning: boolean;
     readonly actionId: string;
@@ -53,6 +51,7 @@ export interface ParchmentEdgeView {
     readonly danger: SectorDanger;
     readonly state: 'explored' | 'revealed' | 'fog' | 'gate';
     readonly next?: boolean;
+    readonly destination?: string;
 }
 
 export interface ParchmentGateView {
@@ -64,7 +63,6 @@ export interface ParchmentGateView {
     readonly badgeDx: number;
     readonly badgeDy: number;
     readonly adjacent: boolean;
-    readonly selected: boolean;
     readonly actionId: string;
 }
 
@@ -98,22 +96,6 @@ export interface ParchmentFogCloudView {
         readonly x: number;
         readonly y: number;
     }[];
-}
-
-export interface GatePreviewPopupView {
-    readonly edgeId: string;
-    readonly targetSectorId: SectorId;
-    readonly targetDanger: SectorDanger;
-    readonly gateX: number;
-    readonly gateY: number;
-    readonly x: number;
-    readonly y: number;
-    readonly title: string;
-    readonly badgeText: string;
-    readonly summary: string;
-    readonly warningLine: string;
-    readonly confirmActionId: string;
-    readonly cancelActionId: string;
 }
 
 export interface ParchmentMapViewModel {
@@ -151,7 +133,6 @@ export interface ParchmentMapViewModel {
     readonly edges: readonly ParchmentEdgeView[];
     readonly gates: readonly ParchmentGateView[];
     readonly fogClouds: readonly ParchmentFogCloudView[];
-    readonly previewPopup: GatePreviewPopupView | null;
 }
 
 /** Exact design-space (1440x900) anchors measured from assets/resources/art/onion-map/scroll-bg.png. */
@@ -219,7 +200,6 @@ function innerGateBadge(
 
 export function buildParchmentMapView(
     game: GameReadModel,
-    selectedGateEdgeId: string,
     viewportWidth: number,
     viewportHeight: number,
     readonly = false
@@ -246,9 +226,6 @@ export function buildParchmentMapView(
         x: centerX + node.x * rx,
         y: centerY + node.y * ry,
     });
-
-    const preview =
-        !readonly && selectedGateEdgeId ? previewGateBreach(ext, selectedGateEdgeId) : null;
 
     const adjacentToCurrent = new Set(
         adjacentEdges(ext.map, ext.currentNodeId).map((edge) =>
@@ -281,6 +258,7 @@ export function buildParchmentMapView(
             current,
             explored,
             cleared,
+            ...(current && ext.deferredRewards?.source === node.id ? { pendingLoot: true } : {}),
             reachable,
             warning: false,
             actionId: reachable ? `enter-${node.id}` : '',
@@ -302,6 +280,8 @@ export function buildParchmentMapView(
 
         if (aRev && bRev) {
             const bothExplored = isNodeExplored(ext, a.id) && isNodeExplored(ext, b.id);
+            const next = !!terrace && !readonly && !ext.relicOffer && game.phase === 'map' &&
+                (a.id === ext.currentNodeId || b.id === ext.currentNodeId);
             edges.push({
                 id: edge.id,
                 innerLink: edge.innerLink,
@@ -314,7 +294,8 @@ export function buildParchmentMapView(
                 crossSector: edge.crossSector,
                 danger: edgeDanger,
                 state: bothExplored ? 'explored' : 'revealed',
-                next: !!terrace && !readonly && (a.id === ext.currentNodeId || b.id === ext.currentNodeId),
+                next,
+                ...(next ? { destination: a.id === ext.currentNodeId ? b.id : a.id } : {}),
             });
             continue;
         }
@@ -373,8 +354,7 @@ export function buildParchmentMapView(
                 badgeDx,
                 badgeDy,
                 adjacent,
-                selected: adjacent && selectedGateEdgeId === edge.id,
-                actionId: adjacent ? `gate-preview-${edge.id}` : '',
+                actionId: adjacent ? `gate-breach-${edge.id}` : '',
             });
         }
     }
@@ -464,45 +444,6 @@ export function buildParchmentMapView(
         });
     }
 
-    let previewPopup: GatePreviewPopupView | null = null;
-    if (preview?.ok && preview.edgeId && preview.targetSectorId) {
-        const gate = gates.find((g) => g.edgeId === preview.edgeId);
-        if (gate) {
-            const popW = 264;
-            const popH = 166;
-            const preferRight = gate.x < centerX + 120;
-            let px = gate.x + (preferRight ? 158 : -158);
-            let py = gate.y + (gate.y < 0 ? 70 : -70);
-            const minX = centerX - scrollWidth / 2 + popW / 2 + 24;
-            const maxX = centerX + scrollWidth / 2 - popW / 2 - 24;
-            const minY = centerY - scrollHeight / 2 + popH / 2 + 24;
-            const maxY = centerY + scrollHeight / 2 - popH / 2 - 24;
-            px = Math.max(minX, Math.min(maxX, px));
-            py = Math.max(minY, Math.min(maxY, py));
-            const targetDanger = preview.targetDanger ?? gate.targetDanger;
-            const isHigh = targetDanger === 'high';
-            previewPopup = {
-                edgeId: preview.edgeId,
-                targetSectorId: preview.targetSectorId,
-                targetDanger,
-                gateX: gate.x,
-                gateY: gate.y,
-                x: px,
-                y: py,
-                title: say('gate'),
-                badgeText: isHigh ? say('high') : say('low'),
-                summary: isHigh
-                    ? say('highDetail')
-                    : say('lowDetail'),
-                warningLine: isHigh
-                    ? say('highPrompt')
-                    : say('lowPrompt'),
-                confirmActionId: `gate-breach-${preview.edgeId}`,
-                cancelActionId: 'gate-cancel',
-            };
-        }
-    }
-
     const currentPos = posById.get(ext.currentNodeId) ?? { x: centerX, y: centerY };
 
     return {
@@ -544,6 +485,5 @@ export function buildParchmentMapView(
         edges,
         gates,
         fogClouds,
-        previewPopup,
     };
 }

@@ -25,7 +25,7 @@ test('classic landscape keeps the 1440×900 parchment and right legend at 16:9, 
         [1440, 900],
         [1024, 768],
     ]) {
-        const m = buildParchmentMapView(g, '', w, h);
+        const m = buildParchmentMapView(g, w, h);
         assert.equal(m.portrait, undefined);
         assert.equal(m.fitScale, Math.min(w / 1440, h / 900));
         assert.deepEqual(
@@ -38,14 +38,14 @@ test('classic landscape keeps the 1440×900 parchment and right legend at 16:9, 
         );
         assert.equal(m.overviewZoom, 0.586);
     }
-    assert.equal(buildParchmentMapView(g, '', 390, 844).portrait, undefined);
+    assert.equal(buildParchmentMapView(g, 390, 844).portrait, undefined);
 });
 
 test('a narrow side pane keeps the same M3 artwork, fog paths, room IDs and read-only semantics', () => {
-    const g=game(), base=buildParchmentMapView(g,'',1440,900);
+    const g=game(), base=buildParchmentMapView(g,1440,900);
     for(const [w,h] of [[896,1202],[901,900],[900,901],[900,900],[390,844],[844,390]]){
         for(const readOnly of [false,true]){
-            const m=buildParchmentMapView(g,'',w,h,readOnly);
+            const m=buildParchmentMapView(g,w,h,readOnly);
             assert.ok(m.zones && m.zones.length===g.extractionMap.map.sectors.length);
             assert.deepEqual(m.edges.map(e=>e.id),base.edges.map(e=>e.id));
             assert.deepEqual(m.nodes.map(n=>n.id),base.nodes.map(n=>n.id));
@@ -61,9 +61,9 @@ test('a narrow side pane keeps the same M3 artwork, fog paths, room IDs and read
 test('portrait preserves the generated board and camera geometry across CSS and Cocos viewport units', () => {
     const g = game(),
         p = g.extractionMap;
-    const baseline = buildParchmentMapView(g, '', 1440, 900);
-    const phone = buildParchmentMapView(g, '', 390, 844);
-    const logical = buildParchmentMapView(g, '', 1440, (844 * 1440) / 390);
+    const baseline = buildParchmentMapView(g, 1440, 900);
+    const phone = buildParchmentMapView(g, 390, 844);
+    const logical = buildParchmentMapView(g, 1440, (844 * 1440) / 390);
     assert.ok(phone.scrollHeight * phone.fitScale > 650);
     assert.ok(phone.scrollWidth * phone.fitScale > 330);
     assert.ok(Math.abs(logical.scrollHeight - phone.scrollHeight) < 1e-6);
@@ -86,7 +86,7 @@ test('portrait preserves the generated board and camera geometry across CSS and 
     }
 });
 
-test('zoom strip, map, legend, gate preview, optional boss, return and descend controls never overlap', () => {
+test('zoom strip, map, legend, optional boss, return and descend controls never overlap', () => {
     const g = game(),
         p = g.extractionMap;
     const buttons = Object.values(PORTRAIT_ZOOM).filter((entry) => typeof entry === 'object');
@@ -110,17 +110,16 @@ test('zoom strip, map, legend, gate preview, optional boss, return and descend c
                       ? p.map.startNodeId
                       : p.map.bossNodeId;
             p.bossDefeated = state === 'won';
-            const m = buildParchmentMapView(g, '', width, height, state === 'reading'),
+            const m = buildParchmentMapView(g, width, height, state === 'reading'),
                 l = m.portrait;
             const lower = l.paperY - l.paperHeight / 2,
                 upper = l.paperY + l.paperHeight / 2;
             assert.ok(lower < l.scrollY - l.scrollHeight / 2);
             assert.ok(upper > l.scrollY + l.scrollHeight / 2);
             assert.ok(l.legendWidth <= m.scrollWidth && l.legendHeight <= m.scrollHeight);
-            assert.ok(
-                268 * l.popupScale + 20 <= m.scrollWidth &&
-                    172 * l.popupScale + 20 <= m.scrollHeight
-            );
+            for (const gate of m.gates) {
+                assert.equal(gate.actionId, gate.adjacent ? 'gate-breach-' + gate.edgeId : '');
+            }
             assert.ok(l.zoomY + PORTRAIT_ZOOM.height / 2 < lower);
             assert.ok(l.zoomY - PORTRAIT_ZOOM.height / 2 > -m.designHeight / 2);
             assert.ok((PORTRAIT_ZOOM.height - 6) * l.fitScale >= 44);
@@ -150,7 +149,7 @@ test('390×844 focus keeps the player and at least one destination visible acros
         p.revealedSectors = p.map.sectors.map((s) => s.id);
         for (const n of p.map.nodes) {
             p.currentNodeId = n.id;
-            const m = buildParchmentMapView(g, '', 390, 844);
+            const m = buildParchmentMapView(g, 390, 844);
             const x = m.currentNodeX - m.scrollX,
                 y = m.currentNodeY - m.scrollY;
             const all = m.nodes.filter((node) => node.reachable);

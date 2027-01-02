@@ -264,7 +264,9 @@ function mapGallery() {
             <div style="display:flex;gap:8px;align-items:center;justify-content:center">
               ${crop(t.atlas,terraceControlCuts.cameraPlate,'','width="72%"')}
               ${crop(t.atlas,terraceControlCuts.legendPlate,'','width="16%"')}
-            </div></div>` +
+            </div>
+            ${crop(t.atlas,terraceControlCuts.legendSheet,'','data-legend-paper width="145" style="display:block;margin:8px auto;filter:brightness(' + t.interface.paperBrightness + '%)"')}
+            </div>` +
             grid(...Object.entries(terraceInterface).map(([path,{label,min,max,step,unit}]) =>
                 num(label,path,min,max,{step,plain:true,meta:unit}))) +
             note('地图与战斗共用青石贴图，透明度独立调整。小屏倍率用于窄窗口和手机横屏。')
@@ -493,7 +495,7 @@ function hud() {
                 'full-suit-glow', 'style="width:64px;height:64px"')).join('')}</div>` +
             grid(...magicianFields.map(([key,title,min,max,step,meta])=>
                 num(title,'battle-hud.magician.'+key,min,max,{step,meta}))) +
-            note('红色裂筹显示尚未使用的亏损筹码，悬停或按住可查看用途，不参与押注。') +
+            note('红色裂筹显示尚未使用的亏损筹码。只要有亏损筹码就显示，清零后隐藏。悬停或按住可查看详情，点击不会押注。') +
             note('战斗骰在能量球上方，距离过小时自动留出间隙。单击展开或收拢，拖动查看各面。掷骰前先收拢，落定后保持合拢。单花当令只亮刻印，四花齐亮时整颗骰子同步渐亮和呼吸。峰值为 0 时关闭发光。')))}
         ${sheet(sect('魔术师 · 押注与前进选牌', suitPickerSample() +
             grid(...pickerFields.map(([key,title,min,max,step,meta])=>

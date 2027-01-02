@@ -68,7 +68,7 @@ function controls(page) {
         await ready();
         // Coordinates change while the camera recenters after a room. Wait for the
         // native transform to settle before reading the hit, without retrying a command.
-        if (id.startsWith('enter-') || id.startsWith('gate-preview-') || id === 'challenge-boss')
+        if (id.startsWith('enter-') || id.startsWith('gate-breach-') || id === 'challenge-boss')
             await page.waitForFunction(() => !globalThis.__emberUI.snapshot().routeMap?.cameraMoving);
         const current = await ui();
         const hit = current.hits.find((h) => h.enabled && h.id === id);

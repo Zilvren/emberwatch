@@ -81,10 +81,15 @@ export class PlayerControls {
         return result;
     }
 
-    refresh(game: GameReadModel, muted: boolean): void {
+    refresh(game: GameReadModel, muted: boolean, roots: readonly Node[] = [this.root]): void {
         if (this.tipOwner && !this.tipOwner.node.activeInHierarchy)
             this.hide(this.tipOwner);
-        for (const action of this.root.getComponentsInChildren(ButtonAction)) {
+        for (const root of roots) this.refreshButtons(root, game, muted);
+        if (this.tipOwner && this.tip.active) this.hint(this.tipOwner);
+    }
+
+    private refreshButtons(root: Node, game: GameReadModel, muted: boolean): void {
+        for (const action of root.getComponentsInChildren(ButtonAction)) {
             if (action.keepCaption || !action.node.activeInHierarchy || !action.caption?.node.active) continue;
             const caption = action.caption.string;
             const textOnly = isSuitScenario(game.scenario) && [
@@ -164,7 +169,6 @@ export class PlayerControls {
                 number.node.setPosition(deck?.countX ?? width * .19, 0);
             }
         }
-        if (this.tipOwner && this.tip.active) this.hint(this.tipOwner);
     }
 
     fitWindow(width: number, height: number): void {

@@ -58,6 +58,7 @@ export class GameRenderer extends NativeViewWriter {
     private lookApplied = false;
     private hiddenCombatUi: Node[] = [];
     private readonly battleLayout: TideBattleLayout;
+    private battleButtons?: ButtonAction[];
     combatMeter(slot: number) { return this.battleLayout.meter(slot); }
     intentClash(slot: number) { return this.battleLayout.intentClash(slot); }
     tickIntents(dt: number): void { this.battleLayout.tickIntents(dt); }
@@ -173,7 +174,6 @@ export class GameRenderer extends NativeViewWriter {
             this.revision = g.revision;
             return;
         }
-        if (g.phase !== 'map') this.ui.selectedGateEdgeId = '';
         const recipes = screen.getChildByName('recipe-open');
         if (recipes) recipes.active = !!g.content.catalog.recipes.length && !discovery && !this.ui.overlay && !g.extractionMap?.relicOffer;
         if (g.phase === 'map') {
@@ -196,7 +196,7 @@ export class GameRenderer extends NativeViewWriter {
                 'map/fixedReward': say('fixedNode', fee ? say('fee', fee) : '', salvage),
             });
             const map = screen.getComponentInChildren(RouteMap);
-            if (map) map.refresh(g, false, this.ui.selectedGateEdgeId);
+            if (map) map.refresh(g);
             else {
                 screen.getChildByName('RouteGraph')!.active = g.fixedDone;
                 screen.getChildByName('InitialHint')!.active = !g.fixedDone;
@@ -291,6 +291,7 @@ export class GameRenderer extends NativeViewWriter {
         this.enemy = this.opponents[members.findIndex(member => member.hp > 0)];
         const surface = (g.extractionMap?.stage ?? g.expeditionMap?.stage ?? 1) === 1;
         this.battleLayout.show(this.opponents[0], this.opponents[1], this.shoulder, surface);
+        if (!this.ui.reduced) this.combatMeter(-1)?.prepareGuard();
         this.battleLayout.renderRelics(g, this.ui.reduced, restoring);
         if (this.scene.hud.active) this.renderStatusBar();
         const locked = this.ui.busy || !!this.ui.overlay;
@@ -374,10 +375,19 @@ export class GameRenderer extends NativeViewWriter {
             this.ui.reduced,
             restoring
         );
-        this.button(screen, 'end-turn', say('endTurn'), !locked && !b.cardChoice);
-        const canReadPiles = !locked && !b.cardChoice;
-        this.button(screen, 'draw-pile', say('drawPile'), canReadPiles);
-        this.button(screen, 'discard-pile', say('discardPile'), canReadPiles);
+        // These three authored buttons live for the lifetime of the battle prefab.
+        // Never walk the hand, actors and effects once per button on a card play.
+        const captions: Record<string, string> = {
+            'end-turn': say('endTurn'), 'draw-pile': say('drawPile'), 'discard-pile': say('discardPile'),
+        };
+        const buttons = this.battleButtons ??= screen.getComponentsInChildren(ButtonAction)
+            .filter(action => Object.prototype.hasOwnProperty.call(captions, action.actionId));
+        const enabled = !locked && !b.cardChoice;
+        for (const action of buttons) {
+            action.setText(captions[action.actionId]);
+            if (action.enabled !== enabled) action.setEnabled(enabled);
+        }
+        this.revision = g.revision;
     }
     private showLegacyBattle(world: Node): ActorPresentation[] {
         const g = this.game, members = battleEnemies(g.battle!);

@@ -189,7 +189,15 @@ test('only the relevant terms are explained and a plain attack has no popup', ()
         assert.match(print(code).tooltips[1].body, /未点亮.*当令.*不会开奖[\s\S]*满轮.*体力.*抽1张牌/);
         assert.doesNotMatch(print(code).effect + print(code).description, /满轮|抽牌|若因此/);
     }
-    assert.match(print('16').description, /额外攻击1次/);
+    for (const [suffix, kill, wheel] of [['', 4, 6], ['_plus', 6, 9]]) {
+        const a = print('16' + suffix), b = print('17' + suffix);
+        assert.equal(a.effect, '造成' + kill + '点伤害3次');
+        assert.match(a.description, /本场战斗已主动打出的当令牌，\s*每2张让你额外攻击1次/);
+        assert.equal(b.effect, '造成' + wheel + '点伤害3次');
+        assert.match(b.description, /本场每满轮1次，额外攻击1次。/);
+        assertFits(a);
+        assertFits(b);
+    }
     for (const [code, fee] of [['71', '2'], ['71_plus', '1']]) {
         const c = print(code);
         assert.equal(c.cost, fee);
@@ -199,6 +207,20 @@ test('only the relevant terms are explained and a plain attack has no popup', ()
         assert.doesNotMatch(c.fullDescription, /锁定|锁骰|固定骰面/);
         assertFits(c);
     }
+});
+
+test('45 shows its current price without rewriting the printed condition or counting itself', () => {
+    const borrow = card('45'), a = card('42', 1), b = card('b1', 2);
+    const g = table([borrow, a, b]);
+    g.s.face = '♣';
+    const normal = g.model(borrow);
+    assert.equal(normal.cost, '2');
+    g.s.turn.dye[b.id] = '♣';
+    const discounted = g.model(borrow);
+    assert.equal(discounted.cost, '1');
+    assert.equal(discounted.description, normal.description);
+    g.s.face = '♠';
+    assert.equal(g.model(borrow).cost, '2');
 });
 
 test('both prints use on-suit rewards regardless of how a card obtained its suit', () => {
@@ -212,7 +234,13 @@ test('both prints use on-suit rewards regardless of how a card obtained its suit
             assert.doesNotMatch(rule(m), /已染色|当令/);
             assert.match(m.tooltips.find(t => t.title === '同色').body, /原本同色.*染成同色都算/);
         }
-        assert.match(rule(print('45')), /抽完后/);
+        const wall = print('26'), borrow = print('45');
+        assert.equal(wall.cost, '1');
+        assert.equal(wall.effect, '获得' + (suffix ? 8 : 6) + '点格挡');
+        assert.equal(borrow.cost, '2');
+        assert.equal(borrow.effect, '抽' + (suffix ? 5 : 4) + '张牌');
+        assert.match(rule(borrow), /若手中另有至少2张与骰面同色的牌，打出这张牌少花1点体力/);
+        assert.doesNotMatch(rule(borrow), /抽完后|回复/);
         for (const code of ['12', '16', '31', '50']) {
             const m = print(code);
             assert.match(m.title, /^当令/);
@@ -223,8 +251,25 @@ test('both prints use on-suit rewards regardless of how a card obtained its suit
         }
         assert.match(rule(print('12')), /本回合已主动打出/);
         assert.match(rule(print('16')), /本场战斗已主动打出/);
+        const beat = print('13'), pursuit = print('50');
+        const flywheel = print('48');
+        assert.equal(flywheel.cost, suffix ? '0' : '1');
+        assert.equal(rule(flywheel), '每回合首次满轮时，额外抽1张牌。');
+        assert.ok(flywheel.keywords.includes('满轮'));
+        assert.doesNotMatch(flywheel.fullDescription, /筹码|押注/);
+        assert.equal(beat.cost, suffix ? '1' : '2');
+        assert.equal(pursuit.cost, beat.cost);
+        assert.match(rule(beat), /骰子每前进一步.*生命最低的敌人受到3点伤害.*每次满轮时，所有敌人受到5点伤害/);
+        assert.doesNotMatch(rule(beat), /上一张|不同花色/);
+        assert.ok(beat.keywords.includes('骰子前进') && beat.keywords.includes('满轮'));
+        assert.match(rule(pursuit), /生命最低的敌人受到3点伤害.*每回合首次主动打出当令技能牌时，抽1张牌/);
         assert.match(rule(print('21')), /当令：额外获得/);
-        for (const code of ['b3', '21', '28', '37', '38', '42', '43', '56', '57', '58', '64']) {
+        const trick = print('58');
+        assert.equal(trick.cost, '0');
+        assert.equal(trick.effect, suffix ? '抽1张牌' : '当令：先抽1张牌');
+        assert.match(rule(trick), suffix ? /选择1种花色，将2张手牌染成该花色。消耗$/ : /选择1种花色，将1张手牌染成该花色。消耗$/);
+        assert.match(rule(print('66')), /优先选择无花色牌/);
+        for (const code of ['b3', '21', '28', '37', '38', '42', '43', '56', '57', '64']) {
             const m = print(code);
             assert.match(rule(m), /当令：/);
             assert.doesNotMatch(rule(m), /当令时|这张牌时当令/);
@@ -353,7 +398,7 @@ test('05 lights for an earlier on-suit card without granting itself an on-suit p
 });
 
 test('22 keeps base and bonus printed separately when an earlier color turns on its glow', () => {
-    for (const [code, base, bonus] of [['22', 5, 8], ['22_plus', 7, 10]]) {
+    for (const [code, base, bonus] of [['22', 4, 8], ['22_plus', 6, 8]]) {
         const first = card('b3'), shield = card(code);
         const g = table([first, shield]);
         g.s.face = '♠';
@@ -425,8 +470,8 @@ test('live card identity controls dye, temporary discount and enemy marks separa
     assert.equal(a.conditionState, 'unmet');
     assert.equal(b.cost, '0');
     assert.equal(b.conditionState, 'ready');
-    assert.equal(g.combat.preview(changed).block, 11);
-    assert.equal(b.effect, '获得5点格挡');
+    assert.equal(g.combat.preview(changed).block, 10);
+    assert.equal(b.effect, '获得6点格挡');
     assert.equal(b.description, a.description);
     assert.deepEqual(b.suitMark, {
         original: '♦',
@@ -612,7 +657,7 @@ test('the docked fan keeps status marks clear of the next tilted card, including
 });
 
 test('all rules stay identical to their prints across targets, dye, bonuses, costs and die lock', () => {
-    const personal = new Set('B3 05 21 22 28 36 37 38 42 43 56 57 58 64'.split(' '));
+    const personal = new Set('B3 05 21 22 28 36 37 38 42 43 56 57 64'.split(' '));
     for (const d of SUIT_CARDS) {
         const printed = cardViewModel(d, definitions, '体力', { profession: 'magician' });
         const subject = card(d.id.slice(5), 0, true);
@@ -649,7 +694,8 @@ test('all rules stay identical to their prints across targets, dye, bonuses, cos
                 assert.ok(m.fullDescription.includes(d.text), d.id);
                 assert.ok(m.tooltips.every(t => t.kind === 'keyword'));
                 assert.equal(m.suitMark.current, color);
-                assert.equal(m.conditionState, personal.has(suitCard(d.id).code) ? 'ready' : 'none', d.id);
+                const conditional = personal.has(suitCard(d.id).code) || d.id === 'suit_58';
+                assert.equal(m.conditionState, conditional ? 'ready' : 'none', d.id);
                 assert.doesNotMatch(
                     [m.fullDescription, m.effect, m.description].join(' '),
                     /NaN|undefined|[{}]/

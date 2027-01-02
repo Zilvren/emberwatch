@@ -179,6 +179,147 @@ test('pre-tuning trips keep dealt hands and pending rescues, then use the new 39
     assert.deepEqual(current.decode(current.encode(resumed.exportState(), '2027-01-02')).battle.hand, battle.hand);
 });
 
+test('pre-finisher saves keep raw manual plays, round counters and the dealt cards without a payout on load', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start();
+    const kinds = ['suit_16', 'suit_17_plus'];
+    kinds.forEach((kind, i) => g.cards[i].kind = kind);
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle, cards = [...b.hand, ...b.draw];
+    b.hand = kinds.map(k => cards.splice(cards.findIndex(c => c.kind === k), 1)[0]);
+    b.draw = cards;
+    b.suit.onSuitPlays = 5;
+    b.suit.rounds = 2;
+    b.suit.turn.rounds = 1;
+    const previous = new RunSaveCodec(g.content, false, undefined, 'before-finishers');
+    const current = new RunSaveCodec(g.content);
+    const resumed = SurvivalGame.fromState(current.decode(previous.encode(g.exportState(), '2027-01-02')));
+    assert.deepEqual(resumed.battle.hand, b.hand);
+    assert.equal(resumed.battle.hp, b.hp);
+    const [a, w] = resumed.battle.hand.map(c => resumed.suitPreview(c));
+    assert.deepEqual([a.hits, a.totalDamage, w.cost, w.totalDamage], [5, 20, 2, 45]);
+    const again = current.decode(current.encode(resumed.exportState(), '2027-01-02'));
+    assert.equal(again.battle.suit.onSuitPlays, 5);
+    assert.equal(again.battle.suit.rounds, 2);
+    assert.equal(again.battle.suit.turn.rounds, 1);
+});
+
+test('50 keeps the first matched skill across a save and resets on the next turn; older 13 saves resume', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start(23);
+    const kinds = ['suit_50_plus', 'suit_21', 'suit_21_plus', 'suit_13_plus'];
+    kinds.forEach((kind,i) => g.cards[i].kind = kind);
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle, cards = [...b.hand, ...b.draw];
+    b.hand = kinds.map(k => cards.splice(cards.findIndex(c => c.kind === k), 1)[0]);
+    b.draw = cards;
+    Object.assign(b.suit, { face: '♦', lit: ['♦'] });
+    const old = new RunSaveCodec(g.content, false, undefined, 'before-wheel-beat');
+    const current = new RunSaveCodec(g.content);
+    const resumed = SurvivalGame.fromState(current.decode(old.encode(g.exportState(), '2027-01-02')));
+    const combat = resumed.battle;
+    assert.equal(resumed.suitPreview(combat.hand[3]).cost, 1);
+    ok(resumed.play(combat.hand[0].id));
+    ok(resumed.play(combat.hand[0].id));
+    assert.equal(combat.hand.length, 3);
+    const after = SurvivalGame.fromState(current.decode(current.encode(resumed.exportState(), '2027-01-02')));
+    assert.equal(after.battle.suit.turn.playedOnSuitSkill, true);
+    const hp = after.battle.hp;
+    ok(after.play(after.battle.hand[0].id));
+    assert.equal(after.battle.hand.length, 2);
+    assert.equal(after.battle.hp, hp - 3);
+    ok(after.endTurn());
+    assert.ok(!after.battle.suit.turn.playedOnSuitSkill);
+});
+
+test('pre-matching-hand saves resume mid-dye and preserve earned guard while new plays use the discounted cost', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start(23);
+    const kinds = ['suit_56', 'suit_45', 'suit_26', 'suit_b1', 'suit_b2'];
+    kinds.forEach((kind, i) => g.cards[i].kind = kind);
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle, pile = [...b.hand, ...b.draw];
+    b.hand = kinds.map(k => pile.splice(pile.findIndex(c => c.kind === k), 1)[0]);
+    b.draw = pile;
+    Object.assign(b.suit, { face: '♠', lit: ['♠'], nextBlock: 3 });
+    const [ink, borrow, guard, attack, defend] = b.hand;
+    ok(g.play(ink.id, 0));
+    ok(g.resolveCombatChoice(attack.id));
+    const old = new RunSaveCodec(g.content, false, undefined, 'before-matching-hand');
+    const codec = new RunSaveCodec(g.content);
+    const next = SurvivalGame.fromState(codec.decode(old.encode(g.exportState(), '2027-01-02')));
+    const live = next.battle;
+    assert.equal(next.suitPreview(live.hand.find(c => c.id === borrow.id)).cost, 2);
+    ok(next.resolveCombatChoice(defend.id));
+    assert.equal(next.suitPreview(live.hand.find(c => c.id === borrow.id)).cost, 1);
+    assert.equal(live.suit.nextBlock, 3);
+    ok(next.play(borrow.id));
+    assert.equal(live.stamina, 1);
+    const extra = next.suitPreview(live.hand.find(c => c.id === guard.id)).nextBlock;
+    ok(next.play(guard.id));
+    assert.equal(live.block, 6);
+    assert.equal(live.stamina, 0);
+    const saved = codec.decode(codec.encode(next.exportState(), '2027-01-02'));
+    assert.equal(saved.battle.suit.nextBlock, 3 + extra);
+});
+
+test('pre-guard saves preserve awarded block and the previous suit but use new values on the next play', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start(23);
+    const kinds = ['suit_b3', 'suit_22_plus', 'suit_21'];
+    kinds.forEach((kind, i) => g.cards[i].kind = kind);
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle, pile = [...b.hand, ...b.draw];
+    b.hand = kinds.map(k => pile.splice(pile.findIndex(c => c.kind === k), 1)[0]);
+    b.draw = pile;
+    Object.assign(b.suit, { face: '♠', lit: ['♠'] });
+    ok(g.play(b.hand[0].id, 0));
+    b.block = 13;
+    const old = new RunSaveCodec(g.content, false, undefined, 'before-white-guards');
+    const codec = new RunSaveCodec(g.content);
+    const next = SurvivalGame.fromState(codec.decode(old.encode(g.exportState(), '2027-01-02')));
+    const live = next.battle;
+    assert.equal(live.block, 13);
+    assert.deepEqual(live.suit.turn.colors, ['♠']);
+    assert.equal(next.suitPreview(live.hand[0]).block, 14);
+    assert.equal(next.suitPreview(live.hand[1]).block, 6);
+    ok(next.play(live.hand[0].id));
+    assert.equal(live.block, 27);
+    const saved = codec.decode(codec.encode(next.exportState(), '2027-01-02'));
+    assert.equal(saved.battle.block, 27);
+});
+
+test('48 keeps chips already earned in old saves and never re-grants the first wheel after loading', () => {
+    const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
+    const g = start(23);
+    const kinds = ['suit_48_plus', 'suit_46', 'suit_46'];
+    kinds.forEach((kind,i) => g.cards[i].kind = kind);
+    ok(g.startPreviewEncounter('s05'));
+    const b = g.battle, pile = [...b.hand, ...b.draw];
+    b.hand = kinds.map(k => pile.splice(pile.findIndex(c => c.kind === k), 1)[0]);
+    b.draw = pile;
+    b.suit.lit = ['♠','♦','♣','♥'];
+    b.suit.pot = 2;
+    const old = new RunSaveCodec(g.content, false, undefined, 'before-flywheel');
+    const codec = new RunSaveCodec(g.content);
+    const restore = (game, from) => SurvivalGame.fromState(codec.decode(from.encode(game.exportState(), '2027-01-02')));
+    const resumed = restore(g, old);
+    assert.equal(resumed.suitPreview(resumed.battle.hand[0]).cost, 0);
+    ok(resumed.play(resumed.battle.hand[0].id));
+    ok(resumed.play(resumed.battle.hand[0].id));
+    assert.equal(resumed.battle.hand.length, 3);
+    assert.equal(resumed.battle.suit.pot, 2);
+    resumed.battle.suit.lit = ['♠','♦','♣','♥'];
+    for (const from of [old, codec]) {
+        const next = restore(resumed, from);
+        assert.equal(next.battle.suit.turn.rounds, 1);
+        ok(next.play(next.battle.hand[0].id));
+        assert.equal(next.battle.suit.turn.rounds, 2);
+        assert.equal(next.battle.hand.length, 3);
+        assert.equal(next.battle.suit.pot, 2);
+    }
+});
+
 test('a pre-cap save keeps its chips and uses the new shield limit only on play', () => {
     const { RunSaveCodec } = game('infrastructure/RunSaveCodec');
     const g = start();

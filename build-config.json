@@ -4,6 +4,9 @@
   "buildPath": "project://build",
   "outputName": "web-desktop",
   "mainBundleCompressionType": "merge_dep",
+  "overwriteProjectSettings": {
+    "includeModules": { "gfx-webgl2": "on" }
+  },
   "includeModules": [
     "base", "gfx-webgl", "gfx-webgl2", "animation", "skeletal-animation",
     "3d", "2d", "rich-text", "mask", "graphics", "ui-skew", "affine-transform", "ui",

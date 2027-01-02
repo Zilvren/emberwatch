@@ -84,7 +84,15 @@ async function checkMapControls(page) {
 // the terrain must leave all tree sprites independently visible.
 async function verifyTrees(page) {
     await page.setViewportSize({width:1920, height:1080});
-    await page.waitForTimeout(450);
+    await page.waitForFunction(() => {
+        const m = cc.director.getScene().getComponentsInChildren('ParchmentOnionMap')
+            .find(node => node.node.activeInHierarchy);
+        const { width, height } = cc.game.canvas.getBoundingClientRect();
+        return width === 1920 && height === 1080 &&
+            Math.abs(m.terraceSize.width / m.terraceSize.height - width / height) < .01;
+    }, null, {timeout: 10000});
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)))));
     await page.evaluate(() => {
         cc.director.pause();
         const m = cc.director.getScene().getComponentsInChildren('ParchmentOnionMap')
@@ -167,17 +175,34 @@ async function verify(page, origin) {
     }
     if (ambience.grass >= .4 && ambience.speed >= .5) assert.ok(moved > 800, 'Wind missing on meadow');
     await page.emulateMedia({reducedMotion:'reduce'});
-    await page.waitForTimeout(200);
+    // Media changes and the map's render tick run independently. Wait for the
+    // actual static flag and shader before capturing the two reference frames.
+    await page.waitForFunction(() => {
+        const map = cc.director.getScene().getComponentsInChildren('ParchmentOnionMap')
+            .find(c => c.node.activeInHierarchy);
+        const flag = map?.terrain.getChildByName('Landmarks')?.getChildByName('hero-token');
+        return flag?.getComponent(cc.Sprite)?.enabled && !flag.getChildByName('WindFlag')?.active &&
+            map.terrain.getChildByName('StarlitTerrace').getComponent(cc.Sprite)
+                .customMaterial?.getProperty('weatherClock')?.x === -1;
+    }, null, {timeout: 5000});
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)))));
     const still = await page.evaluate(readMap);
     assert.equal(still.phase, -1);
     const frame = PNG.sync.read(await capture('still'));
     await page.waitForTimeout(260);
     assert.equal((await page.evaluate(readMap)).elapsed, still.elapsed);
-    const later = PNG.sync.read(await page.screenshot());
+    const later = PNG.sync.read(await capture('still-after'));
     assert.ok(frame.data.subarray(terrainStart).equals(later.data.subarray(terrainStart)),
         'Reduced motion must be still');
     await page.emulateMedia({reducedMotion:'no-preference'});
-    await page.waitForTimeout(250);
+    await page.waitForFunction(expected => {
+        const map = cc.director.getScene().getComponentsInChildren('ParchmentOnionMap')
+            .find(c => c.node.activeInHierarchy);
+        return !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+            (map.terrain.getChildByName('StarlitTerrace').getComponent(cc.Sprite)
+                .customMaterial.getProperty('weatherClock').x >= 0) === expected;
+    }, active, {timeout:5000});
     const resumed = await page.evaluate(readMap);
     assert.equal(resumed.phase >= 0, active);
     const setZoom = z => page.evaluate(zoom => {
@@ -273,7 +298,13 @@ async function run() {
     let browser;
     try {
         await once(server,'listening');
-        browser=await chromium.launch({...launch,args:[...(launch.args||[]),'--mute-audio']});
+        // Keep exact pixel assertions on a reproducible local WebGL backend.
+        // The normal compositor sometimes varies by one colour level at edges.
+        browser = await chromium.launch({
+            ...launch,
+            args: [...(launch.args || []), '--mute-audio', '--deterministic-mode',
+                '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--force-color-profile=srgb'],
+        });
         const page=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'no-preference'});
         const errors=[];
         page.on('pageerror',err=>errors.push(err.message));

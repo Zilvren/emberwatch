@@ -104,9 +104,11 @@ export function copies(s: SuitBattleState, shot: SuitSnapshot): number {
 export function payment(b: Battle, card: CombatCard, shot: SuitSnapshot, modifiers: SuitModifiers) {
     const s = activeEffects(b)!,
         t = s.turn,
-        def = suitCard(card.kind) ?? modifiers.cardInfo?.(card.kind)!;
+        print = suitCard(card.kind),
+        def = print ?? modifiers.cardInfo?.(card.kind)!;
     let base = def.cost;
     if (def.code === '17') base -= t.rounds;
+    if (print?.code === '45' && shot.matches >= print.matchThreshold) base -= print.matchDiscount;
     if (def.code === '72') base -= t.colors.length;
     base = Math.max(0, base - (t.discounts[card.id] ?? 0));
     base = Math.max(0, modifiers.adjustCost?.(base, card) ?? base);
@@ -295,7 +297,7 @@ export function amounts(b: Battle, shot: SuitSnapshot, mode: EffectMode = 'activ
             damage += cash * d.boost;
             break;
         case '16':
-            hits += shot.battleOnSuitPlays;
+            hits += Math.floor(shot.battleOnSuitPlays / d.onSuitPlaysPerHit);
             break;
         case '17':
             hits += shot.rounds;
@@ -336,8 +338,10 @@ export function amounts(b: Battle, shot: SuitSnapshot, mode: EffectMode = 'activ
             if (on) draw = d.upgraded ? d.bonus : d.draw + d.boost;
             break;
         case '43':
-        case '58':
             if (!on) draw = 0;
+            break;
+        case '58':
+            if (!d.upgraded && !on) draw = 0;
             break;
         case '51':
             draw = Math.max(0, s.lit.length - 1) * d.draw;
@@ -372,6 +376,8 @@ function onSuitEffect(s: SuitBattleState, d: SuitCard, shot: SuitSnapshot): bool
         case '42':
         case '43':
             return shot.onSuit && !s.turn.locked;
+        case '58':
+            return d.upgraded ? undefined : shot.onSuit;
         case 'B3':
         case '21':
         case '28':
@@ -379,7 +385,6 @@ function onSuitEffect(s: SuitBattleState, d: SuitCard, shot: SuitSnapshot): bool
         case '38':
         case '56':
         case '57':
-        case '58':
         case '64':
             return shot.onSuit;
         default:

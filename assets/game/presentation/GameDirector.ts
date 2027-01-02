@@ -41,6 +41,7 @@ import {
     type VitalHit,
 } from './effects/VitalTimeline';
 import { DamageNumbers } from './effects/DamageNumbers';
+import { warmGuardStencil } from './effects/GuardAssembly';
 import { StrikeFlash } from './effects/StrikeFlash';
 import { strikesPerEvent } from './effects/StrikeSeries';
 import type { CardKind } from '../core/content/CardCatalog';
@@ -101,6 +102,8 @@ import { suitCard } from '../core/content/SuitCards';
 import { FourSuitSaves } from '../infrastructure/FourSuitSaves';
 import { previewSuitCard } from './dev/EncounterPreview';
 import { RouteMap } from './map/RouteMap';
+import { ParchmentOnionMap } from './map/ParchmentOnionMap';
+import type { Journey } from './map/TerraceJourney';
 import { installLabyrinthInterface, installScreenText } from './ui/LabyrinthInterface';
 import { UiActionRouter } from './ui/UiActionRouter';
 import { atGateCamp } from '../core/content/GateCamp';
@@ -143,6 +146,7 @@ export class GameDirector extends Component {
     private readonly damageNumbers = new DamageNumbers();
     private readonly strikeFlash = new StrikeFlash();
     private pendingPlayImpact: (() => void) | null = null;
+    private journey?: Journey;
     private draggingTarget = false;
     private get dragAimActive(): boolean { return this.draggingTarget; }
     private set dragAimActive(active: boolean) {
@@ -169,11 +173,7 @@ export class GameDirector extends Component {
         this.campfire?.render(this.game, !!this.ui.overlay);
         this.mapBar?.render(this.game, !!this.ui.overlay || !!this.game.extractionMap?.relicOffer);
         this.relicChest?.render(this.game, this.ui.selectedChestRelic);
-        this.compass?.render(this.game, this.ui.busy || !!this.ui.overlay);
-        if (this.compass?.blocked) {
-            this.hand?.setLocked(true);
-            this.cardTooltip?.hide();
-        }
+        this.refreshCompass();
         const camp = atGateCamp(this.game);
         this.audio.setCampAmbience(camp);
         this.audio.labyrinth.update(this.game, restoring);
@@ -210,8 +210,15 @@ export class GameDirector extends Component {
     }
     private refreshBattle(screen: Node): void {
         this.renderer.renderBattle(screen);
+        this.refreshCompass();
+        this.controls?.refresh(this.game, this.audio.muted, [this.scene.hud, screen]);
+    }
+    private refreshCompass(): void {
         this.compass?.render(this.game, this.ui.busy || !!this.ui.overlay);
-        this.controls?.refresh(this.game, this.audio.muted);
+        if (this.compass?.blocked) {
+            this.hand?.setLocked(true);
+            this.cardTooltip?.hide();
+        }
     }
     private syncActorMotionPreference(): void {
         for (const actor of this.renderer.activeScreen?.getComponentsInChildren(
@@ -271,6 +278,8 @@ export class GameDirector extends Component {
     onLoad(): void {
         this.audio.listenForActivation();
         this.message(say('loading'));
+        this.motionQuery = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)');
+        if (sys.isBrowser && !this.motionQuery?.matches) warmGuardStencil(this.node);
         void this.initialize().catch((error) => {
             this.message(say('initialization', String(error)));
             this.toastTime = 0;
@@ -318,17 +327,13 @@ export class GameDirector extends Component {
             prepareStartingRelicArt(), prepareBattleHud(), prepareMagicianArt(), prepareTerrace(), prepareRewardArt(),
         ]);
         if (!this.isValid) return;
-        this.motionQuery =
-            typeof matchMedia === 'undefined'
-                ? null
-                : matchMedia('(prefers-reduced-motion: reduce)');
         this.ui.reduced = this.motionQuery?.matches ?? false;
         this.motionQuery?.addEventListener('change', this.motionChanged);
-        // Prevent Cocos Web Pacer from dropping 60Hz frames when rAF ticks slightly under 16.67ms,
-        // and unlock fluid high-refresh motion on 120Hz/144Hz desktop monitors.
-        engine.frameRate = 120;
+        // Desktop Web Pacer samples requestAnimationFrame. Leave headroom for 144/165 Hz
+        // displays so the pacer doesn't alternate between one and two refresh intervals.
+        engine.frameRate = sys.isBrowser && !sys.isMobile ? 240 : 120;
         const viewport = this.getComponent(WebViewport)!;
-        viewport.setResolution(readResolution(sys.localStorage));
+        viewport.restoreResolution(readResolution(sys.localStorage));
         this.scene = bindScene(this.hud, this.screenRoots, this.popupRoots, this.game.scenario);
         const picker = this.scene.popups.settings.getComponentInChildren(ResolutionPicker)!;
         picker.bind(viewport);
@@ -422,12 +427,16 @@ export class GameDirector extends Component {
         this.node.on(CARD_DROP_EVENT, this.onDropInput, this);
         this.node.on(CARD_AIM_EVENT, this.onAimInput, this);
         this.node.on(CARD_TOOLTIP_EVENT, this.onTooltipInput, this);
-        input.on(Input.EventType.MOUSE_MOVE, this.onMouseMove, this);
+        // Browser pointer capture already covers both the canvas and UI hits. Listening
+        // to the synthesized mouse move as well would resolve the same hover twice.
+        if (!sys.isNative && typeof window !== 'undefined' && 'PointerEvent' in window) {
+            window.addEventListener('pointermove', this.onDomPointerMove, true);
+        } else {
+            input.on(Input.EventType.MOUSE_MOVE, this.onMouseMove, this);
+        }
         if (sys.isNative) {
             // UI hits consume mouse moves before the global input listener sees them.
             this.node.on(Node.EventType.MOUSE_MOVE, this.onMouseMove, this, true);
-        } else if (typeof window !== 'undefined') {
-            window.addEventListener('pointermove', this.onDomPointerMove, true);
         }
         if(this.toastLabel?.string===say('loading'))this.message('');
         this.refresh(this.session.restored);
@@ -551,6 +560,11 @@ export class GameDirector extends Component {
     }
     update(dt: number): void {
         if (!this.renderer) return;
+        if (this.journey && this.journey(dt, this.ui.reduced)) {
+            this.journey = undefined;
+            this.ui.busy = false;
+            this.refresh();
+        }
         this.renderer.breeze.update(dt, this.ui.reduced);
         if (this.renderer.activeScreen === this.scene.screens.battle) {
             const elapsed = this.ui.reduced ? Infinity : dt;
@@ -694,6 +708,19 @@ export class GameDirector extends Component {
             this.message(this.session.saveWarning);
         } else this.message(result.message, result.ok);
         this.ui.selectedCard = '';
+        if (result.ok && !this.ui.reduced && this.game.extractionMap) {
+            const key = command.type === 'breach-gate' ? 'gate-' + command.edgeId
+                : command.type === 'enter-node' && command.id ? 'node-' + command.id : '';
+            if (key) {
+                const map = this.scene.screens.map.getComponentInChildren(ParchmentOnionMap);
+                this.journey = map?.startJourney(key);
+                if (this.journey) {
+                    this.ui.busy = true;
+                    this.cardTooltip?.hide();
+                    return;
+                }
+            }
+        }
         this.refresh();
     }
     private onActionInput(event: ActionInputEvent): void {
@@ -1064,7 +1091,14 @@ export class GameDirector extends Component {
             else if (!isAttack && drew) this.effect('text', this.hero, say('draw'));
         };
 
-        this.refresh();
+        // Only an ordinary play in the same encounter reaches this path. Choices,
+        // defeat and rewards above still perform the full screen transition.
+        if (this.renderer.activeScreen === battleScreen && !this.ui.overlay && g.battle === b) {
+            this.hero?.setArmed(!!b.weapon);
+            this.refreshBattle(battleScreen);
+            this.gamepad?.invalidate();
+            if (this.toastRoot?.active) this.placeToast();
+        } else this.refresh();
         if (this.hero) {
             this.pendingPlayImpact = fireVisualHit;
             this.hero.playAction(isAttack ? 'attack' : 'prepare', this.ui.reduced, () => {

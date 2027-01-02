@@ -9,12 +9,11 @@ const say = phrases('ResolutionPicker');
 /** The prefab supplies the button, focus ring and check mark for every resolution. */
 @ccclass('ResolutionPicker')
 export class ResolutionPicker extends Component {
-    @property(ButtonAction) automatic!: ButtonAction;
     @property(ButtonAction) firstPreset!: ButtonAction;
     @property(Label) current!: Label;
     @property(Node) options!: Node;
     private display!: {
-        readonly resolution: ResolutionId;
+        readonly resolution: ResolutionId | null;
         readonly resolutionLimit: { width: number; height: number } | null;
     };
     private readonly choices: ButtonAction[] = [];
@@ -24,7 +23,6 @@ export class ResolutionPicker extends Component {
     bind(display: ResolutionPicker['display']): void {
         this.display = display;
         if (this.choices.length) return;
-        this.choices.push(this.automatic);
         const template = this.firstPreset.node;
         const { x, y } = template.position;
         const step = template.getComponent(UITransform)!.height + 10;
@@ -59,7 +57,7 @@ export class ResolutionPicker extends Component {
             const active = button.payload === selected;
             if (sys.isNative && isResolution(button.payload)) {
                 const size = resolutionSize(button.payload);
-                const fits = !size || (!!limit && size.width <= limit.width && size.height <= limit.height);
+                const fits = !!limit && size.width <= limit.width && size.height <= limit.height;
                 if (fits !== button.enabled) button.setEnabled(fits);
             }
             button.setVariant(active ? 'primary' : 'secondary');

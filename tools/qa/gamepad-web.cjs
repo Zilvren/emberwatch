@@ -294,14 +294,13 @@ async function exercise(page, origin) {
     await restore(gate);
     const beforeGate = await state(),
         location = (await ui()).currentNode;
-    await click('gate-preview-' + gateId);
-    assert.equal((await ui()).gamepad.scope, 'gate');
+    await focus('gate-breach-' + gateId);
+    assert.equal((await ui()).gamepad.scope, 'map');
     await shot('gate');
-    await tap(1);
     assert.deepEqual(await state(), beforeGate);
-    await click('gate-preview-' + gateId);
-    await click('gate-breach-' + gateId);
+    await tap(0);
     assert.equal((await ui()).currentNode, location);
+    assert.equal((await state()).extractionMap.breachCount, beforeGate.extractionMap.breachCount + 1);
     assert.deepEqual((await state()).extractionMap.revealedSectors, revealed);
     const wager = new SurvivalGame(47);
     assert.ok(wager.start('standard').ok);

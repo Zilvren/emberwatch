@@ -239,6 +239,7 @@ export class SuitRuntime {
         if (kind === 'forward') {
             for (const powerKind of s.powers) {
                 const power = suitCard(powerKind)!;
+                if (power.code === '13') this.chase(power.damage, powerKind);
                 if (power.code === '30') this.block(power.block, powerKind);
                 if (power.code === '49') t.credit += power.boost;
             }
@@ -253,10 +254,7 @@ export class SuitRuntime {
                 if (power.code === '13')
                     for (const slot of this.living)
                         this.damage(slot, power.boost, powerKind, 'power');
-                if (power.code === '48') {
-                    this.draw(power.draw);
-                    this.deposit(power.chips);
-                }
+                if (power.code === '48' && t.rounds === 1) this.draw(power.draw);
                 if (power.code === '52') this.energy(power.energy, kind === 'natural');
             }
         }

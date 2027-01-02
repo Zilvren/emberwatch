@@ -506,11 +506,12 @@ test('GameSession end-to-end: v4 70-node map persists, pass-through Boss challen
     }
     assert.ok(session.view.extractionMap.battlesCompleted >= 2, 'start diameter spine should include >=2 battles');
 
-    // ViewModel shows zero-erosion danger-tier preview popup before opening the gate.
-    const previewView = buildParchmentMapView(session.view, gate.id, 1440, 900, false);
-    assert.ok(previewView.previewPopup);
-    assert.equal(previewView.previewPopup.title, '开启区域门锁');
-    assert.equal(previewView.previewPopup.confirmActionId, `gate-breach-${gate.id}`);
+    // An adjacent lock exposes the breach command directly; inspecting it does not open it.
+    const gateView = buildParchmentMapView(session.view, 1440, 900, false);
+    const lock = gateView.gates.find(item => item.edgeId === gate.id);
+    assert.equal(lock.actionId, `gate-breach-${gate.id}`);
+    assert.equal('previewPopup' in gateView, false);
+    assert.equal(session.view.extractionMap.breachCount, 0);
 
     // Open gate, reload from SaveRepository and verify progress and battlesCompleted persist identically.
     assert.equal(session.execute({ type: 'breach-gate', edgeId: gate.id }).ok, true);
@@ -539,7 +540,7 @@ test('GameSession end-to-end: v4 70-node map persists, pass-through Boss challen
     assert.equal(session.view.canChooseMapExit, false);
 
     // ViewModel exposes canChallengeBoss button.
-    const bossHubView = buildParchmentMapView(session.view, '', 1440, 900, false);
+    const bossHubView = buildParchmentMapView(session.view, 1440, 900, false);
     assert.equal(bossHubView.canChallengeBoss, true);
 
     // Explicitly challenge Boss and defeat it -> unlocks return-to-camp & descend deeper!

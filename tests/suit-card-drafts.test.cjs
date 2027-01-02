@@ -2,6 +2,116 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const file = require.resolve('../assets/config/gameplay/four-suit-cards.json');
 
+test('58 and 66 update only former stock descriptions in saved drafts and imports', () => {
+    const { upgradeSuitDraft, upgradeWording } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file) };
+    const find = (data, code) => data['four-suit-cards'].find(c => c.code === code);
+    for (const migrate of [upgradeSuitDraft, upgradeWording]) {
+        const draft = structuredClone(current);
+        const trick = find(draft, '58'), wash = find(draft, '66');
+        trick.text = '选择1种花色，\n将{dye}张手牌染成该花色。\n当令：抽{draw}张牌。\n消耗';
+        trick.upText = '选择1种花色，\n将{dye}张手牌都染成该花色。\n当令：抽{draw}张牌。\n消耗';
+        wash.text = '每回合发完牌后，随机将\n{dye}张与骰面花色不同的手牌\n染成骰面花色。无花色的牌\n也能被选中。';
+        trick.draw = 2;
+        wash.dye = [1, 4];
+        wash.upText = '手写的升级文案';
+        migrate(draft, current);
+        assert.deepEqual(trick, { ...find(current, '58'), draw: 2 });
+        assert.deepEqual(wash, { ...find(current, '66'), dye: [1,4], upText: '手写的升级文案' });
+        trick.text = '自定义选色说明';
+        const copy = structuredClone(draft);
+        migrate(draft, current);
+        assert.deepEqual(draft, copy);
+    }
+});
+
+test('matching-hand drafts upgrade former stock values and preserve authored costs, draw counts and wording', () => {
+    const { upgradeSuitDraft, upgradeWording } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file) };
+    const find = (data, code) => data['four-suit-cards'].find(c => c.code === code);
+    for (const migrate of [upgradeSuitDraft, upgradeWording]) {
+        const draft = structuredClone(current);
+        const wall = find(draft, '26'), borrow = find(draft, '45');
+        Object.assign(wall, { cost: 2, block: [10,14] });
+        delete borrow.matchThreshold;
+        delete borrow.matchDiscount;
+        borrow.energy = 1;
+        borrow.text = '抽{draw}张牌。\n抽完后，若至少有3张手牌\n与骰面同色，回复{energy}点体力。';
+        migrate(draft, current);
+        assert.deepEqual(wall, find(current, '26'));
+        assert.deepEqual(borrow, find(current, '45'));
+        Object.assign(wall, { cost: [2,1], block: [11,15], next: [3,4] });
+        Object.assign(borrow, { draw: [2,3], energy: [1,2], upText: '作者的升级说明' });
+        delete borrow.matchThreshold;
+        delete borrow.matchDiscount;
+        migrate(draft, current);
+        assert.deepEqual(wall, { ...find(current, '26'), cost: [2,1], block: [11,15], next: [3,4] });
+        assert.deepEqual(borrow, { ...find(current, '45'), draw: [2,3], matchDiscount: [1,2], upText: '作者的升级说明' });
+        wall.cost = 2;
+        wall.block = [10,14];
+        borrow.matchThreshold = 3;
+        const edited = structuredClone(draft);
+        migrate(draft, current);
+        assert.deepEqual(draft, edited);
+    }
+});
+
+test('13 and 50 adopt forward and first-skill copy on draft reload without losing authored values', () => {
+    const { upgradeSuitDraft, upgradeWording } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file) };
+    const find = (data, code) => data['four-suit-cards'].find(c => c.code === code);
+    const oldBeat = '打出当令牌时，若它和本回合\n上一张当令牌花色不同，\n生命最低的敌人受到{damage}点伤害。\n满轮时所有敌人受到{boost}点伤害。';
+    const oldChase = '每主动打出1张当令牌，\n生命最低的敌人受到{damage}点伤害。\n若打出的是技能牌，抽{draw}张牌。';
+    for (const migrate of [upgradeSuitDraft, upgradeWording]) {
+        const draft = structuredClone(current);
+        const beat = find(draft, '13'), chase = find(draft, '50');
+        Object.assign(beat, { cost: 2, damage: [3,5], boost: [5,8], text: oldBeat });
+        chase.text = oldChase;
+        migrate(draft, current);
+        assert.deepEqual(beat, find(current, '13'));
+        assert.deepEqual(chase, find(current, '50'));
+        Object.assign(beat, { cost: 1, damage: [3,7], boost: 10, text: oldBeat, upText: '自定义满轮提示' });
+        Object.assign(chase, { draw: 2, text: '自定义追击提示', upText: oldChase });
+        migrate(draft, current);
+        assert.deepEqual(beat, { ...find(current, '13'), cost: 1, damage: [3,7], boost: 10, upText: '自定义满轮提示' });
+        assert.deepEqual(chase, { ...find(current, '50'), draw: 2, text: '自定义追击提示', upText: find(current, '50').text });
+        Object.assign(beat, { cost: 2, damage: [3,5], boost: [5,8] });
+        const edited = structuredClone(draft);
+        migrate(draft, current);
+        assert.deepEqual(draft, edited);
+    }
+});
+
+test('16 and 17 migrate only the old finisher defaults on recovery and import', () => {
+    const { upgradeSuitDraft, upgradeWording } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file) };
+    const find = (data, code) => data['four-suit-cards'].find(c => c.code === code);
+    for (const migrate of [upgradeSuitDraft, upgradeWording]) {
+        const draft = structuredClone(current);
+        const a = find(draft, '16'), b = find(draft, '17');
+        delete a.onSuitPlaysPerHit;
+        a.hits = 2;
+        a.text = '造成{damage}点伤害{hits}次。\n本场战斗已主动打出的\n每张当令牌让你额外攻击1次。';
+        b.damage = [6, 8];
+        migrate(draft, current);
+        assert.deepEqual(a, find(current, '16'));
+        assert.deepEqual(b, find(current, '17'));
+        delete a.onSuitPlaysPerHit;
+        a.hits = [4, 5];
+        a.upText = '作者自己的升级说明';
+        b.damage = [7, 10];
+        migrate(draft, current);
+        assert.deepEqual(a, { ...find(current, '16'), hits: [4, 5], upText: '作者自己的升级说明' });
+        assert.deepEqual(b.damage, [7, 10]);
+        a.onSuitPlaysPerHit = [3, 4];
+        a.hits = 2;
+        b.damage = [6, 8];
+        const edited = structuredClone(draft);
+        migrate(draft, current);
+        assert.deepEqual(draft, edited);
+    }
+});
+
 test('old 守本 and 止损保险 drafts adopt the loss rules without overwriting author edits', () => {
     const { upgradeChipCards } = require('../tools/card-editor/auto-links.mjs');
     const current = { 'four-suit-cards': require(file) };
@@ -137,6 +247,27 @@ test('only stock suit names and descriptions migrate on import, leaving custom p
     assert.deepEqual(draft, after);
 });
 
+test('48 removes the retired chip stat in imports and recovered drafts without resetting author changes', () => {
+    const { upgradeWording, upgradeSuitDraft } = require('../tools/card-editor/auto-links.mjs');
+    const current = { 'four-suit-cards': require(file) };
+    const find = data => data['four-suit-cards'].find(c => c.code === '48');
+    for (const migrate of [upgradeWording, upgradeSuitDraft]) {
+        const draft = structuredClone(current);
+        const row = find(draft);
+        Object.assign(row, { cost: 1, draw: [1,2], chips: 2, text: '每次满轮时，\n额外抽{draw}张牌，获得{chips}枚筹码。' });
+        migrate(draft, current);
+        assert.deepEqual(row, find(current));
+        Object.assign(row, { chips: 3, name: '自定义飞轮', cost: [2,1], draw: [3,4], upText: '保留升级说明' });
+        migrate(draft, current);
+        assert.deepEqual(row, { ...find(current), name: '自定义飞轮', cost: [2,1], draw: [3,4], upText: '保留升级说明' });
+        row.cost = 1;
+        row.draw = [1,2];
+        const saved = structuredClone(row);
+        migrate(draft, current);
+        assert.deepEqual(row, saved);
+    }
+});
+
 test('build card drafts use current parameters without replacing unrelated edits', () => {
     const { upgradeWording } = require('../tools/card-editor/auto-links.mjs');
     const current = { 'four-suit-cards': require(file) };
@@ -146,7 +277,6 @@ test('build card drafts use current parameters without replacing unrelated edits
     Object.assign(get('40'), { draw: 2, dye: [1, 2], text: '抽{draw}张，再选{dye}张。', ruleFontSize: 10.5 });
     delete get('46').block;
     Object.assign(get('46'), { draw: 1, boost: [0, 1], text: '抽{draw}张牌。', upText: '再抽{boost}张。' });
-    delete get('48').chips;
     Object.assign(get('48'), { name: '自定义飞轮', draw: [2, 3], text: '满轮时抽{draw}张牌。' });
     get('49').cost = [2, 1];
     upgradeWording(draft, current);
@@ -160,7 +290,6 @@ test('build card drafts use current parameters without replacing unrelated edits
     const saved = structuredClone(draft);
     upgradeWording(draft, current);
     assert.deepEqual(draft, saved);
-    delete get('48').chips;
     get('49').cost = [3, 1];
     upgradeWording(draft, current);
     assert.deepEqual(get('49').cost, [3, 1]);

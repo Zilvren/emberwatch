@@ -57,6 +57,8 @@ test('reloading at the second dye target keeps the initial snapshot; cancelling 
     const session=restore(), g=session.game,before=g.exportState();
     const send=cmd=>assert(session.execute(cmd).ok);
     send({type:'play-card',id:before.battle.hand[0].id});
+    const drawn = before.battle.draw[0].id;
+    assert.equal(g.battle.hand.at(-1).id, drawn);
     send({type:'resolve-combat-choice',id:'♦'});
     assert(session.view.canCancelSuitPlay);
     const target=g.battle.hand[1].id;
@@ -64,9 +66,31 @@ test('reloading at the second dye target keeps the initial snapshot; cancelling 
     assert.equal(g.battle.suit.turn.dye[target],'♦');
     const resumed=restore();
     assert(resumed.view.canCancelSuitPlay);
+    assert.ok(resumed.game.battle.suit.choice.options.some(o => o.id === drawn));
+    const confirmed = SurvivalGame.fromState(resumed.game.exportState());
+    assert.ok(confirmed.resolveCombatChoice(drawn).ok);
+    assert.equal(confirmed.battle.suit.turn.dye[drawn] ?? suitCard(confirmed.battle.hand.at(-1).kind).suit, '♦');
+    assert.equal(confirmed.battle.draw.length, before.battle.draw.length - 1);
     assert(resumed.execute({type:'cancel-suit-play'}).ok);
     samePlay(resumed.game,before);
     samePlay(restore().game,before);
+});
+
+test('cancelling a 58+ after a reshuffle restores the exact deck and repeats the same early draw', () => {
+    const g = hand('58_plus'), b = g.battle;
+    b.suit.face = '♠';
+    b.suit.lit = ['♠'];
+    b.discard.push(...b.draw.splice(0));
+    const before = g.exportState(), id = b.hand[0].id;
+    assert.ok(g.play(id).ok);
+    const first = g.exportState();
+    assert.equal(first.battle.hand.length, before.battle.hand.length);
+    assert.ok(first.battle.draw.length);
+    assert.ok(g.cancelSuitPlay().ok);
+    samePlay(g, before);
+    assert.ok(g.play(id).ok);
+    const repeat = g.exportState();
+    assert.deepEqual({ ...repeat, revision: first.revision }, first);
 });
 
 test('a reshuffle and draws replay identically after cancelling a forward choice',()=>{

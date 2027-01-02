@@ -89,7 +89,7 @@ async function main() {
         const { suitDividerIndex } = from('presentation/cards/SuitFace');
         const run = new GameSession(17);
         assert.ok(run.execute({ type: 'start', tier: 'standard' }).ok);
-        const m = buildParchmentMapView(run.view, '', 1440, 900);
+        const m = buildParchmentMapView(run.view, 1440, 900);
         const marks = await page.locator('.terrace-graph [data-node]').evaluateAll((nodes) =>
             nodes.map((n) => {
                 const point = n.querySelector('.node-hit');
@@ -117,9 +117,10 @@ async function main() {
             ])
         );
         report.nodes = marks.length;
-        assert.equal(
-            await page.locator('.terrace-graph [data-glyph=gate]').count(),
-            m.gates.length
+        assert.deepEqual(
+            await page.locator('.terrace-graph [data-glyph=gate], .terrace-graph [data-glyph=gateHigh]')
+                .evaluateAll(nodes => nodes.map(node => node.dataset.glyph)),
+            m.gates.map(gate => gate.targetDanger === 'high' ? 'gateHigh' : 'gate')
         );
         await shot('opening');
         await tab('mapMode', 'regions');
@@ -303,6 +304,15 @@ async function main() {
             assert.equal(Number(await field.inputValue()), value);
         }
         mapUI.transparency = mapUI.transparency === 52 ? 40 : 52;
+        for (const [key, testValue] of Object.entries({
+            reachLight: 135, hoverScale: 1.16, flagWind: .76, paperBrightness: 85,
+            travelSeconds: .38, unlockSeconds: .36, revealSeconds: .68,
+        })) {
+            const input = page.locator('[data-bind="terrace.interface.' + key + '"]');
+            mapUI[key] = testValue;
+            await input.fill(String(testValue));
+            await input.blur();
+        }
         const plate = page.locator('[data-bind="terrace.interface.transparency"]');
         await plate.fill(String(mapUI.transparency));
         await plate.blur();
@@ -337,7 +347,7 @@ async function main() {
         );
         const navAtlas = read('terrace');
         assert.ok(!navAtlas.glyphs.includes('floor'));
-        for (const key of ['deck', 'bag', 'settings', 'overview', 'locate', 'legend']) {
+        for (const key of ['deck', 'bag', 'settings', 'overview', 'locate', 'legend', 'gateHigh']) {
             const slot = navAtlas.glyphs.indexOf(key);
             assert.ok(slot >= 0, 'Missing map control ' + key);
             const { tile, columns } = navAtlas;

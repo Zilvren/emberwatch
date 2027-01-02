@@ -1,4 +1,4 @@
-import { Color, Graphics, Label, Mask, Node, Sprite, UITransform } from 'cc';
+import { Color, director, Director, Graphics, Label, Mask, Node, Sprite, UITransform } from 'cc';
 import motion from '../../../config/presentation/motion.json';
 import { inkColor, pigment } from '../Palette';
 import {
@@ -18,6 +18,17 @@ function layer(parent: Node, name: string, size: number) {
     node.addComponent(UITransform).setContentSize(size, size);
     parent.addChild(node);
     return node;
+}
+
+/** WebGL compiles the clear-stencil pass lazily on its first draw. Run it once
+ * under the loading screen, without any colour output or gameplay callbacks. */
+export function warmGuardStencil(parent: Node): void {
+    const stencil = layer(parent, 'GuardStencilWarmup', 1);
+    stencil.setPosition(-10000, -10000);
+    stencil.addComponent(Mask);
+    director.once(Director.EVENT_AFTER_DRAW, () => {
+        if (stencil.isValid) stencil.destroy();
+    });
 }
 
 function fill(g: Graphics, points: GuardShape, color: Color, alpha: number) {
@@ -70,6 +81,12 @@ export class GuardAssembly {
     ) {
         this.iconScale = icon.node.scale.clone();
         this.digitScale = digit.node.scale.clone();
+    }
+
+    prepare(): void {
+        if (this.layers) return;
+        this.layers = assembly(this.icon);
+        this.layers.root.active = false;
     }
 
     change(before: number | undefined, amount: number, absorbed: number, instant: boolean): void {

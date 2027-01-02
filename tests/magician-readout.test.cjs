@@ -78,7 +78,24 @@ test('whole-die light follows the four faces and the current open-step exposure'
         assert.equal(fullGlowIndex(i,false,1,0),i+4);
     }
 });
-test('unspent loss has a read-only badge even at zero cash, only for decks using it',()=>{
+test('any unspent loss is visible without related cards or available chips',()=>{
+    const { vitalExplanation } = load(path.resolve(__dirname,'../assets/game/presentation/ui/BattleVitalModel.ts'));
+    const suit = {pot:0, pendingLoss:1, turn:{}, powers:[]};
+    const game = {profession:'magician', battle:{suit}, usableCards:[{kind:'suit_b1'}]};
+    const row = () => battleVitals(game).effects;
+    const [badge] = row();
+    assert.deepEqual(row().map(e=>e.icon),['loss']);
+    assert.equal(badge.tile,tiles.loss);
+    assert.equal(badge.amount,1);
+    const hint = vitalExplanation(badge,true);
+    assert.match(hint.title,/亏损筹码.*1 枚/);
+    assert.equal(hint.body,'跨回合保留，不能押注。');
+    game.usableCards.push({kind:'suit_27'});
+    assert.deepEqual(vitalExplanation(row()[0],true),hint);
+    suit.pendingLoss=0;
+    assert.deepEqual(row(),[]);
+});
+test('cards and active insurance add details to the read-only loss badge',()=>{
     const { vitalExplanation } = load(path.resolve(__dirname,'../assets/game/presentation/ui/BattleVitalModel.ts'));
     const suit = {pot:0, pendingLoss:19, turn:{}, powers:['suit_27_plus'], insuranceProgress:[2]};
     const game = {profession:'magician', battle:{suit}, usableCards:[{kind:'suit_11'},{kind:'suit_20_plus'}]};
@@ -104,7 +121,8 @@ test('unspent loss has a read-only badge even at zero cash, only for decks using
     assert.doesNotMatch(policyOnly.body,/守本|败局反扑/);
     suit.powers=[];
     suit.insuranceProgress=[];
-    assert.deepEqual(row().map(e=>e.icon),['chips','stake']);
+    assert.deepEqual(row().map(e=>e.icon),['chips','stake','loss']);
+    assert.doesNotMatch(vitalExplanation(row().at(-1),true).body,/守本|败局反扑|止损保险/);
 });
 test('pot and shared multi-entry stake remain separate, including when the remaining pot is empty',()=>{
     for(const key of magician.badges.filter(k=>k!=='chips')){

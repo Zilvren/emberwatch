@@ -3,7 +3,7 @@ import { suitCard } from '../content/SuitCards';
 import {
     actionType,
     copies,
-    matchesDie,
+    effectiveSuit,
     payment,
     powerCount,
     snapshot,
@@ -69,8 +69,15 @@ export class SuitCombat {
         for (const kind of s.powers) {
             const power = suitCard(kind)!;
             if (power.code !== '66') continue;
-            const candidates = b.hand.filter(c => !matchesDie(s, c, r.ports));
-            for (let i = 0; i < power.dye && candidates.length; i++) {
+            const plain: CombatCard[] = [], offSuit: CombatCard[] = [];
+            for (const card of b.hand) {
+                const color = effectiveSuit(s, card, r.ports);
+                if (color === null) plain.push(card);
+                else if (color !== s.face) offSuit.push(card);
+            }
+            for (let i = 0; i < power.dye; i++) {
+                const candidates = plain.length ? plain : offSuit;
+                if (!candidates.length) break;
                 const card = r.pick(candidates);
                 candidates.splice(candidates.indexOf(card), 1);
                 r.dye(card, s.face);
@@ -365,29 +372,27 @@ export class SuitCombat {
             { shot, auto, card } = task,
             d = suitCard(card.kind),
             t = s.turn;
-        const previous = t.lastColor;
-        const changed = shot.onSuit && previous !== undefined && previous !== shot.suit;
         if (shot.onSuit && shot.suit !== null) {
             if (t.colors.indexOf(shot.suit) < 0) t.colors.push(shot.suit);
             t.lastColor = shot.suit;
         }
         // Copies and replays have no finish of their own. An automatic play only records its color.
         const activeOnSuit = !auto && shot.onSuit;
+        const firstOnSuitSkill = activeOnSuit && shot.type === 'skill' && !t.playedOnSuitSkill;
         if (!auto) t.played++;
         if (activeOnSuit) {
             s.onSuitPlays++;
             t.onSuitPlays++;
+            if (firstOnSuitSkill) t.playedOnSuitSkill = true;
             if (shot.type === 'attack') s.history.push(shot);
         }
-        for (let i = 0; i < task.powers && r.active; i++) {
+        for (let i = 0; activeOnSuit && i < task.powers && r.active; i++) {
             const kind = s.powers[i],
                 power = suitCard(kind)!;
-            if (changed && power.code === '13') r.chase(power.damage, kind);
-            if (!activeOnSuit) continue;
             if (power.code === '31') r.block(power.block, kind);
             if (power.code === '50') {
                 r.chase(power.damage, kind);
-                if (shot.type === 'skill' && r.active) r.draw(power.draw);
+                if (firstOnSuitSkill && r.active) r.draw(power.draw);
             }
         }
         for (let i = 0; i < task.wheels.length && r.active; i++) r.advance();

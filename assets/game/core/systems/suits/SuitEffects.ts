@@ -1,5 +1,5 @@
 import { SUITS, suitCard } from '../../content/SuitCards';
-import { allTargets, amounts, effectiveSuit, fourSuitsLit, matchesDie } from '../../queries/SuitQueries';
+import { allTargets, amounts, effectiveSuit, fourSuitsLit } from '../../queries/SuitQueries';
 import type { EffectMode, SuitEffect, SuitPlay } from '../../state/SuitState';
 import type { SuitRuntime } from './SuitRuntime';
 import { nextWagerEffects, rollAndSettle } from './SuitWagers';
@@ -131,6 +131,7 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             for (const card of r.draw(d.draw)) r.dye(card, s.face);
             break;
         case '41':
+        case '45':
         case '73':
             r.draw(draw);
             break;
@@ -149,11 +150,6 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             break;
         case '44':
             s.stack.push({ step: 'retain' });
-            break;
-        case '45':
-            r.draw(d.draw);
-            if (b.hand.filter(c => matchesDie(s, c, r.ports)).length >= 3)
-                r.energy(d.energy);
             break;
         case '46':
             rollAndSettle(r, false);
@@ -195,7 +191,9 @@ export function resolveEffect(r: SuitRuntime, task: SuitEffect): void {
             if (on) for (const index of r.living) r.status(index, 'weak', d.weak);
             break;
         case '58':
-            s.stack.push({ step: 'dye', ids: ids(), count: d.dye, draw: on ? d.draw : 0 });
+            // Include newly drawn cards in this choice. Only older pending saves owe a draw after dyeing.
+            r.draw(draw);
+            s.stack.push({ step: 'dye', ids: ids(), count: d.dye, draw: 0 });
             break;
         case '61':
             if (mode === 'copy' || mode === 'history') {

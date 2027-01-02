@@ -291,8 +291,6 @@ async function verify(browser, url, mode, profession, seed) {
         }
         assert.ok(!(await ui()).hits.some((h) => h.id === 'enter-' + chest && h.enabled));
         await shot('route');
-        await click('gate-preview-' + gate);
-        await shot('gate');
         await click('gate-breach-' + gate);
         const e = (await state()).extractionMap;
         assert.ok(e.revealedSectors.includes(sector));

@@ -75,6 +75,123 @@ async function run() {
                 .evaluateAll((rows) => rows.map((r) => r.value)),
             ['magician', 'warrior', 'shared']
         );
+        await open('48');
+        await tab('suitTab', 'numbers');
+        assert.equal(await page.locator('[data-bind$=".cost.0"]').inputValue(), '1');
+        assert.equal(await page.locator('[data-bind$=".cost.1"]').inputValue(), '0');
+        assert.equal(await page.locator('[data-bind$=".chips"]').count(), 0);
+        const wheelDraw = page.locator('[data-bind$=".draw"]');
+        assert.equal(await wheelDraw.inputValue(), '1');
+        await wheelDraw.fill('2');
+        await wheelDraw.blur();
+        for (const side of ['plus', 'base']) {
+            await tab('suitPrint', side);
+            const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+            assert.ok(ink.includes('每回合首次满轮时，额外抽2张牌'));
+            assert.doesNotMatch(ink, /筹码|押注/);
+        }
+        for (const [code, block, bonus] of [['19', [8, 10], 0], ['21', [6, 8], 4], ['22', [4, 6], 8]]) {
+            await open(code);
+            await tab('suitTab', 'numbers');
+            assert.equal(await page.locator('[data-bind$=".cost"]').inputValue(), '1');
+            if (bonus) assert.equal(await page.locator('[data-bind$=".boost"]').inputValue(), String(bonus));
+            for (const [index, side] of ['base', 'plus'].entries()) {
+                await tab('suitPrint', side);
+                const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+                assert.ok(ink.includes('获得' + block[index] + '点格挡'));
+                if (bonus) assert.ok(ink.includes('额外获得' + bonus + '点格挡'));
+                else assert.doesNotMatch(ink, /额外|当令/);
+            }
+        }
+        for (const code of ['58', '66']) {
+            await open(code);
+            await tab('suitTab', 'numbers');
+            const count = page.locator('[data-bind$=".dye.1"]');
+            assert.equal(await count.inputValue(), code === '58' ? '2' : '3');
+            await count.fill(code === '58' ? '3' : '4');
+            await count.blur();
+            for (const side of ['plus', 'base']) {
+                await tab('suitPrint', side);
+                const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+                if (code === '58') {
+                    assert.ok(ink.startsWith(side === 'base' ? '当令：先抽1张牌' : '抽1张牌'));
+                    assert.ok(ink.includes('选择1种花色，将' + (side === 'base' ? 1 : 3) + '张手牌染成该花色'));
+                    assert.ok(ink.includes('消耗'));
+                } else {
+                    assert.ok(ink.includes((side === 'base' ? 2 : 4) + '张与骰面花色不同的手牌'));
+                    assert.ok(ink.includes('优先选择无花色牌'));
+                }
+            }
+        }
+        await open('26');
+        await tab('suitTab', 'numbers');
+        assert.equal(await page.locator('[data-bind$=".cost"]').inputValue(), '1');
+        for (const [side, base, next] of [['plus', 8, 3], ['base', 6, 2]]) {
+            await tab('suitPrint', side);
+            const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+            assert.ok(ink.includes('获得' + base + '点格挡'));
+            assert.ok(ink.includes('每剩1张与骰面同色的手牌，下回合开始时获得' + next + '点格挡'));
+        }
+        await open('45');
+        await tab('suitTab', 'numbers');
+        assert.equal(await page.locator('[data-bind$=".energy"]').count(), 0);
+        for (const [field, value, edit] of [['matchThreshold', '2', '3'], ['matchDiscount', '1', '2']]) {
+            const control = page.locator('[data-bind$=".' + field + '"]');
+            assert.equal(await control.inputValue(), value);
+            assert.equal(await control.getAttribute('min'), '1');
+            await control.fill(edit);
+            await control.blur();
+        }
+        for (const [side, draw] of [['plus', 5], ['base', 4]]) {
+            await tab('suitPrint', side);
+            const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+            assert.ok(ink.includes('抽' + draw + '张牌'));
+            assert.ok(ink.includes('若手中另有至少3张与骰面同色的牌，打出这张牌少花2点体力'));
+            assert.doesNotMatch(ink, /抽完后|回复/);
+        }
+        for (const code of ['13', '50']) {
+            await open(code);
+            await tab('suitTab', 'numbers');
+            assert.equal(await page.locator('[data-bind$=".cost.0"]').inputValue(), '2');
+            assert.equal(await page.locator('[data-bind$=".cost.1"]').inputValue(), '1');
+            const value = page.locator('[data-bind$=".damage"]');
+            assert.equal(await value.inputValue(), '3');
+            await value.fill('4');
+            await value.blur();
+            for (const side of ['plus', 'base']) {
+                await tab('suitPrint', side);
+                const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+                assert.ok(ink.includes('生命最低的敌人受到4点伤害'));
+                if (code === '13') {
+                    assert.ok(ink.includes('骰子每前进一步') && ink.includes('每次满轮时，所有敌人受到5点伤害'));
+                    assert.doesNotMatch(ink, /上一张/);
+                } else {
+                    assert.ok(ink.includes('每回合首次主动打出当令技能牌时，抽1张牌'));
+                }
+            }
+        }
+        await open('16');
+        await tab('suitTab', 'numbers');
+        const perHit = page.locator('[data-bind$=".onSuitPlaysPerHit"]');
+        assert.equal(await perHit.inputValue(), '2');
+        assert.equal(await perHit.getAttribute('min'), '1');
+        assert.equal(await page.locator('[data-bind$=".hits"]').inputValue(), '3');
+        await perHit.fill('3');
+        await perHit.blur();
+        for (const [side, damage] of [['plus', 6], ['base', 4]]) {
+            await tab('suitPrint', side);
+            const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+            assert.ok(ink.includes('造成' + damage + '点伤害3次'));
+            assert.ok(ink.includes('每3张让你额外攻击1次'));
+        }
+        await open('17');
+        await tab('suitTab', 'numbers');
+        for (const [side, damage] of [['plus', 9], ['base', 6]]) {
+            await tab('suitPrint', side);
+            const ink = (await page.locator('#main-face .printed-rule').innerText()).replace(/\s/g, '');
+            assert.ok(ink.includes('造成' + damage + '点伤害3次'));
+            assert.ok(ink.includes('本回合每满轮1次，打出这张牌所需的体力减少1点'));
+        }
         await open('03');
         await tab('suitTab', 'numbers');
         const limit = page.locator('[data-bind$=".cashLimit"]');
@@ -413,7 +530,29 @@ async function run() {
         assert.deepEqual(read('four-suit-cards').find(c => c.code === '60').returnBonusPercent, [50, 85]);
         assert.equal(read('four-suit-cards').find(c => c.code === '03').cashLimit, 6);
         assert.equal(read('four-suit-cards').find(c => c.code === '11').lostChipsPerDamage, 3);
+        const flywheel = read('four-suit-cards').find(c => c.code === '48');
+        assert.deepEqual(flywheel.cost, [1, 0]);
+        assert.equal(flywheel.draw, 2);
+        assert.equal(flywheel.chips, undefined);
+        for (const [code, block, bonus] of [['19', [8, 10], undefined], ['21', [6, 8], 4], ['22', [4, 6], 8]]) {
+            const guard = read('four-suit-cards').find(c => c.code === code);
+            assert.deepEqual([guard.block, guard.boost], [block, bonus]);
+        }
+        assert.deepEqual(read('four-suit-cards').find(c => c.code === '58').dye, [1, 3]);
+        assert.deepEqual(read('four-suit-cards').find(c => c.code === '66').dye, [2, 4]);
+        const wall = read('four-suit-cards').find(c => c.code === '26');
+        assert.deepEqual([wall.cost, wall.block, wall.next], [1, [6,8], [2,3]]);
+        const borrow = read('four-suit-cards').find(c => c.code === '45');
+        assert.deepEqual([borrow.matchThreshold, borrow.matchDiscount, borrow.draw], [3, 2, [4,5]]);
+        assert.equal(borrow.energy, undefined);
+        for (const code of ['13', '50']) {
+            const power = read('four-suit-cards').find(c => c.code === code);
+            assert.equal(power.damage, 4);
+            assert.deepEqual(power.cost, [2, 1]);
+        }
         assert.deepEqual(read('four-suit-cards').find(c => c.code === '15').damage, [14, 16]);
+        assert.equal(read('four-suit-cards').find(c => c.code === '16').onSuitPlaysPerHit, 3);
+        assert.deepEqual(read('four-suit-cards').find(c => c.code === '17').damage, [6, 9]);
         assert.equal(read('four-suit-cards').find(c => c.code === '39').draw, 1);
         assert.equal(read('four-suit-cards').find(c => c.code === '20').lossLimit, 12);
         assert.equal(read('four-suit-cards').find(c => c.code === '27').lossStep, 3);

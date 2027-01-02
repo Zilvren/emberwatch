@@ -23,7 +23,7 @@ const lights = {
     ice: ['rgba(96,246,246,.56)', 'rgba(60,218,249,0)'],
     moon: ['rgba(255,226,146,.47)', 'rgba(247,191,97,0)'],
 };
-async function pack({ sheet, glyphs, columns, tile, coverage, relicCuts, clips, sources, lights, navigation, controls, stone }) {
+async function pack({ sheet, glyphs, columns, tile, coverage, relicCuts, clips, sources, lights, navigation, controls, stone, paper }) {
     const read = async (src) => {
         const image = new Image();
         image.src = src;
@@ -52,7 +52,10 @@ async function pack({ sheet, glyphs, columns, tile, coverage, relicCuts, clips, 
         ctx.shadowColor='rgba(5,13,22,.95)';
         ctx.shadowBlur=side*9/384;
         ctx.shadowOffsetY=side*5/384;
-        ctx.drawImage(image,sx,sy,w,h,x+(side-width)/2,y+(side-height)/2,width,height);
+        const dx=x+(side-width)/2, dy=y+(side-height)/2;
+        if (name === 'monster' && !clips[name].source) {
+            ctx.drawImage(paint.fieldSword(image, clips[name]), dx, dy, width, height);
+        } else ctx.drawImage(image,sx,sy,w,h,dx,dy,width,height);
         ctx.restore();
     }
     const relics=document.createElement('canvas');
@@ -90,7 +93,10 @@ async function pack({ sheet, glyphs, columns, tile, coverage, relicCuts, clips, 
         if (name === 'locate') continue; // Packed losslessly below.
         frame.width = frame.height = side;
         const ctx = frame.getContext('2d');
-        if (clips[name]) {
+        if (name === 'gateHigh') {
+            paintLandmark(ctx, 'gate', 0, 0, side);
+            paint.dangerTie(ctx, side);
+        } else if (clips[name]) {
             paintLandmark(ctx,name,0,0,side);
         } else if (lights[name]) {
             const fill = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
@@ -104,7 +110,7 @@ async function pack({ sheet, glyphs, columns, tile, coverage, relicCuts, clips, 
     const plates = {
         cameraPlate: paint.plate('tile',284,59),
         legendPlate: paint.plate('tile',64,59),
-        legendSheet: paint.plate('key',544,514),
+        legendSheet: await read(paper),
         plus: paint.icon('plus'),
         minus: paint.icon('minus'),
     };
@@ -136,6 +142,7 @@ async function pack({ sheet, glyphs, columns, tile, coverage, relicCuts, clips, 
         const packed = await page.evaluate(pack, {
             navigation,
             sources,
+            paper: 'data:image/png;base64,' + fs.readFileSync(path.join(path.dirname(master),'terrace-field-guide.png'),'base64'),
             sheet: 'data:image/png;base64,' + fs.readFileSync(master).toString('base64'),
             glyphs,
             columns,

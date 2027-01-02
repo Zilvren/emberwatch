@@ -18,6 +18,34 @@ const BODY_WIDTH = DETAIL_WIDTH - 36;
 const ROW = 26;
 const { ccclass, property } = _decorator;
 
+// Both opponents share a queue. Let Cocos populate its own text measurement
+// cache with the real SHRINK labels, at most one hidden line/block per frame.
+// Showing an intent never waits for this queue or changes the node's visibility.
+const pendingDetails = new Map<Label, Node>();
+const preparedDetails = new WeakMap<Label, string>();
+let scheduled = false;
+function prepareNextDetail(): void {
+    scheduled = false;
+    for (const [label, owner] of pendingDetails) {
+        pendingDetails.delete(label);
+        if (!label.isValid || !owner.isValid || !owner.activeInHierarchy ||
+            label.node.activeInHierarchy || !label.string || preparedDetails.get(label) === label.string) continue;
+        label.updateRenderData(true);
+        preparedDetails.set(label, label.string);
+        break;
+    }
+    scheduleDetails();
+}
+function scheduleDetails(): void {
+    if (scheduled || !pendingDetails.size) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+        if (typeof requestIdleCallback === 'function')
+            requestIdleCallback(prepareNextDetail, { timeout: 80 });
+        else prepareNextDetail();
+    });
+}
+
 @ccclass('EnemyIntent')
 export class EnemyIntent extends Component {
     @property(Node) attackGlyph!: Node;
@@ -40,6 +68,7 @@ export class EnemyIntent extends Component {
     private panelBottom = 0;
     private contrast?: Sprite;
     private cue?: Label;
+    private detailRows?: { action: number; notes: number };
 
     /** Transient, non-interactive text only for the three optional windows. */
     private showOpportunity(line:string):void {
@@ -76,6 +105,7 @@ export class EnemyIntent extends Component {
 
     /** Keep the badge's hit area fixed. Only the native inspect panel owns detail labels. */
     fitShoulder(width: number, paired: boolean, scale: number): void {
+        this.detailRows = undefined;
         this.node.setScale(scale, scale, 1);
         this.maxWidth = paired ? Math.min(258, width * .212) : Math.min(390, width * .43);
         this.cue=this.node.getChildByName('OptionalRelief')?.getComponent(Label)??undefined;
@@ -234,12 +264,21 @@ export class EnemyIntent extends Component {
         this.status.string = progress.length <= 11 ? progress : '';
         const notes = [encounterDescription(enemy), progress.length > 11 ? progress : ''].filter(Boolean).join('\n');
         this.description.setValue(notes);
+        const label = this.description.getComponent(Label)!;
+        if (sys.isBrowser && typeof requestAnimationFrame === 'function' && !this.hint.active) {
+            for (const part of [label, this.action, this.attackTitle, this.ability, this.outcome, this.status]) {
+                if (part.string && preparedDetails.get(part) !== part.string) pendingDetails.set(part, this.node);
+            }
+            scheduleDetails();
+        }
         this.layoutDetail(notes);
     }
 
     private layoutDetail(notes: string): void {
         const firstHeight = this.detailHeight(this.action.string);
         const secondHeight = this.detailHeight(notes);
+        if (this.detailRows?.action === firstHeight && this.detailRows.notes === secondHeight) return;
+        this.detailRows = { action: firstHeight, notes: secondHeight };
         const height = firstHeight + secondHeight + 116;
         const top = height / 2;
         const rule = top - 56 - firstHeight;

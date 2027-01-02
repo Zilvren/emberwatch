@@ -37,7 +37,7 @@ test('12 and 16 read distinct earlier manual play counts independently of their 
         const volley = read('12' + suffix, face, undefined, counters);
         const finisher = read('16' + suffix, face, undefined, counters);
         assert.equal(volley.values.damage, volley.print.damage + 2 * volley.print.boost);
-        assert.equal(finisher.values.hits, finisher.print.hits + 5);
+        assert.equal(finisher.values.hits, finisher.print.hits + 2);
     }
 });
 

@@ -268,7 +268,7 @@ test('Continue stores all remaining drops on this map node without a modal or re
         assert.equal(run.g.enterNode('invalid-destination').ok, false);
         run = restore(run.g);
         const current = (readonly) =>
-            buildParchmentMapView(run.g, '', 1440, 900, readonly).nodes.find((n) => n.current);
+            buildParchmentMapView(run.g, 1440, 900, readonly).nodes.find((n) => n.current);
         assert.equal(current(true).actionId, '');
         assert.equal(current(false).actionId, 'enter-' + r.source);
         for (let i = 0; i < 2; i++) {

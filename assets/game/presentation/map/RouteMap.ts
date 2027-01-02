@@ -41,7 +41,6 @@ export class RouteMap extends Component {
     private onion: ParchmentOnionMap | null = null;
     private exitGuide: Label | null = null;
     private lastGame: GameReadModel | null = null;
-    private lastSelectedGate = '';
 
     onLoad(): void {
         for (const [i, button] of this.choices.entries()) {
@@ -61,12 +60,11 @@ export class RouteMap extends Component {
         this.scroll?.node.off(ScrollView.EventType.SCROLLING, this.placeLandmark, this);
         if (this.chooser) Tween.stopAllByTarget(this.chooser);
     }
-    refresh(game: GameReadModel, readonly = false, selectedGateEdgeId = ''): void {
+    refresh(game: GameReadModel, readonly = false): void {
         this.lastGame = game;
         this.reading = readonly;
-        this.lastSelectedGate = selectedGateEdgeId;
         if (game.extractionMap) {
-            this.renderExtractionOnion(game, readonly, selectedGateEdgeId);
+            this.renderExtractionOnion(game, readonly);
             return;
         }
         if (this.onion?.portraitLayout) this.close?.node.setScale(1, 1, 1);
@@ -148,8 +146,7 @@ export class RouteMap extends Component {
     }
     private renderExtractionOnion(
         game: GameReadModel,
-        readonly: boolean,
-        selectedGateEdgeId: string
+        readonly: boolean
     ): void {
         if (this.scroll) this.scroll.node.active = false;
         if (this.chooser) this.chooser.active = false;
@@ -170,8 +167,8 @@ export class RouteMap extends Component {
             host.addComponent(UITransform);
             this.onion = host.addComponent(ParchmentOnionMap);
         }
-        this.onion.refresh(game, readonly, selectedGateEdgeId);
-        this.renderExitGuide(selectedGateEdgeId ? '' : suitMapGuidance(game, readonly));
+        this.onion.refresh(game, readonly);
+        this.renderExitGuide(suitMapGuidance(game, readonly));
         if (this.close) {
             this.close.node.active = readonly;
             if (readonly) {
@@ -236,7 +233,7 @@ export class RouteMap extends Component {
     }
     private resize(): void {
         if (this.lastGame?.extractionMap) {
-            this.renderExtractionOnion(this.lastGame, this.reading, this.lastSelectedGate);
+            this.renderExtractionOnion(this.lastGame, this.reading);
             return;
         }
         if (!this.model) return;

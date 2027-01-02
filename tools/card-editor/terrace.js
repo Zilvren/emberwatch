@@ -25,6 +25,7 @@ export const glyphs = {
     unknown: '未知地点',
     rift: '裂隙',
     get gate() { return work.data.texts.groups.ParchmentOnionMap.gate; },
+    gateHigh: '高危门锁',
     hidden: '未揭示',
     start: '起点',
     hp: '生命',
@@ -200,7 +201,7 @@ export function mapModel(mode = ui.mapMode, stage = ui.mapStage) {
         phase: 'map',
         extractionMap: progress,
     };
-    const model = buildParchmentMapView(scene, '', 1440, 900);
+    const model = buildParchmentMapView(scene, 1440, 900);
     const nodes = model.nodes.map((n) => {
         const room = extractionRoomId(graph, n.id, extraction);
         const battle = ['monster', 'elite', 'boss'].includes(n.role);
@@ -307,7 +308,7 @@ export function regionOverlay(active = '', withLabels = false) {
 export function mapArt(m, mode, interactive = true) {
     const { worldHalfWidth: hw, worldHalfHeight: hh } = m,
         data = terrain();
-    const { size, radius, risk } = data.landmarks;
+    const { size } = data.landmarks;
     const glyph = (role, x, y, w, h = w, alpha = 1) =>
         crop(
             glyphSheet(role),
@@ -315,7 +316,7 @@ export function mapArt(m, mode, interactive = true) {
             'world-glyph',
             `x="${x - w / 2}" y="${y - h / 2}" width="${Number(w)}" height="${Number(h)}" opacity="${alpha}" data-glyph="${esc(role)}"`
         );
-    function marker(role, x, y, available) {
+    function marker(role, x, y, available, high = false) {
         const extent = terraceGlyphSize(role, available, false),
             side = terracePaintSize(role, extent);
         const shadow =
@@ -334,18 +335,15 @@ export function mapArt(m, mode, interactive = true) {
                 ? glyph('ember', x, y + 5, 86, 61)
                 : role === 'hero' || role === 'rift'
                   ? glyph('ice', x, y + 3, extent * 1.57, extent * 1.37)
-                  : role === 'boss' || available
+                  : role === 'boss'
                     ? glyph('moon', x, y + 2, extent * 1.83, extent * 1.46)
                     : '';
-        const r = Math.max(radius[role] || radius.normal, Math.ceil(extent / 2) + 3);
         return (
             shadow +
             (role === 'relicChest' ? glyph('moon',x,y,80,60) : '') +
             glow +
-            (available
-                ? `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#161c25" stroke-width="5"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ffe3a3" stroke-width="2.1"/><path d="M${x - 8},${y - r - 7}l8 10 8-10z" fill="#f4bb62" stroke="#201b20"/>`
-                : '') +
-            glyph(role, x, y, side, side, role === 'hidden' ? data.interface.hiddenAlpha/255 : 1)
+            (available ? glyph('moon',x,y+extent*.27,extent*2.34,extent*.96,data.interface.reachLight/255) : '') +
+            glyph(high ? 'gateHigh' : role, x, y, side, side, role === 'hidden' ? data.interface.hiddenAlpha/255 : 1)
         );
     }
     const points = m.nodes
@@ -371,14 +369,7 @@ export function mapArt(m, mode, interactive = true) {
             const x = hw + g.x,
                 y = hh - g.y,
                 high = g.targetDanger === 'high';
-            return (
-                marker('gate', x, y, g.adjacent) +
-                (g.targetDanger === 'core'
-                    ? ''
-                    : `<g transform="translate(${x + g.badgeDx} ${y - g.badgeDy})">
-            <rect x="-21" y="-11" width="42" height="22" rx="5" fill="${esc(risk.background)}" opacity=".8"/>
-            <text text-anchor="middle" fill="${esc(high ? risk.high : risk.low)}" y="6" font-size="16">${high ? '高危' : '低危'}</text></g>`)
-            );
+            return marker('gate', x, y, g.adjacent, high);
         })
         .join('');
     return `<svg class="terrace-graph" viewBox="0 0 ${hw * 2} ${hh * 2}" aria-label="${esc(data.title)}地图" role="group">

@@ -43,9 +43,10 @@ test('resolution input belongs to settings, without a game command or an implici
     click('modal-close');
     assert.equal(ui.overlay, 'settings');
     click('resolution', 'auto');
+    click('resolution', '1440x900');
     click('modal-close');
     assert.equal(ui.overlay, null);
-    assert.deepEqual(resolutions, ['1920x1080', 'auto']);
+    assert.deepEqual(resolutions, ['1920x1080', '1440x900']);
     assert.deepEqual(commands, []);
 });
 function startedRewards() {

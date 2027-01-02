@@ -289,6 +289,7 @@ export class BattleVitals {
             this.wagerHit.getComponent(UITransform)!.getBoundingBoxToWorld().contains(point);
     }
 
+    prepareGuard(): void { this.guard?.prepare(); }
     get awaitingContact(): boolean { return !!this.deferred; }
     hold(): void { this.deferred = this.state; }
     resetOffset(): void { this.motion.resetOffset(); }

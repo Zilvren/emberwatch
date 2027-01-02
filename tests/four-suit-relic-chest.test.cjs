@@ -70,7 +70,7 @@ test('inner gate, saved offer, action lock, backtracking and one claim use the r
     repo.save(g.exportState());
     let s = new GameSession(1, repo);
     assert.ok(s.restored);
-    const scene = () => buildParchmentMapView(s.view, '', 1440, 900);
+    const scene = () => buildParchmentMapView(s.view, 1440, 900);
     const chest = () => scene().nodes.find((n) => n.id === id);
     assert.equal(chest().revealed, false);
     assert.equal(s.execute({ type: 'enter-node', id }).ok, false);
@@ -319,7 +319,7 @@ test('previously found survey and magnet relics do not reveal or grant points', 
         const g = reopen(held(start('warrior'), { survey_map: 1, salvage_magnet: 1 }));
         const { id } = beside(g, role);
         const hint = () =>
-            buildParchmentMapView(g, '', 1440, 900).nodes.find((n) => n.id === id).supplyHint;
+            buildParchmentMapView(g, 1440, 900).nodes.find((n) => n.id === id).supplyHint;
         assert.equal(hint(), undefined);
         const before = g.supplies;
         ok(g.enterNode(id));

@@ -56,7 +56,7 @@ const titles = {
     RewardSelection: '选择卡牌',
     SelectableCard: '候选卡面',
     SupplyBagPanel: '背包与安全箱',
-    ExtractionMapViewModel: '门锁预览',
+    ExtractionMapViewModel: '门锁悬停说明',
     MapPointPresentation: '旧地图地点',
     ParchmentOnionMap: '迷宫图例与操作',
     RouteMap: '路线概览',

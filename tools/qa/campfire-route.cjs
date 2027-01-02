@@ -40,7 +40,6 @@ async function leaveViaRift({ page, ui, state, click, winFight, shot }) {
         const node = map.nodes.find((n) => n.id === next);
         await page.waitForFunction(() => !__emberUI.snapshot().routeMap?.cameraMoving);
         if (!(await state()).extractionMap.revealedSectors.includes(node.sectorId)) {
-            await click('gate-preview-' + edge.id);
             await click('gate-breach-' + edge.id);
         }
         await click('enter-' + next);

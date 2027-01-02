@@ -51,15 +51,38 @@ const printedSuitRules = SUIT_CARDS.map(({ id }) => {
 });
 // Names, descriptions and action labels may be edited without invalidating the trip.
 type PriorPrints = 'before-exchange' | 'before-hot-streak' | 'before-shield-cap' | 'before-profit-chips'
-    | 'before-loss-pairs' | 'before-loss-guard' | 'before-15-39-tuning';
+    | 'before-loss-pairs' | 'before-loss-guard' | 'before-15-39-tuning' | 'before-finishers'
+    | 'before-wheel-beat' | 'before-matching-hand' | 'before-white-guards' | 'before-flywheel';
 function suitIdentity(previous?: PriorRoster, edition?: PriorPrints) {
     // Project the exact fields present in each earlier v6 catalog. All other stats
     // still participate, including any authored overrides on existing cards.
     const cards = !edition ? printedSuitRules : printedSuitRules
         .filter(c => !(edition === 'before-exchange' && c.code === '73') &&
             !((edition === 'before-exchange' || edition === 'before-hot-streak') && c.code === '74'))
-        .map(print => {
-            // Only the normal 15 and upgraded 39 changed stats in this release.
+        .map(live => {
+            // The old flywheel granted chips on every wheel. Restore only the catalog for comparison.
+            const cardPrint = live.code === '48' ? { ...live, cost: 1, draw: live.upgraded ? 2 : 1, chips: 2 } : live;
+            if (edition === 'before-flywheel') return cardPrint;
+            // Both former diamond guards upgraded their base and conditional block.
+            const guard = cardPrint.code === '21' || cardPrint.code === '22'
+                ? { ...cardPrint, block: cardPrint.upgraded ? 7 : 5,
+                    boost: (cardPrint.code === '21' ? 6 : 8) + (cardPrint.upgraded ? 2 : 0) }
+                : cardPrint;
+            if (edition === 'before-white-guards') return guard;
+            const { matchThreshold, matchDiscount, ...entry } = guard;
+            // Before the matching-hand change, 26 cost two and 45 refunded energy after drawing.
+            const current = entry.code === '26' ? { ...entry, cost: 2, block: entry.upgraded ? 14 : 10 }
+                : entry.code === '45' ? { ...entry, energy: 1 } : entry;
+            if (edition === 'before-matching-hand') return current;
+            // The previous upgrade of 13 increased both damage values instead of reducing cost.
+            const beforeBeat = current.code === '13' && current.upgraded
+                ? { ...current, cost: 2, damage: 5, boost: 8 } : current;
+            if (edition === 'before-wheel-beat') return beforeBeat;
+            const { onSuitPlaysPerHit, ...fields } = beforeBeat;
+            // Older 16 counted each prior play. Keep the raw count in battle snapshots.
+            const print = fields.code === '16' ? { ...fields, hits: 2 }
+                : fields.code === '17' && fields.upgraded ? { ...fields, damage: 8 } : fields;
+            if (edition === 'before-finishers') return print;
             const prior = print.code === '15' && !print.upgraded ? { ...print, damage: 12 }
                 : print.code === '39' && print.upgraded ? { ...print, draw: 2 } : print;
             if (edition === 'before-15-39-tuning') return prior;
@@ -437,7 +460,10 @@ export class RunSaveCodec {
                 state.cards.some(c => suitCard(c.kind)?.code === code);
             const check = (edition: PriorPrints) =>
                 matches(new RunSaveCodec(this.content, false, previous, edition).fingerprints(state));
-            return check('before-15-39-tuning') || check('before-loss-guard') || check('before-loss-pairs') ||
+            return check('before-flywheel') || check('before-white-guards') ||
+                check('before-matching-hand') || check('before-wheel-beat') ||
+                check('before-finishers') || check('before-15-39-tuning') ||
+                check('before-loss-guard') || check('before-loss-pairs') ||
                 check('before-profit-chips') || check('before-shield-cap') ||
                 (!references('74') && (check('before-hot-streak') || (!references('73') && check('before-exchange'))));
         };

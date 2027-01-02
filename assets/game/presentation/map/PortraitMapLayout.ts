@@ -30,7 +30,6 @@ export function portraitMapLayout(width: number, height: number, reading: boolea
         closeY: -bottom - 75,
         legendWidth: Math.min(420, scrollWidth - 14),
         legendHeight: Math.min(388, scrollHeight - 14),
-        popupScale: Math.min(1.45, (scrollWidth - 22) / 268, (scrollHeight - 26) / 172),
     };
 }
 

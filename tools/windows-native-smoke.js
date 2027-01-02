@@ -73,8 +73,12 @@
         const buttons = picker.node.getComponentsInChildren('ButtonAction');
         const limit = globalThis.theEndWindowResolutionLimit?.();
         if (!limit) throw new Error('The native window resolution controls are unavailable.');
-        const enabled = buttons.filter(button => button.actionId === 'resolution' && button.enabled);
-        const presets = enabled.filter(button => button.payload !== 'auto');
+        const choices = buttons.filter(button => button.actionId === 'resolution');
+        if (choices.length !== 10 || choices.some(button => !/^\d+x\d+$/.test(button.payload))) {
+            throw new Error('Expected ten fixed display presets.');
+        }
+        const presets = choices.filter(button => button.enabled);
+        const original = presets.find(button => button.node.getChildByPath('ButtonSurface/Selected').active);
         const candidates = new Set(presets.length ? [presets[0], presets[presets.length - 1]] : []);
         const resized = [];
         for (const button of candidates) {
@@ -91,10 +95,11 @@
             }
             resized.push(checkWindowSize(cc));
         }
-        picker.automatic.activate();
-        if (!picker.automatic.node.getChildByPath('ButtonSurface/Selected').active ||
-            cc.sys.localStorage.getItem('the-end.display.resolution') !== 'auto') {
-            throw new Error('Automatic native display mode was not restored.');
+        if (original) {
+            original.activate();
+            await waitFor(() => original.node.getChildByPath('ButtonSurface/Selected').active &&
+                cc.sys.localStorage.getItem('the-end.display.resolution') === original.payload,
+                5000, 'restoring selected display preset');
         }
         buttons.find(button => button.actionId === 'modal-close').activate();
         await waitFor(() => !settings.activeInHierarchy, 3000, 'closing display settings');

@@ -7,7 +7,7 @@ const { once } = require('node:events');
 const { chromium } = require('playwright');
 const { servePreview } = require('../serve-preview.cjs');
 const root = path.resolve(__dirname, '../..');
-const { RESOLUTION_ROWS, RESOLUTION_KEY, framebufferSize } = require('../load-ts.cjs').createLoader()(
+const { RESOLUTION_ROWS, RESOLUTION_KEY } = require('../load-ts.cjs').createLoader()(
     path.join(root, 'assets/game/presentation/platform/DisplayResolution.ts')
 );
 const out = path.resolve(root, process.env.PLAYWRIGHT_EVIDENCE_DIR ?? 'output/playwright', 'resolution-settings');
@@ -54,13 +54,13 @@ async function verify(page, url, highDensity = false) {
                 const box = name => item.getChildByName(name).getComponent('cc.UITransform').getBoundingBoxToWorld();
                 return box('ButtonSurface').yMin - box('Legend').yMax;
             });
-            const selected = picker.node.getComponentsInChildren('ButtonAction')
-                .filter(b => b.actionId === 'resolution' && b.node.getChildByPath('ButtonSurface/Selected').active);
+            const choices = picker.node.getComponentsInChildren('ButtonAction').filter(b => b.actionId === 'resolution');
+            const selected = choices.filter(b => b.node.getChildByPath('ButtonSurface/Selected').active);
             return {
+                choices: choices.map(b => b.payload),
                 phase: __emberUI.snapshot().phase, overlay: __emberUI.snapshot().overlay,
                 window: [innerWidth, innerHeight], dpr: cc.screen.devicePixelRatio,
                 screen: { width: cc.screen.windowSize.width, height: cc.screen.windowSize.height },
-                desktop: !cc.sys.isMobile,
                 maxTextureSize: cc.director.root.device.capabilities.maxTextureSize,
                 display: [rect.x, rect.y, rect.width, rect.height],
                 drawingBuffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], footerGaps,
@@ -70,8 +70,11 @@ async function verify(page, url, highDensity = false) {
         }, RESOLUTION_KEY);
         report.checks.push(result);
         const [w, h] = result.window, [x, y, cw, ch] = result.display;
-        const size = framebufferSize(id, result.screen, result.desktop, result.maxTextureSize);
-        const pixels = [size.width, size.height];
+        // Check the actual GPU output against the requested pixels independently
+        // of the runtime sizing helper, including on high-density displays.
+        const pixels = id.split('x').map(Number);
+        assert.deepEqual(result.choices, RESOLUTION_ROWS.flat());
+        assert.ok(Math.max(...pixels) <= result.maxTextureSize, 'QA device cannot render this preset');
         assert.equal(result.overlay, 'settings');
         assert.deepEqual(result.selection, [id]);
         assert.deepEqual(result.pixels, pixels);
@@ -87,7 +90,7 @@ async function verify(page, url, highDensity = false) {
     await ready();
     const camp = await state();
     await click('settings');
-    await check('auto');
+    await check('1920x1080');
     if (highDensity) {
         await click('resolution', '1280x800');
         await check('1280x800');
@@ -105,13 +108,13 @@ async function verify(page, url, highDensity = false) {
         await ready();
         await check('1920x1080');
         await shot('map-hidpi');
-        await click('resolution', 'auto');
-        await check('auto');
+        await click('resolution', '1280x800');
+        await check('1280x800');
         await click('modal-close');
         assert.deepEqual(await state(), map);
         return;
     }
-    await shot('automatic');
+    await shot('default');
     const audio = async () => (await ui()).hits.find(h => h.id === 'audio').caption;
     const original = await audio();
     await click('audio');
@@ -120,7 +123,7 @@ async function verify(page, url, highDensity = false) {
     assert.equal(await audio(), original);
     await page.setViewportSize({ width: 1024, height: 768 });
     await ready();
-    await check('auto');
+    await check('1920x1080');
     for (const id of RESOLUTION_ROWS.flat()) {
         await click('resolution', id);
         assert.equal((await check(id)).saved, id);
@@ -156,37 +159,44 @@ async function verify(page, url, highDensity = false) {
     await click('resolution', '1440x900');
     await check('1440x900');
     await shot('battle');
-    await click('resolution', 'auto');
-    assert.equal((await check('auto')).saved, 'auto');
+    await click('resolution', '1680x1050');
+    assert.equal((await check('1680x1050')).saved, '1680x1050');
     await page.keyboard.press('Escape');
     await ready();
     assert.equal((await ui()).overlay, null);
     assert.deepEqual(await state(), battle);
-    await page.evaluate(key => localStorage.setItem(key, 'invalid'), RESOLUTION_KEY);
     await page.goto(url + '/?qa=1');
     await ready();
     await click('settings');
-    await check('auto');
-    await page.keyboard.press('Tab');
+    await check('1680x1050');
+    for (const legacy of ['auto', 'invalid']) {
+        await page.evaluate(([key, value]) => localStorage.setItem(key, value), [RESOLUTION_KEY, legacy]);
+        await page.reload();
+        await ready();
+        await click('settings');
+        assert.equal((await check('1920x1080')).saved, '1920x1080');
+    }
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     await ready();
     await check('1280x720');
-    await click('resolution', 'auto');
     await page.setViewportSize({ width: 390, height: 844 });
     await ready();
-    await check('auto');
+    await check('1280x720');
     await shot('portrait');
     await click('resolution', '1600x900');
     await check('1600x900');
-    await click('resolution', 'auto');
-    await check('auto');
+    await click('resolution', '1920x1080');
+    await check('1920x1080');
     assert.deepEqual(report.errors, []);
 }
 
 async function main() {
-    const server = servePreview({ directory: path.join(root, 'build/web-desktop'), port: 0, label: 'Resolution QA' });
+    const server = servePreview({
+        directory: process.env.THE_END_QA_WEB_DIR ?? path.join(root, 'build/web-desktop'),
+        port: 0, label: 'Resolution QA',
+    });
     await once(server, 'listening');
     let browser, page;
     try {

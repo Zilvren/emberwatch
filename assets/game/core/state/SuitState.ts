@@ -167,6 +167,8 @@ export interface SuitTurn {
     paid: number;
     /** Manually played cards that were on suit at the time of play. */
     onSuitPlays: number;
+    /** Shared first-skill trigger for all copies of 当令追击, including late deployments. */
+    playedOnSuitSkill?: boolean;
     rounds: number;
     locked: boolean;
     freeSkill: boolean;
@@ -522,6 +524,8 @@ export function validateSuitState(value: unknown, hand: readonly {id:string;kind
     if (![t.locked, t.freeSkill, t.enemyAttacked].every(flag)) return false;
     if (!optionalCount(state.pendingLoss)) return false; // Absent in pre-carryover saves.
     if (t.wonWager !== undefined && !flag(t.wonWager)) return false;
+    if (t.playedOnSuitSkill !== undefined && (!flag(t.playedOnSuitSkill) ||
+        (t.playedOnSuitSkill && !t.onSuitPlays))) return false;
     if (
         ![
             state.rounds,

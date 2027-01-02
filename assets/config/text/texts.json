@@ -612,7 +612,36 @@
             "safe": "松开放入安全箱"
         },
         "TerraceControls": {
-            "hint": "淡红雾表示高价值区。内圈相邻区域可开门直达。"
+            "routes": "行路",
+            "landmarks": "地标",
+            "zones": "区域",
+            "encounters": "遭遇",
+            "travel": "行路与出入口",
+            "field": "遭遇与补给",
+            "treasure": "宝物与区域",
+            "monster": "普通战斗",
+            "elite": "精英战斗",
+            "unknown": "未知事件",
+            "start": "出发点",
+            "pending": "待领战利品",
+            "ordinary": "普通区域",
+            "hidden": "未揭示节点",
+            "locked": "普通门锁",
+            "danger": "高危门锁",
+            "visited": "已走路线",
+            "fightTip": "击败敌人后领取战利品。",
+            "chestTip": "搜寻可以带回营地的物资。",
+            "eventTip": "抵达后揭晓这里的遭遇。",
+            "restTip": "在营火旁休整。",
+            "relicTip": "打开宝箱，挑选一件遗物。",
+            "originTip": "本次探索的起点。",
+            "return": "已探索，可原路折返。",
+            "take": "点此继续领取，前往下一地点后失效。",
+            "gateTip": "点击开锁，原地揭开迷雾。",
+            "farGate": "走到锁前的相邻地点即可开锁。",
+            "bossTip": "抵达后可选择挑战。",
+            "riftTip": "抵达后可选择返回营地。",
+            "distant": "沿已揭示的路线靠近此处。"
         },
         "RelicChestPanel": {
             "hint": "三选一  ·  立即生效，持续至本趟探索结束",
@@ -624,13 +653,10 @@
             "counted": "{0}  ×{1}"
         },
         "ExtractionMapViewModel": {
-            "gate": "开启区域门锁",
             "high": "高危连战区",
             "low": "低危发育区",
-            "highDetail": "连续遇怪 · 精英镇守主干 · 无营火",
-            "lowDetail": "怪物较稀疏 · 可能藏有营火与物资箱",
-            "highPrompt": "高稀有度战斗牌掉落权重更高（开雾无侵蚀）",
-            "lowPrompt": "驱散该区迷雾无侵蚀代价，可随时折返"
+            "highDetail": "连续遇怪，无营火。更容易获得高稀有度战斗牌。",
+            "lowDetail": "怪物较少，可能有营火和物资箱。"
         },
         "MapPointPresentation": {
             "done": "已完成",
@@ -659,9 +685,7 @@
             "challenge": "挑战中心首领",
             "returnCamp": "携带战利品返回营地",
             "extract": "通过折光裂隙撤离返营",
-            "descend": "继续深入下层迷宫",
-            "confirm": "确认开启",
-            "cancel": "取消"
+            "descend": "继续深入下层迷宫"
         },
         "RouteMap": {
             "scroll": "滚动查看路线 · 关闭后继续探索",
@@ -1021,7 +1045,6 @@
         "settings": {
             "Panel/Title": "设置",
             "Panel/Options/ResolutionTitle": "渲染分辨率",
-            "Panel/Options/Automatic/ButtonSurface/AutomaticCaption": "自动跟随窗口",
             "Panel/audio/Legend": "声音",
             "Panel/help/Legend": "生存手册",
             "Panel/restart/Legend": "重开存档",

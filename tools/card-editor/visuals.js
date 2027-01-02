@@ -640,7 +640,6 @@ const tokens = {
     drawZoomControls: '缩放控件',
     drawLegend: '图例',
     drawExitBar: '出口',
-    drawGatePopup: '门锁弹窗',
     layoutSupplyBag: '物资格',
     moveHighlight: '换位',
     drawDust: '尘埃',

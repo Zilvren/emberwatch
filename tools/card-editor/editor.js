@@ -1,5 +1,5 @@
 import { upgradeEncounters } from './encounter-data.mjs';
-import { upgradeChipCards } from './auto-links.mjs';
+import { upgradeSuitDraft } from './auto-links.mjs';
 import { refreshPatterns } from './monster-patterns.js';
 import { isProfession, canChooseCardSuit } from '/shared/professions.js';
 import {
@@ -520,8 +520,8 @@ async function load(recover = false) {
         navigate(pageFromLocation(), selectedId ?? '', false);
         if (local?.changes) {
             const savedTables=Object.fromEntries(Object.entries(local.changes).map(([k,v])=>[k,v.catalog]));
-            upgradeChipCards(savedTables, work.data);
-            upgradeChipCards(local.base, work.data);
+            upgradeSuitDraft(savedTables, work.data);
+            upgradeSuitDraft(local.base, work.data);
             upgradeScavenging(savedTables);
             upgradeScavenging(local.base);
             const legacySupply = Array.isArray(savedTables.rewards?.grades?.supply?.common);

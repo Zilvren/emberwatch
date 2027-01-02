@@ -22,7 +22,7 @@ import type { UiState } from './UiState';
 import { popupKey } from './ViewBindings';
 
 const keyOf = (t: FocusTarget) => t.id + '/' + (t.payload ?? '');
-const isRoute = (t: FocusTarget) => t.id.startsWith('enter-') || t.id.startsWith('gate-preview-');
+const isRoute = (t: FocusTarget) => t.id.startsWith('enter-') || t.id.startsWith('gate-breach-');
 const isEnemy = (t: FocusTarget) => t.id === 'enemy-target' || t.id === 'enemy-target-1';
 
 interface NavigationHost {
@@ -143,7 +143,6 @@ export class GamepadNavigation {
         }
         if (this.scope === 'map') this.map = root.getComponentInChildren(ParchmentOnionMap);
         if (this.map?.showingLegend) this.scope = 'legend';
-        else if (this.map && ui.selectedGateEdgeId) this.scope = 'gate';
         else if (root === h.scene.screens.camp) this.scope = 'camp';
         else if (root === h.scene.screens.rewards) this.scope = 'rewards';
         else if (root === h.scene.screens.battle && ui.selectedCard) this.scope = 'target';
@@ -192,8 +191,6 @@ export class GamepadNavigation {
             if (!t.id || isEnemy(t) !== (this.scope === 'target')) continue;
             if (this.scope === 'relic' && t.id !== 'camp-class-dismiss') continue;
             if (this.scope === 'legend' && t.id !== 'ZoomLegendBtn') continue;
-            if (this.scope === 'gate' && !t.id.startsWith('gate-breach-') && t.id !== 'gate-cancel')
-                continue;
             this.targets.push(t);
         }
         const info = (node?: Node, id = node?.name) => {
@@ -230,7 +227,6 @@ export class GamepadNavigation {
                 'restart',
                 'discard',
                 'suit',
-                'gate',
                 'rewards',
                 'target',
                 'campfire',
@@ -260,8 +256,6 @@ export class GamepadNavigation {
                 return byId('campfire-card') ?? byId('campfire-back') ?? byId('campfire-cancel');
             case 'map':
                 return list.find(isRoute) ?? byId('map-extract-camp');
-            case 'gate':
-                return list.find((t) => t.id.startsWith('gate-breach-'));
             case 'relic-chest':
                 return byId('relic-select');
             case 'rewards':
@@ -426,7 +420,6 @@ export class GamepadNavigation {
         else if (h.ui.overlay) send('modal-close');
         else if (this.scope === 'failure') send('defeat-back');
         else if (h.ui.campPage) send('camp-back');
-        else if (h.ui.selectedGateEdgeId) send('gate-cancel');
         else if (h.ui.selectedCard) send('card-cancel');
         else if (this.scope === 'rewards' && this.targets.some(t => t.id.startsWith('victory-')))
             send(h.ui.rewardCollapsed ? 'victory-resume' : h.ui.rewardPicker ? 'victory-back' : 'victory-hide');

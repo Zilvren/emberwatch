@@ -64,6 +64,8 @@ async function test(browser, url, name, phone = false) {
                         a.effectLabel.string,
                         a.descriptionLabel.string,
                         a.detailsLabel?.string,
+                        d.hand.aimedCard === c.id ? d.hand.aimedSlot : null,
+                        __survivalGame.suitPreview(c, d.hand.aimedCard === c.id ? d.hand.aimedSlot : null).damage,
                     ];
                 });
         });
@@ -104,6 +106,9 @@ async function test(browser, url, name, phone = false) {
                     use('b1');
                     check(game.endTurn());
                     deal('06', 2);
+                    // Both motion modes exercise a shield break. This encounter
+                    // no longer grants armor automatically on the setup turn.
+                    if (mode === 'two' || mode === 'reduced') b.armor = 2;
                     break;
                 case 'receive':
                     check(game.endTurn());
@@ -136,13 +141,16 @@ async function test(browser, url, name, phone = false) {
                 await page.waitForTimeout(170);
                 const rows = await read(),
                     values = rows.map((x) => Number(x[1].match(/\d+/)?.[0]));
-                log.push({ stage, values });
+                const preview = rows.map(row => row[5]);
+                log.push({ stage, values, preview });
                 console.log(key, stage, values);
                 if (!phone || stage === 'easy') await shot(stage);
-                assert.deepEqual(
-                    values,
-                    rows.map((r, i) => (aim && i === 0 ? 9 : 6))
-                );
+                // A magician's printed attack stays fixed. Only the aimed card's
+                // combat preview includes the targeted enemy's vulnerability.
+                assert.deepEqual(values, rows.map(() => 6));
+                assert.deepEqual(preview, rows.map((r, i) => (aim && i === 0 ? 9 : 6)));
+                const plain = stage === 'plain' || stage === 'click-switch';
+                assert.equal(rows[0][4], aim ? 0 : plain ? 1 : null);
                 if (aim || stage === 'plain') {
                     const showing = await page.evaluate(() =>
                         cc.director.getScene().getComponentInChildren('GameDirector').scene.screens.battle
@@ -218,12 +226,13 @@ async function test(browser, url, name, phone = false) {
                 await move(places[0]);
                 await page.mouse.click(...await point(places[0]));
                 await page.mouse.move(5,5);
-                await page.waitForFunction(()=>__survivalGame.battle.hp === 20);
+                const initialHp = JSON.parse(snap).battle.hp;
+                await page.waitForFunction(hp => __survivalGame.battle.hp === hp, initialHp - 9);
                 await ready();
                 const rest=await read();
                 assert.equal(rest.length,rows.length-1);
                 assert(rest.every(r=>r[1].includes('6')));
-                log.push({stage:'hit',lost:29-JSON.parse(await state()).battle.hp});
+                log.push({stage:'hit',lost:initialHp-JSON.parse(await state()).battle.hp});
                 await shot('committed');
             }
             report.aim[key] = log;
@@ -261,6 +270,9 @@ async function test(browser, url, name, phone = false) {
                     };
                 };
                 const startTarget = g.battle.hp;
+                const strike = b.hand.find(card => card.kind === 'suit_06');
+                const expected = strike && g.suitPreview(strike, 0);
+                const hits = expected && [expected.damage - (b.armor ?? 0), expected.nextDamage];
                 cc.game.pause();
                 try {
                     const sample = () =>
@@ -298,7 +310,7 @@ async function test(browser, url, name, phone = false) {
                         cc.director.tick(1 / 60);
                         sample();
                     }
-                    return { startTarget, history, effects, spawned, reduced: d.ui.reduced };
+                    return { startTarget, hits, history, effects, spawned, reduced: d.ui.reduced };
                 } finally {
                     cc.game.resume();
                 }
@@ -312,29 +324,33 @@ async function test(browser, url, name, phone = false) {
             assert(!frames.spawned.includes('PressureImpact'), 'retired impact rings must not spawn');
             assert(!h.some((f) => f.floats.some(({text}) => text.includes('破甲'))));
             if (name === 'two') {
-                assert.equal(h[4].hp, 7);
-                assert.equal(h[4].rows[0].shown, 17);
+                const [first, second] = frames.hits;
+                const afterFirst = frames.startTarget - first, afterBoth = afterFirst - second;
+                assert.equal(h[0].rows[0].guard, 2);
+                assert(first > 0 && second > 0 && afterBoth > 0);
+                assert.equal(h[4].hp, afterBoth);
+                assert.equal(h[4].rows[0].shown, frames.startTarget);
                 assert(
                     h.some(
                         (f) =>
-                            f.rows[0].shown === 13 &&
+                            f.rows[0].shown === afterFirst &&
                             f.rows[0].shard &&
                             f.rows[0].text.includes('vulnerable')
                     )
                 );
-                assert(h.some((f) => f.rows[0].shown === 7 && f.rows[0].edge > 0));
-                assert.equal(end.rows[0].shown, 7);
+                assert(h.some((f) => f.rows[0].shown === afterBoth && f.rows[0].edge > 0));
+                assert.equal(end.rows[0].shown, afterBoth);
                 assert.equal(end.rows[0].edge, 0);
                 assert(Math.abs(end.rows[0].x - h[0].rows[0].x) < 0.001);
                 assert.deepEqual(
                     frames.effects.map((e) => e[1]),
-                    ['−4', '−6']
+                    frames.hits.map(hit => '−' + hit)
                 );
                 // Check the actual text boxes in screen space, including the horizontal stagger.
                 const pairs = h.filter((f) => f.floats.length === 2);
                 assert(pairs.length > 1, 'expected overlapping lifetimes for the two strikes');
                 for (const { n, floats: [a, b] } of pairs) {
-                    assert.deepEqual([a.text, b.text], ['−4', '−6']);
+                    assert.deepEqual([a.text, b.text], frames.hits.map(hit => '−' + hit));
                     const dy = a.y - b.y, dx = b.x - a.x;
                     assert(dx > 0 && dy > 0, `frame ${n} · wrong hit order`);
                     assert(dy >= (a.height + b.height) / 2 || dx >= (a.width + b.width) / 2,
@@ -369,7 +385,10 @@ async function test(browser, url, name, phone = false) {
             }
             if (name === 'reduced') {
                 assert(frames.reduced);
-                assert.equal(h[4].rows[0].shown, 7);
+                assert.equal(h[0].rows[0].guard, 2);
+                assert.equal(h[4].rows[0].guard, 0);
+                assert.equal(h[4].hp, frames.startTarget - frames.hits[0] - frames.hits[1]);
+                assert.equal(h[4].rows[0].shown, h[4].hp);
                 assert(!h.some((f) => f.rows[0].edge || f.rows[0].shard));
             }
             report.cases[key] = {

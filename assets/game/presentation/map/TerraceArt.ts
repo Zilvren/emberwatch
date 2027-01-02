@@ -3,7 +3,6 @@ import { hex, makeSprite } from './MapGraphics';
 import {
     director,
     EffectAsset,
-    Graphics,
     Material,
     Node,
     resources,
@@ -23,6 +22,7 @@ export type Landmark = ExtractionNodeRole | 'hero' | 'gate' | 'hidden';
 export type Glyph =
     | Landmark
     | 'openedChest'
+    | 'gateHigh'
     | 'hp'
     | 'supplies'
     | 'deck'
@@ -46,6 +46,8 @@ function prepareDetail(): Promise<EffectAsset | null> {
 
 /** Keep the two independent cameras (exploration and read-only) on separate uniforms. */
 export class TerrainFilter {
+    get windTime() { return this.elapsed; }
+    get reduced() { return !!this.motionQuery?.matches; }
     private material?: Material;
     private readonly tuning = new Vec4();
     private readonly motionQuery = typeof matchMedia === 'function'
@@ -195,28 +197,6 @@ export function placeGlyph(
     const sp = makeSprite(parent, name, terraceFrame(key), side, side, hex(tint, alpha));
     sp.node.setPosition(x, y);
     return sp.node;
-}
-
-/** Shared between the map and the legend. */
-export function drawReachable(g: Graphics, x: number, y: number, r: number) {
-    for (const [width, tint, alpha] of [
-        [5.2, '#121621', 229], [3.4, '#b68044', 255], [2.1, '#ffe3a3', 255],
-    ] as const) {
-        g.lineWidth = width;
-        g.strokeColor = hex(tint, alpha);
-        g.circle(x,y,r);
-        g.stroke();
-    }
-    for (const [tint, half, height, lift] of [
-        ['#201b20', 10, 12, 8], ['#f4bb62', 8, 10, 7], ['#fff0c4', 7, 4.4, 7],
-    ] as const) {
-        g.fillColor = hex(tint);
-        g.moveTo(x - half, y + r + lift);
-        g.lineTo(x + half, y + r + lift);
-        g.lineTo(x, y + r + lift - height);
-        g.close();
-        g.fill();
-    }
 }
 
 export function compactTerrace(): boolean {

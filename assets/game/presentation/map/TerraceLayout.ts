@@ -9,24 +9,23 @@ export const terraceControlCuts = {
     legendPlate: [574, 1178, 128, 118],
     minus: [713, 1178, 56, 56],
     plus: [713, 1240, 56, 56],
-    legendSheet: [2, 1300, 748, 707],
+    legendSheet: [2, 1300, 566, 707],
 } as const;
 
 export function terraceGlyphSize(key: keyof typeof config.landmarks.size, available: boolean, compact: boolean) {
     const scale = compact ? config.interface.compactScale : 1;
     if (key === 'hidden') return config.landmarks.size.hidden * (compact ? 1.32 : 1);
-    if (key === 'gate') return config.landmarks.size.gate;
     return config.landmarks.size[key] * scale * (available ? config.interface.reachableScale : 1);
 }
 
 export function terraceGap(margin: number, next?: boolean) {
-    return next ? Math.max(36, margin) : margin < 15 ? margin : margin * 1.08;
+    return next ? Math.max(27, margin) : margin < 15 ? margin : margin * 1.08;
 }
 
 /** The twelve paintings use the same gutter, including both relic chest states.
  * UI controls, shadows and anonymous fog marks already have their own padding. */
 export function terracePaintSize(role: string, extent: number) {
-    const painted = role === 'openedChest' || (role !== 'hidden' && role in config.landmarks.size);
+    const painted = role === 'openedChest' || role === 'gateHigh' || (role !== 'hidden' && role in config.landmarks.size);
     return painted ? extent / config.landmarks.coverage : extent;
 }
 
@@ -153,4 +152,50 @@ export function mistPixels(zones: readonly TerraceZone[], hidden: ReadonlySet<st
         rgba[offset + 3] = density * (recipe.opacity + vapor * 36);
     }
     return rgba;
+}
+
+/** A gate clears only the pixels whose coverage actually changed. The front
+ * starts at the lock and follows the same texture coordinates as mistPixels. */
+export function mistFront(from: Uint8Array, to: Uint8Array, columns: number, x: number, y: number) {
+    const changed: number[] = [], arrival: number[] = [];
+    let radius = 1;
+    for (let i = 0; i < to.length; i += 4) {
+        if (!(from[i + 3] || to[i + 3]) ||
+            (from[i + 3] === to[i + 3] && from[i] === to[i] && from[i+1] === to[i+1] && from[i+2] === to[i+2])) continue;
+        const u = (i / 4) % columns, v = Math.floor(i / 4 / columns);
+        const d = Math.hypot(u - x, v - y) * (1 + .04 * Math.sin(u * .21 + v * .27));
+        changed.push(i);
+        arrival.push(d);
+        radius = Math.max(radius, d);
+    }
+    const pixels = from.slice();
+    return (time: number) => {
+        if (time <= 0) return from;
+        if (time >= 1) return to;
+        for (let k = 0; k < changed.length; k++) {
+            const i = changed[k];
+            const t = smooth((time - .61 * arrival[k] / radius) / .39);
+            // Preserve the hue all the way to transparent.
+            const start = to[i + 3] ? 0 : 3;
+            for (let j = i + start; j < i + 4; j++)
+                pixels[j] = Math.round(from[j] + t * (to[j] - from[j]));
+        }
+        return pixels;
+    };
+}
+
+export function terraceLegendLayout(width: number, height: number, compact: boolean) {
+    const landscape = compact && width > height;
+    const columns = landscape ? 3 : 2;
+    const w = landscape ? 1176 : 500, h = landscape ? 582 : 618;
+    const scale = Math.min(1, (width - 30) / w, (height - 174) / h);
+    const centered = landscape || width < height;
+    return {
+        columns, w, h, scale,
+        x: centered ? 0 : (width - w * scale) / 2 - 28,
+        y: 0,
+        font: landscape ? 30 : 19,
+        side: landscape ? 38 : 26,
+        row: landscape ? 58 : 40,
+    };
 }

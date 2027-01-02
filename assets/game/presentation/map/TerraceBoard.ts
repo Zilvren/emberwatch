@@ -1,23 +1,25 @@
-import { Graphics, Label, Node, SpriteFrame, Texture2D } from 'cc';
+import { Graphics, Node } from 'cc';
 import type {
     ParchmentEdgeView as Edge,
     ParchmentMapViewModel as Model,
 } from './ExtractionMapViewModel';
-import { hex, makeLabel, makeNode, makeSprite } from './MapGraphics';
+import { hex, makeNode, makeSprite } from './MapGraphics';
 import {
-    drawReachable,
     compactTerrace,
     placeGlyph,
     terraceFrame,
     type Landmark,
     type TerrainFilter,
 } from './TerraceArt';
-import { mistPixels, terraceGap, terraceGlyphSize, type TerraceZone } from './TerraceLayout';
+import { terraceGap, terraceGlyphSize } from './TerraceLayout';
 import theme from '../../../config/presentation/terrace.json';
 
-const { size, radius, offsetHero, risk, clearedAlpha } = theme.landmarks;
+import { TerraceFeedback } from './TerraceFeedback';
+import type { TerraceMist } from './TerraceMist';
 
-function trail(g: Graphics, e: Edge, compact: boolean) {
+const { size, offsetHero, clearedAlpha } = theme.landmarks;
+
+function trail(g: Graphics, e: Edge, compact: boolean, focused = false) {
     const styles = theme.routes;
     const style = e.next ? styles.next : e.state === 'gate' ? styles.revealed : styles[e.state];
     const dx = e.x2 - e.x1,
@@ -25,7 +27,7 @@ function trail(g: Graphics, e: Edge, compact: boolean) {
     const length = Math.hypot(dx, dy);
     if (!length) return;
 
-    // Leave room for the action ring. On short links give up padding before losing the dash.
+    // Leave room for the icon and its cast shadow. On short links give up padding before losing the dash.
     const from = terraceGap(e.fromMargin, e.next);
     const to = terraceGap(e.toMargin, e.next);
     const fit = Math.max(0, Math.min(1, (length - style.dash) / (from + to)));
@@ -45,47 +47,9 @@ function trail(g: Graphics, e: Edge, compact: boolean) {
         }
         g.stroke();
     };
-    const width = style.width * (compact ? 1.5 : 1);
-    stroke(styles.shadow, Math.round(style.alpha * .68), width + 2 * styles.shadowWidth);
-    stroke(style.tint, style.alpha, width);
-}
-
-// One reusable mask per map view, independent of the terrain texture and icon atlas.
-export class TerraceMist {
-    private zones?: readonly TerraceZone[];
-    private hiddenKey = '';
-    private texture?: Texture2D;
-    private frame?: SpriteFrame;
-
-    draw(parent: Node, m: Model) {
-        const zones = m.zones!;
-        const hidden = new Set(m.fogClouds.map((region) => region.sectorId));
-        if (!zones.some((zone) => hidden.has(zone.id))) return;
-        const key = m.fogClouds.map((region) => region.sectorId).join('/');
-        if (this.zones !== zones) {
-            this.destroy();
-            this.zones = zones;
-            const { columns, rows } = zones[0];
-            const texture = (this.texture = new Texture2D());
-            texture.reset({ width: columns, height: rows, format: Texture2D.PixelFormat.RGBA8888 });
-            const frame = (this.frame = new SpriteFrame());
-            frame.texture = texture;
-            frame.packable = false;
-        }
-        if (this.hiddenKey !== key) {
-            this.texture!.uploadData(mistPixels(zones, hidden));
-            this.hiddenKey = key;
-        }
-        makeSprite(parent, 'SectorMist', this.frame!, m.worldHalfWidth * 2, m.worldHalfHeight * 2, hex('#ffffff', theme.interface.mistAlpha));
-    }
-    destroy() {
-        this.frame?.destroy();
-        this.texture?.destroy();
-        this.frame = undefined;
-        this.texture = undefined;
-        this.zones = undefined;
-        this.hiddenKey = '';
-    }
+    const width = style.width * (focused ? 1.36 : 1) * (compact ? 1.5 : 1);
+    stroke(styles.shadow, Math.round(style.alpha * 0.68), width + 2 * styles.shadowWidth);
+    stroke(focused ? '#fff1bd' : style.tint, style.alpha, width);
 }
 
 function groundLight(
@@ -106,6 +70,7 @@ function groundLight(
         hex('#ffffff', alpha)
     );
     light.node.setPosition(x, y);
+    return light.node;
 }
 
 /** All world elements are children of the same camera. Unknown rooms share an anonymous mark. */
@@ -116,7 +81,7 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
     const painting = makeSprite(parent, 'StarlitTerrace', terraceFrame('painting'), w + 2, h + 2);
     filter.bind(painting, w + 2, h + 2);
     const mist = makeNode(parent, 'ExplorationFog');
-    mask.draw(mist, m);
+    const reveal = mask.draw(mist, m);
     for (const region of m.fogClouds) {
         for (const p of region.puffCenters) {
             const fog = makeSprite(
@@ -133,38 +98,73 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
     }
     // Only a fitted overview can expose the extra space above/below the art.
     // Fade the two outer edges without darkening the roads or their icons.
-    if (m.overviewZoom * h < m.scrollHeight - .1) {
+    if (m.overviewZoom * h < m.scrollHeight - 0.1) {
         const falloff = makeNode(parent, 'MapEdges').addComponent(Graphics);
-        const depth = h * .108;
+        const depth = h * 0.108;
         for (let i = 0; i < 28; i++) {
-            const d = depth * i / 28;
-            falloff.fillColor = hex('#060d18', Math.round(245 * (1 - i/28) ** 2));
-            for (const y of [h/2 - d - depth/28, -h/2 + d])
-                falloff.rect(-w/2 - 1, y, w + 2, depth/28 + .3);
+            const d = (depth * i) / 28;
+            falloff.fillColor = hex('#060d18', Math.round(245 * (1 - i / 28) ** 2));
+            for (const y of [h / 2 - d - depth / 28, -h / 2 + d])
+                falloff.rect(-w / 2 - 1, y, w + 2, depth / 28 + 0.3);
             falloff.fill();
         }
     }
-    const trails = makeNode(parent, 'Routes').addComponent(Graphics);
+    const feedback = new TerraceFeedback(m, filter);
+    const routes = makeNode(parent, 'Routes');
+    const trails = routes.addComponent(Graphics);
     trails.lineCap = Graphics.LineCap.BUTT;
     const ground = makeNode(parent, 'Light');
     const sprites = makeNode(parent, 'Landmarks');
-    const focus = makeNode(parent, 'Available').addComponent(Graphics);
-    const tags = makeNode(parent, 'ZoneLabels');
     for (const edge of m.edges) {
-        if (edge.state === 'gate') {
-            // One actual edge with a visible leg and a dimmed extension past the lock.
-            const x = (edge.x1 + edge.x2) / 2,
-                y = (edge.y1 + edge.y2) / 2;
-            trail(trails, { ...edge, x2: x, y2: y, toMargin: 23 }, compact);
-            trail(trails, {
-                ...edge,
-                x1: x,
-                y1: y,
-                fromMargin: 24,
-                state: 'fog',
-                next: false,
-            }, compact);
-        } else trail(trails, edge, compact);
+        const locked = edge.state === 'gate';
+        const halfwayX = (edge.x1 + edge.x2) / 2,
+            halfwayY = (edge.y1 + edge.y2) / 2;
+        const path = locked ? { ...edge, x2: halfwayX, y2: halfwayY, toMargin: 23 } : edge;
+        let layer = routes;
+        let pen = trails;
+        const previous = reveal?.edges.get(edge.id);
+        if (reveal && previous && previous.state !== edge.state) {
+            const old = makeNode(routes, 'FadingTrail').addComponent(Graphics);
+            old.lineCap = Graphics.LineCap.BUTT;
+            if (previous.state === 'gate') {
+                trail(old, { ...previous, x2: halfwayX, y2: halfwayY, toMargin: 23 }, compact);
+                trail(
+                    old,
+                    {
+                        ...previous,
+                        x1: halfwayX,
+                        y1: halfwayY,
+                        fromMargin: 24,
+                        state: 'fog',
+                        next: false,
+                    },
+                    compact
+                );
+            } else trail(old, previous, compact);
+            reveal.fade(old.node, halfwayX, halfwayY, true);
+            layer = makeNode(routes, 'OpeningTrail');
+            reveal.fade(layer, halfwayX, halfwayY);
+            if (!edge.next || locked) {
+                pen = layer.addComponent(Graphics);
+                pen.lineCap = Graphics.LineCap.BUTT;
+            }
+        }
+        if (edge.next) {
+            const key = locked ? 'gate-' + edge.id : 'node-' + edge.destination;
+            const base = makeNode(layer, 'Path-' + key).addComponent(Graphics);
+            const lit = makeNode(layer, 'Focus-' + key).addComponent(Graphics);
+            base.lineCap = lit.lineCap = Graphics.LineCap.BUTT;
+            trail(base, path, compact);
+            trail(lit, path, compact, true);
+            feedback.link(key, base.node, lit.node);
+        } else trail(pen, path, compact);
+        if (locked) {
+            trail(
+                pen,
+                { ...edge, x1: halfwayX, y1: halfwayY, fromMargin: 24, state: 'fog', next: false },
+                compact
+            );
+        }
     }
     const draw = (
         kind: Landmark,
@@ -173,11 +173,13 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
         y: number,
         available: boolean,
         faded = false,
-        extent = terraceGlyphSize(kind, available, compact)
+        extent = terraceGlyphSize(kind, available, compact),
+        high = false
     ) => {
         const alpha = faded ? clearedAlpha : 255;
+        const firstLight = ground.children.length;
         const base = kind === 'chest' || kind === 'relicChest' ? 0.27 : 0.36;
-        groundLight(
+        const shade = groundLight(
             ground,
             'contact',
             x + extent * 0.065,
@@ -186,44 +188,80 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
             extent * 0.44,
             Math.round(alpha * 0.7)
         );
+        let light: Node | undefined;
         if (!faded) {
             if (kind === 'campfire') groundLight(ground, 'ember', x, y - 5, 86, 61);
             if (kind === 'relicChest') groundLight(ground, 'moon', x, y, 80, 60);
             if (kind === 'hero' || kind === 'rift')
-                groundLight(ground, 'ice', x, y - 3, extent * 1.57, extent * 1.37);
-            if (kind === 'boss' || available)
+                light = groundLight(ground, 'ice', x, y - 3, extent * 1.57, extent * 1.37);
+            if (kind === 'boss')
                 groundLight(ground, 'moon', x, y - 2, extent * 1.83, extent * 1.46);
         }
         if (available) {
-            const r =
-                kind === 'elite' || kind === 'gate' || kind === 'boss' || kind === 'rift'
-                    ? radius[kind]
-                    : radius.normal;
-            const clearance = Math.ceil(extent / 2) + 3;
-            drawReachable(focus, x, y, Math.max(clearance, r + (compact ? 3 : 0)));
+            light = groundLight(
+                ground,
+                'moon',
+                x,
+                y - extent * 0.27,
+                extent * 2.34,
+                extent * 0.96,
+                theme.interface.reachLight
+            );
+            light.name = 'PathLight';
         }
-        // The raised lid fills the corners of the cell. Keep it within the
-        // reachable ring at the same reduced footprint as the approved study.
         const opened = faded && kind === 'relicChest';
-        placeGlyph(sprites, opened ? 'openedChest' : kind, x, y,
-            opened ? extent * theme.landmarks.coverage : extent, name, alpha);
+        const glyph = high ? 'gateHigh' : opened ? 'openedChest' : kind;
+        const icon = placeGlyph(
+            sprites,
+            glyph,
+            x,
+            y,
+            opened ? extent * theme.landmarks.coverage : extent,
+            name,
+            alpha
+        );
+        if (reveal?.isNew(name)) {
+            if (kind !== 'gate') {
+                const dot = placeGlyph(
+                    sprites,
+                    'hidden',
+                    x,
+                    y,
+                    terraceGlyphSize('hidden', false, compact),
+                    'FadingMarker',
+                    theme.interface.hiddenAlpha
+                );
+                reveal.fade(dot, x, y, true);
+            }
+            reveal.fade(icon, x, y);
+            for (let i = firstLight; i < ground.children.length; ++i)
+                reveal.fade(ground.children[i], x, y);
+        }
+        feedback.mark(icon, shade, extent, light);
+        return icon;
     };
     for (const n of m.nodes) {
         const { x, y, role } = n;
         const landmark = role === 'boss' || role === 'rift';
         if (!n.revealed && !landmark) {
-            placeGlyph(sprites, 'hidden', x, y, terraceGlyphSize('hidden', false, compact),
-                'fog-' + n.id, theme.interface.hiddenAlpha);
+            placeGlyph(
+                sprites,
+                'hidden',
+                x,
+                y,
+                terraceGlyphSize('hidden', false, compact),
+                'fog-' + n.id,
+                theme.interface.hiddenAlpha
+            );
             continue;
         }
         if (!n.current || landmark) {
-            draw(role, 'node-' + n.id, x, y, n.reachable, n.cleared && !landmark);
+            draw(role, 'node-' + n.id, x, y, !n.current && n.reachable, n.cleared && !landmark);
         }
         if (n.current) {
-            // Keep the destination visible when standing at the boss or a rift.
             const px = x + (landmark ? size[role] * offsetHero.x : 0);
             const py = y + (landmark ? size[role] * offsetHero.y : 0);
-            draw(
+            const flag = draw(
                 'hero',
                 'hero-token',
                 px,
@@ -232,31 +270,23 @@ export function paintTerrace(parent: Node, m: Model, mask: TerraceMist, filter: 
                 false,
                 landmark ? offsetHero.size : terraceGlyphSize('hero', false, compact)
             );
+            if (n.pendingLoot) {
+                const loot = placeGlyph(flag, 'deck', 19, -13, compact ? 39 : 33, 'PendingLoot');
+                loot.angle = -9;
+            }
         }
     }
-    for (const gate of m.gates) {
-        const { x, y } = gate;
-        draw('gate', 'gate-' + gate.edgeId, x, y, gate.adjacent);
-        if (gate.targetDanger === 'core') continue;
-        const high = gate.targetDanger === 'high';
-        const tag = makeNode(tags, 'gate-tag-' + gate.edgeId, 46, 23);
-        tag.setPosition(x + gate.badgeDx, y + gate.badgeDy);
-        const bg = tag.addComponent(Graphics);
-        bg.fillColor = hex(risk.background, 196);
-        bg.roundRect(-21, -11, 42, 22, 5);
-        bg.fill();
-        // Rasterize above display size so labels stay crisp at maximum zoom.
-        const label = makeLabel(
-            tag,
-            'Risk',
-            high ? '高危' : '低危',
-            64,
-            high ? risk.high : risk.low,
-            176,
-            92,
-            Label.HorizontalAlign.CENTER,
-            { bold: true }
+    for (const g of m.gates) {
+        draw(
+            'gate',
+            'gate-' + g.edgeId,
+            g.x,
+            g.y,
+            g.adjacent,
+            false,
+            terraceGlyphSize('gate', g.adjacent, compact),
+            g.targetDanger === 'high'
         );
-        label.node.setScale(0.25, 0.25, 1);
     }
+    return feedback;
 }

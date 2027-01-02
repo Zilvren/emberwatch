@@ -44,7 +44,7 @@ export function lostWagerTile(before: BattleVitalsView | undefined, now: BattleV
     return before.effects.find(effect => effect.icon === 'stake')?.tile;
 }
 
-/** Remains readable after an all-in loss even when the ordinary chip button disappears. */
+/** The balance controls visibility. Cards and active policies only add detail. */
 function lossBadge(game: GameReadModel): VitalEffect | undefined {
     const s = game.battle?.suit;
     if (game.profession !== 'magician' || !s?.pendingLoss) return;
@@ -64,7 +64,7 @@ function lossBadge(game: GameReadModel): VitalEffect | undefined {
         policy++;
         if (lines.indexOf(line) === -1) lines.push(line);
     }
-    if (lines.length) return { icon: 'loss', amount: s.pendingLoss, tile: tiles.loss, wagerHint: lines.join('\n') };
+    return { icon: 'loss', amount: s.pendingLoss, tile: tiles.loss, wagerHint: lines.join('\n') };
 }
 
 /** Combatant effects and live wager amounts share one strip. Innate abilities stay on the actor. */

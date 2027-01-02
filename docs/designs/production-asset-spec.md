@@ -59,7 +59,7 @@
 
 2026-12-27 · The end · 当前采用，已接入。矢量源在 `docs/designs/ui/battle-vitals/paint.js` 的 `productionFrames()`。执行 `node tools/author-battle-hud.cjs --vitals-only` 重新烘焙生命与状态切片。保留 `assets/resources/art/battle-hud.png` 的尺寸、原生引用和其他已选控件的像素。普通构建不调用制图脚本。
 
-- `assets/config/presentation/battle-hud.json` 管理切片和布局。`BattleHudArt.ts` 按密度取图，`UIProgress.ts` 水平裁切红色填充。小屏适配基于显示高度，超采样档位不改变控件大小。
+- `assets/config/presentation/battle-hud.json` 管理切片和布局。`BattleHudArt.ts` 按密度取图，`UIProgress.ts` 水平裁切红色填充。小屏适配基于显示高度，切换渲染档位不改变控件大小。
 - `BattleVitalModel.ts` 只读战斗状态。`BattleVitals.ts` 复用场景生命锚点，绘制数值、护盾和有效状态。文案取自 `texts.groups.BattleVitals`。状态效果和存档均不依赖表现层。
 - 验证时运行 `node tools/qa/battle-vitals.cjs`，检查满血、残血、护盾、双目标、提示开合和状态到期。见[实机记录](art-validation.md#battle-vitals-c2)。
 
@@ -95,7 +95,8 @@
 
 - [RouteMap](../../assets/game/presentation/map/RouteMap.ts) 分派地图。2027-01-01 起，星辉高台探索与战斗只读地图在横屏、窄窗及竖屏均使用 M3，镜头按窗口比例取景。ParchmentOnionMap 负责相机、动作与模式切换，ExtractionMapViewModel 提供位置与可用动作。
 - [terrace.json](../../assets/config/presentation/terrace.json) 配置底图、图集、短划虚线、雾色与地标显示参数。TerraceLayout 计算分区，TerraceBoard 根据揭示状态绘制雾、连线和地标。地图与图例共用 TerraceArt 的图块和可达提示。保留 [M3](../../assets/resources/art/onion-map/terrace-m3.jpg) 的原始无路线底图，底图和交互跟随同一相机。
-- 星辉高台 04 轮廓、A 栗棕版的[绘制母版](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.png)与[切片坐标](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.json)按节点类型对应。`monster` 取母版第一排第二格，保持原比例，剑尖两侧草叶随剑一起裁入。显示高度由 `terrace.json` 的 `landmarks.size.monster` 控制。定位按钮单独读取同目录的 `terrace-locator.png`。修改源图、切片、图集顺序或覆盖比例后运行 `node tools/author-terrace-icons.cjs`，生成[游戏图集](../../assets/resources/art/onion-map/terrace-icons.png)。透明留边与显示尺寸分开管理，按 `terrace.json` 的 `glyphs` 顺序读取 23 枚图标，末尾四枚用于投影、火光、晶光与可达光晕。A 版操作栏、图例和加减号另排在同一张 784 × 2008 图集下方。离线源见 `art-source/ashen-labyrinth/route-map/terrace-interface.js`，矩形统一读取 `TerraceLayout.ts` 的 `terraceControlCuts`。地图和战斗通过 `StoneRail.ts` 复用一份青石贴图，透明度分别读取各自的配置。普通构建直接使用游戏图集。
+- 星辉高台 04 轮廓、A 栗棕版的[绘制母版](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.png)与[切片坐标](../../art-source/ashen-labyrinth/route-map/terrace-landmarks.json)按节点类型对应。`monster` 取母版第一排第二格，保持原比例，剑尖两侧草叶随剑一起裁入。显示高度由 `terrace.json` 的 `landmarks.size.monster` 控制。定位按钮单独读取同目录的 `terrace-locator.png`。修改源图、切片、图集顺序或覆盖比例后运行 `node tools/author-terrace-icons.cjs`，生成[游戏图集](../../assets/resources/art/onion-map/terrace-icons.png)。透明留边与显示尺寸分开管理，按 `terrace.json` 的 `glyphs` 顺序读取 24 枚图标。最后一格 `gateHigh` 在普通锁上绘制暗红布带。普通剑通过 `terrace-interface.js` 的 `fieldSword` 沿握柄轴线生成对称刃面，原握柄、护手与草叶来自母稿。A 版操作栏、图例和加减号另排在同一张 784 × 2008 图集下方。离线源见 `art-source/ashen-labyrinth/route-map/terrace-interface.js`，矩形统一读取 `TerraceLayout.ts` 的 `terraceControlCuts`。地图和战斗通过 `StoneRail.ts` 复用一份青石贴图，透明度分别读取各自的配置。普通构建直接使用游戏图集。
+- 2027-01-02 · 折角图鉴采用同目录的 `terrace-field-guide.png`。按项目索引页、卷轴和背包用 imagegen 绘制空白底图，运行时由 `TerraceControls.ts` 排列文字和小图标。九宫格保护皮扣和山景。纸面亮度、地面映光、悬停倍率、旗布振幅、行进与开锁时长、退雾时长共用 `terrace.interface`。工坊「素材 · 地图界面」与全部配置使用 `tools/card-editor/terrain-motion.mjs` 的范围和步长。
 - 地图操作图标（2027-01-02 已接入）。全图和战斗地图通过 `tools/navigation-art.cjs` 读取同一张 `interface/navigation/parchment-map.png`。A 版图例源为 `art-source/ashen-labyrinth/route-map/terrace-legend.png`，由 imagegen 按项目导航原图绘制，等比裁入 210 × 210 透明画布。两枚图标在 `terrace-icons.png` 中各占 192 × 192 有效像素，居中显示。更新战斗导航后同步执行 `node tools/author-terrace-icons.cjs --navigation-only`。
 - [M3 无损母图](../../art-source/ashen-labyrinth/route-map/terrace-m3-4k.png)由九幅重叠区域补画后拼合，以原图校准整体明暗和色调。[默认资源](../../assets/resources/art/onion-map/terrace-m3-4k.jpg)为 3840 × 2160、JPEG 质量 94、4:4:4，关闭裁切和合图，启用线性多级纹理过滤。[TerraceArt](../../assets/game/presentation/map/TerraceArt.ts)按设备纹理上限选择资源，尺寸不足或加载失败时用原版 1344 × 756。替换时同步维护配置中的底图宽度和导入尺寸。
 - [地形材质](../../assets/resources/art/onion-map/terrace-detail.effect)按实际像素放大比调节 Catmull-Rom 插值与受限的亮度细节增强，仅作用于地图底图。构图、坐标、最大倍率不随源图分辨率变化。见[同位置实机对照](ui/terrace-4k/index.html)。
@@ -116,7 +117,7 @@
 
 ## 原生导入与交付
 
-- 2026-12-23 用户确认所有桌面档位优先画质，显示分辨率与内部渲染分辨率分开。[DisplayResolution](../../assets/game/presentation/platform/DisplayResolution.ts) 为所有桌面分辨率及自动模式尽量提供两倍宽高超采样，内部渲染上限为 3840 × 2400，按显示宽高比缩合；移动端维持原策略，设备纹理尺寸上限不足时同比例降低内部渲染尺寸。[WebViewport](../../assets/game/presentation/platform/WebViewport.ts) 保留原显示坐标与输入映射，设置页展示实际渲染分辨率。
+- 2027-01-02 用户确认，The end 的内部渲染分辨率跟随设置，取代 2026-12-23 的桌面双倍超采样方案。[DisplayResolution](../../assets/game/presentation/platform/DisplayResolution.ts) 按固定档位的像素尺寸渲染，例如选择 1920 × 1080 时内部画布即为 1920 × 1080。设置仅保留十个固定档。首次启动、旧自动档和无效值使用默认的 1920 × 1080。调整浏览器窗口只改变显示尺寸和留边。只有超过设备纹理尺寸上限时才等比缩小。[WebViewport](../../assets/game/presentation/platform/WebViewport.ts) 保留等比居中、原界面设计坐标和输入映射。牌面文字的独立双倍精度、纹理滤波和抗锯齿设置保持不变。
 
 - 沿用 [Pink/Cocos 项目配置](../../tools/game-studios/pink-cocos.project.json)、Scene、Prefab、Animation 和原生导入。视觉数值由表现配置管理。玩法表不保存颜色、字号、SpriteFrame 或动画对象。
 - 读取当前 `.pink/settings.json`，使用 `tools/pink.cjs` 选择已安装 SDK。新图集由 Pink 导入分配 UUID 后再编写动画/Prefab；已有 `.meta` 和 fileId 原位保留。普通 `npm run build:web` 不调用素材或布局生成工具。

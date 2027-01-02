@@ -130,5 +130,80 @@ function terraceCanvases(stone) {
             c.restore();
         });
     }
-    return {icon,plate};
+    // Coordinates in the 192 px lock cell. Two cut cloth tails are still
+    // distinct from a plain lock when the map is viewed without colour.
+    function dangerTie(c, side) {
+        c.save();
+        c.scale(side / 192, side / 192);
+        c.lineJoin = 'round';
+        function paint(d, color, width = 0) {
+            const p = new Path2D(d);
+            if (width) {
+                c.strokeStyle = '#211927';
+                c.lineWidth = width;
+                c.stroke(p);
+            }
+            c.fillStyle = color;
+            c.fill(p);
+        }
+        const cloth = ramp(c,[58,72,43,149],['#ff9562','#d94631','#812333']);
+        paint('M67 83 Q48 102 35 116 L15 144 L43 136 L50 149 L70 101 Z', cloth, 6);
+        paint('M65 90 Q57 123 57 144 L42 168 L35 146 L22 150 L46 109 Z', cloth, 5);
+        paint('M63 88 Q44 123 28 144 L48 127 Z M51 151 L58 117 L38 145 Z','#a6292f');
+        paint('M48 82 Q80 68 106 78 L132 88 L125 106 Q91 98 60 110 Z',cloth,6);
+        paint('M54 83 Q87 73 121 86 L88 84 L60 94 Z','#ffac72');
+        paint('M62 100 L102 91 L126 95 L124 102 L93 99 Z','#a32232');
+        paint('M46 83 L62 76 L76 90 L65 108 L48 103 Z',cloth,5);
+        paint('M49 85 L62 80 L69 89 L54 92 Z','#ff9161');
+        c.restore();
+    }
+    // The grip, guard and tuft come from the original cut. Build the two
+    // facets in grip coordinates so the ridge cannot wander in the middle.
+    function fieldSword(sheet, [sx, sy, w, h]) {
+        return texture('field-sword', w, h, c => {
+            const original = () => c.drawImage(sheet, sx, sy, w, h, 0, 0, w, h);
+            const axis = 23 * Math.PI / 180;
+            const length = 309;
+            const pommel = [196, 24];
+            const tipX = pommel[0] - length * Math.sin(axis);
+            const tipY = pommel[1] + length * Math.cos(axis);
+            // The ground stays level. Move the tuft with the point.
+            c.save();
+            c.translate(tipX-58,tipY-309);
+            c.clip(new Path2D('M0 264 H54 L55 296 L58 310 L77 299 L100 279 H150 V318 H0 Z'));
+            original();
+            c.restore();
+            c.save();
+            c.translate(...pommel);
+            c.rotate(axis);
+            const facet = (path, stops) => {
+                c.fillStyle = ramp(c, [0,95,0,length], stops);
+                c.fill(new Path2D(path));
+            };
+            // Shared endpoints and symmetric shoulders; no skew or x-stretch.
+            facet('M-25 94 H25 L22 249 L17 274 L0 314 L-17 274 L-22 249 Z', ['#161727','#151826','#101323']);
+            facet('M-18.5 97 H18.5 L16 249 L11 274 L0 309 L-11 274 L-16 249 Z',
+                ['#666075','#9692a2','#c2bbc1','#a49dac','#857f94']);
+            facet('M-18.5 97 H0 V309 L-11 274 L-16 249 Z',
+                ['#948079','#ffdfb3','#ffefd3','#fffbef','#ffdda7']);
+            facet('M-18.5 97 L-16 249 L-11 274 L0 309 L-12 248 Z',
+                ['#aa9390','#eed4b9','#fffdf3','#f9ede0']);
+            facet('M18.5 97 L16 249 L11 274 L0 309 L10 248 Z',
+                ['#51495c','#77768e','#b4aebe','#837f90']);
+            facet('M-18 137 L0 109 V142 L-16 203 Z M-16 212 L0 185 V220 L-13 258Z',
+                ['#fffde973','#fff8e437','#fffdf1ae','#fff7e300']);
+            facet('M0 174 L17 135 L16 219 L0 238 Z M0 245 L12 237 L0 280Z',
+                ['#e1d4cb0a','#e7d6be35','#fffbeb44','#fff3d506']);
+            facet('M-1 106 H0 V302 L-1 254 Z',['#ffd595','#fff8e8','#fff3d5']);
+            c.fillStyle = '#21182550';
+            c.fill(new Path2D('M-20 94 H20 V110 L0 104 L-20 110Z'));
+            // The guard overlaps the tang, including its dark lower bevel.
+            c.clip(new Path2D('M-63 -25 H62 V116 H30 L26 101 Q0 91 -27 101 L-30 116 H-63Z'));
+            c.rotate(-axis);
+            c.translate(-pommel[0],-pommel[1]);
+            original();
+            c.restore();
+        });
+    }
+    return {icon,plate,dangerTie,fieldSword};
 }

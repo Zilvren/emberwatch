@@ -1,5 +1,5 @@
 import { _decorator, Component, director, game, ResolutionPolicy, screen, settings, SettingsCategory, Size, sys, view } from 'cc';
-import { framebufferSize, resolutionSize, type ResolutionId } from './DisplayResolution';
+import { DEFAULT_RESOLUTION, fittingResolution, framebufferSize, resolutionSize, type ResolutionId } from './DisplayResolution';
 const { ccclass, property } = _decorator;
 
 const DESIGN_WIDTH = 1440;
@@ -17,17 +17,17 @@ export class WebViewport extends Component {
     frameGameOnDesktop = false;
 
     private frameStyle: HTMLStyleElement | null = null;
-    private selected: ResolutionId = 'auto';
+    private selected: ResolutionId = DEFAULT_RESOLUTION;
     private readonly framed = new ResolutionPolicy(
         ResolutionPolicy.ContainerStrategy.PROPORTION_TO_FRAME,
         ResolutionPolicy.ContentStrategy.SHOW_ALL
     );
 
-    get resolution(): ResolutionId {
+    get resolution(): ResolutionId | null {
         if (sys.isNative) {
             const size = resolutionSize(this.selected);
             const window = screen.windowSize;
-            if (size && (size.width !== window.width || size.height !== window.height)) return 'auto';
+            if (size.width !== window.width || size.height !== window.height) return null;
         }
         return this.selected;
     }
@@ -61,10 +61,10 @@ export class WebViewport extends Component {
         }
         screen.off('fullscreen-change', this.fitSubframe);
         if (this.frameStyle) {
-            if (this.selected !== 'auto') this.setResolution('auto');
+            view.off('canvas-resize', this.syncRenderSize, this);
             this.frameStyle.remove();
             this.frameStyle = null;
-            view.off('canvas-resize', this.syncRenderSize, this);
+            view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, ResolutionPolicy.SHOW_ALL);
         }
     }
 
@@ -74,26 +74,32 @@ export class WebViewport extends Component {
         screen.windowSize = new Size(window.innerWidth * dpr, window.innerHeight * dpr);
     };
 
+    restoreResolution(saved: ResolutionId): void {
+        const limit = sys.isNative ? this.resolutionLimit : null;
+        const id = limit ? fittingResolution(saved, limit) : saved;
+        if (!id || !this.setResolution(id))
+            view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, ResolutionPolicy.SHOW_ALL);
+    }
+
     setResolution(id: ResolutionId): boolean {
         const size = resolutionSize(id);
-        const applied = !size || (sys.isNative
-            ? nativeWindow.theEndSetWindowResolution?.(size.width, size.height) === true
-            : !!this.frameStyle);
-        if (applied) this.selected = id;
+        if (sys.isNative) {
+            if (!nativeWindow.theEndSetWindowResolution?.(size.width, size.height)) return false;
+        } else if (!this.frameStyle) return false;
+        this.selected = id;
         // A proportional container makes Cocos read the fitted CSS bounds for
         // layout and input. Keep the game's original responsive design coordinates.
-        const framedSize = this.frameStyle && resolutionSize(this.selected);
         if (this.frameStyle) {
-            this.frameStyle.textContent = framedSize ? `
+            this.frameStyle.textContent = `
                 #Cocos3dGameContainer {
-                    width: min(100vw, ${100 * framedSize.width / framedSize.height}vh) !important;
-                    height: min(100vh, ${100 * framedSize.height / framedSize.width}vw) !important;
-                }` : '';
+                    width: min(100vw, ${100 * size.width / size.height}vh) !important;
+                    height: min(100vh, ${100 * size.height / size.width}vw) !important;
+                }`;
         }
-        view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, framedSize ? this.framed : ResolutionPolicy.SHOW_ALL);
+        view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, this.frameStyle ? this.framed : ResolutionPolicy.SHOW_ALL);
         // A change between two presets need not dispatch a browser resize.
         view.emit('canvas-resize');
-        return applied;
+        return true;
     }
 
     private syncRenderSize(): void {
@@ -103,8 +109,6 @@ export class WebViewport extends Component {
         const display = screen.windowSize;
         const { width, height } = framebufferSize(
             this.selected,
-            display,
-            !sys.isMobile,
             director.root?.device.capabilities.maxTextureSize || Number.POSITIVE_INFINITY
         );
         if (!width || !height) return;
